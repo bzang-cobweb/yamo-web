@@ -15,6 +15,7 @@ use Modules\Auth\Services\ContactVerificationService;
 use Modules\Auth\Services\EmailChangeService;
 use Modules\Auth\Services\LoginService;
 use Modules\Auth\Services\PasswordResetService;
+use Modules\Auth\Services\PersonalDataService;
 use Modules\Auth\Services\PhoneChangeService;
 use Modules\Auth\Services\UserPhoneService;
 use Modules\Auth\Services\VerificationCodeService;
@@ -35,6 +36,7 @@ class VerificationController
      * - ajout d'un numéro supplémentaire (connecté) : l'utilisateur ;
      * - vérification de l'e-mail ou du téléphone actuel (connecté) : l'utilisateur à jour ;
      * - suppression du compte (connecté) : le compte supprimé (l'app déconnecte) ;
+     * - vérification ou retrait d'un numéro supplémentaire, envoi de « Mes données » (connecté) : l'utilisateur ;
      * - mot de passe oublié : `{next: "password", challenge}`, puis
      *   `POST /auth/password/reset`.
      *
@@ -50,6 +52,7 @@ class VerificationController
         ContactVerificationService $contactVerification,
         AccountDeletionService $accountDeletion,
         UserPhoneService $userPhones,
+        PersonalDataService $personalData,
     ): UserResource|JsonResponse {
         /** @var User|null $actingUser */
         $actingUser = $request->user('sanctum');
@@ -65,6 +68,9 @@ class VerificationController
             VerificationPurpose::RESET_PASSWORD => $passwordReset->confirm($verified),
             VerificationPurpose::VERIFY_EMAIL, VerificationPurpose::VERIFY_PHONE => $contactVerification->complete($verified),
             VerificationPurpose::DELETE_ACCOUNT => $accountDeletion->complete($verified),
+            VerificationPurpose::VERIFY_EXTRA_PHONE => $userPhones->completeVerification($verified),
+            VerificationPurpose::REMOVE_PHONE => $userPhones->completeRemoval($verified),
+            VerificationPurpose::PERSONAL_DATA => $personalData->complete($verified),
         };
 
         if ($result instanceof User) {

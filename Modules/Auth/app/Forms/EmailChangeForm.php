@@ -5,7 +5,6 @@ namespace Modules\Auth\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
-use Bza\Form\Support\FormLink;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Models\User;
@@ -13,9 +12,10 @@ use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\Masks;
 
 /**
- * Ajouter ou changer son adresse e-mail : l'actuelle, masquée, en lecture seule (s'il y en
- * a une), la nouvelle à saisir. Un code part vers la nouvelle adresse ; rien ne
- * change avant sa validation.
+ * « Adresse e-mail » (décision 2026-11-28-formulaires-profil-simplifies) : sans titre ; en sous-titre, l'adresse
+ * vérifiée masquée, ou « pas encore vérifiée » ; un seul champ, prérempli par l'adresse non vérifiée. Un code part vers
+ * l'adresse saisie : une nouvelle adresse n'est enregistrée qu'une fois le code validé ; l'adresse actuelle non
+ * vérifiée renvoyée telle quelle reçoit le code qui la vérifie.
  */
 class EmailChangeForm extends Form
 {
@@ -26,32 +26,34 @@ class EmailChangeForm extends Form
 
     public function fields(): array
     {
-        $current = $this->user instanceof User ? $this->user->email : null;
+        $user = $this->user instanceof User ? $this->user : null;
+        $unverified = $user !== null && $user->email !== null && $user->email_verified_at === null;
 
-        return array_values(array_filter([
-            // L'adresse actuelle, masquée (décision 2026-11-27-email-telephone-masques).
-            $current === null ? null : Field::text('current_email')->label(__('auth::user.current_email'))->default(Masks::email($current))
-                ->help($this->user instanceof User && $this->user->email_verified_at === null ? __('auth::form.email.not_verified') : null)
-                ->readonly(),
-            Field::email('email')->label(__('auth::user.new_email'))->required()->rules(['max:255']),
-        ]));
+        return [
+            Field::email('email')
+                ->label(__('auth::user.email'))
+                ->help(__('auth::form.email.help'))
+                ->default($unverified ? $user->email : null)
+                ->required()
+                ->rules(['max:255']),
+        ];
     }
 
     /**
-     * L'adresse actuelle non vérifiée : « Vérifier mon adresse » (décision 2026-11-27-verifier-email-telephone).
+     * L'adresse vérifiée, masquée (décision 2026-11-27-email-telephone-masques) ; non vérifiée, un avertissement ; sans
+     * adresse, rien.
      */
-    public function links(): array
+    public function subtitle(): ?string
     {
-        if (! $this->user instanceof User || $this->user->email === null || $this->user->email_verified_at !== null) {
-            return [];
+        if (! $this->user instanceof User || $this->user->email === null) {
+            return null;
         }
 
-        return [FormLink::make(__('auth::form.email.verify_link'), EmailVerifyForm::name())];
-    }
+        if ($this->user->email_verified_at === null) {
+            return __('auth::form.email.not_verified_subtitle');
+        }
 
-    public function title(): string
-    {
-        return __($this->user instanceof User && $this->user->email !== null ? 'auth::form.email.change' : 'auth::form.email.add');
+        return Masks::email($this->user->email);
     }
 
     /**
@@ -65,7 +67,7 @@ class EmailChangeForm extends Form
 
     public function submitLabel(): string
     {
-        return __('auth::form.code.send');
+        return __('auth::form.confirm');
     }
 
     /**

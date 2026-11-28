@@ -11,8 +11,9 @@ use Tests\TestCase;
 
 /**
  * « Mes numéros » : le numéro principal (`users.phone`) puis les numéros supplémentaires, masqués ; ajouter un numéro
- * par un code SMS envoyé à ce numéro ; le retirer ; en faire le principal ; refus d'un numéro déjà au compte ou à un
- * autre (décision 2026-11-27-plusieurs-numeros).
+ * par un code SMS envoyé à ce numéro ; le vérifier ou le supprimer depuis sa carte par un code (décision
+ * 2026-11-28-numeros-depuis-les-cartes) ; en faire le principal ; refus d'un numéro déjà au compte ou à un autre
+ * (décision 2026-11-27-plusieurs-numeros).
  */
 class UserPhonesApiTest extends TestCase
 {
@@ -71,8 +72,13 @@ class UserPhonesApiTest extends TestCase
 
         $list = $this->list($user);
 
-        $this->assertSame('Mes numéros', $list['title']);
-        $this->assertSame(['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null], $list['footer']);
+        $this->assertSame('Numéros de téléphone', $list['title']);
+        // « Ajouter un numéro » dans le menu « ⋮ » du haut, plus en bas (décision 2026-11-28-numeros-depuis-les-cartes).
+        $this->assertNull($list['footer']);
+        $this->assertSame([[
+            'label' => 'Ajouter un numéro', 'style' => 'default', 'confirm' => null, 'submission' => null,
+            'form' => ['form' => 'auth.profile.phones.create', 'record' => ''], 'link' => null,
+        ]], $list['header_actions']);
         $this->assertCount(2, $list['items']);
 
         [$primary, $second] = $list['items'];
@@ -87,9 +93,11 @@ class UserPhonesApiTest extends TestCase
         $this->assertSame((string) $extra->getKey(), $second['id']);
         $this->assertSame('+41 ••• 44', $second['title']);
         $this->assertNull($second['tag'] ?? null);
-        $this->assertSame('Rendre principal', $second['actions'][0]['label']);
-        $this->assertSame('Retirer', $second['delete']['label']);
-        $this->assertSame("/v1/auth/me/phones/{$extra->getKey()}", $second['delete']['endpoint']);
+        // Vérifié : « Rendre principal », « Supprimer » (un code au numéro) ; plus de retrait direct.
+        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($second['actions'], 'label'));
+        $this->assertSame('destructive', $second['actions'][1]['style']);
+        $this->assertSame(['method' => 'POST', 'endpoint' => "/v1/auth/me/phones/{$extra->getKey()}/deletion", 'destructive' => true, 'success' => ['action' => 'back', 'message' => 'Numéro retiré.']], $second['actions'][1]['submission']);
+        $this->assertNull($second['delete']);
         $this->assertStringNotContainsString(self::EXTRA, json_encode($list, JSON_UNESCAPED_UNICODE));
     }
 
@@ -98,7 +106,9 @@ class UserPhonesApiTest extends TestCase
         $unverified = $this->list($this->member(['phone_verified_at' => null]))['items'][0];
         $this->assertSame($this->switzerland->label().' · non vérifié', $unverified['subtitle']);
         $this->assertSame(['Changer', 'Vérifier'], array_column($unverified['actions'], 'label'));
-        $this->assertSame('auth.profile.phone.verify', $unverified['actions'][1]['form']['form']);
+        // « Vérifier » envoie tout de suite le code (réponse défi, décision 2026-11-28-numeros-depuis-les-cartes).
+        $this->assertNull($unverified['actions'][1]['form']);
+        $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/auth/me/phone/verify'], array_intersect_key($unverified['actions'][1]['submission'], array_flip(['method', 'endpoint'])));
 
         $none = $this->list(User::factory()->create(['locale' => 'fr', 'phone' => null]))['items'];
         $this->assertCount(1, $none);
@@ -210,6 +220,73 @@ class UserPhonesApiTest extends TestCase
         $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
     }
 
+    public function test_an_extra_number_is_deleted_once_the_code_sent_to_it_is_validated(): void
+    {
+        $user = $this->member();
+        $extra = $this->extra($user, self::EXTRA);
+
+        $challenge = $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/deletion")->assertAccepted()
+            ->assertJsonPath('channel', 'sms')
+            ->assertJsonPath('destination', '+41 ••• 44')
+            ->json('challenge');
+
+        // Rien n'est retiré avant le code ; l'étape du code dit où il est parti, sans titre.
+        $this->assertModelExists($extra);
+        $this->asUser($user)->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', 'Nous avons envoyé un SMS au +41 ••• 44.');
+
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
+            ->assertOk()->assertJsonPath('data.id', $user->getKey());
+        $this->assertModelMissing($extra);
+        $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
+    }
+
+    public function test_a_number_removed_before_its_code_is_validated_is_refused_on_the_code(): void
+    {
+        $user = $this->member();
+        $extra = $this->extra($user, self::EXTRA);
+        $challenge = $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/deletion")->json('challenge');
+        $extra->delete();
+
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertDatabaseMissing('verification_codes', ['challenge' => $challenge]);
+    }
+
+    public function test_an_unverified_extra_number_is_verified_from_its_card(): void
+    {
+        $user = $this->member();
+        $extra = $this->extra($user, self::EXTRA, ['verified_at' => null]);
+
+        $card = $this->list($user)['items'][1];
+        $this->assertSame(['Rendre principal', 'Vérifier', 'Supprimer'], array_column($card['actions'], 'label'));
+        $this->assertSame("/v1/auth/me/phones/{$extra->getKey()}/verify", $card['actions'][1]['submission']['endpoint']);
+
+        $challenge = $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertAccepted()
+            ->assertJsonPath('channel', 'sms')
+            ->assertJsonPath('destination', '+41 ••• 44')
+            ->json('challenge');
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])->assertOk();
+
+        $this->assertNotNull($extra->fresh()->verified_at);
+        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($this->list($user)['items'][1]['actions'], 'label'));
+        // Déjà vérifié : rien à envoyer.
+        $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertUnprocessable()->assertJsonValidationErrors('phone');
+    }
+
+    public function test_an_extra_number_proven_meanwhile_by_another_account_is_not_verified(): void
+    {
+        $user = $this->member();
+        $extra = $this->extra($user, self::EXTRA, ['verified_at' => null]);
+        $challenge = $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->json('challenge');
+        $this->member(['phone' => self::EXTRA]);
+
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertNull($extra->fresh()->verified_at);
+    }
+
     public function test_an_extra_number_becomes_the_primary_one_and_the_previous_one_joins_the_list(): void
     {
         $user = $this->member();
@@ -257,6 +334,8 @@ class UserPhonesApiTest extends TestCase
 
         $this->asUser($user)->deleteJson("/api/v1/auth/me/phones/{$extra->getKey()}")->assertNotFound();
         $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/primary")->assertNotFound();
+        $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertNotFound();
+        $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/deletion")->assertNotFound();
         $this->assertModelExists($extra);
         $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
     }
@@ -269,6 +348,8 @@ class UserPhonesApiTest extends TestCase
         $this->postJson('/api/v1/auth/me/phones', ['phone' => '078 222 33 44', 'phone_country' => 'CH'])->assertUnauthorized();
         $this->deleteJson("/api/v1/auth/me/phones/{$extra->getKey()}")->assertUnauthorized();
         $this->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/primary")->assertUnauthorized();
+        $this->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertUnauthorized();
+        $this->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/deletion")->assertUnauthorized();
         $this->getJson('/api/v1/forms/auth.profile.phones.create')->assertUnauthorized();
     }
 }

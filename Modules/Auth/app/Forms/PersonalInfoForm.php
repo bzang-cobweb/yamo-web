@@ -17,7 +17,7 @@ use Modules\Location\Support\CurrentCountry;
 
 /**
  * Informations personnelles, depuis le profil de l'app mobile
- * (`PATCH /api/v1/auth/me/personal-info`) : prénom, nom,
+ * (`PATCH /api/v1/auth/me/personal-info`) : pseudonyme (facultatif), prénom, nom,
  * date de naissance, pays et région du pays, description (facultatifs).
  */
 class PersonalInfoForm extends Form
@@ -59,6 +59,8 @@ class PersonalInfoForm extends Form
         $user = $this->user instanceof User ? $this->user : null;
 
         return [
+            // Le pseudonyme, facultatif : vide, il ne change pas (décision 2026-11-28-menu-profil-ligne).
+            PreferredNameForm::nameField($user),
             Field::text('first_name')
                 ->label(__('auth::user.first_name'))
                 ->default($user?->first_name)

@@ -5,7 +5,9 @@ namespace Modules\Auth\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Modules\Auth\Mail\PersonalDataMail;
+use Modules\Auth\Mail\VerificationCodeMail;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\Masks;
 use Tests\TestCase;
 
 /**
@@ -80,7 +82,22 @@ class PrivacyApiTest extends TestCase
             ->assertJsonPath('data.fields', [])
             ->assertJsonPath('data.submit.label', 'Demander mes données');
 
-        $this->asUser($user)->postJson('/api/v1/auth/me/personal-data')->assertNoContent();
+        // D'abord un code à l'adresse vérifiée ; rien ne part avant sa validation (décision 2026-11-28-mes-donnees-par-code).
+        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/personal-data')->assertAccepted()
+            ->assertJsonPath('channel', 'email')
+            ->assertJsonPath('destination', Masks::email($user->email))
+            ->json('challenge');
+        Mail::assertNotSent(PersonalDataMail::class);
+        $code = Mail::sent(VerificationCodeMail::class, fn (VerificationCodeMail $mail): bool => $mail->hasTo($user->email))->last()->code;
+
+        // Le code d'un autre compte ne l'envoie pas.
+        $this->asUser(User::factory()->create())->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $code])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        Mail::assertNotSent(PersonalDataMail::class);
+
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $code])
+            ->assertOk()->assertJsonPath('data.email', $user->email);
+        $this->assertDatabaseMissing('verification_codes', ['challenge' => $challenge]);
 
         Mail::assertSent(PersonalDataMail::class, function (PersonalDataMail $mail) use ($user): bool {
             $data = json_decode($mail->json, true);

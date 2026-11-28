@@ -54,7 +54,7 @@ class ProfileMenuApiTest extends TestCase
         $this->assertSame(['ios' => 'person.3', 'android' => 'groups'], $menu[5]['icon']);
         $this->assertSame([
             'key' => 'addresses', 'label' => 'Mes adresses', 'icon' => ['ios' => 'mappin.and.ellipse', 'android' => 'location_on'],
-            'list' => 'auth.addresses', 'group' => ['key' => 'account', 'label' => 'Compte'],
+            'description' => null, 'list' => 'auth.addresses', 'group' => ['key' => 'account', 'label' => 'Compte'],
         ], $menu[4]);
     }
 
@@ -63,15 +63,15 @@ class ProfileMenuApiTest extends TestCase
         $submenu = $this->submenu($this->user(['email' => 'jeanne@example.test', 'phone' => null]), 'personal');
 
         $this->assertSame('Informations personnelles', $submenu['title']);
-        $this->assertSame(['details', 'email', 'phone', 'password', 'residence', 'emergency-contact', 'identity'], array_column($submenu['data'], 'key'));
+        $this->assertSame(['details', 'preferred-name', 'email', 'phone', 'password', 'residence', 'emergency-contact', 'identity'], array_column($submenu['data'], 'key'));
         $this->assertSame(
-            ['auth.profile.personal', 'auth.profile.email', 'auth.profile.password', 'auth.profile.residence', 'auth.profile.emergency-contact', 'auth.identity'],
+            ['auth.profile.personal', 'auth.profile.preferred-name', 'auth.profile.email', 'auth.profile.password', 'auth.profile.residence', 'auth.profile.emergency-contact', 'auth.identity'],
             array_column($submenu['data'], 'form'),
         );
         // « Mes numéros » : une liste, le principal puis les supplémentaires (décision 2026-11-27-plusieurs-numeros).
-        $this->assertSame(['key' => 'phone', 'label' => 'Mes numéros', 'list' => 'auth.phones'], array_intersect_key($submenu['data'][2], array_flip(['key', 'label', 'list'])));
-        $this->assertArrayNotHasKey('form', $submenu['data'][2]);
-        $this->assertSame(['ios' => 'envelope', 'android' => 'mail'], $submenu['data'][1]['icon']);
+        $this->assertSame(['key' => 'phone', 'label' => 'Numéros de téléphone', 'list' => 'auth.phones'], array_intersect_key($submenu['data'][3], array_flip(['key', 'label', 'list'])));
+        $this->assertArrayNotHasKey('form', $submenu['data'][3]);
+        $this->assertSame(['ios' => 'envelope', 'android' => 'mail'], $submenu['data'][2]['icon']);
     }
 
     public function test_the_privacy_submenu_holds_visibility_reviews_data_and_the_account_deletion(): void
@@ -103,15 +103,16 @@ class ProfileMenuApiTest extends TestCase
     {
         config(['auth.channels' => ['email' => false, 'phone' => true]]);
 
-        $this->assertSame(['details', 'phone', 'password', 'residence', 'emergency-contact', 'identity'], array_column($this->submenu($this->user(), 'personal')['data'], 'key'));
+        $this->assertSame(['details', 'preferred-name', 'phone', 'password', 'residence', 'emergency-contact', 'identity'], array_column($this->submenu($this->user(), 'personal')['data'], 'key'));
     }
 
     public function test_labels_follow_the_account_language(): void
     {
         $menu = $this->submenu($this->user(['locale' => 'en', 'email' => null, 'phone' => '+41 79 123 45 67']), 'personal')['data'];
 
-        $this->assertSame('Add an email address', collect($menu)->firstWhere('key', 'email')['label']);
-        // « Mes numéros », quel que soit le compte (décision 2026-11-27-plusieurs-numeros).
-        $this->assertSame('My phone numbers', collect($menu)->firstWhere('key', 'phone')['label']);
+        // « Adresse e-mail », « Numéros de téléphone », quel que soit le compte (décision 2026-11-28-menu-profil-ligne).
+        $this->assertSame('Email address', collect($menu)->firstWhere('key', 'email')['label']);
+        $this->assertSame('Not provided', collect($menu)->firstWhere('key', 'email')['description']);
+        $this->assertSame('Phone numbers', collect($menu)->firstWhere('key', 'phone')['label']);
     }
 }

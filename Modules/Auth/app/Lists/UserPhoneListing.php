@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Auth\Forms\PhoneChangeForm;
-use Modules\Auth\Forms\PhoneVerifyForm;
 use Modules\Auth\Forms\UserPhoneForm;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserPhone;
@@ -20,7 +19,7 @@ use Modules\Location\Models\Country;
 /**
  * « Mes numéros », ouverte depuis « Informations personnelles » (décision 2026-11-27-plusieurs-numeros) : d'abord le
  * numéro principal (`users.phone`, épinglé en tête : « Principal », « Changer »), puis les numéros supplémentaires
- * (`user_phones`), chacun « Rendre principal » et retirable. Les numéros sont masqués (décision
+ * (`user_phones`), chacun « Rendre principal », « Vérifier » s'il ne l'est pas, et « Supprimer ». Les numéros sont masqués (décision
  * 2026-11-27-email-telephone-masques).
  */
 class UserPhoneListing extends Listing
@@ -39,13 +38,12 @@ class UserPhoneListing extends Listing
     }
 
     /**
-     * « Ajouter un numéro » : un bouton dans la barre fixe du bas, comme « Mes adresses ».
-     *
-     * @return array{label: string, form: string, link: null}
+     * « Ajouter un numéro » : dans le menu « ⋮ » de la barre du haut, plus dans la barre du bas (décision
+     * 2026-11-28-numeros-depuis-les-cartes).
      */
-    public function footer(): array
+    public function headerActionsFor(array $filters): array
     {
-        return ['label' => __('auth::phones.list.create'), 'form' => UserPhoneForm::name(), 'link' => null];
+        return [$this->headerAction(__('auth::phones.list.create'), form: UserPhoneForm::name())];
     }
 
     /**
@@ -81,7 +79,8 @@ class UserPhoneListing extends Listing
 
     /**
      * Le numéro principal : « Changer » ouvre le formulaire existant (code au nouveau numéro) ; non vérifié,
-     * « Vérifier » renvoie le code. Sans numéro : « Ajouter ».
+     * « Vérifier » envoie tout de suite un code au numéro (réponse défi : l'app ouvre l'étape du code, décision
+     * 2026-11-28-numeros-depuis-les-cartes). Sans numéro : « Ajouter ».
      */
     private function primary(User $user): ListItem
     {
@@ -95,18 +94,26 @@ class UserPhoneListing extends Listing
             ->tag(__('auth::phones.list.primary'), 'success')
             ->action(__('auth::phones.list.change'), form: PhoneChangeForm::name());
 
-        return $user->phone_verified_at === null
-            ? $item->action(__('auth::phones.list.verify'), form: PhoneVerifyForm::name())
-            : $item;
+        if ($user->phone_verified_at !== null) {
+            return $item;
+        }
+
+        return $item->action(__('auth::phones.list.verify'), submission: Submission::toRoute(
+            'api.v1.auth.me.phone.verify',
+            SuccessAction::BACK,
+            __('auth::phones.list.verified'),
+        ));
     }
 
     /**
-     * Un numéro supplémentaire : « Rendre principal » (après confirmation), et retirable.
+     * Un numéro supplémentaire : « Rendre principal » (après confirmation) ; non vérifié, « Vérifier » ; « Supprimer ».
+     * Vérifier et supprimer envoient tout de suite un code au numéro (réponse défi : l'app ouvre l'étape du code) ; le
+     * code validé achève l'opération (décision 2026-11-28-numeros-depuis-les-cartes).
      */
     private function extra(Model $record): ListItem
     {
         /** @var UserPhone $record */
-        return ListItem::make($record->getKey(), Masks::phone($record->phone), $this->subtitle($record->phoneCountry, $record->verified_at !== null))
+        $item = ListItem::make($record->getKey(), Masks::phone($record->phone), $this->subtitle($record->phoneCountry, $record->verified_at !== null))
             ->action(
                 __('auth::phones.list.make_primary'),
                 confirm: __('auth::phones.list.make_primary_confirm'),
@@ -116,18 +123,24 @@ class UserPhoneListing extends Listing
                     __('auth::phones.list.made_primary'),
                     parameters: ['userPhone' => $record->getKey()],
                 ),
-            )
-            ->delete(
-                __('auth::phones.list.remove'),
-                __('auth::phones.list.remove_confirm'),
-                Submission::toRoute(
-                    'api.v1.auth.me.phones.destroy',
-                    SuccessAction::BACK,
-                    __('auth::phones.list.removed'),
-                    destructive: true,
-                    parameters: ['userPhone' => $record->getKey()],
-                ),
             );
+
+        if ($record->verified_at === null) {
+            $item->action(__('auth::phones.list.verify'), submission: Submission::toRoute(
+                'api.v1.auth.me.phones.verify',
+                SuccessAction::BACK,
+                __('auth::phones.list.verified'),
+                parameters: ['userPhone' => $record->getKey()],
+            ));
+        }
+
+        return $item->action(__('auth::phones.list.delete'), 'destructive', submission: Submission::toRoute(
+            'api.v1.auth.me.phones.deletion',
+            SuccessAction::BACK,
+            __('auth::phones.list.removed'),
+            destructive: true,
+            parameters: ['userPhone' => $record->getKey()],
+        ));
     }
 
     /**

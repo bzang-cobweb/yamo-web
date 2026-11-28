@@ -51,7 +51,7 @@ class UserPhoneForm extends Form
 
     public function submitLabel(): string
     {
-        return __('auth::form.code.send');
+        return __('auth::form.confirm');
     }
 
     /**

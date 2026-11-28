@@ -68,7 +68,8 @@ class UserAddressService
      */
     public function saveResidence(User $user, array $data): UserAddress
     {
-        $data = [...$data, 'first_name' => (string) $user->first_name, 'last_name' => (string) $user->last_name];
+        // Le NPA est facultatif pour la résidence (décision 2026-11-28-residence-avec-pays) : vide, il est enregistré vide.
+        $data = [...$data, 'zip' => (string) ($data['zip'] ?? ''), 'first_name' => (string) $user->first_name, 'last_name' => (string) $user->last_name];
         $residence = $user->residence()->first();
 
         if ($residence !== null) {

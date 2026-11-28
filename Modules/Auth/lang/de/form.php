@@ -2,13 +2,15 @@
 
 return [
     'save' => 'Speichern',
+    // Le bouton des formulaires du profil simplifiés (décision 2026-11-28-formulaires-profil-simplifies).
+    'confirm' => 'Bestätigen',
     'login' => [
-        'title' => 'Anmelden',
+        'title' => 'Anmelden oder registrieren',
         'subtitle' => 'Ihre E-Mail-Adresse oder Telefonnummer: Sie erhalten einen Code. Noch kein Konto? Es wird anschließend erstellt.',
-        'submit' => 'Anmelden',
+        'submit' => 'Weiter',
     ],
     'register' => [
-        'title' => 'Ihr Konto erstellen',
+        'title' => 'Geben Sie Ihre Daten ein',
         'submit' => 'Mein Konto erstellen',
         'contact_help' => 'Eine E-Mail-Adresse, eine Telefonnummer oder beides: An jede wird ein Bestätigungscode gesendet.',
         'steps' => [
@@ -20,6 +22,10 @@ return [
     'code' => [
         'label' => 'Erhaltener Code',
         'title' => 'Code eingeben',
+        // L'étape du code (décision 2026-11-28-formulaire-sans-bouton) : titre de la connexion, destination en sous-titre.
+        'confirm_title' => 'Bestätigen Sie, dass Sie es sind',
+        'sent_email' => 'Wir haben einen Code an :destination gesendet.',
+        'sent_sms' => 'Wir haben eine SMS an :destination gesendet.',
         'submit' => 'Bestätigen',
         'send' => 'Code senden',
     ],
@@ -32,6 +38,9 @@ return [
         'verify_subtitle' => 'An diese Adresse wird ein Code gesendet.',
         'verified' => 'E-Mail-Adresse bestätigt.',
         'not_verified' => 'Diese Adresse ist noch nicht bestätigt.',
+        // Le formulaire simplifié (décision 2026-11-28-formulaires-profil-simplifies).
+        'not_verified_subtitle' => 'Diese E-Mail-Adresse ist noch nicht bestätigt.',
+        'help' => 'An diese Adresse wird eine E-Mail gesendet.',
     ],
     'phone' => [
         'add' => 'Telefonnummer hinzufügen',
@@ -55,11 +64,11 @@ return [
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     'session' => [
         'password' => [
-            'title' => 'Ihr Passwort',
+            'title' => 'Geben Sie Ihr Passwort ein',
             'submit' => 'Anmelden',
         ],
         'new_password' => [
-            'title' => 'Wählen Sie ein Passwort',
+            'title' => 'Wählen Sie Ihr Passwort',
             'submit' => 'Weiter',
         ],
         'wrong_password' => 'Falsches Passwort.',

@@ -16,6 +16,7 @@ use Modules\Auth\Http\Controllers\Api\PersonalInfoController;
 use Modules\Auth\Http\Controllers\Api\PhoneChangeController;
 use Modules\Auth\Http\Controllers\Api\PhoneVerificationController;
 use Modules\Auth\Http\Controllers\Api\PreferencesController;
+use Modules\Auth\Http\Controllers\Api\PreferredNameController;
 use Modules\Auth\Http\Controllers\Api\ProfileController;
 use Modules\Auth\Http\Controllers\Api\ProfileMenuController;
 use Modules\Auth\Http\Controllers\Api\ProfileVisibilityController;
@@ -71,6 +72,7 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
         Route::get('me/menu/{menu}', [ProfileMenuController::class, 'show'])->can('me', User::class)->name('me.menu.show');
         Route::delete('me', [AccountController::class, 'destroy'])->can('deleteMe', User::class)->middleware('throttle:auth-codes')->name('me.destroy');
         Route::patch('me/personal-info', [PersonalInfoController::class, 'update'])->can('updateMe', User::class)->name('me.personal-info.update');
+        Route::patch('me/preferred-name', [PreferredNameController::class, 'update'])->can('updateMe', User::class)->name('me.preferred-name.update');
         Route::put('me/password', [PasswordController::class, 'update'])->can('updateMe', User::class)->name('me.password.update');
         Route::post('me/identity', [IdentityController::class, 'update'])->can('updateMe', User::class)->name('me.identity.update');
         Route::patch('me/preferences', [PreferencesController::class, 'update'])->can('updateMe', User::class)->name('me.preferences.update');
@@ -85,6 +87,9 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
         Route::post('me/phones', [UserPhoneController::class, 'store'])->can('updateMe', User::class)->middleware('throttle:auth-codes')->name('me.phones.store');
         Route::post('me/phones/{userPhone}/primary', [UserPhoneController::class, 'primary'])->can('update', 'userPhone')->name('me.phones.primary');
         Route::delete('me/phones/{userPhone}', [UserPhoneController::class, 'destroy'])->can('delete', 'userPhone')->name('me.phones.destroy');
+        // Depuis la carte d'un numéro : un code au numéro, puis vérifié ou retiré (décision 2026-11-28-numeros-depuis-les-cartes).
+        Route::post('me/phones/{userPhone}/verify', [UserPhoneController::class, 'verify'])->can('update', 'userPhone')->middleware('throttle:auth-codes')->name('me.phones.verify');
+        Route::post('me/phones/{userPhone}/deletion', [UserPhoneController::class, 'deletion'])->can('delete', 'userPhone')->middleware('throttle:auth-codes')->name('me.phones.deletion');
         // Vérifier l'e-mail ou le numéro actuel (décision 2026-11-27-verifier-email-telephone).
         Route::post('me/email/verify', [EmailVerificationController::class, 'store'])->can('updateMe', User::class)->middleware('throttle:auth-codes')->name('me.email.verify');
         Route::post('me/phone/verify', [PhoneVerificationController::class, 'store'])->can('updateMe', User::class)->middleware('throttle:auth-codes')->name('me.phone.verify');

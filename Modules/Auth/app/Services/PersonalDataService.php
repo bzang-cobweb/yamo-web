@@ -5,25 +5,62 @@ namespace Modules\Auth\Services;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Enums\VerificationChannel;
+use Modules\Auth\Enums\VerificationPurpose;
 use Modules\Auth\Mail\PersonalDataMail;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Auth\Models\UserPhone;
+use Modules\Auth\Models\VerificationCode;
 
 /**
  * « Mes données » (décision 2026-11-27-confidentialite) : les données du compte, en JSON, envoyées en pièce jointe à
- * son adresse e-mail vérifiée, tout de suite (aucune file d'attente ne tourne). Jamais à une adresse non vérifiée.
+ * son adresse e-mail vérifiée, tout de suite (aucune file d'attente ne tourne). Jamais à une adresse non vérifiée. La
+ * demande passe d'abord par un code envoyé à cette adresse (décision 2026-11-28-mes-donnees-par-code).
  */
 final class PersonalDataService
 {
+    public function __construct(private readonly VerificationCodeService $codeService) {}
+
+    /**
+     * Demander ses données : un code part à l'adresse e-mail vérifiée, où les données partiront une fois le code validé.
+     *
+     * @return array{challenge: string, channel: string, destination: string}
+     *
+     * @throws ValidationException pas d'adresse e-mail vérifiée (erreur sur `email`)
+     */
+    public function start(User $user): array
+    {
+        $this->ensureVerifiedEmail($user);
+
+        $challenge = $this->codeService->start(VerificationPurpose::PERSONAL_DATA, $user, [VerificationChannel::EMAIL->value => (string) $user->email]);
+
+        return Challenges::describe($challenge, $this->codeService);
+    }
+
+    /**
+     * Le code validé : les données partent. L'adresse n'est plus vérifiée entre-temps : refusé sur `code`.
+     */
+    public function complete(VerificationCode $verified): User
+    {
+        $user = $verified->user;
+        $this->codeService->close($verified->challenge);
+
+        if ($user->email === null || $user->email_verified_at === null) {
+            throw ValidationException::withMessages(['code' => __('auth::privacy.data.no_verified_email')]);
+        }
+
+        $this->send($user);
+
+        return $user;
+    }
+
     /**
      * @throws ValidationException pas d'adresse e-mail vérifiée (erreur sur `email`)
      */
     public function send(User $user): void
     {
-        if ($user->email === null || $user->email_verified_at === null) {
-            throw ValidationException::withMessages(['email' => __('auth::privacy.data.no_verified_email')]);
-        }
+        $this->ensureVerifiedEmail($user);
 
         Mail::to($user->email)->locale(App::getLocale())->send(new PersonalDataMail(
             json_encode($this->export($user), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
@@ -78,5 +115,15 @@ final class PersonalDataService
             'notification_settings' => $user->notificationSettings(),
             'privacy_settings' => $user->privacySettings(),
         ];
+    }
+
+    /**
+     * @throws ValidationException pas d'adresse e-mail vérifiée (erreur sur `email`)
+     */
+    private function ensureVerifiedEmail(User $user): void
+    {
+        if ($user->email === null || $user->email_verified_at === null) {
+            throw ValidationException::withMessages(['email' => __('auth::privacy.data.no_verified_email')]);
+        }
     }
 }

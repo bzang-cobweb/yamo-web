@@ -39,7 +39,31 @@ class UserPhoneController
     }
 
     /**
-     * Retirer un numéro supplémentaire.
+     * Vérifier un numéro supplémentaire (« Vérifier » de sa carte, décision 2026-11-28-numeros-depuis-les-cartes) : un
+     * code part par SMS à ce numéro ; sa validation par `POST /auth/codes/verify` le marque vérifié et rend le compte.
+     * Déjà vérifié : 422 sur `phone`.
+     *
+     * @response 202 array{challenge: string, channel: 'sms', destination: string}
+     */
+    public function verify(UserPhone $userPhone, UserPhoneService $service): JsonResponse
+    {
+        return response()->json($service->startVerification($userPhone), 202);
+    }
+
+    /**
+     * Demander le retrait d'un numéro supplémentaire (« Supprimer » de sa carte) : un code part par SMS à ce numéro ;
+     * sa validation par `POST /auth/codes/verify` le retire et rend le compte.
+     *
+     * @response 202 array{challenge: string, channel: 'sms', destination: string}
+     */
+    public function deletion(UserPhone $userPhone, UserPhoneService $service): JsonResponse
+    {
+        return response()->json($service->startRemoval($userPhone), 202);
+    }
+
+    /**
+     * Retirer un numéro supplémentaire, sans code (gardé pour les versions de l'app d'avant la décision
+     * 2026-11-28-numeros-depuis-les-cartes ; la liste ne le propose plus).
      */
     public function destroy(UserPhone $userPhone, UserPhoneService $service): Response
     {

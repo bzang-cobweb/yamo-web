@@ -336,29 +336,21 @@ class VerificationCodesApiTest extends TestCase
             ->assertJsonPath('data.fields.0.type', 'code');
     }
 
-    public function test_change_forms_show_the_current_value_read_only(): void
+    public function test_change_forms_show_the_current_value_masked_as_their_subtitle(): void
     {
-        $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'locale' => 'fr']);
+        $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'locale' => 'fr', 'email_verified_at' => now()]);
         $token = $this->token($user);
 
+        // Sans titre, la valeur actuelle masquée en sous-titre, plus de champ en lecture seule (décision
+        // 2026-11-28-formulaires-profil-simplifies).
         $this->withToken($token)->getJson('/api/v1/forms/auth.profile.email')->assertOk()
-            ->assertJsonPath('data.title', "Changer d'adresse e-mail")
-            ->assertJsonPath('data.fields.0.name', 'current_email')
-            ->assertJsonPath('data.fields.0.readonly', true)
-            ->assertJsonPath('data.fields.0.default', Masks::email($user->email))
-            ->assertJsonPath('data.fields.1.name', 'email');
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', Masks::email($user->email))
+            ->assertJsonPath('data.fields.*.name', ['email']);
 
         $this->withToken($token)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
-            ->assertJsonPath('data.fields.0.name', 'current_phone')
-            // Masqué (décision 2026-11-27-email-telephone-masques).
-            ->assertJsonPath('data.fields.0.type', 'text')
-            ->assertJsonPath('data.fields.0.readonly', true)
-            ->assertJsonPath('data.fields.0.default', Masks::phone($user->phone));
-
-        $newcomer = User::factory()->create(['email' => null, 'phone' => '+41791234500', 'locale' => 'fr']);
-        $this->app['auth']->forgetGuards();
-        $this->withToken($this->token($newcomer))->getJson('/api/v1/forms/auth.profile.email')->assertOk()
-            ->assertJsonPath('data.title', 'Ajouter une adresse e-mail')
-            ->assertJsonPath('data.fields.0.name', 'email');
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', Masks::phone($user->phone))
+            ->assertJsonPath('data.fields.*.name', ['phone']);
     }
 }

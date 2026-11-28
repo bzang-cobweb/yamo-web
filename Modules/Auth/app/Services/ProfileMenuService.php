@@ -39,6 +39,8 @@ class ProfileMenuService
         // « Informations personnelles » : e-mail, mot de passe, identité y sont rangés (demande du 2026-11-27).
         'personal' => [
             ProfileMenuKey::DETAILS,
+            // Le pseudonyme, après « Mes informations » (décision 2026-11-28-menu-profil-ligne).
+            ProfileMenuKey::PREFERRED_NAME,
             ProfileMenuKey::EMAIL,
             ProfileMenuKey::PHONE,
             ProfileMenuKey::PASSWORD,
@@ -59,7 +61,7 @@ class ProfileMenuService
      * Chaque lien porte `form`, `list` ou `menu` : une version de l'app qui ne
      * connaît pas une cible ignore le lien.
      *
-     * @return Collection<int, array{key: string, label: string, icon: array{ios: string, android: string}|null, form?: string, list?: string, menu?: string, group: array{key: string, label: string}}>
+     * @return Collection<int, array{key: string, label: string, icon: array{ios: string, android: string}|null, description: string|null, form?: string, list?: string, menu?: string, group: array{key: string, label: string}}>
      */
     public function for(User $user): Collection
     {
@@ -103,6 +105,8 @@ class ProfileMenuService
                 'key' => $key->value,
                 'label' => $key->labelFor($user),
                 'icon' => $key->icon(),
+                // La ligne grise sous le libellé ; `null` : aucune (décision 2026-11-28-menu-profil-ligne).
+                'description' => $key->descriptionFor($user),
                 ...$key->target(),
                 // Les liens d'Auth : le groupe « Compte » (décision 2026-11-19-contrat-reservations-logements-profil).
                 'group' => $group,

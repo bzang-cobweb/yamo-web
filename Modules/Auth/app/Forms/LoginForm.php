@@ -35,6 +35,15 @@ class LoginForm extends Form
         return __('auth::form.login.title');
     }
 
+    /**
+     * Titre, sous-titre et notes centrés, comme toute l'étape du panneau de connexion (décision
+     * 2026-11-28-formulaire-sans-bouton).
+     */
+    public function titleAlign(): string
+    {
+        return 'center';
+    }
+
     public function subtitle(): string
     {
         return __('auth::form.login.subtitle');

@@ -25,6 +25,11 @@ return [
         'signIn' => 'Se connecter',
         'signInOrUp' => "Se connecter ou s'inscrire",
         'registerIntro' => 'Pas encore de compte avec cet identifiant : créez-le en quelques mots.',
+        // Le titre du panneau de connexion selon l'étape (décision 2026-11-28-formulaire-sans-bouton).
+        'panel' => [
+            'signIn' => 'Se connecter',
+            'signUp' => "S'inscrire",
+        ],
         'guest' => [
             'notifications' => 'Connectez-vous pour suivre vos demandes, vos réservations et vos messages.',
             'notificationsSubtitle' => 'Vos demandes et vos messages arrivent ici.',
@@ -50,11 +55,17 @@ return [
         'personalInfo' => 'Informations personnelles',
         'details' => 'Mes informations',
         'privacy' => 'Confidentialité',
-        'identity' => "S'identifier",
+        'identity' => 'Identification',
         'password' => 'Changer le mot de passe',
         'preferences' => 'Préférences',
         'addresses' => 'Mes adresses',
-        'phones' => 'Mes numéros',
+        'phones' => 'Numéros de téléphone',
+        'email' => 'Adresse e-mail',
+        'preferredName' => "Prénom d'usage",
+        // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
+        'notProvided' => 'Non renseigné',
+        'emailNotVerified' => 'non vérifiée',
+        'phoneNotVerified' => 'non vérifié',
         'notifications' => 'Notifications',
         'residence' => 'Adresse de résidence',
         'emergencyContact' => "Contact d'urgence",

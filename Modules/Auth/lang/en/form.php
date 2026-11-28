@@ -2,13 +2,15 @@
 
 return [
     'save' => 'Save',
+    // Le bouton des formulaires du profil simplifiés (décision 2026-11-28-formulaires-profil-simplifies).
+    'confirm' => 'Confirm',
     'login' => [
-        'title' => 'Sign in',
+        'title' => 'Sign in or sign up',
         'subtitle' => 'Your email or phone number: a code is sent to you. No account yet? It is created next.',
-        'submit' => 'Sign in',
+        'submit' => 'Continue',
     ],
     'register' => [
-        'title' => 'Create your account',
+        'title' => 'Enter your details',
         'submit' => 'Create my account',
         'contact_help' => 'An email, a phone number or both: a verification code is sent to each.',
         'steps' => [
@@ -20,6 +22,10 @@ return [
     'code' => [
         'label' => 'Code received',
         'title' => 'Enter the code',
+        // L'étape du code (décision 2026-11-28-formulaire-sans-bouton) : titre de la connexion, destination en sous-titre.
+        'confirm_title' => "Confirm it's you",
+        'sent_email' => 'We sent a code to :destination.',
+        'sent_sms' => 'We sent a text message to :destination.',
         'submit' => 'Confirm',
         'send' => 'Send the code',
     ],
@@ -32,6 +38,9 @@ return [
         'verify_subtitle' => 'A code will be sent to this address.',
         'verified' => 'Email address verified.',
         'not_verified' => 'This address is not verified yet.',
+        // Le formulaire simplifié (décision 2026-11-28-formulaires-profil-simplifies).
+        'not_verified_subtitle' => 'This email address is not verified yet.',
+        'help' => 'An email will be sent to this address.',
     ],
     'phone' => [
         'add' => 'Add a phone number',
@@ -55,11 +64,11 @@ return [
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     'session' => [
         'password' => [
-            'title' => 'Your password',
+            'title' => 'Enter your password',
             'submit' => 'Sign in',
         ],
         'new_password' => [
-            'title' => 'Choose a password',
+            'title' => 'Choose your password',
             'submit' => 'Continue',
         ],
         'wrong_password' => 'Incorrect password.',

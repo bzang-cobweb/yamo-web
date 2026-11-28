@@ -4,7 +4,7 @@
 return [
     'title' => 'Numéros supplémentaires',
     'list' => [
-        'title' => 'Mes numéros',
+        'title' => 'Numéros de téléphone',
         'create' => 'Ajouter un numéro',
         'primary' => 'Principal',
         'no_primary' => 'Aucun numéro principal',
@@ -18,6 +18,9 @@ return [
         'remove' => 'Retirer',
         'remove_confirm' => 'Retirer ce numéro ?',
         'removed' => 'Numéro retiré.',
+        // Depuis la carte : un code au numéro, puis vérifié ou supprimé (décision 2026-11-28-numeros-depuis-les-cartes).
+        'delete' => 'Supprimer',
+        'verified' => 'Numéro vérifié.',
     ],
     'form' => [
         'title' => 'Ajouter un numéro',

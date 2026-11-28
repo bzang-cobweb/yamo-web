@@ -24,7 +24,7 @@ final class ProfileMenuLinks
     /** @var array<string, array{label: Closure(): string, order: int}> */
     private array $groups = [];
 
-    /** @var array<string, array{label: Closure(User): string, list: Closure(): ?string, available: Closure(User): bool, group: string, icon: array{ios: string, android: string}|null}> */
+    /** @var array<string, array{label: Closure(User): string, list: Closure(): ?string, available: Closure(User): bool, group: string, icon: array{ios: string, android: string}|null, description: (Closure(User): ?string)|null}> */
     private array $links = [];
 
     /**
@@ -46,10 +46,12 @@ final class ProfileMenuLinks
      * @param  (Closure(User): bool)|null  $available  proposé à ce compte ?
      * @param  array{ios: string, android: string}|null  $icon  le symbole devant le libellé : SF Symbols (iOS), Material
      *                                                          (Android) — décision 2026-11-27-menu-profil-icones-sous-menus
+     * @param  (Closure(User): ?string)|null  $description  la ligne grise sous le libellé, selon le compte ; `null` : aucune
+     *                                                      (décision 2026-11-28-menu-profil-ligne)
      */
-    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null): void
+    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null, ?Closure $description = null): void
     {
-        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon];
+        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon, 'description' => $description];
     }
 
     /**
@@ -74,7 +76,7 @@ final class ProfileMenuLinks
     /**
      * Les liens proposés au compte, dans l'ordre d'inscription.
      *
-     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}|null, list: string, group: array{key: string, label: string}}>
+     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}|null, description: string|null, list: string, group: array{key: string, label: string}}>
      */
     public function for(User $user): array
     {
@@ -84,7 +86,14 @@ final class ProfileMenuLinks
             $list = ($link['list'])();
 
             if ($list !== null && ($link['available'])($user)) {
-                $links[] = ['key' => $key, 'label' => ($link['label'])($user), 'icon' => $link['icon'], 'list' => $list, 'group' => $this->group($link['group'])];
+                $links[] = [
+                    'key' => $key,
+                    'label' => ($link['label'])($user),
+                    'icon' => $link['icon'],
+                    'description' => $link['description'] === null ? null : ($link['description'])($user),
+                    'list' => $list,
+                    'group' => $this->group($link['group']),
+                ];
             }
         }
 

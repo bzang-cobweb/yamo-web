@@ -43,11 +43,6 @@ class PasswordForm extends Form
         ];
     }
 
-    public function title(): string
-    {
-        return $this->hasPassword() ? __('auth::form.password.title') : __('auth::form.password.create_title');
-    }
-
     /**
      * Le compte a déjà un mot de passe.
      */
@@ -67,6 +62,7 @@ class PasswordForm extends Form
 
     public function submitLabel(): string
     {
-        return __('auth::form.password.submit');
+        // Sans titre, « Confirmer » (décision 2026-11-28-formulaires-profil-simplifies).
+        return __('auth::form.confirm');
     }
 }

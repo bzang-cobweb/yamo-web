@@ -91,6 +91,22 @@ class EmergencyContactApiTest extends TestCase
         $this->assertSame('fr', $fields['locale']['default']);
     }
 
+    public function test_editing_the_contact_from_another_country_space_prefills_every_field(): void
+    {
+        // Deux pays actifs ; l'app navigue dans l'espace camerounais, le contact est en Suisse.
+        Country::factory()->create(['code' => 'CM', 'dial_code' => '+237']);
+        $user = User::factory()->create(['locale' => 'fr']);
+        $this->asUser($user)->withHeader('X-Country', 'CH')->putJson('/api/v1/auth/me/emergency-contact', $this->input())->assertNoContent();
+
+        $fields = collect($this->asUser($user)->withHeader('X-Country', 'CM')->getJson('/api/v1/forms/auth.profile.emergency-contact')->assertOk()->json('data.fields'))->keyBy('name');
+
+        $this->assertSame('Mariam Diallo', $fields['name']['default']);
+        $this->assertSame('Mère', $fields['relationship']['default']);
+        $this->assertSame('mariam@example.com', $fields['email']['default']);
+        $this->assertSame(['country' => 'CH', 'number' => '079 123 45 67'], $fields['phone']['default']);
+        $this->assertSame('en', $fields['locale']['default']);
+    }
+
     public function test_name_phone_and_language_are_required_and_checked(): void
     {
         $user = User::factory()->create(['locale' => 'fr']);

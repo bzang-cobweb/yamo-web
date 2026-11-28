@@ -36,6 +36,15 @@ class SessionNewPasswordForm extends Form
         return __('auth::form.session.new_password.title');
     }
 
+    /**
+     * Titre, sous-titre et notes centrés, comme toute l'étape du panneau de connexion (décision
+     * 2026-11-28-formulaire-sans-bouton).
+     */
+    public function titleAlign(): string
+    {
+        return 'center';
+    }
+
     public function submitLabel(): string
     {
         return __('auth::form.session.new_password.submit');

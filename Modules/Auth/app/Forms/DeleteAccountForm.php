@@ -30,7 +30,10 @@ class DeleteAccountForm extends Form
         ];
     }
 
-    public function title(): string
+    /**
+     * Sans titre : l'ancien titre devient la note (décision 2026-11-28-formulaires-profil-simplifies).
+     */
+    public function notice(): string
     {
         return __('auth::form.delete_account.title');
     }

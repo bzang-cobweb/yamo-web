@@ -4,7 +4,7 @@
 return [
     'title' => 'Weitere Nummern',
     'list' => [
-        'title' => 'Meine Telefonnummern',
+        'title' => 'Telefonnummern',
         'create' => 'Nummer hinzufügen',
         'primary' => 'Hauptnummer',
         'no_primary' => 'Keine Hauptnummer',
@@ -18,6 +18,9 @@ return [
         'remove' => 'Entfernen',
         'remove_confirm' => 'Diese Nummer entfernen?',
         'removed' => 'Nummer entfernt.',
+        // Depuis la carte : un code au numéro, puis vérifié ou supprimé (décision 2026-11-28-numeros-depuis-les-cartes).
+        'delete' => 'Löschen',
+        'verified' => 'Nummer bestätigt.',
     ],
     'form' => [
         'title' => 'Nummer hinzufügen',

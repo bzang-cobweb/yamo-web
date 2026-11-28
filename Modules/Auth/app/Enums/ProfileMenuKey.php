@@ -13,6 +13,7 @@ use Modules\Auth\Forms\PasswordForm;
 use Modules\Auth\Forms\PersonalDataForm;
 use Modules\Auth\Forms\PersonalInfoForm;
 use Modules\Auth\Forms\PreferencesForm;
+use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\ResidenceForm;
 use Modules\Auth\Forms\ReviewPrivacyForm;
@@ -20,6 +21,8 @@ use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\AuthChannels;
+use Modules\Auth\Support\Masks;
+use Modules\Location\Models\Country;
 
 /**
  * Les liens possibles du menu du profil : chacun ouvre soit un formulaire, que
@@ -36,6 +39,8 @@ enum ProfileMenuKey: string
     case PERSONAL = 'personal';
     /** Les informations elles-mêmes (prénom, nom, date de naissance, pays, région, description). */
     case DETAILS = 'details';
+    /** Le pseudonyme (`users.name`), seul (décision 2026-11-28-menu-profil-ligne). */
+    case PREFERRED_NAME = 'preferred-name';
     case IDENTITY = 'identity';
     case EMAIL = 'email';
     case PHONE = 'phone';
@@ -65,6 +70,7 @@ enum ProfileMenuKey: string
     {
         return match ($this) {
             self::DETAILS => PersonalInfoForm::class,
+            self::PREFERRED_NAME => PreferredNameForm::class,
             self::IDENTITY => IdentityForm::class,
             self::EMAIL => EmailChangeForm::class,
             self::PASSWORD => PasswordForm::class,
@@ -151,6 +157,7 @@ enum ProfileMenuKey: string
         [$ios, $android] = match ($this) {
             self::PERSONAL => ['person.crop.circle', 'account_circle'],
             self::DETAILS => ['person.text.rectangle', 'badge'],
+            self::PREFERRED_NAME => ['person.crop.square', 'face'],
             self::IDENTITY => ['checkmark.shield', 'verified_user'],
             self::EMAIL => ['envelope', 'mail'],
             self::PHONE => ['phone', 'call'],
@@ -183,15 +190,16 @@ enum ProfileMenuKey: string
     }
 
     /**
-     * Libellé montré à l'utilisateur : ajouter ou changer, selon son compte.
+     * Libellé montré à l'utilisateur.
      */
     public function labelFor(User $user): string
     {
         return __('auth::mobile.profile.'.match ($this) {
             self::PERSONAL => 'personalInfo',
             self::DETAILS => 'details',
+            self::PREFERRED_NAME => 'preferredName',
             self::IDENTITY => 'identity',
-            self::EMAIL => filled($user->email) ? 'changeEmail' : 'addEmail',
+            self::EMAIL => 'email',
             self::PHONE => 'phones',
             self::PASSWORD => 'password',
             self::RESIDENCE => 'residence',
@@ -205,5 +213,70 @@ enum ProfileMenuKey: string
             self::PREFERENCES => 'preferences',
             self::ADDRESSES => 'addresses',
         });
+    }
+
+    /**
+     * La ligne grise sous le libellé (décision 2026-11-28-menu-profil-ligne) : la valeur actuelle, masquée s'il le
+     * faut, sinon « Non renseigné » ; `null` pour un lien qui n'en a pas.
+     */
+    public function descriptionFor(User $user): ?string
+    {
+        $value = match ($this) {
+            self::DETAILS => trim($user->first_name.' '.$user->last_name),
+            self::PREFERRED_NAME => (string) $user->name,
+            self::EMAIL => self::withState(Masks::email($user->email), $user->email_verified_at !== null, 'emailNotVerified'),
+            self::PHONE => self::withState(Masks::phone($user->phone), $user->phone_verified_at !== null, 'phoneNotVerified'),
+            self::PASSWORD => $user->password === null ? '' : '••••••••',
+            self::RESIDENCE => self::residence($user),
+            self::EMERGENCY_CONTACT => (string) Masks::phone($user->emergencyContact()->value('phone')),
+            self::IDENTITY => self::identity($user),
+            default => null,
+        };
+
+        if ($value === null) {
+            return null;
+        }
+
+        return $value === '' ? __('auth::mobile.profile.notProvided') : $value;
+    }
+
+    /**
+     * La valeur masquée, suivie de « · non vérifiée » s'il y a lieu ; vide sans valeur.
+     */
+    private static function withState(?string $masked, bool $verified, string $notVerified): string
+    {
+        if ($masked === null || $masked === '') {
+            return '';
+        }
+
+        if ($verified) {
+            return $masked;
+        }
+
+        return $masked.' · '.__('auth::mobile.profile.'.$notVerified);
+    }
+
+    /**
+     * « Ville, Pays » de l'adresse de résidence (la rue n'est pas montrée) ; vide sans résidence.
+     */
+    private static function residence(User $user): string
+    {
+        $address = $user->residence()->with('address.region.country')->first()?->address;
+
+        if ($address === null) {
+            return '';
+        }
+
+        return implode(', ', array_filter([trim((string) $address->city), $address->region?->country?->label()]));
+    }
+
+    /**
+     * « Pays · type de pièce » de l'identification ; vide si rien n'est renseigné.
+     */
+    private static function identity(User $user): string
+    {
+        $country = $user->identity_country_id === null ? null : Country::query()->find($user->identity_country_id)?->label();
+
+        return implode(' · ', array_filter([$country, $user->identity_document_type?->label()]));
     }
 }

@@ -10,10 +10,11 @@ use Modules\Auth\Models\User;
 final class PersonalInfoService
 {
     /**
-     * @param  array{first_name: string, last_name: string, birth_date?: string|null, country_id?: string|null, region_id?: string|null, description?: string|null}  $data  données validées
+     * @param  array{name?: string|null, first_name: string, last_name: string, birth_date?: string|null, country_id?: string|null, region_id?: string|null, description?: string|null}  $data  données validées
      */
     public function update(User $user, array $data): User
     {
+        $this->rename($user, $data['name'] ?? null);
         $user->update([
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
@@ -24,6 +25,20 @@ final class PersonalInfoService
             'region_id' => isset($data['country_id']) ? ($data['region_id'] ?? null) : null,
             'description' => $data['description'] ?? null,
         ]);
+
+        return $user;
+    }
+
+    /**
+     * Le pseudonyme (unique, validé) ; vide, il ne change pas (décision 2026-11-28-menu-profil-ligne).
+     */
+    public function rename(User $user, ?string $name): User
+    {
+        $name = trim((string) $name);
+
+        if ($name !== '') {
+            $user->forceFill(['name' => $name])->save();
+        }
 
         return $user;
     }

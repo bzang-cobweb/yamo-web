@@ -31,7 +31,8 @@ class RegisterFormApiTest extends TestCase
         $byEmail = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.register?channel=email')->assertOk();
         $this->assertSame(['first_name', 'last_name', 'phone'], array_column($byEmail->json('data.fields'), 'name'));
         $byEmail->assertJsonPath('data.steps', [])
-            ->assertJsonPath('data.title', 'Créer votre compte')
+            ->assertJsonPath('data.title', 'Saisissez vos informations')
+            ->assertJsonPath('data.title_align', 'center')
             ->assertJsonPath('data.submit.label', 'Créer mon compte')
             ->assertJsonPath('data.fields.0.label', 'Prénom')
             ->assertJsonPath('data.fields.1.label', 'Nom')

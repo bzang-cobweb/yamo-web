@@ -21,7 +21,7 @@ return [
     ],
     'data' => [
         'title' => 'Meine Daten',
-        'subtitle' => 'Wir erstellen eine Datei Ihrer Daten (JSON) und senden sie an Ihre bestätigte E-Mail-Adresse.',
+        'subtitle' => 'Wir erstellen eine Datei Ihrer Daten (JSON) und senden sie an Ihre bestätigte E-Mail-Adresse. Zuerst erhalten Sie einen Code, um die Anfrage zu bestätigen.',
         'submit' => 'Meine Daten anfordern',
         'sent' => 'Ihre Daten wurden per E-Mail gesendet.',
         'no_verified_email' => 'Bestätigen Sie zuerst Ihre E-Mail-Adresse: Ihre Daten werden nur an eine bestätigte Adresse gesendet.',

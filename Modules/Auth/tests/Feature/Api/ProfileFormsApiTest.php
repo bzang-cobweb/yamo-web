@@ -37,13 +37,13 @@ class ProfileFormsApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.title', 'Informations personnelles')
             // Plus de genre (demande du 2026-11-27).
-            ->assertJsonPath('data.fields.*.name', ['first_name', 'last_name', 'birth_date', 'country_id', 'region_id', 'description'])
-            ->assertJsonPath('data.fields.0.default', 'Jeanne')
-            ->assertJsonPath('data.fields.1.default', 'Dupont')
+            ->assertJsonPath('data.fields.*.name', ['name', 'first_name', 'last_name', 'birth_date', 'country_id', 'region_id', 'description'])
+            ->assertJsonPath('data.fields.1.default', 'Jeanne')
+            ->assertJsonPath('data.fields.2.default', 'Dupont')
             // Date de naissance : type date, facultative.
-            ->assertJsonPath('data.fields.2.type', 'date')
-            ->assertJsonPath('data.fields.2.required', false)
-            ->assertJsonPath('data.fields.2.default', '1990-04-12');
+            ->assertJsonPath('data.fields.3.type', 'date')
+            ->assertJsonPath('data.fields.3.required', false)
+            ->assertJsonPath('data.fields.3.default', '1990-04-12');
     }
 
     public function test_personal_info_updates_its_four_fields_only(): void
@@ -77,9 +77,9 @@ class ProfileFormsApiTest extends TestCase
         $base = ['first_name' => 'Jeanne', 'last_name' => 'Dupont'];
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')
-            ->assertJsonPath('data.fields.5.type', 'textarea')
-            ->assertJsonPath('data.fields.5.required', false)
-            ->assertJsonPath('data.fields.5.max_length', 1000);
+            ->assertJsonPath('data.fields.6.type', 'textarea')
+            ->assertJsonPath('data.fields.6.required', false)
+            ->assertJsonPath('data.fields.6.max_length', 1000);
 
         $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'description' => "Ligne 1\nLigne 2"])
             ->assertOk()
@@ -213,7 +213,9 @@ class ProfileFormsApiTest extends TestCase
     {
         $this->asUser($this->user())->getJson('/api/v1/forms/auth.profile.password')
             ->assertOk()
-            ->assertJsonPath('data.title', 'Changer le mot de passe')
+            // Sans titre, « Confirmer » (décision 2026-11-28-formulaires-profil-simplifies).
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.submit.label', 'Confirmer')
             ->assertJsonPath('data.fields.*.name', ['current_password', 'password', 'password_confirmation'])
             ->assertJsonPath('data.fields.*.type', ['password', 'password', 'password']);
     }
@@ -290,7 +292,7 @@ class ProfileFormsApiTest extends TestCase
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.password')
             ->assertOk()
-            ->assertJsonPath('data.title', __('auth::form.password.create_title', [], 'fr'))
+            ->assertJsonPath('data.title', null)
             ->assertJsonPath('data.fields.*.name', ['password', 'password_confirmation']);
 
         $this->asUser($user)->putJson('/api/v1/auth/me/password', [
@@ -303,7 +305,9 @@ class ProfileFormsApiTest extends TestCase
         // Une fois créé, l'ancien est demandé.
         $this->app['auth']->forgetGuards();
         $this->asUser($user->fresh())->getJson('/api/v1/forms/auth.profile.password')
-            ->assertJsonPath('data.title', 'Changer le mot de passe')
+            // Sans titre, « Confirmer » (décision 2026-11-28-formulaires-profil-simplifies).
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.submit.label', 'Confirmer')
             ->assertJsonPath('data.fields.*.name', ['current_password', 'password', 'password_confirmation']);
     }
 

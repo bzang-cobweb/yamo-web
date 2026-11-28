@@ -21,7 +21,7 @@ return [
     ],
     'data' => [
         'title' => 'Mes données',
-        'subtitle' => 'Nous préparons un fichier de vos données (JSON) et l\'envoyons à votre adresse e-mail vérifiée.',
+        'subtitle' => 'Nous préparons un fichier de vos données (JSON) et l\'envoyons à votre adresse e-mail vérifiée. Un code vous est d\'abord envoyé pour confirmer la demande.',
         'submit' => 'Demander mes données',
         'sent' => 'Vos données ont été envoyées par e-mail.',
         'no_verified_email' => 'Vérifiez d\'abord votre adresse e-mail : vos données ne sont envoyées qu\'à une adresse vérifiée.',

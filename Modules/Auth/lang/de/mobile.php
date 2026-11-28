@@ -25,6 +25,11 @@ return [
         'signIn' => 'Anmelden',
         'signInOrUp' => 'Anmelden oder registrieren',
         'registerIntro' => 'Noch kein Konto mit dieser Kennung: Erstellen Sie es mit wenigen Angaben.',
+        // Le titre du panneau de connexion selon l'étape (décision 2026-11-28-formulaire-sans-bouton).
+        'panel' => [
+            'signIn' => 'Anmelden',
+            'signUp' => 'Registrieren',
+        ],
         'guest' => [
             'notifications' => 'Melden Sie sich an, um Ihre Anfragen, Buchungen und Nachrichten zu verfolgen.',
             'notificationsSubtitle' => 'Ihre Anfragen und Nachrichten erscheinen hier.',
@@ -50,11 +55,17 @@ return [
         'personalInfo' => 'Persönliche Angaben',
         'details' => 'Meine Angaben',
         'privacy' => 'Datenschutz',
-        'identity' => 'Identität bestätigen',
+        'identity' => 'Identifizierung',
         'password' => 'Passwort ändern',
         'preferences' => 'Einstellungen',
         'addresses' => 'Meine Adressen',
-        'phones' => 'Meine Telefonnummern',
+        'phones' => 'Telefonnummern',
+        'email' => 'E-Mail-Adresse',
+        'preferredName' => 'Bevorzugter Vorname',
+        // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
+        'notProvided' => 'Nicht angegeben',
+        'emailNotVerified' => 'nicht bestätigt',
+        'phoneNotVerified' => 'nicht bestätigt',
         'notifications' => 'Benachrichtigungen',
         'residence' => 'Wohnadresse',
         'emergencyContact' => 'Notfallkontakt',

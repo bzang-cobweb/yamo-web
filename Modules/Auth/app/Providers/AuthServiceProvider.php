@@ -27,6 +27,7 @@ use Modules\Auth\Forms\PersonalInfoForm;
 use Modules\Auth\Forms\PhoneChangeForm;
 use Modules\Auth\Forms\PhoneVerifyForm;
 use Modules\Auth\Forms\PreferencesForm;
+use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\RegisterForm;
 use Modules\Auth\Forms\ResetPasswordForm;
@@ -86,6 +87,7 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry = $this->app->make(FormRegistry::class);
         $registry->register(LoginForm::class);
         $registry->register(PersonalInfoForm::class);
+        $registry->register(PreferredNameForm::class);
         $registry->register(IdentityForm::class);
         $registry->register(PasswordForm::class);
         $registry->register(DeleteAccountForm::class);

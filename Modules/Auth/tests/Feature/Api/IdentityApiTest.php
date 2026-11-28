@@ -93,7 +93,7 @@ class IdentityApiTest extends TestCase
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/personal')->assertOk()->json('data');
         $keys = array_column($menu, 'key');
 
-        $this->assertSame("S'identifier", $menu[array_search('identity', $keys, true)]['label']);
+        $this->assertSame('Identification', $menu[array_search('identity', $keys, true)]['label']);
         $this->assertSame('auth.identity', $menu[array_search('identity', $keys, true)]['form']);
     }
 

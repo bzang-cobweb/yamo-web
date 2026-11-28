@@ -8,6 +8,7 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Region;
 use Modules\Location\Support\CurrentCountry;
 
@@ -80,15 +81,7 @@ class UserAddressForm extends Form
         $country = CurrentCountry::require();
 
         return [
-            // La rue propose les adresses connues du pays, comme pour une offre ; en choisir
-            // une remplit le NPA et la ville (décision 2026-11-19-carnet-adresses-recherche).
-            Field::text('street')
-                ->label(__('location::address.street'))
-                ->help(__('auth::address.street_help'))
-                ->suggestions('api.v1.addresses.suggestions')
-                ->default($address?->street)
-                ->required()
-                ->maxLength(255),
+            self::streetField($address),
             Field::text('zip')
                 ->label(__('location::address.zip'))
                 ->default($address?->zip)
@@ -103,17 +96,44 @@ class UserAddressForm extends Form
                 ->searchable()
                 ->default($address?->region_id === null ? null : (string) $address->region_id)
                 ->required(),
-            Field::text('city')
-                ->label(__('location::address.city'))
-                ->default($address?->city)
-                ->required()
-                ->maxLength(255),
-            // Facultatives, propres au compte (l'adresse est partagée).
-            Field::textarea('indication')
-                ->label(__('auth::address.indication'))
-                ->placeholder(__('auth::address.indication_placeholder'))
-                ->default($userAddress?->indication),
+            self::cityField($address),
+            self::indicationField($userAddress),
         ];
+    }
+
+    /**
+     * La rue : elle propose les adresses connues du pays, comme pour une offre ; en choisir une remplit le NPA et la
+     * ville (décision 2026-11-19-carnet-adresses-recherche).
+     */
+    public static function streetField(?Address $address): Field
+    {
+        return Field::text('street')
+            ->label(__('location::address.street'))
+            ->help(__('auth::address.street_help'))
+            ->suggestions('api.v1.addresses.suggestions')
+            ->default($address?->street)
+            ->required()
+            ->maxLength(255);
+    }
+
+    public static function cityField(?Address $address): Field
+    {
+        return Field::text('city')
+            ->label(__('location::address.city'))
+            ->default($address?->city)
+            ->required()
+            ->maxLength(255);
+    }
+
+    /**
+     * Les indications, facultatives, propres au compte (l'adresse est partagée).
+     */
+    public static function indicationField(?UserAddress $userAddress): Field
+    {
+        return Field::textarea('indication')
+            ->label(__('auth::address.indication'))
+            ->placeholder(__('auth::address.indication_placeholder'))
+            ->default($userAddress?->indication);
     }
 
     public function title(): string

@@ -37,7 +37,7 @@ class ResidenceApiTest extends TestCase
      */
     private function input(array $overrides = []): array
     {
-        return ['street' => 'Rue du Lac 12', 'zip' => '1200', 'region' => (string) $this->regionOf($this->country), 'city' => 'Genève', 'indication' => 'Portail bleu', ...$overrides];
+        return ['country_id' => (string) $this->country->getKey(), 'street' => 'Rue du Lac 12', 'zip' => '1200', 'region' => (string) $this->regionOf($this->country), 'city' => 'Genève', 'indication' => 'Portail bleu', ...$overrides];
     }
 
     public function test_the_personal_submenu_links_to_the_residence_after_the_password(): void
@@ -61,8 +61,15 @@ class ResidenceApiTest extends TestCase
             ->assertJsonPath('data.submit.endpoint', '/v1/auth/me/residence')
             ->json('data.fields');
 
-        $this->assertSame(['street', 'zip', 'region', 'city', 'indication'], array_column($fields, 'name'));
-        $this->assertNull($fields[0]['default']);
+        // Le pays d'abord, le pays courant d'office ; la région dépend de lui et n'apparaît qu'avec lui ; le NPA est
+        // facultatif (décision 2026-11-28-residence-avec-pays).
+        $this->assertSame(['country_id', 'street', 'zip', 'region', 'city', 'indication'], array_column($fields, 'name'));
+        $this->assertSame((string) $this->country->getKey(), $fields[0]['default']);
+        $this->assertTrue($fields[0]['required']);
+        $this->assertNull($fields[1]['default']);
+        $this->assertFalse($fields[2]['required']);
+        $this->assertSame('country_id', $fields[3]['depends_on']);
+        $this->assertSame(['field' => 'country_id', 'value' => (string) $this->country->getKey(), 'values' => [(string) $this->country->getKey()]], $fields[3]['visible_when']);
     }
 
     public function test_the_residence_is_created_then_updated_and_shown_again(): void
@@ -85,6 +92,39 @@ class ResidenceApiTest extends TestCase
         $this->assertSame((string) $this->regionOf($this->country), $fields['region']['default']);
     }
 
+    public function test_editing_a_residence_of_another_country_prefills_every_field(): void
+    {
+        // La résidence est au Cameroun ; l'app navigue dans l'espace suisse (deux pays actifs).
+        $cameroon = Country::factory()->create(['code' => 'CM', 'name' => ['fr' => 'Cameroun', 'en' => 'Cameroon'], 'native_name' => 'Cameroun', 'currency' => 'XAF']);
+        $user = User::factory()->create(['locale' => 'fr']);
+        $this->asUser($user)->putJson('/api/v1/auth/me/residence', $this->input([
+            'country_id' => (string) $cameroon->getKey(), 'region' => (string) $this->regionOf($cameroon), 'zip' => '', 'city' => 'Douala',
+        ]))->assertNoContent();
+
+        $fields = collect($this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/forms/auth.profile.residence')->assertOk()->json('data.fields'))->keyBy('name');
+
+        $this->assertSame((string) $cameroon->getKey(), $fields['country_id']['default']);
+        $this->assertSame('Rue du Lac 12', $fields['street']['default']);
+        $this->assertNull($fields['zip']['default']);
+        $this->assertSame((string) $this->regionOf($cameroon), $fields['region']['default']);
+        // La région enregistrée fait partie des options, rattachée à son pays.
+        $region = collect($fields['region']['options'])->firstWhere('value', (string) $this->regionOf($cameroon));
+        $this->assertSame((string) $cameroon->getKey(), $region['parent']);
+        $this->assertSame('Douala', $fields['city']['default']);
+        $this->assertSame('Portail bleu', $fields['indication']['default']);
+        $this->assertSame('', $user->residence()->with('address')->firstOrFail()->address->zip);
+    }
+
+    public function test_a_region_of_another_country_is_refused(): void
+    {
+        $cameroon = Country::factory()->create(['code' => 'CM']);
+        $user = User::factory()->create(['locale' => 'fr']);
+
+        $this->asUser($user)->putJson('/api/v1/auth/me/residence', $this->input(['region' => (string) $this->regionOf($cameroon)]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('region');
+    }
+
     public function test_the_residence_is_not_in_my_addresses(): void
     {
         $user = User::factory()->create(['locale' => 'fr']);
@@ -101,7 +141,12 @@ class ResidenceApiTest extends TestCase
 
         $this->asUser($user)->putJson('/api/v1/auth/me/residence', ['street' => '', 'region' => '999999'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['street', 'zip', 'region', 'city']);
+            ->assertJsonValidationErrors(['country_id', 'street', 'city'])
+            ->assertJsonMissingValidationErrors('zip');
+        // La région n'est demandée qu'avec un pays.
+        $this->asUser($user)->putJson('/api/v1/auth/me/residence', $this->input(['region' => '999999']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('region');
         $this->assertNull($user->residence()->first());
     }
 

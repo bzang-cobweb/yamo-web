@@ -49,7 +49,9 @@ class AccountDeletionApiTest extends TestCase
             ->withHeader('Accept-Language', 'fr')
             ->getJson('/api/v1/forms/auth.profile.delete-account')
             ->assertOk()
-            ->assertJsonPath('data.title', 'Supprimer mon compte')
+            // Sans titre : il devient la note (décision 2026-11-28-formulaires-profil-simplifies).
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.notice', 'Supprimer mon compte')
             ->assertJsonCount(1, 'data.fields')
             ->assertJsonPath('data.fields.0.name', 'reason')
             ->assertJsonPath('data.fields.0.type', 'textarea')

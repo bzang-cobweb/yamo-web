@@ -10,9 +10,9 @@ use Modules\Location\Models\Country;
 use Tests\TestCase;
 
 /**
- * E-mail et téléphone masqués dans « Changer d'adresse e-mail » et « Changer de numéro », et un lien pour vérifier la
- * valeur actuelle quand elle ne l'est pas (décisions 2026-11-27-email-telephone-masques,
- * 2026-11-27-verifier-email-telephone et 2026-11-27-formulaire-liens).
+ * E-mail et téléphone masqués dans « Adresse e-mail » et « Changer de numéro », et la vérification de la valeur actuelle
+ * quand elle ne l'est pas (décisions 2026-11-27-email-telephone-masques, 2026-11-27-verifier-email-telephone et
+ * 2026-11-28-formulaires-profil-simplifies).
  */
 class ContactVerificationApiTest extends TestCase
 {
@@ -54,31 +54,55 @@ class ContactVerificationApiTest extends TestCase
         $this->assertStringContainsString('•••@', Masks::email($user->email));
     }
 
-    public function test_an_unverified_email_shows_a_link_to_verify_it(): void
+    public function test_the_email_form_prefills_an_unverified_email_and_sending_it_again_verifies_it(): void
     {
         $user = $this->member(['email_verified_at' => null]);
 
+        // Sans titre ni lien : l'adresse non vérifiée préremplit le seul champ (décision
+        // 2026-11-28-formulaires-profil-simplifies).
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.email')->assertOk()
-            ->assertJsonPath('data.fields.0.default', Masks::email($user->email))
-            ->assertJsonPath('data.fields.0.help', "Cette adresse n'est pas encore vérifiée.")
-            ->assertJsonPath('data.links', [['label' => 'Vérifier mon adresse', 'form' => 'auth.profile.email.verify']]);
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', "Cette adresse e-mail n'est pas encore vérifiée.")
+            ->assertJsonPath('data.fields.*.name', ['email'])
+            ->assertJsonPath('data.fields.0.default', $user->email)
+            ->assertJsonPath('data.fields.0.help', 'Un e-mail vous sera envoyé à cette adresse.')
+            ->assertJsonPath('data.links', [])
+            ->assertJsonPath('data.submit.label', 'Confirmer');
 
-        $user->forceFill(['email_verified_at' => now()])->save();
+        // La même adresse, renvoyée : le code de vérification, pas un changement.
+        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/email', ['email' => $user->email])->assertAccepted()
+            ->assertJsonPath('channel', 'email')
+            ->assertJsonPath('destination', Masks::email($user->email))
+            ->json('challenge');
+        $this->assertDatabaseHas('verification_codes', ['challenge' => $challenge, 'purpose' => 'verify_email']);
+        $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode($user->email)])
+            ->assertOk()->assertJsonPath('data.email_verified', true);
+
+        // Vérifiée : l'adresse masquée en sous-titre, le champ vide ; la renvoyer ne sert plus à rien.
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.email')->assertOk()
-            ->assertJsonPath('data.fields.0.help', null)
-            ->assertJsonPath('data.links', []);
+            ->assertJsonPath('data.subtitle', Masks::email($user->email))
+            ->assertJsonPath('data.fields.0.default', null);
+        $this->asUser($user)->postJson('/api/v1/auth/me/email', ['email' => $user->email])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        // Sans adresse : ni sous-titre ni valeur.
+        $this->asUser($this->member(['email' => null, 'phone' => null]))->getJson('/api/v1/forms/auth.profile.email')->assertOk()
+            ->assertJsonPath('data.subtitle', null)
+            ->assertJsonPath('data.fields.0.default', null);
     }
 
-    public function test_an_unverified_phone_shows_a_link_to_resend_the_code(): void
+    public function test_the_phone_form_shows_the_masked_number_as_its_subtitle(): void
     {
         $user = $this->member();
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
-            ->assertJsonPath('data.fields.0.default', '+41 ••• 67')
-            ->assertJsonPath('data.links', [['label' => 'Renvoyer le code', 'form' => 'auth.profile.phone.verify']]);
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', '+41 ••• 67')
+            ->assertJsonPath('data.fields.*.name', ['phone'])
+            ->assertJsonPath('data.links', [])
+            ->assertJsonPath('data.submit.label', 'Confirmer');
 
-        $user->forceFill(['phone_verified_at' => now()])->save();
-        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()->assertJsonPath('data.links', []);
+        $this->asUser(User::factory()->create(['phone' => null]))->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
+            ->assertJsonPath('data.subtitle', null);
     }
 
     public function test_the_verify_form_shows_the_masked_email_and_sends_a_code_that_verifies_it(): void
