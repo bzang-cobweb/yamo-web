@@ -48,7 +48,7 @@ return [
         'sendNewCode' => 'Envoyer un nouveau code',
         // Le titre de la page du code du profil (décision 2026-11-28-profil-pages).
         'confirmationCode' => 'Code de confirmation',
-        'tryAnotherWay' => 'Essayer autrement',
+        'tryAnotherWay' => 'Essayez autrement',
         'codeBySms' => 'Recevoir un code par SMS',
         'codeByEmail' => 'Recevoir un code par e-mail',
         'forgotPassword' => 'Mot de passe oublié ?',
