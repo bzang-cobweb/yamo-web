@@ -116,7 +116,7 @@ class UserPhonesApiTest extends TestCase
         $this->assertSame(['Ajouter'], array_column($none[0]['actions'], 'label'));
     }
 
-    public function test_a_number_is_added_once_the_code_sent_to_it_by_sms_is_validated(): void
+    public function test_a_number_is_added_unverified_and_verified_by_the_code_sent_to_it_by_sms(): void
     {
         $user = $this->member();
 
@@ -130,8 +130,9 @@ class UserPhonesApiTest extends TestCase
             ->assertJsonPath('destination', '+41 ••• 44')
             ->json('challenge');
 
-        // Rien n'est ajouté avant le code.
-        $this->assertSame(0, $user->phones()->count());
+        // Ajouté tout de suite, non vérifié (décision 2026-11-28-numero-enregistre-avant-le-code).
+        $this->assertNull($user->phones()->sole()->verified_at);
+        $this->assertSame(['+41 ••• 33', '+41 ••• 44'], array_column($this->list($user)['items'], 'title'));
 
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
             ->assertOk()->assertJsonPath('data.id', $user->getKey());
@@ -181,7 +182,8 @@ class UserPhonesApiTest extends TestCase
 
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
             ->assertUnprocessable()->assertJsonValidationErrors('code');
-        $this->assertSame(0, $user->phones()->count());
+        // Il reste au compte, non vérifié.
+        $this->assertNull($user->phones()->sole()->verified_at);
     }
 
     public function test_a_number_of_an_inactive_account_is_released_to_the_new_holder(): void
@@ -206,7 +208,7 @@ class UserPhonesApiTest extends TestCase
         $this->asUser($this->member(['phone' => self::OTHER]))
             ->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
             ->assertUnprocessable()->assertJsonValidationErrors('code');
-        $this->assertSame(0, UserPhone::query()->count());
+        $this->assertNull(UserPhone::query()->sole()->verified_at);
     }
 
     public function test_a_number_is_removed(): void

@@ -31,14 +31,17 @@ class DeleteAccountForm extends Form
     }
 
     /**
-     * Sans titre : l'ancien titre devient la note (décision 2026-11-28-formulaires-profil-simplifies).
+     * Le titre de la page : le libellé du lien (décision 2026-11-28-profil-pages).
      */
-    public function notice(): string
+    public function navigationTitle(): string
     {
-        return __('auth::form.delete_account.title');
+        return __('auth::mobile.profile.deleteAccount');
     }
 
-    public function subtitle(): string
+    /**
+     * Ni titre ni sous-titre : la note porte l'avertissement entier (décision 2026-11-28-profil-pages).
+     */
+    public function notice(): string
     {
         return __('auth::form.delete_account.warning', ['days' => config('auth.account_deletion.grace_days')]);
     }

@@ -90,14 +90,17 @@ class ContactVerificationApiTest extends TestCase
             ->assertJsonPath('data.fields.0.default', null);
     }
 
-    public function test_the_phone_form_shows_the_masked_number_as_its_subtitle(): void
+    public function test_the_phone_form_has_a_page_title_and_the_help_of_the_addition_but_no_subtitle(): void
     {
         $user = $this->member();
 
+        // Décision 2026-11-28-profil-pages : plus de numéro masqué en sous-titre.
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
             ->assertJsonPath('data.title', null)
-            ->assertJsonPath('data.subtitle', '+41 ••• 67')
+            ->assertJsonPath('data.navigation_title', 'Changer de numéro')
+            ->assertJsonPath('data.subtitle', null)
             ->assertJsonPath('data.fields.*.name', ['phone'])
+            ->assertJsonPath('data.fields.0.help', 'Un code vous sera envoyé par SMS à ce numéro.')
             ->assertJsonPath('data.links', [])
             ->assertJsonPath('data.submit.label', 'Confirmer');
 

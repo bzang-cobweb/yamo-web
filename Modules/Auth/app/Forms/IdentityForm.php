@@ -17,8 +17,8 @@ use Modules\Location\Support\CurrentCountry;
  * d'identité (photo ou PDF) ; l'équipe la regarde au back-office et remplit sa date d'identification. La note dit où
  * en est le compte : à envoyer, en cours de vérification, identifié depuis le…
  *
- * Avant les photos : une note (ces informations ne sont pas partagées), le pays qui a délivré la pièce et son type
- * (décision 2026-11-27-identite-pays-et-type-de-piece).
+ * Avant les photos : le pays qui a délivré la pièce (tous les pays, même inactifs ; `users.country_id` n'en dépend
+ * pas) et son type, en liste (décisions 2026-11-27-identite-pays-et-type-de-piece et 2026-11-28-profil-pages).
  */
 class IdentityForm extends Form
 {
@@ -35,13 +35,12 @@ class IdentityForm extends Form
 
         return [
             Field::select(IdentityDocumentService::COUNTRY_FIELD)
-                ->notice(__('auth::identity.not_shared'))
                 ->label(__('auth::identity.country'))
-                ->options(Country::options())
+                ->options(Country::allOptions())
                 ->searchable()
                 ->default($country === null ? null : (string) $country)
                 ->required(),
-            Field::radio(IdentityDocumentService::TYPE_FIELD)
+            Field::select(IdentityDocumentService::TYPE_FIELD)
                 ->label(__('auth::identity.document_type'))
                 ->options(IdentityDocumentType::options())
                 ->default($user?->identity_document_type?->value)
@@ -62,6 +61,14 @@ class IdentityForm extends Form
     public function title(): string
     {
         return __('auth::identity.title');
+    }
+
+    /**
+     * Le titre de la page : le libellé du lien (décision 2026-11-28-profil-pages).
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::mobile.profile.identity');
     }
 
     public function titleAlign(): string

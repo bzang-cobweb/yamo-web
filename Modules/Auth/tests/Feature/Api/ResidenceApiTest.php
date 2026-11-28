@@ -49,7 +49,7 @@ class ResidenceApiTest extends TestCase
         $this->assertSame(array_search('password', $keys, true) + 1, array_search('residence', $keys, true));
         $this->assertSame('Adresse de résidence', $link['label']);
         $this->assertSame('auth.profile.residence', $link['form']);
-        $this->assertSame(['ios' => 'house', 'android' => 'home'], $link['icon']);
+        $this->assertNull($link['icon']);
     }
 
     public function test_the_form_asks_for_the_address_without_a_recipient(): void

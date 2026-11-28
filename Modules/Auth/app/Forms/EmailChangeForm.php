@@ -40,6 +40,14 @@ class EmailChangeForm extends Form
     }
 
     /**
+     * Le titre de la page (décision 2026-11-28-profil-pages).
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::mobile.profile.email');
+    }
+
+    /**
      * L'adresse vérifiée, masquée (décision 2026-11-27-email-telephone-masques) ; non vérifiée, un avertissement ; sans
      * adresse, rien.
      */

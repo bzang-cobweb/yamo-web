@@ -58,6 +58,13 @@ class ProfileMenuService
     ];
 
     /**
+     * Les sous-menus dont les liens n'ont pas d'icône (`icon: null`, décision 2026-11-28-profil-pages).
+     *
+     * @var list<string>
+     */
+    public const WITHOUT_ICONS = ['personal'];
+
+    /**
      * Chaque lien porte `form`, `list` ou `menu` : une version de l'app qui ne
      * connaît pas une cible ignore le lien.
      *
@@ -88,14 +95,14 @@ class ProfileMenuService
             return null;
         }
 
-        return ['title' => $key->labelFor($user), 'data' => $this->links($user, self::SUBMENUS[$menu])->all()];
+        return ['title' => $key->labelFor($user), 'data' => $this->links($user, self::SUBMENUS[$menu], ! in_array($menu, self::WITHOUT_ICONS, true))->all()];
     }
 
     /**
      * @param  list<ProfileMenuKey>  $keys
      * @return Collection<int, array<string, mixed>>
      */
-    private function links(User $user, array $keys): Collection
+    private function links(User $user, array $keys, bool $withIcons = true): Collection
     {
         $group = app(ProfileMenuLinks::class)->group(ProfileMenuLinks::ACCOUNT);
 
@@ -104,7 +111,7 @@ class ProfileMenuService
             ->map(fn (ProfileMenuKey $key): array => [
                 'key' => $key->value,
                 'label' => $key->labelFor($user),
-                'icon' => $key->icon(),
+                'icon' => $withIcons ? $key->icon() : null,
                 // La ligne grise sous le libellé ; `null` : aucune (décision 2026-11-28-menu-profil-ligne).
                 'description' => $key->descriptionFor($user),
                 ...$key->target(),

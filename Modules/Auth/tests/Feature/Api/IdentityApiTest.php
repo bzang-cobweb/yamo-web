@@ -40,17 +40,18 @@ class IdentityApiTest extends TestCase
         return ['identity_country_id' => (string) $this->country->getKey(), 'identity_document_type' => 'passport'];
     }
 
-    public function test_the_form_starts_with_a_note_the_country_and_the_document_type_then_saves_them(): void
+    public function test_the_form_starts_with_the_country_and_the_document_type_then_saves_them(): void
     {
         $user = User::factory()->create(['locale' => 'fr', 'country_id' => $this->country->getKey()]);
         $fields = $this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()->json('data.fields');
 
         $this->assertSame(['identity_country_id', 'identity_document_type', 'documents'], array_column($fields, 'name'));
-        $this->assertSame('Nous ne partageons pas ces informations.', $fields[0]['notice']);
+        // Plus de note sur le pays ; le type de pièce en liste (décision 2026-11-28-profil-pages).
+        $this->assertNull($fields[0]['notice'] ?? null);
         $this->assertSame('select', $fields[0]['type']);
         // Le pays du compte d'office.
         $this->assertSame((string) $this->country->getKey(), $fields[0]['default']);
-        $this->assertSame('radio', $fields[1]['type']);
+        $this->assertSame('select', $fields[1]['type']);
         $this->assertSame(['driving_licence', 'passport', 'identity_card'], array_column($fields[1]['options'], 'value'));
         $this->assertNull($fields[1]['default']);
 

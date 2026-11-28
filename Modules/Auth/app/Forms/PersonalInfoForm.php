@@ -17,8 +17,9 @@ use Modules\Location\Support\CurrentCountry;
 
 /**
  * Informations personnelles, depuis le profil de l'app mobile
- * (`PATCH /api/v1/auth/me/personal-info`) : pseudonyme (facultatif), prénom, nom,
- * date de naissance, pays et région du pays, description (facultatifs).
+ * (`PATCH /api/v1/auth/me/personal-info`) : prénom, nom, date de naissance, pays et région du pays, description
+ * (facultatifs). Le pseudonyme a son formulaire, `auth.profile.preferred-name` (décision 2026-11-28-profil-pages) ;
+ * envoyé quand même par une ancienne version de l'app, il est ignoré.
  */
 class PersonalInfoForm extends Form
 {
@@ -59,8 +60,6 @@ class PersonalInfoForm extends Form
         $user = $this->user instanceof User ? $this->user : null;
 
         return [
-            // Le pseudonyme, facultatif : vide, il ne change pas (décision 2026-11-28-menu-profil-ligne).
-            PreferredNameForm::nameField($user),
             Field::text('first_name')
                 ->label(__('auth::user.first_name'))
                 ->default($user?->first_name)
@@ -102,18 +101,20 @@ class PersonalInfoForm extends Form
     }
 
     /**
-     * Régions actives des pays actifs, chacune avec son pays pour parent, par
-     * ordre alphabétique : l'ordre du back-office (`position`) ne s'applique pas
-     * ici (décision 2026-11-17-regions-alphabetiques-menu-en-code).
+     * Régions actives des pays actifs (de tous les pays avec `$allCountries`), chacune avec son pays pour parent, par
+     * ordre alphabétique : l'ordre du back-office (`position`) ne s'applique pas ici (décision
+     * 2026-11-17-regions-alphabetiques-menu-en-code).
      *
      * @return array<string, array{label: string, parent: string}>
      */
-    public static function regionOptions(): array
+    public static function regionOptions(bool $allCountries = false): array
     {
         // Tri selon la langue : « Bâle » avant « Berne ».
         $collator = new Collator(App::getLocale());
 
-        return Region::query()->active()->whereHas('country', fn ($query) => $query->active())->get()
+        return Region::query()->active()
+            ->when(! $allCountries, fn ($query) => $query->whereHas('country', fn ($country) => $country->active()))
+            ->get()
             ->sort(fn (Region $a, Region $b): int => (int) $collator->compare((string) $a->name, (string) $b->name))
             ->mapWithKeys(fn (Region $region): array => [
                 (string) $region->getKey() => ['label' => (string) $region->name, 'parent' => (string) $region->country_id],

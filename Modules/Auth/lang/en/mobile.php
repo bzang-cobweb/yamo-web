@@ -46,6 +46,8 @@ return [
         'codeSentTo' => 'We sent a code to :destination.',
         'didntGetIt' => 'Didn\'t get it?',
         'sendNewCode' => 'Send a new code',
+        // Le titre de la page du code du profil (décision 2026-11-28-profil-pages).
+        'confirmationCode' => 'Confirmation code',
         'tryAnotherWay' => 'Try another way',
         'codeBySms' => 'Get a code by text message',
         'codeByEmail' => 'Get a code by email',

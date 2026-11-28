@@ -9,14 +9,14 @@ use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\AuthChannels;
-use Modules\Auth\Support\Masks;
 use Modules\Auth\Support\PhoneNumbers;
 use Modules\Location\Support\CurrentCountry;
 
 /**
- * Ajouter ou changer son numéro principal, depuis sa carte de « Numéros de téléphone » : sans titre, l'actuel masqué en
- * sous-titre s'il y en a un (décision 2026-11-28-formulaires-profil-simplifies), le nouveau à saisir (pays + numéro).
- * Un code part vers le nouveau numéro ; rien ne change avant sa validation.
+ * Ajouter ou changer son numéro principal, depuis sa carte de « Mes numéros » : titre de page « Changer de numéro »,
+ * sans sous-titre, le nouveau à saisir (pays + numéro), avec l'aide de l'ajout (décision 2026-11-28-profil-pages). Le
+ * numéro est enregistré tout de suite, non vérifié, puis un code part vers lui pour le vérifier (décision
+ * 2026-11-28-numero-enregistre-avant-le-code).
  */
 class PhoneChangeForm extends Form
 {
@@ -35,6 +35,7 @@ class PhoneChangeForm extends Form
         return [
             Field::phone('phone')
                 ->label(__('auth::user.new_phone'))
+                ->help(__('auth::phones.form.help'))
                 ->options($options)
                 ->default(['country' => $defaultCountry, 'number' => null])
                 ->required(),
@@ -42,11 +43,11 @@ class PhoneChangeForm extends Form
     }
 
     /**
-     * Le numéro actuel, masqué (décision 2026-11-27-email-telephone-masques) ; sans numéro, rien.
+     * Le titre de la page (décision 2026-11-28-profil-pages).
      */
-    public function subtitle(): ?string
+    public function navigationTitle(): string
     {
-        return $this->user instanceof User ? Masks::phone($this->user->phone) : null;
+        return __('auth::mobile.profile.changePhone');
     }
 
     /**

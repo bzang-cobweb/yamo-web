@@ -2,6 +2,8 @@
 
 namespace Modules\Auth\Services;
 
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
@@ -13,7 +15,7 @@ use Modules\Auth\Support\PhoneOwnership;
 
 /**
  * Les numéros supplémentaires d'un compte (décision 2026-11-27-plusieurs-numeros) : le principal reste `users.phone`.
- * - Ajouter : un code part par SMS au numéro, qui n'est enregistré, vérifié, qu'une fois le code validé ;
+ * - Ajouter : le numéro est enregistré non vérifié, un code part par SMS à ce numéro et le vérifie ;
  * - retirer : l'entrée est supprimée ;
  * - rendre principal : il prend la place de `users.phone`, l'ancien principal rejoint les numéros supplémentaires.
  */
@@ -45,26 +47,37 @@ final class UserPhoneService
     }
 
     /**
+     * Le numéro est ajouté tout de suite, non vérifié, puis un code part par SMS à ce numéro (défi
+     * `verify_extra_phone`) : le code juste le marque vérifié (décision 2026-11-28-numero-enregistre-avant-le-code).
+     *
      * @param  array{phone: string, phone_country: string}  $data
      * @return array{challenge: string, channel: string, destination: string}
+     *
+     * @throws ValidationException ajouté entre-temps au compte (erreur sur `phone`)
      */
     public function start(User $user, array $data): array
     {
         $country = PhoneNumbers::country($data['phone_country']);
         $phone = PhoneNumbers::toE164($data['phone'], (string) $country?->code);
 
-        $challenge = $this->codeService->start(
-            VerificationPurpose::ADD_PHONE,
-            $user,
-            [VerificationChannel::SMS->value => $phone],
-            ['phone_country_id' => $country?->getKey()],
-        );
+        try {
+            return DB::transaction(function () use ($user, $phone, $country): array {
+                $extra = $user->phones()->create([
+                    'phone' => $phone,
+                    'phone_country_id' => $country?->getKey(),
+                    'verified_at' => null,
+                ]);
 
-        return Challenges::describe($challenge, $this->codeService);
+                return $this->challenge(VerificationPurpose::VERIFY_EXTRA_PHONE, $extra);
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['phone' => __('auth::phones.errors.duplicate')]);
+        }
     }
 
     /**
-     * Le code validé : le numéro rejoint ceux du compte, vérifié. Pris entre-temps (par ce compte ou un autre) : refusé
+     * Le code d'un défi `add_phone` (envoyé avant la décision 2026-11-28-numero-enregistre-avant-le-code) validé : le
+     * numéro rejoint ceux du compte, vérifié. Pris entre-temps (par ce compte ou un autre) : refusé
      * sur `code`.
      */
     public function complete(VerificationCode $verified): User
@@ -199,7 +212,7 @@ final class UserPhoneService
 
     /**
      * Le numéro devient le principal du compte (connexion par SMS, codes) ; l'ancien principal, s'il y en a un, rejoint
-     * les numéros supplémentaires avec son état vérifié. Aucun code : le numéro a été prouvé à l'ajout. Un autre compte
+     * les numéros supplémentaires avec son état vérifié. Aucun code : le numéro garde son état (vérifié ou non). Un autre compte
      * qui l'a pris comme principal depuis, même inactif, le garde : refusé sur `phone`.
      *
      * @throws ValidationException numéro principal d'un autre compte

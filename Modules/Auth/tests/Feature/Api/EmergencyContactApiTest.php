@@ -49,7 +49,8 @@ class EmergencyContactApiTest extends TestCase
         $this->assertSame(array_search('residence', $keys, true) + 1, array_search('emergency-contact', $keys, true));
         $this->assertSame("Contact d'urgence", $link['label']);
         $this->assertSame('auth.profile.emergency-contact', $link['form']);
-        $this->assertSame(['ios' => 'cross.case', 'android' => 'emergency'], $link['icon']);
+        // Les liens de ce sous-menu n'ont pas d'icône (décision 2026-11-28-profil-pages).
+        $this->assertNull($link['icon']);
     }
 
     public function test_the_form_describes_its_fields_and_defaults(): void

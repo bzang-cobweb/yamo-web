@@ -49,15 +49,17 @@ class AccountDeletionApiTest extends TestCase
             ->withHeader('Accept-Language', 'fr')
             ->getJson('/api/v1/forms/auth.profile.delete-account')
             ->assertOk()
-            // Sans titre : il devient la note (décision 2026-11-28-formulaires-profil-simplifies).
+            // Ni titre ni sous-titre ; la note porte l'avertissement entier, la page le libellé du lien (décision
+            // 2026-11-28-profil-pages).
             ->assertJsonPath('data.title', null)
-            ->assertJsonPath('data.notice', 'Supprimer mon compte')
+            ->assertJsonPath('data.subtitle', null)
+            ->assertJsonPath('data.navigation_title', 'Supprimer mon compte')
             ->assertJsonCount(1, 'data.fields')
             ->assertJsonPath('data.fields.0.name', 'reason')
             ->assertJsonPath('data.fields.0.type', 'textarea')
             ->assertJsonPath('data.fields.0.required', true)
             ->assertJsonPath('data.submit.success.action', 'sign-out')
-            ->assertJson(fn ($json) => $json->where('data.subtitle', fn (string $subtitle) => str_contains($subtitle, '14 jours'))->etc());
+            ->assertJson(fn ($json) => $json->where('data.notice', fn (string $notice) => str_starts_with($notice, 'Votre compte sera désactivé et vos appareils déconnectés.') && str_contains($notice, '14 jours'))->etc());
     }
 
     public function test_deleting_with_a_reason_and_the_code_deactivates_the_account_and_signs_out_every_device(): void

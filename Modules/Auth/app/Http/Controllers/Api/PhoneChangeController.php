@@ -13,8 +13,10 @@ use Modules\Auth\Services\PhoneChangeService;
 class PhoneChangeController
 {
     /**
-     * Un code part par SMS vers le nouveau numéro ; il n'est enregistré qu'une fois
-     * le code validé par `POST /auth/codes/verify`.
+     * Le nouveau numéro est enregistré tout de suite, non vérifié, puis un code part par SMS vers lui ; sa validation
+     * par `POST /auth/codes/verify` le marque vérifié et rend le compte (décision
+     * 2026-11-28-numero-enregistre-avant-le-code). Porté comme principal par un autre compte qui ne le tient pas : il
+     * n'est enregistré qu'à la validation du code.
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */

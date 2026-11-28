@@ -15,6 +15,8 @@ use Modules\Location\Support\CurrentCountry;
  * « Adresse de résidence », dans « Informations personnelles » (`PUT /api/v1/auth/me/residence`, décision
  * 2026-11-27-adresse-de-residence) : les champs d'une adresse du compte, sans le destinataire, avec le pays (décision
  * 2026-11-28-residence-avec-pays) : la région dépend du pays choisi et n'apparaît qu'avec lui ; le NPA est facultatif.
+ * Le pays : tous les pays, même inactifs ; il sert à choisir la région et n'est jamais enregistré sur le compte
+ * (`users.country_id`, décision 2026-11-28-profil-pages).
  * Préremplis par l'adresse de résidence enregistrée, qui est créée ou modifiée.
  */
 class ResidenceForm extends Form
@@ -30,7 +32,7 @@ class ResidenceForm extends Form
         $address = $residence?->address;
         // Le pays de la résidence, sinon le pays courant (décision 2026-11-18-espace-pays).
         $country = $address?->region?->country ?? CurrentCountry::get();
-        $countries = PersonalInfoForm::countryOptions();
+        $countries = Country::allOptions();
 
         return [
             Field::select('country_id')
@@ -44,12 +46,12 @@ class ResidenceForm extends Form
                 ->label(__('location::address.zip'))
                 ->default($address?->zip === '' ? null : $address?->zip)
                 ->maxLength(20),
-            // Les régions actives de chaque pays actif, celles du pays choisi seules offertes et acceptées ; affichée
+            // Les régions actives de chaque pays, celles du pays choisi seules offertes et acceptées ; affichée
             // une fois un pays choisi. Son nom dans le pays de la résidence, sinon du pays courant (décision
             // 2026-11-25-region-label-partout) : l'app ne change pas le libellé quand le pays change.
             Field::select('region')
                 ->label($country instanceof Country ? $country->regionLabel() : __('auth::user.region'))
-                ->options(PersonalInfoForm::regionOptions())
+                ->options(PersonalInfoForm::regionOptions(allCountries: true))
                 ->dependsOn('country_id')
                 ->visibleWhen('country_id', array_map('strval', array_keys($countries)))
                 ->searchable()

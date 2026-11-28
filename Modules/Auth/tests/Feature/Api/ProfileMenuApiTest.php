@@ -71,7 +71,10 @@ class ProfileMenuApiTest extends TestCase
         // « Mes numéros » : une liste, le principal puis les supplémentaires (décision 2026-11-27-plusieurs-numeros).
         $this->assertSame(['key' => 'phone', 'label' => 'Numéros de téléphone', 'list' => 'auth.phones'], array_intersect_key($submenu['data'][3], array_flip(['key', 'label', 'list'])));
         $this->assertArrayNotHasKey('form', $submenu['data'][3]);
-        $this->assertSame(['ios' => 'envelope', 'android' => 'mail'], $submenu['data'][2]['icon']);
+        // Les liens de ce sous-menu n'ont pas d'icône (décision 2026-11-28-profil-pages).
+        foreach ($submenu['data'] as $link) {
+            $this->assertNull($link['icon'], $link['key']);
+        }
     }
 
     public function test_the_privacy_submenu_holds_visibility_reviews_data_and_the_account_deletion(): void

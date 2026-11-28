@@ -44,6 +44,14 @@ class PasswordForm extends Form
     }
 
     /**
+     * Le titre de la page (décision 2026-11-28-profil-pages).
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::mobile.profile.password');
+    }
+
+    /**
      * Le compte a déjà un mot de passe.
      */
     private function hasPassword(): bool

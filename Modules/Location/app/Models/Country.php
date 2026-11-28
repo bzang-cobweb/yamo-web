@@ -77,9 +77,29 @@ class Country extends Model
      */
     public static function options(): array
     {
+        return self::optionsOf(static::query()->active());
+    }
+
+    /**
+     * Tous les pays, même inactifs, par libellé dans la langue courante (tri selon la langue) : pour un choix qui ne
+     * dépend pas des pays ouverts (pays d'une résidence, d'une pièce d'identité, décision 2026-11-28-profil-pages).
+     *
+     * @return array<string, string>
+     */
+    public static function allOptions(): array
+    {
+        return self::optionsOf(static::query());
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return array<string, string>
+     */
+    private static function optionsOf(Builder $query): array
+    {
         $collator = new Collator(App::getLocale());
 
-        return static::query()->active()->get()
+        return $query->get()
             ->mapWithKeys(fn (self $country): array => [(string) $country->getKey() => $country->label()])
             ->sort(fn (string $a, string $b): int => (int) $collator->compare($a, $b))
             ->all();

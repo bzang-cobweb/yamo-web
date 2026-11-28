@@ -300,7 +300,9 @@ class VerificationCodesApiTest extends TestCase
 
         $challenge = $this->withToken($token)->postJson('/api/v1/auth/me/phone', ['phone' => '079 123 45 67', 'phone_country' => 'CH'])
             ->assertAccepted()->assertJsonPath('channel', 'sms')->json('challenge');
-        $this->assertNull($user->fresh()->phone);
+        // Enregistré tout de suite, non vérifié ; le code le vérifie (décision 2026-11-28-numero-enregistre-avant-le-code).
+        $this->assertSame('+41791234567', $user->fresh()->phone);
+        $this->assertNull($user->fresh()->phone_verified_at);
 
         $this->withToken($token)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode('+41791234567')])
             ->assertOk()
@@ -336,21 +338,23 @@ class VerificationCodesApiTest extends TestCase
             ->assertJsonPath('data.fields.0.type', 'code');
     }
 
-    public function test_change_forms_show_the_current_value_masked_as_their_subtitle(): void
+    public function test_change_forms_have_a_page_title_and_the_email_form_the_masked_address(): void
     {
         $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'locale' => 'fr', 'email_verified_at' => now()]);
         $token = $this->token($user);
 
-        // Sans titre, la valeur actuelle masquée en sous-titre, plus de champ en lecture seule (décision
-        // 2026-11-28-formulaires-profil-simplifies).
+        // Sans titre, plus de champ en lecture seule (décision 2026-11-28-formulaires-profil-simplifies) ; le titre de
+        // page ; l'adresse masquée en sous-titre, plus le numéro (décision 2026-11-28-profil-pages).
         $this->withToken($token)->getJson('/api/v1/forms/auth.profile.email')->assertOk()
             ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.navigation_title', 'Adresse e-mail')
             ->assertJsonPath('data.subtitle', Masks::email($user->email))
             ->assertJsonPath('data.fields.*.name', ['email']);
 
         $this->withToken($token)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
             ->assertJsonPath('data.title', null)
-            ->assertJsonPath('data.subtitle', Masks::phone($user->phone))
+            ->assertJsonPath('data.navigation_title', 'Changer de numéro')
+            ->assertJsonPath('data.subtitle', null)
             ->assertJsonPath('data.fields.*.name', ['phone']);
     }
 }

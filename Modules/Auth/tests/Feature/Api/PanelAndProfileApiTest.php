@@ -201,16 +201,17 @@ class PanelAndProfileApiTest extends TestCase
         $this->flushHeaders()->patchJson('/api/v1/auth/me/preferred-name', ['name' => 'x'])->assertUnauthorized();
     }
 
-    public function test_the_personal_form_takes_the_pseudonym_too(): void
+    public function test_the_personal_form_no_longer_takes_the_pseudonym(): void
     {
-        $user = User::factory()->create(['locale' => 'fr', 'name' => 'lealune']);
-        User::factory()->create(['name' => 'pris']);
-        $base = ['first_name' => 'Léa', 'last_name' => 'Martin'];
+        // Le pseudonyme a son formulaire, `auth.profile.preferred-name` (décision 2026-11-28-profil-pages).
+        $user = User::factory()->create(['locale' => 'fr', 'name' => 'pseudo-actuel']);
 
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', $base)->assertOk();
-        $this->assertSame('lealune', $user->fresh()->name);
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'name' => 'pris'])->assertUnprocessable()->assertJsonValidationErrors('name');
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'name' => 'leamartin'])->assertOk();
-        $this->assertSame('leamartin', $user->fresh()->name);
+        $fields = $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')->assertOk()->json('data.fields');
+        $this->assertNotContains('name', array_column($fields, 'name'));
+
+        // Envoyé par une ancienne version de l'app : ignoré.
+        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', ['first_name' => 'Ana', 'last_name' => 'Test', 'name' => 'autre-pseudo'])->assertOk();
+        $this->assertSame('pseudo-actuel', $user->fresh()->name);
+        $this->assertSame('Ana', $user->fresh()->first_name);
     }
 }

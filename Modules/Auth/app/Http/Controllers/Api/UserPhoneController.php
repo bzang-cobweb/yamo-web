@@ -17,8 +17,9 @@ use Modules\Auth\Services\UserPhoneService;
 class UserPhoneController
 {
     /**
-     * Ajouter un numéro : un code part par SMS vers ce numéro ; il n'est ajouté, vérifié, qu'une fois le code validé
-     * par `POST /auth/codes/verify`, qui rend le compte.
+     * Ajouter un numéro : il est ajouté tout de suite, non vérifié, puis un code part par SMS vers lui ; sa validation
+     * par `POST /auth/codes/verify` le marque vérifié et rend le compte (décision
+     * 2026-11-28-numero-enregistre-avant-le-code).
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
