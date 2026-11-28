@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-numero-enregistre-avant-le-code.md (numéro ajouté enregistré non vérifié avant le code)
+
 # `2026-11-27` — Plusieurs numéros de téléphone : un principal, des numéros supplémentaires
 
 - **Type** : décision

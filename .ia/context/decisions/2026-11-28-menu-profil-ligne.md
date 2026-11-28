@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-profil-pages.md (`auth.profile.personal` ne prend plus le pseudonyme)
+
 # `2026-11-28` — Une ligne grise sous chaque lien du menu du profil ; « Prénom d'usage »
 
 - **Type** : décision

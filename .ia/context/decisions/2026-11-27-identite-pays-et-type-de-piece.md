@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-profil-pages.md (plus de note, type en select, tous les pays)
+
 # `2026-11-27` — Vérification d'identité : une note, le pays et le type de la pièce
 
 - **Type** : décision

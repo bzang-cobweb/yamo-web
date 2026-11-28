@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-profil-pages.md (liens du sous-menu « Informations personnelles » sans icône)
+
 # `2026-11-27` — Menu du profil : une icône par lien, des sous-menus
 
 - **Type** : décision

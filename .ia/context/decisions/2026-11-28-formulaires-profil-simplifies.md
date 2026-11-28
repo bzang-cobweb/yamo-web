@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-profil-pages.md (`auth.profile.phone` sans sous-titre ; `auth.profile.delete-account` : l'avertissement en note)
+
 # `2026-11-28` — Formulaires du profil simplifiés : sans titre, « Confirmer », valeur actuelle en sous-titre
 
 - **Type** : décision

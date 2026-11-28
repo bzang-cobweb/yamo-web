@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-11-28-profil-pages.md (tous les pays et leurs régions)
+
 # `2026-11-28` — Adresse de résidence : le pays, la région qui en dépend, le NPA facultatif
 
 - **Type** : décision
