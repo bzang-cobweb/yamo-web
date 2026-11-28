@@ -6,7 +6,7 @@ return [
     'confirm' => 'Bestätigen',
     'login' => [
         'title' => 'Anmelden oder registrieren',
-        'subtitle' => 'Ihre E-Mail-Adresse oder Telefonnummer: Sie erhalten einen Code. Noch kein Konto? Es wird anschließend erstellt.',
+        'subtitle' => 'Sie erhalten einen Code per E-Mail oder SMS, mit dem Sie sich anmelden können.',
         'submit' => 'Weiter',
     ],
     'register' => [

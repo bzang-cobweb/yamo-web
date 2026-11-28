@@ -417,4 +417,28 @@ class SignInPanelApiTest extends TestCase
         $this->assertSame(['CH', 'FR'], collect($register['phone']['options'])->pluck('value')->sort()->values()->all());
         $this->assertSame(['country' => 'CH', 'number' => null], $register['phone']['default']);
     }
+
+    public function test_the_sign_in_panel_forms_place_their_button_in_the_content(): void
+    {
+        // Décision 2026-11-28-bouton-dans-le-contenu : `submit.inline`, le bouton sous les champs.
+        foreach (['auth.login', 'auth.session.password', 'auth.session.new-password', 'auth.register?channel=email'] as $form) {
+            $this->getJson('/api/v1/forms/'.$form)->assertOk()->assertJsonPath('data.submit.inline', true);
+        }
+
+        // Les autres formulaires gardent la barre fixe : pas de clé `inline`.
+        $this->getJson('/api/v1/forms/auth.code')->assertOk()->assertJsonMissingPath('data.submit.inline');
+    }
+
+    public function test_the_login_channel_email_and_phone_fields_have_no_visible_label(): void
+    {
+        // Décision 2026-11-28-connexion-champs-sans-libelle : libellé masqué, passé en indication dans le champ.
+        $fields = collect($this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.login')->assertOk()->json('data.fields'))->keyBy('name');
+
+        foreach (['email' => 'auth::user.email', 'phone' => 'auth::user.phone'] as $name => $label) {
+            $this->assertTrue($fields[$name]['label_hidden']);
+            $this->assertSame(__($label, [], 'fr'), $fields[$name]['placeholder']);
+        }
+        // Le sélecteur « E-mail | Téléphone » aussi.
+        $this->assertTrue($fields['channel']['label_hidden']);
+    }
 }

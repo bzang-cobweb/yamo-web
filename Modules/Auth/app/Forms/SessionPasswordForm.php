@@ -39,6 +39,14 @@ class SessionPasswordForm extends Form
         return 'center';
     }
 
+    /**
+     * Dans le panneau de connexion, le bouton sous les champs (décision 2026-11-28-bouton-dans-le-contenu).
+     */
+    public function submitInline(): bool
+    {
+        return true;
+    }
+
     public function submitLabel(): string
     {
         return __('auth::form.session.password.submit');

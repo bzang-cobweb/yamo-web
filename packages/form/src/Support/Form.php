@@ -53,6 +53,15 @@ abstract class Form
     }
 
     /**
+     * Is the submit button placed in the content, under the fields, rather than in a fixed bar at the
+     * bottom of the screen (decision 2026-11-28-bouton-dans-le-contenu)?
+     */
+    public function submitInline(): bool
+    {
+        return false;
+    }
+
+    /**
      * Submission described to the app (API endpoint, method, follow-up on success); none by
      * default: the app already knows how to submit the form (login, registration…).
      */

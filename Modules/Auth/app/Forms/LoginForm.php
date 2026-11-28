@@ -22,7 +22,15 @@ class LoginForm extends Form
 
     public function fields(): array
     {
-        return $this->identifierFields();
+        return $this->identifierFields(hideLabels: true);
+    }
+
+    /**
+     * Dans le panneau de connexion, le bouton sous les champs (décision 2026-11-28-bouton-dans-le-contenu).
+     */
+    public function submitInline(): bool
+    {
+        return true;
     }
 
     public function submitLabel(): string

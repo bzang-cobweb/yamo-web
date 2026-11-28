@@ -6,7 +6,7 @@ return [
     'confirm' => 'Confirmer',
     'login' => [
         'title' => "Se connecter ou s'inscrire",
-        'subtitle' => 'Votre e-mail ou votre téléphone : un code vous est envoyé. Pas encore de compte ? Il est créé à la suite.',
+        'subtitle' => 'Un code vous sera envoyé par e-mail ou SMS pour vous permettre de vous connecter.',
         'submit' => 'Continuer',
     ],
     'register' => [

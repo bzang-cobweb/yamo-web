@@ -6,7 +6,7 @@ return [
     'confirm' => 'Confirm',
     'login' => [
         'title' => 'Sign in or sign up',
-        'subtitle' => 'Your email or phone number: a code is sent to you. No account yet? It is created next.',
+        'subtitle' => 'A code will be sent to you by email or text message so you can sign in.',
         'submit' => 'Continue',
     ],
     'register' => [
