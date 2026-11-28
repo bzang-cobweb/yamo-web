@@ -118,3 +118,40 @@ pays dans l'adresse de résidence, code avant « Mes données »).
 - Profil : chaque lien listé au point 4 montre sa ligne grise ; les formulaires répondent au point 5 ; la liste des
   numéros au point 6 ; une action de carte qui envoie un code ouvre l'étape du code, puis la liste se recharge.
 - Web : tests verts, Pint propre ; mobile : tsc sans erreur, Jest vert (« Test Suites: » compris).
+
+## Ce que j'ai décidé seul
+- Les interprétations ci-dessus (« Non renseigné », pseudonyme = `name`, contact d'urgence sans adresse, un seul lien
+  dans le menu ⋮, adresse cachée = ville et pays, titres du panneau par étape, e-mail non vérifié renvoyé = code de
+  vérification).
+- Serveur : « Mes données » n'envoie le code qu'à l'e-mail vérifié (sans lui, 422 sur `email`) — les données ne
+  partent qu'à une adresse vérifiée ; route `PATCH me/preferred-name` ; « Supprimer » un numéro sans confirmation (le
+  code en tient lieu) ; l'ancienne route `DELETE me/phones/{id}` reste pour les anciennes versions de l'app ; lien
+  « Renvoyer le code » retiré du formulaire « changer un numéro » (« Vérifier » est sur la carte) ; code postal vide
+  enregistré comme texte vide ; le sous-titre d'un défi du profil n'est montré qu'au compte qui l'a lancé.
+- App : panneau du code global (`CodeSheet`, `verifyByCode()`) pour les actions de liste ; accueil par
+  `router.dismissTo('/')` ; étape de récupération de compte titrée « Se connecter ».
+- Décisions `2026-11-28-*` du registre (serveur et `2026-11-28-app-*`).
+
+## Ce qui a été fait
+- Serveur (web) : `2a86f1c2` (`Form::hidesSubmit()`), `379f1575` (points 2 à 6, textes fr/en/de, tests), `d640a842`
+  (décisions), `0cad01c4` (rapport). Défaut corrigé : la résidence n'était pas préremplie quand sa région n'appartenait
+  pas au pays courant (le champ pays règle la cause) ; le contact d'urgence l'était déjà.
+- App (mobile) : `76fbc45` (`submit.hidden`), `08aaea1` (code générique, `ResendCodeLink`), `d22d4c4` (panneau),
+  `cdcb4d7` (ligne grise), `241a2bc`, `814d6ed` (défi d'une action de liste) ; décisions et rapport dans web `8662e582`.
+- Preuves : web 1044 tests verts, Pint propre ; mobile tsc propre, 76 suites / 500 tests verts ; API locale confrontée
+  au contrat (formulaires de connexion et de code, menu et sous-menus, formulaires du profil, liste des numéros, e-mail
+  non vérifié → défi, « Mes données » sans e-mail vérifié → 422) ; qa-check **GO** (2 mineurs).
+
+## Ce que je n'ai pas vérifié
+- Le rendu dans l'app (titres centrés, flèche dans l'en-tête, bouton « Essayer autrement », menu ⋮, panneau du code
+  par-dessus une liste, retour à l'accueil depuis un autre onglet) : aucun écran vu dans le simulateur.
+- L'app contre le vrai serveur (Jest simule l'API) ; l'envoi réel des e-mails et SMS ; les textes en et de relus.
+- `openapi.json` : non régénéré (l'export échoue sur des erreurs antérieures).
+
+## Ce qui reste en suspens
+- « Ajouter un numéro » garde son titre (la demande ne dit rien).
+- La clé `auth.previousStep` est peut-être devenue inutile.
+- Pendant le chargement du formulaire de code, le bouton d'attente apparaît un instant dans la barre fixe.
+- L'ancienne route `DELETE me/phones/{id}` supprime sans code : à retirer quand les anciennes versions de l'app
+  auront disparu.
+- « Mes données » sans e-mail vérifié : refusé ; il faut d'abord vérifier son e-mail.
