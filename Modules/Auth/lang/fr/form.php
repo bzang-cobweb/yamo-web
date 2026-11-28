@@ -79,6 +79,7 @@ return [
         'title' => 'Informations personnelles',
     ],
     'password' => [
+        'page_title' => 'Mot de passe',
         'title' => 'Changer le mot de passe',
         'create_title' => 'Créer un mot de passe',
         'submit' => 'Changer le mot de passe',

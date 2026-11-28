@@ -76,7 +76,7 @@ class ProfilePagesApiTest extends TestCase
         $titles = [
             'auth.profile.email' => 'Adresse e-mail',
             'auth.profile.phone' => 'Changer de numéro',
-            'auth.profile.password' => __('auth::mobile.profile.password', [], 'fr'),
+            'auth.profile.password' => 'Mot de passe',
             'auth.identity' => __('auth::mobile.profile.identity', [], 'fr'),
             'auth.profile.delete-account' => 'Supprimer mon compte',
         ];

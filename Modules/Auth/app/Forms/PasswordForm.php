@@ -48,7 +48,7 @@ class PasswordForm extends Form
      */
     public function navigationTitle(): string
     {
-        return __('auth::mobile.profile.password');
+        return __('auth::form.password.page_title');
     }
 
     /**

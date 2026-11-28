@@ -79,6 +79,7 @@ return [
         'title' => 'Persönliche Angaben',
     ],
     'password' => [
+        'page_title' => 'Passwort',
         'title' => 'Passwort ändern',
         'create_title' => 'Passwort erstellen',
         'submit' => 'Passwort ändern',
