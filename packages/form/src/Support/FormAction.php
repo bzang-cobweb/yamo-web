@@ -1,0 +1,148 @@
+<?php
+
+namespace Bza\Form\Support;
+
+/**
+ * An action shown under a form, after its submit button and its links (decision 2026-11-28-actions-sous-formulaire):
+ * a text link ("Didn't get it? Send a new code") or a secondary button ("Try another way"). The app runs it without
+ * knowing it in advance: it calls a route (`submission` and `body`), opens a small panel of choices (`choices`), or
+ * opens another form in place of the current content (`form` and its `params`).
+ */
+final class FormAction
+{
+    private ?string $key = null;
+
+    private ?string $prefix = null;
+
+    private ?Submission $submission = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $body = null;
+
+    /** @var list<FormAction>|null */
+    private ?array $choices = null;
+
+    /** @var array{name: string, params: array<string, mixed>}|null */
+    private ?array $form = null;
+
+    /**
+     * @param  'link'|'button'  $type
+     */
+    private function __construct(
+        private readonly string $type,
+        /** Text of the link or button, translated. */
+        private readonly string $label,
+    ) {}
+
+    /**
+     * A text link, centered under the form.
+     */
+    public static function link(string $label): self
+    {
+        return new self('link', $label);
+    }
+
+    /**
+     * A secondary button, outlined.
+     */
+    public static function button(string $label): self
+    {
+        return new self('button', $label);
+    }
+
+    /**
+     * Stable identifier of the action (the app makes its test identifier `form-action-<key>` from it).
+     */
+    public function key(string $key): self
+    {
+        $this->key = $key;
+
+        return $this;
+    }
+
+    /**
+     * Text shown before the link, translated ("Didn't get it?").
+     */
+    public function prefix(string $text): self
+    {
+        $this->prefix = $text;
+
+        return $this;
+    }
+
+    /**
+     * The route the app calls, and what follows a success.
+     */
+    public function submission(Submission $submission): self
+    {
+        $this->submission = $submission;
+
+        return $this;
+    }
+
+    /**
+     * The body the app sends with the submission.
+     *
+     * @param  array<string, mixed>  $body
+     */
+    public function body(array $body): self
+    {
+        $this->body = $body;
+
+        return $this;
+    }
+
+    /**
+     * Choices the app lists in a small panel titled with the label.
+     *
+     * @param  list<FormAction>  $choices
+     */
+    public function choices(array $choices): self
+    {
+        $this->choices = $choices;
+
+        return $this;
+    }
+
+    /**
+     * A form the app opens in place of the current content: it calls `GET forms/{name}` with `params` in the query
+     * string (`auth.session.new-password` with `['challenge' => '…', 'reset' => 1]`).
+     *
+     * @param  array<string, string|int|bool>  $params
+     */
+    public function form(string $name, array $params = []): self
+    {
+        $this->form = ['name' => $name, 'params' => $params];
+
+        return $this;
+    }
+
+    /**
+     * Only the keys that are set, besides `type`, `key` and `label`.
+     *
+     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, choices?: list<array<string, mixed>>, form?: array{name: string, params: array<string, mixed>|object}}
+     */
+    public function toArray(): array
+    {
+        $data = ['type' => $this->type, 'key' => $this->key ?? '', 'label' => $this->label];
+
+        if ($this->prefix !== null) {
+            $data['prefix'] = $this->prefix;
+        }
+
+        if ($this->submission !== null) {
+            $data['submission'] = [...$this->submission->toArray(), ...($this->body === null ? [] : ['body' => $this->body])];
+        }
+
+        if ($this->choices !== null) {
+            $data['choices'] = array_map(fn (FormAction $choice): array => $choice->toArray(), $this->choices);
+        }
+
+        if ($this->form !== null) {
+            // An object even when empty (`{}`, not `[]`).
+            $data['form'] = ['name' => $this->form['name'], 'params' => $this->form['params'] === [] ? new \stdClass : $this->form['params']];
+        }
+
+        return $data;
+    }
+}

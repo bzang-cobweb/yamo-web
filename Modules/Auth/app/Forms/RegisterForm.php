@@ -103,6 +103,14 @@ class RegisterForm extends Form
         return true;
     }
 
+    /**
+     * L'en-tête du panneau de connexion.
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::mobile.auth.panel.signUp');
+    }
+
     public function submitLabel(): string
     {
         return __('auth::form.register.submit');

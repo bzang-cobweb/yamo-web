@@ -1,5 +1,7 @@
 # `2026-11-28` — App : un seul formulaire du code (`CodeForm`), connexion et profil
 
+Remplacée en partie par : 2026-11-28-actions-sous-formulaire.md
+
 - **Type** : décision
 - **Question posée** : l'humain, dans le chat, le 2026-11-28 : « pourquoi faire un composant juste pour le formulaire
   code AuthCodeStep.tsx ? », puis « Oui, regroupe ».

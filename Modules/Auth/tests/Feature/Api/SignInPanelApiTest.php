@@ -395,7 +395,7 @@ class SignInPanelApiTest extends TestCase
             ->assertJsonPath('data.fields.0.type', 'password');
 
         $new = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.new-password')->assertOk();
-        $this->assertSame(['password', 'password_confirmation'], array_column($new->json('data.fields'), 'name'));
+        $this->assertSame(['password', 'password_confirmation', 'reset'], array_column($new->json('data.fields'), 'name'));
         $new->assertJsonPath('data.title', 'Choisissez votre mot de passe')
             ->assertJsonPath('data.title_align', 'center')
             ->assertJsonPath('data.submit.label', 'Continuer');

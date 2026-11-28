@@ -1,5 +1,7 @@
 # `2026-11-28` — App : le panneau de connexion titré par étape, retour dans l'en-tête, l'accueil après connexion
 
+Remplacée en partie par : 2026-11-28-actions-sous-formulaire.md
+
 - **Type** : décision
 - **Remplace en partie** : 2026-11-28-app-connexion-panneau (titre fixe `auth.signInOrUp`, lien « Étape
   précédente », lien « Essayer autrement », fermeture sans navigation)

@@ -5,6 +5,7 @@ namespace Bza\Form\Tests\Fixtures;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\FormAction;
 use Bza\Form\Support\FormLink;
 use Bza\Form\Support\Step;
 use Bza\Form\Support\Submission;
@@ -30,6 +31,18 @@ class ContactForm extends Form
     public function links(): array
     {
         return [FormLink::make('Our private form', 'test.private')];
+    }
+
+    public function afterSubmit(): array
+    {
+        return [
+            FormAction::link('Call us again')->key('again')->prefix('No answer?')
+                ->submission(Submission::toRoute(config('form.routes.name').'v1.forms.show', SuccessAction::STAY, 'Called', parameters: ['form' => static::name()]))
+                ->body(['reason' => 'again']),
+            FormAction::button('Other ways')->key('other')->choices([
+                FormAction::link('By phone')->key('other-phone')->form('test.private', ['channel' => 'phone', 'urgent' => 1]),
+            ]),
+        ];
     }
 
     public function submitLabel(): string

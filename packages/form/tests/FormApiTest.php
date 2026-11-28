@@ -27,6 +27,29 @@ class FormApiTest extends TestCase
             ->assertJsonPath('data.fields.3.upload.endpoint', '/v1/forms/test.contact/uploads/photos')
             ->assertJsonPath('data.steps.1', ['title' => 'Your request', 'subtitle' => 'Tell us more', 'fields' => ['topic', 'photos']])
             ->assertJsonPath('data.links', [['label' => 'Our private form', 'form' => 'test.private']])
+            ->assertJsonPath('data.after_submit', [
+                [
+                    'type' => 'link',
+                    'key' => 'again',
+                    'label' => 'Call us again',
+                    'prefix' => 'No answer?',
+                    'submission' => [
+                        'method' => 'GET',
+                        'endpoint' => '/v1/forms/test.contact',
+                        'destructive' => false,
+                        'success' => ['action' => 'stay', 'message' => 'Called'],
+                        'body' => ['reason' => 'again'],
+                    ],
+                ],
+                [
+                    'type' => 'button',
+                    'key' => 'other',
+                    'label' => 'Other ways',
+                    'choices' => [
+                        ['type' => 'link', 'key' => 'other-phone', 'label' => 'By phone', 'form' => ['name' => 'test.private', 'params' => ['channel' => 'phone', 'urgent' => 1]]],
+                    ],
+                ],
+            ])
             ->assertJsonPath('data.submit', [
                 'label' => 'Send',
                 'method' => 'GET',
@@ -69,7 +92,9 @@ class FormApiTest extends TestCase
 
         $this->getJson($this->packageRoute('v1.forms.show', ['form' => 'test.private']))
             ->assertOk()
-            ->assertJsonPath('data.submit', ['label' => 'Save', 'hidden' => true]);
+            ->assertJsonPath('data.submit', ['label' => 'Save', 'hidden' => true])
+            // No action under the form by default: an empty list.
+            ->assertJsonPath('data.after_submit', []);
         $this->getJson($this->packageRoute('v1.forms.show', ['form' => 'test.contact']))
             ->assertJsonMissingPath('data.submit.hidden');
     }

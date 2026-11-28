@@ -2,12 +2,15 @@
 
 namespace Modules\Auth\Forms;
 
+use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\FormAction;
+use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
-use Modules\Auth\Models\VerificationCode;
+use Modules\Auth\Forms\Concerns\ReadsChallenge;
 use Modules\Auth\Support\Masks;
 
 /**
@@ -18,6 +21,8 @@ use Modules\Auth\Support\Masks;
  */
 class CodeForm extends Form
 {
+    use ReadsChallenge;
+
     public static function name(): string
     {
         return 'auth.code';
@@ -32,7 +37,7 @@ class CodeForm extends Form
 
     public function title(): ?string
     {
-        $pending = $this->pending();
+        $pending = $this->pendingCode();
 
         if ($pending === null) {
             return null;
@@ -55,7 +60,7 @@ class CodeForm extends Form
      */
     public function subtitle(): ?string
     {
-        $pending = $this->pending();
+        $pending = $this->pendingCode();
 
         if ($pending === null) {
             return null;
@@ -78,33 +83,41 @@ class CodeForm extends Form
         return true;
     }
 
-    public function canBeViewedBy(?Authenticatable $user): bool
+    /**
+     * Dans le panneau de connexion, l'en-tête dit « Code de confirmation » quand un code est attendu ; sans défi ouvert,
+     * pas de titre de panneau.
+     */
+    public function navigationTitle(): ?string
     {
-        return true;
+        if ($this->pendingCode() === null) {
+            return null;
+        }
+
+        return __('auth::mobile.auth.confirmationCode');
     }
 
     /**
-     * Le prochain code attendu du défi `?challenge=` ; `null` sans défi, défi inconnu ou clos, ou défi d'un compte
-     * connecté qui n'est pas celui de la requête (sa destination n'est montrée qu'à lui).
+     * Sous le code (décision 2026-11-28-actions-sous-formulaire) : « Vous ne l'avez pas reçu ? Envoyer un nouveau
+     * code » (renvoi au même défi). Sans défi ouvert, rien.
      */
-    private function pending(): ?VerificationCode
+    public function afterSubmit(): array
     {
-        $challenge = request()->query('challenge');
-
-        if (! is_string($challenge) || $challenge === '' || strlen($challenge) > 128) {
-            return null;
-        }
-
-        $pending = VerificationCode::query()->ofChallenge($challenge)->whereNull('verified_at')->orderBy('channel')->first();
+        $pending = $this->pendingCode();
 
         if ($pending === null) {
-            return null;
+            return [];
         }
 
-        if ($pending->purpose->needsSignedInUser() && ! $pending->user?->is($this->user)) {
-            return null;
-        }
+        return [
+            FormAction::link(__('auth::mobile.auth.sendNewCode'))->key('resend')
+                ->prefix(__('auth::mobile.auth.didntGetIt'))
+                ->submission(Submission::toRoute('api.v1.auth.codes.resend', SuccessAction::STAY, __('auth::mobile.auth.resent')))
+                ->body(['challenge' => $pending->challenge]),
+        ];
+    }
 
-        return $pending;
+    public function canBeViewedBy(?Authenticatable $user): bool
+    {
+        return true;
     }
 }

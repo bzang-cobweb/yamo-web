@@ -147,6 +147,17 @@ abstract class Form
     }
 
     /**
+     * Actions shown under the form, after the submit button and the links, in this order (decision
+     * 2026-11-28-actions-sous-formulaire): "Send a new code", "Forgot password?"; none by default.
+     *
+     * @return list<FormAction>
+     */
+    public function afterSubmit(): array
+    {
+        return [];
+    }
+
+    /**
      * Is the form offered? When unavailable, it responds like an unknown
      * form (404). Available by default.
      */

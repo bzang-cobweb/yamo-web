@@ -95,6 +95,44 @@ class PanelAndProfileApiTest extends TestCase
             ->assertJsonPath('data.subtitle', null);
     }
 
+    // Les actions sous le code (décision 2026-11-28-actions-sous-formulaire)
+
+    public function test_a_sign_in_challenge_only_offers_a_new_code_and_titles_the_panel(): void
+    {
+        $challenge = $this->startWith(['email' => 'nina@example.com']);
+
+        $data = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data');
+        $actions = $data['after_submit'];
+
+        $this->assertSame('Code de confirmation', $data['navigation_title']);
+        $this->assertSame(['resend'], array_column($actions, 'key'));
+        $this->assertSame('link', $actions[0]['type']);
+        $this->assertSame("Vous ne l'avez pas reçu ?", $actions[0]['prefix']);
+        $this->assertSame('Envoyer un nouveau code', $actions[0]['label']);
+        $this->assertSame('POST', $actions[0]['submission']['method']);
+        $this->assertSame('/v1/auth/codes/resend', $actions[0]['submission']['endpoint']);
+        $this->assertSame(['challenge' => $challenge], $actions[0]['submission']['body']);
+        $this->assertSame('stay', $actions[0]['submission']['success']['action']);
+        $this->assertSame(__('auth::mobile.auth.resent', [], 'fr'), $actions[0]['submission']['success']['message']);
+
+        // Sans code attendu : pas de titre de panneau.
+        $this->getJson('/api/v1/forms/auth.code')->assertOk()->assertJsonPath('data.navigation_title', null);
+    }
+
+    public function test_a_profile_challenge_only_offers_a_new_code_and_no_challenge_offers_nothing(): void
+    {
+        $user = User::factory()->create(['locale' => 'fr']);
+        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/email', ['email' => 'nouvelle@example.com'])->assertAccepted()->json('challenge');
+
+        $actions = $this->asUser($user)->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data.after_submit');
+        $this->assertSame(['resend'], array_column($actions, 'key'));
+        $this->assertSame(['challenge' => $challenge], $actions[0]['submission']['body']);
+
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()->getJson('/api/v1/forms/auth.code')->assertOk()->assertJsonPath('data.after_submit', []);
+        $this->getJson('/api/v1/forms/auth.code?challenge=unknown')->assertOk()->assertJsonPath('data.after_submit', []);
+    }
+
     // 3. Les formulaires et les textes du panneau
 
     public function test_the_sign_in_forms_are_centered_and_the_panel_titles_are_served(): void
@@ -109,6 +147,49 @@ class PanelAndProfileApiTest extends TestCase
             $this->assertSame($signIn, $messages['auth.panel.signIn']);
             $this->assertSame($signUp, $messages['auth.panel.signUp']);
         }
+    }
+
+    public function test_each_sign_in_form_serves_the_title_of_the_panel(): void
+    {
+        $this->withHeader('Accept-Language', 'fr');
+        $this->getJson('/api/v1/forms/auth.login')->assertOk()->assertJsonPath('data.navigation_title', null);
+        $this->getJson('/api/v1/forms/auth.session.password')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+        $this->getJson('/api/v1/forms/auth.register')->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
+
+        // Le nouveau mot de passe : « S'inscrire » pour un nouveau compte, sinon « Se connecter ».
+        User::factory()->create(['email' => 'nina@example.com']);
+        $signIn = $this->startWith(['email' => 'nina@example.com']);
+        $register = $this->startWith(['email' => 'nouveau@example.com']);
+        $this->getJson('/api/v1/forms/auth.session.new-password?challenge='.$signIn)->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+        $this->getJson('/api/v1/forms/auth.session.new-password?challenge='.$register)->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
+        $this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+    }
+
+    public function test_the_password_step_offers_the_forgotten_password_form_with_its_challenge(): void
+    {
+        User::factory()->create(['email' => 'nina@example.com', 'password' => 'Ancien-mot-2026!']);
+        $challenge = $this->startWith(['email' => 'nina@example.com']);
+        $this->verifyCodeFor($challenge, ['email' => 'nina@example.com'])->assertOk();
+
+        // Code déjà validé : l'action reste servie.
+        $actions = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password?challenge='.$challenge)->assertOk()->json('data.after_submit');
+        $this->assertSame([
+            ['type' => 'link', 'key' => 'forgot-password', 'label' => __('auth::mobile.auth.forgotPassword', [], 'fr'), 'form' => ['name' => 'auth.session.new-password', 'params' => ['challenge' => $challenge, 'reset' => 1]]],
+        ], $actions);
+
+        // Sans défi lisible : rien.
+        $this->getJson('/api/v1/forms/auth.session.password')->assertOk()->assertJsonPath('data.after_submit', []);
+        $this->getJson('/api/v1/forms/auth.session.password?challenge=unknown')->assertOk()->assertJsonPath('data.after_submit', []);
+    }
+
+    public function test_the_new_password_form_carries_the_reset_flag_in_a_hidden_field(): void
+    {
+        $reset = collect($this->getJson('/api/v1/forms/auth.session.new-password?reset=1')->assertOk()->json('data.fields'))->firstWhere('name', 'reset');
+        $this->assertSame('hidden', $reset['type']);
+        $this->assertTrue($reset['default']);
+
+        $reset = collect($this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->json('data.fields'))->firstWhere('name', 'reset');
+        $this->assertFalse($reset['default']);
     }
 
     // 4. Les lignes du menu

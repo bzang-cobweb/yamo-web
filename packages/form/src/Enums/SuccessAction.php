@@ -20,4 +20,16 @@ enum SuccessAction: string
      * reloads (decision 2026-11-18-adresses-liste-generique).
      */
     case BACK = 'back';
+
+    /**
+     * The app stays where it is and displays the message (an action under a form: "Send a new code", decision
+     * 2026-11-28-actions-sous-formulaire).
+     */
+    case STAY = 'stay';
+
+    /**
+     * The app displays the message and reloads the same form (same name, same parameters) to show the data as it
+     * now is (decision 2026-11-28-actions-sous-formulaire).
+     */
+    case RELOAD = 'reload';
 }

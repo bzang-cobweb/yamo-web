@@ -3,6 +3,7 @@
 namespace Modules\Auth\Services;
 
 use Bza\Form\Support\Form;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -64,7 +65,8 @@ final class SessionService
     }
 
     /**
-     * Le mot de passe saisi, validé par les règles du formulaire de l'étape.
+     * Le mot de passe saisi, validé par les règles de ses champs dans le formulaire de l'étape (le champ caché `reset`
+     * est lu par `SessionRequest`).
      *
      * @param  array<string, mixed>  $data
      *
@@ -72,7 +74,7 @@ final class SessionService
      */
     private function validated(Form $form, array $data): string
     {
-        return (string) Validator::make($data, $form->rules(), [], $form->attributes())->validate()['password'];
+        return (string) Validator::make($data, Arr::only($form->rules(), ['password', 'password_confirmation']), [], $form->attributes())->validate()['password'];
     }
 
     /**
