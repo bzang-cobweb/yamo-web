@@ -67,3 +67,36 @@ suite, non vérifié ; le code ne sert plus qu'à le vérifier. Les codes du pro
   avant toute saisie du code.
 - Dans l'app, un code du profil s'ouvre dans une page « Code de confirmation » avec une croix à droite, sans bouton.
 - Web : tests verts, Pint propre ; mobile : tsc sans erreur, Jest vert (« Test Suites: » compris).
+
+## Ce que j'ai décidé seul
+- Les interprétations ci-dessus (icônes retirées du seul sous-menu « Informations personnelles », numéro enregistré
+  avant le code pour l'ajout et le changement, phrase de l'identification recopiée de la résidence, croix sans flèche).
+- Serveur : un numéro que porte déjà un autre compte comme principal non tenu (non vérifié, ou compte inactif) n'est
+  enregistré qu'au code (l'index unique de `users.phone` l'impose) ; `POST me/phone` refuse aussi un numéro
+  supplémentaire vérifié d'un autre compte ; défis `verify_phone` / `verify_extra_phone` ; un `name` envoyé à
+  `auth.profile.personal` par une ancienne app est ignoré ; titre gardé au-dessus du formulaire d'identité.
+- App : une route `profile/code` (`CodeScreen`) et un registre de promesses (`verifyByCode`) pour tous les codes du
+  profil ; `CodeSheet` supprimé ; croix, geste ou retour Android = rien de validé.
+- Intégration : la page du mot de passe s'intitule « Mot de passe » (le libellé du lien, « Changer le mot de passe »,
+  était servi).
+
+## Ce qui a été fait
+- Serveur (web) : `8504384b` (points 1 à 8, textes, tests), `3879fa31` (décisions), `ab425c38` (rapport), `236360eb`
+  (titre « Mot de passe »).
+- App (mobile) : `957caa0` (page du code) ; décision et rapport dans web `dc2aca13`.
+- Preuves : web 1052 tests verts, Pint propre ; mobile tsc propre, 76 suites / 505 tests verts ; API locale :
+  sous-menu sans icônes, titres de page, formulaires, numéros ajouté et changé visibles « non vérifié » avant le code ;
+  qa-check **GO** (3 mineurs).
+
+## Ce que je n'ai pas vérifié
+- Le rendu dans l'app (page du code, croix, geste retour iOS, double retour) : aucun écran vu dans le simulateur.
+- Les textes en et de relus ; les courses de concurrence.
+
+## Ce qui reste en suspens
+- Un compte connecté peut enregistrer, non vérifié, un numéro libre qui n'est pas le sien : le vrai titulaire
+  s'inscrit toujours par SMS, mais ne peut plus le donner comme « autre contact » d'une inscription par e-mail tant
+  qu'il est réservé.
+- Un numéro supplémentaire vérifié promu principal par « Changer de numéro » perd sa vérification jusqu'au code.
+- Un numéro porté non tenu par un autre compte n'apparaît dans la liste qu'après le code.
+- Un formulaire ouvert dans un panneau (`ProfileFormSheet`) qui demanderait un code ouvrirait la page dessous (aucun
+  aujourd'hui).
