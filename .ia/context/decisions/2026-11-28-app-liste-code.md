@@ -1,3 +1,5 @@
+Remplacée par : 2026-11-28-app-page-du-code.md (le panneau du code devient une page)
+
 # `2026-11-28` — App : une action de liste qui envoie un code ouvre le panneau du code
 
 - **Type** : décision
