@@ -44,6 +44,15 @@ abstract class Form
     abstract public function submitLabel(): string;
 
     /**
+     * Does the app hide the submit button? Then the form is sent by one of its fields (a 6-digit
+     * code sends itself, decision 2026-11-28-formulaire-sans-bouton). The label is still served.
+     */
+    public function hidesSubmit(): bool
+    {
+        return false;
+    }
+
+    /**
      * Submission described to the app (API endpoint, method, follow-up on success); none by
      * default: the app already knows how to submit the form (login, registration…).
      */

@@ -63,6 +63,17 @@ class FormApiTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('data.fields.0.name', 'note');
     }
 
+    public function test_a_form_sent_by_its_field_hides_its_button(): void
+    {
+        $this->signIn('someone@allowed.test');
+
+        $this->getJson($this->packageRoute('v1.forms.show', ['form' => 'test.private']))
+            ->assertOk()
+            ->assertJsonPath('data.submit', ['label' => 'Save', 'hidden' => true]);
+        $this->getJson($this->packageRoute('v1.forms.show', ['form' => 'test.contact']))
+            ->assertJsonMissingPath('data.submit.hidden');
+    }
+
     public function test_a_step_is_validated_alone(): void
     {
         $step = fn (int $number): string => $this->packageRoute('v1.forms.steps.validate', ['form' => 'test.contact', 'step' => $number]);

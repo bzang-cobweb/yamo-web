@@ -21,6 +21,11 @@ class PrivateForm extends Form
         return 'Save';
     }
 
+    public function hidesSubmit(): bool
+    {
+        return true;
+    }
+
     public function canBeViewedBy(?Authenticatable $user): bool
     {
         return $user !== null && str_ends_with((string) $user->getAttribute('email'), '@allowed.test');

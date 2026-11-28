@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class FormResource extends JsonResource
 {
     /**
-     * @return array{name: string, title: string|null, subtitle: string|null, title_align: 'start'|'center', fields: list<array{name: string, type: string, label: string|null, placeholder: string|null, help: string|null, required: bool, default: mixed, upload: array{accept: list<string>, max_size_kb: int, max_files: int, endpoint: string, files: list<array{id: string, url: string}>}|null, options: list<array{value: string, label: string}>}>, steps: list<array{title: string|null, fields: list<string>}>, links: list<array{label: string, form: string}>, submit: array{label: string, method?: string, endpoint?: string, destructive?: bool, success?: array{action: 'profile'|'sign-out'|'back', message: string}}}
+     * @return array{name: string, title: string|null, subtitle: string|null, title_align: 'start'|'center', fields: list<array{name: string, type: string, label: string|null, placeholder: string|null, help: string|null, required: bool, default: mixed, upload: array{accept: list<string>, max_size_kb: int, max_files: int, endpoint: string, files: list<array{id: string, url: string}>}|null, options: list<array{value: string, label: string}>}>, steps: list<array{title: string|null, fields: list<string>}>, links: list<array{label: string, form: string}>, submit: array{label: string, hidden?: true, method?: string, endpoint?: string, destructive?: bool, success?: array{action: 'profile'|'sign-out'|'back', message: string}}}
      */
     public function toArray(Request $request): array
     {
@@ -39,9 +39,23 @@ class FormResource extends JsonResource
             'steps' => array_map(fn (Step $step): array => $step->toArray(), $this->resource->steps()),
             /** Links under the form, each opening another form (`label`, `form`); empty: none. */
             'links' => array_map(fn (FormLink $link): array => $link->toArray(), $this->resource->links()),
-            /** Button label; for a form the app sends without knowing it, also `method`, `endpoint` (relative to the API), `destructive` and `success`. */
-            'submit' => ['label' => $this->resource->submitLabel(), ...($this->resource->submission()?->toArray() ?? [])],
+            /** Button label; `hidden: true` when the app shows no button (a field sends the form); for a form the app sends without knowing it, also `method`, `endpoint` (relative to the API), `destructive` and `success`. */
+            'submit' => $this->submit(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function submit(): array
+    {
+        $submit = ['label' => $this->resource->submitLabel()];
+
+        if ($this->resource->hidesSubmit()) {
+            $submit['hidden'] = true;
+        }
+
+        return [...$submit, ...($this->resource->submission()?->toArray() ?? [])];
     }
 
     /**
