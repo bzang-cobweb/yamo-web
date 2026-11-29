@@ -3,6 +3,17 @@
 // Offers, common to every domain (decision 2026-11-18-offres-et-domaines).
 
 return [
+    // Montrer les dates occupées (décision 2026-11-29-consentements).
+    'show_taken_dates' => 'Belegte Daten anzeigen',
+    'show_taken_dates_help' => 'Im Anfragekalender. Ausgeschaltet werden belegte Daten nicht ausgegraut, und eine Anfrage für diese Daten wird abgelehnt.',
+    // Quand l'adresse est montrée (décision 2026-11-29-consentements).
+    'address_visibility' => 'Wann die Adresse angezeigt wird',
+    'address_visibility_help' => 'Andere Mitglieder sehen immer die Stadt.',
+    'address_visibilities' => [
+        'always' => 'Immer, auf der Inseratsseite',
+        'accepted' => 'Nach einer angenommenen Anfrage',
+        'never' => 'Nie',
+    ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
     'identify_to_add' => 'Identität bestätigen, um hinzuzufügen',
     'singular' => 'Angebot',

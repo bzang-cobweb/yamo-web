@@ -377,12 +377,12 @@ class RentalDomain extends Domain
             // « Présentation » (décision 2026-11-19-etape-1-presentation).
             ['title' => __('offer::rental.steps.presentation'), 'fields' => ['property_type', 'rental_type', 'category_id', 'title', 'description']],
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags']],
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'status']],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status']],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes()],
             // Les blocs d'informations, à part (décision 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.informations'), 'fields' => ['informations']],
-            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'show_address', 'phone', 'email']],
+            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email']],
             // Les photos en dernier (décision 2026-11-19-contrat-champ-upload-photos).
             ['title' => __('offer::rental.steps.photos'), 'fields' => ['photos']],
         ];

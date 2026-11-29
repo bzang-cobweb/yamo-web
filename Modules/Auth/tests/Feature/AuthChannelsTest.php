@@ -50,8 +50,8 @@ class AuthChannelsTest extends AuthFilamentTestCase
     public function test_both_channels_keep_today_behaviour(): void
     {
         // L'inscription demande l'autre moyen de contact que celui prouvé par le code (décision 2026-11-28-connexion-panneau).
-        $this->assertSame(['first_name', 'last_name', 'phone'], array_keys($this->fieldsOf($this->form('auth.register?channel=email'))));
-        $this->assertSame(['first_name', 'last_name', 'email'], array_keys($this->fieldsOf($this->form('auth.register?channel=phone'))));
+        $this->assertSame(['first_name', 'last_name', 'phone', 'accept_terms'], array_keys($this->fieldsOf($this->form('auth.register?channel=email'))));
+        $this->assertSame(['first_name', 'last_name', 'email', 'accept_terms'], array_keys($this->fieldsOf($this->form('auth.register?channel=phone'))));
         $this->assertSame([], $this->form('auth.register')['steps']);
 
         $login = $this->fieldsOf($this->form('auth.login'));
@@ -69,7 +69,7 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->channels(email: true, phone: false);
 
         // Pas de téléphone à proposer à l'inscription.
-        $this->assertSame(['first_name', 'last_name'], array_keys($this->fieldsOf($this->form('auth.register?channel=email'))));
+        $this->assertSame(['first_name', 'last_name', 'accept_terms'], array_keys($this->fieldsOf($this->form('auth.register?channel=email'))));
 
         $login = $this->fieldsOf($this->form('auth.login'));
         $this->assertSame(['email'], array_keys($login));
@@ -86,7 +86,7 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->channels(email: false, phone: true);
 
         // Pas d'e-mail à proposer à l'inscription.
-        $this->assertSame(['first_name', 'last_name'], array_keys($this->fieldsOf($this->form('auth.register?channel=phone'))));
+        $this->assertSame(['first_name', 'last_name', 'accept_terms'], array_keys($this->fieldsOf($this->form('auth.register?channel=phone'))));
 
         // Le pays et le numéro, sur une ligne (champ téléphone), sans aide sur le format.
         $login = $this->fieldsOf($this->form('auth.login'));

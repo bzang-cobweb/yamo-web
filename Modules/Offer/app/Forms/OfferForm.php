@@ -128,12 +128,19 @@ class OfferForm extends Form
                 ->translatable()
                 ->default($offer?->offerAddress?->getTranslation('indication', $this->locale()) ?: null)
                 ->maxLength(OfferAddress::INDICATION_MAX_LENGTH),
-            // Afficher l'adresse ou non : sinon, la fiche n'a pas de bloc « Localisation » (décision
-            // 2026-11-21-afficher-adresse) ; chaque demande part de ce choix.
-            ! $domain->hasAddress() ? null : Field::switch('show_address')
-                ->label(__('offer::offer.show_address'))
-                ->help(__('offer::offer.show_address_help'))
-                ->default($offer === null ? true : $offer->show_address),
+            // Quand l'adresse est montrée : toujours (sur la fiche), après une demande acceptée (le défaut), jamais
+            // (décisions 2026-11-21-afficher-adresse et 2026-11-29-consentements).
+            ! $domain->hasAddress() ? null : Field::radio('address_visibility')
+                ->label(__('offer::offer.address_visibility'))
+                ->help(__('offer::offer.address_visibility_help'))
+                ->options(collect(Offer::ADDRESS_VISIBILITIES)->mapWithKeys(fn (string $value): array => [$value => __('offer::offer.address_visibilities.'.$value)])->all())
+                // Absent de l'envoi : gardé, ou « après une demande acceptée » pour une nouvelle offre.
+                ->default($offer?->address_visibility ?? Offer::ADDRESS_ACCEPTED),
+            // Montrer les dates occupées sur le calendrier d'une demande (décision 2026-11-29-consentements).
+            Field::switch('show_taken_dates')
+                ->label(__('offer::offer.show_taken_dates'))
+                ->help(__('offer::offer.show_taken_dates_help'))
+                ->default($offer?->show_taken_dates ?? true),
             // Le téléphone et l'e-mail de contact de l'offre, facultatifs : montrés au membre qui la demande ;
             // vides, ceux du compte (décision 2026-11-21-contact-offre).
             Field::phone('phone')

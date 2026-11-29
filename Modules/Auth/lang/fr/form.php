@@ -1,6 +1,11 @@
 <?php
 
 return [
+    // Conditions d'utilisation et politique de confidentialité (décision 2026-11-29-consentements).
+    'legal' => [
+        'accepted' => 'Version :version, acceptée le :date.',
+        'version' => 'Version :version.',
+    ],
     'save' => 'Enregistrer',
     // Le bouton des formulaires du profil simplifiés (décision 2026-11-28-formulaires-profil-simplifies).
     'confirm' => 'Confirmer',
@@ -10,6 +15,8 @@ return [
         'submit' => 'Continuer',
     ],
     'register' => [
+        // L'acceptation des conditions (décision 2026-11-29-consentements).
+        'accept_terms' => "J'accepte les conditions d'utilisation et la politique de confidentialité",
         'title' => 'Saisissez vos informations',
         'submit' => 'Créer mon compte',
         'contact_help' => 'Un e-mail, un téléphone ou les deux : un code de vérification part vers chacun.',

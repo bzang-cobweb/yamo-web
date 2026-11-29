@@ -3,6 +3,7 @@
 namespace Modules\Auth\Services;
 
 use App\Models\Setting;
+use App\Support\LegalDocuments;
 use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\VerificationChannel;
@@ -80,6 +81,9 @@ final class RegisterService
             $user = new User([...$attributes, 'name' => Pseudonyms::generate($attributes['first_name'], $attributes['last_name'])]);
             // Seul l'identifiant prouvé par le code est vérifié ; le mot de passe est déjà haché.
             $user->forceFill([
+                // Les conditions acceptées à l'inscription : leur version et la date (décision 2026-11-29-consentements).
+                'terms_version' => LegalDocuments::version(),
+                'terms_accepted_at' => now(),
                 'password' => $payload['password'],
                 'email_verified_at' => $byPhone ? null : now(),
                 'phone_verified_at' => $byPhone ? now() : null,

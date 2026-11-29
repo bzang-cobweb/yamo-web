@@ -53,6 +53,8 @@ class ProfileMenuService
             ProfileMenuKey::PROFILE_VISIBILITY,
             ProfileMenuKey::REVIEW_PRIVACY,
             ProfileMenuKey::PERSONAL_DATA,
+            // Les textes juridiques, avant la suppression (décision 2026-11-29-consentements).
+            ProfileMenuKey::LEGAL,
             ProfileMenuKey::DELETE_ACCOUNT,
         ],
     ];

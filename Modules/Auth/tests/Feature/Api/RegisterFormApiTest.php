@@ -29,7 +29,7 @@ class RegisterFormApiTest extends TestCase
     public function test_the_register_form_asks_the_names_then_the_other_contact(): void
     {
         $byEmail = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.register?channel=email')->assertOk();
-        $this->assertSame(['first_name', 'last_name', 'phone'], array_column($byEmail->json('data.fields'), 'name'));
+        $this->assertSame(['first_name', 'last_name', 'phone', 'accept_terms'], array_column($byEmail->json('data.fields'), 'name'));
         $byEmail->assertJsonPath('data.steps', [])
             ->assertJsonPath('data.title', 'Saisissez vos informations')
             ->assertJsonPath('data.title_align', 'center')
@@ -41,12 +41,12 @@ class RegisterFormApiTest extends TestCase
             ->assertJsonPath('data.fields.2.default', ['country' => 'CH', 'number' => null]);
 
         $byPhone = $this->getJson('/api/v1/forms/auth.register?channel=phone')->assertOk();
-        $this->assertSame(['first_name', 'last_name', 'email'], array_column($byPhone->json('data.fields'), 'name'));
+        $this->assertSame(['first_name', 'last_name', 'email', 'accept_terms'], array_column($byPhone->json('data.fields'), 'name'));
         $byPhone->assertJsonPath('data.fields.2.type', 'email')->assertJsonPath('data.fields.2.required', false);
 
         // `sms` (le canal d'un défi) vaut `phone` ; sans canal, ni l'un ni l'autre.
-        $this->assertSame(['first_name', 'last_name', 'email'], array_column($this->getJson('/api/v1/forms/auth.register?channel=sms')->json('data.fields'), 'name'));
-        $this->assertSame(['first_name', 'last_name'], array_column($this->getJson('/api/v1/forms/auth.register')->json('data.fields'), 'name'));
+        $this->assertSame(['first_name', 'last_name', 'email', 'accept_terms'], array_column($this->getJson('/api/v1/forms/auth.register?channel=sms')->json('data.fields'), 'name'));
+        $this->assertSame(['first_name', 'last_name', 'accept_terms'], array_column($this->getJson('/api/v1/forms/auth.register')->json('data.fields'), 'name'));
     }
 
     public function test_a_form_without_steps_sends_an_empty_list(): void

@@ -3,6 +3,17 @@
 // Offers, common to every domain (decision 2026-11-18-offres-et-domaines).
 
 return [
+    // Montrer les dates occupées (décision 2026-11-29-consentements).
+    'show_taken_dates' => 'Show booked dates',
+    'show_taken_dates_help' => 'On the request calendar. Turned off, booked dates are not greyed out, and a request for those dates is declined.',
+    // Quand l'adresse est montrée (décision 2026-11-29-consentements).
+    'address_visibility' => 'When to show the address',
+    'address_visibility_help' => 'Other members always see the city.',
+    'address_visibilities' => [
+        'always' => 'Always, on the listing',
+        'accepted' => 'After an accepted request',
+        'never' => 'Never',
+    ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
     'identify_to_add' => 'Verify your identity to add',
     'singular' => 'offer',

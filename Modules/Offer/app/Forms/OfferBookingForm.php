@@ -76,8 +76,12 @@ class OfferBookingForm extends Form
             ->placeholder(__('offer::booking.form.message_placeholder'))
             ->maxLength(Booking::MESSAGE_MAX_LENGTH);
 
-        // Les jours déjà pris ou bloqués, grisés sur la grille (décision 2026-11-19-contrat-calendrier-offre).
-        $unavailable = $this->offer === null ? [] : app(OfferAvailability::class)->unavailableDays($this->offer, $this->type(), $today, $today->copy()->addDays(Booking::MAX_DAYS + 1));
+        // Les jours déjà pris ou bloqués, grisés sur la grille (décision 2026-11-19-contrat-calendrier-offre) ; aucun si le
+        // propriétaire ne montre pas ses dates occupées : une demande sur des dates prises reste refusée (décision
+        // 2026-11-29-consentements).
+        $unavailable = $this->offer === null || ! $this->offer->show_taken_dates
+            ? []
+            : app(OfferAvailability::class)->unavailableDays($this->offer, $this->type(), $today, $today->copy()->addDays(Booking::MAX_DAYS + 1));
 
         if ($this->type() === BookingTypeEnum::VISIT) {
             return [

@@ -184,7 +184,8 @@ class BookingThreadTest extends TestCase
     {
         // Décision 2026-11-21-contact-offre ; masqués à l'affichage (décision 2026-11-27-email-telephone-masques).
         $this->owner->forceFill(['email' => 'hote@example.test', 'phone' => '+237670000001'])->save();
-        $this->request(3);
+        // Une fois la demande acceptée (décision 2026-11-29-consentements).
+        app(BookingService::class)->answer($this->request(3), true);
         $contact = fn (): array => array_column(array_filter(
             $this->api($this->guest, 'GET', '/'.$this->cards($this->guest)[0]['id'])->json('data.booking.lines'),
             fn (array $line): bool => in_array($line['key'], ['phone', 'email'], true),
@@ -199,7 +200,7 @@ class BookingThreadTest extends TestCase
     {
         // Décision 2026-11-21-afficher-adresse : la demande part du choix de l'offre ; le propriétaire le change.
         $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
-        $this->offer->update(['show_address' => false]);
+        $this->offer->update(['address_visibility' => 'never']);
         $booking = $this->request(3);
         $this->assertFalse($booking->show_address);
         $keys = fn (User $reader): array => array_column($this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->json('data.booking.lines'), 'key');
@@ -223,19 +224,44 @@ class BookingThreadTest extends TestCase
         $this->assertFalse($booking->fresh()->show_address);
     }
 
-    public function test_each_side_always_sees_the_other_ones_name_phone_and_email(): void
+    public function test_an_address_shown_after_acceptance_appears_once_the_request_is_accepted(): void
     {
-        // Décision 2026-11-21-detail-reservation-contact.
+        // Décision 2026-11-29-consentements.
+        $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
+        $this->offer->update(['address_visibility' => 'accepted']);
+        $booking = $this->request(3);
+        $keys = fn (User $reader): array => array_column($this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->json('data.booking.lines'), 'key');
+
+        $this->assertNotContains('address', $keys($this->guest));
+        $this->assertContains('address', $keys($this->owner));
+
+        app(BookingService::class)->answer($booking, true);
+        $this->assertContains('address', $keys($this->guest));
+    }
+
+    public function test_each_side_sees_the_other_ones_phone_and_email_once_the_request_is_accepted(): void
+    {
+        // Décision 2026-11-21-detail-reservation-contact ; seulement une fois acceptée (décision 2026-11-29-consentements).
         $this->owner->forceFill(['first_name' => 'Paul', 'last_name' => 'Hôte', 'email' => 'hote@example.test', 'phone' => '+237690000001'])->save();
         $this->guest->forceFill(['first_name' => 'Léa', 'last_name' => 'Membre', 'email' => 'membre@example.test', 'phone' => null])->save();
-        $this->request(3);
+        $booking = $this->request(3);
         $contact = fn (User $reader): array => array_values(array_filter(
             $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data.booking.lines'),
-            fn (array $line): bool => in_array($line['key'], ['host', 'member', 'phone', 'email'], true),
+            fn (array $line): bool => in_array($line['key'], ['host', 'member', 'phone', 'email', 'contact'], true),
         ));
 
-        // Toujours, même en attente (décision 2026-11-21-contact-toujours) ; pour le membre, le téléphone et l'e-mail de
-        // l'offre, sans le nom de l'hôte (décision 2026-11-21-detail-reservation-contact-ordre).
+        // En attente : pas de téléphone ni d'e-mail, une ligne le dit ; le propriétaire voit le nom du membre.
+        $waiting = ['key' => 'contact', 'label' => 'Coordonnées', 'value' => 'Visibles une fois la demande acceptée'];
+        $this->assertSame([$waiting], $contact($this->guest));
+        $this->assertSame([
+            ['key' => 'member', 'label' => 'Membre', 'value' => 'Léa Membre', 'link' => '/members/'.$this->guest->getKey()],
+            $waiting,
+        ], $contact($this->owner));
+
+        app(BookingService::class)->answer($booking, true);
+
+        // Acceptée : pour le membre, le téléphone et l'e-mail de l'offre, sans le nom de l'hôte (décision
+        // 2026-11-21-detail-reservation-contact-ordre).
         $host = $contact($this->guest);
         $this->assertSame([
             ['key' => 'phone', 'label' => 'Téléphone', 'value' => Masks::phone('+237690000001'), 'link' => 'tel:+237690000001'],
@@ -302,7 +328,7 @@ class BookingThreadTest extends TestCase
                 // La caution du meublé, toujours (décision 2026-11-20-caution-meuble-toujours).
                 ['key' => 'deposit', 'label' => 'Caution', 'value' => Number::currency(0, 'XAF', 'fr')],
                 ['key' => 'total', 'label' => 'Total', 'value' => (string) $booking->formattedTotal('fr')],
-            ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['host', 'member', 'phone', 'email'], true))));
+            ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['host', 'member', 'phone', 'email', 'contact'], true))));
         }
 
         // L'adresse du logement, avant les dates (décision 2026-11-21-detail-reservation-adresse).

@@ -8,6 +8,7 @@ use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
+use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\OfferHeading;
@@ -63,7 +64,10 @@ class BookingThreadDetailsService
 
         // L'adresse masquée par le propriétaire : pas de ligne « Adresse » pour le demandeur, pas même la ville
         // (décisions 2026-11-21-afficher-adresse et 2026-11-24-adresse-masquee-sans-ville).
-        if ($mine && ! $booking->show_address && is_array($data['booking'])) {
+        // « Après une demande acceptée » : masquée aussi tant qu'elle ne l'est pas (décision 2026-11-29-consentements).
+        $addressHidden = ! $booking?->show_address
+            || ($booking->offer?->address_visibility === Offer::ADDRESS_ACCEPTED && ! $booking->isAccepted());
+        if ($mine && $addressHidden && is_array($data['booking'])) {
             $data['booking']['lines'] = array_values(array_filter(
                 $data['booking']['lines'],
                 fn (array $line): bool => ($line['key'] ?? null) !== 'address',
@@ -78,9 +82,15 @@ class BookingThreadDetailsService
         $hosting = $host !== null && (string) $host->getKey() === $readerId;
         if ($booking !== null && is_array($data['booking']) && ($mine || $hosting)) {
             $offer = $booking->offer;
+            // Le téléphone et l'e-mail seulement une fois la demande acceptée ; avant, une ligne le dit (décision
+            // 2026-11-29-consentements). Le nom du membre, vers sa page, reste.
+            $revealed = $booking->isAccepted();
             $contact = $mine
-                ? $this->contactLines(null, null, $offer?->phone ?? $host?->phone, $offer?->email ?? $host?->email)
-                : $this->contactLines('member', $booking->user, $booking->user?->phone, $booking->user?->email);
+                ? $this->contactLines(null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, $revealed ? ($offer?->email ?? $host?->email) : null)
+                : $this->contactLines('member', $booking->user, $revealed ? $booking->user?->phone : null, $revealed ? $booking->user?->email : null);
+            if (! $revealed) {
+                $contact[] = ['key' => 'contact', 'label' => __('offer::booking.lines.contact'), 'value' => __('offer::booking.contact_after_acceptance')];
+            }
             $data['booking']['lines'] = $this->afterAddress($data['booking']['lines'], $contact);
         }
 

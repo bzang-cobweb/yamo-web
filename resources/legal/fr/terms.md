@@ -1,0 +1,184 @@
+# Conditions d'utilisation de yamo
+
+Version 1.0 — en vigueur le [DATE DE MISE EN LIGNE]
+
+## 1. Qui sommes-nous
+
+L'application yamo est éditée par [À COMPLÉTER : raison sociale de l'éditeur], [À COMPLÉTER : forme juridique], dont le siège est situé [À COMPLÉTER : adresse], immatriculée sous le numéro [À COMPLÉTER : numéro d'immatriculation].
+
+Contact : [À COMPLÉTER : e-mail de contact].
+
+L'application est hébergée par [À COMPLÉTER : hébergeur et pays d'hébergement].
+
+Dans ces conditions, « yamo », « nous » et « notre » désignent l'éditeur. « Vous » désigne la personne qui utilise l'application. Un « membre » est une personne qui a créé un compte.
+
+## 2. Objet de ces conditions
+
+Ces conditions fixent les règles d'utilisation de l'application yamo. Elles s'appliquent à tous les utilisateurs.
+
+Lorsque vous créez un compte, vous cochez une case pour accepter ces conditions et notre politique de confidentialité. Nous enregistrons la version acceptée et la date de votre acceptation.
+
+Si vous n'acceptez pas ces conditions, vous ne pouvez pas créer de compte.
+
+## 3. Ce que fait yamo
+
+yamo met en relation :
+
+- des membres qui proposent des logements à louer (location longue durée, logement meublé, colocation, etc.) ;
+- des membres qui cherchent un logement.
+
+L'application est organisée en espaces par pays. yamo peut aussi présenter des entreprises partenaires sur l'écran d'accueil.
+
+## 4. Le rôle de yamo : un intermédiaire technique
+
+yamo fournit un outil pour publier des annonces, faire des demandes et échanger des messages.
+
+yamo n'est pas partie aux contrats de location conclus entre membres. yamo n'est ni le propriétaire, ni le locataire, ni l'agent immobilier des membres. Le contrat de location, son prix, ses conditions et son exécution sont l'affaire des seuls membres concernés.
+
+yamo ne garantit pas la qualité, la sécurité ou la conformité des logements proposés, ni le comportement des membres.
+
+## 5. Votre compte
+
+### Inscription et connexion
+
+Pour vous inscrire et vous connecter, vous recevez un code par e-mail ou par SMS. Vous choisissez ensuite un mot de passe.
+
+### Âge minimum
+
+yamo peut exiger un âge minimum pour utiliser l'application. Dans ce cas, votre date de naissance est obligatoire et vous devez avoir l'âge requis pour créer un compte.
+
+### Vos engagements
+
+- Vous donnez des informations exactes et vous les tenez à jour.
+- Un compte correspond à une seule personne. Vous ne créez pas de compte pour quelqu'un d'autre et vous ne partagez pas votre compte.
+- Vous gardez votre mot de passe secret. Vous êtes responsable de ce qui est fait avec votre compte.
+- Si vous pensez que quelqu'un utilise votre compte, prévenez-nous sans attendre à l'adresse [À COMPLÉTER : e-mail de contact].
+
+## 6. Vérification d'identité
+
+Vous pouvez faire vérifier votre identité. Pour cela, vous envoyez des photos de votre pièce d'identité (recto et verso, deux photos au plus), en indiquant le pays de délivrance et le type de pièce. Vous acceptez expressément cette vérification en cochant une case ; nous enregistrons la date de votre accord.
+
+Seule l'équipe yamo voit ces photos. Une fois votre identité vérifiée, vous êtes affiché comme « membre identifié ».
+
+La vérification d'identité est nécessaire pour publier des logements. Seuls les logements des membres identifiés sont visibles des autres membres.
+
+La vérification confirme seulement que la pièce envoyée semble correspondre au compte. Elle ne garantit pas l'honnêteté du membre ni la qualité de ses logements.
+
+## 7. Les annonces de logements
+
+### Contenu de l'annonce
+
+Une annonce peut contenir des photos, une description, un prix, une adresse, des coordonnées de contact (facultatives) et un calendrier.
+
+### Adresse et calendrier
+
+Le propriétaire de l'annonce choisit si l'adresse du logement est montrée :
+
+- toujours ;
+- seulement après une demande acceptée ;
+- jamais.
+
+Tant que l'adresse n'est pas montrée, seuls la ville et le quartier sont visibles.
+
+Le propriétaire choisit aussi de montrer ou non les dates où le logement est occupé.
+
+### Vos engagements en tant qu'annonceur
+
+- Vous publiez uniquement des logements que vous avez le droit de louer.
+- Vos annonces sont exactes et à jour : photos, description, prix et disponibilités.
+- Les annonces fausses ou trompeuses sont interdites.
+- Vous respectez les lois qui s'appliquent à la location de votre logement.
+
+Vous êtes seul responsable de vos annonces.
+
+## 8. Demandes, messages et coordonnées
+
+Un membre peut envoyer une demande de réservation ou de visite pour un logement. Les membres peuvent échanger des messages au sujet d'un logement.
+
+Les coordonnées des deux membres (téléphone et e-mail) ne sont montrées qu'une fois la demande acceptée.
+
+Les accords que vous concluez avec un autre membre (prix, dates, caution, état des lieux, etc.) vous engagent seuls. Vous êtes responsable du respect de ces accords.
+
+## 9. Avis et notes
+
+Après un séjour, vous pouvez laisser un avis et une note. L'avis est publié avec votre prénom. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
+
+Vos avis doivent être sincères et porter sur votre propre expérience. Ils ne doivent contenir ni insulte, ni propos discriminatoire, ni information privée sur une autre personne.
+
+## 10. Votre profil public
+
+Vous choisissez qui peut voir votre profil : tout le monde, les membres identifiés, les propriétaires, vos contacts, ou les propriétaires et vos contacts.
+
+Votre photo de profil est montrée, sauf si vous choisissez de la cacher.
+
+Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés aux autres membres.
+
+## 11. Publications payantes
+
+yamo peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
+
+## 12. Règles de conduite
+
+Il est interdit :
+
+- de donner de fausses informations ou d'usurper l'identité d'une autre personne ;
+- de publier des annonces fausses ou trompeuses ;
+- de harceler, menacer ou insulter un autre membre ;
+- de publier ou d'envoyer des contenus illicites, violents, haineux, discriminatoires ou à caractère sexuel ;
+- d'utiliser yamo pour une escroquerie ou pour demander un paiement en dehors d'un accord réel ;
+- d'utiliser les coordonnées d'un autre membre pour autre chose que le logement concerné ;
+- de perturber le fonctionnement de l'application ou de tenter d'accéder à des données qui ne vous sont pas destinées.
+
+Si vous constatez un comportement contraire à ces règles, signalez-le-nous à l'adresse [À COMPLÉTER : e-mail de contact].
+
+## 13. Suspension et suppression par yamo
+
+Si vous ne respectez pas ces conditions ou la loi, yamo peut :
+
+- retirer une annonce, un avis ou un autre contenu ;
+- suspendre votre compte ;
+- supprimer votre compte.
+
+yamo peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
+
+## 14. Vos contenus
+
+Vous restez propriétaire des contenus que vous publiez (photos, textes, avis).
+
+En les publiant, vous autorisez yamo à les afficher dans l'application et à les adapter techniquement (par exemple en réduisant la taille des photos), pour la seule durée de leur publication et pour le seul fonctionnement du service.
+
+Vous garantissez que vous avez le droit de publier ces contenus.
+
+## 15. Responsabilité
+
+Chaque membre est responsable de ses annonces, de ses messages, de ses avis et des accords qu'il conclut avec d'autres membres.
+
+yamo met en œuvre des moyens raisonnables pour que l'application fonctionne correctement. yamo ne peut pas garantir qu'elle sera toujours disponible ou sans erreur. Des interruptions sont possibles, par exemple pour la maintenance.
+
+yamo n'est pas responsable des litiges entre membres, ni des dommages liés à un logement ou à un accord conclu entre membres, sauf si la loi applicable en dispose autrement.
+
+## 16. Données personnelles
+
+La façon dont nous traitons vos données personnelles est décrite dans notre politique de confidentialité, que vous acceptez lors de votre inscription.
+
+## 17. Supprimer votre compte
+
+Vous pouvez supprimer votre compte à tout moment depuis l'application. Votre compte est d'abord désactivé. Vous pouvez le récupérer pendant 30 jours. Après ce délai, il est supprimé définitivement.
+
+## 18. Modification de ces conditions
+
+Nous pouvons modifier ces conditions, par exemple pour suivre l'évolution de l'application ou de la loi.
+
+Chaque modification donne lieu à une nouvelle version. Nous vous demandons d'accepter la nouvelle version pour continuer à utiliser votre compte.
+
+## 19. Droit applicable et litiges
+
+Ces conditions sont soumises à [À COMPLÉTER : droit applicable].
+
+En cas de litige, nous vous invitons à nous contacter d'abord pour chercher une solution amiable. À défaut, le litige est porté devant [À COMPLÉTER : tribunaux compétents].
+
+Si vous êtes un consommateur, vous conservez les droits que vous accorde la loi de votre pays de résidence.
+
+## 20. Nous contacter
+
+Pour toute question sur ces conditions : [À COMPLÉTER : e-mail de contact].

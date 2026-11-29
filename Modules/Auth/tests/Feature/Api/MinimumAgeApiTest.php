@@ -41,7 +41,7 @@ class MinimumAgeApiTest extends TestCase
     public function test_without_a_minimum_age_the_birth_date_is_not_asked_at_registration(): void
     {
         // La date de naissance reste au profil (décision 2026-11-28-connexion-panneau).
-        $this->assertSame(['first_name', 'last_name'], array_column($this->getJson('/api/v1/forms/auth.register')->json('data.fields'), 'name'));
+        $this->assertSame(['first_name', 'last_name', 'accept_terms'], array_column($this->getJson('/api/v1/forms/auth.register')->json('data.fields'), 'name'));
 
         $this->signUp(['email' => 'ada@example.com'])->assertCreated()->assertJsonPath('data.birth_date', null);
     }
@@ -68,7 +68,7 @@ class MinimumAgeApiTest extends TestCase
 
         $challenge = $this->registerChallenge(['email' => 'ada@example.com']);
         $register = fn (string $birthDate) => $this->withHeader('Accept-Language', 'fr')
-            ->postJson('/api/v1/auth/register', ['challenge' => $challenge, 'first_name' => 'Ada', 'last_name' => 'Martin', 'birth_date' => $birthDate]);
+            ->postJson('/api/v1/auth/register', ['challenge' => $challenge, 'first_name' => 'Ada', 'last_name' => 'Martin', 'birth_date' => $birthDate, 'accept_terms' => true]);
 
         $register($tooYoung)->assertJsonValidationErrors(['birth_date' => 'Vous devez avoir au moins 18 ans.']);
         $register($exactly)->assertCreated()->assertJsonPath('data.birth_date', $exactly);

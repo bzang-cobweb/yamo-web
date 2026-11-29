@@ -239,7 +239,10 @@ class OfferService
                 ? (filled($data['phone']) ? PhoneNumbers::toE164((string) $data['phone'], (string) ($data['phone_country'] ?? '')) : null)
                 : $offer?->phone,
             'email' => array_key_exists('email', $data) ? (filled($data['email']) ? trim((string) $data['email']) : null) : $offer?->email,
-            'show_address' => array_key_exists('show_address', $data) ? filter_var($data['show_address'], FILTER_VALIDATE_BOOL) : ($offer === null ? true : $offer->show_address),
+            // Montrer les dates occupées (décision 2026-11-29-consentements) : absent de l'envoi, gardé.
+            'show_taken_dates' => array_key_exists('show_taken_dates', $data) ? filter_var($data['show_taken_dates'], FILTER_VALIDATE_BOOL) : ($offer?->show_taken_dates ?? true),
+            // Quand l'adresse est montrée (décision 2026-11-29-consentements) : absent de l'envoi, gardé.
+            'address_visibility' => array_key_exists('address_visibility', $data) ? (string) $data['address_visibility'] : ($offer?->address_visibility ?? Offer::ADDRESS_ACCEPTED),
             // Attributs d'un autre domaine gardés tels quels ; ceux du domaine actif remplacés.
             'details' => [
                 ...($offer?->details ?? []),

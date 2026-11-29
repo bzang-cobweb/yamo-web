@@ -270,6 +270,15 @@ class Booking extends Model
     }
 
     /**
+     * Acceptée, ou terminée : les deux parties voient alors leurs coordonnées, et l'adresse réservée « après une demande
+     * acceptée » (décision 2026-11-29-consentements).
+     */
+    public function isAccepted(): bool
+    {
+        return in_array($this->status, [BookingStatusEnum::ACCEPTED, BookingStatusEnum::COMPLETED], true);
+    }
+
+    /**
      * Le propriétaire peut y répondre, le membre la modifier : en attente et pas expirée.
      */
     public function isAwaitingAnswer(): bool

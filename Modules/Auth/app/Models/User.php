@@ -73,6 +73,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'phone_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'identified_at' => 'datetime',
+            'identity_consented_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'identity_document_type' => IdentityDocumentType::class,
             'notification_settings' => 'array',
             'privacy_settings' => 'array',

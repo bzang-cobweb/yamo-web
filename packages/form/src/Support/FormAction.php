@@ -25,6 +25,8 @@ final class FormAction
     /** @var array{name: string, params: array<string, mixed>}|null */
     private ?array $form = null;
 
+    private ?string $url = null;
+
     /**
      * @param  'link'|'button'  $type
      */
@@ -118,9 +120,19 @@ final class FormAction
     }
 
     /**
+     * A web page the app opens in its browser (the terms of use, decision 2026-11-29-consentements).
+     */
+    public function url(string $url): self
+    {
+        $this->url = $url;
+
+        return $this;
+    }
+
+    /**
      * Only the keys that are set, besides `type`, `key` and `label`.
      *
-     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, choices?: list<array<string, mixed>>, form?: array{name: string, params: array<string, mixed>|object}}
+     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, choices?: list<array<string, mixed>>, form?: array{name: string, params: array<string, mixed>|object}, url?: string}
      */
     public function toArray(): array
     {
@@ -141,6 +153,10 @@ final class FormAction
         if ($this->form !== null) {
             // An object even when empty (`{}`, not `[]`).
             $data['form'] = ['name' => $this->form['name'], 'params' => $this->form['params'] === [] ? new \stdClass : $this->form['params']];
+        }
+
+        if ($this->url !== null) {
+            $data['url'] = $this->url;
         }
 
         return $data;

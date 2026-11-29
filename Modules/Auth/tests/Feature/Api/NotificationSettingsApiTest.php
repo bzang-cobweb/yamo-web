@@ -48,8 +48,9 @@ class NotificationSettingsApiTest extends TestCase
         $this->assertSame(['email', 'sms', 'push'], $fields['account_activity']['default']);
         $this->assertSame(['email', 'sms', 'push'], $fields['reminders']['default']);
         $this->assertSame('switch', $fields['offers']['type']);
-        $this->assertTrue($fields['offers']['default']);
-        $this->assertTrue($fields['news']['default']);
+        // Les communications commerciales, désactivées par défaut (décision 2026-11-29-consentements).
+        $this->assertFalse($fields['offers']['default']);
+        $this->assertFalse($fields['news']['default']);
     }
 
     public function test_the_choices_are_saved_and_shown_again(): void

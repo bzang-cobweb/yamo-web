@@ -67,6 +67,8 @@ trait SignsUpWithCode
             'first_name' => 'Ada',
             'last_name' => 'Martin',
             'device_name' => 'iPhone',
+            // Les conditions acceptées (décision 2026-11-29-consentements).
+            'accept_terms' => true,
             ...$data,
         ]);
     }

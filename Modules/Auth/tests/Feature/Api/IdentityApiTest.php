@@ -37,7 +37,8 @@ class IdentityApiTest extends TestCase
      */
     private function piece(): array
     {
-        return ['identity_country_id' => (string) $this->country->getKey(), 'identity_document_type' => 'passport'];
+        // Avec l'accord pour la vérification (décision 2026-11-29-consentements).
+        return ['identity_country_id' => (string) $this->country->getKey(), 'identity_document_type' => 'passport', 'identity_consent' => true];
     }
 
     public function test_the_form_starts_with_the_country_and_the_document_type_then_saves_them(): void
@@ -45,7 +46,7 @@ class IdentityApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr', 'country_id' => $this->country->getKey()]);
         $fields = $this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()->json('data.fields');
 
-        $this->assertSame(['identity_country_id', 'identity_document_type', 'documents'], array_column($fields, 'name'));
+        $this->assertSame(['identity_country_id', 'identity_document_type', 'documents', 'identity_consent'], array_column($fields, 'name'));
         // Plus de note sur le pays ; le type de pièce en liste (décision 2026-11-28-profil-pages).
         $this->assertNull($fields[0]['notice'] ?? null);
         $this->assertSame('select', $fields[0]['type']);
@@ -59,6 +60,7 @@ class IdentityApiTest extends TestCase
             'identity_country_id' => (string) $this->country->getKey(),
             'identity_document_type' => 'driving_licence',
             'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')],
+            'identity_consent' => true,
         ])->assertNoContent();
 
         $user->refresh();
@@ -232,6 +234,24 @@ class IdentityApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($other, 'documents', 'auth.identity')]])
             ->assertUnprocessable();
         $this->assertCount(0, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
+    }
+
+    public function test_the_check_needs_the_members_consent_and_its_date_is_kept(): void
+    {
+        // Décision 2026-11-29-consentements.
+        $user = User::factory()->create(['locale' => 'fr']);
+        $consent = fn (): array => collect($this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()->json('data.fields'))->firstWhere('name', 'identity_consent');
+
+        $this->assertSame(['checkbox', "J'accepte que l'équipe yamo vérifie ma pièce d'identité", false], [$consent()['type'], $consent()['label'], $consent()['default']]);
+        $this->assertStringContainsString('30 jours après sa suppression', $consent()['help']);
+
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'identity_consent' => false, 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])
+            ->assertUnprocessable()->assertJsonValidationErrors('identity_consent');
+        $this->assertNull($user->fresh()->identity_consented_at);
+
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
+        $this->assertNotNull($user->fresh()->identity_consented_at);
+        $this->assertTrue($consent()['default']);
     }
 
     public function test_requires_authentication(): void

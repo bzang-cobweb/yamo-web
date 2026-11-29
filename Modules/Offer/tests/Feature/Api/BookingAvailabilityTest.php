@@ -181,6 +181,19 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame(['unavailable' => [$day(3)], 'after' => null], $this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$visit->getKey())->json('data.fields.0.calendar'));
     }
 
+    public function test_hidden_booked_dates_are_not_greyed_out_but_still_refused(): void
+    {
+        // Décision 2026-11-29-consentements.
+        $offer = $this->home();
+        $offer->update(['show_taken_dates' => false]);
+        $this->stay($offer, 5, 7, BookingStatusEnum::ACCEPTED);
+
+        $fields = collect($this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.fields'))->keyBy('name');
+        $this->assertSame([], $fields['check_in']['calendar']['unavailable']);
+
+        $this->request($offer, 5, 6)->assertUnprocessable()->assertJsonPath('errors.check_in.0', "Ces dates ne sont pas disponibles : choisissez d'autres jours.");
+    }
+
     public function test_a_visit_has_a_single_date(): void
     {
         // Décision 2026-11-22-visite-une-seule-date.

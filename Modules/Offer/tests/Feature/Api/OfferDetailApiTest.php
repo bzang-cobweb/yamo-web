@@ -58,6 +58,8 @@ class OfferDetailApiTest extends TestCase
             'description' => ['fr' => 'Proche des commerces.', 'en' => 'Close to shops.'],
             'status' => 'published',
             'price' => '250000',
+            // L'adresse sur la fiche, à tous (décision 2026-11-29-consentements).
+            'address_visibility' => 'always',
             // Une vraie catégorie reste possible, à côté du type de location (décision 2026-11-20-type-de-location-garder-categories).
             'category_id' => (OfferCategory::query()->whereNull('parent_id')->withSlug('standing')->first() ?? OfferCategory::query()->create(['name' => ['fr' => 'Standing', 'en' => 'Upscale'], 'position' => 0]))->getKey(),
             'published_at' => '2026-11-18 10:00:00',
@@ -203,7 +205,7 @@ class OfferDetailApiTest extends TestCase
 
     public function test_the_address_line_has_the_zip_and_the_indication_is_served(): void
     {
-        $offer = Offer::factory()->at(Address::factory()->for($this->cameroon)->create(['street' => 'Rue du Lac 4', 'zip' => '1200', 'city' => 'Genève']), 'Portail bleu')->create(['status' => 'published']);
+        $offer = Offer::factory()->at(Address::factory()->for($this->cameroon)->create(['street' => 'Rue du Lac 4', 'zip' => '1200', 'city' => 'Genève']), 'Portail bleu')->create(['status' => 'published', 'address_visibility' => 'always']);
 
         $this->show($offer)->assertOk()
             ->assertJsonPath('data.address', 'Rue du Lac 4, 1200 Genève, '.$this->cameroon->getTranslation('name', 'fr'))
@@ -306,9 +308,15 @@ class OfferDetailApiTest extends TestCase
 
     public function test_a_hidden_address_is_not_shown_except_to_its_owner(): void
     {
-        // Décision 2026-11-21-afficher-adresse.
-        $offer = $this->home(['details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
-        $offer->update(['show_address' => false]);
+        // Décision 2026-11-21-afficher-adresse ; « jamais » comme « après une demande acceptée » : pas sur la fiche
+        // (décision 2026-11-29-consentements).
+        foreach (['never', 'accepted'] as $visibility) {
+            $offer = $this->home(['details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+            $offer->update(['address_visibility' => $visibility]);
+            app('auth')->forgetGuards();
+            $this->flushHeaders();
+            $this->assertNull($this->show($offer)->json('data.address'));
+        }
 
         // Ni adresse, ni ville, ni indication : pas de bloc « Localisation » (décision 2026-11-24-adresse-masquee-sans-ville).
         $data = $this->show($offer)->json('data');

@@ -66,12 +66,12 @@ use Spatie\Translatable\HasTranslations;
  * @property int $reviews_count nombre d'avis, enregistré et tenu à jour par ses avis (décision
  *                              2026-11-25-accueil-a-grande-echelle)
  */
-#[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
+#[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
 class Offer extends Model implements HasMedia
 {
     /** L'adresse affichée par défaut, comme la colonne (décision 2026-11-21-afficher-adresse). */
-    protected $attributes = ['show_address' => true];
+    protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
     use HasCountry, HasFactory, HasPaymentRange, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
@@ -115,6 +115,25 @@ class Offer extends Model implements HasMedia
     }
 
     /**
+     * Quand l'adresse est montrée (décision 2026-11-29-consentements) : sur la fiche, à tous ; seulement dans une
+     * demande acceptée (le défaut) ; jamais. Le propriétaire la voit toujours.
+     */
+    public const ADDRESS_ALWAYS = 'always';
+
+    public const ADDRESS_ACCEPTED = 'accepted';
+
+    public const ADDRESS_NEVER = 'never';
+
+    /** @var list<string> */
+    public const ADDRESS_VISIBILITIES = [self::ADDRESS_ALWAYS, self::ADDRESS_ACCEPTED, self::ADDRESS_NEVER];
+
+    /** L'adresse sur la fiche, à tous : seulement « toujours ». */
+    public function showsAddressPublicly(): bool
+    {
+        return $this->address_visibility === self::ADDRESS_ALWAYS;
+    }
+
+    /**
      * Publier fixe la date de publication, une fois.
      */
     protected static function booted(): void
@@ -123,6 +142,8 @@ class Offer extends Model implements HasMedia
             if ($offer->status === OfferStatusEnum::PUBLISHED && $offer->published_at === null) {
                 $offer->published_at = now();
             }
+            // L'adresse peut-elle être montrée dans une demande : sauf « jamais » (décision 2026-11-29-consentements).
+            $offer->show_address = $offer->address_visibility !== self::ADDRESS_NEVER;
         });
     }
 
@@ -146,6 +167,7 @@ class Offer extends Model implements HasMedia
             'price' => 'decimal:2',
             'details' => 'array',
             'show_address' => 'boolean',
+            'show_taken_dates' => 'boolean',
             'published_at' => 'datetime',
             // Un jour, sans heure (décision 2026-11-25-vedette-en-dates).
             'featured_until' => 'date',

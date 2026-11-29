@@ -157,11 +157,13 @@ class OfferResourceTest extends AuthFilamentTestCase
         ]);
 
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
-            ->assertFormSet(['show_address' => true])
-            ->fillForm(['show_address' => false])
+            ->assertFormSet(['address_visibility' => 'accepted'])
+            ->fillForm(['address_visibility' => 'never'])
             ->call('save')
             ->assertHasNoFormErrors();
 
+        // Décision 2026-11-29-consentements.
+        $this->assertSame('never', $offer->fresh()->address_visibility);
         $this->assertFalse($offer->fresh()->show_address);
 
         // Le contact de l'offre (décision 2026-11-21-contact-offre) : saisi en international, gardé en E.164.

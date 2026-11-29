@@ -1,0 +1,184 @@
+# Nutzungsbedingungen von yamo
+
+Version 1.0 — gültig ab [DATUM DER VERÖFFENTLICHUNG]
+
+## 1. Wer wir sind
+
+Die App yamo wird herausgegeben von [ZU ERGÄNZEN: Firmenname des Herausgebers], [ZU ERGÄNZEN: Rechtsform], mit Sitz in [ZU ERGÄNZEN: Adresse], eingetragen unter der Nummer [ZU ERGÄNZEN: Registernummer].
+
+Kontakt: [ZU ERGÄNZEN: Kontakt-E-Mail].
+
+Die App wird gehostet von [ZU ERGÄNZEN: Hosting-Anbieter und Hosting-Land].
+
+In diesen Bedingungen bezeichnen „yamo“, „wir“ und „unser“ den Herausgeber. „Sie“ bezeichnet die Person, die die App nutzt. Ein „Mitglied“ ist eine Person, die ein Konto erstellt hat.
+
+## 2. Gegenstand dieser Bedingungen
+
+Diese Bedingungen legen die Regeln für die Nutzung der App yamo fest. Sie gelten für alle Nutzerinnen und Nutzer.
+
+Wenn Sie ein Konto erstellen, kreuzen Sie ein Kästchen an, um diese Bedingungen und unsere Datenschutzerklärung zu akzeptieren. Wir speichern die akzeptierte Version und das Datum Ihrer Zustimmung.
+
+Wenn Sie diese Bedingungen nicht akzeptieren, können Sie kein Konto erstellen.
+
+## 3. Was yamo macht
+
+yamo bringt zusammen:
+
+- Mitglieder, die Unterkünfte zur Miete anbieten (Langzeitmiete, möblierte Unterkunft, Wohngemeinschaft usw.);
+- Mitglieder, die eine Unterkunft suchen.
+
+Die App ist nach Ländern in Bereiche gegliedert. yamo kann auf dem Startbildschirm auch Partnerunternehmen vorstellen.
+
+## 4. Die Rolle von yamo: ein technischer Vermittler
+
+yamo stellt ein Werkzeug bereit, um Inserate zu veröffentlichen, Anfragen zu stellen und Nachrichten auszutauschen.
+
+yamo ist nicht Partei der Mietverträge, die zwischen Mitgliedern geschlossen werden. yamo ist weder Vermieter noch Mieter noch Immobilienmakler der Mitglieder. Der Mietvertrag, sein Preis, seine Bedingungen und seine Erfüllung sind allein Sache der betroffenen Mitglieder.
+
+yamo garantiert weder die Qualität, die Sicherheit oder die Rechtskonformität der angebotenen Unterkünfte noch das Verhalten der Mitglieder.
+
+## 5. Ihr Konto
+
+### Registrierung und Anmeldung
+
+Zur Registrierung und Anmeldung erhalten Sie einen Code per E-Mail oder per SMS. Danach wählen Sie ein Passwort.
+
+### Mindestalter
+
+yamo kann für die Nutzung der App ein Mindestalter verlangen. In diesem Fall ist Ihr Geburtsdatum Pflicht und Sie müssen das erforderliche Alter haben, um ein Konto zu erstellen.
+
+### Ihre Pflichten
+
+- Sie machen zutreffende Angaben und halten sie aktuell.
+- Ein Konto gehört nur einer Person. Sie erstellen kein Konto für eine andere Person und teilen Ihr Konto nicht.
+- Sie halten Ihr Passwort geheim. Sie sind für alles verantwortlich, was mit Ihrem Konto geschieht.
+- Wenn Sie glauben, dass jemand Ihr Konto nutzt, informieren Sie uns sofort unter [ZU ERGÄNZEN: Kontakt-E-Mail].
+
+## 6. Überprüfung der Identität
+
+Sie können Ihre Identität überprüfen lassen. Dazu senden Sie Fotos Ihres Ausweisdokuments (Vorder- und Rückseite, höchstens zwei Fotos) und geben das Ausstellungsland und die Art des Dokuments an. Sie stimmen dieser Überprüfung ausdrücklich zu, indem Sie ein Kästchen ankreuzen; wir speichern das Datum Ihrer Zustimmung.
+
+Nur das yamo-Team sieht diese Fotos. Sobald Ihre Identität überprüft ist, werden Sie als „verifiziertes Mitglied“ angezeigt.
+
+Die Überprüfung der Identität ist erforderlich, um Unterkünfte zu veröffentlichen. Nur die Unterkünfte verifizierter Mitglieder sind für andere Mitglieder sichtbar.
+
+Die Überprüfung bestätigt nur, dass das gesendete Dokument dem Konto zu entsprechen scheint. Sie garantiert weder die Ehrlichkeit des Mitglieds noch die Qualität seiner Unterkünfte.
+
+## 7. Inserate für Unterkünfte
+
+### Inhalt des Inserats
+
+Ein Inserat kann Fotos, eine Beschreibung, einen Preis, eine Adresse, Kontaktdaten (freiwillig) und einen Kalender enthalten.
+
+### Adresse und Kalender
+
+Der Eigentümer des Inserats entscheidet, ob die Adresse der Unterkunft angezeigt wird:
+
+- immer;
+- erst nach einer angenommenen Anfrage;
+- nie.
+
+Solange die Adresse nicht angezeigt wird, sind nur die Stadt und das Viertel sichtbar.
+
+Der Eigentümer entscheidet auch, ob die Tage angezeigt werden, an denen die Unterkunft belegt ist.
+
+### Ihre Pflichten als Inserent
+
+- Sie veröffentlichen nur Unterkünfte, die Sie vermieten dürfen.
+- Ihre Inserate sind zutreffend und aktuell: Fotos, Beschreibung, Preis und Verfügbarkeit.
+- Falsche oder irreführende Inserate sind verboten.
+- Sie halten die Gesetze ein, die für die Vermietung Ihrer Unterkunft gelten.
+
+Sie allein sind für Ihre Inserate verantwortlich.
+
+## 8. Anfragen, Nachrichten und Kontaktdaten
+
+Ein Mitglied kann für eine Unterkunft eine Buchungs- oder Besichtigungsanfrage senden. Mitglieder können Nachrichten zu einer Unterkunft austauschen.
+
+Die Kontaktdaten beider Mitglieder (Telefon und E-Mail) werden erst angezeigt, wenn die Anfrage angenommen wurde.
+
+Die Vereinbarungen, die Sie mit einem anderen Mitglied treffen (Preis, Daten, Kaution, Übergabeprotokoll usw.), binden nur Sie und dieses Mitglied. Sie sind für die Einhaltung dieser Vereinbarungen verantwortlich.
+
+## 9. Bewertungen und Noten
+
+Nach einem Aufenthalt können Sie eine Bewertung und eine Note abgeben. Die Bewertung wird mit Ihrem Vornamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
+
+Ihre Bewertungen müssen ehrlich sein und Ihre eigene Erfahrung betreffen. Sie dürfen keine Beleidigungen, keine diskriminierenden Äußerungen und keine privaten Informationen über eine andere Person enthalten.
+
+## 10. Ihr öffentliches Profil
+
+Sie entscheiden, wer Ihr Profil sehen kann: alle, verifizierte Mitglieder, Eigentümer, Ihre Kontakte oder Eigentümer und Ihre Kontakte.
+
+Ihr Profilfoto wird angezeigt, es sei denn, Sie entscheiden sich, es zu verbergen.
+
+Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt.
+
+## 11. Kostenpflichtige Veröffentlichungen
+
+yamo kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
+
+## 12. Verhaltensregeln
+
+Es ist verboten:
+
+- falsche Angaben zu machen oder sich als eine andere Person auszugeben;
+- falsche oder irreführende Inserate zu veröffentlichen;
+- ein anderes Mitglied zu belästigen, zu bedrohen oder zu beleidigen;
+- rechtswidrige, gewalttätige, hasserfüllte, diskriminierende oder sexuelle Inhalte zu veröffentlichen oder zu senden;
+- yamo für einen Betrug zu nutzen oder eine Zahlung ohne echte Vereinbarung zu verlangen;
+- die Kontaktdaten eines anderen Mitglieds für etwas anderes als die betreffende Unterkunft zu nutzen;
+- den Betrieb der App zu stören oder zu versuchen, auf Daten zuzugreifen, die nicht für Sie bestimmt sind.
+
+Wenn Sie ein Verhalten bemerken, das gegen diese Regeln verstößt, melden Sie es uns unter [ZU ERGÄNZEN: Kontakt-E-Mail].
+
+## 13. Sperrung und Löschung durch yamo
+
+Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann yamo:
+
+- ein Inserat, eine Bewertung oder einen anderen Inhalt entfernen;
+- Ihr Konto sperren;
+- Ihr Konto löschen.
+
+yamo kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
+
+## 14. Ihre Inhalte
+
+Sie bleiben Eigentümer der Inhalte, die Sie veröffentlichen (Fotos, Texte, Bewertungen).
+
+Mit der Veröffentlichung erlauben Sie yamo, diese Inhalte in der App anzuzeigen und technisch anzupassen (zum Beispiel durch Verkleinern von Fotos), nur für die Dauer ihrer Veröffentlichung und nur für den Betrieb des Dienstes.
+
+Sie garantieren, dass Sie das Recht haben, diese Inhalte zu veröffentlichen.
+
+## 15. Haftung
+
+Jedes Mitglied ist für seine Inserate, Nachrichten, Bewertungen und die Vereinbarungen verantwortlich, die es mit anderen Mitgliedern trifft.
+
+yamo setzt angemessene Mittel ein, damit die App richtig funktioniert. yamo kann nicht garantieren, dass sie immer verfügbar oder fehlerfrei ist. Unterbrechungen sind möglich, zum Beispiel für Wartungsarbeiten.
+
+yamo haftet nicht für Streitigkeiten zwischen Mitgliedern und nicht für Schäden im Zusammenhang mit einer Unterkunft oder einer Vereinbarung zwischen Mitgliedern, es sei denn, das anwendbare Recht bestimmt etwas anderes.
+
+## 16. Personenbezogene Daten
+
+Wie wir Ihre personenbezogenen Daten verarbeiten, ist in unserer Datenschutzerklärung beschrieben, die Sie bei der Registrierung akzeptieren.
+
+## 17. Ihr Konto löschen
+
+Sie können Ihr Konto jederzeit in der App löschen. Ihr Konto wird zunächst deaktiviert. Sie können es 30 Tage lang wiederherstellen. Nach dieser Frist wird es endgültig gelöscht.
+
+## 18. Änderung dieser Bedingungen
+
+Wir können diese Bedingungen ändern, zum Beispiel um Änderungen der App oder des Gesetzes zu folgen.
+
+Jede Änderung führt zu einer neuen Version. Wir bitten Sie, die neue Version zu akzeptieren, um Ihr Konto weiter zu nutzen.
+
+## 19. Anwendbares Recht und Streitigkeiten
+
+Diese Bedingungen unterliegen [ZU ERGÄNZEN: anwendbares Recht].
+
+Bei einer Streitigkeit bitten wir Sie, uns zuerst zu kontaktieren, um eine gütliche Lösung zu suchen. Gelingt dies nicht, wird die Streitigkeit vor [ZU ERGÄNZEN: zuständige Gerichte] gebracht.
+
+Wenn Sie Verbraucherin oder Verbraucher sind, behalten Sie die Rechte, die Ihnen das Recht Ihres Wohnsitzlandes gewährt.
+
+## 20. Kontakt
+
+Für alle Fragen zu diesen Bedingungen: [ZU ERGÄNZEN: Kontakt-E-Mail].

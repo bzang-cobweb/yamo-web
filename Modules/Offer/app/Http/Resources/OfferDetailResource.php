@@ -51,7 +51,8 @@ class OfferDetailResource extends JsonResource
         $owner = (int) $request->user('sanctum')?->getAuthIdentifier() === (int) $offer->user_id;
         // Adresse masquée par le propriétaire : ni adresse, ni ville, ni indication, donc pas de bloc « Localisation » ;
         // lui voit toujours tout (décisions 2026-11-21-afficher-adresse et 2026-11-24-adresse-masquee-sans-ville).
-        $located = $owner || $offer->show_address;
+        // « Après une demande acceptée » : pas sur la fiche (décision 2026-11-29-consentements).
+        $located = $owner || $offer->showsAddressPublicly();
         $address = $located ? $this->address($offer) : null;
         $indication = $located ? $this->indication($offer, $locale) : null;
         $facts = $this->facts($offer, $domain, $locale);

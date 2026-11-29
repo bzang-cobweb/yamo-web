@@ -19,6 +19,7 @@ use Modules\Auth\Forms\EmailVerifyForm;
 use Modules\Auth\Forms\EmergencyContactForm;
 use Modules\Auth\Forms\ForgotPasswordForm;
 use Modules\Auth\Forms\IdentityForm;
+use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\LoginForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
 use Modules\Auth\Forms\PasswordForm;
@@ -88,6 +89,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(LoginForm::class);
         $registry->register(PersonalInfoForm::class);
         $registry->register(PreferredNameForm::class);
+        // Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements).
+        $registry->register(LegalForm::class);
         $registry->register(IdentityForm::class);
         $registry->register(PasswordForm::class);
         $registry->register(DeleteAccountForm::class);

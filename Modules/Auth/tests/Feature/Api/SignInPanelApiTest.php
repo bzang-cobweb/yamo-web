@@ -373,7 +373,7 @@ class SignInPanelApiTest extends TestCase
 
     public function test_register_needs_a_validated_register_challenge_with_its_password(): void
     {
-        $data = ['first_name' => 'Ada', 'last_name' => 'Martin'];
+        $data = ['first_name' => 'Ada', 'last_name' => 'Martin', 'accept_terms' => true];
 
         // Code validé, mais pas de mot de passe choisi.
         $challenge = $this->verifiedChallenge(['email' => 'nouvelle@example.com'], 'register');
@@ -395,7 +395,7 @@ class SignInPanelApiTest extends TestCase
     public function test_a_register_challenge_serves_once_and_expires(): void
     {
         $challenge = $this->registerChallenge(['email' => 'nouvelle@example.com']);
-        $data = ['challenge' => $challenge, 'first_name' => 'Ada', 'last_name' => 'Martin'];
+        $data = ['challenge' => $challenge, 'first_name' => 'Ada', 'last_name' => 'Martin', 'accept_terms' => true];
 
         $this->travel(31)->minutes();
         $this->postJson('/api/v1/auth/register', $data)->assertUnprocessable()->assertJsonValidationErrors('code');

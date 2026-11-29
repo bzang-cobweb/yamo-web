@@ -26,6 +26,9 @@ class IdentityDocumentService
 
     public const TYPE_FIELD = 'identity_document_type';
 
+    /** La case d'accord pour la vérification (décision 2026-11-29-consentements). */
+    public const CONSENT_FIELD = 'identity_consent';
+
     /** Le disque privé (`storage/app/private`). */
     public const DISK = 'local';
 
@@ -118,6 +121,8 @@ class IdentityDocumentService
             self::COUNTRY_FIELD => (int) $data[self::COUNTRY_FIELD],
             self::TYPE_FIELD => $data[self::TYPE_FIELD],
         ]);
+        // L'accord donné (la case est obligatoire) : sa première date reste.
+        $user->identity_consented_at ??= now();
         $changed = $user->isDirty([self::COUNTRY_FIELD, self::TYPE_FIELD]);
         $user->save();
 

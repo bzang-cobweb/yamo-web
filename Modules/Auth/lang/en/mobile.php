@@ -85,6 +85,7 @@ return [
         'reviewPrivacy' => 'Reviews',
         'personalData' => 'My data',
         'deleteAccount' => 'Delete my account',
+        'legal' => 'Terms and privacy',
         'signOut' => 'Sign out',
         'title' => 'Profile',
         'saved' => 'Changes saved.',

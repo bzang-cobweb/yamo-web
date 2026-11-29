@@ -1,3 +1,5 @@
+Remplacée par : 2026-11-29-titre-a-gauche-pages-du-profil.md
+
 # `2026-11-29` — App : le titre d'une modale est aligné à gauche par défaut
 
 - **Type** : décision

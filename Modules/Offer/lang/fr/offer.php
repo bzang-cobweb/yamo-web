@@ -3,6 +3,17 @@
 // Offres, communes à tous les domaines (décision 2026-11-18-offres-et-domaines).
 
 return [
+    // Montrer les dates occupées (décision 2026-11-29-consentements).
+    'show_taken_dates' => 'Montrer les dates occupées',
+    'show_taken_dates_help' => 'Sur le calendrier des demandes. Désactivé, les dates prises ne sont pas grisées, et une demande sur ces dates est refusée.',
+    // Quand l'adresse est montrée (décision 2026-11-29-consentements).
+    'address_visibility' => "Quand montrer l'adresse",
+    'address_visibility_help' => 'Les autres membres voient toujours la ville.',
+    'address_visibilities' => [
+        'always' => 'Toujours, sur la fiche du logement',
+        'accepted' => 'Après une demande acceptée',
+        'never' => 'Jamais',
+    ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
     'identify_to_add' => 'Identifiez-vous pour ajouter',
     'singular' => 'offre',

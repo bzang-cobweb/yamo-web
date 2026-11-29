@@ -9,6 +9,7 @@ use Bza\Form\Support\Locales;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -184,11 +185,19 @@ abstract class OfferForm
                                     ->relationship('offerAddress', condition: fn (?array $state): bool => filled($state['address_id'] ?? null))
                                     ->visible($domain->hasAddress())
                                     ->columnSpanFull(),
-                                // Afficher l'adresse sur la fiche, comme dans l'app (décision 2026-11-21-afficher-adresse).
-                                Toggle::make('show_address')
-                                    ->label(__('offer::offer.show_address'))
-                                    ->helperText(__('offer::offer.show_address_help'))
+                                // Montrer les dates occupées, comme dans l'app (décision 2026-11-29-consentements).
+                                Toggle::make('show_taken_dates')
+                                    ->label(__('offer::offer.show_taken_dates'))
+                                    ->helperText(__('offer::offer.show_taken_dates_help'))
                                     ->default(true)
+                                    ->columnSpanFull(),
+                                // Quand l'adresse est montrée, comme dans l'app (décision 2026-11-29-consentements).
+                                Radio::make('address_visibility')
+                                    ->label(__('offer::offer.address_visibility'))
+                                    ->helperText(__('offer::offer.address_visibility_help'))
+                                    ->options(collect(Offer::ADDRESS_VISIBILITIES)->mapWithKeys(fn (string $value): array => [$value => __('offer::offer.address_visibilities.'.$value)])->all())
+                                    ->default(Offer::ADDRESS_ACCEPTED)
+                                    ->required()
                                     ->visible($domain->hasAddress())
                                     ->columnSpanFull(),
                                 // Le contact de l'offre, facultatif ; le téléphone saisi au format international et

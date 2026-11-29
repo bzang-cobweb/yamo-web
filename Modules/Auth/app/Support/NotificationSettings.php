@@ -45,8 +45,10 @@ final class NotificationSettings
         return [
             self::ACCOUNT_ACTIVITY => self::CHANNELS,
             self::REMINDERS => self::CHANNELS,
-            self::OFFERS => true,
-            self::NEWS => true,
+            // Les communications commerciales : désactivées tant que le membre ne les active pas (décision
+            // 2026-11-29-consentements).
+            self::OFFERS => false,
+            self::NEWS => false,
         ];
     }
 

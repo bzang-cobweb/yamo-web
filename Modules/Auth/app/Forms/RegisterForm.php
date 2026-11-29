@@ -5,11 +5,13 @@ namespace Modules\Auth\Forms;
 use App\Models\Setting;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\FormAction;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Validation\Rule;
 use Modules\Auth\Models\User;
 use Modules\Auth\Rules\UniquePhone;
 use Modules\Auth\Support\AuthChannels;
+use Modules\Auth\Support\LegalLinks;
 use Modules\Auth\Support\PhoneNumbers;
 use Modules\Location\Support\CurrentCountry;
 
@@ -52,7 +54,23 @@ class RegisterForm extends Form
             // 2026-11-19-age-minimum), la même que dans les informations personnelles.
             ...(Setting::minimumAge() !== null ? [PersonalInfoForm::birthDateField()] : []),
             ...$this->otherContactFields(),
+            // L'acceptation des conditions d'utilisation et de la politique de confidentialité, obligatoire ; leurs
+            // liens sous le formulaire (décision 2026-11-29-consentements).
+            Field::checkbox('accept_terms')
+                ->label(__('auth::form.register.accept_terms'))
+                ->required()
+                ->rules(['accepted']),
         ];
+    }
+
+    /**
+     * Les conditions d'utilisation et la politique de confidentialité, à lire (décision 2026-11-29-consentements).
+     *
+     * @return list<FormAction>
+     */
+    public function afterSubmit(): array
+    {
+        return LegalLinks::actions();
     }
 
     /**

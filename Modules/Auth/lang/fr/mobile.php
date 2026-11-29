@@ -85,6 +85,7 @@ return [
         'reviewPrivacy' => 'Avis',
         'personalData' => 'Mes données',
         'deleteAccount' => 'Supprimer mon compte',
+        'legal' => 'Conditions et confidentialité',
         'signOut' => 'Se déconnecter',
         'title' => 'Profil',
         'saved' => 'Modifications enregistrées.',

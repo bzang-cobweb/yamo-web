@@ -51,6 +51,8 @@ class ProfileMenuApiTest extends TestCase
         // (décision 2026-11-27-menu-profil-icones-sous-menus).
         $this->assertSame(['personal', 'privacy'], array_values(array_filter(array_column($menu, 'menu'))));
         $this->assertSame(['ios' => 'person.crop.circle', 'android' => 'account_circle'], $menu[0]['icon']);
+        // Notifications et Préférences s'ouvrent en page, pas en modale (décision 2026-11-29-notifications-et-preferences-en-page).
+        $this->assertSame([false, false, true, true, false, false], array_map(fn (array $link): bool => $link['page'] ?? false, $menu));
         $this->assertSame(['ios' => 'person.3', 'android' => 'groups'], $menu[5]['icon']);
         $this->assertSame([
             'key' => 'addresses', 'label' => 'Mes adresses', 'icon' => ['ios' => 'mappin.and.ellipse', 'android' => 'location_on'],
@@ -87,10 +89,10 @@ class ProfileMenuApiTest extends TestCase
 
         // Décision 2026-11-27-confidentialite.
         $this->assertSame('Confidentialité', $submenu['title']);
-        $this->assertSame(['profile-visibility', 'review-privacy', 'personal-data', 'delete-account'], array_column($submenu['data'], 'key'));
-        $this->assertSame(['Visibilité du profil', 'Avis', 'Mes données', 'Supprimer mon compte'], array_column($submenu['data'], 'label'));
+        $this->assertSame(['profile-visibility', 'review-privacy', 'personal-data', 'legal', 'delete-account'], array_column($submenu['data'], 'key'));
+        $this->assertSame(['Visibilité du profil', 'Avis', 'Mes données', 'Conditions et confidentialité', 'Supprimer mon compte'], array_column($submenu['data'], 'label'));
         $this->assertSame(
-            ['auth.profile.privacy.visibility', 'auth.profile.privacy.reviews', 'auth.profile.privacy.data', 'auth.profile.delete-account'],
+            ['auth.profile.privacy.visibility', 'auth.profile.privacy.reviews', 'auth.profile.privacy.data', 'auth.profile.legal', 'auth.profile.delete-account'],
             array_column($submenu['data'], 'form'),
         );
         $this->assertSame(['ios' => 'eye', 'android' => 'visibility'], $submenu['data'][0]['icon']);

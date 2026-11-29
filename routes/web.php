@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\SetSessionLocale;
 use App\Models\Setting;
+use App\Support\LegalDocuments;
 use Bza\Form\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,3 +31,13 @@ Route::middleware(SetSessionLocale::class)->group(function (): void {
         return redirect()->route('home');
     })->name('locale.switch');
 });
+
+// Les textes juridiques, publics, ouverts depuis l'app (décision 2026-11-29-consentements) : `/legal/terms?lang=fr`.
+Route::get('/legal/{document}', function (Request $request, string $document) {
+    $locale = $request->query('lang');
+    $locale = is_string($locale) && in_array($locale, Locales::values(), true) ? $locale : app()->getLocale();
+    $html = LegalDocuments::html($document, $locale);
+    abort_if($html === null, 404);
+
+    return view('legal', ['html' => $html, 'locale' => $locale, 'title' => __('legal.'.$document, [], $locale)]);
+})->whereIn('document', LegalDocuments::DOCUMENTS)->name('legal.show');

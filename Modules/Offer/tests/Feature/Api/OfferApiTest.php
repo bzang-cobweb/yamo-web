@@ -123,7 +123,7 @@ class OfferApiTest extends TestCase
         $fields = array_column($data, null, 'name');
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
-            ['title', 'description', 'price', 'street', 'zip', 'region', 'city', 'indication', 'show_address', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -166,17 +166,20 @@ class OfferApiTest extends TestCase
         $this->assertSame([$this->flag('Wifi'), $this->flag('Parking')], Offer::query()->sole()->detail('feature_flags'));
     }
 
-    public function test_the_owner_chooses_to_show_the_address_or_not(): void
+    public function test_the_owner_chooses_when_the_address_is_shown(): void
     {
-        // Décision 2026-11-21-afficher-adresse : affichée par défaut, un interrupteur dans le formulaire.
+        // Décision 2026-11-29-consentements : toujours, après une demande acceptée (le défaut), ou jamais.
         $user = $this->member();
-        $field = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'show_address');
-        $this->assertSame(['switch', true], [$field['type'], $field['default'] ?? $field['value'] ?? null]);
+        $field = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'address_visibility');
+        $this->assertSame(['radio', 'accepted'], [$field['type'], $field['default']]);
+        $this->assertSame(['always', 'accepted', 'never'], array_column($field['options'], 'value'));
 
-        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['show_address' => false]))->assertNoContent();
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['address_visibility' => 'never']))->assertNoContent();
         $offer = Offer::query()->sole();
+        $this->assertSame('never', $offer->address_visibility);
         $this->assertFalse($offer->show_address);
-        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['show_address' => true]))->assertNoContent();
+        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['address_visibility' => 'always']))->assertNoContent();
+        $this->assertTrue($offer->fresh()->showsAddressPublicly());
         $this->assertTrue($offer->fresh()->show_address);
     }
 
@@ -317,10 +320,10 @@ class OfferApiTest extends TestCase
             // Sans catégorie créée, pas de champ « Catégorie ».
             ['property_type', 'rental_type', 'title', 'description'],
             ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags'],
-            ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'status'],
+            ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
             ['informations'],
-            ['street', 'zip', 'region', 'city', 'indication', 'show_address', 'phone', 'email'],
+            ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email'],
             ['photos'],
         ], array_column($steps, 'fields'));
 
@@ -455,7 +458,7 @@ class OfferApiTest extends TestCase
         // Enregistrer en anglais n'ajoute que l'anglais.
         $photos = $offer->getMedia(Offer::PHOTOS)->pluck('uuid')->all();
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, [
-            'content_locale' => 'en', 'photos' => $photos, 'title' => 'Bright flat', 'indication' => 'Blue gate',
+            'content_locale' => 'en', 'photos' => $photos, 'title' => 'Bright flat', 'indication' => 'Blue gate', 'address_visibility' => 'always',
             'informations' => [['id' => $defaults['informations'][0]['id'], 'title' => 'Arrival', 'description' => 'Keys with the caretaker.']],
         ]))->assertNoContent();
         $offer->refresh();

@@ -75,7 +75,7 @@ class RecycledPhoneTest extends TestCase
         $this->postJson('/api/v1/auth/session', ['challenge' => $challenge, 'password' => 'Le-bon-mot-2026', 'password_confirmation' => 'Le-bon-mot-2026'])
             ->assertOk()->assertJsonPath('next', 'register');
 
-        return $this->postJson('/api/v1/auth/register', ['challenge' => $challenge, 'first_name' => 'Nina', 'last_name' => 'Titulaire', 'device_name' => 'iPhone']);
+        return $this->postJson('/api/v1/auth/register', ['challenge' => $challenge, 'first_name' => 'Nina', 'last_name' => 'Titulaire', 'device_name' => 'iPhone', 'accept_terms' => true]);
     }
 
     public function test_an_inactive_account_cannot_reset_its_password_by_sms(): void

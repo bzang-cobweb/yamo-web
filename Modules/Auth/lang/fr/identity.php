@@ -24,6 +24,9 @@ return [
     'notice' => [
         'pending' => "Votre pièce d'identité est en cours de vérification par l'équipe.",
     ],
+    // L'accord pour la vérification (décision 2026-11-29-consentements).
+    'consent' => "J'accepte que l'équipe yamo vérifie ma pièce d'identité",
+    'consent_help' => "Elle sert uniquement à vérifier votre identité, pour afficher « identifié » sur votre profil et vous permettre de publier des logements. Seule l'équipe yamo la voit ; elle n'est jamais montrée aux autres membres. Elle est gardée tant que votre compte existe, puis effacée :days jours après sa suppression.",
     'admin' => [
         'section' => 'Identification',
         'identified_at' => "Date d'identification",

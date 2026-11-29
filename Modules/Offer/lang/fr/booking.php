@@ -3,6 +3,8 @@
 // Réservations et visites (décision 2026-11-19-contrat-reservations).
 
 return [
+    // Les coordonnées d'une demande, une fois acceptée (décision 2026-11-29-consentements).
+    'contact_after_acceptance' => 'Visibles une fois la demande acceptée',
     'types' => ['stay' => 'Séjour', 'visit' => 'Visite'],
     'actions' => ['stay' => 'Réserver', 'visit' => 'Demander une visite'],
     'statuses' => ['pending' => 'En attente', 'accepted' => 'Acceptée', 'refused' => 'Refusée', 'cancelled' => 'Annulée',
@@ -12,6 +14,7 @@ return [
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
         'member' => 'Membre',
+        'contact' => 'Coordonnées',
         'phone' => 'Téléphone',
         'email' => 'E-mail',
         'address' => 'Adresse',

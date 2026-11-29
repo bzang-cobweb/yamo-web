@@ -8,6 +8,7 @@ use Modules\Auth\Forms\DeleteAccountForm;
 use Modules\Auth\Forms\EmailChangeForm;
 use Modules\Auth\Forms\EmergencyContactForm;
 use Modules\Auth\Forms\IdentityForm;
+use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
 use Modules\Auth\Forms\PasswordForm;
 use Modules\Auth\Forms\PersonalDataForm;
@@ -61,6 +62,8 @@ enum ProfileMenuKey: string
     case REVIEW_PRIVACY = 'review-privacy';
     case PERSONAL_DATA = 'personal-data';
     case DELETE_ACCOUNT = 'delete-account';
+    /** Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements). */
+    case LEGAL = 'legal';
     /** Les choix de notifications (décision 2026-11-27-notifications-du-profil). */
     case NOTIFICATIONS = 'notifications';
     case PREFERENCES = 'preferences';
@@ -86,6 +89,7 @@ enum ProfileMenuKey: string
             self::REVIEW_PRIVACY => ReviewPrivacyForm::class,
             self::PERSONAL_DATA => PersonalDataForm::class,
             self::DELETE_ACCOUNT => DeleteAccountForm::class,
+            self::LEGAL => LegalForm::class,
             self::NOTIFICATIONS => NotificationSettingsForm::class,
             self::PREFERENCES => PreferencesForm::class,
             default => null,
@@ -139,13 +143,23 @@ enum ProfileMenuKey: string
     }
 
     /**
-     * La cible servie : `form`, `list` ou `menu`.
+     * Un formulaire qui s'ouvre en page, poussée dans la pile, au lieu d'une modale : des réglages qu'on parcourt
+     * (décision 2026-11-29-notifications-et-preferences-en-page).
+     */
+    public function opensAsPage(): bool
+    {
+        return in_array($this, [self::NOTIFICATIONS, self::PREFERENCES], true);
+    }
+
+    /**
+     * La cible servie : `form` (avec `page`, ouvert en page), `list` ou `menu`.
      *
-     * @return array{form: string}|array{list: string}|array{menu: string}
+     * @return array{form: string, page?: true}|array{list: string}|array{menu: string}
      */
     public function target(): array
     {
         return match (true) {
+            $this->form() !== null && $this->opensAsPage() => ['form' => $this->form(), 'page' => true],
             $this->form() !== null => ['form' => $this->form()],
             $this->menu() !== null => ['menu' => $this->menu()],
             default => ['list' => (string) $this->list()],
@@ -176,6 +190,7 @@ enum ProfileMenuKey: string
             self::REVIEW_PRIVACY => ['star.bubble', 'reviews'],
             self::PERSONAL_DATA => ['square.and.arrow.down', 'download'],
             self::DELETE_ACCOUNT => ['trash', 'delete'],
+            self::LEGAL => ['doc.text', 'description'],
             self::NOTIFICATIONS => ['bell', 'notifications'],
             self::PREFERENCES => ['gearshape', 'settings'],
             self::ADDRESSES => ['mappin.and.ellipse', 'location_on'],
@@ -217,6 +232,7 @@ enum ProfileMenuKey: string
             self::REVIEW_PRIVACY => 'reviewPrivacy',
             self::PERSONAL_DATA => 'personalData',
             self::DELETE_ACCOUNT => 'deleteAccount',
+            self::LEGAL => 'legal',
             self::NOTIFICATIONS => 'notifications',
             self::PREFERENCES => 'preferences',
             self::ADDRESSES => 'addresses',

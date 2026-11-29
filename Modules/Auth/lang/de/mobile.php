@@ -85,6 +85,7 @@ return [
         'reviewPrivacy' => 'Bewertungen',
         'personalData' => 'Meine Daten',
         'deleteAccount' => 'Mein Konto löschen',
+        'legal' => 'Bedingungen und Datenschutz',
         'signOut' => 'Abmelden',
         'title' => 'Profil',
         'saved' => 'Änderungen gespeichert.',

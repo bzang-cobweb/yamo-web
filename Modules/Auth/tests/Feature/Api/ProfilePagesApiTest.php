@@ -250,6 +250,7 @@ class ProfilePagesApiTest extends TestCase
             'identity_country_id' => (string) $this->cameroon->getKey(),
             'identity_document_type' => 'passport',
             'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')],
+            'identity_consent' => true,
         ])->assertNoContent();
 
         $user->refresh();
