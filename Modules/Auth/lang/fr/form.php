@@ -26,8 +26,19 @@ return [
         'confirm_title' => "Confirmez qu'il s'agit bien de vous",
         'sent_email' => 'Nous avons envoyé un code à :destination.',
         'sent_sms' => 'Nous avons envoyé un SMS au :destination.',
+        // Les deux codes d'un changement d'e-mail ou de numéro (décision 2026-11-29-sous-titres-des-codes).
+        'current_sms' => 'Saisir le code de confirmation envoyé par SMS au numéro actuel :destination',
+        'current_email' => "Saisir le code de confirmation envoyé à l'adresse e-mail actuelle :destination",
+        'new_phone' => 'Saisir le code de confirmation envoyé par SMS au nouveau numéro :destination',
+        'new_email' => 'Saisir le code de confirmation envoyé à la nouvelle adresse e-mail :destination',
         'submit' => 'Valider',
         'send' => 'Envoyer le code',
+    ],
+    // Le sous-titre des formulaires « Adresse e-mail » et « Numéro de téléphone » : où part le premier code (décision
+    // 2026-11-29-sous-titres-des-codes).
+    'proof' => [
+        'sms' => 'Un code de confirmation sera envoyé par SMS au numéro actuel :destination',
+        'email' => "Un code de confirmation sera envoyé à l'adresse e-mail actuelle :destination",
     ],
     'email' => [
         'add' => 'Ajouter une adresse e-mail',
@@ -39,8 +50,13 @@ return [
         'verified' => 'Adresse e-mail vérifiée.',
         'not_verified' => 'Cette adresse n\'est pas encore vérifiée.',
         // Le formulaire simplifié (décision 2026-11-28-formulaires-profil-simplifies).
-        'not_verified_subtitle' => "Cette adresse e-mail n'est pas encore vérifiée.",
+        // L'ancienne adresse reçoit aussi un e-mail (décision 2026-11-29-changement-email-securise).
+        'not_verified_notice' => "Cette adresse e-mail n'est pas encore vérifiée.",
         'help' => 'Un e-mail vous sera envoyé à cette adresse.',
+    ],
+    // « Prénom d'usage » (décision 2026-11-29-prenom-d-usage-sous-titre).
+    'preferred_name' => [
+        'subtitle' => "C'est ainsi que votre nom apparaîtra aux hôtes et aux voyageurs.",
     ],
     'phone' => [
         'add' => 'Ajouter un numéro',
@@ -50,6 +66,8 @@ return [
         'verify_subtitle' => 'Un code va être envoyé par SMS à ce numéro.',
         'verified' => 'Numéro vérifié.',
         'not_verified' => 'Ce numéro n\'est pas encore vérifié.',
+        // Le formulaire du numéro principal (décision 2026-11-29-numero-et-numeros-supplementaires).
+        'not_verified_notice' => "Ce numéro n'est pas encore vérifié.",
     ],
     'password_forgot' => [
         'title' => 'Mot de passe oublié',

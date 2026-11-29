@@ -12,6 +12,7 @@ use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
 use Modules\Auth\Forms\Concerns\ReadsChallenge;
 use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 
 /**
  * Saisir le code reçu par e-mail ou SMS. Commun à la connexion, à l'inscription et aux opérations du profil ; l'app y
@@ -50,8 +51,18 @@ class CodeForm extends Form
         return __('auth::form.code.confirm_title');
     }
 
+    /**
+     * Centré à la connexion et à l'inscription, comme tout le panneau (décision 2026-11-28-formulaire-sans-bouton) ;
+     * à gauche ailleurs, dans les modales du profil (décision 2026-11-29-code-retour-et-alignement).
+     */
     public function titleAlign(): string
     {
+        $pending = $this->pendingCode();
+
+        if ($pending !== null && ! in_array($pending->purpose, [VerificationPurpose::LOGIN, VerificationPurpose::REGISTER], true)) {
+            return 'start';
+        }
+
         return 'center';
     }
 
@@ -67,6 +78,23 @@ class CodeForm extends Form
         }
 
         $destination = Masks::destination($pending->channel, $pending->destination);
+
+        // Les deux codes d'un changement d'e-mail ou de numéro (décision 2026-11-29-sous-titres-des-codes) : le premier,
+        // au moyen actuel (masqué) ; le second, au nouveau (en clair : c'est celui que la personne vient de saisir).
+        if (in_array($pending->purpose, [VerificationPurpose::CONFIRM_EMAIL_CHANGE, VerificationPurpose::CONFIRM_PHONE_CHANGE], true)) {
+            return $pending->channel === VerificationChannel::EMAIL
+                ? __('auth::form.code.current_email', ['destination' => $destination])
+                : __('auth::form.code.current_sms', ['destination' => $destination]);
+        }
+
+        if ($pending->purpose === VerificationPurpose::CHANGE_EMAIL) {
+            return __('auth::form.code.new_email', ['destination' => $pending->destination]);
+        }
+
+        if ($pending->purpose === VerificationPurpose::CHANGE_PHONE
+            || ($pending->purpose === VerificationPurpose::VERIFY_PHONE && (((array) $pending->payload)['new'] ?? false))) {
+            return __('auth::form.code.new_phone', ['destination' => PhoneNumbers::international($pending->destination)]);
+        }
 
         return $pending->channel === VerificationChannel::EMAIL
             ? __('auth::form.code.sent_email', ['destination' => $destination])

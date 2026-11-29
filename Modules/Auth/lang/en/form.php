@@ -26,8 +26,19 @@ return [
         'confirm_title' => "Confirm it's you",
         'sent_email' => 'We sent a code to :destination.',
         'sent_sms' => 'We sent a text message to :destination.',
+        // Les deux codes d'un changement d'e-mail ou de numéro (décision 2026-11-29-sous-titres-des-codes).
+        'current_sms' => 'Enter the confirmation code sent by SMS to the current number :destination',
+        'current_email' => 'Enter the confirmation code sent to the current email address :destination',
+        'new_phone' => 'Enter the confirmation code sent by SMS to the new number :destination',
+        'new_email' => 'Enter the confirmation code sent to the new email address :destination',
         'submit' => 'Confirm',
         'send' => 'Send the code',
+    ],
+    // Le sous-titre des formulaires « Adresse e-mail » et « Numéro de téléphone » : où part le premier code (décision
+    // 2026-11-29-sous-titres-des-codes).
+    'proof' => [
+        'sms' => 'A confirmation code will be sent by SMS to the current number :destination',
+        'email' => 'A confirmation code will be sent to the current email address :destination',
     ],
     'email' => [
         'add' => 'Add an email address',
@@ -39,8 +50,13 @@ return [
         'verified' => 'Email address verified.',
         'not_verified' => 'This address is not verified yet.',
         // Le formulaire simplifié (décision 2026-11-28-formulaires-profil-simplifies).
-        'not_verified_subtitle' => 'This email address is not verified yet.',
+        // L'ancienne adresse reçoit aussi un e-mail (décision 2026-11-29-changement-email-securise).
+        'not_verified_notice' => 'This email address is not verified yet.',
         'help' => 'An email will be sent to this address.',
+    ],
+    // « Prénom d'usage » (décision 2026-11-29-prenom-d-usage-sous-titre).
+    'preferred_name' => [
+        'subtitle' => 'This is how your name will appear to hosts and guests.',
     ],
     'phone' => [
         'add' => 'Add a phone number',
@@ -50,6 +66,8 @@ return [
         'verify_subtitle' => 'A code will be sent by SMS to this number.',
         'verified' => 'Phone number verified.',
         'not_verified' => 'This number is not verified yet.',
+        // Le formulaire du numéro principal (décision 2026-11-29-numero-et-numeros-supplementaires).
+        'not_verified_notice' => 'This number is not verified yet.',
     ],
     'password_forgot' => [
         'title' => 'Forgot password',

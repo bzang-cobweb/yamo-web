@@ -5,6 +5,7 @@ namespace Modules\Auth\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Enums\IdentityDocumentType;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
 use Modules\Auth\Tests\Concerns\SignsUpWithCode;
 use Modules\Location\Models\Country;
@@ -84,9 +85,11 @@ class PanelAndProfileApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr']);
         $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/email', ['email' => 'nouvelle@example.com'])->assertAccepted()->json('challenge');
 
+        // L'adresse actuelle est vérifiée : le premier code part vers elle (décision 2026-11-29-changement-email-securise).
         $this->asUser($user)->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()
             ->assertJsonPath('data.title', null)
-            ->assertJsonPath('data.subtitle', 'Nous avons envoyé un code à n•••@example.com.');
+            // Le premier code, à l'adresse actuelle, masquée (décision 2026-11-29-sous-titres-des-codes).
+            ->assertJsonPath('data.subtitle', "Saisir le code de confirmation envoyé à l'adresse e-mail actuelle ".Masks::email($user->email));
 
         $this->asUser(User::factory()->create())->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()
             ->assertJsonPath('data.subtitle', null);
@@ -121,8 +124,12 @@ class PanelAndProfileApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr']);
         $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/email', ['email' => 'nouvelle@example.com'])->assertAccepted()->json('challenge');
 
-        $actions = $this->asUser($user)->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data.after_submit');
+        $code = $this->asUser($user)->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data');
+        $actions = $code['after_submit'];
         $this->assertSame(['resend'], array_column($actions, 'key'));
+        // Dans une modale du profil, le titre, le sous-titre et les notes à gauche ; la connexion reste centrée
+        // (décision 2026-11-29-code-retour-et-alignement).
+        $this->assertSame('start', $code['title_align']);
         $this->assertSame(['challenge' => $challenge], $actions[0]['submission']['body']);
 
         $this->app['auth']->forgetGuards();
@@ -210,13 +217,16 @@ class PanelAndProfileApiTest extends TestCase
 
         $links = $this->personalLinks($user);
         $this->assertSame('Léa Martin', $links['details']['description']);
-        $this->assertSame("Prénom d'usage", $links['preferred-name']['label']);
+        $this->assertSame("Nom d'utilisateur", $links['preferred-name']['label']);
         $this->assertSame('lealune', $links['preferred-name']['description']);
         $this->assertSame('auth.profile.preferred-name', $links['preferred-name']['form']);
         $this->assertSame('Adresse e-mail', $links['email']['label']);
         $this->assertSame('l•••@example.com · non vérifiée', $links['email']['description']);
-        $this->assertSame('Numéros de téléphone', $links['phone']['label']);
+        $this->assertSame('Numéro de téléphone', $links['phone']['label']);
         $this->assertSame('Non renseigné', $links['phone']['description']);
+        // Les numéros supplémentaires : pas de ligne grise (décision 2026-11-29-numero-et-numeros-supplementaires).
+        $this->assertSame('Numéros supplémentaires', $links['extra-phones']['label']);
+        $this->assertNull($links['extra-phones']['description']);
         $this->assertSame('Non renseigné', $links['password']['description']);
         $this->assertSame('Non renseigné', $links['residence']['description']);
         $this->assertSame('Non renseigné', $links['emergency-contact']['description']);
@@ -264,7 +274,8 @@ class PanelAndProfileApiTest extends TestCase
         User::factory()->create(['name' => 'pris']);
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.preferred-name')->assertOk()
-            ->assertJsonPath('data.title', "Prénom d'usage")
+            ->assertJsonPath('data.navigation_title', "Nom d'utilisateur")
+            ->assertJsonPath('data.title', null)
             ->assertJsonPath('data.fields.*.name', ['name'])
             ->assertJsonPath('data.fields.0.label', 'Pseudonyme')
             ->assertJsonPath('data.fields.0.required', false)

@@ -1,14 +1,10 @@
 <?php
 
-// „Meine Telefonnummern“: die Hauptnummer und die weiteren Nummern (Entscheidung 2026-11-27-plusieurs-numeros).
+// „Weitere Nummern“ (Entscheidungen 2026-11-27-plusieurs-numeros, 2026-11-29-numero-et-numeros-supplementaires).
 return [
     'title' => 'Weitere Nummern',
     'list' => [
-        'title' => 'Telefonnummern',
         'create' => 'Nummer hinzufügen',
-        'primary' => 'Hauptnummer',
-        'add_primary' => 'Hauptnummer hinzufügen',
-        'change' => 'Ändern',
         'verify' => 'Bestätigen',
         'not_verified' => 'nicht bestätigt',
         'make_primary' => 'Als Hauptnummer festlegen',

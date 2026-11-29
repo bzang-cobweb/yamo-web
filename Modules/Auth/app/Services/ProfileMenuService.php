@@ -43,6 +43,8 @@ class ProfileMenuService
             ProfileMenuKey::PREFERRED_NAME,
             ProfileMenuKey::EMAIL,
             ProfileMenuKey::PHONE,
+            // Sous le numéro principal, les numéros supplémentaires (décision 2026-11-29-numero-et-numeros-supplementaires).
+            ProfileMenuKey::EXTRA_PHONES,
             ProfileMenuKey::PASSWORD,
             ProfileMenuKey::RESIDENCE,
             ProfileMenuKey::EMERGENCY_CONTACT,

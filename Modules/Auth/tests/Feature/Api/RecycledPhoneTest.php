@@ -167,7 +167,8 @@ class RecycledPhoneTest extends TestCase
     public function test_adding_the_number_to_an_account_releases_it_too(): void
     {
         $old = $this->oldOwner(daysSinceLastSeen: 200);
-        $newcomer = User::factory()->create(['phone' => null]);
+        // Ni numéro ni e-mail vérifié : pas de code du titulaire d'abord (décision 2026-11-29-changement-numero-securise).
+        $newcomer = User::factory()->unverified()->create(['phone' => null]);
 
         $challenge = $this->withToken($newcomer->createToken('t')->plainTextToken)
             ->postJson('/api/v1/auth/me/phone', ['phone' => '079 123 45 67', 'phone_country' => 'CH'])

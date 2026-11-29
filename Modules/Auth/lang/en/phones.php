@@ -1,14 +1,10 @@
 <?php
 
-// "My phone numbers": the main number and the additional numbers (decision 2026-11-27-plusieurs-numeros).
+// "Additional numbers" (decisions 2026-11-27-plusieurs-numeros, 2026-11-29-numero-et-numeros-supplementaires).
 return [
     'title' => 'Additional numbers',
     'list' => [
-        'title' => 'Phone numbers',
         'create' => 'Add a number',
-        'primary' => 'Main',
-        'add_primary' => 'Add a main number',
-        'change' => 'Change',
         'verify' => 'Verify',
         'not_verified' => 'not verified',
         'make_primary' => 'Make main',

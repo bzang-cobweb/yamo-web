@@ -1,5 +1,7 @@
 # `2026-11-29` — « Mes numéros » : on n'ajoute un numéro qu'avec le bouton du bas, et « Ajouter un numéro principal » quand le compte n'en a pas
 
+Remplacée en partie par : 2026-11-29-numero-et-numeros-supplementaires.md
+
 Remplace en partie : 2026-11-28-numeros-depuis-les-cartes.md (« Ajouter un numéro » dans le menu « ⋮ »)
 
 - **Type** : décision

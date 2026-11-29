@@ -12,6 +12,7 @@ use Modules\Auth\Forms\NotificationSettingsForm;
 use Modules\Auth\Forms\PasswordForm;
 use Modules\Auth\Forms\PersonalDataForm;
 use Modules\Auth\Forms\PersonalInfoForm;
+use Modules\Auth\Forms\PhoneChangeForm;
 use Modules\Auth\Forms\PreferencesForm;
 use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
@@ -43,7 +44,10 @@ enum ProfileMenuKey: string
     case PREFERRED_NAME = 'preferred-name';
     case IDENTITY = 'identity';
     case EMAIL = 'email';
+    /** Le numéro principal (`users.phone`) : son formulaire, comme l'e-mail (décision 2026-11-29-numero-et-numeros-supplementaires). */
     case PHONE = 'phone';
+    /** Les numéros supplémentaires (`user_phones`) : leur liste, sous le numéro principal. */
+    case EXTRA_PHONES = 'extra-phones';
     case PASSWORD = 'password';
     /** L'adresse de résidence (décision 2026-11-27-adresse-de-residence). */
     case RESIDENCE = 'residence';
@@ -73,6 +77,7 @@ enum ProfileMenuKey: string
             self::PREFERRED_NAME => PreferredNameForm::class,
             self::IDENTITY => IdentityForm::class,
             self::EMAIL => EmailChangeForm::class,
+            self::PHONE => PhoneChangeForm::class,
             self::PASSWORD => PasswordForm::class,
             self::RESIDENCE => ResidenceForm::class,
             self::EMERGENCY_CONTACT => EmergencyContactForm::class,
@@ -95,8 +100,8 @@ enum ProfileMenuKey: string
     {
         return match ($this) {
             self::ADDRESSES => UserAddressListing::class,
-            // « Mes numéros » : le principal puis les supplémentaires (décision 2026-11-27-plusieurs-numeros).
-            self::PHONE => UserPhoneListing::class,
+            // Les numéros supplémentaires (décision 2026-11-29-numero-et-numeros-supplementaires).
+            self::EXTRA_PHONES => UserPhoneListing::class,
             default => null,
         };
     }
@@ -161,6 +166,7 @@ enum ProfileMenuKey: string
             self::IDENTITY => ['checkmark.shield', 'verified_user'],
             self::EMAIL => ['envelope', 'mail'],
             self::PHONE => ['phone', 'call'],
+            self::EXTRA_PHONES => ['phone.badge.plus', 'add_call'],
             self::PASSWORD => ['key', 'key'],
             self::RESIDENCE => ['house', 'home'],
             self::EMERGENCY_CONTACT => ['cross.case', 'emergency'],
@@ -184,7 +190,7 @@ enum ProfileMenuKey: string
     {
         return match ($this) {
             self::EMAIL => AuthChannels::email(),
-            self::PHONE => AuthChannels::phone(),
+            self::PHONE, self::EXTRA_PHONES => AuthChannels::phone(),
             default => true,
         };
     }
@@ -200,7 +206,8 @@ enum ProfileMenuKey: string
             self::PREFERRED_NAME => 'preferredName',
             self::IDENTITY => 'identity',
             self::EMAIL => 'email',
-            self::PHONE => 'phones',
+            self::PHONE => 'phone',
+            self::EXTRA_PHONES => 'extraPhones',
             self::PASSWORD => 'password',
             self::RESIDENCE => 'residence',
             self::EMERGENCY_CONTACT => 'emergencyContact',

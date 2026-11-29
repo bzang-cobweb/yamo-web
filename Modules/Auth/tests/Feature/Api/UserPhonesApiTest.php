@@ -10,8 +10,9 @@ use Modules\Location\Models\Country;
 use Tests\TestCase;
 
 /**
- * « Mes numéros » : le numéro principal (`users.phone`) puis les numéros supplémentaires, masqués ; ajouter un numéro
- * par un code SMS envoyé à ce numéro ; le vérifier ou le supprimer depuis sa carte par un code (décision
+ * « Numéros supplémentaires » : les numéros de `user_phones` seulement, masqués, le numéro principal (`users.phone`)
+ * ayant son formulaire (décision 2026-11-29-numero-et-numeros-supplementaires) ; ajouter un numéro par un code SMS
+ * envoyé à ce numéro ; le vérifier ou le supprimer depuis sa carte par un code (décision
  * 2026-11-28-numeros-depuis-les-cartes) ; en faire le principal ; refus d'un numéro déjà au compte ou à un autre
  * (décision 2026-11-27-plusieurs-numeros).
  */
@@ -65,58 +66,48 @@ class UserPhonesApiTest extends TestCase
         return $this->asUser($user)->getJson('/api/v1/lists/auth.phones')->assertOk()->json('data');
     }
 
-    public function test_the_list_shows_the_primary_number_first_then_the_extra_numbers_masked(): void
+    public function test_the_list_shows_only_the_extra_numbers_masked(): void
     {
         $user = $this->member();
         $extra = $this->extra($user, self::EXTRA);
 
         $list = $this->list($user);
 
-        $this->assertSame('Numéros de téléphone', $list['title']);
+        // « Numéros supplémentaires » : le numéro principal a son propre formulaire (décision
+        // 2026-11-29-numero-et-numeros-supplementaires).
+        $this->assertSame('Numéros supplémentaires', $list['title']);
         // « Ajouter un numéro » en bas, plus de menu « ⋮ » (décision 2026-11-29-bouton-numero-principal).
         $this->assertSame('Ajouter un numéro', $list['footer']['label']);
         $this->assertArrayNotHasKey('header_actions', $list);
-        $this->assertCount(2, $list['items']);
+        $this->assertCount(1, $list['items']);
 
-        [$primary, $second] = $list['items'];
-        $this->assertSame('primary', $primary['id']);
-        $this->assertSame('+41 ••• 33', $primary['title']);
-        $this->assertSame($this->switzerland->label(), $primary['subtitle']);
-        $this->assertSame('Principal', $primary['tag']['label']);
-        $this->assertSame([['form' => 'auth.profile.phone', 'record' => 'primary']], array_column($primary['actions'], 'form'));
-        $this->assertSame('Changer', $primary['actions'][0]['label']);
-        $this->assertNull($primary['delete']);
-
-        $this->assertSame((string) $extra->getKey(), $second['id']);
-        $this->assertSame('+41 ••• 44', $second['title']);
-        $this->assertNull($second['tag'] ?? null);
+        [$card] = $list['items'];
+        $this->assertSame((string) $extra->getKey(), $card['id']);
+        $this->assertSame('+41 ••• 44', $card['title']);
+        $this->assertSame($this->switzerland->label(), $card['subtitle']);
+        $this->assertNull($card['tag'] ?? null);
         // Vérifié : « Rendre principal », « Supprimer » (un code au numéro) ; plus de retrait direct.
-        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($second['actions'], 'label'));
-        $this->assertSame('destructive', $second['actions'][1]['style']);
-        $this->assertSame(['method' => 'POST', 'endpoint' => "/v1/auth/me/phones/{$extra->getKey()}/deletion", 'destructive' => true, 'success' => ['action' => 'back', 'message' => 'Numéro retiré.']], $second['actions'][1]['submission']);
-        $this->assertNull($second['delete']);
-        $this->assertStringNotContainsString(self::EXTRA, json_encode($list, JSON_UNESCAPED_UNICODE));
+        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($card['actions'], 'label'));
+        $this->assertSame('destructive', $card['actions'][1]['style']);
+        $this->assertSame(['method' => 'POST', 'endpoint' => "/v1/auth/me/phones/{$extra->getKey()}/deletion", 'destructive' => true, 'success' => ['action' => 'back', 'message' => 'Numéro retiré.']], $card['actions'][1]['submission']);
+        $this->assertNull($card['delete']);
+        $json = json_encode($list, JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString(self::EXTRA, $json);
+        $this->assertStringNotContainsString('+41 ••• 33', $json);
+        $this->assertStringNotContainsString('auth.profile.phone"', $json);
     }
 
-    public function test_an_unverified_or_missing_primary_number_offers_to_verify_or_add_it(): void
+    public function test_the_primary_number_is_never_listed_and_the_footer_always_adds_an_extra_number(): void
     {
-        $withPrimary = $this->list($this->member(['phone_verified_at' => null]));
-        $unverified = $withPrimary['items'][0];
-        $this->assertSame($this->switzerland->label().' · non vérifié', $unverified['subtitle']);
-        $this->assertSame(['Changer', 'Vérifier'], array_column($unverified['actions'], 'label'));
-        // « Vérifier » envoie tout de suite le code (réponse défi, décision 2026-11-28-numeros-depuis-les-cartes).
-        $this->assertNull($unverified['actions'][1]['form']);
-        $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/auth/me/phone/verify'], array_intersect_key($unverified['actions'][1]['submission'], array_flip(['method', 'endpoint'])));
+        $footer = ['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null];
 
-        // Sans numéro principal : pas de carte, « Ajouter un numéro principal » en bas (décision
-        // 2026-11-29-bouton-numero-principal).
-        $none = $this->list(User::factory()->create(['locale' => 'fr', 'phone' => null]));
-        $this->assertSame([], $none['items']);
-        $this->assertSame(['label' => 'Ajouter un numéro principal', 'form' => 'auth.profile.phone', 'link' => null], $none['footer']);
-
-        // Avec un numéro principal : « Ajouter un numéro » (supplémentaire) en bas, plus de menu « ⋮ ».
-        $this->assertSame(['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null], $withPrimary['footer']);
-        $this->assertArrayNotHasKey('header_actions', $withPrimary);
+        // Principal non vérifié, ou absent : pas de carte, le même bouton en bas, sans menu « ⋮ ».
+        foreach ([$this->member(['phone_verified_at' => null]), User::factory()->create(['locale' => 'fr', 'phone' => null])] as $user) {
+            $list = $this->list($user);
+            $this->assertSame([], $list['items']);
+            $this->assertSame($footer, $list['footer']);
+            $this->assertArrayNotHasKey('header_actions', $list);
+        }
     }
 
     public function test_a_number_is_added_unverified_and_verified_by_the_code_sent_to_it_by_sms(): void
@@ -135,7 +126,7 @@ class UserPhonesApiTest extends TestCase
 
         // Ajouté tout de suite, non vérifié (décision 2026-11-28-numero-enregistre-avant-le-code).
         $this->assertNull($user->phones()->sole()->verified_at);
-        $this->assertSame(['+41 ••• 33', '+41 ••• 44'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame(['+41 ••• 44'], array_column($this->list($user)['items'], 'title'));
 
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
             ->assertOk()->assertJsonPath('data.id', $user->getKey());
@@ -146,7 +137,7 @@ class UserPhonesApiTest extends TestCase
         $this->assertNotNull($phone->verified_at);
         // Le principal ne change pas.
         $this->assertSame(self::PRIMARY, $user->fresh()->phone);
-        $this->assertSame(['+41 ••• 33', '+41 ••• 44'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame(['+41 ••• 44'], array_column($this->list($user)['items'], 'title'));
     }
 
     public function test_the_primary_number_a_number_already_listed_or_held_by_another_account_is_refused(): void
@@ -222,7 +213,7 @@ class UserPhonesApiTest extends TestCase
         $this->asUser($user)->deleteJson("/api/v1/auth/me/phones/{$extra->getKey()}")->assertNoContent();
 
         $this->assertModelMissing($extra);
-        $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame([], $this->list($user)['items']);
     }
 
     public function test_an_extra_number_is_deleted_once_the_code_sent_to_it_is_validated(): void
@@ -244,7 +235,7 @@ class UserPhonesApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])
             ->assertOk()->assertJsonPath('data.id', $user->getKey());
         $this->assertModelMissing($extra);
-        $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame([], $this->list($user)['items']);
     }
 
     public function test_a_number_removed_before_its_code_is_validated_is_refused_on_the_code(): void
@@ -264,7 +255,7 @@ class UserPhonesApiTest extends TestCase
         $user = $this->member();
         $extra = $this->extra($user, self::EXTRA, ['verified_at' => null]);
 
-        $card = $this->list($user)['items'][1];
+        $card = $this->list($user)['items'][0];
         $this->assertSame(['Rendre principal', 'Vérifier', 'Supprimer'], array_column($card['actions'], 'label'));
         $this->assertSame("/v1/auth/me/phones/{$extra->getKey()}/verify", $card['actions'][1]['submission']['endpoint']);
 
@@ -275,7 +266,7 @@ class UserPhonesApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])->assertOk();
 
         $this->assertNotNull($extra->fresh()->verified_at);
-        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($this->list($user)['items'][1]['actions'], 'label'));
+        $this->assertSame(['Rendre principal', 'Supprimer'], array_column($this->list($user)['items'][0]['actions'], 'label'));
         // Déjà vérifié : rien à envoyer.
         $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertUnprocessable()->assertJsonValidationErrors('phone');
     }
@@ -304,7 +295,7 @@ class UserPhonesApiTest extends TestCase
         $this->assertSame(self::EXTRA, $user->phone);
         $this->assertNotNull($user->phone_verified_at);
         $this->assertSame([self::PRIMARY], $user->phones()->pluck('phone')->all());
-        $this->assertSame(['+41 ••• 44', '+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
     }
 
     public function test_an_extra_number_held_since_as_primary_elsewhere_cannot_become_primary(): void
@@ -323,8 +314,11 @@ class UserPhonesApiTest extends TestCase
         $user = $this->member();
         $this->extra($user, self::EXTRA);
 
-        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/phone', ['phone' => '078 222 33 44', 'phone_country' => 'CH'])
-            ->assertAccepted()->json('challenge');
+        $first = $this->asUser($user)->postJson('/api/v1/auth/me/phone', ['phone' => '078 222 33 44', 'phone_country' => 'CH'])
+            ->assertAccepted()->assertJsonPath('destination', '+41 ••• 33')->json('challenge');
+        // D'abord le code du titulaire, au numéro actuel vérifié (décision 2026-11-29-changement-numero-securise).
+        $challenge = $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $first, 'code' => $this->smsCode(self::PRIMARY)])
+            ->assertOk()->assertJsonPath('destination', '+41 ••• 44')->json('challenge');
         $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::EXTRA)])->assertOk();
 
         $this->assertSame(self::EXTRA, $user->fresh()->phone);
@@ -342,7 +336,7 @@ class UserPhonesApiTest extends TestCase
         $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/verify")->assertNotFound();
         $this->asUser($user)->postJson("/api/v1/auth/me/phones/{$extra->getKey()}/deletion")->assertNotFound();
         $this->assertModelExists($extra);
-        $this->assertSame(['+41 ••• 33'], array_column($this->list($user)['items'], 'title'));
+        $this->assertSame([], $this->list($user)['items']);
     }
 
     public function test_guests_are_refused(): void

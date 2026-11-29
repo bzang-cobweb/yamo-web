@@ -32,7 +32,9 @@ class VerificationController
      *   ouvert pour `POST /auth/session` ; `mode` : `sign-in` (compte avec mot de passe), `create` (compte sans mot
      *   de passe), `register` (pas de compte). Pour un compte, l'identifiant prouvé est marqué vérifié ; un compte en
      *   attente de suppression rend `{next: "restore", challenge, deletion_date, deletion_date_text}` ;
-     * - changement d'e-mail ou de téléphone (connecté) : l'utilisateur à jour ;
+     * - changement d'e-mail ou de téléphone (connecté) : l'utilisateur à jour ; avant un changement d'e-mail, le code
+     *   du titulaire validé rend le défi de la nouvelle adresse (décision 2026-11-29-changement-email-securise) ; de
+     *   même pour le numéro (décision 2026-11-29-changement-numero-securise) ;
      * - ajout d'un numéro supplémentaire (connecté) : l'utilisateur ;
      * - vérification de l'e-mail ou du téléphone actuel (connecté) : l'utilisateur à jour ;
      * - suppression du compte (connecté) : le compte supprimé (l'app déconnecte) ;
@@ -63,7 +65,9 @@ class VerificationController
         $result = match ($verified->purpose) {
             VerificationPurpose::LOGIN, VerificationPurpose::REGISTER => $login->verified($verified),
             VerificationPurpose::CHANGE_EMAIL => $emailChange->complete($verified),
+            VerificationPurpose::CONFIRM_EMAIL_CHANGE => $emailChange->confirm($verified),
             VerificationPurpose::CHANGE_PHONE => $phoneChange->complete($verified),
+            VerificationPurpose::CONFIRM_PHONE_CHANGE => $phoneChange->confirm($verified),
             VerificationPurpose::ADD_PHONE => $userPhones->complete($verified),
             VerificationPurpose::RESET_PASSWORD => $passwordReset->confirm($verified),
             VerificationPurpose::VERIFY_EMAIL, VerificationPurpose::VERIFY_PHONE => $contactVerification->complete($verified),

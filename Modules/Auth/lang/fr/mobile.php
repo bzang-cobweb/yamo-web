@@ -61,9 +61,10 @@ return [
         'password' => 'Changer le mot de passe',
         'preferences' => 'Préférences',
         'addresses' => 'Mes adresses',
-        'phones' => 'Numéros de téléphone',
+        'phone' => 'Numéro de téléphone',
+        'extraPhones' => 'Numéros supplémentaires',
         'email' => 'Adresse e-mail',
-        'preferredName' => "Prénom d'usage",
+        'preferredName' => "Nom d'utilisateur",
         // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
         'notProvided' => 'Non renseigné',
         'emailNotVerified' => 'non vérifiée',

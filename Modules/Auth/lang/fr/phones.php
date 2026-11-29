@@ -1,14 +1,10 @@
 <?php
 
-// « Mes numéros » : le numéro principal et les numéros supplémentaires (décision 2026-11-27-plusieurs-numeros).
+// « Numéros supplémentaires » (décisions 2026-11-27-plusieurs-numeros, 2026-11-29-numero-et-numeros-supplementaires).
 return [
     'title' => 'Numéros supplémentaires',
     'list' => [
-        'title' => 'Numéros de téléphone',
         'create' => 'Ajouter un numéro',
-        'primary' => 'Principal',
-        'add_primary' => 'Ajouter un numéro principal',
-        'change' => 'Changer',
         'verify' => 'Vérifier',
         'not_verified' => 'non vérifié',
         'make_primary' => 'Rendre principal',

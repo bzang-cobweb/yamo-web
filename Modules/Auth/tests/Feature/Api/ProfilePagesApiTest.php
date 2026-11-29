@@ -6,6 +6,7 @@ use Bza\Form\Models\FormUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
 use Modules\Location\Models\Country;
 use Tests\Concerns\MakesFormUploads;
@@ -68,6 +69,19 @@ class ProfilePagesApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.id', $user->getKey());
     }
 
+    /**
+     * Le code du titulaire, parti au numéro actuel vérifié (décision 2026-11-29-changement-numero-securise) : validé,
+     * il rend le défi du nouveau numéro.
+     */
+    private function proveHolder(User $user, string $first): string
+    {
+        return $this->asUser($user)->postJson('/api/v1/auth/codes/verify', ['challenge' => $first, 'code' => $this->smsCode(self::PRIMARY)])
+            ->assertOk()
+            ->assertJsonPath('channel', 'sms')
+            ->assertJsonPath('destination', '+41 ••• 77')
+            ->json('challenge');
+    }
+
     // Titres de page
 
     public function test_profile_forms_serve_their_page_title(): void
@@ -75,7 +89,7 @@ class ProfilePagesApiTest extends TestCase
         $user = $this->member();
         $titles = [
             'auth.profile.email' => 'Adresse e-mail',
-            'auth.profile.phone' => 'Changer de numéro',
+            'auth.profile.phone' => 'Numéro de téléphone',
             'auth.profile.password' => 'Mot de passe',
             'auth.identity' => __('auth::mobile.profile.identity', [], 'fr'),
             'auth.profile.delete-account' => 'Supprimer mon compte',
@@ -95,11 +109,20 @@ class ProfilePagesApiTest extends TestCase
         $other = $this->member(['phone' => null]);
         $other->phones()->create(['phone' => self::NEW, 'phone_country_id' => $this->switzerland->getKey(), 'verified_at' => null]);
 
-        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/phone', $this->newNumber())
+        // D'abord le code du titulaire, au numéro actuel vérifié : rien n'est encore enregistré.
+        $first = $this->asUser($user)->postJson('/api/v1/auth/me/phone', $this->newNumber())
             ->assertAccepted()
             ->assertJsonPath('channel', 'sms')
-            ->assertJsonPath('destination', '+41 ••• 77')
+            ->assertJsonPath('destination', '+41 ••• 33')
             ->json('challenge');
+        $this->assertDatabaseHas('verification_codes', ['challenge' => $first, 'purpose' => 'confirm_phone_change']);
+        $this->assertSame(self::PRIMARY, $user->refresh()->phone);
+        $this->assertNotNull($user->phone_verified_at);
+        $this->assertSame([self::PRIMARY], array_column($this->sms->messages, 'to'));
+
+        $challenge = $this->proveHolder($user, $first);
+        $this->assertDatabaseMissing('verification_codes', ['challenge' => $first]);
+        $this->assertDatabaseHas('verification_codes', ['challenge' => $challenge, 'purpose' => 'verify_phone']);
 
         $user->refresh();
         $this->assertSame(self::NEW, $user->phone);
@@ -107,13 +130,22 @@ class ProfilePagesApiTest extends TestCase
         // L'ancien principal est perdu.
         $this->assertSame(0, $user->phones()->count());
         $this->assertSame(1, $other->phones()->count());
-        $this->assertSame('+41 ••• 77', $this->asUser($user)->getJson('/api/v1/lists/auth.phones')->assertOk()->json('data.items.0.title'));
+        // Le formulaire du numéro le note non vérifié, sans le préremplir (décision 2026-11-29-notes-non-verifie) ; le
+        // premier code d'un prochain changement partirait à l'e-mail vérifié (décision 2026-11-29-sous-titres-des-codes).
+        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
+            ->assertJsonPath('data.subtitle', $user->email_verified_at === null ? null : "Un code de confirmation sera envoyé à l'adresse e-mail actuelle ".Masks::email($user->email))
+            ->assertJsonPath('data.notice', "Ce numéro n'est pas encore vérifié.")
+            ->assertJsonPath('data.fields.0.default.number', null);
 
         $this->verify($user, $challenge);
 
         $this->assertNotNull($user->refresh()->phone_verified_at);
         $this->assertSame(self::NEW, $user->phone);
         $this->assertSame(0, $other->phones()->count());
+        // Vérifié : masqué en sous-titre, sans note.
+        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.phone')->assertOk()
+            ->assertJsonPath('data.subtitle', 'Un code de confirmation sera envoyé par SMS au numéro actuel +41 ••• 77')
+            ->assertJsonPath('data.notice', null);
     }
 
     public function test_a_number_another_account_holds_unverified_as_primary_is_saved_only_once_proven(): void
@@ -121,7 +153,9 @@ class ProfilePagesApiTest extends TestCase
         $user = $this->member();
         $holder = $this->member(['phone' => self::NEW, 'phone_verified_at' => null]);
 
-        $challenge = $this->asUser($user)->postJson('/api/v1/auth/me/phone', $this->newNumber())->assertAccepted()->json('challenge');
+        $first = $this->asUser($user)->postJson('/api/v1/auth/me/phone', $this->newNumber())->assertAccepted()->json('challenge');
+        $challenge = $this->proveHolder($user, $first);
+        $this->assertDatabaseHas('verification_codes', ['challenge' => $challenge, 'purpose' => 'change_phone']);
 
         // L'index unique de `users.phone` : rien ne change avant le code.
         $this->assertSame(self::PRIMARY, $user->refresh()->phone);

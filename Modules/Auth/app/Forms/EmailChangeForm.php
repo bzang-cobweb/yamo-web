@@ -8,8 +8,9 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\EmailChangeService;
 use Modules\Auth\Support\AuthChannels;
-use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\ProofNotice;
 
 /**
  * « Adresse e-mail » (décision 2026-11-28-formulaires-profil-simplifies) : sans titre ; en sous-titre, l'adresse
@@ -30,9 +31,13 @@ class EmailChangeForm extends Form
         $unverified = $user !== null && $user->email !== null && $user->email_verified_at === null;
 
         return [
+            // Sans libellé affiché, le libellé en placeholder (décision 2026-11-29-email-sans-libelle).
             Field::email('email')
                 ->label(__('auth::user.email'))
-                ->help(__('auth::form.email.help'))
+                ->hideLabel()
+                ->placeholder(__('auth::user.email'))
+                // Sans adresse, l'aide est en sous-titre : pas deux fois.
+                ->help($user?->email === null ? null : __('auth::form.email.help'))
                 ->default($unverified ? $user->email : null)
                 ->required()
                 ->rules(['max:255']),
@@ -48,20 +53,35 @@ class EmailChangeForm extends Form
     }
 
     /**
-     * L'adresse vérifiée, masquée (décision 2026-11-27-email-telephone-masques) ; non vérifiée, un avertissement ; sans
-     * adresse, rien.
+     * Où part le premier code, celui du titulaire (décisions 2026-11-29-changement-email-securise et
+     * 2026-11-29-sous-titres-des-codes) : « Un code de confirmation sera envoyé à l'adresse e-mail actuelle » (vérifiée),
+     * sinon « … par SMS au numéro actuel » (vérifié), destination masquée ; sans l'un ni l'autre, rien. Sans adresse,
+     * l'aide du champ (« Un e-mail vous sera envoyé à cette adresse. »).
      */
     public function subtitle(): ?string
     {
-        if (! $this->user instanceof User || $this->user->email === null) {
+        if (! $this->user instanceof User) {
             return null;
         }
 
-        if ($this->user->email_verified_at === null) {
-            return __('auth::form.email.not_verified_subtitle');
+        if ($this->user->email === null) {
+            return __('auth::form.email.help');
         }
 
-        return Masks::email($this->user->email);
+        return ProofNotice::for(EmailChangeService::holderProof($this->user));
+    }
+
+    /**
+     * L'adresse actuelle non vérifiée : « Cette adresse e-mail n'est pas encore vérifiée. » en note (décision
+     * 2026-11-29-notes-non-verifie).
+     */
+    public function notice(): ?string
+    {
+        if (! $this->user instanceof User || $this->user->email === null || $this->user->email_verified_at !== null) {
+            return null;
+        }
+
+        return __('auth::form.email.not_verified_notice');
     }
 
     /**

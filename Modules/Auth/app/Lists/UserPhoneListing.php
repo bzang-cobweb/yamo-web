@@ -9,7 +9,6 @@ use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Auth\Forms\PhoneChangeForm;
 use Modules\Auth\Forms\UserPhoneForm;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserPhone;
@@ -17,17 +16,13 @@ use Modules\Auth\Support\Masks;
 use Modules\Location\Models\Country;
 
 /**
- * « Mes numéros », ouverte depuis « Informations personnelles » (décision 2026-11-27-plusieurs-numeros) : d'abord le
- * numéro principal (`users.phone`, épinglé en tête : « Principal », « Changer » ; sans numéro principal, pas de carte
- * mais le bouton « Ajouter un numéro principal » en bas, décision 2026-11-29-bouton-numero-principal), puis les numéros supplémentaires
- * (`user_phones`), chacun « Rendre principal », « Vérifier » s'il ne l'est pas, et « Supprimer ». Les numéros sont masqués (décision
- * 2026-11-27-email-telephone-masques).
+ * « Numéros supplémentaires », ouverte depuis « Informations personnelles », sous « Numéro de téléphone » (décision
+ * 2026-11-29-numero-et-numeros-supplementaires) : les numéros de `user_phones` seulement, chacun « Rendre principal »,
+ * « Vérifier » s'il ne l'est pas, et « Supprimer ». Le numéro principal (`users.phone`) a son propre formulaire. Les
+ * numéros sont masqués (décision 2026-11-27-email-telephone-masques).
  */
 class UserPhoneListing extends Listing
 {
-    /** L'identifiant de la carte du numéro principal, qui n'est pas une ligne de `user_phones`. */
-    public const PRIMARY = 'primary';
-
     public static function name(): string
     {
         return 'auth.phones';
@@ -35,7 +30,7 @@ class UserPhoneListing extends Listing
 
     public function title(): string
     {
-        return __('auth::phones.list.title');
+        return __('auth::phones.title');
     }
 
     /**
@@ -53,72 +48,19 @@ class UserPhoneListing extends Listing
     }
 
     /**
-     * Le bouton de la barre du bas, seul moyen d'ajouter (plus de menu « ⋮ », décision
-     * 2026-11-29-bouton-numero-principal) : sans numéro principal, « Ajouter un numéro principal » (le formulaire du
-     * changement de numéro, code au nouveau numéro) ; sinon « Ajouter un numéro » (un numéro supplémentaire).
+     * « Ajouter un numéro », dans la barre du bas : le seul moyen d'ajouter (décision 2026-11-29-bouton-numero-principal).
      *
      * @return array{label: string, form: string|null, link: string|null}
      */
     public function footer(): array
     {
-        if ($this->hasNoPrimary()) {
-            return ['label' => __('auth::phones.list.add_primary'), 'form' => PhoneChangeForm::name(), 'link' => null];
-        }
-
         return ['label' => __('auth::phones.list.create'), 'form' => UserPhoneForm::name(), 'link' => null];
-    }
-
-    /**
-     * Le compte lui-même, en tête : sa carte est celle du numéro principal ; sans numéro principal, aucune carte.
-     *
-     * @return Builder<User>|null
-     */
-    protected function pinned(): ?Builder
-    {
-        if (! $this->user instanceof User) {
-            return null;
-        }
-
-        if ($this->hasNoPrimary()) {
-            return null;
-        }
-
-        return User::query()->whereKey($this->user->getKey())->with('phoneCountry');
-    }
-
-    /**
-     * Un compte sans numéro principal (`users.phone` vide).
-     */
-    private function hasNoPrimary(): bool
-    {
-        return $this->user instanceof User && blank($this->user->phone);
     }
 
     public function item(Model $record): ListItem
     {
-        return $record instanceof User ? $this->primary($record) : $this->extra($record);
-    }
-
-    /**
-     * Le numéro principal : « Changer » ouvre le formulaire existant (code au nouveau numéro) ; non vérifié,
-     * « Vérifier » envoie tout de suite un code au numéro (réponse défi : l'app ouvre l'étape du code, décision
-     * 2026-11-28-numeros-depuis-les-cartes).
-     */
-    private function primary(User $user): ListItem
-    {
-        $item = ListItem::make(self::PRIMARY, Masks::phone($user->phone), $this->subtitle($user->phoneCountry, $user->phone_verified_at !== null))
-            ->tag(__('auth::phones.list.primary'), 'success')
-            ->action(__('auth::phones.list.change'), form: PhoneChangeForm::name());
-
-        if ($user->phone_verified_at !== null) {
-            return $item;
-        }
-
-        return $item->action(__('auth::phones.list.verify'), submission: Submission::toRoute(
-            'api.v1.auth.me.phone.verify',
-            SuccessAction::BACK,
-            __('auth::phones.list.verified'),
-        ));
+        /** @var UserPhone $record */
+        return $this->extra($record);
     }
 
     /**

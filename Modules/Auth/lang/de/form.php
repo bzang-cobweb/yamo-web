@@ -26,8 +26,19 @@ return [
         'confirm_title' => 'Bestätigen Sie, dass Sie es sind',
         'sent_email' => 'Wir haben einen Code an :destination gesendet.',
         'sent_sms' => 'Wir haben eine SMS an :destination gesendet.',
+        // Les deux codes d'un changement d'e-mail ou de numéro (décision 2026-11-29-sous-titres-des-codes).
+        'current_sms' => 'Geben Sie den Bestätigungscode ein, der per SMS an die aktuelle Nummer :destination gesendet wurde',
+        'current_email' => 'Geben Sie den Bestätigungscode ein, der an die aktuelle E-Mail-Adresse :destination gesendet wurde',
+        'new_phone' => 'Geben Sie den Bestätigungscode ein, der per SMS an die neue Nummer :destination gesendet wurde',
+        'new_email' => 'Geben Sie den Bestätigungscode ein, der an die neue E-Mail-Adresse :destination gesendet wurde',
         'submit' => 'Bestätigen',
         'send' => 'Code senden',
+    ],
+    // Le sous-titre des formulaires « Adresse e-mail » et « Numéro de téléphone » : où part le premier code (décision
+    // 2026-11-29-sous-titres-des-codes).
+    'proof' => [
+        'sms' => 'Ein Bestätigungscode wird per SMS an die aktuelle Nummer :destination gesendet',
+        'email' => 'Ein Bestätigungscode wird an die aktuelle E-Mail-Adresse :destination gesendet',
     ],
     'email' => [
         'add' => 'E-Mail-Adresse hinzufügen',
@@ -39,8 +50,13 @@ return [
         'verified' => 'E-Mail-Adresse bestätigt.',
         'not_verified' => 'Diese Adresse ist noch nicht bestätigt.',
         // Le formulaire simplifié (décision 2026-11-28-formulaires-profil-simplifies).
-        'not_verified_subtitle' => 'Diese E-Mail-Adresse ist noch nicht bestätigt.',
+        // L'ancienne adresse reçoit aussi un e-mail (décision 2026-11-29-changement-email-securise).
+        'not_verified_notice' => 'Diese E-Mail-Adresse ist noch nicht bestätigt.',
         'help' => 'An diese Adresse wird eine E-Mail gesendet.',
+    ],
+    // « Prénom d'usage » (décision 2026-11-29-prenom-d-usage-sous-titre).
+    'preferred_name' => [
+        'subtitle' => 'So wird Ihr Name Gastgebern und Gästen angezeigt.',
     ],
     'phone' => [
         'add' => 'Telefonnummer hinzufügen',
@@ -50,6 +66,8 @@ return [
         'verify_subtitle' => 'An diese Nummer wird ein Code per SMS gesendet.',
         'verified' => 'Telefonnummer bestätigt.',
         'not_verified' => 'Diese Nummer ist noch nicht bestätigt.',
+        // Le formulaire du numéro principal (décision 2026-11-29-numero-et-numeros-supplementaires).
+        'not_verified_notice' => 'Diese Nummer ist noch nicht bestätigt.',
     ],
     'password_forgot' => [
         'title' => 'Passwort vergessen',

@@ -123,9 +123,16 @@ class UnverifiedPhoneTest extends TestCase
         $holder = $this->holder(verified: false);
         $user = User::factory()->create(['email' => 'nouveau@example.com']);
 
-        $challenge = $this->withToken($user->createToken('t')->plainTextToken)
+        // Sans numéro, l'e-mail vérifié : le code du titulaire part d'abord à l'adresse (décision
+        // 2026-11-29-changement-numero-securise) ; le numéro n'est toujours pas pris.
+        $first = $this->withToken($user->createToken('t')->plainTextToken)
             ->postJson('/api/v1/auth/me/phone', $this->thePhone())
-            ->assertAccepted()->json('challenge');
+            ->assertAccepted()->assertJsonPath('channel', 'email')->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $first, 'code' => $this->emailCode($user->email)])
+            ->assertOk()->assertJsonPath('channel', 'sms')->json('challenge');
+        $this->assertSame(self::PHONE, $holder->refresh()->phone);
+        $this->assertNull($user->refresh()->phone);
+
         $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->smsCode(self::PHONE)])->assertOk();
 
         $this->assertSame(self::PHONE, $user->refresh()->phone);
