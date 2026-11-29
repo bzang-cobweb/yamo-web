@@ -73,12 +73,9 @@ class UserPhonesApiTest extends TestCase
         $list = $this->list($user);
 
         $this->assertSame('Numéros de téléphone', $list['title']);
-        // « Ajouter un numéro » dans le menu « ⋮ » du haut, plus en bas (décision 2026-11-28-numeros-depuis-les-cartes).
-        $this->assertNull($list['footer']);
-        $this->assertSame([[
-            'label' => 'Ajouter un numéro', 'style' => 'default', 'confirm' => null, 'submission' => null,
-            'form' => ['form' => 'auth.profile.phones.create', 'record' => ''], 'link' => null,
-        ]], $list['header_actions']);
+        // « Ajouter un numéro » en bas, plus de menu « ⋮ » (décision 2026-11-29-bouton-numero-principal).
+        $this->assertSame('Ajouter un numéro', $list['footer']['label']);
+        $this->assertArrayNotHasKey('header_actions', $list);
         $this->assertCount(2, $list['items']);
 
         [$primary, $second] = $list['items'];
@@ -103,17 +100,23 @@ class UserPhonesApiTest extends TestCase
 
     public function test_an_unverified_or_missing_primary_number_offers_to_verify_or_add_it(): void
     {
-        $unverified = $this->list($this->member(['phone_verified_at' => null]))['items'][0];
+        $withPrimary = $this->list($this->member(['phone_verified_at' => null]));
+        $unverified = $withPrimary['items'][0];
         $this->assertSame($this->switzerland->label().' · non vérifié', $unverified['subtitle']);
         $this->assertSame(['Changer', 'Vérifier'], array_column($unverified['actions'], 'label'));
         // « Vérifier » envoie tout de suite le code (réponse défi, décision 2026-11-28-numeros-depuis-les-cartes).
         $this->assertNull($unverified['actions'][1]['form']);
         $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/auth/me/phone/verify'], array_intersect_key($unverified['actions'][1]['submission'], array_flip(['method', 'endpoint'])));
 
-        $none = $this->list(User::factory()->create(['locale' => 'fr', 'phone' => null]))['items'];
-        $this->assertCount(1, $none);
-        $this->assertSame('Aucun numéro principal', $none[0]['title']);
-        $this->assertSame(['Ajouter'], array_column($none[0]['actions'], 'label'));
+        // Sans numéro principal : pas de carte, « Ajouter un numéro principal » en bas (décision
+        // 2026-11-29-bouton-numero-principal).
+        $none = $this->list(User::factory()->create(['locale' => 'fr', 'phone' => null]));
+        $this->assertSame([], $none['items']);
+        $this->assertSame(['label' => 'Ajouter un numéro principal', 'form' => 'auth.profile.phone', 'link' => null], $none['footer']);
+
+        // Avec un numéro principal : « Ajouter un numéro » (supplémentaire) en bas, plus de menu « ⋮ ».
+        $this->assertSame(['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null], $withPrimary['footer']);
+        $this->assertArrayNotHasKey('header_actions', $withPrimary);
     }
 
     public function test_a_number_is_added_unverified_and_verified_by_the_code_sent_to_it_by_sms(): void

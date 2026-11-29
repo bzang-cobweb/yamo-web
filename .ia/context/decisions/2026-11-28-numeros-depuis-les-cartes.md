@@ -1,5 +1,7 @@
 # `2026-11-28` — « Numéros de téléphone » : ajouter par le menu du haut, vérifier et supprimer par un code
 
+Remplacée en partie par : 2026-11-29-bouton-numero-principal.md
+
 - **Type** : décision
 - **Remplace en partie** : 2026-11-27-plusieurs-numeros (bouton du bas, retrait direct depuis la liste)
 - **Question posée** : contrat `specs/2026-11-28-panneau-et-profil.md`, section « API », point 6.

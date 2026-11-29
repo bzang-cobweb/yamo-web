@@ -18,7 +18,8 @@ use Modules\Location\Models\Country;
 
 /**
  * « Mes numéros », ouverte depuis « Informations personnelles » (décision 2026-11-27-plusieurs-numeros) : d'abord le
- * numéro principal (`users.phone`, épinglé en tête : « Principal », « Changer »), puis les numéros supplémentaires
+ * numéro principal (`users.phone`, épinglé en tête : « Principal », « Changer » ; sans numéro principal, pas de carte
+ * mais le bouton « Ajouter un numéro principal » en bas, décision 2026-11-29-bouton-numero-principal), puis les numéros supplémentaires
  * (`user_phones`), chacun « Rendre principal », « Vérifier » s'il ne l'est pas, et « Supprimer ». Les numéros sont masqués (décision
  * 2026-11-27-email-telephone-masques).
  */
@@ -38,15 +39,6 @@ class UserPhoneListing extends Listing
     }
 
     /**
-     * « Ajouter un numéro » : dans le menu « ⋮ » de la barre du haut, plus dans la barre du bas (décision
-     * 2026-11-28-numeros-depuis-les-cartes).
-     */
-    public function headerActionsFor(array $filters): array
-    {
-        return [$this->headerAction(__('auth::phones.list.create'), form: UserPhoneForm::name())];
-    }
-
-    /**
      * Les numéros supplémentaires du compte, dans l'ordre d'ajout ; aucun sans compte.
      *
      * @return HasMany<UserPhone, User>|Builder<UserPhone>
@@ -61,15 +53,45 @@ class UserPhoneListing extends Listing
     }
 
     /**
-     * Le compte lui-même, en tête : sa carte est celle du numéro principal.
+     * Le bouton de la barre du bas, seul moyen d'ajouter (plus de menu « ⋮ », décision
+     * 2026-11-29-bouton-numero-principal) : sans numéro principal, « Ajouter un numéro principal » (le formulaire du
+     * changement de numéro, code au nouveau numéro) ; sinon « Ajouter un numéro » (un numéro supplémentaire).
+     *
+     * @return array{label: string, form: string|null, link: string|null}
+     */
+    public function footer(): array
+    {
+        if ($this->hasNoPrimary()) {
+            return ['label' => __('auth::phones.list.add_primary'), 'form' => PhoneChangeForm::name(), 'link' => null];
+        }
+
+        return ['label' => __('auth::phones.list.create'), 'form' => UserPhoneForm::name(), 'link' => null];
+    }
+
+    /**
+     * Le compte lui-même, en tête : sa carte est celle du numéro principal ; sans numéro principal, aucune carte.
      *
      * @return Builder<User>|null
      */
     protected function pinned(): ?Builder
     {
-        return $this->user instanceof User
-            ? User::query()->whereKey($this->user->getKey())->with('phoneCountry')
-            : null;
+        if (! $this->user instanceof User) {
+            return null;
+        }
+
+        if ($this->hasNoPrimary()) {
+            return null;
+        }
+
+        return User::query()->whereKey($this->user->getKey())->with('phoneCountry');
+    }
+
+    /**
+     * Un compte sans numéro principal (`users.phone` vide).
+     */
+    private function hasNoPrimary(): bool
+    {
+        return $this->user instanceof User && blank($this->user->phone);
     }
 
     public function item(Model $record): ListItem
@@ -80,16 +102,10 @@ class UserPhoneListing extends Listing
     /**
      * Le numéro principal : « Changer » ouvre le formulaire existant (code au nouveau numéro) ; non vérifié,
      * « Vérifier » envoie tout de suite un code au numéro (réponse défi : l'app ouvre l'étape du code, décision
-     * 2026-11-28-numeros-depuis-les-cartes). Sans numéro : « Ajouter ».
+     * 2026-11-28-numeros-depuis-les-cartes).
      */
     private function primary(User $user): ListItem
     {
-        if (blank($user->phone)) {
-            return ListItem::make(self::PRIMARY, __('auth::phones.list.no_primary'))
-                ->tag(__('auth::phones.list.primary'), 'success')
-                ->action(__('auth::phones.list.add_primary'), 'primary', form: PhoneChangeForm::name());
-        }
-
         $item = ListItem::make(self::PRIMARY, Masks::phone($user->phone), $this->subtitle($user->phoneCountry, $user->phone_verified_at !== null))
             ->tag(__('auth::phones.list.primary'), 'success')
             ->action(__('auth::phones.list.change'), form: PhoneChangeForm::name());
