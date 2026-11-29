@@ -1,5 +1,7 @@
 # `2026-11-28` — App : tout code du profil s'affiche dans une page « Code de confirmation »
 
+Remplacée en partie par : 2026-11-29-app-formulaire-en-modale.md
+
 Remplace : 2026-11-28-app-liste-code.md (le panneau du code ; le reste — défi détecté, message de l'action, rechargement — est repris)
 
 - **Type** : décision
