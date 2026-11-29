@@ -3,6 +3,7 @@
 namespace Modules\Auth\Services;
 
 use Bza\Form\Models\FormUpload;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
@@ -34,6 +35,11 @@ class IdentityDocumentService
     /** Le poids d'une photo, en Ko. */
     public const MAX_KB = 10240;
 
+    /** Les marques posées sur une photo : validée par l'équipe, puis archivée quand l'utilisateur la retire. */
+    public const VALIDATED = 'validated_at';
+
+    public const ARCHIVED = 'archived_at';
+
     /** La durée d'un lien d'aperçu, en minutes. */
     public const LINK_MINUTES = 10;
 
@@ -45,16 +51,51 @@ class IdentityDocumentService
     }
 
     /**
-     * Les photos déjà envoyées, pour le champ du formulaire : uuid => lien signé d'aperçu, sur l'hôte de la requête
-     * (l'app joint l'API par une autre adresse que `APP_URL`).
+     * Les photos déjà envoyées et encore affichées (pas archivées), pour le champ du formulaire : uuid => lien signé
+     * d'aperçu, sur l'hôte de la requête (l'app joint l'API par une autre adresse que `APP_URL`).
      *
      * @return array<string, string>
      */
     public function current(User $user): array
     {
-        return $user->getMedia(self::COLLECTION)
+        return $this->active($user)
             ->mapWithKeys(fn (Media $media): array => [(string) $media->uuid => $this->previewUrl($media)])
             ->all();
+    }
+
+    /**
+     * Les photos de la pièce actuelle : toutes, sauf celles archivées (décision 2026-11-29-identite-revalidee-et-archivee).
+     *
+     * @return Collection<int, Media>
+     */
+    public function active(User $user): Collection
+    {
+        return $user->getMedia(self::COLLECTION)->reject(fn (Media $media): bool => $media->hasCustomProperty(self::ARCHIVED))->values();
+    }
+
+    /**
+     * Les photos validées par l'équipe puis retirées par l'utilisateur : gardées, visibles au back-office seulement.
+     *
+     * @return Collection<int, Media>
+     */
+    public function archived(User $user): Collection
+    {
+        return $user->getMedia(self::COLLECTION)->filter(fn (Media $media): bool => $media->hasCustomProperty(self::ARCHIVED))->values();
+    }
+
+    /** Une pièce envoyée, pas encore validée : l'identité est à vérifier. */
+    public function isPending(User $user): bool
+    {
+        return ! $user->isIdentified() && $this->active($user)->isNotEmpty();
+    }
+
+    /**
+     * L'équipe valide l'identité : les photos affichées sont marquées validées ; retirées plus tard, elles seront archivées
+     * au lieu d'être supprimées.
+     */
+    public function markValidated(User $user): void
+    {
+        $this->active($user)->each(fn (Media $media): bool => $media->setCustomProperty(self::VALIDATED, now()->toIso8601String())->save());
     }
 
     public function previewUrl(Media $media): string
@@ -65,7 +106,9 @@ class IdentityDocumentService
     }
 
     /**
-     * L'envoi du formulaire : le pays et le type de la pièce, puis ses photos.
+     * L'envoi du formulaire : le pays et le type de la pièce, puis ses photos. Un compte identifié qui change de pièce
+     * (pays, type ou photos) perd son identification : son identité est de nouveau à vérifier, comme une première fois
+     * (décision 2026-11-29-identite-revalidee-et-archivee).
      *
      * @param  array<string, mixed>  $data  données validées
      */
@@ -74,14 +117,20 @@ class IdentityDocumentService
         $user->forceFill([
             self::COUNTRY_FIELD => (int) $data[self::COUNTRY_FIELD],
             self::TYPE_FIELD => $data[self::TYPE_FIELD],
-        ])->save();
+        ]);
+        $changed = $user->isDirty([self::COUNTRY_FIELD, self::TYPE_FIELD]);
+        $user->save();
 
-        $this->sync($user, $data[self::FIELD] ?? []);
+        $changed = $this->sync($user, $data[self::FIELD] ?? []) || $changed;
+
+        if ($changed && $user->isIdentified()) {
+            $user->forceFill(['identified_at' => null])->save();
+        }
     }
 
     /**
-     * Au plus `MAX_FILES` photos en tout (décision 2026-11-29-identite-deux-photos) : un compte identifié garde ses
-     * photos validées même retirées du champ, elles comptent avec les nouvelles.
+     * Au plus `MAX_FILES` photos affichées (décision 2026-11-29-identite-deux-photos) : celles gardées et les nouvelles ;
+     * les archivées ne comptent pas.
      *
      * @param  list<string>  $ids
      *
@@ -89,9 +138,7 @@ class IdentityDocumentService
      */
     private function ensureWithinLimit(User $user, array $ids): void
     {
-        $kept = $user->isIdentified()
-            ? $user->getMedia(self::COLLECTION)->count()
-            : $user->getMedia(self::COLLECTION)->filter(fn (Media $media): bool => in_array((string) $media->uuid, $ids, true))->count();
+        $kept = $this->active($user)->filter(fn (Media $media): bool => in_array((string) $media->uuid, $ids, true))->count();
         $added = FormUpload::pending($user->getKey(), self::FIELD)->whereIn('uuid', $ids)->count();
 
         if ($kept + $added > self::MAX_FILES) {
@@ -101,21 +148,27 @@ class IdentityDocumentService
 
     /**
      * Les photos envoyées : les nouvelles (en attente du compte) sont ajoutées ; celles retirées du champ sont
-     * supprimées, sauf une fois le compte identifié : l'équipe a validé sur ces photos, elles restent
-     * (décision 2026-11-25-identite-plusieurs-photos). Ajouter des photos ne retire pas l'identification.
+     * supprimées, sauf celles validées par l'équipe, archivées : gardées, visibles au back-office seulement (décision
+     * 2026-11-29-identite-revalidee-et-archivee). Rend vrai si quelque chose a changé.
      *
      * @param  list<string>  $ids
      */
-    public function sync(User $user, array $ids): void
+    public function sync(User $user, array $ids): bool
     {
         $this->ensureWithinLimit($user, $ids);
+        $changed = false;
 
-        if (! $user->isIdentified()) {
-            foreach ($user->getMedia(self::COLLECTION) as $media) {
-                if (! in_array((string) $media->uuid, $ids, true)) {
-                    $media->delete();
-                }
+        foreach ($this->active($user) as $media) {
+            if (in_array((string) $media->uuid, $ids, true)) {
+                continue;
             }
+            $changed = true;
+            if ($media->hasCustomProperty(self::VALIDATED)) {
+                $media->setCustomProperty(self::ARCHIVED, now()->toIso8601String())->save();
+
+                continue;
+            }
+            $media->delete();
         }
 
         foreach (FormUpload::pending($user->getKey(), self::FIELD)->whereIn('uuid', $ids)->get() as $upload) {
@@ -124,6 +177,9 @@ class IdentityDocumentService
                 ->usingFileName((string) basename($upload->path))
                 ->toMediaCollection(self::COLLECTION, self::DISK);
             $upload->discard();
+            $changed = true;
         }
+
+        return $changed;
     }
 }

@@ -90,7 +90,7 @@ class EmailChangeForm extends Form
      */
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.email.store', SuccessAction::PROFILE, __('auth::mobile.profile.emailSaved'));
+        return Submission::toRoute('api.v1.auth.me.email.store', SuccessAction::BACK, __('auth::mobile.profile.emailSaved'));
     }
 
     public function submitLabel(): string

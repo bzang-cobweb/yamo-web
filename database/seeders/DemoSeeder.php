@@ -73,7 +73,12 @@ class DemoSeeder extends Seeder
             'phone_country_id' => $cameroon->getKey(),
             'locale' => 'fr',
         ]);
-        $member->forceFill(['password' => self::PASSWORD, 'email_verified_at' => $member->email_verified_at ?? now()])->save();
+        // Identifiée : ses offres sont visibles des autres (décision 2026-11-29-offres-des-membres-identifies).
+        $member->forceFill([
+            'password' => self::PASSWORD,
+            'email_verified_at' => $member->email_verified_at ?? now(),
+            'identified_at' => $member->identified_at ?? now(),
+        ])->save();
         $member->syncRoles([Role::findOrCreate(RoleEnum::MEMBER->value, 'web')]);
 
         if (Offer::query()->where('user_id', $member->getKey())->count() < 20) {
@@ -469,6 +474,8 @@ class DemoSeeder extends Seeder
     private function otherOffer(Country $cameroon): void
     {
         $owner = User::query()->where('email', 'demo-visiteur-1@example.test')->firstOrFail();
+        // Identifié : ses offres sont visibles des autres (décision 2026-11-29-offres-des-membres-identifies).
+        $owner->forceFill(['identified_at' => $owner->identified_at ?? now()])->save();
         $addressId = Offer::query()->where('user_id', $owner->getKey())->where('title->fr', self::OTHER_OFFERS[0][0]['fr'])->first()?->offerAddress?->address_id;
 
         foreach (self::OTHER_OFFERS as [$title, $description, $price, $details]) {

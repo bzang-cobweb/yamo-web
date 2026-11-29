@@ -83,6 +83,12 @@ class SettingResource extends AbstractResource
                                     ->minValue(1)
                                     ->maxValue(120)
                                     ->suffix(__('settings.years')),
+                                // Le rôle des nouveaux comptes de l'app (décision 2026-11-29-role-par-defaut).
+                                Select::make('default_role_id')
+                                    ->label(__('settings.default_role'))
+                                    ->helperText(__('settings.help.default_role'))
+                                    ->options(fn (): array => Setting::assignableRoles()->orderBy('name')->pluck('name', 'id')->all())
+                                    ->placeholder(RoleEnum::MEMBER->value),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

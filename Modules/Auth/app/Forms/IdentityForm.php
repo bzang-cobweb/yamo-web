@@ -100,12 +100,12 @@ class IdentityForm extends Form
      */
     private function isPending(?User $user): bool
     {
-        return $user !== null && $user->identified_at === null && $user->getMedia(IdentityDocumentService::COLLECTION)->isNotEmpty();
+        return $user !== null && app(IdentityDocumentService::class)->isPending($user);
     }
 
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.identity.update', SuccessAction::PROFILE, __('auth::identity.sent'));
+        return Submission::toRoute('api.v1.auth.me.identity.update', SuccessAction::BACK, __('auth::identity.sent'));
     }
 
     public function submitLabel(): string

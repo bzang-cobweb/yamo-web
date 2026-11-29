@@ -3,8 +3,11 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\AvatarService;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
 use Modules\Location\Models\Country;
@@ -52,6 +55,30 @@ class MemberPrivacyTest extends TestCase
     {
         $this->page(User::factory()->create(), User::factory()->create())->assertOk();
         $this->page(User::factory()->create(), $this->member('anyone'))->assertOk();
+    }
+
+    public function test_identified_only_needs_an_identified_viewer(): void
+    {
+        // Décision 2026-11-29-identifies-et-photo-de-profil.
+        $member = $this->member('identified');
+        $viewer = User::factory()->create(['identified_at' => null]);
+
+        $this->page($viewer, $member)->assertNotFound();
+        $viewer->forceFill(['identified_at' => now()])->save();
+        $this->page($viewer, $member)->assertOk();
+    }
+
+    public function test_the_profile_photo_is_shown_only_when_allowed(): void
+    {
+        Storage::fake('public');
+        $member = $this->member('anyone');
+        $member->addMedia(UploadedFile::fake()->image('photo.webp', 400, 400))->toMediaCollection(AvatarService::COLLECTION, 'public');
+        $viewer = User::factory()->create();
+
+        // Par défaut, montrée ; refusée dans « Visibilité du profil », cachée.
+        $this->assertNotNull($this->page($viewer, $member)->assertOk()->json('data.photo'));
+        $member->forceFill(['privacy_settings' => ['profile_visibility' => 'anyone', 'show_photo' => false]])->save();
+        $this->assertNull($this->page($viewer, $member)->assertOk()->json('data.photo'));
     }
 
     public function test_owners_only_needs_a_viewer_with_an_offer(): void

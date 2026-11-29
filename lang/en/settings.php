@@ -15,6 +15,7 @@ return [
     'partner_notify_user' => 'Account notified of partner requests',
     'partner_payment_required' => 'Apply payment for partners',
     'minimum_age' => 'Minimum age',
+    'default_role' => 'Role of new accounts',
     'years' => 'years',
     'home_offers_per_city' => 'Offers per city',
     'home_partners' => 'Partners shown',
@@ -27,5 +28,6 @@ return [
         'description' => 'Introduction to the application on the home page, one per language.',
         'payment_required' => 'When checked, an offer is no longer visible to others after its « Paid until » date; without a date, it is not visible. Its author always sees it.',
         'minimum_age' => 'When set, the date of birth becomes required at sign-up and in personal information, and must give at least this age. Empty: no limit.',
+        'default_role' => 'Given to every account created from the app. Roles that open the back office are not offered. Empty: member.',
     ],
 ];

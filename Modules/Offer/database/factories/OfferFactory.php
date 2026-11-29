@@ -16,6 +16,8 @@ class OfferFactory extends Factory
 {
     protected $model = Offer::class;
 
+    private bool $unidentifiedOwner = false;
+
     public function definition(): array
     {
         return [
@@ -29,6 +31,32 @@ class OfferFactory extends Factory
             // Un type de location, obligatoire (décision 2026-11-20-contrat-type-de-location).
             'details' => ['rental_type' => 'long_term'],
         ];
+    }
+
+    /**
+     * L'auteur d'une offre fabriquée est identifié, sauf `withUnidentifiedOwner()` : seules les offres des membres
+     * identifiés sont visibles des autres (décision 2026-11-29-offres-des-membres-identifies).
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Offer $offer): void {
+            if ($this->unidentifiedOwner) {
+                return;
+            }
+            $owner = $offer->user;
+            if ($owner !== null && $owner->identified_at === null) {
+                $owner->forceFill(['identified_at' => now()])->save();
+            }
+        });
+    }
+
+    /** L'auteur reste non identifié : l'offre n'est visible que de lui. */
+    public function withUnidentifiedOwner(): static
+    {
+        $factory = clone $this;
+        $factory->unidentifiedOwner = true;
+
+        return $factory;
     }
 
     /**

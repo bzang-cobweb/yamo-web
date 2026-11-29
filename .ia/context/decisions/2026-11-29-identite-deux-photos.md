@@ -1,5 +1,7 @@
 # `2026-11-29` — Identification : deux photos au plus, l'aide sans nombre
 
+Remplacée en partie par : 2026-11-29-identite-revalidee-et-archivee.md (les photos archivées ne comptent plus)
+
 Remplace en partie : 2026-11-25-identite-plusieurs-photos.md (au plus cinq photos)
 
 - **Type** : décision

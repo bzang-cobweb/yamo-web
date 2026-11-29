@@ -34,11 +34,16 @@ class ProfileFormSubmissionApiTest extends TestCase
     public static function profileForms(): array
     {
         return [
-            'informations personnelles' => ['auth.profile.personal', 'PATCH', '/v1/auth/me/personal-info', false, 'profile', 'Modifications enregistrées.'],
-            'e-mail' => ['auth.profile.email', 'POST', '/v1/auth/me/email', false, 'profile', 'Adresse e-mail enregistrée.'],
+            'informations personnelles' => ['auth.profile.personal', 'PATCH', '/v1/auth/me/personal-info', false, 'back', 'Modifications enregistrées.'],
+            'e-mail' => ['auth.profile.email', 'POST', '/v1/auth/me/email', false, 'back', 'Adresse e-mail enregistrée.'],
             'téléphone' => ['auth.profile.phone', 'POST', '/v1/auth/me/phone', false, 'back', 'Numéro enregistré.'],
             'numéro supplémentaire' => ['auth.profile.phones.create', 'POST', '/v1/auth/me/phones', false, 'back', 'Numéro ajouté.'],
-            'mot de passe' => ['auth.profile.password', 'PUT', '/v1/auth/me/password', false, 'profile', 'Mot de passe modifié.'],
+            'mot de passe' => ['auth.profile.password', 'PUT', '/v1/auth/me/password', false, 'back', 'Mot de passe modifié.'],
+            // Les formulaires d'« Informations personnelles » reviennent au sous-menu (décision 2026-11-29-retour-au-sous-menu).
+            'nom d\'utilisateur' => ['auth.profile.preferred-name', 'PATCH', '/v1/auth/me/preferred-name', false, 'back', 'Modifications enregistrées.'],
+            'résidence' => ['auth.profile.residence', 'PUT', '/v1/auth/me/residence', false, 'back', 'auth::residence.saved'],
+            'contact d\'urgence' => ['auth.profile.emergency-contact', 'PUT', '/v1/auth/me/emergency-contact', false, 'back', 'auth::emergency_contact.saved'],
+            'identification' => ['auth.identity', 'POST', '/v1/auth/me/identity', false, 'back', "Merci ! L'équipe va vérifier votre pièce d'identité."],
             'notifications' => ['auth.profile.notifications', 'PATCH', '/v1/auth/me/notifications', false, 'profile', 'Modifications enregistrées.'],
             'préférences' => ['auth.profile.preferences', 'PATCH', '/v1/auth/me/preferences', false, 'profile', 'Modifications enregistrées.'],
             'suppression du compte' => ['auth.profile.delete-account', 'DELETE', '/v1/auth/me', true, 'sign-out', 'Votre compte a été supprimé.'],
@@ -54,7 +59,8 @@ class ProfileFormSubmissionApiTest extends TestCase
             ->assertJsonPath('data.submit.method', $method)
             ->assertJsonPath('data.submit.endpoint', $endpoint)
             ->assertJsonPath('data.submit.destructive', $destructive)
-            ->assertJsonPath('data.submit.success', ['action' => $action, 'message' => $message]);
+            // Un message donné par sa clé de langue est traduit en français.
+            ->assertJsonPath('data.submit.success', ['action' => $action, 'message' => str_starts_with($message, 'auth::') ? __($message, [], 'fr') : $message]);
     }
 
     public function test_every_menu_link_opens_a_form_sent_to_an_existing_api_route_or_a_list(): void

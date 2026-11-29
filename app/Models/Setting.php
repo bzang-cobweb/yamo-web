@@ -3,7 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Auth\Enums\PermissionEnum;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Spatie\Translatable\HasTranslations;
 
@@ -18,7 +22,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -35,6 +39,7 @@ class Setting extends Model
             'payment_required' => 'boolean',
             'partner_payment_required' => 'boolean',
             'minimum_age' => 'integer',
+            'default_role_id' => 'integer',
             'home_offers_per_city' => 'integer',
             'home_partners' => 'integer',
             'home_featured' => 'integer',
@@ -79,6 +84,32 @@ class Setting extends Model
         $age = self::query()->oldest('id')->value('minimum_age');
 
         return $age === null ? null : (int) $age;
+    }
+
+    /**
+     * Le rôle donné aux nouveaux comptes inscrits depuis l'app : celui réglé, sinon « membre » (décision
+     * 2026-11-29-role-par-defaut). Un rôle qui ouvre le back-office ou le super administrateur n'est jamais donné :
+     * « membre » à la place, même si le réglage a été posé autrement que par la page.
+     */
+    public static function defaultRole(): Role
+    {
+        $id = self::query()->oldest('id')->value('default_role_id');
+        $role = $id === null ? null : self::assignableRoles()->whereKey($id)->first();
+
+        return $role ?? Role::findOrCreate(RoleEnum::MEMBER->value, 'web');
+    }
+
+    /**
+     * Les rôles qu'on peut donner d'office à l'inscription : ni le super administrateur, ni un rôle qui ouvre le
+     * back-office (`admin.access`), qu'un inconnu obtiendrait en créant un compte.
+     *
+     * @return Builder<Role>
+     */
+    public static function assignableRoles(): Builder
+    {
+        return Role::query()
+            ->where('name', '!=', RoleEnum::SUPER_ADMIN->value)
+            ->whereDoesntHave('permissions', fn (Builder $query): Builder => $query->where('name', PermissionEnum::ACCESS_ADMIN->value));
     }
 
     /** Sans réglage, 10 offres par ville et 10 partenaires sur l'accueil. */

@@ -81,7 +81,7 @@ class ResidenceForm extends Form
 
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.residence.update', SuccessAction::PROFILE, __('auth::residence.saved'));
+        return Submission::toRoute('api.v1.auth.me.residence.update', SuccessAction::BACK, __('auth::residence.saved'));
     }
 
     public function submitLabel(): string

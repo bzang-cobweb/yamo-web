@@ -205,11 +205,14 @@ class OfferFiltersApiTest extends TestCase
         $this->assertSame('any', $filters['identified']['default']);
 
         $identified = $this->home('Douala', 80000, ['property_type' => 'studio'], ['user_id' => User::factory()->create(['identified_at' => now()])->getKey()]);
-        $unidentified = $this->home('Douala', 80000, ['property_type' => 'studio'], ['user_id' => User::factory()->create(['identified_at' => null])->getKey()]);
+        $unidentified = $this->home('Douala', 80000, ['property_type' => 'studio'], ['user_id' => User::factory()->create()->getKey()]);
+        $unidentified->user->forceFill(['identified_at' => null])->save();
 
+        // Seules les offres des membres identifiés sont visibles (décision 2026-11-29-offres-des-membres-identifies) :
+        // « Non » ne trouve plus rien.
         $this->assertSame([(string) $identified->getKey()], $this->ids('?filter[identified]=yes'));
-        $this->assertSame([(string) $unidentified->getKey()], $this->ids('?filter[identified]=no'));
-        $this->assertCount(2, $this->ids('?filter[identified]=any'));
+        $this->assertSame([], $this->ids('?filter[identified]=no'));
+        $this->assertSame([(string) $identified->getKey()], $this->ids('?filter[identified]=any'));
     }
 
     public function test_filters_combine_with_each_other_and_the_search(): void

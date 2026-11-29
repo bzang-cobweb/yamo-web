@@ -295,14 +295,13 @@ class OfferDetailApiTest extends TestCase
         $offer->user->forceFill(['first_name' => 'Awa', 'last_name' => 'Nkoulou', 'created_at' => '2025-03-14 09:00:00'])->save();
         $rows = fn (): array => collect($this->show($offer)->json('data.sections'))->firstWhere('key', 'publisher')['rows'];
 
+        // Seules les offres des membres identifiés sont visibles des autres (décision
+        // 2026-11-29-offres-des-membres-identifies) : « Oui ».
         $this->assertSame([
             ['label' => 'Publié par', 'value' => 'Awa'],
             ['label' => 'Membre depuis', 'value' => '14 mars 2025'],
-            ['label' => 'Identifié', 'value' => 'Non'],
+            ['label' => 'Identifié', 'value' => 'Oui'],
         ], $rows());
-
-        $offer->user->forceFill(['identified_at' => now()])->save();
-        $this->assertSame(['label' => 'Identifié', 'value' => 'Oui'], $rows()[2]);
     }
 
     public function test_a_hidden_address_is_not_shown_except_to_its_owner(): void

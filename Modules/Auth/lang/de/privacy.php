@@ -6,9 +6,12 @@ return [
         'title' => 'Sichtbarkeit des Profils',
         'subtitle' => 'Wählen Sie, wer Ihr Profil sehen kann.',
         'label' => 'Wer mein Profil sehen kann',
-        'help' => 'Meine Kontakte: Mitglieder, mit denen Sie eine Anfrage teilen. Eigentümer: Mitglieder mit mindestens einem Angebot.',
+        'help' => 'Identifizierte Mitglieder: deren Ausweis vom Team geprüft wurde. Eigentümer: Mitglieder mit mindestens einem Angebot. Meine Kontakte: Mitglieder, mit denen Sie eine Anfrage oder einen Nachrichtenaustausch zu einem Angebot haben.',
+        'show_photo' => 'Mein Profilbild anzeigen',
+        'show_photo_help' => 'Mitgliedern, die Ihr Profil sehen können, und neben Ihrem Namen in deren Benachrichtigungen.',
         'options' => [
             'anyone' => 'Alle auf yamo',
+            'identified' => 'Identifizierte Mitglieder',
             'owners' => 'Eigentümer',
             'connections' => 'Meine Kontakte',
             'owners_and_connections' => 'Eigentümer und meine Kontakte',

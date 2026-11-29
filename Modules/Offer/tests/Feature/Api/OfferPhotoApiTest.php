@@ -42,7 +42,8 @@ class OfferPhotoApiTest extends TestCase
 
     private function member(): User
     {
-        $user = User::factory()->create(['locale' => 'fr']);
+        // Identifié : seul un membre identifié ajoute une offre (décision 2026-11-29-offres-des-membres-identifies).
+        $user = User::factory()->create(['locale' => 'fr', 'identified_at' => now()]);
         $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
 
         return $user;

@@ -47,7 +47,8 @@ class TranslationTest extends AuthFilamentTestCase
 
     private function member(string $locale): User
     {
-        $user = User::factory()->create(['locale' => $locale]);
+        // Identifié : seul un membre identifié ajoute une offre (décision 2026-11-29-offres-des-membres-identifies).
+        $user = User::factory()->create(['locale' => $locale, 'identified_at' => now()]);
         $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
 
         return $user;

@@ -1,5 +1,7 @@
 # `2026-11-18` — Rôle `member` donné à l'inscription depuis l'app
 
+Remplacée en partie par : 2026-11-29-role-par-defaut.md (le rôle donné à l'inscription se règle dans « Application »)
+
 - **Type** : décision
 - **Question posée** : valider le contrat `specs/2026-11-18-role-membre.md`.
 - **Réponse** : « Approved ».

@@ -287,7 +287,7 @@ enum ProfileMenuKey: string
         $country = $user->identity_country_id === null ? null : Country::query()->find($user->identity_country_id)?->label();
         // Une pièce envoyée, pas encore validée par l'équipe : « non vérifié » à la suite (décision
         // 2026-11-29-identite-non-verifiee-dans-le-menu).
-        $pending = $user->identified_at === null && $user->getMedia(IdentityDocumentService::COLLECTION)->isNotEmpty();
+        $pending = app(IdentityDocumentService::class)->isPending($user);
 
         return implode(' · ', array_filter([
             $country,

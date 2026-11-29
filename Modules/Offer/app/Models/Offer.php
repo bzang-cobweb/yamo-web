@@ -415,7 +415,9 @@ class Offer extends Model implements HasMedia
      * Les offres que voient les autres que leur auteur (décision
      * 2026-11-19-contrat-paiement-visibilite-avis) : publiées, du pays courant et,
      * si le paiement est appliqué, dans leur période payée (`starts_at`, `expires_at`, décision
-     * 2026-11-23-offre-paye-a-partir-du ; sans date de fin : non visibles). La fiche, l'accueil, les favoris et les avis suivent cette règle ; voir `isVisibleToOthers()`.
+     * 2026-11-23-offre-paye-a-partir-du ; sans date de fin : non visibles), et dont l'auteur est identifié (décision
+     * 2026-11-29-offres-des-membres-identifies). La fiche, l'accueil, les favoris et les avis suivent cette règle ; voir
+     * `isVisibleToOthers()`.
      *
      * @param  Builder<Offer>  $query
      */
@@ -423,7 +425,8 @@ class Offer extends Model implements HasMedia
     {
         $query->where($query->qualifyColumn('status'), OfferStatusEnum::PUBLISHED)
             ->visibleCountry()
-            ->visiblePaymentRange();
+            ->visiblePaymentRange()
+            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('identified_at'));
     }
 
     /** Le paiement des propriétaires est-il appliqué (décision 2026-11-19-contrat-paiement-visibilite-avis) ? */
@@ -455,6 +458,9 @@ class Offer extends Model implements HasMedia
             return false;
         }
         if (! $this->isInCountry()) {
+            return false;
+        }
+        if ($this->user?->isIdentified() !== true) {
             return false;
         }
 

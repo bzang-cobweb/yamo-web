@@ -122,7 +122,7 @@ class IdentityApiTest extends TestCase
         $this->assertStringEndsWith(' · non vérifié', (string) $line());
 
         $user->forceFill(['identified_at' => '2026-11-20 10:00:00'])->save();
-        $this->assertSame('Votre compte est identifié depuis le 20 novembre 2026. Les photos validées restent ; vous pouvez en ajouter.', $form()['subtitle']);
+        $this->assertSame('Votre compte est identifié depuis le 20 novembre 2026. Si vous changez de pièce, elle sera vérifiée de nouveau.', $form()['subtitle']);
         $this->assertNull($form()['notice']);
         $this->assertStringNotContainsString('non vérifié', (string) $line());
     }
@@ -155,16 +155,41 @@ class IdentityApiTest extends TestCase
         $this->assertContains($kept, $after->pluck('uuid')->all());
     }
 
-    public function test_once_identified_the_validated_documents_stay_and_new_ones_are_added(): void
+    public function test_once_identified_a_change_archives_the_validated_photos_and_the_identity_is_checked_again(): void
+    {
+        // Décision 2026-11-29-identite-revalidee-et-archivee.
+        $user = User::factory()->create();
+        $service = app(IdentityDocumentService::class);
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
+        // L'équipe valide : la date, et la photo marquée validée.
+        $user->forceFill(['identified_at' => now()])->save();
+        $service->markValidated($user);
+        $validated = $service->active($user->fresh())->first();
+
+        // Sans changement, l'identification reste.
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [(string) $validated->uuid]])->assertNoContent();
+        $this->assertTrue($user->fresh()->isIdentified());
+
+        // La photo validée remplacée : archivée, plus affichée ni comptée ; l'identité est de nouveau à vérifier.
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
+        $user->refresh();
+        $this->assertFalse($user->isIdentified());
+        $this->assertTrue($service->isPending($user));
+        $this->assertSame([(string) $validated->uuid], $service->archived($user)->pluck('uuid')->map(fn ($uuid): string => (string) $uuid)->all());
+        $this->assertCount(1, $service->active($user));
+        $this->assertArrayNotHasKey((string) $validated->uuid, $service->current($user));
+    }
+
+    public function test_once_identified_changing_the_document_type_alone_asks_to_check_again(): void
     {
         $user = User::factory()->create();
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
         $user->forceFill(['identified_at' => now()])->save();
+        $kept = (string) app(IdentityDocumentService::class)->active($user->fresh())->first()->uuid;
 
-        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'identity_document_type' => 'identity_card', 'documents' => [$kept]])->assertNoContent();
 
-        $this->assertCount(2, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
-        $this->assertTrue($user->fresh()->isIdentified());
+        $this->assertFalse($user->fresh()->isIdentified());
     }
 
     public function test_two_photos_at_most_in_all(): void
@@ -183,16 +208,19 @@ class IdentityApiTest extends TestCase
         ]])->assertUnprocessable()->assertJsonValidationErrors('documents');
         $this->assertCount(0, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
 
-        // Identifié avec deux photos validées : elles restent même retirées du champ, une troisième est refusée.
+        // Identifié avec deux photos validées : les remplacer par une nouvelle est accepté, elles sont archivées et ne
+        // comptent plus (décision 2026-11-29-identite-revalidee-et-archivee).
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [
             $this->pendingUpload($user, 'documents', 'auth.identity'),
             $this->pendingUpload($user, 'documents', 'auth.identity'),
         ]])->assertNoContent();
         $user->forceFill(['identified_at' => now()])->save();
+        app(IdentityDocumentService::class)->markValidated($user);
 
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])
-            ->assertUnprocessable()->assertJsonValidationErrors('documents');
-        $this->assertCount(2, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
+            ->assertNoContent();
+        $this->assertCount(1, app(IdentityDocumentService::class)->active($user->fresh()));
+        $this->assertCount(2, app(IdentityDocumentService::class)->archived($user->fresh()));
     }
 
     public function test_a_document_is_required_and_must_be_the_accounts_own(): void

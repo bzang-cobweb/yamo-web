@@ -32,6 +32,11 @@ class ProfileVisibilityForm extends Form
                 ->options(collect(PrivacySettings::VISIBILITIES)->mapWithKeys(fn (string $value): array => [$value => __('auth::privacy.visibility.options.'.$value)])->all())
                 ->default($settings[PrivacySettings::VISIBILITY])
                 ->required(),
+            // Montrer sa photo de profil aux autres membres (décision 2026-11-29-identifies-et-photo-de-profil).
+            Field::switch(PrivacySettings::SHOW_PHOTO)
+                ->label(__('auth::privacy.visibility.show_photo'))
+                ->help(__('auth::privacy.visibility.show_photo_help'))
+                ->default($settings[PrivacySettings::SHOW_PHOTO]),
         ];
     }
 

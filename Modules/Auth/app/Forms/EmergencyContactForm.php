@@ -80,7 +80,7 @@ class EmergencyContactForm extends Form
 
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.emergency-contact.update', SuccessAction::PROFILE, __('auth::emergency_contact.saved'));
+        return Submission::toRoute('api.v1.auth.me.emergency-contact.update', SuccessAction::BACK, __('auth::emergency_contact.saved'));
     }
 
     public function submitLabel(): string

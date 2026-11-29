@@ -163,6 +163,11 @@ class OfferPolicy
 
         CurrentCountry::require();
 
+        // Seul un membre identifié ajoute une offre (décision 2026-11-29-offres-des-membres-identifies).
+        if (! $user->isIdentified()) {
+            return false;
+        }
+
         return (bool) app(DomainRegistry::class)->active()?->membersCreateOffers() && $user->hasRole(RoleEnum::MEMBER);
     }
 

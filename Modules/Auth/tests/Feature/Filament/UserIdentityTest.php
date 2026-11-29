@@ -28,6 +28,7 @@ class UserIdentityTest extends AuthFilamentTestCase
 
     public function test_the_team_sees_the_documents_and_validates_then_revokes_the_identity(): void
     {
+        $this->freezeTime();
         $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
         $user = User::factory()->create();
         $user->addMedia(UploadedFile::fake()->image('carte.jpg', 800, 500))
@@ -37,10 +38,14 @@ class UserIdentityTest extends AuthFilamentTestCase
             ->assertSee('carte.jpg')
             ->assertActionVisible('validateIdentity')
             ->assertActionHidden('revokeIdentity')
-            ->callAction('validateIdentity', ['identified_at' => '2026-11-24 15:30:00'])
+            ->callAction('validateIdentity')
             ->assertHasNoActionErrors();
 
-        $this->assertSame('2026-11-24 15:30:00', $user->fresh()->identified_at?->format('Y-m-d H:i:s'));
+        // Sans formulaire de date : maintenant (décision 2026-11-29-validation-identite-sans-date).
+        $this->assertSame(now()->format('Y-m-d H:i:s'), $user->fresh()->identified_at?->format('Y-m-d H:i:s'));
+        // La photo regardée est marquée validée : retirée plus tard, elle sera archivée (décision
+        // 2026-11-29-identite-revalidee-et-archivee).
+        $this->assertTrue($user->fresh()->getFirstMedia(IdentityDocumentService::COLLECTION)->hasCustomProperty(IdentityDocumentService::VALIDATED));
 
         Livewire::test(EditUser::class, ['record' => $user->getKey()])
             ->assertActionHidden('validateIdentity')
@@ -60,11 +65,17 @@ class UserIdentityTest extends AuthFilamentTestCase
             ->toMediaCollection(IdentityDocumentService::COLLECTION, IdentityDocumentService::DISK);
         $nothingSent = User::factory()->create();
 
+        // Identifié une fois, puis la photo validée retirée : archivée, elle ne compte pas.
+        $archivedOnly = User::factory()->create();
+        $archivedOnly->addMedia(UploadedFile::fake()->image('ancienne.jpg', 800, 500))
+            ->withCustomProperties([IdentityDocumentService::VALIDATED => now()->toIso8601String(), IdentityDocumentService::ARCHIVED => now()->toIso8601String()])
+            ->toMediaCollection(IdentityDocumentService::COLLECTION, IdentityDocumentService::DISK);
+
         // « Identité à vérifier » : une pièce envoyée, pas encore identifié (décision 2026-11-29-filtre-identite-a-verifier).
         Livewire::test(ListUsers::class)
             ->filterTable('identity_pending')
             ->assertCanSeeTableRecords([$pending])
-            ->assertCanNotSeeTableRecords([$identified, $nothingSent]);
+            ->assertCanNotSeeTableRecords([$identified, $nothingSent, $archivedOnly]);
     }
 
     public function test_the_team_sees_the_issuing_country_and_the_document_type(): void

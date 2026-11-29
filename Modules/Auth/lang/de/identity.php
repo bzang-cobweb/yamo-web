@@ -18,7 +18,7 @@ return [
     ],
     'subtitle' => [
         'missing' => 'Senden Sie ein Ausweisdokument: Sobald das Team es geprüft hat, wird Ihr Profil als identifiziert angezeigt.',
-        'identified' => 'Ihr Konto ist seit dem :date identifiziert. Die bestätigten Fotos bleiben; Sie können weitere hinzufügen.',
+        'identified' => 'Ihr Konto ist seit dem :date identifiziert. Wenn Sie das Dokument ändern, wird es erneut geprüft.',
     ],
     // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
     'notice' => [
@@ -38,5 +38,7 @@ return [
         'identified' => 'Identifiziert',
         // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
         'pending_filter' => 'Identität zu prüfen',
+        // Validées puis retirées par l'utilisateur (décision 2026-11-29-identite-revalidee-et-archivee).
+        'archive' => 'Früher bestätigte Dokumente',
     ],
 ];

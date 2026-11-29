@@ -2,12 +2,11 @@
 
 namespace Modules\Auth\Services;
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
-use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
-use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\VerificationCode;
 use Modules\Auth\Support\PhoneNumbers;
@@ -85,9 +84,9 @@ final class RegisterService
                 'email_verified_at' => $byPhone ? null : now(),
                 'phone_verified_at' => $byPhone ? now() : null,
             ])->save();
-            // Inscrit depuis l'app : membre (décision 2026-11-18-role-membre). Le rôle est créé s'il manque, pour ne
-            // pas dépendre d'un seeder rejoué.
-            $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
+            // Inscrit depuis l'app : le rôle réglé dans « Application », sinon membre (décisions 2026-11-18-role-membre,
+            // 2026-11-29-role-par-defaut). « Membre » est créé s'il manque, pour ne pas dépendre d'un seeder rejoué.
+            $user->assignRole(Setting::defaultRole());
             $this->codeService->close($verified->challenge);
 
             return $user;

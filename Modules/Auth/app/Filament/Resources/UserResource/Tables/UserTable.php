@@ -97,7 +97,10 @@ abstract class UserTable
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query
                         ->whereNull('identified_at')
-                        ->whereHas('media', fn (Builder $media): Builder => $media->where('collection_name', IdentityDocumentService::COLLECTION))),
+                        // Des photos affichées : les archivées (validées puis retirées) ne comptent pas.
+                        ->whereHas('media', fn (Builder $media): Builder => $media
+                            ->where('collection_name', IdentityDocumentService::COLLECTION)
+                            ->whereNull('custom_properties->'.IdentityDocumentService::ARCHIVED))),
                 SelectFilter::make('roles')
                     ->label(__('auth::role.title'))
                     ->relationship('roles', 'name')

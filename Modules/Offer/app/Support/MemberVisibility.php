@@ -13,6 +13,7 @@ use Modules\Offer\Notifications\OfferMessageReceived;
 /**
  * Qui voit la page publique d'un membre, selon sa « Visibilité du profil » (décision 2026-11-27-confidentialite) :
  * - tout le monde : tout compte connecté ;
+ * - membres identifiés : le visiteur est identifié (décision 2026-11-29-identifies-et-photo-de-profil) ;
  * - propriétaires : le visiteur a au moins une offre (quel que soit son état) ;
  * - contacts : le visiteur et le membre ont une demande en commun (l'un a demandé une offre de l'autre) ou un échange
  *   de messages sur une offre de l'un d'eux ;
@@ -28,6 +29,7 @@ final class MemberVisibility
         }
 
         return match ($member->privacySettings()[PrivacySettings::VISIBILITY]) {
+            PrivacySettings::IDENTIFIED => $viewer->isIdentified(),
             PrivacySettings::OWNERS => self::isOwner($viewer),
             PrivacySettings::CONNECTIONS => self::areConnected($viewer, $member),
             PrivacySettings::OWNERS_AND_CONNECTIONS => self::isOwner($viewer) || self::areConnected($viewer, $member),

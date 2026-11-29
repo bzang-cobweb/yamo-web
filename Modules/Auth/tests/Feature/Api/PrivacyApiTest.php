@@ -25,7 +25,7 @@ class PrivacyApiTest extends TestCase
         return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeader('Accept-Language', 'fr');
     }
 
-    public function test_the_visibility_form_offers_four_exclusive_choices_anyone_by_default(): void
+    public function test_the_visibility_form_offers_five_exclusive_choices_anyone_by_default(): void
     {
         $user = User::factory()->create(['locale' => 'fr']);
 
@@ -37,8 +37,21 @@ class PrivacyApiTest extends TestCase
         $this->assertSame('radio', $field['type']);
         $this->assertSame('profile_visibility', $field['name']);
         $this->assertSame('anyone', $field['default']);
-        $this->assertSame(['anyone', 'owners', 'connections', 'owners_and_connections'], array_column($field['options'], 'value'));
+        // « Les membres identifiés » (décision 2026-11-29-identifies-et-photo-de-profil).
+        $this->assertSame(['anyone', 'identified', 'owners', 'connections', 'owners_and_connections'], array_column($field['options'], 'value'));
         $this->assertSame('Tout le monde sur yamo', $field['options'][0]['label']);
+    }
+
+    public function test_showing_the_profile_photo_is_on_by_default_and_saved(): void
+    {
+        // Décision 2026-11-29-identifies-et-photo-de-profil.
+        $user = User::factory()->create(['locale' => 'fr']);
+        $photo = fn (): array => collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->json('data.fields'))->firstWhere('name', 'show_photo');
+
+        $this->assertSame(['switch', 'Afficher ma photo de profil', true], [$photo()['type'], $photo()['label'], $photo()['default']]);
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_photo' => false])->assertOk();
+        $this->assertFalse($user->fresh()->privacySettings()['show_photo']);
+        $this->assertFalse($photo()['default']);
     }
 
     public function test_the_visibility_is_saved_and_shown_again(): void

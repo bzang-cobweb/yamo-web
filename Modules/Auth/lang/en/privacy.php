@@ -6,9 +6,12 @@ return [
         'title' => 'Profile visibility',
         'subtitle' => 'Choose who can see your profile.',
         'label' => 'Who can see my profile',
-        'help' => 'My connections: members you share a request with. Owners: members who offer at least one listing.',
+        'help' => 'Identified members: those whose identity document was checked by the team. Owners: members who offer at least one listing. My contacts: members with whom you have a request or an exchange of messages about a listing.',
+        'show_photo' => 'Show my profile photo',
+        'show_photo_help' => 'To members who can see your profile, and next to your name in their notifications.',
         'options' => [
             'anyone' => 'Anyone on yamo',
+            'identified' => 'Identified members',
             'owners' => 'Owners',
             'connections' => 'My connections',
             'owners_and_connections' => 'Owners and my connections',

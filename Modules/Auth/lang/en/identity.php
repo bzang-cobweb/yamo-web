@@ -18,7 +18,7 @@ return [
     ],
     'subtitle' => [
         'missing' => 'Send an identity document: once the team has checked it, your profile will show as verified.',
-        'identified' => 'Your account has been verified since :date. The validated photos stay; you can add more.',
+        'identified' => 'Your account has been identified since :date. If you change your document, it will be checked again.',
     ],
     // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
     'notice' => [
@@ -38,5 +38,7 @@ return [
         'identified' => 'Verified',
         // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
         'pending_filter' => 'Identity to check',
+        // Validées puis retirées par l'utilisateur (décision 2026-11-29-identite-revalidee-et-archivee).
+        'archive' => 'Previously validated documents',
     ],
 ];

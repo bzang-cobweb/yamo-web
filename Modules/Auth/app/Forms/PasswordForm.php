@@ -53,7 +53,7 @@ class PasswordForm extends Form
      */
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.password.update', SuccessAction::PROFILE, __('auth::mobile.profile.passwordSaved'));
+        return Submission::toRoute('api.v1.auth.me.password.update', SuccessAction::BACK, __('auth::mobile.profile.passwordSaved'));
     }
 
     public function submitLabel(): string

@@ -6,9 +6,12 @@ return [
         'title' => 'Visibilité du profil',
         'subtitle' => 'Choisissez qui peut voir votre profil.',
         'label' => 'Qui peut voir mon profil',
-        'help' => 'Mes contacts : les membres avec qui vous avez une demande en commun. Propriétaires : les membres qui proposent au moins une offre.',
+        'help' => "Membres identifiés : ceux dont l'équipe a vérifié la pièce d'identité. Propriétaires : les membres qui proposent au moins une offre. Mes contacts : les membres avec qui vous avez une demande ou un échange de messages au sujet d'une offre.",
+        'show_photo' => 'Afficher ma photo de profil',
+        'show_photo_help' => 'Aux membres qui peuvent voir votre profil, et à côté de votre nom dans leurs notifications.',
         'options' => [
             'anyone' => 'Tout le monde sur yamo',
+            'identified' => 'Les membres identifiés',
             'owners' => 'Les propriétaires',
             'connections' => 'Mes contacts',
             'owners_and_connections' => 'Les propriétaires et mes contacts',

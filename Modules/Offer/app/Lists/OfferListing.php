@@ -12,6 +12,8 @@ use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
@@ -81,6 +83,12 @@ class OfferListing extends Listing
     public function footer(): ?array
     {
         $domain = app(DomainRegistry::class)->require();
+
+        // Pas encore identifié : le bouton ouvre l'identification, seule condition qui lui manque pour ajouter (décision
+        // 2026-11-29-offres-des-membres-identifies).
+        if ($this->user instanceof User && ! $this->user->isIdentified() && $domain->membersCreateOffers() && $this->user->hasRole(RoleEnum::MEMBER)) {
+            return ['label' => __('offer::offer.identify_to_add'), 'form' => IdentityForm::name(), 'link' => null];
+        }
 
         if ($this->user === null || ! $this->user->can('create', Offer::class)
             || ($domain->onePerAccount() && Offer::query()->where('user_id', $this->user->getAuthIdentifier())->where('country_id', CurrentCountry::require()->getKey())->exists())) {

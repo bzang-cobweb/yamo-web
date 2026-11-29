@@ -15,6 +15,7 @@ return [
     'partner_notify_user' => 'Compte prévenu des demandes de partenaire',
     'partner_payment_required' => 'Appliquer le paiement pour les partenaires',
     'minimum_age' => 'Âge minimum',
+    'default_role' => 'Rôle des nouveaux comptes',
     'years' => 'ans',
     'home_offers_per_city' => 'Offres par ville',
     'home_partners' => 'Partenaires affichés',
@@ -27,5 +28,6 @@ return [
         'description' => "Présentation de l'application sur la page d'accueil, une par langue.",
         'payment_required' => "Coché, une offre n'est plus visible des autres après sa date « Payé jusqu'au » ; sans date, elle n'est pas visible. Son auteur la voit toujours.",
         'minimum_age' => "Renseigné, la date de naissance devient obligatoire à l'inscription et dans les informations personnelles, et doit donner au moins cet âge. Vide : pas de limite.",
+        'default_role' => "Donné à chaque compte créé depuis l'app. Les rôles qui ouvrent le back-office ne sont pas proposés. Vide : member.",
     ],
 ];

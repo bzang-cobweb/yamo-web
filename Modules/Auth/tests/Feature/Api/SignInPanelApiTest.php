@@ -2,10 +2,15 @@
 
 namespace Modules\Auth\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\Auth\Enums\PermissionEnum;
+use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Enums\VerificationPurpose;
+use Modules\Auth\Models\Permission;
+use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\VerificationCode;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
@@ -269,6 +274,36 @@ class SignInPanelApiTest extends TestCase
     }
 
     // 7. POST /auth/register
+
+    public function test_register_gives_the_role_set_in_the_application_settings(): void
+    {
+        // Le rôle réglé dans « Application » (décision 2026-11-29-role-par-defaut).
+        $host = Role::findOrCreate('host', 'web');
+        Setting::current()->update(['default_role_id' => $host->getKey()]);
+
+        $this->signUp(['email' => 'nouvelle@example.com'], ['first_name' => 'Zoé', 'last_name' => "d'Arc", 'phone' => '+41 79 123 45 67', 'phone_country' => 'CH'])
+            ->assertCreated();
+
+        $this->assertSame(['host'], User::query()->where('email', 'nouvelle@example.com')->sole()->getRoleNames()->all());
+    }
+
+    public function test_a_role_opening_the_back_office_is_never_given_nor_offered(): void
+    {
+        // Un rôle avec l'accès au back-office, ou le super administrateur : jamais donné d'office, « member » à la place.
+        $admin = Role::findOrCreate(RoleEnum::ADMIN->value, 'web');
+        $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
+        $superAdmin = Role::findOrCreate(RoleEnum::SUPER_ADMIN->value, 'web');
+        $host = Role::findOrCreate('host', 'web');
+
+        $this->assertSame(['host'], Setting::assignableRoles()->whereKey([$admin->getKey(), $superAdmin->getKey(), $host->getKey()])->pluck('name')->all());
+
+        Setting::current()->update(['default_role_id' => $admin->getKey()]);
+        $this->assertSame(RoleEnum::MEMBER->value, Setting::defaultRole()->name);
+        Setting::current()->update(['default_role_id' => $superAdmin->getKey()]);
+        $this->assertSame(RoleEnum::MEMBER->value, Setting::defaultRole()->name);
+        Setting::current()->update(['default_role_id' => null]);
+        $this->assertSame(RoleEnum::MEMBER->value, Setting::defaultRole()->name);
+    }
 
     public function test_register_by_email_creates_the_account_with_an_unverified_phone(): void
     {

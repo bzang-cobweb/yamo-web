@@ -18,7 +18,7 @@ return [
     ],
     'subtitle' => [
         'missing' => "Envoyez une pièce d'identité : une fois vérifiée par l'équipe, votre profil sera affiché comme identifié.",
-        'identified' => 'Votre compte est identifié depuis le :date. Les photos validées restent ; vous pouvez en ajouter.',
+        'identified' => 'Votre compte est identifié depuis le :date. Si vous changez de pièce, elle sera vérifiée de nouveau.',
     ],
     // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
     'notice' => [
@@ -38,5 +38,7 @@ return [
         'identified' => 'Identifié',
         // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
         'pending_filter' => 'Identité à vérifier',
+        // Validées puis retirées par l'utilisateur (décision 2026-11-29-identite-revalidee-et-archivee).
+        'archive' => 'Pièces validées précédemment',
     ],
 ];

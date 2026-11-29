@@ -5,11 +5,11 @@ namespace Modules\Auth\Filament\Resources\UserResource\Pages;
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\IdentityDocumentService;
 
 class EditUser extends EditRecord
 {
@@ -28,7 +28,7 @@ class EditUser extends EditRecord
 
     /**
      * « Valider l'identité » (décision 2026-11-25-identification) : après avoir regardé ses pièces d'identité, l'équipe
-     * remplit la date d'identification, maintenant par défaut.
+     * confirme ; la date d'identification est maintenant, sans formulaire (décision 2026-11-29-validation-identite-sans-date).
      */
     private function validateIdentityAction(): Action
     {
@@ -38,15 +38,12 @@ class EditUser extends EditRecord
             ->color('success')
             ->visible(fn (User $record): bool => ! $record->isIdentified())
             ->authorize(fn (User $record): bool => (bool) auth()->user()?->can('update', $record))
-            ->schema([
-                DateTimePicker::make('identified_at')
-                    ->label(__('auth::identity.admin.identified_at'))
-                    ->default(now())
-                    ->maxDate(now()->endOfDay())
-                    ->required(),
-            ])
-            ->action(function (User $record, array $data): void {
-                $record->forceFill(['identified_at' => $data['identified_at']])->save();
+            ->requiresConfirmation()
+            ->action(function (User $record): void {
+                $record->forceFill(['identified_at' => now()])->save();
+                // Les photos validées : retirées plus tard par l'utilisateur, elles sont archivées (décision
+                // 2026-11-29-identite-revalidee-et-archivee).
+                app(IdentityDocumentService::class)->markValidated($record);
                 $this->refreshFormData(['identified_at']);
                 Notification::make()->success()->title(__('auth::identity.admin.validated'))->send();
             });

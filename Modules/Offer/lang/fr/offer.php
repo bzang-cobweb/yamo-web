@@ -3,6 +3,8 @@
 // Offres, communes à tous les domaines (décision 2026-11-18-offres-et-domaines).
 
 return [
+    // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
+    'identify_to_add' => 'Identifiez-vous pour ajouter',
     'singular' => 'offre',
     'plural' => 'offres',
     'title' => 'Offres',

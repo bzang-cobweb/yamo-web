@@ -226,6 +226,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
         return $media->getUrl($conversion);
     }
 
+    /**
+     * La photo de profil montrée aux autres membres : seulement s'il l'a permis dans « Visibilité du profil »
+     * (décision 2026-11-29-identifies-et-photo-de-profil) ; `null` sinon, ou sans photo.
+     */
+    public function publicAvatarUrl(?string $conversion = null): ?string
+    {
+        return $this->privacySettings()[PrivacySettings::SHOW_PHOTO] ? $this->avatarUrl($conversion) : null;
+    }
+
     public function getFilamentAvatarUrl(): ?string
     {
         return $this->avatarUrl('list');

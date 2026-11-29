@@ -133,7 +133,7 @@ class PersonalInfoForm extends Form
      */
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me.personal-info.update', SuccessAction::PROFILE, __('auth::mobile.profile.saved'));
+        return Submission::toRoute('api.v1.auth.me.personal-info.update', SuccessAction::BACK, __('auth::mobile.profile.saved'));
     }
 
     public function submitLabel(): string

@@ -196,13 +196,34 @@ abstract class UserForm
                     ->placeholder('—'),
                 TextEntry::make('identity_documents')
                     ->label(__('auth::identity.admin.documents'))
-                    ->state(fn (?User $record): array => $record?->getMedia(IdentityDocumentService::COLLECTION)
-                        ->map(fn (Media $media): string => '<a href="'.e($media->getTemporaryUrl(now()->addMinutes(10))).'" target="_blank" rel="noopener" class="underline">'.e($media->file_name).'</a>')
-                        ->all() ?? [])
+                    ->state(fn (?User $record): array => $record === null ? [] : self::documentLinks(app(IdentityDocumentService::class)->active($record)))
                     ->html()
                     ->listWithLineBreaks()
                     ->placeholder(__('auth::identity.admin.no_documents')),
+                // Validées puis retirées par l'utilisateur : gardées (décision 2026-11-29-identite-revalidee-et-archivee).
+                TextEntry::make('identity_archive')
+                    ->label(__('auth::identity.admin.archive'))
+                    ->state(fn (?User $record): array => $record === null ? [] : self::documentLinks(app(IdentityDocumentService::class)->archived($record)))
+                    ->html()
+                    ->listWithLineBreaks()
+                    ->placeholder('—'),
             ]);
+    }
+
+    /**
+     * Des liens signés de quelques minutes vers des photos de pièce d'identité.
+     *
+     * @param  iterable<Media>  $media
+     * @return list<string>
+     */
+    private static function documentLinks(iterable $media): array
+    {
+        $links = [];
+        foreach ($media as $item) {
+            $links[] = '<a href="'.e($item->getTemporaryUrl(now()->addMinutes(10))).'" target="_blank" rel="noopener" class="underline">'.e($item->file_name).'</a>';
+        }
+
+        return $links;
     }
 
     public static function getAccessTab(): Tab

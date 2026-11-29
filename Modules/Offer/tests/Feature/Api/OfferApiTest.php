@@ -52,7 +52,8 @@ class OfferApiTest extends TestCase
 
     private function member(): User
     {
-        $user = User::factory()->create(['locale' => 'fr']);
+        // Identifié : seul un membre identifié ajoute une offre (décision 2026-11-29-offres-des-membres-identifies).
+        $user = User::factory()->create(['locale' => 'fr', 'identified_at' => now()]);
         $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
 
         return $user;
@@ -543,6 +544,34 @@ class OfferApiTest extends TestCase
         $this->assertSame('furnished', $offer->detail('rental_type'));
         $this->assertSame(3.5, $offer->detail('rooms'));
         $this->assertSame(64, $offer->detail('surface'));
+    }
+
+    public function test_only_an_identified_member_adds_an_offer_and_only_their_offers_are_seen(): void
+    {
+        // Décision 2026-11-29-offres-des-membres-identifies.
+        $user = $this->member();
+        $user->forceFill(['identified_at' => null])->save();
+
+        // Pas encore identifié : l'ajout est refusé, et le bouton de « Mes logements » ouvre l'identification.
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertForbidden();
+        $this->assertSame(
+            ['label' => 'Identifiez-vous pour ajouter', 'form' => 'auth.identity', 'link' => null],
+            $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.footer'),
+        );
+
+        // Identifié : il ajoute ; ses offres sont visibles des autres.
+        $user->forceFill(['identified_at' => now()])->save();
+        $this->app['auth']->forgetGuards();
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertNoContent();
+        $offer = Offer::query()->sole();
+        $this->assertTrue($offer->fresh()->isVisibleToOthers());
+
+        // Identification retirée : l'offre n'est plus visible que de lui, dans « Mes logements ».
+        $user->forceFill(['identified_at' => null])->save();
+        $this->app['auth']->forgetGuards();
+        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+        $this->assertFalse(Offer::query()->visibleToOthers()->whereKey($offer->getKey())->exists());
+        $this->assertSame([(string) $offer->getKey()], collect($this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.items'))->pluck('id')->all());
     }
 
     public function test_attributes_are_validated_by_the_domain_schema(): void
