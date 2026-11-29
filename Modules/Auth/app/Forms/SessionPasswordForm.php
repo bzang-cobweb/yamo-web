@@ -26,7 +26,10 @@ class SessionPasswordForm extends Form
     public function fields(): array
     {
         return [
-            Field::password('password')->label(__('auth::user.password'))->required()->rules(['string', 'max:255']),
+            // Sans libellé affiché, le libellé en placeholder, comme l'identifiant de la connexion (décision
+            // 2026-11-29-mot-de-passe-sans-libelle).
+            Field::password('password')->label(__('auth::user.password'))->hideLabel()->placeholder(__('auth::user.password'))
+                ->required()->rules(['string', 'max:255']),
         ];
     }
 

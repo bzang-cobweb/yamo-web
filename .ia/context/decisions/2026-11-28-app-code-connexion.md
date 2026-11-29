@@ -1,6 +1,6 @@
 # `2026-11-28` — App : l'étape du code de la connexion, panneau « Code de confirmation »
 
-Remplacée en partie par : 2026-11-28-actions-sous-formulaire.md
+Remplacée en partie par : 2026-11-28-actions-sous-formulaire.md, 2026-11-29-app-code-sans-titre-de-panneau.md
 
 - **Type** : décision
 - **Question posée** : demande de l'humain dans le chat, le 2026-11-28 : « page formulaire saisie du code ajouter un

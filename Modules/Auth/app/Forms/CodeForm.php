@@ -84,19 +84,6 @@ class CodeForm extends Form
     }
 
     /**
-     * Dans le panneau de connexion, l'en-tête dit « Code de confirmation » quand un code est attendu ; sans défi ouvert,
-     * pas de titre de panneau.
-     */
-    public function navigationTitle(): ?string
-    {
-        if ($this->pendingCode() === null) {
-            return null;
-        }
-
-        return __('auth::mobile.auth.confirmationCode');
-    }
-
-    /**
      * Sous le code (décision 2026-11-28-actions-sous-formulaire) : « Vous ne l'avez pas reçu ? Envoyer un nouveau
      * code » (renvoi au même défi). Sans défi ouvert, rien.
      */

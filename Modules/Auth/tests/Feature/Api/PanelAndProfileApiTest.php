@@ -97,14 +97,14 @@ class PanelAndProfileApiTest extends TestCase
 
     // Les actions sous le code (décision 2026-11-28-actions-sous-formulaire)
 
-    public function test_a_sign_in_challenge_only_offers_a_new_code_and_titles_the_panel(): void
+    public function test_a_sign_in_challenge_only_offers_a_new_code_without_a_panel_title(): void
     {
         $challenge = $this->startWith(['email' => 'nina@example.com']);
 
         $data = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data');
         $actions = $data['after_submit'];
 
-        $this->assertSame('Code de confirmation', $data['navigation_title']);
+        $this->assertNull($data['navigation_title']);
         $this->assertSame(['resend'], array_column($actions, 'key'));
         $this->assertSame('link', $actions[0]['type']);
         $this->assertSame("Vous ne l'avez pas reçu ?", $actions[0]['prefix']);
@@ -114,9 +114,6 @@ class PanelAndProfileApiTest extends TestCase
         $this->assertSame(['challenge' => $challenge], $actions[0]['submission']['body']);
         $this->assertSame('stay', $actions[0]['submission']['success']['action']);
         $this->assertSame(__('auth::mobile.auth.resent', [], 'fr'), $actions[0]['submission']['success']['message']);
-
-        // Sans code attendu : pas de titre de panneau.
-        $this->getJson('/api/v1/forms/auth.code')->assertOk()->assertJsonPath('data.navigation_title', null);
     }
 
     public function test_a_profile_challenge_only_offers_a_new_code_and_no_challenge_offers_nothing(): void
@@ -147,6 +144,14 @@ class PanelAndProfileApiTest extends TestCase
             $this->assertSame($signIn, $messages['auth.panel.signIn']);
             $this->assertSame($signUp, $messages['auth.panel.signUp']);
         }
+    }
+
+    public function test_the_password_of_an_existing_account_has_no_label_shown(): void
+    {
+        $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password')->assertOk()
+            ->assertJsonPath('data.fields.0.name', 'password')
+            ->assertJsonPath('data.fields.0.label_hidden', true)
+            ->assertJsonPath('data.fields.0.placeholder', __('auth::user.password', [], 'fr'));
     }
 
     public function test_each_sign_in_form_serves_the_title_of_the_panel(): void
