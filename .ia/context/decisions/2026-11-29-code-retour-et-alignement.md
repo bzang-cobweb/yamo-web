@@ -12,6 +12,10 @@
   - **App, ouverture du code** : un formulaire de la modale ouvre le code dans la pile de sa modale
     (`useModal().push('code')`, passé à `verifyByCode`). `router.push('/profile/code')` l'ouvrait dans une nouvelle
     modale : le code s'y croyait seul, sans flèche, et sa croix ne fermait que lui.
+  - **App, flèche du code** : la demande de code dit qu'elle suit un formulaire (`afterForm`, posé par `ChallengeFlow`).
+    La place de la page dans la pile ne peut pas servir : `navigation.getState()` d'expo-router renvoie un état figé,
+    qui montre toujours `["[form]"]`, même une fois le code ouvert. Vu dans le simulateur le 2026-11-29 : la flèche
+    revient au formulaire, avec sa saisie.
   - **App, liens sous le formulaire** (« Vous ne l'avez pas reçu ? Envoyer un nouveau code ») : ils suivent l'alignement
     servi du formulaire, au centre ou à gauche (`FormActions` `align`).
   - **Serveur** : `CodeForm::titleAlign` sert `start` (à gauche) pour tout code du profil, et `center` à la connexion
