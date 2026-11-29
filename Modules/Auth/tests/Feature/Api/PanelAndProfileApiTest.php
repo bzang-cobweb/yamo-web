@@ -224,10 +224,11 @@ class PanelAndProfileApiTest extends TestCase
         $this->assertSame('l•••@example.com · non vérifiée', $links['email']['description']);
         $this->assertSame('Numéro de téléphone', $links['phone']['label']);
         $this->assertSame('Non renseigné', $links['phone']['description']);
-        // Les numéros supplémentaires : pas de ligne grise (décision 2026-11-29-numero-et-numeros-supplementaires).
-        $this->assertSame('Numéros supplémentaires', $links['extra-phones']['label']);
-        $this->assertNull($links['extra-phones']['description']);
-        $this->assertSame('Non renseigné', $links['password']['description']);
+        // Plus de lien « Numéros supplémentaires » (décision 2026-11-29-sans-lien-numeros-supplementaires).
+        $this->assertArrayNotHasKey('extra-phones', $links);
+        // Toujours renseigné, et le lien s'appelle « Mot de passe » (décision 2026-11-29-mot-de-passe-toujours-renseigne).
+        $this->assertSame('Mot de passe', $links['password']['label']);
+        $this->assertSame('••••••••', $links['password']['description']);
         $this->assertSame('Non renseigné', $links['residence']['description']);
         $this->assertSame('Non renseigné', $links['emergency-contact']['description']);
         $this->assertSame('Identification', $links['identity']['label']);

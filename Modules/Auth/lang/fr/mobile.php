@@ -58,7 +58,7 @@ return [
         'details' => 'Mes informations',
         'privacy' => 'Confidentialité',
         'identity' => 'Identification',
-        'password' => 'Changer le mot de passe',
+        'password' => 'Mot de passe',
         'preferences' => 'Préférences',
         'addresses' => 'Mes adresses',
         'phone' => 'Numéro de téléphone',

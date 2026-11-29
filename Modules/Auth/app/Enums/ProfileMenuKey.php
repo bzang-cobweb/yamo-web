@@ -233,7 +233,8 @@ enum ProfileMenuKey: string
             self::PREFERRED_NAME => (string) $user->name,
             self::EMAIL => self::withState(Masks::email($user->email), $user->email_verified_at !== null, 'emailNotVerified'),
             self::PHONE => self::withState(Masks::phone($user->phone), $user->phone_verified_at !== null, 'phoneNotVerified'),
-            self::PASSWORD => $user->password === null ? '' : '••••••••',
+            // Un compte connecté a toujours un mot de passe (décision 2026-11-29-mot-de-passe-toujours-renseigne).
+            self::PASSWORD => '••••••••',
             self::RESIDENCE => self::residence($user),
             self::EMERGENCY_CONTACT => (string) Masks::phone($user->emergencyContact()->value('phone')),
             self::IDENTITY => self::identity($user),

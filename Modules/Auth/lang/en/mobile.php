@@ -58,7 +58,7 @@ return [
         'details' => 'My details',
         'privacy' => 'Privacy',
         'identity' => 'Identification',
-        'password' => 'Change password',
+        'password' => 'Password',
         'preferences' => 'Preferences',
         'addresses' => 'My addresses',
         'phone' => 'Phone number',

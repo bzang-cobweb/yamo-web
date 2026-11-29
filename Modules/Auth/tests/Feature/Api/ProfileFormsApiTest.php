@@ -285,47 +285,15 @@ class ProfileFormsApiTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
     }
 
-    public function test_an_account_without_password_creates_one_without_the_current_password(): void
+    public function test_the_password_form_always_asks_for_the_current_password(): void
     {
-        // Inscrit depuis l'app, sans mot de passe (décision 2026-11-27-connexion-sans-mot-de-passe).
-        $user = $this->user(['password' => null]);
-
-        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.password')
+        // Un compte connecté a toujours un mot de passe : l'ancien est toujours demandé (décision
+        // 2026-11-29-mot-de-passe-toujours-renseigne).
+        $this->asUser($this->user())->getJson('/api/v1/forms/auth.profile.password')
             ->assertOk()
-            ->assertJsonPath('data.title', null)
-            ->assertJsonPath('data.fields.*.name', ['password', 'password_confirmation']);
-
-        $this->asUser($user)->putJson('/api/v1/auth/me/password', [
-            'password' => 'premier-secret-2026',
-            'password_confirmation' => 'premier-secret-2026',
-        ])->assertNoContent();
-
-        $this->assertTrue(Hash::check('premier-secret-2026', $user->fresh()->password));
-
-        // Une fois créé, l'ancien est demandé.
-        $this->app['auth']->forgetGuards();
-        $this->asUser($user->fresh())->getJson('/api/v1/forms/auth.profile.password')
-            // Sans titre, « Confirmer » (décision 2026-11-28-formulaires-profil-simplifies).
             ->assertJsonPath('data.title', null)
             ->assertJsonPath('data.submit.label', 'Confirmer')
             ->assertJsonPath('data.fields.*.name', ['current_password', 'password', 'password_confirmation']);
-    }
-
-    public function test_an_account_without_password_still_needs_a_valid_confirmed_one(): void
-    {
-        $user = $this->user(['password' => null]);
-
-        $this->asUser($user)->putJson('/api/v1/auth/me/password', [
-            'password' => 'court',
-            'password_confirmation' => 'court',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['password'])->assertJsonMissingValidationErrors(['current_password']);
-
-        $this->asUser($user)->putJson('/api/v1/auth/me/password', [
-            'password' => 'premier-secret-2026',
-            'password_confirmation' => 'autre-secret-2026',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
-
-        $this->assertNull($user->fresh()->password);
     }
 
     // Préférences

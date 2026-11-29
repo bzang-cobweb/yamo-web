@@ -1,5 +1,7 @@
 # `2026-11-29` — « Numéro de téléphone » ouvre son formulaire ; « Numéros supplémentaires », juste dessous, ouvre la liste
 
+Remplacée en partie par : 2026-11-29-sans-lien-numeros-supplementaires.md
+
 Remplace en partie : 2026-11-29-bouton-numero-principal.md (la carte du numéro principal et « Ajouter un numéro
 principal » dans la liste)
 

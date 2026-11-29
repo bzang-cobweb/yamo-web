@@ -58,7 +58,7 @@ return [
         'details' => 'Meine Angaben',
         'privacy' => 'Datenschutz',
         'identity' => 'Identifizierung',
-        'password' => 'Passwort ändern',
+        'password' => 'Passwort',
         'preferences' => 'Einstellungen',
         'addresses' => 'Meine Adressen',
         'phone' => 'Telefonnummer',
