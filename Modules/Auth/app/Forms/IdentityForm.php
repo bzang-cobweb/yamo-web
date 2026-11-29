@@ -47,7 +47,7 @@ class IdentityForm extends Form
                 ->required(),
             Field::upload(IdentityDocumentService::FIELD)
                 ->label(__('auth::identity.documents'))
-                ->help(__('auth::identity.documents_help', ['max' => IdentityDocumentService::MAX_FILES]))
+                ->help(__('auth::identity.documents_help'))
                 ->accept(IdentityDocumentService::acceptedMimeTypes())
                 ->maxSize(IdentityDocumentService::MAX_KB)
                 ->maxFiles(IdentityDocumentService::MAX_FILES)
@@ -58,11 +58,6 @@ class IdentityForm extends Form
         ];
     }
 
-    public function title(): string
-    {
-        return __('auth::identity.title');
-    }
-
     /**
      * Le titre de la page : le libellé du lien (décision 2026-11-28-profil-pages).
      */
@@ -71,23 +66,41 @@ class IdentityForm extends Form
         return __('auth::mobile.profile.identity');
     }
 
-    public function titleAlign(): string
-    {
-        return 'center';
-    }
-
-    /** Où en est le compte : identifié depuis le…, en cours de vérification, ou à envoyer. */
-    public function notice(): ?string
+    /**
+     * Où en est le compte, en sous-titre, aligné à gauche comme tout le formulaire, sans titre de contenu (décision
+     * 2026-11-29-identification-sous-titre) : identifié depuis le…, ou à envoyer. En cours de vérification, rien : la note
+     * le dit (décision 2026-11-29-identification-en-cours-en-note).
+     */
+    public function subtitle(): ?string
     {
         $user = $this->user instanceof User ? $this->user : null;
         if ($user?->identified_at !== null) {
-            return __('auth::identity.notice.identified', ['date' => $user->identified_at->copy()->locale(app()->getLocale())->isoFormat('LL')]);
+            return __('auth::identity.subtitle.identified', ['date' => $user->identified_at->copy()->locale(app()->getLocale())->isoFormat('LL')]);
         }
-        if ($user !== null && $user->getMedia(IdentityDocumentService::COLLECTION)->isNotEmpty()) {
-            return __('auth::identity.notice.pending');
+        if ($this->isPending($user)) {
+            return null;
         }
 
-        return __('auth::identity.notice.missing');
+        return __('auth::identity.subtitle.missing');
+    }
+
+    /**
+     * En cours de vérification par l'équipe : la note le dit, à la place du sous-titre (décision
+     * 2026-11-29-identification-en-cours-en-note).
+     */
+    public function notice(): ?string
+    {
+        $user = $this->user instanceof User ? $this->user : null;
+
+        return $this->isPending($user) ? __('auth::identity.notice.pending') : null;
+    }
+
+    /**
+     * Une pièce envoyée, pas encore validée.
+     */
+    private function isPending(?User $user): bool
+    {
+        return $user !== null && $user->identified_at === null && $user->getMedia(IdentityDocumentService::COLLECTION)->isNotEmpty();
     }
 
     public function submission(): Submission

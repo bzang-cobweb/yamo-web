@@ -4,7 +4,7 @@
 return [
     'title' => 'Identität bestätigen',
     'documents' => 'Ausweisdokument',
-    'documents_help' => 'Gut lesbare Fotos Ihres Personalausweises, Reisepasses oder Führerscheins (Vorder- und Rückseite), bis zu :max. Nur das Team sieht sie.',
+    'documents_help' => 'Gut lesbare Fotos Ihres Personalausweises, Reisepasses oder Führerscheins (Vorder- und Rückseite). Nur das Team sieht sie.',
     'add' => 'Fotos hinzufügen',
     'submit' => 'Senden',
     'sent' => 'Danke! Das Team prüft Ihr Ausweisdokument.',
@@ -16,10 +16,13 @@ return [
         'passport' => 'Reisepass',
         'identity_card' => 'Personalausweis',
     ],
-    'notice' => [
+    'subtitle' => [
         'missing' => 'Senden Sie ein Ausweisdokument: Sobald das Team es geprüft hat, wird Ihr Profil als identifiziert angezeigt.',
-        'pending' => 'Das Team prüft Ihr Ausweisdokument.',
         'identified' => 'Ihr Konto ist seit dem :date identifiziert. Die bestätigten Fotos bleiben; Sie können weitere hinzufügen.',
+    ],
+    // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
+    'notice' => [
+        'pending' => 'Das Team prüft Ihr Ausweisdokument.',
     ],
     'admin' => [
         'section' => 'Identifizierung',
@@ -33,5 +36,7 @@ return [
         'revoke' => 'Identifizierung entfernen',
         'revoked' => 'Identifizierung entfernt.',
         'identified' => 'Identifiziert',
+        // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
+        'pending_filter' => 'Identität zu prüfen',
     ],
 ];

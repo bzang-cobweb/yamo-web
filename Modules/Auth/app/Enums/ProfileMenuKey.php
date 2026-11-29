@@ -21,6 +21,7 @@ use Modules\Auth\Forms\ReviewPrivacyForm;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\Masks;
 use Modules\Location\Models\Country;
@@ -284,7 +285,14 @@ enum ProfileMenuKey: string
     private static function identity(User $user): string
     {
         $country = $user->identity_country_id === null ? null : Country::query()->find($user->identity_country_id)?->label();
+        // Une pièce envoyée, pas encore validée par l'équipe : « non vérifié » à la suite (décision
+        // 2026-11-29-identite-non-verifiee-dans-le-menu).
+        $pending = $user->identified_at === null && $user->getMedia(IdentityDocumentService::COLLECTION)->isNotEmpty();
 
-        return implode(' · ', array_filter([$country, $user->identity_document_type?->label()]));
+        return implode(' · ', array_filter([
+            $country,
+            $user->identity_document_type?->label(),
+            $pending ? __('auth::mobile.profile.identityNotVerified') : null,
+        ]));
     }
 }

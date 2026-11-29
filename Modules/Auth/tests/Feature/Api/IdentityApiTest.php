@@ -98,20 +98,33 @@ class IdentityApiTest extends TestCase
         $this->assertSame('auth.identity', $menu[array_search('identity', $keys, true)]['form']);
     }
 
-    public function test_the_form_asks_for_a_photo_and_its_note_tells_the_state(): void
+    public function test_the_form_asks_for_a_photo_and_its_subtitle_tells_the_state(): void
     {
         $user = User::factory()->create(['locale' => 'fr']);
         $form = fn (): array => $this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()->json('data');
 
+        // Sans titre de contenu, aligné à gauche, l'état en sous-titre et plus de note (décision
+        // 2026-11-29-identification-sous-titre).
+        $this->assertNull($form()['title']);
+        $this->assertSame('start', $form()['title_align']);
+        $this->assertNull($form()['notice']);
         $this->assertSame('upload', $form()['fields'][2]['type']);
-        $this->assertStringStartsWith('Envoyez une pièce', $form()['notice']);
+        $this->assertStringStartsWith('Envoyez une pièce', $form()['subtitle']);
 
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])
             ->assertNoContent();
+        // En cours de vérification : la note le dit, pas de sous-titre (décision 2026-11-29-identification-en-cours-en-note).
+        $this->assertNull($form()['subtitle']);
         $this->assertSame("Votre pièce d'identité est en cours de vérification par l'équipe.", $form()['notice']);
+        // Dans le menu, la ligne du lien finit par « non vérifié » (décision 2026-11-29-identite-non-verifiee-dans-le-menu).
+        $line = fn (): ?string => collect($this->asUser($user)->getJson('/api/v1/auth/me/menu/personal')->assertOk()->json('data'))
+            ->firstWhere('key', 'identity')['description'];
+        $this->assertStringEndsWith(' · non vérifié', (string) $line());
 
         $user->forceFill(['identified_at' => '2026-11-20 10:00:00'])->save();
-        $this->assertSame('Votre compte est identifié depuis le 20 novembre 2026. Les photos validées restent ; vous pouvez en ajouter.', $form()['notice']);
+        $this->assertSame('Votre compte est identifié depuis le 20 novembre 2026. Les photos validées restent ; vous pouvez en ajouter.', $form()['subtitle']);
+        $this->assertNull($form()['notice']);
+        $this->assertStringNotContainsString('non vérifié', (string) $line());
     }
 
     public function test_documents_are_kept_privately_shown_by_a_signed_link_and_removable_before_validation(): void
@@ -152,6 +165,34 @@ class IdentityApiTest extends TestCase
 
         $this->assertCount(2, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
         $this->assertTrue($user->fresh()->isIdentified());
+    }
+
+    public function test_two_photos_at_most_in_all(): void
+    {
+        $user = User::factory()->create(['locale' => 'fr']);
+
+        // Deux photos au plus, recto et verso (décision 2026-11-29-identite-deux-photos).
+        // L'aide ne donne plus de nombre (décision 2026-11-29-identite-deux-photos).
+        $this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()
+            ->assertJsonPath('data.fields.2.upload.max_files', 2)
+            ->assertJsonPath('data.fields.2.help', "Des photos lisibles de votre carte d'identité, de votre passeport ou de votre permis de conduire (recto et verso). Seule l'équipe les voit.");
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [
+            $this->pendingUpload($user, 'documents', 'auth.identity'),
+            $this->pendingUpload($user, 'documents', 'auth.identity'),
+            $this->pendingUpload($user, 'documents', 'auth.identity'),
+        ]])->assertUnprocessable()->assertJsonValidationErrors('documents');
+        $this->assertCount(0, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
+
+        // Identifié avec deux photos validées : elles restent même retirées du champ, une troisième est refusée.
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [
+            $this->pendingUpload($user, 'documents', 'auth.identity'),
+            $this->pendingUpload($user, 'documents', 'auth.identity'),
+        ]])->assertNoContent();
+        $user->forceFill(['identified_at' => now()])->save();
+
+        $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])
+            ->assertUnprocessable()->assertJsonValidationErrors('documents');
+        $this->assertCount(2, $user->fresh()->getMedia(IdentityDocumentService::COLLECTION));
     }
 
     public function test_a_document_is_required_and_must_be_the_accounts_own(): void

@@ -1,5 +1,7 @@
 # `2026-11-25` — Identité : plusieurs photos, celles validées gardées
 
+Remplacée en partie par : 2026-11-29-identite-deux-photos.md (deux photos au plus)
+
 - **Type** : décision
 - **Question posée** : « rendre le champ de la photo d'identification multiple et la modification depuis le compte ne supprime pas l'existant s'il est déjà validé ».
 - **Ce qui est retenu** (précise la décision 2026-11-25-identification) :

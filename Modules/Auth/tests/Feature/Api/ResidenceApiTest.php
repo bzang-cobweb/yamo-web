@@ -56,7 +56,11 @@ class ResidenceApiTest extends TestCase
     {
         $fields = $this->asUser(User::factory()->create(['locale' => 'fr']))->getJson('/api/v1/forms/auth.profile.residence')
             ->assertOk()
-            ->assertJsonPath('data.title', 'Adresse de résidence')
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.navigation_title', __('auth::residence.title', [], 'fr'))
+            // Le texte en sous-titre, plus de note (décision 2026-11-29-residence-sous-titre).
+            ->assertJsonPath('data.subtitle', "L'adresse où vous habitez. Elle n'est pas montrée aux autres membres.")
+            ->assertJsonPath('data.notice', null)
             ->assertJsonPath('data.submit.method', 'PUT')
             ->assertJsonPath('data.submit.endpoint', '/v1/auth/me/residence')
             ->json('data.fields');

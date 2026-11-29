@@ -69,6 +69,8 @@ return [
         'notProvided' => 'Non renseigné',
         'emailNotVerified' => 'non vérifiée',
         'phoneNotVerified' => 'non vérifié',
+        // Une pièce d'identité en attente de validation (décision 2026-11-29-identite-non-verifiee-dans-le-menu).
+        'identityNotVerified' => 'non vérifié',
         'notifications' => 'Notifications',
         'residence' => 'Adresse de résidence',
         'emergencyContact' => "Contact d'urgence",

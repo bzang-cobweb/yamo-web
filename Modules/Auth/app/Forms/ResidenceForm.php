@@ -62,14 +62,21 @@ class ResidenceForm extends Form
         ];
     }
 
-    public function title(): string
+    /**
+     * Le titre de la page, dans la barre du haut : un titre de navigation, sans titre de contenu, pour que le sous-titre
+     * reste en gris (décision 2026-11-29-residence-sous-titre).
+     */
+    public function navigationTitle(): string
     {
         return __('auth::residence.title');
     }
 
-    public function notice(): ?string
+    /**
+     * Le sous-titre (l'ancienne note) ; plus de note (décision 2026-11-29-residence-sous-titre).
+     */
+    public function subtitle(): ?string
     {
-        return __('auth::residence.notice');
+        return __('auth::residence.subtitle');
     }
 
     public function submission(): Submission

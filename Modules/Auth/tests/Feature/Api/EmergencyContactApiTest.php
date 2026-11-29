@@ -57,6 +57,12 @@ class EmergencyContactApiTest extends TestCase
     {
         $fields = collect($this->asUser(User::factory()->create(['locale' => 'en']))->getJson('/api/v1/forms/auth.profile.emergency-contact')
             ->assertOk()
+            // Le titre dans la barre du haut, le texte en sous-titre, plus de note (décision
+            // 2026-11-29-contact-urgence-sous-titre).
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.navigation_title', 'Emergency contact')
+            ->assertJsonPath('data.subtitle', 'The person to contact in an emergency. They are not shown to other members.')
+            ->assertJsonPath('data.notice', null)
             ->assertJsonPath('data.submit.method', 'PUT')
             ->assertJsonPath('data.submit.endpoint', '/v1/auth/me/emergency-contact')
             ->json('data.fields'))->keyBy('name');

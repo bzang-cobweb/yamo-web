@@ -3,7 +3,7 @@
 // The account's emergency contact (decision 2026-11-27-contact-d-urgence).
 return [
     'title' => 'Emergency contact',
-    'notice' => 'The person to contact in an emergency. They are not shown to other members.',
+    'subtitle' => 'The person to contact in an emergency. They are not shown to other members.',
     'name' => 'Name',
     'relationship' => 'Relationship',
     'relationship_placeholder' => 'Mother, partner, friend…',

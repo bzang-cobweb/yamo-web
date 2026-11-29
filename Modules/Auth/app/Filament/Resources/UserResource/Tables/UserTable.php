@@ -6,13 +6,16 @@ use Bza\Form\Support\Locales;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\AvatarService;
+use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\PhoneNumbers;
 
@@ -87,6 +90,14 @@ abstract class UserTable
                 TernaryFilter::make('identified_at')
                     ->label(__('auth::identity.admin.identified'))
                     ->nullable(),
+                // Les comptes qui ont envoyé une pièce d'identité, pas encore identifiés : ceux à vérifier (décision
+                // 2026-11-29-filtre-identite-a-verifier).
+                Filter::make('identity_pending')
+                    ->label(__('auth::identity.admin.pending_filter'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereNull('identified_at')
+                        ->whereHas('media', fn (Builder $media): Builder => $media->where('collection_name', IdentityDocumentService::COLLECTION))),
                 SelectFilter::make('roles')
                     ->label(__('auth::role.title'))
                     ->relationship('roles', 'name')

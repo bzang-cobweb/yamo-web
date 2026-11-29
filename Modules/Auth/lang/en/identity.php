@@ -4,7 +4,7 @@
 return [
     'title' => 'Verify my identity',
     'documents' => 'Identity document',
-    'documents_help' => 'Clear photos of your identity card, passport or driving licence (front and back), up to :max. Only the team sees them.',
+    'documents_help' => 'Clear photos of your identity card, passport or driving licence (front and back). Only the team sees them.',
     'add' => 'Add photos',
     'submit' => 'Send',
     'sent' => 'Thank you! The team will check your identity document.',
@@ -16,10 +16,13 @@ return [
         'passport' => 'Passport',
         'identity_card' => 'Identity card',
     ],
-    'notice' => [
+    'subtitle' => [
         'missing' => 'Send an identity document: once the team has checked it, your profile will show as verified.',
-        'pending' => 'The team is checking your identity document.',
         'identified' => 'Your account has been verified since :date. The validated photos stay; you can add more.',
+    ],
+    // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
+    'notice' => [
+        'pending' => 'The team is checking your identity document.',
     ],
     'admin' => [
         'section' => 'Identification',
@@ -33,5 +36,7 @@ return [
         'revoke' => 'Remove identification',
         'revoked' => 'Identification removed.',
         'identified' => 'Verified',
+        // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
+        'pending_filter' => 'Identity to check',
     ],
 ];

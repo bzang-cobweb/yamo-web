@@ -4,7 +4,7 @@
 return [
     'title' => "S'identifier",
     'documents' => "Pièce d'identité",
-    'documents_help' => "Des photos lisibles de votre carte d'identité, de votre passeport ou de votre permis de conduire (recto et verso), jusqu'à :max. Seule l'équipe les voit.",
+    'documents_help' => "Des photos lisibles de votre carte d'identité, de votre passeport ou de votre permis de conduire (recto et verso). Seule l'équipe les voit.",
     'add' => 'Ajouter des photos',
     'submit' => 'Envoyer',
     'sent' => "Merci ! L'équipe va vérifier votre pièce d'identité.",
@@ -16,10 +16,13 @@ return [
         'passport' => 'Passeport',
         'identity_card' => "Carte d'identité",
     ],
-    'notice' => [
+    'subtitle' => [
         'missing' => "Envoyez une pièce d'identité : une fois vérifiée par l'équipe, votre profil sera affiché comme identifié.",
-        'pending' => "Votre pièce d'identité est en cours de vérification par l'équipe.",
         'identified' => 'Votre compte est identifié depuis le :date. Les photos validées restent ; vous pouvez en ajouter.',
+    ],
+    // En cours de vérification : en note (décision 2026-11-29-identification-en-cours-en-note).
+    'notice' => [
+        'pending' => "Votre pièce d'identité est en cours de vérification par l'équipe.",
     ],
     'admin' => [
         'section' => 'Identification',
@@ -33,5 +36,7 @@ return [
         'revoke' => "Retirer l'identification",
         'revoked' => 'Identification retirée.',
         'identified' => 'Identifié',
+        // Le filtre des comptes à vérifier (décision 2026-11-29-filtre-identite-a-verifier).
+        'pending_filter' => 'Identité à vérifier',
     ],
 ];

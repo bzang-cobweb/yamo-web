@@ -8,6 +8,7 @@ use Livewire\Livewire;
 use Modules\Auth\Enums\IdentityDocumentType;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Filament\Resources\UserResource\Pages\EditUser;
+use Modules\Auth\Filament\Resources\UserResource\Pages\ListUsers;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Location\Models\Country;
@@ -46,6 +47,24 @@ class UserIdentityTest extends AuthFilamentTestCase
             ->callAction('revokeIdentity');
 
         $this->assertFalse($user->fresh()->isIdentified());
+    }
+
+    public function test_the_list_filters_the_accounts_whose_identity_is_to_check(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_USERS);
+        $pending = User::factory()->create();
+        $pending->addMedia(UploadedFile::fake()->image('carte.jpg', 800, 500))
+            ->toMediaCollection(IdentityDocumentService::COLLECTION, IdentityDocumentService::DISK);
+        $identified = User::factory()->create(['identified_at' => now()]);
+        $identified->addMedia(UploadedFile::fake()->image('carte.jpg', 800, 500))
+            ->toMediaCollection(IdentityDocumentService::COLLECTION, IdentityDocumentService::DISK);
+        $nothingSent = User::factory()->create();
+
+        // « Identité à vérifier » : une pièce envoyée, pas encore identifié (décision 2026-11-29-filtre-identite-a-verifier).
+        Livewire::test(ListUsers::class)
+            ->filterTable('identity_pending')
+            ->assertCanSeeTableRecords([$pending])
+            ->assertCanNotSeeTableRecords([$identified, $nothingSent]);
     }
 
     public function test_the_team_sees_the_issuing_country_and_the_document_type(): void

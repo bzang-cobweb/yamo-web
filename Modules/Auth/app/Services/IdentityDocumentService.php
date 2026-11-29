@@ -4,6 +4,7 @@ namespace Modules\Auth\Services;
 
 use Bza\Form\Models\FormUpload;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -27,8 +28,8 @@ class IdentityDocumentService
     /** Le disque privé (`storage/app/private`). */
     public const DISK = 'local';
 
-    /** Au plus ce nombre de photos (recto, verso, d'autres pièces) (décision 2026-11-25-identite-plusieurs-photos). */
-    public const MAX_FILES = 5;
+    /** Au plus ce nombre de photos : recto et verso (décisions 2026-11-25-identite-plusieurs-photos, 2026-11-29-identite-deux-photos). */
+    public const MAX_FILES = 2;
 
     /** Le poids d'une photo, en Ko. */
     public const MAX_KB = 10240;
@@ -79,6 +80,26 @@ class IdentityDocumentService
     }
 
     /**
+     * Au plus `MAX_FILES` photos en tout (décision 2026-11-29-identite-deux-photos) : un compte identifié garde ses
+     * photos validées même retirées du champ, elles comptent avec les nouvelles.
+     *
+     * @param  list<string>  $ids
+     *
+     * @throws ValidationException trop de photos (erreur sur `documents`)
+     */
+    private function ensureWithinLimit(User $user, array $ids): void
+    {
+        $kept = $user->isIdentified()
+            ? $user->getMedia(self::COLLECTION)->count()
+            : $user->getMedia(self::COLLECTION)->filter(fn (Media $media): bool => in_array((string) $media->uuid, $ids, true))->count();
+        $added = FormUpload::pending($user->getKey(), self::FIELD)->whereIn('uuid', $ids)->count();
+
+        if ($kept + $added > self::MAX_FILES) {
+            throw ValidationException::withMessages([self::FIELD => __('validation.max.array', ['attribute' => __('auth::identity.documents'), 'max' => self::MAX_FILES])]);
+        }
+    }
+
+    /**
      * Les photos envoyées : les nouvelles (en attente du compte) sont ajoutées ; celles retirées du champ sont
      * supprimées, sauf une fois le compte identifié : l'équipe a validé sur ces photos, elles restent
      * (décision 2026-11-25-identite-plusieurs-photos). Ajouter des photos ne retire pas l'identification.
@@ -87,6 +108,8 @@ class IdentityDocumentService
      */
     public function sync(User $user, array $ids): void
     {
+        $this->ensureWithinLimit($user, $ids);
+
         if (! $user->isIdentified()) {
             foreach ($user->getMedia(self::COLLECTION) as $media) {
                 if (! in_array((string) $media->uuid, $ids, true)) {
