@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\NotificationSettings;
 use Modules\Notification\Contracts\HasNotificationThread;
 use Modules\Notification\Contracts\HasNotificationUser;
 use Modules\Partner\Forms\PartnerMessageForm;
@@ -84,7 +85,8 @@ class PartnerMessageReceived extends Notification implements HasNotificationThre
             return ['database'];
         }
 
-        return ['database', ...$notifiable->notificationChannels()];
+        // Les canaux gardés pour « Messages » (décision 2026-11-30-notifications-messages).
+        return ['database', ...$notifiable->notificationChannels(NotificationSettings::MESSAGES)];
     }
 
     /**

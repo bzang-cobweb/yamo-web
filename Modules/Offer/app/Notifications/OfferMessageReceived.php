@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\NotificationSettings;
 use Modules\Notification\Contracts\HasNotificationThread;
 use Modules\Notification\Contracts\HasNotificationUser;
 use Modules\Offer\Forms\OfferMessageForm;
@@ -89,7 +90,8 @@ class OfferMessageReceived extends Notification implements HasNotificationThread
      */
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof User ? ['database', ...$notifiable->notificationChannels()] : [];
+        // Les canaux gardés pour « Messages » (décision 2026-11-30-notifications-messages).
+        return $notifiable instanceof User ? ['database', ...$notifiable->notificationChannels(NotificationSettings::MESSAGES)] : [];
     }
 
     /**

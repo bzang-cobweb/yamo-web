@@ -5,6 +5,11 @@ namespace Modules\Auth\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\Channels\SmsChannel;
+use Modules\Auth\Support\NotificationSettings;
+use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Partner\Models\Partner;
+use Modules\Partner\Notifications\PartnerMessageReceived;
 use Tests\TestCase;
 
 /**
@@ -42,7 +47,9 @@ class NotificationSettingsApiTest extends TestCase
             ->assertJsonPath('data.title', 'Notifications')
             ->json('data.fields'))->keyBy('name');
 
-        $this->assertSame(['account_activity', 'reminders', 'offers', 'news'], $fields->keys()->all());
+        // « Messages », à part, après l'activité du compte (décision 2026-11-30-notifications-messages).
+        $this->assertSame(['account_activity', 'messages', 'reminders', 'offers', 'news'], $fields->keys()->all());
+        $this->assertSame(['Messages', ['email', 'sms', 'push']], [$fields['messages']['label'], $fields['messages']['default']]);
         $this->assertSame('checkbox_group', $fields['account_activity']['type']);
         $this->assertSame('Activité du compte', $fields['account_activity']['label']);
         $this->assertSame(['email', 'sms', 'push'], $fields['account_activity']['default']);
@@ -64,7 +71,8 @@ class NotificationSettingsApiTest extends TestCase
             'news' => true,
         ])->assertOk();
 
-        $this->assertSame(['account_activity' => ['email', 'push'], 'reminders' => [], 'offers' => false, 'news' => true], $user->fresh()->notification_settings);
+        // « Messages » non envoyé : son défaut reste.
+        $this->assertSame(['account_activity' => ['email', 'push'], 'messages' => ['email', 'sms', 'push'], 'reminders' => [], 'offers' => false, 'news' => true], $user->fresh()->notification_settings);
 
         $fields = collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.notifications')->json('data.fields'))->keyBy('name');
         $this->assertSame(['email', 'push'], $fields['account_activity']['default']);
@@ -95,5 +103,28 @@ class NotificationSettingsApiTest extends TestCase
 
         $user->notification_settings = ['account_activity' => []];
         $this->assertSame([], $user->notificationChannels());
+    }
+
+    public function test_the_messages_choice_decides_the_channels_of_the_messages_only(): void
+    {
+        // Décision 2026-11-30-notifications-messages.
+        $user = User::factory()->make(['email_verified_at' => now(), 'phone' => '+41 79 123 45 67', 'phone_verified_at' => now()]);
+        $user->notification_settings = ['account_activity' => ['email', 'sms'], 'messages' => []];
+
+        $this->assertSame([], $user->notificationChannels(NotificationSettings::MESSAGES));
+        $this->assertSame(['mail', SmsChannel::class], $user->notificationChannels());
+
+        $user->notification_settings = ['account_activity' => [], 'messages' => ['email']];
+        $this->assertSame(['mail'], $user->notificationChannels(NotificationSettings::MESSAGES));
+    }
+
+    public function test_the_messages_follow_the_messages_choice_and_the_rest_the_account_activity(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now(), 'notification_settings' => ['account_activity' => ['email'], 'messages' => []]]);
+        $sender = User::factory()->create();
+
+        $this->assertSame(['database'], (new OfferMessageReceived(Offer::factory()->create(), $sender, $user, 'Bonjour'))->via($user));
+        $this->assertSame(['database'], (new PartnerMessageReceived(Partner::factory()->create(), $sender, 'Bonjour'))->via($user));
+        $this->assertSame(['mail'], $user->notificationChannels());
     }
 }

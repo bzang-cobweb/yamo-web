@@ -32,6 +32,12 @@ class NotificationSettingsForm extends Form
                 ->help(__('auth::notifications.account_activity_help'))
                 ->options(self::channelOptions())
                 ->default($settings[NotificationSettings::ACCOUNT_ACTIVITY]),
+            // Les messages, à part (décision 2026-11-30-notifications-messages).
+            Field::checkboxGroup(NotificationSettings::MESSAGES)
+                ->label(__('auth::notifications.messages'))
+                ->help(__('auth::notifications.messages_help'))
+                ->options(self::channelOptions())
+                ->default($settings[NotificationSettings::MESSAGES]),
             Field::checkboxGroup(NotificationSettings::REMINDERS)
                 ->label(__('auth::notifications.reminders'))
                 ->help(__('auth::notifications.reminders_help'))

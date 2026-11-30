@@ -279,14 +279,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
      *
      * @return list<string>
      */
-    public function notificationChannels(): array
+    public function notificationChannels(string $group = NotificationSettings::ACCOUNT_ACTIVITY): array
     {
         $available = [
             NotificationSettings::EMAIL => AuthChannels::email() && $this->email !== null && $this->email_verified_at !== null ? 'mail' : null,
             NotificationSettings::SMS => AuthChannels::phone() && $this->phone !== null && $this->phone_verified_at !== null ? SmsChannel::class : null,
         ];
-        // Et seulement ceux que le compte garde pour l'activité de son compte (décision 2026-11-27-notifications-du-profil).
-        $chosen = array_flip($this->notificationSettings()[NotificationSettings::ACCOUNT_ACTIVITY]);
+        // Et seulement ceux que le compte garde pour ce groupe : l'activité de son compte, ou ses messages (décisions
+        // 2026-11-27-notifications-du-profil, 2026-11-30-notifications-messages).
+        $chosen = array_flip($this->notificationSettings()[$group] ?? []);
 
         return array_values(array_filter(array_intersect_key($available, $chosen)));
     }
@@ -294,7 +295,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     /**
      * Ses choix de notifications, complétés par les défauts (décision 2026-11-27-notifications-du-profil).
      *
-     * @return array{account_activity: list<string>, reminders: list<string>, offers: bool, news: bool}
+     * @return array{account_activity: list<string>, messages: list<string>, reminders: list<string>, offers: bool, news: bool}
      */
     public function notificationSettings(): array
     {
