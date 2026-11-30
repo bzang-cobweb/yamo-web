@@ -193,18 +193,21 @@ class ProfileFormsApiTest extends TestCase
         $this->assertSame([$zurich->getKey(), $berne->getKey(), $bale->getKey()], $switzerland->regions()->pluck('id')->all());
     }
 
-    public function test_an_inactive_country_is_not_offered_nor_accepted(): void
+    public function test_every_country_is_offered_and_accepted_even_inactive(): void
     {
         $user = $this->user();
         $hidden = Country::factory()->create(['code' => 'XK', 'active' => false]);
 
+        // Décision 2026-11-30-pays-du-compte-tous-les-pays : le pays du membre ne dépend pas des pays ouverts.
         $form = $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')->assertOk();
         $country = collect($form->json('data.fields'))->firstWhere('name', 'country_id');
-        $this->assertNotContains((string) $hidden->getKey(), array_column($country['options'], 'value'));
+        $this->assertContains((string) $hidden->getKey(), array_column($country['options'], 'value'));
+        $this->assertTrue($country['searchable']);
 
         $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [
             'first_name' => 'Jeanne', 'last_name' => 'Dupont', 'country_id' => (string) $hidden->getKey(),
-        ])->assertUnprocessable()->assertJsonValidationErrors(['country_id']);
+        ])->assertOk();
+        $this->assertSame($hidden->getKey(), $user->refresh()->country_id);
     }
 
     // Mot de passe

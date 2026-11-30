@@ -71,9 +71,12 @@ class PersonalInfoForm extends Form
                 ->required()
                 ->rules(['max:255']),
             self::birthDateField()->default($user?->birth_date?->format('Y-m-d')),
+            // Tous les pays, même inactifs, avec la recherche : le pays du membre ne dépend pas des pays ouverts (décision
+            // 2026-11-30-pays-du-compte-tous-les-pays).
             Field::select('country_id')
                 ->label(__('auth::user.country'))
                 ->options(self::countryOptions())
+                ->searchable()
                 ->default($user?->country_id === null ? null : (string) $user->country_id),
             // Région : seulement celles du pays choisi (liste dépendante).
             Field::select('region_id')
@@ -82,7 +85,7 @@ class PersonalInfoForm extends Form
                 // Sans charger la relation du compte : l'enregistrement qui suit la changerait.
                 ->label(Country::query()->find($user?->country_id)?->regionLabel() ?? CurrentCountry::get()?->regionLabel() ?? __('auth::user.region'))
                 ->dependsOn('country_id')
-                ->options(self::regionOptions())
+                ->options(self::regionOptions(allCountries: true))
                 ->default($user?->region_id === null ? null : (string) $user->region_id),
             Field::textarea('description')
                 ->label(__('auth::user.description'))
@@ -91,13 +94,14 @@ class PersonalInfoForm extends Form
     }
 
     /**
-     * Pays actifs, dans la langue de la requête (nom natif en complément).
+     * Tous les pays, même inactifs, dans la langue de la requête : l'app et le back-office (décision
+     * 2026-11-30-pays-du-compte-tous-les-pays).
      *
      * @return array<string, string>
      */
     public static function countryOptions(): array
     {
-        return Country::options();
+        return Country::allOptions();
     }
 
     /**

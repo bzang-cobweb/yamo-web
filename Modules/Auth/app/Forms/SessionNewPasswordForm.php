@@ -38,18 +38,21 @@ class SessionNewPasswordForm extends Form
         ];
     }
 
+    /**
+     * Le titre de contenu, remis (décision 2026-11-30-connexion-en-haut-a-gauche).
+     */
     public function title(): string
     {
         return __('auth::form.session.new_password.title');
     }
 
     /**
-     * Titre, sous-titre et notes centrés, comme toute l'étape du panneau de connexion (décision
-     * 2026-11-28-formulaire-sans-bouton).
+     * « Mot de passe oublié ? » (`?reset=1`) : titre et liens centrés, comme le mot de passe d'où il vient (décision
+     * 2026-11-30-mot-de-passe-oublie-centre). Sinon à gauche (décision 2026-11-30-connexion-en-haut-a-gauche).
      */
     public function titleAlign(): string
     {
-        return 'center';
+        return request()->boolean('reset') ? 'center' : 'start';
     }
 
     /**

@@ -33,14 +33,16 @@ class SessionPasswordForm extends Form
         ];
     }
 
+    /**
+     * Le titre de contenu, remis (décision 2026-11-30-connexion-en-haut-a-gauche).
+     */
     public function title(): string
     {
         return __('auth::form.session.password.title');
     }
 
     /**
-     * Titre, sous-titre et notes centrés, comme toute l'étape du panneau de connexion (décision
-     * 2026-11-28-formulaire-sans-bouton).
+     * Titre et liens centrés (décision 2026-11-30-mot-de-passe-centre).
      */
     public function titleAlign(): string
     {

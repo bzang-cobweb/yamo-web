@@ -52,8 +52,8 @@ class CodeForm extends Form
     }
 
     /**
-     * Centré à la connexion et à l'inscription, comme tout le panneau (décision 2026-11-28-formulaire-sans-bouton) ;
-     * à gauche ailleurs, dans les modales du profil (décision 2026-11-29-code-retour-et-alignement).
+     * Centré à la connexion et à l'inscription (décision 2026-11-30-code-centre) ; à gauche ailleurs, dans les modales
+     * du profil (décision 2026-11-29-code-retour-et-alignement).
      */
     public function titleAlign(): string
     {

@@ -52,6 +52,7 @@ class PanelAndProfileApiTest extends TestCase
         $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.code')->assertOk()
             ->assertJsonPath('data.title', null)
             ->assertJsonPath('data.subtitle', null)
+            // Centré, comme à la connexion (décision 2026-11-30-code-centre).
             ->assertJsonPath('data.title_align', 'center')
             ->assertJsonPath('data.fields.0.name', 'code')
             ->assertJsonPath('data.fields.0.label_hidden', true)
@@ -139,11 +140,14 @@ class PanelAndProfileApiTest extends TestCase
 
     // 3. Les formulaires et les textes du panneau
 
-    public function test_the_sign_in_forms_are_centered_and_the_panel_titles_are_served(): void
+    public function test_the_login_and_code_are_centered_the_other_steps_on_the_left_and_the_panel_titles_are_served(): void
     {
-        foreach (['auth.login', 'auth.session.password', 'auth.session.new-password', 'auth.register'] as $form) {
+        // Centrés : la connexion, le code, le mot de passe d'un compte, l'inscription (décisions 2026-11-30-code-centre,
+        // 2026-11-30-mot-de-passe-centre, 2026-11-30-inscription-centree) ; le nouveau mot de passe est testé à part.
+        foreach (['auth.login', 'auth.code', 'auth.session.password', 'auth.register'] as $form) {
             $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/'.$form)->assertOk()->assertJsonPath('data.title_align', 'center');
         }
+        $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.title_align', 'start');
 
         foreach (['fr' => ['Se connecter', "S'inscrire"], 'en' => ['Sign in', 'Sign up'], 'de' => ['Anmelden', 'Registrieren']] as $locale => [$signIn, $signUp]) {
             config(['app.supported_locales' => ['fr', 'en', 'de']]);
@@ -164,7 +168,7 @@ class PanelAndProfileApiTest extends TestCase
     public function test_each_sign_in_form_serves_the_title_of_the_panel(): void
     {
         $this->withHeader('Accept-Language', 'fr');
-        $this->getJson('/api/v1/forms/auth.login')->assertOk()->assertJsonPath('data.navigation_title', null);
+        $this->getJson('/api/v1/forms/auth.login')->assertOk()->assertJsonPath('data.navigation_title', "Se connecter ou s'inscrire");
         $this->getJson('/api/v1/forms/auth.session.password')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
         $this->getJson('/api/v1/forms/auth.register')->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
 
@@ -202,6 +206,10 @@ class PanelAndProfileApiTest extends TestCase
 
         $reset = collect($this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->json('data.fields'))->firstWhere('name', 'reset');
         $this->assertFalse($reset['default']);
+
+        // « Mot de passe oublié ? » : centré ; sinon à gauche (décision 2026-11-30-mot-de-passe-oublie-centre).
+        $this->getJson('/api/v1/forms/auth.session.new-password?reset=1')->assertOk()->assertJsonPath('data.title_align', 'center');
+        $this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.title_align', 'start');
     }
 
     // 4. Les lignes du menu

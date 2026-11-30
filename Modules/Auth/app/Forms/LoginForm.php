@@ -44,6 +44,14 @@ class LoginForm extends Form
     }
 
     /**
+     * Le titre du panneau, au-dessus du formulaire (décision 2026-11-30-titre-du-panneau-de-connexion).
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::form.login.title');
+    }
+
+    /**
      * Titre, sous-titre et notes centrés, comme toute l'étape du panneau de connexion (décision
      * 2026-11-28-formulaire-sans-bouton).
      */

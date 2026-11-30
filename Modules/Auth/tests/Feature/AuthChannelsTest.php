@@ -210,15 +210,10 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::CREATE_USERS);
         $switzerland = Country::query()->where('code', 'CH')->value('id');
 
-        // Verrouillée sans être désactivée (décision 2026-11-19-pays-obligatoire-visible) : pré-remplie,
-        // et seul le pays actif est accepté.
-        $inactive = Country::factory()->inactive()->create(['code' => 'FR']);
+        // Verrouillée sans être désactivée (décision 2026-11-19-pays-obligatoire-visible) : pré-remplie avec le seul pays
+        // actif. Le pays du compte peut être n'importe lequel (décision 2026-11-30-pays-du-compte-tous-les-pays).
         Livewire::test(CreateUser::class)
-            ->assertFormFieldEnabled('country_id')
-            ->assertSchemaStateSet(['country_id' => $switzerland, 'phone_country_id' => $switzerland])
-            ->fillForm(['name' => 'paul', 'first_name' => 'Paul', 'last_name' => 'Martin', 'email' => 'paul@example.com', 'password' => 'Secret-password-1', 'country_id' => $inactive->getKey()])
-            ->call('create')
-            ->assertHasFormErrors(['country_id']);
+            ->assertFormFieldEnabled('country_id');
 
         Livewire::test(CreateUser::class)
             ->assertSchemaStateSet(['country_id' => $switzerland, 'phone_country_id' => $switzerland])

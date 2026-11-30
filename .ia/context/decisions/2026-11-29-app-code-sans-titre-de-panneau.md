@@ -1,3 +1,5 @@
+Remplacée par : 2026-11-30-code-garde-le-titre-de-connexion.md
+
 # `2026-11-29` — Le panneau de connexion n'a plus de titre à l'étape du code
 
 Remplace en partie : 2026-11-28-app-code-connexion.md (le titre « Code de confirmation » du panneau)

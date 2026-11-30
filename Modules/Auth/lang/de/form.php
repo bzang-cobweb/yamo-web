@@ -15,9 +15,9 @@ return [
         'submit' => 'Weiter',
     ],
     'register' => [
+        'title' => 'Geben Sie Ihre Daten ein',
         // L'acceptation des conditions (décision 2026-11-29-consentements).
         'accept_terms' => 'Ich akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung',
-        'title' => 'Geben Sie Ihre Daten ein',
         'submit' => 'Mein Konto erstellen',
         'contact_help' => 'Eine E-Mail-Adresse, eine Telefonnummer oder beides: An jede wird ein Bestätigungscode gesendet.',
         'steps' => [

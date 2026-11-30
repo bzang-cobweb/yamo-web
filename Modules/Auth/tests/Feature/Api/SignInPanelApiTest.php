@@ -424,15 +424,17 @@ class SignInPanelApiTest extends TestCase
     {
         $password = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password')->assertOk();
         $this->assertSame(['password'], array_column($password->json('data.fields'), 'name'));
-        $password->assertJsonPath('data.title', 'Saisissez votre mot de passe')
+        // Titre remis, centré (décisions 2026-11-30-connexion-en-haut-a-gauche, 2026-11-30-mot-de-passe-centre).
+        $password->assertJsonPath('data.title', 'Entrez votre mot de passe')
             ->assertJsonPath('data.title_align', 'center')
             ->assertJsonPath('data.submit.label', 'Se connecter')
             ->assertJsonPath('data.fields.0.type', 'password');
 
         $new = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.new-password')->assertOk();
         $this->assertSame(['password', 'password_confirmation', 'reset'], array_column($new->json('data.fields'), 'name'));
+        // Titre remis, contenu à gauche (décision 2026-11-30-connexion-en-haut-a-gauche).
         $new->assertJsonPath('data.title', 'Choisissez votre mot de passe')
-            ->assertJsonPath('data.title_align', 'center')
+            ->assertJsonPath('data.title_align', 'start')
             ->assertJsonPath('data.submit.label', 'Continuer');
     }
 

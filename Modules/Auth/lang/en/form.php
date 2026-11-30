@@ -15,9 +15,9 @@ return [
         'submit' => 'Continue',
     ],
     'register' => [
+        'title' => 'Enter your details',
         // L'acceptation des conditions (décision 2026-11-29-consentements).
         'accept_terms' => 'I accept the terms of use and the privacy policy',
-        'title' => 'Enter your details',
         'submit' => 'Create my account',
         'contact_help' => 'An email, a phone number or both: a verification code is sent to each.',
         'steps' => [

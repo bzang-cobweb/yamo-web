@@ -15,9 +15,9 @@ return [
         'submit' => 'Continuer',
     ],
     'register' => [
+        'title' => 'Entrez vos informations',
         // L'acceptation des conditions (décision 2026-11-29-consentements).
         'accept_terms' => "J'accepte les conditions d'utilisation et la politique de confidentialité",
-        'title' => 'Saisissez vos informations',
         'submit' => 'Créer mon compte',
         'contact_help' => 'Un e-mail, un téléphone ou les deux : un code de vérification part vers chacun.',
         'steps' => [
@@ -89,7 +89,7 @@ return [
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     'session' => [
         'password' => [
-            'title' => 'Saisissez votre mot de passe',
+            'title' => 'Entrez votre mot de passe',
             'submit' => 'Se connecter',
         ],
         'new_password' => [

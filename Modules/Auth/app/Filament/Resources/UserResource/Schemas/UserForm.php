@@ -88,7 +88,7 @@ abstract class UserForm
                 Select::make('region_id')
                     // Le nom des régions du pays choisi (décision 2026-11-25-region-label-partout).
                     ->label(fn (Get $get): string => Country::query()->find($get('country_id'))?->regionLabel() ?? (string) __('auth::user.region'))
-                    ->options(fn (Get $get): array => collect(PersonalInfoForm::regionOptions())
+                    ->options(fn (Get $get): array => collect(PersonalInfoForm::regionOptions(allCountries: true))
                         ->filter(fn (array $region): bool => $region['parent'] === (string) $get('country_id'))
                         ->map(fn (array $region): string => $region['label'])
                         ->all())
