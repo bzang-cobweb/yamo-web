@@ -19,7 +19,6 @@ use Modules\Auth\Forms\PreferencesForm;
 use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\ResidenceForm;
-use Modules\Auth\Forms\ReviewPrivacyForm;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
 use Modules\Auth\Models\User;
@@ -61,7 +60,6 @@ enum ProfileMenuKey: string
     case PRIVACY = 'privacy';
     /** Dans « Confidentialité » : qui voit le profil, le lieu sous les avis, demander ses données (décision 2026-11-27-confidentialite). */
     case PROFILE_VISIBILITY = 'profile-visibility';
-    case REVIEW_PRIVACY = 'review-privacy';
     case PERSONAL_DATA = 'personal-data';
     case DELETE_ACCOUNT = 'delete-account';
     /** Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements). */
@@ -88,7 +86,6 @@ enum ProfileMenuKey: string
             self::RESIDENCE => ResidenceForm::class,
             self::EMERGENCY_CONTACT => EmergencyContactForm::class,
             self::PROFILE_VISIBILITY => ProfileVisibilityForm::class,
-            self::REVIEW_PRIVACY => ReviewPrivacyForm::class,
             self::PERSONAL_DATA => PersonalDataForm::class,
             self::DELETE_ACCOUNT => DeleteAccountForm::class,
             self::LEGAL => LegalForm::class,
@@ -189,7 +186,6 @@ enum ProfileMenuKey: string
             self::EMERGENCY_CONTACT => ['cross.case', 'emergency'],
             self::PRIVACY => ['lock', 'lock'],
             self::PROFILE_VISIBILITY => ['eye', 'visibility'],
-            self::REVIEW_PRIVACY => ['star.bubble', 'reviews'],
             self::PERSONAL_DATA => ['square.and.arrow.down', 'download'],
             self::DELETE_ACCOUNT => ['trash', 'delete'],
             self::LEGAL => ['doc.text', 'description'],
@@ -231,7 +227,6 @@ enum ProfileMenuKey: string
             self::EMERGENCY_CONTACT => 'emergencyContact',
             self::PRIVACY => 'privacy',
             self::PROFILE_VISIBILITY => 'profileVisibility',
-            self::REVIEW_PRIVACY => 'reviewPrivacy',
             self::PERSONAL_DATA => 'personalData',
             self::DELETE_ACCOUNT => 'deleteAccount',
             self::LEGAL => 'legal',
@@ -259,7 +254,6 @@ enum ProfileMenuKey: string
             self::IDENTITY => self::identity($user),
             // « Confidentialité » : le réglage actuel, ou ce que fait le lien (décision 2026-11-30-confidentialite-sans-icones).
             self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY]),
-            self::REVIEW_PRIVACY => __('auth::mobile.profile.privacyLines.'.($user->privacySettings()[PrivacySettings::REVIEW_LOCATION] ? 'reviewsLocated' : 'reviewsHidden')),
             self::PERSONAL_DATA => __('auth::mobile.profile.privacyLines.personalData'),
             self::LEGAL => __('auth::mobile.profile.privacyLines.legal', ['version' => $user->terms_version ?? LegalDocuments::version()]),
             self::DELETE_ACCOUNT => __('auth::mobile.profile.privacyLines.deleteAccount', ['days' => (int) config('auth.account_deletion.grace_days')]),

@@ -3,7 +3,7 @@
 // Confidentialité du profil (décision 2026-11-27-confidentialite).
 return [
     'visibility' => [
-        'title' => 'Profile visibility',
+        'title' => 'Visibility',
         'subtitle' => 'Choose who can see your profile.',
         'label' => 'Who can see my profile',
         'help' => 'Identified members: those whose identity document was checked by the team. Owners: members who offer at least one listing. My contacts: members with whom you have a request or an exchange of messages about a listing.',
@@ -18,7 +18,6 @@ return [
         ],
     ],
     'reviews' => [
-        'title' => 'Reviews',
         'label' => 'Show my country, region and city',
         'help' => 'Under your reviews, next to your first name.',
     ],

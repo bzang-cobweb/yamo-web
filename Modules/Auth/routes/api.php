@@ -22,7 +22,6 @@ use Modules\Auth\Http\Controllers\Api\ProfileMenuController;
 use Modules\Auth\Http\Controllers\Api\ProfileVisibilityController;
 use Modules\Auth\Http\Controllers\Api\RegisterController;
 use Modules\Auth\Http\Controllers\Api\ResidenceController;
-use Modules\Auth\Http\Controllers\Api\ReviewPrivacyController;
 use Modules\Auth\Http\Controllers\Api\SessionController;
 use Modules\Auth\Http\Controllers\Api\UserAddressController;
 use Modules\Auth\Http\Controllers\Api\UserPhoneController;
@@ -103,7 +102,6 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
         Route::post('me/phone/verify', [PhoneVerificationController::class, 'store'])->can('updateMe', User::class)->middleware('throttle:auth-codes')->name('me.phone.verify');
         // Confidentialité (décision 2026-11-27-confidentialite).
         Route::patch('me/privacy/visibility', [ProfileVisibilityController::class, 'update'])->can('updateMe', User::class)->name('me.privacy.visibility.update');
-        Route::patch('me/privacy/reviews', [ReviewPrivacyController::class, 'update'])->can('updateMe', User::class)->name('me.privacy.reviews.update');
         Route::post('me/personal-data', [PersonalDataController::class, 'store'])->can('updateMe', User::class)->middleware('throttle:3,60')->name('me.personal-data.store');
 
         // Adresses du compte (décisions 2026-11-18-adresse-du-compte-modele et

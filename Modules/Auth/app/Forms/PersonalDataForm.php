@@ -23,7 +23,11 @@ class PersonalDataForm extends Form
         return [];
     }
 
-    public function title(): string
+    /**
+     * « Mes données » dans la barre du haut ; dans le formulaire, l'explication en sous-titre, en gris (décision
+     * 2026-11-30-mes-donnees-sous-titre).
+     */
+    public function navigationTitle(): string
     {
         return __('auth::privacy.data.title');
     }

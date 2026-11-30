@@ -69,8 +69,6 @@ return [
         // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
         // La deuxième ligne des liens de « Confidentialité » (décision 2026-11-30-confidentialite-sans-icones).
         'privacyLines' => [
-            'reviewsLocated' => 'Country, region and city shown',
-            'reviewsHidden' => 'Location not shown',
             'personalData' => 'Get a copy by email',
             'legal' => 'Version :version',
             'deleteAccount' => 'Permanently after :days days',
@@ -90,8 +88,7 @@ return [
         'changePhone' => 'Change phone number',
         'emailSaved' => 'Email address saved.',
         'phoneSaved' => 'Phone number saved.',
-        'profileVisibility' => 'Profile visibility',
-        'reviewPrivacy' => 'Reviews',
+        'profileVisibility' => 'Visibility',
         'personalData' => 'My data',
         'deleteAccount' => 'Delete my account',
         'legal' => 'Terms and privacy',

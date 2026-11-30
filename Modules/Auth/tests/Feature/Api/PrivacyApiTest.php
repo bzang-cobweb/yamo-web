@@ -30,7 +30,7 @@ class PrivacyApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr']);
 
         $field = $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->assertOk()
-            ->assertJsonPath('data.title', 'Visibilité du profil')
+            ->assertJsonPath('data.title', 'Visibilité')
             ->assertJsonPath('data.submit.endpoint', '/v1/auth/me/privacy/visibility')
             ->json('data.fields.0');
 
@@ -68,21 +68,22 @@ class PrivacyApiTest extends TestCase
         $this->assertFalse($user->fresh()->privacySettings()['review_location']);
     }
 
-    public function test_the_review_location_is_a_switch_off_by_default(): void
+    public function test_the_review_location_is_a_switch_off_by_default_in_the_profile_visibility(): void
     {
+        // Venu de l'ancienne page « Avis », qui n'existe plus (décision 2026-11-30-avis-dans-visibilite).
         $user = User::factory()->create(['locale' => 'fr']);
 
-        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.reviews')->assertOk()
-            ->assertJsonPath('data.title', 'Avis')
-            ->assertJsonPath('data.fields.0.type', 'switch')
-            ->assertJsonPath('data.fields.0.label', 'Montrer mon pays, ma région et ma ville')
-            ->assertJsonPath('data.fields.0.default', false);
+        $field = collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->assertOk()->json('data.fields'))
+            ->firstWhere('name', 'review_location');
+        $this->assertSame(['switch', 'Afficher mon pays, ma région et ma ville', false], [$field['type'], $field['label'], $field['default']]);
 
-        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/reviews', ['review_location' => true])->assertOk();
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'review_location' => true])->assertOk();
         $this->assertTrue($user->fresh()->privacySettings()['review_location']);
-        $this->assertSame('anyone', $user->fresh()->privacySettings()['profile_visibility']);
-        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/reviews', ['review_location' => false])->assertOk();
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'review_location' => false])->assertOk();
         $this->assertFalse($user->fresh()->privacySettings()['review_location']);
+
+        $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.reviews')->assertNotFound();
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/reviews', ['review_location' => true])->assertNotFound();
     }
 
     public function test_personal_data_are_sent_as_json_to_the_verified_email(): void
@@ -91,7 +92,10 @@ class PrivacyApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr', 'first_name' => 'Awa', 'email_verified_at' => now()]);
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.data')->assertOk()
-            ->assertJsonPath('data.title', 'Mes données')
+            // « Mes données » dans la barre, l'explication en sous-titre (décision 2026-11-30-mes-donnees-sous-titre).
+            ->assertJsonPath('data.navigation_title', 'Mes données')
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.subtitle', __('auth::privacy.data.subtitle', [], 'fr'))
             ->assertJsonPath('data.fields', [])
             ->assertJsonPath('data.submit.label', 'Demander mes données');
 
@@ -137,7 +141,6 @@ class PrivacyApiTest extends TestCase
     public function test_a_guest_reaches_none_of_it(): void
     {
         $this->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'owners'])->assertUnauthorized();
-        $this->patchJson('/api/v1/auth/me/privacy/reviews', ['review_location' => true])->assertUnauthorized();
         $this->postJson('/api/v1/auth/me/personal-data')->assertUnauthorized();
     }
 }

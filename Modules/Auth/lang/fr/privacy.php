@@ -3,7 +3,7 @@
 // Confidentialité du profil (décision 2026-11-27-confidentialite).
 return [
     'visibility' => [
-        'title' => 'Visibilité du profil',
+        'title' => 'Visibilité',
         'subtitle' => 'Choisissez qui peut voir votre profil.',
         'label' => 'Qui peut voir mon profil',
         'help' => "Membres identifiés : ceux dont l'équipe a vérifié la pièce d'identité. Propriétaires : les membres qui proposent au moins une offre. Mes contacts : les membres avec qui vous avez une demande ou un échange de messages au sujet d'une offre.",
@@ -18,8 +18,7 @@ return [
         ],
     ],
     'reviews' => [
-        'title' => 'Avis',
-        'label' => 'Montrer mon pays, ma région et ma ville',
+        'label' => 'Afficher mon pays, ma région et ma ville',
         'help' => 'Sous vos avis, à côté de votre prénom.',
     ],
     'data' => [

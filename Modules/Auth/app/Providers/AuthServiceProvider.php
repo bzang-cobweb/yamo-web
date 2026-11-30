@@ -34,7 +34,6 @@ use Modules\Auth\Forms\RegisterForm;
 use Modules\Auth\Forms\RegisterStartForm;
 use Modules\Auth\Forms\ResetPasswordForm;
 use Modules\Auth\Forms\ResidenceForm;
-use Modules\Auth\Forms\ReviewPrivacyForm;
 use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Forms\UserAddressForm;
 use Modules\Auth\Forms\UserPhoneForm;
@@ -105,7 +104,6 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(EmailVerifyForm::class);
         $registry->register(PhoneVerifyForm::class);
         $registry->register(ProfileVisibilityForm::class);
-        $registry->register(ReviewPrivacyForm::class);
         $registry->register(PersonalDataForm::class);
         $registry->register(ForgotPasswordForm::class);
         $registry->register(ResetPasswordForm::class);

@@ -88,19 +88,20 @@ class ProfileMenuApiTest extends TestCase
     {
         $submenu = $this->submenu($this->user(), 'privacy');
 
-        // Décision 2026-11-27-confidentialite.
+        // Décision 2026-11-27-confidentialite ; « Avis » rangé dans « Visibilité du profil » (décision
+        // 2026-11-30-avis-dans-visibilite).
         $this->assertSame('Confidentialité', $submenu['title']);
-        $this->assertSame(['profile-visibility', 'review-privacy', 'personal-data', 'legal', 'delete-account'], array_column($submenu['data'], 'key'));
-        $this->assertSame(['Visibilité du profil', 'Avis', 'Mes données', 'Conditions et confidentialité', 'Supprimer mon compte'], array_column($submenu['data'], 'label'));
+        $this->assertSame(['profile-visibility', 'personal-data', 'legal', 'delete-account'], array_column($submenu['data'], 'key'));
+        $this->assertSame(['Visibilité', 'Mes données', 'Conditions et confidentialité', 'Supprimer mon compte'], array_column($submenu['data'], 'label'));
         $this->assertSame(
-            ['auth.profile.privacy.visibility', 'auth.profile.privacy.reviews', 'auth.profile.privacy.data', 'auth.profile.legal', 'auth.profile.delete-account'],
+            ['auth.profile.privacy.visibility', 'auth.profile.privacy.data', 'auth.profile.legal', 'auth.profile.delete-account'],
             array_column($submenu['data'], 'form'),
         );
         // Sans icônes, une deuxième ligne : le réglage actuel ou ce que fait le lien (décision
         // 2026-11-30-confidentialite-sans-icones).
         $this->assertSame([null], array_values(array_unique(array_column($submenu['data'], 'icon'))));
         $this->assertSame(
-            ['Tout le monde sur yamo', 'Lieu non montré', 'Recevoir une copie par e-mail', 'Version '.config('legal.version'), 'Définitivement après '.config('auth.account_deletion.grace_days').' jours'],
+            ['Tout le monde sur yamo', 'Recevoir une copie par e-mail', 'Version '.config('legal.version'), 'Définitivement après '.config('auth.account_deletion.grace_days').' jours'],
             array_column($submenu['data'], 'description'),
         );
     }
@@ -111,7 +112,7 @@ class ProfileMenuApiTest extends TestCase
         $user->forceFill(['privacy_settings' => [PrivacySettings::VISIBILITY => PrivacySettings::IDENTIFIED, PrivacySettings::REVIEW_LOCATION => true], 'terms_version' => '0.9'])->save();
 
         $lines = array_column($this->submenu($user, 'privacy')['data'], 'description', 'key');
-        $this->assertSame([__('auth::privacy.visibility.options.identified', [], 'fr'), 'Pays, région et ville montrés', 'Version 0.9'], [$lines['profile-visibility'], $lines['review-privacy'], $lines['legal']]);
+        $this->assertSame([__('auth::privacy.visibility.options.identified', [], 'fr'), 'Version 0.9'], [$lines['profile-visibility'], $lines['legal']]);
     }
 
     public function test_an_unknown_submenu_or_a_link_that_is_not_one_is_not_found(): void

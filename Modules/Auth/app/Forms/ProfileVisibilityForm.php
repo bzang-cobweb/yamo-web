@@ -12,7 +12,8 @@ use Modules\Auth\Support\PrivacySettings;
 /**
  * « Visibilité du profil », dans « Confidentialité » (`PATCH /api/v1/auth/me/privacy/visibility`, décision
  * 2026-11-27-confidentialite) : un choix unique, en boutons radio, parmi tout le monde, les propriétaires, mes contacts,
- * les propriétaires et mes contacts. Tout le monde par défaut.
+ * les propriétaires et mes contacts (tout le monde par défaut) ; sa photo ; son lieu sous ses avis (décision
+ * 2026-11-30-avis-dans-visibilite).
  */
 class ProfileVisibilityForm extends Form
 {
@@ -37,6 +38,11 @@ class ProfileVisibilityForm extends Form
                 ->label(__('auth::privacy.visibility.show_photo'))
                 ->help(__('auth::privacy.visibility.show_photo_help'))
                 ->default($settings[PrivacySettings::SHOW_PHOTO]),
+            // Son lieu sous ses avis, venu de l'ancienne page « Avis » (décision 2026-11-30-avis-dans-visibilite).
+            Field::switch(PrivacySettings::REVIEW_LOCATION)
+                ->label(__('auth::privacy.reviews.label'))
+                ->help(__('auth::privacy.reviews.help'))
+                ->default($settings[PrivacySettings::REVIEW_LOCATION]),
         ];
     }
 

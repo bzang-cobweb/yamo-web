@@ -3,7 +3,7 @@
 // Confidentialité du profil (décision 2026-11-27-confidentialite).
 return [
     'visibility' => [
-        'title' => 'Sichtbarkeit des Profils',
+        'title' => 'Sichtbarkeit',
         'subtitle' => 'Wählen Sie, wer Ihr Profil sehen kann.',
         'label' => 'Wer mein Profil sehen kann',
         'help' => 'Identifizierte Mitglieder: deren Ausweis vom Team geprüft wurde. Eigentümer: Mitglieder mit mindestens einem Angebot. Meine Kontakte: Mitglieder, mit denen Sie eine Anfrage oder einen Nachrichtenaustausch zu einem Angebot haben.',
@@ -18,7 +18,6 @@ return [
         ],
     ],
     'reviews' => [
-        'title' => 'Bewertungen',
         'label' => 'Mein Land, meine Region und meine Stadt anzeigen',
         'help' => 'Unter Ihren Bewertungen, neben Ihrem Vornamen.',
     ],
