@@ -30,7 +30,8 @@ En violet, les pages de départ ; en vert, le code reçu.
 - « S'inscrire » avec un identifiant qui a déjà un compte : après le code, l'app revient à « Se connecter »,
   pré-rempli.
 - Un compte en attente de suppression : après le code, la proposition de le récupérer.
-- Sous chaque code, « Essayez autrement » revient à la page d'où l'on vient.
+- Sous chaque code, « Essayez autrement » revient à la page d'où l'on vient, vide, pour un autre identifiant ;
+  depuis « Bon retour », à « Se connecter », vide. La flèche de retour, elle, garde ce qui avait été saisi.
 
 ### Routes
 

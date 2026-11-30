@@ -67,6 +67,14 @@ return [
         'email' => 'E-Mail-Adresse',
         'preferredName' => 'Benutzername',
         // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
+        // La deuxième ligne des liens de « Confidentialité » (décision 2026-11-30-confidentialite-sans-icones).
+        'privacyLines' => [
+            'reviewsLocated' => 'Land, Region und Ort sichtbar',
+            'reviewsHidden' => 'Ort nicht sichtbar',
+            'personalData' => 'Kopie per E-Mail erhalten',
+            'legal' => 'Version :version',
+            'deleteAccount' => 'Endgültig nach :days Tagen',
+        ],
         'notProvided' => 'Nicht angegeben',
         'emailNotVerified' => 'nicht bestätigt',
         'phoneNotVerified' => 'nicht bestätigt',

@@ -95,6 +95,7 @@ class AuthApiTest extends TestCase
                 'last_seen_at' => null,
                 'is_online' => false,
                 'locale' => 'en',
+                'appearance' => 'system',
                 'avatar_url' => null,
             ],
             'token' => $response->json('token'),

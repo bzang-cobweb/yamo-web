@@ -328,6 +328,25 @@ class ProfileFormsApiTest extends TestCase
         $this->assertCount(0, $user->roles);
     }
 
+    public function test_preferences_offer_the_appearance_and_keep_it(): void
+    {
+        // Décision 2026-11-30-preference-apparence : comme le téléphone, claire ou sombre ; facultative à l'envoi.
+        $user = $this->user();
+
+        $field = collect($this->asUser($user)->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.profile.preferences')->assertOk()->json('data.fields'))
+            ->firstWhere('name', 'appearance');
+        $this->assertSame(['radio', 'system'], [$field['type'], $field['default']]);
+        $this->assertSame(['Comme le téléphone', 'Claire', 'Sombre'], array_column($field['options'], 'label'));
+
+        $this->asUser($user)->patchJson('/api/v1/auth/me/preferences', ['locale' => 'fr', 'appearance' => 'dark'])
+            ->assertOk()
+            ->assertJsonPath('data.appearance', 'dark');
+        $this->asUser($user)->patchJson('/api/v1/auth/me/preferences', ['locale' => 'en'])->assertOk()->assertJsonPath('data.appearance', 'dark');
+        $this->asUser($user)->patchJson('/api/v1/auth/me/preferences', ['locale' => 'en', 'appearance' => 'pink'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['appearance']);
+    }
+
     // Communs
 
     public function test_every_profile_route_requires_a_token(): void

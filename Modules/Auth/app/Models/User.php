@@ -40,7 +40,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'first_name', 'last_name', 'gender', 'birth_date', 'country_id', 'region_id', 'description', 'email', 'phone', 'phone_country_id', 'locale', 'password'])]
+#[Fillable(['name', 'first_name', 'last_name', 'gender', 'birth_date', 'country_id', 'region_id', 'description', 'email', 'phone', 'phone_country_id', 'locale', 'appearance', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 #[UseFactory(UserFactory::class)]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName
@@ -300,6 +300,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     {
         return NotificationSettings::resolve($this->notification_settings);
     }
+
+    /** L'apparence de l'app : celle du téléphone, claire ou sombre (décision 2026-11-30-preference-apparence). */
+    public const APPEARANCES = ['system', 'light', 'dark'];
 
     /**
      * Ses réglages de confidentialité, complétés par les défauts (décision 2026-11-27-confidentialite).

@@ -113,6 +113,13 @@ return [
     'preferences' => [
         'title' => 'Preferences',
         'locale_help' => 'Language of the app.',
+        // L'apparence de l'app (décision 2026-11-30-preference-apparence).
+        'appearance' => 'Appearance',
+        'appearances' => [
+            'system' => 'Same as the phone',
+            'light' => 'Light',
+            'dark' => 'Dark',
+        ],
     ],
     'delete_account' => [
         'title' => 'Delete my account',

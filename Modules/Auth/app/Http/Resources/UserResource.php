@@ -51,6 +51,8 @@ class UserResource extends JsonResource
             'last_seen_at' => $this->lastSeenAt(),
             'is_online' => $this->resource->is_online,
             'locale' => $this->locale,
+            /** L'apparence de l'app : `system` (celle du téléphone), `light` ou `dark`. */
+            'appearance' => $this->resource->appearance ?? 'system',
             // Le profil : sa photo en grand (décision 2026-11-24-avatar-list-detail).
             'avatar_url' => $this->onRequestHost($this->resource->avatarUrl('detail'), $request),
         ];

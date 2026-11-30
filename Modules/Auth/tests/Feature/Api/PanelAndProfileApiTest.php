@@ -275,8 +275,6 @@ class PanelAndProfileApiTest extends TestCase
 
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([null], array_values(array_unique(array_column($menu, 'description'))));
-        $privacy = $this->asUser($user)->getJson('/api/v1/auth/me/menu/privacy')->assertOk()->json('data');
-        $this->assertSame([null], array_values(array_unique(array_column($privacy, 'description'))));
     }
 
     // Le pseudonyme

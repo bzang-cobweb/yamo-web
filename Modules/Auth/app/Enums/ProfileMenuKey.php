@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Enums;
 
+use App\Support\LegalDocuments;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Listing;
 use Modules\Auth\Forms\DeleteAccountForm;
@@ -25,6 +26,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PrivacySettings;
 use Modules\Location\Models\Country;
 
 /**
@@ -255,6 +257,12 @@ enum ProfileMenuKey: string
             self::RESIDENCE => self::residence($user),
             self::EMERGENCY_CONTACT => (string) Masks::phone($user->emergencyContact()->value('phone')),
             self::IDENTITY => self::identity($user),
+            // « Confidentialité » : le réglage actuel, ou ce que fait le lien (décision 2026-11-30-confidentialite-sans-icones).
+            self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY]),
+            self::REVIEW_PRIVACY => __('auth::mobile.profile.privacyLines.'.($user->privacySettings()[PrivacySettings::REVIEW_LOCATION] ? 'reviewsLocated' : 'reviewsHidden')),
+            self::PERSONAL_DATA => __('auth::mobile.profile.privacyLines.personalData'),
+            self::LEGAL => __('auth::mobile.profile.privacyLines.legal', ['version' => $user->terms_version ?? LegalDocuments::version()]),
+            self::DELETE_ACCOUNT => __('auth::mobile.profile.privacyLines.deleteAccount', ['days' => (int) config('auth.account_deletion.grace_days')]),
             default => null,
         };
 

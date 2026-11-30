@@ -64,7 +64,7 @@ class ProfileMenuService
      *
      * @var list<string>
      */
-    public const WITHOUT_ICONS = ['personal'];
+    public const WITHOUT_ICONS = ['personal', 'privacy'];
 
     /**
      * Chaque lien porte `form`, `list` ou `menu` : une version de l'app qui ne
