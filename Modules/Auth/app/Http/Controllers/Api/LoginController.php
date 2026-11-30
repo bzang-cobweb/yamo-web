@@ -4,17 +4,18 @@ namespace Modules\Auth\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Modules\Auth\Http\Requests\LoginRequest;
+use Modules\Auth\Http\Requests\RegisterStartRequest;
 use Modules\Auth\Services\LoginService;
 
 /**
- * Connexion de l'application mobile, première étape (formulaire `auth.login`).
+ * Connexion de l'application mobile (décision 2026-11-30-connexion-et-inscription-separees).
  */
 class LoginController
 {
     /**
-     * Se connecter ou s'inscrire : e-mail ou téléphone (et son pays). Un code part toujours vers cet identifiant, compte
-     * connu ou non, et la réponse a la même forme (202) : l'existence du compte n'est révélée qu'après le code, par
-     * `POST /auth/codes/verify` (`{next: "password", challenge, mode}`). Identifiant invalide : 422.
+     * Se connecter : e-mail ou téléphone, et mot de passe (formulaire `auth.login`). Bon : un code part vers
+     * l'identifiant (202) ; sa validation (`POST /auth/codes/verify`) ouvre la session, ou propose de récupérer un
+     * compte en attente de suppression. Identifiant inconnu ou mot de passe faux : 422 sur `password`, le même message.
      *
      * @unauthenticated
      *
@@ -22,6 +23,19 @@ class LoginController
      */
     public function login(LoginRequest $request, LoginService $service): JsonResponse
     {
-        return response()->json($service->start($request->validated()), 202);
+        return response()->json($service->attempt($request->validated()), 202);
+    }
+
+    /**
+     * « Bon retour » : un code part vers l'identifiant mémorisé ; validé (`POST /auth/codes/verify`), il ouvre la
+     * session. Un identifiant inconnu reçoit un code d'inscription.
+     *
+     * @unauthenticated
+     *
+     * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
+     */
+    public function code(RegisterStartRequest $request, LoginService $service): JsonResponse
+    {
+        return response()->json($service->start($request->validated(), LoginService::VIA_CODE), 202);
     }
 }

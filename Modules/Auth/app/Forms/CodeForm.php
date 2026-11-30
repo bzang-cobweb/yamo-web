@@ -22,6 +22,10 @@ use Modules\Auth\Support\PhoneNumbers;
  */
 class CodeForm extends Form
 {
+    /** Les codes du panneau de connexion : se connecter, s'inscrire, mot de passe oublié (décision
+     *  2026-11-30-connexion-et-inscription-separees). Les autres sont ceux du profil. */
+    private const PANEL = [VerificationPurpose::LOGIN, VerificationPurpose::REGISTER, VerificationPurpose::RESET_PASSWORD];
+
     use ReadsChallenge;
 
     public static function name(): string
@@ -44,7 +48,7 @@ class CodeForm extends Form
             return null;
         }
 
-        if (! in_array($pending->purpose, [VerificationPurpose::LOGIN, VerificationPurpose::REGISTER], true)) {
+        if (! in_array($pending->purpose, self::PANEL, true)) {
             return null;
         }
 
@@ -59,7 +63,7 @@ class CodeForm extends Form
     {
         $pending = $this->pendingCode();
 
-        if ($pending !== null && ! in_array($pending->purpose, [VerificationPurpose::LOGIN, VerificationPurpose::REGISTER], true)) {
+        if ($pending !== null && ! in_array($pending->purpose, self::PANEL, true)) {
             return 'start';
         }
 
@@ -113,7 +117,8 @@ class CodeForm extends Form
 
     /**
      * Sous le code (décision 2026-11-28-actions-sous-formulaire) : « Vous ne l'avez pas reçu ? Envoyer un nouveau
-     * code » (renvoi au même défi). Sans défi ouvert, rien.
+     * code » (renvoi au même défi). Dans le panneau de connexion, un bouton « Essayez autrement » revient à la page
+     * d'avant (décision 2026-11-30-essayer-une-autre-methode). Sans défi ouvert, rien.
      */
     public function afterSubmit(): array
     {
@@ -123,12 +128,20 @@ class CodeForm extends Form
             return [];
         }
 
-        return [
-            FormAction::link(__('auth::mobile.auth.sendNewCode'))->key('resend')
-                ->prefix(__('auth::mobile.auth.didntGetIt'))
-                ->submission(Submission::toRoute('api.v1.auth.codes.resend', SuccessAction::STAY, __('auth::mobile.auth.resent')))
-                ->body(['challenge' => $pending->challenge]),
-        ];
+        $resend = FormAction::link(__('auth::mobile.auth.sendNewCode'))->key('resend')
+            ->prefix(__('auth::mobile.auth.didntGetIt'))
+            ->submission(Submission::toRoute('api.v1.auth.codes.resend', SuccessAction::STAY, __('auth::mobile.auth.resent')))
+            ->body(['challenge' => $pending->challenge]);
+
+        if (! in_array($pending->purpose, self::PANEL, true)) {
+            return [$resend];
+        }
+
+        // Retour à la page d'avant : « Mot de passe oublié » pour son code, sinon la connexion (l'app revient à l'étape
+        // qu'elle a quittée, décision 2026-11-30-connexion-et-inscription-separees).
+        $back = $pending->purpose === VerificationPurpose::RESET_PASSWORD ? ForgotPasswordForm::name() : LoginForm::name();
+
+        return [$resend, FormAction::button(__('auth::mobile.auth.tryAnotherWay'))->key('another-way')->spaced()->form($back)];
     }
 
     public function canBeViewedBy(?Authenticatable $user): bool

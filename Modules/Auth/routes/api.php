@@ -34,9 +34,17 @@ use Modules\Auth\Models\UserAddress;
 // sur un modèle porte la garde `can:` de sa policy (bza-laravel:create-policy).
 
 Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
+    // Se connecter avec le mot de passe ; « Bon retour » par code ; s'inscrire par code (décision
+    // 2026-11-30-connexion-et-inscription-separees).
     Route::post('login', [LoginController::class, 'login'])
         ->middleware('throttle:auth-login')
         ->name('login');
+    Route::post('login/code', [LoginController::class, 'code'])
+        ->middleware('throttle:auth-login')
+        ->name('login.code');
+    Route::post('register/code', [RegisterController::class, 'code'])
+        ->middleware('throttle:auth-login')
+        ->name('register.code');
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     Route::post('session', [SessionController::class, 'store'])
         ->middleware('throttle:auth-login')
@@ -44,9 +52,9 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
     Route::post('register', [RegisterController::class, 'register'])
         ->middleware('throttle:auth-register')
         ->name('register');
-    Route::post('password/forgot', [PasswordResetController::class, 'forgot'])
+    Route::post('password/code', [PasswordResetController::class, 'code'])
         ->middleware('throttle:auth-login')
-        ->name('password.forgot');
+        ->name('password.code');
     Route::post('account/restore', [AccountController::class, 'restore'])
         ->middleware('throttle:auth-codes')
         ->name('account.restore');

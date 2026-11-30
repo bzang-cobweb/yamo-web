@@ -4,9 +4,9 @@ namespace Bza\Form\Support;
 
 /**
  * An action shown under a form, after its submit button and its links (decision 2026-11-28-actions-sous-formulaire):
- * a text link ("Didn't get it? Send a new code") or a secondary button ("Try another way"). The app runs it without
- * knowing it in advance: it calls a route (`submission` and `body`), opens a small panel of choices (`choices`), or
- * opens another form in place of the current content (`form` and its `params`).
+ * a text link ("Didn't get it? Send a new code") or a secondary button. The app runs it without knowing it in
+ * advance: it calls a route (`submission` and `body`), opens another form in place of the current content (`form` and
+ * its `params`), or opens a web page (`url`).
  */
 final class FormAction
 {
@@ -19,13 +19,12 @@ final class FormAction
     /** @var array<string, mixed>|null */
     private ?array $body = null;
 
-    /** @var list<FormAction>|null */
-    private ?array $choices = null;
-
     /** @var array{name: string, params: array<string, mixed>}|null */
     private ?array $form = null;
 
     private ?string $url = null;
+
+    private bool $spaced = false;
 
     /**
      * @param  'link'|'button'  $type
@@ -95,18 +94,6 @@ final class FormAction
     }
 
     /**
-     * Choices the app lists in a small panel titled with the label.
-     *
-     * @param  list<FormAction>  $choices
-     */
-    public function choices(array $choices): self
-    {
-        $this->choices = $choices;
-
-        return $this;
-    }
-
-    /**
      * A form the app opens in place of the current content: it calls `GET forms/{name}` with `params` in the query
      * string (`auth.session.new-password` with `['challenge' => '…', 'reset' => 1]`).
      *
@@ -130,9 +117,19 @@ final class FormAction
     }
 
     /**
+     * Set apart from the action before it: the app leaves a wider gap above it (decision 2026-11-30-action-espacee).
+     */
+    public function spaced(bool $spaced = true): self
+    {
+        $this->spaced = $spaced;
+
+        return $this;
+    }
+
+    /**
      * Only the keys that are set, besides `type`, `key` and `label`.
      *
-     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, choices?: list<array<string, mixed>>, form?: array{name: string, params: array<string, mixed>|object}, url?: string}
+     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, form?: array{name: string, params: array<string, mixed>|object}, url?: string, spaced?: true}
      */
     public function toArray(): array
     {
@@ -146,10 +143,6 @@ final class FormAction
             $data['submission'] = [...$this->submission->toArray(), ...($this->body === null ? [] : ['body' => $this->body])];
         }
 
-        if ($this->choices !== null) {
-            $data['choices'] = array_map(fn (FormAction $choice): array => $choice->toArray(), $this->choices);
-        }
-
         if ($this->form !== null) {
             // An object even when empty (`{}`, not `[]`).
             $data['form'] = ['name' => $this->form['name'], 'params' => $this->form['params'] === [] ? new \stdClass : $this->form['params']];
@@ -157,6 +150,10 @@ final class FormAction
 
         if ($this->url !== null) {
             $data['url'] = $this->url;
+        }
+
+        if ($this->spaced) {
+            $data['spaced'] = true;
         }
 
         return $data;

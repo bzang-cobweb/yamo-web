@@ -31,11 +31,11 @@ use Modules\Auth\Forms\PreferencesForm;
 use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\RegisterForm;
+use Modules\Auth\Forms\RegisterStartForm;
 use Modules\Auth\Forms\ResetPasswordForm;
 use Modules\Auth\Forms\ResidenceForm;
 use Modules\Auth\Forms\ReviewPrivacyForm;
 use Modules\Auth\Forms\SessionNewPasswordForm;
-use Modules\Auth\Forms\SessionPasswordForm;
 use Modules\Auth\Forms\UserAddressForm;
 use Modules\Auth\Forms\UserPhoneForm;
 use Modules\Auth\Lists\UserAddressListing;
@@ -87,6 +87,7 @@ class AuthServiceProvider extends ModuleServiceProvider
         // Formulaires servis à l'app mobile (module Form).
         $registry = $this->app->make(FormRegistry::class);
         $registry->register(LoginForm::class);
+        $registry->register(RegisterStartForm::class);
         $registry->register(PersonalInfoForm::class);
         $registry->register(PreferredNameForm::class);
         // Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements).
@@ -97,7 +98,6 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(PreferencesForm::class);
         $registry->register(NotificationSettingsForm::class);
         $registry->register(RegisterForm::class);
-        $registry->register(SessionPasswordForm::class);
         $registry->register(SessionNewPasswordForm::class);
         $registry->register(CodeForm::class);
         $registry->register(EmailChangeForm::class);

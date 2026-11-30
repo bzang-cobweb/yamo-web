@@ -40,6 +40,20 @@ class ResetPasswordForm extends Form
         return __('auth::form.password_reset.submit');
     }
 
+    /**
+     * Dans le panneau de connexion (décision 2026-11-30-connexion-et-inscription-separees) : la barre « Mot de passe
+     * oublié », le bouton sous les champs.
+     */
+    public function navigationTitle(): string
+    {
+        return __('auth::form.password_forgot.title');
+    }
+
+    public function submitInline(): bool
+    {
+        return true;
+    }
+
     public function canBeViewedBy(?Authenticatable $user): bool
     {
         return true;

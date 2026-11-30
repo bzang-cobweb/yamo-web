@@ -8,17 +8,14 @@ use Modules\Auth\Http\Resources\UserResource;
 use Modules\Auth\Services\SessionService;
 
 /**
- * L'étape du mot de passe, après le code de connexion ou d'inscription (formulaires `auth.session.password` et
- * `auth.session.new-password`, décision 2026-11-28-connexion-panneau).
+ * Le mot de passe choisi après le code de l'inscription (formulaire `auth.session.new-password`, décisions
+ * 2026-11-28-connexion-panneau, 2026-11-30-connexion-et-inscription-separees).
  */
 class SessionController
 {
     /**
      * Mot de passe, pour un défi dont le code a été validé il y a moins de 30 minutes, selon le `mode` rendu par
      * `POST /auth/codes/verify` :
-     * - `sign-in` : le mot de passe du compte → l'utilisateur et son jeton (défi clos) ; faux : 422 sur `password`,
-     *   et au cinquième essai faux le défi est clos ; avec `reset: true`, un nouveau mot de passe confirmé
-     *   (« Mot de passe oublié ? ») → enregistré, les autres appareils déconnectés, l'utilisateur et son jeton ;
      * - `create` : un nouveau mot de passe confirmé → enregistré, l'utilisateur et son jeton ;
      * - `register` : un mot de passe confirmé, gardé haché avec le défi → `{next: "register", challenge}`, puis
      *   `POST /auth/register`.

@@ -9,10 +9,16 @@ return [
     'save' => 'Speichern',
     // Le bouton des formulaires du profil simplifiés (décision 2026-11-28-formulaires-profil-simplifies).
     'confirm' => 'Bestätigen',
+    // Se connecter : identifiant et mot de passe ; s'inscrire : identifiant, puis code (décision
+    // 2026-11-30-connexion-et-inscription-separees).
     'login' => [
-        'title' => 'Anmelden oder registrieren',
-        'subtitle' => 'Sie erhalten einen Code per E-Mail oder SMS, mit dem Sie sich anmelden können.',
+        'title' => 'Anmelden',
+        'submit' => 'Anmelden',
+        'failed' => 'E-Mail, Telefonnummer oder Passwort falsch.',
+    ],
+    'register_start' => [
         'submit' => 'Weiter',
+        'has_account' => 'Schon ein Konto?',
     ],
     'register' => [
         'title' => 'Geben Sie Ihre Daten ein',
@@ -88,16 +94,10 @@ return [
     ],
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     'session' => [
-        'password' => [
-            'title' => 'Geben Sie Ihr Passwort ein',
-            'submit' => 'Anmelden',
-        ],
         'new_password' => [
             'title' => 'Wählen Sie Ihr Passwort',
             'submit' => 'Weiter',
         ],
-        'wrong_password' => 'Falsches Passwort.',
-        'too_many' => 'Zu viele Versuche. Melden Sie sich erneut an.',
         'password_missing' => 'Wählen Sie zuerst ein Passwort.',
     ],
     'personal' => [

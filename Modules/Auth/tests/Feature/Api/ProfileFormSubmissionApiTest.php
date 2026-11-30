@@ -96,7 +96,7 @@ class ProfileFormSubmissionApiTest extends TestCase
         $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.login')
             ->assertOk()
             ->assertJsonMissingPath('data.submit.endpoint')
-            ->assertJsonPath('data.submit', ['label' => 'Continuer', 'inline' => true]);
+            ->assertJsonPath('data.submit', ['label' => 'Se connecter', 'inline' => true]);
     }
 
     public function test_the_served_submission_saves_the_form(): void

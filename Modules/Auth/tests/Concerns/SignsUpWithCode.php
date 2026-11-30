@@ -22,7 +22,8 @@ trait SignsUpWithCode
     {
         $channel = isset($identifier['email']) ? 'email' : 'phone';
 
-        return $this->postJson('/api/v1/auth/login', ['channel' => $channel, ...$identifier])->assertAccepted()->json('challenge');
+        // Le départ de l'inscription (décision 2026-11-30-connexion-et-inscription-separees).
+        return $this->postJson('/api/v1/auth/register/code', ['channel' => $channel, ...$identifier])->assertAccepted()->json('challenge');
     }
 
     /**

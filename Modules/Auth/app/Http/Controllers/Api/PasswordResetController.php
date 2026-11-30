@@ -22,7 +22,7 @@ class PasswordResetController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function forgot(ForgotPasswordRequest $request, PasswordResetService $service): JsonResponse
+    public function code(ForgotPasswordRequest $request, PasswordResetService $service): JsonResponse
     {
         return response()->json($service->start($request->validated()), 202);
     }

@@ -26,12 +26,13 @@ class FormsAndLocalesApiTest extends TestCase
     {
         $fr = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.login')->assertOk();
 
-        // Les deux canaux : le sélecteur « E-mail | Téléphone », puis un seul champ visible.
+        // Les deux canaux : le sélecteur « E-mail | Téléphone », puis un seul champ visible, puis le mot de passe ; ni
+        // titre de contenu (la barre le dit) ni sous-titre (décision 2026-11-30-connexion-et-inscription-separees).
         $fr->assertJsonPath('data.name', 'auth.login')
-            ->assertJsonPath('data.title', "Se connecter ou s'inscrire")
+            ->assertJsonPath('data.title', null)
             ->assertJsonPath('data.title_align', 'center')
-            ->assertJsonPath('data.subtitle', __('auth::form.login.subtitle', [], 'fr'))
-            ->assertJsonPath('data.submit.label', 'Continuer')
+            ->assertJsonPath('data.subtitle', null)
+            ->assertJsonPath('data.submit.label', 'Se connecter')
             ->assertJsonPath('data.fields.0.name', 'channel')
             ->assertJsonPath('data.fields.0.type', 'segmented')
             ->assertJsonPath('data.fields.0.default', 'email')
@@ -45,14 +46,17 @@ class FormsAndLocalesApiTest extends TestCase
             ->assertJsonPath('data.fields.2.name', 'phone')
             ->assertJsonPath('data.fields.2.type', 'phone')
             ->assertJsonPath('data.fields.2.visible_when', ['field' => 'channel', 'value' => 'phone', 'values' => ['phone']])
-            ->assertJsonCount(3, 'data.fields');
+            ->assertJsonPath('data.fields.3.name', 'password')
+            ->assertJsonPath('data.fields.3.type', 'password')
+            ->assertJsonCount(4, 'data.fields');
 
         $this->withHeader('Accept-Language', 'en')->getJson('/api/v1/forms/auth.login')
             ->assertOk()
-            ->assertJsonPath('data.title', 'Sign in or sign up')
-            ->assertJsonPath('data.subtitle', __('auth::form.login.subtitle', [], 'en'))
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.navigation_title', 'Sign in')
+            ->assertJsonPath('data.subtitle', null)
             ->assertJsonPath('data.fields.0.label', 'Email or phone')
-            ->assertJsonPath('data.submit.label', 'Continue');
+            ->assertJsonPath('data.submit.label', 'Sign in');
     }
 
     public function test_a_form_without_subtitle_sends_null_and_a_field_can_carry_help(): void

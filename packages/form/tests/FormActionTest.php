@@ -27,17 +27,20 @@ class FormActionTest extends TestCase
         $this->assertSame('Nothing?', $action['prefix']);
         $this->assertSame(['action' => 'stay', 'message' => 'Sent again'], $action['submission']['success']);
         $this->assertSame(['challenge' => 'abc'], $action['submission']['body']);
-        $this->assertArrayNotHasKey('choices', $action);
         $this->assertArrayNotHasKey('form', $action);
     }
 
-    public function test_choices_are_nested_and_a_form_carries_its_params(): void
+    public function test_a_spaced_action_says_so_and_others_do_not(): void
     {
-        $action = FormAction::button('Another way')->key('other')
-            ->choices([FormAction::link('Forgot?')->key('forgot')->form('test.private', ['challenge' => 'abc', 'reset' => 1])])
-            ->toArray();
+        $this->assertTrue(FormAction::button('Another way')->key('other')->spaced()->toArray()['spaced']);
+        $this->assertArrayNotHasKey('spaced', FormAction::link('Forgot?')->key('forgot')->toArray());
+    }
 
-        $this->assertSame([['type' => 'link', 'key' => 'forgot', 'label' => 'Forgot?', 'form' => ['name' => 'test.private', 'params' => ['challenge' => 'abc', 'reset' => 1]]]], $action['choices']);
+    public function test_a_form_carries_its_params(): void
+    {
+        $action = FormAction::link('Forgot?')->key('forgot')->form('test.private', ['challenge' => 'abc', 'reset' => 1])->toArray();
+
+        $this->assertSame(['type' => 'link', 'key' => 'forgot', 'label' => 'Forgot?', 'form' => ['name' => 'test.private', 'params' => ['challenge' => 'abc', 'reset' => 1]]], $action);
         $this->assertArrayNotHasKey('submission', $action);
     }
 

@@ -3,9 +3,11 @@
 namespace Modules\Auth\Services;
 
 use Bza\Form\Support\DisplayTime;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
+use Modules\Auth\Models\User;
 use Modules\Auth\Models\VerificationCode;
 use Modules\Auth\Support\Identifiers;
 use Modules\Auth\Support\PhoneNumbers;
@@ -19,6 +21,11 @@ use Modules\Auth\Support\PhoneOwnership;
  */
 final class LoginService
 {
+    /** Le départ du code : l'inscription, ou la connexion par code de « Bon retour ». */
+    public const VIA_SIGNUP = 'signup';
+
+    public const VIA_CODE = 'code';
+
     public function __construct(private readonly VerificationCodeService $codeService) {}
 
     /**
@@ -27,10 +34,14 @@ final class LoginService
      * dans son `payload`. Par SMS, seul un numéro principal vérifié trouve son compte (`Identifiers`) : un numéro saisi
      * sans être vérifié mène à l'inscription, qui le retire de ce compte (décision 2026-11-28-numero-non-verifie).
      *
+     * `$via` (décision 2026-11-30-connexion-et-inscription-separees) : `signup`, le départ de l'inscription (un compte
+     * connu l'apprend après le code) ; `code`, la connexion par code de « Bon retour » (le code ouvre la session).
+     *
      * @param  array{channel?: string|null, email?: string|null, phone?: string|null, phone_country?: string|null}  $data
+     * @param  'signup'|'code'  $via
      * @return array{challenge: string, channel: string, destination: string}
      */
-    public function start(array $data): array
+    public function start(array $data, string $via = self::VIA_SIGNUP): array
     {
         ['channel' => $channel, 'destination' => $destination, 'user' => $user] = Identifiers::resolve($data, withTrashed: true);
 
@@ -42,23 +53,52 @@ final class LoginService
         }
 
         $challenge = $user !== null
-            ? $this->codeService->start(VerificationPurpose::LOGIN, $user, [$channel->value => $destination])
+            ? $this->codeService->start(VerificationPurpose::LOGIN, $user, [$channel->value => $destination], ['via' => $via])
             : $this->codeService->start(VerificationPurpose::REGISTER, null, [$channel->value => $destination], self::identifier($channel, $destination, $data));
 
         return Challenges::describe($challenge, $this->codeService);
     }
 
     /**
-     * Code validé : l'étape du mot de passe, le défi restant ouvert (`POST /auth/session`). `mode` : `sign-in`
-     * (compte avec mot de passe), `create` (compte sans mot de passe), `register` (pas de compte). Pour un compte,
-     * l'identifiant prouvé par le code est marqué vérifié. Un compte en attente de suppression n'est pas connecté :
-     * l'app propose de le récupérer (`POST /auth/account/restore`).
+     * Se connecter : l'identifiant et le mot de passe, puis un code (décision 2026-11-30-connexion-et-inscription-separees).
+     * Un seul refus pour un compte inconnu ou un mot de passe faux, sur `password` : l'existence du compte n'est pas
+     * révélée. Bon mot de passe : un code part vers l'identifiant ; validé, il ouvre la session (ou, compte en attente
+     * de suppression, propose de le récupérer). La fréquence est limitée par la route (`throttle:auth-login`).
      *
-     * @return array{next: 'password', challenge: string, mode: 'sign-in'|'create'|'register'}|array{next: 'restore', challenge: string, deletion_date: string, deletion_date_text: string}
+     * @param  array{channel?: string|null, email?: string|null, phone?: string|null, phone_country?: string|null, password: string}  $data
+     * @return array{challenge: string, channel: string, destination: string}
+     *
+     * @throws ValidationException identifiant ou mot de passe incorrect (`password`)
      */
-    public function verified(VerificationCode $verified): array
+    public function attempt(array $data): array
     {
-        // Le compteur d'essais sert désormais aux mots de passe faux (`SessionService`).
+        ['channel' => $channel, 'destination' => $destination, 'user' => $user] = Identifiers::resolve($data, withTrashed: true);
+
+        if ($user === null || $user->password === null || ! Hash::check($data['password'], $user->password)) {
+            throw ValidationException::withMessages(['password' => __('auth::form.login.failed')]);
+        }
+
+        // Le mot de passe prouve le compte : le code de connexion part, même vers le numéro d'un compte inactif, que
+        // `start()` traiterait comme recyclé (le titulaire pourrait sinon ne jamais récupérer son compte).
+        $challenge = $this->codeService->start(VerificationPurpose::LOGIN, $user, [$channel->value => $destination], ['via' => self::VIA_CODE]);
+
+        return Challenges::describe($challenge, $this->codeService);
+    }
+
+    /**
+     * Code validé (décision 2026-11-30-connexion-et-inscription-separees). Pour un compte, l'identifiant prouvé par le
+     * code est marqué vérifié, puis :
+     * - en attente de suppression : l'app propose de le récupérer (`POST /auth/account/restore`) ;
+     * - code de « Bon retour » (`via: code`) : la session s'ouvre ;
+     * - départ de l'inscription : `next: exists` s'il a un mot de passe (il se connecte), sinon le mot de passe à créer
+     *   (`create`, `POST /auth/session`).
+     * Pas de compte : le mot de passe à choisir (`register`), puis l'inscription.
+     *
+     * @return array{next: 'password', challenge: string, mode: 'create'|'register'}|array{next: 'exists', challenge: string}|array{next: 'restore', challenge: string, deletion_date: string, deletion_date_text: string}|array{user: User, token: string}
+     */
+    public function verified(VerificationCode $verified, string $deviceName = 'app'): array
+    {
+        // Le code est validé : ses essais repartent de zéro.
         $verified->forceFill(['attempts' => 0])->save();
 
         if ($verified->purpose === VerificationPurpose::REGISTER) {
@@ -90,7 +130,22 @@ final class LoginService
             $user->forceFill(['email_verified_at' => now()])->save();
         }
 
-        return ['next' => 'password', 'challenge' => $verified->challenge, 'mode' => $user->password === null ? 'create' : 'sign-in'];
+        // « Bon retour » : le code ouvre la session (décision 2026-11-30-connexion-et-inscription-separees).
+        if ((((array) $verified->payload)['via'] ?? null) === self::VIA_CODE) {
+            $this->codeService->close($verified->challenge);
+
+            return ['user' => $user, 'token' => Challenges::token($user, $deviceName)];
+        }
+
+        // Le départ de l'inscription, pour un compte qui a déjà un mot de passe : il se connecte (`next: exists`). Sans
+        // mot de passe (compte d'avant), il en choisit un (`create`).
+        if ($user->password !== null) {
+            $this->codeService->close($verified->challenge);
+
+            return ['next' => 'exists', 'challenge' => $verified->challenge];
+        }
+
+        return ['next' => 'password', 'challenge' => $verified->challenge, 'mode' => 'create'];
     }
 
     /**

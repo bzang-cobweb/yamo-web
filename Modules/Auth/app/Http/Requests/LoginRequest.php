@@ -6,8 +6,7 @@ use Bza\Form\Http\Requests\FormBackedRequest;
 use Modules\Auth\Forms\LoginForm;
 
 /**
- * Connexion, première étape : règles du formulaire `auth.login` (e-mail ou
- * téléphone, mot de passe).
+ * Se connecter : règles du formulaire `auth.login` (e-mail ou téléphone, mot de passe).
  */
 class LoginRequest extends FormBackedRequest
 {

@@ -22,6 +22,8 @@ class AuthChannelsTest extends AuthFilamentTestCase
 {
     use CapturesVerificationCodes;
 
+    private const PASSWORD = 'secret-password';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -55,8 +57,9 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->assertSame([], $this->form('auth.register')['steps']);
 
         $login = $this->fieldsOf($this->form('auth.login'));
-        // Sélecteur « E-mail | Téléphone », puis le champ choisi.
-        $this->assertSame(['channel', 'email', 'phone'], array_keys($login));
+        // Sélecteur « E-mail | Téléphone », puis le champ choisi, puis le mot de passe (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $this->assertSame(['channel', 'email', 'phone', 'password'], array_keys($login));
         $this->assertSame('segmented', $login['channel']['type']);
         $this->assertSame(['field' => 'channel', 'value' => 'email', 'values' => ['email']], $login['email']['visible_when']);
         $this->assertSame(['field' => 'channel', 'value' => 'phone', 'values' => ['phone']], $login['phone']['visible_when']);
@@ -72,7 +75,7 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->assertSame(['first_name', 'last_name', 'accept_terms'], array_keys($this->fieldsOf($this->form('auth.register?channel=email'))));
 
         $login = $this->fieldsOf($this->form('auth.login'));
-        $this->assertSame(['email'], array_keys($login));
+        $this->assertSame(['email', 'password'], array_keys($login));
         $this->assertSame('email', $login['email']['type']);
         $this->assertNull($login['email']['visible_when']);
         $this->assertSame(['email'], array_keys($this->fieldsOf($this->form('auth.password.forgot'))));
@@ -90,7 +93,7 @@ class AuthChannelsTest extends AuthFilamentTestCase
 
         // Le pays et le numéro, sur une ligne (champ téléphone), sans aide sur le format.
         $login = $this->fieldsOf($this->form('auth.login'));
-        $this->assertSame(['phone'], array_keys($login));
+        $this->assertSame(['phone', 'password'], array_keys($login));
         $this->assertSame('phone', $login['phone']['type']);
         $this->assertContains('CH', array_column($login['phone']['options'], 'value'));
         $this->assertSame(['phone'], array_keys($this->fieldsOf($this->form('auth.password.forgot'))));
@@ -101,18 +104,18 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->channels(email: false, phone: true);
         User::factory()->create([
             'email' => null, 'phone' => '+41791234567', 'phone_verified_at' => now(),
-            'phone_country_id' => Country::query()->where('code', 'CH')->value('id'), 'password' => 'secret-password',
+            'phone_country_id' => Country::query()->where('code', 'CH')->value('id'), 'password' => self::PASSWORD,
         ]);
 
-        $this->postJson('/api/v1/auth/login', ['phone' => '079 123 45 67', 'phone_country' => 'CH'])
+        $this->postJson('/api/v1/auth/login', ['phone' => '079 123 45 67', 'phone_country' => 'CH', 'password' => self::PASSWORD])
             ->assertAccepted()
             ->assertJsonPath('channel', 'sms');
-        $this->postJson('/api/v1/auth/password/forgot', ['phone' => '079 123 45 67', 'phone_country' => 'CH'])
+        $this->postJson('/api/v1/auth/password/code', ['phone' => '079 123 45 67', 'phone_country' => 'CH'])
             ->assertAccepted()
             ->assertJsonPath('channel', 'sms');
 
         // Sans pays, le champ téléphone est incomplet.
-        $this->postJson('/api/v1/auth/login', ['phone' => '079 123 45 67'])
+        $this->postJson('/api/v1/auth/login', ['phone' => '079 123 45 67', 'password' => self::PASSWORD])
             ->assertUnprocessable()->assertJsonValidationErrors('phone_country');
     }
 
@@ -146,10 +149,10 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->channels(email: true, phone: true);
         User::factory()->create([
             'email' => null, 'phone' => '+41791234567', 'phone_verified_at' => now(),
-            'phone_country_id' => Country::query()->where('code', 'CH')->value('id'), 'password' => 'secret-password',
+            'phone_country_id' => Country::query()->where('code', 'CH')->value('id'), 'password' => self::PASSWORD,
         ]);
 
-        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH'])
+        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH', 'password' => self::PASSWORD])
             ->assertAccepted()
             ->assertJsonPath('channel', 'sms');
     }

@@ -27,6 +27,8 @@ class AccountDeletionApiTest extends TestCase
     use RefreshDatabase;
     use SignsUpWithCode;
 
+    private const PASSWORD = 'secret-password';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,7 +38,7 @@ class AccountDeletionApiTest extends TestCase
 
     private function user(array $attributes = []): User
     {
-        return User::factory()->create(['email' => 'jeanne@example.com', 'password' => 'secret-password', 'locale' => 'fr', ...$attributes]);
+        return User::factory()->create(['email' => 'jeanne@example.com', 'password' => self::PASSWORD, 'locale' => 'fr', ...$attributes]);
     }
 
     public function test_the_form_warns_with_the_configured_delay_and_asks_for_a_reason(): void
@@ -88,8 +90,9 @@ class AccountDeletionApiTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
-        // Se reconnecter ne rouvre pas la session : l'app propose de récupérer le compte.
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => $user->email])
+        // Se reconnecter avec le bon mot de passe ne rouvre pas la session : un code part, puis l'app propose de récupérer
+        // le compte (décision 2026-11-30-connexion-et-inscription-separees).
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => $user->email, 'password' => self::PASSWORD])
             ->assertAccepted()->json('challenge');
         $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode($user->email)])
             ->assertOk()->assertJsonPath('next', 'restore')->assertJsonMissingPath('token');
@@ -143,7 +146,8 @@ class AccountDeletionApiTest extends TestCase
         $user = $this->user();
         $this->travelTo(now()->subDays(10), fn () => $user->delete());
 
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        // Le bon mot de passe : un code (décision 2026-11-30-connexion-et-inscription-separees).
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
         $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode('jeanne@example.com')])
             ->assertOk()
             ->assertJsonPath('next', 'restore')
@@ -169,7 +173,7 @@ class AccountDeletionApiTest extends TestCase
         $user->delete();
 
         // Code non validé.
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
         $this->postJson('/api/v1/auth/account/restore', ['challenge' => $challenge])->assertUnprocessable()->assertJsonValidationErrors('code');
 
         // Défi inconnu.

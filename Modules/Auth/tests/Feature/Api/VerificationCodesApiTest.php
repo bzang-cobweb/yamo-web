@@ -26,6 +26,8 @@ class VerificationCodesApiTest extends TestCase
     use CapturesVerificationCodes;
     use RefreshDatabase;
 
+    private const PASSWORD = 'secret-password';
+
     private Country $switzerland;
 
     protected function setUp(): void
@@ -39,7 +41,7 @@ class VerificationCodesApiTest extends TestCase
     {
         return User::factory()->create([
             'email' => 'jeanne@example.com',
-            'password' => 'secret-password',
+            'password' => self::PASSWORD,
             ...$attributes,
         ]);
     }
@@ -56,11 +58,13 @@ class VerificationCodesApiTest extends TestCase
 
     // Connexion
 
-    public function test_a_known_identifier_alone_gives_no_access(): void
+    public function test_the_right_password_alone_gives_no_access_until_the_code(): void
     {
         $this->jeanne();
 
-        $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])
+        // Le bon mot de passe envoie un code ; seul le code ouvre la session (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])
             ->assertAccepted()
             ->assertJsonStructure(['challenge', 'channel', 'destination'])
             ->assertJsonPath('channel', 'email')
@@ -76,7 +80,7 @@ class VerificationCodesApiTest extends TestCase
     {
         $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'phone_verified_at' => now()]);
 
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH'])
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH', 'password' => self::PASSWORD])
             ->assertAccepted()
             ->assertJsonPath('channel', 'sms')
             ->assertJsonPath('destination', '+41 ••• 67')
@@ -84,18 +88,20 @@ class VerificationCodesApiTest extends TestCase
 
         Mail::assertNothingSent();
 
-        // Le code mène à l'étape du mot de passe (décision 2026-11-28-connexion-panneau), sans jeton.
+        // Le code ouvre la session (décision 2026-11-30-connexion-et-inscription-separees) ; le défi est clos.
         $this->verify($challenge, $this->smsCode('+41791234567'), ['device_name' => 'Pixel'])
             ->assertOk()
-            ->assertExactJson(['next' => 'password', 'challenge' => $challenge, 'mode' => 'sign-in']);
-        $this->assertSame(0, $user->tokens()->count());
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonStructure(['token']);
+        $this->assertSame(['Pixel'], $user->tokens()->pluck('name')->all());
+        $this->assertSame(0, VerificationCode::count());
     }
 
     public function test_a_code_received_by_sms_marks_the_phone_as_verified(): void
     {
         $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'phone_verified_at' => now()]);
 
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH'])
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH', 'password' => self::PASSWORD])
             ->assertAccepted()->json('challenge');
         // La vérification retirée pendant que le code attendait : le code SMS la rend.
         $user->forceFill(['phone_verified_at' => null])->save();
@@ -109,7 +115,7 @@ class VerificationCodesApiTest extends TestCase
     {
         $user = $this->jeanne(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id]);
 
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => $user->email])->assertAccepted()->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => $user->email, 'password' => self::PASSWORD])->assertAccepted()->json('challenge');
         $this->verify($challenge, $this->emailCode($user->email), ['device_name' => 'iPhone'])->assertOk();
 
         $this->assertNull($user->fresh()->phone_verified_at);
@@ -121,7 +127,13 @@ class VerificationCodesApiTest extends TestCase
 
         // Numéro jamais vérifié (autre contact d'une inscription, back-office) : il ne trouve pas le compte, le code SMS
         // mène à l'inscription (décision 2026-11-28-numero-non-verifie).
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => ' 079 123 45 67', 'phone_country' => 'CH'])
+        // Avec le mot de passe, le numéro est refusé comme un identifiant inconnu, sans code (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '0791234567', 'phone_country' => 'CH', 'password' => self::PASSWORD])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertSame([], $this->sms->messages);
+
+        $challenge = $this->postJson('/api/v1/auth/register/code', ['channel' => 'phone', 'phone' => ' 079 123 45 67', 'phone_country' => 'CH'])
             ->assertAccepted()->json('challenge');
         $this->verify($challenge, $this->smsCode('+41791234567'), ['device_name' => 'Pixel'])
             ->assertOk()->assertJsonPath('mode', 'register');
@@ -135,7 +147,7 @@ class VerificationCodesApiTest extends TestCase
     {
         $this->jeanne(['phone' => '+41 79 123 45 67', 'phone_country_id' => $this->switzerland->id, 'phone_verified_at' => now()]);
 
-        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67'])
+        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'password' => self::PASSWORD])
             ->assertUnprocessable()->assertJsonValidationErrors(['phone_country']);
         $this->assertSame([], $this->sms->messages);
     }
@@ -143,7 +155,7 @@ class VerificationCodesApiTest extends TestCase
     public function test_a_wrong_code_is_refused_and_five_wrong_codes_exhaust_it(): void
     {
         $this->jeanne();
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
         $code = $this->emailCode('jeanne@example.com');
 
         for ($i = 1; $i <= 4; $i++) {
@@ -160,7 +172,7 @@ class VerificationCodesApiTest extends TestCase
     public function test_an_expired_code_is_refused(): void
     {
         $this->jeanne();
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
         $code = $this->emailCode('jeanne@example.com');
 
         $this->travel(11)->minutes();
@@ -177,7 +189,7 @@ class VerificationCodesApiTest extends TestCase
 
         config(['auth.verification_codes.max_attempts' => 2, 'auth.verification_codes.minutes' => 1, 'auth.verification_codes.resend_seconds' => 5]);
         $this->jeanne();
-        $login = fn () => $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        $login = fn () => $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
 
         $challenge = $login();
         $code = $this->emailCode('jeanne@example.com');
@@ -202,7 +214,7 @@ class VerificationCodesApiTest extends TestCase
     public function test_a_code_can_be_resent_after_a_minute_and_replaces_the_old_one(): void
     {
         $this->jeanne();
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])->json('challenge');
+        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])->json('challenge');
         $first = $this->emailCode('jeanne@example.com');
 
         $this->postJson('/api/v1/auth/codes/resend', ['challenge' => $challenge])
@@ -216,14 +228,14 @@ class VerificationCodesApiTest extends TestCase
         if ($first !== $second) {
             $this->verify($challenge, $first)->assertUnprocessable();
         }
-        $this->verify($challenge, $second)->assertOk()->assertJsonPath('next', 'password');
+        $this->verify($challenge, $second, ['device_name' => 'iPhone'])->assertOk()->assertJsonStructure(['token']);
     }
 
     public function test_the_code_email_is_in_the_request_language(): void
     {
         $this->jeanne();
         $this->withHeader('Accept-Language', 'fr')
-            ->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com'])
+            ->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => self::PASSWORD])
             ->assertAccepted();
 
         Mail::assertSent(VerificationCodeMail::class, fn (VerificationCodeMail $mail): bool => $mail->locale === 'fr');

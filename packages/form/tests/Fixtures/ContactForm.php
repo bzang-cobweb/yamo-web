@@ -39,9 +39,7 @@ class ContactForm extends Form
             FormAction::link('Call us again')->key('again')->prefix('No answer?')
                 ->submission(Submission::toRoute(config('form.routes.name').'v1.forms.show', SuccessAction::STAY, 'Called', parameters: ['form' => static::name()]))
                 ->body(['reason' => 'again']),
-            FormAction::button('Other ways')->key('other')->choices([
-                FormAction::link('By phone')->key('other-phone')->form('test.private', ['channel' => 'phone', 'urgent' => 1]),
-            ]),
+            FormAction::button('By phone')->key('other')->form('test.private', ['channel' => 'phone', 'urgent' => 1]),
         ];
     }
 

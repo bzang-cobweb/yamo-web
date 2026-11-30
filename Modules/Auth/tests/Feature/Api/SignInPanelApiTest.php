@@ -5,10 +5,13 @@ namespace Modules\Auth\Tests\Feature\Api;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Enums\VerificationPurpose;
+use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -19,14 +22,19 @@ use Modules\Location\Models\Country;
 use Tests\TestCase;
 
 /**
- * « Se connecter ou s'inscrire » dans un panneau (décision 2026-11-28-connexion-panneau) : identifiant → code → mot de
- * passe → inscription. Contrat `specs/2026-11-28-connexion-panneau.md`, section « API », points 1 à 7.
+ * Le panneau de connexion (décision 2026-11-28-connexion-panneau, contrat `specs/2026-11-28-connexion-panneau.md`), séparé
+ * en deux pages (décision 2026-11-30-connexion-et-inscription-separees) : « Se connecter » (identifiant et mot de passe →
+ * code → session), « S'inscrire » (identifiant → code → mot de passe → inscription) ; le code de « Bon retour ».
  */
 class SignInPanelApiTest extends TestCase
 {
     use CapturesVerificationCodes;
     use RefreshDatabase;
     use SignsUpWithCode;
+
+    private const NEW_EMAIL = 'nouvelle@example.com';
+
+    private const EMAIL = 'ada@example.com';
 
     private const PASSWORD = 'Le-vrai-mot-2026';
 
@@ -42,7 +50,7 @@ class SignInPanelApiTest extends TestCase
 
     private function member(array $attributes = []): User
     {
-        return User::factory()->create(['email' => 'ada@example.com', 'password' => self::PASSWORD, 'locale' => 'fr', ...$attributes]);
+        return User::factory()->create(['email' => self::EMAIL, 'password' => self::PASSWORD, 'locale' => 'fr', ...$attributes]);
     }
 
     /**
@@ -50,7 +58,7 @@ class SignInPanelApiTest extends TestCase
      *
      * @param  array<string, string>  $identifier
      */
-    private function verifiedChallenge(array $identifier = ['email' => 'ada@example.com'], ?string $mode = null): string
+    private function verifiedChallenge(array $identifier = ['email' => self::EMAIL], ?string $mode = null): string
     {
         $challenge = $this->startWith($identifier);
         $response = $this->verifyCodeFor($challenge, $identifier)->assertOk()->assertJsonPath('next', 'password');
@@ -67,18 +75,18 @@ class SignInPanelApiTest extends TestCase
         return $this->postJson('/api/v1/auth/session', ['challenge' => $challenge, 'device_name' => 'iPhone', ...$data]);
     }
 
-    // 2. POST /auth/login : toujours 202, même forme
+    // 2. POST /auth/register/code : toujours 202, même forme (décision 2026-11-30-connexion-et-inscription-separees)
 
-    public function test_login_always_answers_202_with_the_same_shape_and_sends_a_code(): void
+    public function test_the_sign_up_start_always_answers_202_with_the_same_shape_and_sends_a_code(): void
     {
         $this->member();
         User::factory()->create(['email' => 'ancien@example.com', 'phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id,
             'phone_verified_at' => now()->subYears(2), 'last_seen_at' => now()->subDays(200)]);
 
-        $known = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'ada@example.com'])->assertAccepted();
-        $unknown = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'nouvelle@example.com'])->assertAccepted();
+        $known = $this->postJson('/api/v1/auth/register/code', ['channel' => 'email', 'email' => self::EMAIL])->assertAccepted();
+        $unknown = $this->postJson('/api/v1/auth/register/code', ['channel' => 'email', 'email' => self::NEW_EMAIL])->assertAccepted();
         // Compte inactif par SMS (numéro peut-être recyclé) : traité comme inconnu.
-        $recycled = $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '+41791234567', 'phone_country' => 'CH'])->assertAccepted();
+        $recycled = $this->postJson('/api/v1/auth/register/code', ['channel' => 'phone', 'phone' => '+41791234567', 'phone_country' => 'CH'])->assertAccepted();
 
         foreach ([$known, $unknown, $recycled] as $response) {
             $this->assertSame(['challenge', 'channel', 'destination'], array_keys($response->json()));
@@ -87,17 +95,20 @@ class SignInPanelApiTest extends TestCase
         $unknown->assertJsonPath('channel', 'email')->assertJsonPath('destination', 'n•••@example.com');
         $recycled->assertJsonPath('channel', 'sms')->assertJsonPath('destination', '+41 ••• 67');
 
-        $this->assertSame(VerificationPurpose::LOGIN, VerificationCode::query()->ofChallenge($known->json('challenge'))->sole()->purpose);
+        $login = VerificationCode::query()->ofChallenge($known->json('challenge'))->sole();
+        $this->assertSame(VerificationPurpose::LOGIN, $login->purpose);
+        // Le départ de l'inscription (décision 2026-11-30-connexion-et-inscription-separees).
+        $this->assertSame(['via' => 'signup'], $login->payload);
         $register = VerificationCode::query()->ofChallenge($unknown->json('challenge'))->sole();
         $this->assertSame(VerificationPurpose::REGISTER, $register->purpose);
         $this->assertNull($register->user_id);
-        $this->assertSame(['email' => 'nouvelle@example.com'], $register->payload);
+        $this->assertSame(['email' => self::NEW_EMAIL], $register->payload);
         $recycledCode = VerificationCode::query()->ofChallenge($recycled->json('challenge'))->sole();
         $this->assertSame(VerificationPurpose::REGISTER, $recycledCode->purpose);
         $this->assertSame(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id], $recycledCode->payload);
 
-        $this->assertNotEmpty($this->emailCode('ada@example.com'));
-        $this->assertNotEmpty($this->emailCode('nouvelle@example.com'));
+        $this->assertNotEmpty($this->emailCode(self::EMAIL));
+        $this->assertNotEmpty($this->emailCode(self::NEW_EMAIL));
         $this->assertNotEmpty($this->smsCode('+41791234567'));
         $this->assertSame(0, PersonalAccessToken::count());
     }
@@ -111,20 +122,29 @@ class SignInPanelApiTest extends TestCase
 
     // 3. POST /auth/codes/verify : next password, trois modes
 
-    public function test_the_code_leads_to_the_password_step_in_three_modes_and_keeps_the_challenge_open(): void
+    public function test_the_sign_up_code_leads_to_the_password_step_or_tells_that_the_account_exists(): void
     {
         $this->member();
-        User::factory()->create(['email' => 'sans@example.com', 'password' => null]);
+        User::factory()->create(['email' => 'sans.mot@example.com', 'password' => null]);
 
-        foreach (['ada@example.com' => 'sign-in', 'sans@example.com' => 'create', 'nouvelle@example.com' => 'register'] as $email => $mode) {
+        // Pas de compte : le mot de passe à choisir ; compte d'avant les mots de passe : il le crée. Le défi reste ouvert,
+        // marqué vérifié (décision 2026-11-30-connexion-et-inscription-separees).
+        foreach (['sans.mot@example.com' => 'create', self::NEW_EMAIL => 'register'] as $email => $mode) {
             $challenge = $this->startWith(['email' => $email]);
             $this->verifyCodeFor($challenge, ['email' => $email])
                 ->assertOk()
                 ->assertExactJson(['next' => 'password', 'challenge' => $challenge, 'mode' => $mode]);
 
-            // Le défi reste ouvert, marqué vérifié.
             $this->assertNotNull(VerificationCode::query()->ofChallenge($challenge)->sole()->verified_at);
         }
+
+        // Un compte qui a déjà un mot de passe : `next: exists`, le défi est clos (il se connecte avec son mot de passe).
+        $challenge = $this->startWith(['email' => self::EMAIL]);
+        $this->verifyCodeFor($challenge, ['email' => self::EMAIL])
+            ->assertOk()
+            ->assertExactJson(['next' => 'exists', 'challenge' => $challenge]);
+        $this->assertSame(0, VerificationCode::query()->ofChallenge($challenge)->count());
+        $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
 
         $this->assertSame(0, PersonalAccessToken::count());
         $this->assertSame(2, User::count());
@@ -135,7 +155,8 @@ class SignInPanelApiTest extends TestCase
         $byEmail = $this->member(['email_verified_at' => null]);
         $byPhone = User::factory()->create(['email' => 'tel@example.com', 'phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'phone_verified_at' => null, 'email_verified_at' => null]);
 
-        $this->verifiedChallenge(['email' => 'ada@example.com'], 'sign-in');
+        $challenge = $this->startWith(['email' => self::EMAIL]);
+        $this->verifyCodeFor($challenge, ['email' => self::EMAIL])->assertOk()->assertJsonPath('next', 'exists');
         $this->verifiedChallenge(['phone' => '+41791234567', 'phone_country' => 'CH'], 'register');
 
         $this->assertNotNull($byEmail->fresh()->email_verified_at);
@@ -149,67 +170,164 @@ class SignInPanelApiTest extends TestCase
     {
         $this->member()->delete();
 
-        $challenge = $this->startWith(['email' => 'ada@example.com']);
-        $this->verifyCodeFor($challenge, ['email' => 'ada@example.com'])->assertOk()->assertJsonPath('next', 'restore');
+        $challenge = $this->startWith(['email' => self::EMAIL]);
+        $this->verifyCodeFor($challenge, ['email' => self::EMAIL])->assertOk()->assertJsonPath('next', 'restore');
 
         $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertSame(0, PersonalAccessToken::count());
     }
 
-    // 5. POST /auth/session
+    // POST /auth/login : identifiant et mot de passe, puis un code (décision 2026-11-30-connexion-et-inscription-separees)
 
-    public function test_sign_in_with_the_right_password_returns_the_user_and_a_token_once(): void
+    private function login(array $data = []): TestResponse
+    {
+        return $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => self::EMAIL, 'password' => self::PASSWORD, ...$data]);
+    }
+
+    public function test_sign_in_with_the_right_password_sends_a_code_that_opens_the_session_once(): void
     {
         $user = $this->member();
-        $challenge = $this->verifiedChallenge(mode: 'sign-in');
 
-        $response = $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertOk()->assertJsonPath('data.id', $user->id);
-        $this->assertNotEmpty($response->json('token'));
+        $response = $this->login()->assertAccepted()->assertJsonMissingPath('token');
+        $this->assertSame(['challenge', 'channel', 'destination'], array_keys($response->json()));
+        $response->assertJsonPath('channel', 'email')->assertJsonPath('destination', 'a•••@example.com');
+        $challenge = $response->json('challenge');
+        $code = VerificationCode::query()->ofChallenge($challenge)->sole();
+        $this->assertSame(VerificationPurpose::LOGIN, $code->purpose);
+        $this->assertSame(['via' => 'code'], $code->payload);
+        $this->assertSame(0, PersonalAccessToken::count());
+
+        // Le code ouvre la session, et le défi est clos.
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL), 'device_name' => 'iPhone'])
+            ->assertOk()->assertJsonPath('data.id', $user->id)->assertJsonStructure(['token']);
         $this->assertSame(['iPhone'], $user->tokens()->pluck('name')->all());
         $this->assertSame(0, VerificationCode::count());
 
-        // Le défi ne sert qu'une fois.
+        // Le défi ne sert qu'une fois, ni au code ni à l'étape du mot de passe.
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL)])->assertUnprocessable();
         $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertSame(1, $user->tokens()->count());
     }
 
-    public function test_a_wrong_password_keeps_the_challenge_until_the_fifth_attempt(): void
+    public function test_an_unknown_identifier_and_a_wrong_password_get_the_same_refusal_and_no_code(): void
+    {
+        $this->member();
+        $this->member(['email' => 'supprime@example.com'])->delete();
+        User::factory()->create(['email' => 'sans.mot@example.com', 'password' => null]);
+
+        $messages = [];
+        foreach ([
+            ['password' => 'Pas-le-bon-42'],
+            ['email' => self::NEW_EMAIL],
+            ['email' => 'sans.mot@example.com'],
+            // En attente de suppression, un mot de passe faux ne fait pas partir de code non plus.
+            ['email' => 'supprime@example.com', 'password' => 'Pas-le-bon-42'],
+        ] as $data) {
+            $messages[] = $this->withHeader('Accept-Language', 'fr')->login($data)
+                ->assertUnprocessable()->assertOnlyJsonValidationErrors(['password'])->json('errors.password.0');
+        }
+
+        $this->assertSame(array_fill(0, 4, __('auth::form.login.failed', [], 'fr')), $messages);
+        $this->assertSame(0, VerificationCode::count());
+        Mail::assertNothingSent();
+        $this->assertSame(0, PersonalAccessToken::count());
+    }
+
+    public function test_an_account_awaiting_deletion_signs_in_with_its_password_then_a_code_that_offers_to_restore_it(): void
+    {
+        $this->member()->delete();
+
+        $challenge = $this->login()->assertAccepted()->json('challenge');
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL), 'device_name' => 'iPhone'])
+            ->assertOk()->assertJsonPath('next', 'restore')->assertJsonPath('challenge', $challenge)->assertJsonMissingPath('token');
+
+        $this->postJson('/api/v1/auth/account/restore', ['challenge' => $challenge, 'device_name' => 'iPhone'])->assertOk()->assertJsonStructure(['token']);
+        $this->assertNotSoftDeleted(User::query()->where('email', self::EMAIL)->sole());
+    }
+
+    public function test_a_phone_that_is_not_verified_cannot_sign_in(): void
+    {
+        // Seul un numéro principal vérifié trouve son compte (décision 2026-11-28-numero-non-verifie) : même refus qu'un
+        // identifiant inconnu, et aucun SMS.
+        $this->member(['phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id, 'phone_verified_at' => null]);
+
+        $this->postJson('/api/v1/auth/login', ['channel' => 'phone', 'phone' => '079 123 45 67', 'phone_country' => 'CH', 'password' => self::PASSWORD])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertSame([], $this->sms->messages);
+        $this->assertSame(0, VerificationCode::count());
+    }
+
+    // POST /auth/login/code : « Bon retour » (décision 2026-11-30-connexion-et-inscription-separees)
+
+    public function test_the_welcome_back_code_opens_the_session(): void
     {
         $user = $this->member();
-        $challenge = $this->verifiedChallenge(mode: 'sign-in');
 
-        for ($i = 1; $i <= 4; $i++) {
-            $this->withHeader('Accept-Language', 'fr')->passwordStep($challenge, ['password' => 'pas-le-bon'])
-                ->assertUnprocessable()
-                ->assertJsonPath('errors.password.0', 'Mot de passe incorrect.');
-        }
-        // Le défi tient encore : le bon mot de passe passe.
-        $this->assertSame(1, VerificationCode::query()->ofChallenge($challenge)->count());
+        $challenge = $this->postJson('/api/v1/auth/login/code', ['channel' => 'email', 'email' => self::EMAIL])
+            ->assertAccepted()->assertJsonPath('channel', 'email')->json('challenge');
+        $this->assertSame(['via' => 'code'], VerificationCode::query()->ofChallenge($challenge)->sole()->payload);
 
-        $this->passwordStep($challenge, ['password' => 'pas-le-bon'])->assertUnprocessable()->assertJsonValidationErrors('code');
-        // Cinquième essai faux : clos (erreur sur `code`, l'app recommence), même le bon mot de passe ne sert plus.
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL), 'device_name' => 'Pixel'])
+            ->assertOk()->assertJsonPath('data.id', $user->id)->assertJsonStructure(['token']);
+        $this->assertSame(['Pixel'], $user->tokens()->pluck('name')->all());
         $this->assertSame(0, VerificationCode::count());
-        $this->travel(61)->seconds(); // Hors de la limite de fréquence de la route.
-        $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
+    }
+
+    public function test_the_welcome_back_code_of_a_deleted_account_offers_to_restore_it_and_an_unknown_one_leads_to_sign_up(): void
+    {
+        $this->member()->delete();
+
+        $challenge = $this->postJson('/api/v1/auth/login/code', ['channel' => 'email', 'email' => self::EMAIL])->assertAccepted()->json('challenge');
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL)])
+            ->assertOk()->assertJsonPath('next', 'restore')->assertJsonMissingPath('token');
+
+        // Identifiant inconnu : un défi d'inscription, comme au départ de l'inscription.
+        $unknown = $this->postJson('/api/v1/auth/login/code', ['channel' => 'email', 'email' => self::NEW_EMAIL])->assertAccepted()->json('challenge');
+        $this->assertSame(VerificationPurpose::REGISTER, VerificationCode::query()->ofChallenge($unknown)->sole()->purpose);
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $unknown, 'code' => $this->emailCode(self::NEW_EMAIL)])
+            ->assertOk()->assertExactJson(['next' => 'password', 'challenge' => $unknown, 'mode' => 'register']);
+        $this->assertSame(0, PersonalAccessToken::count());
+    }
+
+    // POST /auth/session : le mot de passe choisi après le code de l'inscription
+
+    public function test_an_account_with_a_password_cannot_use_the_password_step(): void
+    {
+        // Il se connecte avec son mot de passe (`POST /auth/login`) : l'étape ne le remplace pas, même si le mot de passe a
+        // été enregistré pendant que le défi attendait (décision 2026-11-30-connexion-et-inscription-separees).
+        $user = $this->member(['password' => null]);
+        $challenge = $this->verifiedChallenge(mode: 'create');
+        $user->forceFill(['password' => self::PASSWORD])->save();
+
+        $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026'])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertTrue(Hash::check(self::PASSWORD, $user->fresh()->password));
         $this->assertSame(0, $user->tokens()->count());
     }
 
-    public function test_a_forgotten_password_is_replaced_after_the_code_and_other_devices_are_signed_out(): void
+    public function test_a_forgotten_password_is_replaced_on_its_own_page_and_every_device_is_signed_out(): void
     {
+        // « Mot de passe oublié ? » : `password/code`, le code, puis `password/reset` ; plus de `reset` à l'étape du mot
+        // de passe (décision 2026-11-30-connexion-et-inscription-separees).
         $user = $this->member();
         $user->createToken('iPad');
-        $challenge = $this->verifiedChallenge(mode: 'sign-in');
 
-        $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'autre', 'reset' => true])
+        $challenge = $this->postJson('/api/v1/auth/password/code', ['channel' => 'email', 'email' => self::EMAIL])->assertAccepted()->json('challenge');
+        $this->assertSame(VerificationPurpose::RESET_PASSWORD, VerificationCode::query()->ofChallenge($challenge)->sole()->purpose);
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::EMAIL)])
+            ->assertOk()->assertExactJson(['next' => 'password', 'challenge' => $challenge]);
+
+        $this->postJson('/api/v1/auth/password/reset', ['challenge' => $challenge, 'password' => 'Nouveau-mot-2026', 'password_confirmation' => 'autre-chose-2026'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');
-        $this->passwordStep($challenge, ['password' => 'court', 'password_confirmation' => 'court', 'reset' => true])
-            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->postJson('/api/v1/auth/password/reset', ['challenge' => $challenge, 'password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026'])
+            ->assertNoContent();
 
-        $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026', 'reset' => true])
-            ->assertOk()->assertJsonPath('data.id', $user->id)->assertJsonStructure(['token']);
-
+        // Toutes les sessions fermées, pas de connexion automatique : on se connecte avec le nouveau mot de passe.
         $this->assertTrue(Hash::check('Nouveau-mot-2026', $user->fresh()->password));
-        $this->assertSame(['iPhone'], $user->tokens()->pluck('name')->all());
+        $this->assertSame(0, $user->tokens()->count());
+        $this->travel(61)->seconds();
+        $this->login()->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->login(['password' => 'Nouveau-mot-2026'])->assertAccepted();
     }
 
     public function test_an_account_without_password_creates_it(): void
@@ -227,7 +345,7 @@ class SignInPanelApiTest extends TestCase
 
     public function test_a_new_account_keeps_the_hashed_password_with_the_challenge(): void
     {
-        $challenge = $this->verifiedChallenge(['email' => 'nouvelle@example.com'], 'register');
+        $challenge = $this->verifiedChallenge(['email' => self::NEW_EMAIL], 'register');
 
         $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026'])
             ->assertOk()
@@ -241,19 +359,19 @@ class SignInPanelApiTest extends TestCase
 
     public function test_a_challenge_expires_30_minutes_after_its_code(): void
     {
-        $this->member();
-        $challenge = $this->verifiedChallenge(mode: 'sign-in');
+        $this->member(['password' => null]);
+        $challenge = $this->verifiedChallenge(mode: 'create');
 
         $this->travel(31)->minutes();
 
-        $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026'])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertSame(0, PersonalAccessToken::count());
     }
 
     public function test_a_challenge_whose_code_is_not_validated_opens_nothing(): void
     {
         $this->member();
-        $challenge = $this->startWith(['email' => 'ada@example.com']);
+        $challenge = $this->startWith(['email' => self::EMAIL]);
 
         $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->passwordStep('9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d', ['password' => self::PASSWORD])->assertUnprocessable()->assertJsonValidationErrors('code');
@@ -263,14 +381,15 @@ class SignInPanelApiTest extends TestCase
 
     public function test_the_password_step_is_throttled_per_challenge(): void
     {
-        $this->member();
-        $challenge = $this->verifiedChallenge(mode: 'sign-in');
+        $this->member(['password' => null]);
+        $challenge = $this->verifiedChallenge(mode: 'create');
 
+        // Mot de passe non confirmé : refusé, et compté.
         for ($i = 0; $i < 5; $i++) {
-            $this->passwordStep($challenge, ['password' => 'pas-le-bon'])->assertUnprocessable();
+            $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026'])->assertUnprocessable();
         }
 
-        $this->passwordStep($challenge, ['password' => self::PASSWORD])->assertTooManyRequests();
+        $this->passwordStep($challenge, ['password' => 'Nouveau-mot-2026', 'password_confirmation' => 'Nouveau-mot-2026'])->assertTooManyRequests();
     }
 
     // 7. POST /auth/register
@@ -281,10 +400,10 @@ class SignInPanelApiTest extends TestCase
         $host = Role::findOrCreate('host', 'web');
         Setting::current()->update(['default_role_id' => $host->getKey()]);
 
-        $this->signUp(['email' => 'nouvelle@example.com'], ['first_name' => 'Zoé', 'last_name' => "d'Arc", 'phone' => '+41 79 123 45 67', 'phone_country' => 'CH'])
+        $this->signUp(['email' => self::NEW_EMAIL], ['first_name' => 'Zoé', 'last_name' => "d'Arc", 'phone' => '+41 79 123 45 67', 'phone_country' => 'CH'])
             ->assertCreated();
 
-        $this->assertSame(['host'], User::query()->where('email', 'nouvelle@example.com')->sole()->getRoleNames()->all());
+        $this->assertSame(['host'], User::query()->where('email', self::NEW_EMAIL)->sole()->getRoleNames()->all());
     }
 
     public function test_a_role_opening_the_back_office_is_never_given_nor_offered(): void
@@ -308,10 +427,10 @@ class SignInPanelApiTest extends TestCase
     public function test_register_by_email_creates_the_account_with_an_unverified_phone(): void
     {
         $response = $this->withHeader('Accept-Language', 'en')
-            ->signUp(['email' => 'nouvelle@example.com'], ['first_name' => 'Zoé', 'last_name' => "d'Arc", 'phone' => '+41791234567', 'phone_country' => 'CH'])
+            ->signUp(['email' => self::NEW_EMAIL], ['first_name' => 'Zoé', 'last_name' => "d'Arc", 'phone' => '+41791234567', 'phone_country' => 'CH'])
             ->assertCreated();
 
-        $user = User::query()->where('email', 'nouvelle@example.com')->sole();
+        $user = User::query()->where('email', self::NEW_EMAIL)->sole();
         $response->assertJsonPath('data.id', $user->id)->assertJsonPath('data.name', 'zoedarc')->assertJsonStructure(['token']);
         $this->assertSame(['Zoé', "d'Arc"], [$user->first_name, $user->last_name]);
         $this->assertNotNull($user->email_verified_at);
@@ -324,10 +443,12 @@ class SignInPanelApiTest extends TestCase
         $this->assertSame(['iPhone'], $user->tokens()->pluck('name')->all());
         $this->assertSame(0, VerificationCode::count());
 
-        // Ensuite, le compte se connecte avec son mot de passe.
+        // Ensuite, le compte se connecte avec son mot de passe, puis un code (décision
+        // 2026-11-30-connexion-et-inscription-separees).
         $this->travel(61)->seconds();
-        $challenge = $this->verifiedChallenge(['email' => 'nouvelle@example.com'], 'sign-in');
-        $this->passwordStep($challenge, ['password' => $this->newPassword])->assertOk()->assertJsonPath('data.id', $user->id);
+        $challenge = $this->login(['email' => self::NEW_EMAIL, 'password' => $this->newPassword])->assertAccepted()->json('challenge');
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode(self::NEW_EMAIL)])
+            ->assertOk()->assertJsonPath('data.id', $user->id);
     }
 
     public function test_register_by_phone_takes_an_optional_email(): void
@@ -361,7 +482,7 @@ class SignInPanelApiTest extends TestCase
     {
         User::factory()->create(['email' => 'prise@example.com', 'phone' => '+41791234567', 'phone_country_id' => $this->switzerland->id]);
 
-        $this->signUp(['email' => 'nouvelle@example.com'], ['phone' => '+41791234567', 'phone_country' => 'CH'])
+        $this->signUp(['email' => self::NEW_EMAIL], ['phone' => '+41791234567', 'phone_country' => 'CH'])
             ->assertUnprocessable()->assertJsonValidationErrors('phone');
         $this->signUp(['email' => 'nouvelle2@example.com'], ['phone' => '123', 'phone_country' => 'CH'])
             ->assertUnprocessable()->assertJsonValidationErrors('phone');
@@ -376,7 +497,7 @@ class SignInPanelApiTest extends TestCase
         $data = ['first_name' => 'Ada', 'last_name' => 'Martin', 'accept_terms' => true];
 
         // Code validé, mais pas de mot de passe choisi.
-        $challenge = $this->verifiedChallenge(['email' => 'nouvelle@example.com'], 'register');
+        $challenge = $this->verifiedChallenge(['email' => self::NEW_EMAIL], 'register');
         $this->postJson('/api/v1/auth/register', ['challenge' => $challenge, ...$data])
             ->assertUnprocessable()->assertJsonValidationErrors('code');
 
@@ -384,9 +505,9 @@ class SignInPanelApiTest extends TestCase
         $pending = $this->startWith(['email' => 'autre@example.com']);
         $this->postJson('/api/v1/auth/register', ['challenge' => $pending, ...$data])->assertUnprocessable()->assertJsonValidationErrors('code');
 
-        // Défi de connexion d'un compte existant.
-        $this->member();
-        $login = $this->verifiedChallenge(['email' => 'ada@example.com'], 'sign-in');
+        // Défi de connexion d'un compte existant (sans mot de passe, le défi reste ouvert).
+        $this->member(['password' => null]);
+        $login = $this->verifiedChallenge(['email' => self::EMAIL], 'create');
         $this->postJson('/api/v1/auth/register', ['challenge' => $login, ...$data])->assertUnprocessable()->assertJsonValidationErrors('code');
 
         $this->assertSame(1, User::count());
@@ -394,7 +515,7 @@ class SignInPanelApiTest extends TestCase
 
     public function test_a_register_challenge_serves_once_and_expires(): void
     {
-        $challenge = $this->registerChallenge(['email' => 'nouvelle@example.com']);
+        $challenge = $this->registerChallenge(['email' => self::NEW_EMAIL]);
         $data = ['challenge' => $challenge, 'first_name' => 'Ada', 'last_name' => 'Martin', 'accept_terms' => true];
 
         $this->travel(31)->minutes();
@@ -410,32 +531,81 @@ class SignInPanelApiTest extends TestCase
 
     public function test_an_identifier_taken_while_the_code_was_pending_is_refused_at_the_code(): void
     {
-        $challenge = $this->startWith(['email' => 'nouvelle@example.com']);
+        $challenge = $this->startWith(['email' => self::NEW_EMAIL]);
         // Pris puis supprimé : la valeur reste réservée jusqu'à la purge.
-        User::factory()->create(['email' => 'nouvelle@example.com'])->delete();
+        User::factory()->create(['email' => self::NEW_EMAIL])->delete();
 
-        $this->verifyCodeFor($challenge, ['email' => 'nouvelle@example.com'])->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->verifyCodeFor($challenge, ['email' => self::NEW_EMAIL])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertSame(0, VerificationCode::count());
     }
 
     // 1, 4 et 6. Formulaires servis
 
-    public function test_the_password_forms_are_public_and_translated(): void
+    public function test_the_new_password_form_is_public_and_translated(): void
     {
-        $password = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password')->assertOk();
-        $this->assertSame(['password'], array_column($password->json('data.fields'), 'name'));
-        // Titre remis, centré (décisions 2026-11-30-connexion-en-haut-a-gauche, 2026-11-30-mot-de-passe-centre).
-        $password->assertJsonPath('data.title', 'Entrez votre mot de passe')
-            ->assertJsonPath('data.title_align', 'center')
-            ->assertJsonPath('data.submit.label', 'Se connecter')
-            ->assertJsonPath('data.fields.0.type', 'password');
+        // Le seul formulaire de l'étape du mot de passe : `auth.session.password` n'existe plus (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $this->getJson('/api/v1/forms/auth.session.password')->assertNotFound();
 
-        $new = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.new-password')->assertOk();
-        $this->assertSame(['password', 'password_confirmation', 'reset'], array_column($new->json('data.fields'), 'name'));
+        $new = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/'.SessionNewPasswordForm::name())->assertOk();
+        $this->assertSame(['password', 'password_confirmation'], array_column($new->json('data.fields'), 'name'));
         // Titre remis, contenu à gauche (décision 2026-11-30-connexion-en-haut-a-gauche).
         $new->assertJsonPath('data.title', 'Choisissez votre mot de passe')
             ->assertJsonPath('data.title_align', 'start')
             ->assertJsonPath('data.submit.label', 'Continuer');
+    }
+
+    public function test_the_login_form_asks_for_the_identifier_and_the_password_and_links_to_the_other_pages(): void
+    {
+        $data = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.login')->assertOk()->json('data');
+
+        // Décision 2026-11-30-connexion-et-inscription-separees : identifiant et mot de passe sur la même page, sans
+        // titre de contenu ni sous-titre ; sous le bouton, « Mot de passe oublié ? » puis le bouton « S'inscrire ».
+        $this->assertSame(['channel', 'email', 'phone', 'password'], array_column($data['fields'], 'name'));
+        $this->assertSame([null, 'Se connecter', null, 'center'], [$data['title'], $data['navigation_title'], $data['subtitle'], $data['title_align']]);
+        $this->assertSame(['forgot-password', 'sign-up'], array_column($data['after_submit'], 'key'));
+        [$forgot, $signUp] = $data['after_submit'];
+        $this->assertSame(['link', __('auth::mobile.auth.forgotPassword', [], 'fr'), ['name' => 'auth.password.forgot', 'params' => []]], [$forgot['type'], $forgot['label'], $forgot['form']]);
+        // « S'inscrire » : un bouton détaché, sans texte d'avant.
+        $this->assertSame(['button', "S'inscrire", true, ['name' => 'auth.register.start', 'params' => []]],
+            [$signUp['type'], $signUp['label'], $signUp['spaced'], $signUp['form']]);
+        $this->assertArrayNotHasKey('prefix', $signUp);
+
+        $this->withHeader('Accept-Language', 'en')->getJson('/api/v1/forms/auth.login')->assertOk()
+            ->assertJsonPath('data.title', null)
+            ->assertJsonPath('data.navigation_title', 'Sign in');
+    }
+
+    public function test_the_sign_up_start_form_asks_for_the_identifier_and_links_to_sign_in(): void
+    {
+        $data = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.register.start')->assertOk()->json('data');
+
+        // Décision 2026-11-30-connexion-et-inscription-separees : l'identifiant seul, sans libellé ; sous le bouton,
+        // « Déjà un compte ? Se connecter ».
+        $fields = collect($data['fields'])->keyBy('name');
+        $this->assertSame(['channel', 'email', 'phone'], $fields->keys()->all());
+        $this->assertTrue($fields['email']['label_hidden']);
+        // Ni titre ni sous-titre de contenu : la barre dit « S'inscrire ».
+        $this->assertSame([null, "S'inscrire", null, 'center', 'Continuer'],
+            [$data['title'], $data['navigation_title'], $data['subtitle'], $data['title_align'], $data['submit']['label']]);
+        $this->assertSame(['sign-in'], array_column($data['after_submit'], 'key'));
+        $this->assertSame(['link', 'Déjà un compte ?', 'Se connecter', ['name' => 'auth.login', 'params' => []]],
+            [$data['after_submit'][0]['type'], $data['after_submit'][0]['prefix'], $data['after_submit'][0]['label'], $data['after_submit'][0]['form']]);
+    }
+
+    public function test_the_forgotten_password_forms_belong_to_the_panel(): void
+    {
+        // Décision 2026-11-30-connexion-et-inscription-separees : identifiant sans libellé, bouton dans le contenu, titre de
+        // barre « Mot de passe oublié ».
+        $forgot = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.password.forgot')->assertOk()->json('data');
+        $this->assertTrue(collect($forgot['fields'])->firstWhere('name', 'email')['label_hidden']);
+        $this->assertSame(['Mot de passe oublié', 'center', true], [$forgot['navigation_title'], $forgot['title_align'], $forgot['submit']['inline']]);
+        // Sous le bouton, « Se connecter » : retour à la connexion.
+        $this->assertSame([['type' => 'link', 'key' => 'sign-in', 'label' => 'Se connecter', 'form' => ['name' => 'auth.login', 'params' => []]]], $forgot['after_submit']);
+
+        $this->getJson('/api/v1/forms/auth.password.reset')->assertOk()
+            ->assertJsonPath('data.navigation_title', 'Mot de passe oublié')
+            ->assertJsonPath('data.submit.inline', true);
     }
 
     public function test_phone_fields_offer_every_country_with_its_dial_code_and_default_to_the_current_one(): void
@@ -443,7 +613,7 @@ class SignInPanelApiTest extends TestCase
         Country::factory()->create(['code' => 'FR', 'dial_code' => '+33', 'active' => false]);
 
         $login = collect($this->getJson('/api/v1/forms/auth.login')->assertOk()->json('data.fields'))->keyBy('name');
-        $this->assertSame(['channel', 'email', 'phone'], $login->keys()->all());
+        $this->assertSame(['channel', 'email', 'phone', 'password'], $login->keys()->all());
         $options = collect($login['phone']['options'])->keyBy('value');
         $this->assertSame(['CH', 'FR'], $options->keys()->sort()->values()->all());
         $this->assertSame('+33', $options['FR']['hint']);
@@ -458,7 +628,7 @@ class SignInPanelApiTest extends TestCase
     public function test_the_sign_in_panel_forms_place_their_button_in_the_content(): void
     {
         // Décision 2026-11-28-bouton-dans-le-contenu : `submit.inline`, le bouton sous les champs.
-        foreach (['auth.login', 'auth.session.password', 'auth.session.new-password', 'auth.register?channel=email'] as $form) {
+        foreach (['auth.login', 'auth.register.start', 'auth.password.forgot', SessionNewPasswordForm::name(), 'auth.register?channel=email'] as $form) {
             $this->getJson('/api/v1/forms/'.$form)->assertOk()->assertJsonPath('data.submit.inline', true);
         }
 

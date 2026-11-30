@@ -44,10 +44,8 @@ class FormApiTest extends TestCase
                 [
                     'type' => 'button',
                     'key' => 'other',
-                    'label' => 'Other ways',
-                    'choices' => [
-                        ['type' => 'link', 'key' => 'other-phone', 'label' => 'By phone', 'form' => ['name' => 'test.private', 'params' => ['channel' => 'phone', 'urgent' => 1]]],
-                    ],
+                    'label' => 'By phone',
+                    'form' => ['name' => 'test.private', 'params' => ['channel' => 'phone', 'urgent' => 1]],
                 ],
             ])
             ->assertJsonPath('data.submit', [

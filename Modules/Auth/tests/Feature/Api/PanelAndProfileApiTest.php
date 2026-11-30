@@ -4,6 +4,7 @@ namespace Modules\Auth\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Enums\IdentityDocumentType;
+use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
@@ -101,7 +102,7 @@ class PanelAndProfileApiTest extends TestCase
 
     // Les actions sous le code (décision 2026-11-28-actions-sous-formulaire)
 
-    public function test_a_sign_in_challenge_only_offers_a_new_code_without_a_panel_title(): void
+    public function test_a_sign_in_challenge_offers_a_new_code_without_a_panel_title(): void
     {
         $challenge = $this->startWith(['email' => 'nina@example.com']);
 
@@ -109,7 +110,10 @@ class PanelAndProfileApiTest extends TestCase
         $actions = $data['after_submit'];
 
         $this->assertNull($data['navigation_title']);
-        $this->assertSame(['resend'], array_column($actions, 'key'));
+        // Puis « Essayez autrement », qui revient au formulaire de connexion (décision 2026-11-30-essayer-une-autre-methode).
+        $this->assertSame(['resend', 'another-way'], array_column($actions, 'key'));
+        $this->assertSame(['button', 'Essayez autrement', true], [$actions[1]['type'], $actions[1]['label'], $actions[1]['spaced']]);
+        $this->assertSame(['name' => 'auth.login', 'params' => []], $actions[1]['form']);
         $this->assertSame('link', $actions[0]['type']);
         $this->assertSame("Vous ne l'avez pas reçu ?", $actions[0]['prefix']);
         $this->assertSame('Envoyer un nouveau code', $actions[0]['label']);
@@ -140,14 +144,15 @@ class PanelAndProfileApiTest extends TestCase
 
     // 3. Les formulaires et les textes du panneau
 
-    public function test_the_login_and_code_are_centered_the_other_steps_on_the_left_and_the_panel_titles_are_served(): void
+    public function test_the_panel_steps_are_centered_the_new_password_on_the_left_and_the_panel_titles_are_served(): void
     {
-        // Centrés : la connexion, le code, le mot de passe d'un compte, l'inscription (décisions 2026-11-30-code-centre,
-        // 2026-11-30-mot-de-passe-centre, 2026-11-30-inscription-centree) ; le nouveau mot de passe est testé à part.
-        foreach (['auth.login', 'auth.code', 'auth.session.password', 'auth.register'] as $form) {
+        // Centrés : la connexion, l'inscription et son départ, le mot de passe oublié, le code (décisions
+        // 2026-11-30-code-centre, 2026-11-30-inscription-centree, 2026-11-30-connexion-et-inscription-separees) ; le
+        // nouveau mot de passe à gauche (décision 2026-11-30-connexion-en-haut-a-gauche).
+        foreach (['auth.login', 'auth.register.start', 'auth.password.forgot', 'auth.code', 'auth.register'] as $form) {
             $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/'.$form)->assertOk()->assertJsonPath('data.title_align', 'center');
         }
-        $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.title_align', 'start');
+        $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/'.SessionNewPasswordForm::name())->assertOk()->assertJsonPath('data.title_align', 'start');
 
         foreach (['fr' => ['Se connecter', "S'inscrire"], 'en' => ['Sign in', 'Sign up'], 'de' => ['Anmelden', 'Registrieren']] as $locale => [$signIn, $signUp]) {
             config(['app.supported_locales' => ['fr', 'en', 'de']]);
@@ -157,59 +162,58 @@ class PanelAndProfileApiTest extends TestCase
         }
     }
 
-    public function test_the_password_of_an_existing_account_has_no_label_shown(): void
+    public function test_the_password_of_the_login_form_has_no_label_shown(): void
     {
-        $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password')->assertOk()
-            ->assertJsonPath('data.fields.0.name', 'password')
-            ->assertJsonPath('data.fields.0.label_hidden', true)
-            ->assertJsonPath('data.fields.0.placeholder', __('auth::user.password', [], 'fr'));
+        // Décision 2026-11-29-mot-de-passe-sans-libelle, sur la page « Se connecter » (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $password = collect($this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.login')->assertOk()->json('data.fields'))->firstWhere('name', 'password');
+
+        $this->assertSame('password', $password['type']);
+        $this->assertTrue($password['label_hidden']);
+        $this->assertSame(__('auth::user.password', [], 'fr'), $password['placeholder']);
     }
 
     public function test_each_sign_in_form_serves_the_title_of_the_panel(): void
     {
         $this->withHeader('Accept-Language', 'fr');
-        $this->getJson('/api/v1/forms/auth.login')->assertOk()->assertJsonPath('data.navigation_title', "Se connecter ou s'inscrire");
-        $this->getJson('/api/v1/forms/auth.session.password')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+        // Décision 2026-11-30-connexion-et-inscription-separees : « Se connecter », « S'inscrire », « Mot de passe oublié ».
+        $this->getJson('/api/v1/forms/auth.login')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+        $this->getJson('/api/v1/forms/auth.register.start')->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
         $this->getJson('/api/v1/forms/auth.register')->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
+        $this->getJson('/api/v1/forms/auth.password.forgot')->assertOk()->assertJsonPath('data.navigation_title', 'Mot de passe oublié');
+        $this->getJson('/api/v1/forms/auth.password.reset')->assertOk()->assertJsonPath('data.navigation_title', 'Mot de passe oublié');
 
-        // Le nouveau mot de passe : « S'inscrire » pour un nouveau compte, sinon « Se connecter ».
-        User::factory()->create(['email' => 'nina@example.com']);
-        $signIn = $this->startWith(['email' => 'nina@example.com']);
-        $register = $this->startWith(['email' => 'nouveau@example.com']);
-        $this->getJson('/api/v1/forms/auth.session.new-password?challenge='.$signIn)->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
-        $this->getJson('/api/v1/forms/auth.session.new-password?challenge='.$register)->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
-        $this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.navigation_title', 'Se connecter');
+        // Le nouveau mot de passe : « S'inscrire », nouveau compte ou compte sans mot de passe (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        User::factory()->create(['email' => 'lea.lune@example.com', 'password' => null]);
+        $create = $this->startWith(['email' => 'lea.lune@example.com']);
+        $register = $this->startWith(['email' => 'nouvelle@example.com']);
+        $this->getJson('/api/v1/forms/'.SessionNewPasswordForm::name().'?challenge='.$create)->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
+        $this->getJson('/api/v1/forms/'.SessionNewPasswordForm::name().'?challenge='.$register)->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
+        $this->getJson('/api/v1/forms/'.SessionNewPasswordForm::name())->assertOk()->assertJsonPath('data.navigation_title', "S'inscrire");
     }
 
-    public function test_the_password_step_offers_the_forgotten_password_form_with_its_challenge(): void
+    public function test_the_new_password_form_has_no_reset_field_anymore(): void
     {
-        User::factory()->create(['email' => 'nina@example.com', 'password' => 'Ancien-mot-2026!']);
-        $challenge = $this->startWith(['email' => 'nina@example.com']);
-        $this->verifyCodeFor($challenge, ['email' => 'nina@example.com'])->assertOk();
-
-        // Code déjà validé : l'action reste servie.
-        $actions = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.session.password?challenge='.$challenge)->assertOk()->json('data.after_submit');
-        $this->assertSame([
-            ['type' => 'link', 'key' => 'forgot-password', 'label' => __('auth::mobile.auth.forgotPassword', [], 'fr'), 'form' => ['name' => 'auth.session.new-password', 'params' => ['challenge' => $challenge, 'reset' => 1]]],
-        ], $actions);
-
-        // Sans défi lisible : rien.
-        $this->getJson('/api/v1/forms/auth.session.password')->assertOk()->assertJsonPath('data.after_submit', []);
-        $this->getJson('/api/v1/forms/auth.session.password?challenge=unknown')->assertOk()->assertJsonPath('data.after_submit', []);
+        // Le mot de passe oublié a sa page (`auth.password.forgot`, puis `auth.password.reset`) : plus de champ caché
+        // `reset` (décision 2026-11-30-connexion-et-inscription-separees).
+        $this->assertSame(['password', 'password_confirmation'], array_column($this->getJson('/api/v1/forms/'.SessionNewPasswordForm::name().'?reset=1')->assertOk()->json('data.fields'), 'name'));
+        $this->getJson('/api/v1/forms/auth.session.password')->assertNotFound();
     }
 
-    public function test_the_new_password_form_carries_the_reset_flag_in_a_hidden_field(): void
+    public function test_a_forgotten_password_code_titles_the_form_and_offers_to_go_back_to_its_page(): void
     {
-        $reset = collect($this->getJson('/api/v1/forms/auth.session.new-password?reset=1')->assertOk()->json('data.fields'))->firstWhere('name', 'reset');
-        $this->assertSame('hidden', $reset['type']);
-        $this->assertTrue($reset['default']);
+        User::factory()->create(['email' => 'lea.lune@example.com']);
+        $challenge = $this->postJson('/api/v1/auth/password/code', ['channel' => 'email', 'email' => 'lea.lune@example.com'])->assertAccepted()->json('challenge');
 
-        $reset = collect($this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->json('data.fields'))->firstWhere('name', 'reset');
-        $this->assertFalse($reset['default']);
-
-        // « Mot de passe oublié ? » : centré ; sinon à gauche (décision 2026-11-30-mot-de-passe-oublie-centre).
-        $this->getJson('/api/v1/forms/auth.session.new-password?reset=1')->assertOk()->assertJsonPath('data.title_align', 'center');
-        $this->getJson('/api/v1/forms/auth.session.new-password')->assertOk()->assertJsonPath('data.title_align', 'start');
+        // Comme à la connexion : titre centré, puis « Essayez autrement », qui revient au mot de passe oublié (décisions
+        // 2026-11-30-essayer-une-autre-methode, 2026-11-30-connexion-et-inscription-separees).
+        $data = $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/forms/auth.code?challenge='.$challenge)->assertOk()->json('data');
+        $this->assertSame("Confirmez qu'il s'agit bien de vous", $data['title']);
+        $this->assertSame('center', $data['title_align']);
+        $this->assertSame(['resend', 'another-way'], array_column($data['after_submit'], 'key'));
+        $this->assertSame(['button', 'Essayez autrement', true], [$data['after_submit'][1]['type'], $data['after_submit'][1]['label'], $data['after_submit'][1]['spaced']]);
+        $this->assertSame(['name' => 'auth.password.forgot', 'params' => []], $data['after_submit'][1]['form']);
     }
 
     // 4. Les lignes du menu

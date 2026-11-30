@@ -9,10 +9,16 @@ return [
     'save' => 'Enregistrer',
     // Le bouton des formulaires du profil simplifiés (décision 2026-11-28-formulaires-profil-simplifies).
     'confirm' => 'Confirmer',
+    // Se connecter : identifiant et mot de passe ; s'inscrire : identifiant, puis code (décision
+    // 2026-11-30-connexion-et-inscription-separees).
     'login' => [
-        'title' => "Se connecter ou s'inscrire",
-        'subtitle' => 'Un code vous sera envoyé par e-mail ou SMS pour vous permettre de vous connecter.',
+        'title' => 'Se connecter',
+        'submit' => 'Se connecter',
+        'failed' => 'Identifiant ou mot de passe incorrect.',
+    ],
+    'register_start' => [
         'submit' => 'Continuer',
+        'has_account' => 'Déjà un compte ?',
     ],
     'register' => [
         'title' => 'Entrez vos informations',
@@ -88,16 +94,10 @@ return [
     ],
     // L'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau).
     'session' => [
-        'password' => [
-            'title' => 'Entrez votre mot de passe',
-            'submit' => 'Se connecter',
-        ],
         'new_password' => [
             'title' => 'Choisissez votre mot de passe',
             'submit' => 'Continuer',
         ],
-        'wrong_password' => 'Mot de passe incorrect.',
-        'too_many' => 'Trop d\'essais. Recommencez la connexion.',
         'password_missing' => 'Choisissez d\'abord un mot de passe.',
     ],
     'personal' => [

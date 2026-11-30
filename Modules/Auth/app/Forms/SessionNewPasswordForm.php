@@ -6,19 +6,15 @@ use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Validation\Rules\Password;
-use Modules\Auth\Enums\VerificationPurpose;
-use Modules\Auth\Forms\Concerns\ReadsChallenge;
 
 /**
- * Choisir un mot de passe à l'étape du mot de passe, après le code (décision 2026-11-28-connexion-panneau) : nouveau
- * compte (`mode: register`), compte sans mot de passe (`create`), ou mot de passe oublié (`sign-in` avec
- * `reset: true`, servi par `?reset=1` dans le champ caché `reset`, décision 2026-11-28-actions-sous-formulaire). L'app
- * l'envoie à `POST /auth/session` avec le défi et les valeurs.
+ * Choisir un mot de passe après le code de l'inscription (décisions 2026-11-28-connexion-panneau,
+ * 2026-11-30-connexion-et-inscription-separees) : nouveau compte (`mode: register`) ou compte sans mot de passe
+ * (`create`). L'app l'envoie à `POST /auth/session` avec le défi et les valeurs. Le mot de passe oublié a sa page
+ * (`auth.password.forgot`, puis `auth.password.reset`).
  */
 class SessionNewPasswordForm extends Form
 {
-    use ReadsChallenge;
-
     public static function name(): string
     {
         return 'auth.session.new-password';
@@ -33,8 +29,6 @@ class SessionNewPasswordForm extends Form
                 ->required()
                 ->rules([Password::defaults(), 'confirmed']),
             Field::password('password_confirmation')->label(__('auth::user.password_confirmation_plain'))->required(),
-            // « Mot de passe oublié ? » : l'app le renvoie avec les valeurs.
-            Field::hidden('reset')->default(request()->boolean('reset')),
         ];
     }
 
@@ -47,15 +41,6 @@ class SessionNewPasswordForm extends Form
     }
 
     /**
-     * « Mot de passe oublié ? » (`?reset=1`) : titre et liens centrés, comme le mot de passe d'où il vient (décision
-     * 2026-11-30-mot-de-passe-oublie-centre). Sinon à gauche (décision 2026-11-30-connexion-en-haut-a-gauche).
-     */
-    public function titleAlign(): string
-    {
-        return request()->boolean('reset') ? 'center' : 'start';
-    }
-
-    /**
      * Dans le panneau de connexion, le bouton sous les champs (décision 2026-11-28-bouton-dans-le-contenu).
      */
     public function submitInline(): bool
@@ -64,15 +49,13 @@ class SessionNewPasswordForm extends Form
     }
 
     /**
-     * L'en-tête du panneau de connexion : « S'inscrire » pour un nouveau compte, sinon « Se connecter ».
+     * L'en-tête du panneau de connexion : « S'inscrire ».
      */
     public function navigationTitle(): string
     {
-        if ($this->challenge()?->purpose === VerificationPurpose::REGISTER) {
-            return __('auth::mobile.auth.panel.signUp');
-        }
-
-        return __('auth::mobile.auth.panel.signIn');
+        // Atteint seulement depuis « S'inscrire », nouveau compte ou compte sans mot de passe (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        return __('auth::mobile.auth.panel.signUp');
     }
 
     public function submitLabel(): string

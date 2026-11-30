@@ -213,8 +213,9 @@ class ContactVerificationApiTest extends TestCase
     {
         $user = $this->member(['email_verified_at' => null]);
 
-        $challenge = $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => $user->email])->assertAccepted()->json('challenge');
-        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode($user->email)])->assertOk();
+        // Le code de « Bon retour » (décision 2026-11-30-connexion-et-inscription-separees).
+        $challenge = $this->postJson('/api/v1/auth/login/code', ['channel' => 'email', 'email' => $user->email])->assertAccepted()->json('challenge');
+        $this->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode($user->email)])->assertOk()->assertJsonStructure(['token']);
 
         $this->assertNotNull($user->fresh()->email_verified_at);
     }

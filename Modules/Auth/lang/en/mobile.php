@@ -49,8 +49,9 @@ return [
         // Le titre de la page du code du profil (décision 2026-11-28-profil-pages).
         'confirmationCode' => 'Confirmation code',
         'tryAnotherWay' => 'Try another way',
-        'codeBySms' => 'Get a code by text message',
-        'codeByEmail' => 'Get a code by email',
+        // Inscription d'un identifiant connu ; mot de passe changé (décision 2026-11-30-connexion-et-inscription-separees).
+        'accountExists' => 'An account already exists with this email or phone number. Sign in with your password.',
+        'passwordChanged' => 'Your password has been changed. Sign in with the new one.',
         'forgotPassword' => 'Forgot your password?',
     ],
     'profile' => [

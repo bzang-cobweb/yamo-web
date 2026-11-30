@@ -39,7 +39,7 @@ class PasswordResetApiTest extends TestCase
             ? ['channel' => 'email', 'email' => $identifier]
             : ['channel' => 'phone', 'phone' => $identifier, 'phone_country' => 'CH'];
 
-        return $this->postJson('/api/v1/auth/password/forgot', $payload);
+        return $this->postJson('/api/v1/auth/password/code', $payload);
     }
 
     private function reset(string $challenge, string $password = 'New-password-42', ?string $confirmation = null): TestResponse
@@ -75,7 +75,8 @@ class PasswordResetApiTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
         $this->assertSame(0, VerificationCode::count());
 
-        // On se reconnecte avec le nouveau mot de passe (puis un code).
+        // Pas de connexion automatique : on se connecte avec le nouveau mot de passe, puis un code (décision
+        // 2026-11-30-connexion-et-inscription-separees).
         $this->postJson('/api/v1/auth/login', ['channel' => 'email', 'email' => 'jeanne@example.com', 'password' => 'New-password-42'])->assertAccepted();
     }
 

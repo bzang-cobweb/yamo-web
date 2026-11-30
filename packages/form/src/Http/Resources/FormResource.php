@@ -40,7 +40,7 @@ class FormResource extends JsonResource
             'steps' => array_map(fn (Step $step): array => $step->toArray(), $this->resource->steps()),
             /** Links under the form, each opening another form (`label`, `form`); empty: none. */
             'links' => array_map(fn (FormLink $link): array => $link->toArray(), $this->resource->links()),
-            /** Actions under the form, after the button and the links (`type` link or button, `key`, `label`, and `prefix`, `submission` with `body`, `choices` or `form` with `params`); empty: none. */
+            /** Actions under the form, after the button and the links (`type` link or button, `key`, `label`, and `prefix`, `submission` with `body`, `form` with `params`, or `url`, and `spaced`); empty: none. */
             'after_submit' => array_map(fn (FormAction $action): array => $action->toArray(), $this->resource->afterSubmit()),
             /** Button label; `hidden: true` when the app shows no button (a field sends the form); `inline: true` when the button sits under the fields, not in a fixed bar; for a form the app sends without knowing it, also `method`, `endpoint` (relative to the API), `destructive` and `success`. */
             'submit' => $this->submit(),

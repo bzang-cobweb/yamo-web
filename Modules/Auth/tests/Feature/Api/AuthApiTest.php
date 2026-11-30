@@ -3,6 +3,7 @@
 namespace Modules\Auth\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\Auth\Models\User;
@@ -33,31 +34,30 @@ class AuthApiTest extends TestCase
     }
 
     /**
-     * Première étape : identifiants.
+     * Se connecter : identifiant et mot de passe, sur la même page (décision 2026-11-30-connexion-et-inscription-separees).
      */
     private function login(array $overrides = []): TestResponse
     {
         return $this->postJson('/api/v1/auth/login', [
+            'password' => self::PASSWORD,
             'channel' => 'email', 'email' => 'jeanne@example.com',
             ...$overrides,
         ]);
     }
 
     /**
-     * Connexion complète : identifiant, le code reçu par e-mail, puis le mot de passe (décision
-     * 2026-11-28-connexion-panneau).
+     * Connexion complète : identifiant et mot de passe, puis le code reçu par e-mail, qui ouvre la session (décision
+     * 2026-11-30-connexion-et-inscription-separees, qui remplace en partie 2026-11-28-connexion-panneau).
      */
     private function signIn(string $deviceName = 'iPhone de Jeanne'): TestResponse
     {
-        $challenge = $this->login()->assertAccepted()->json('challenge');
+        $challenge = $this->login()->assertAccepted()->assertJsonMissingPath('token')->json('challenge');
 
-        $this->postJson('/api/v1/auth/codes/verify', [
+        return $this->postJson('/api/v1/auth/codes/verify', [
             'challenge' => $challenge,
-            'code' => $this->emailCode('jeanne@example.com'),
+            'code' => $this->emailCode(User::query()->sole()->email),
             'device_name' => $deviceName,
-        ])->assertOk()->assertJsonPath('mode', 'sign-in');
-
-        return $this->postJson('/api/v1/auth/session', ['challenge' => $challenge, 'password' => self::PASSWORD, 'device_name' => $deviceName]);
+        ]);
     }
 
     public function test_login_returns_a_token_and_the_user_without_sensitive_data(): void
@@ -108,36 +108,34 @@ class AuthApiTest extends TestCase
         $this->assertNotEmpty($response->json('token'));
     }
 
-    public function test_login_with_a_known_email_sends_a_code_and_no_token(): void
+    public function test_login_with_a_wrong_password_or_an_unknown_email_is_refused_with_the_same_message(): void
     {
         $this->user();
 
-        $this->login()
-            ->assertAccepted()
-            ->assertJsonStructure(['challenge', 'channel', 'destination'])
-            ->assertJsonPath('channel', 'email')
-            ->assertJsonMissingPath('token')
-            ->assertJsonMissingPath('next');
+        // Un seul refus, sur `password`, sans code (aucun e-mail) ni jeton : l'existence du compte n'est pas révélée (décision
+        // 2026-11-30-connexion-et-inscription-separees).
+        $wrong = $this->withHeader('Accept-Language', 'fr')->login(['password' => 'pas-le-bon-1'])
+            ->assertUnprocessable()->assertOnlyJsonValidationErrors(['password'])->json('errors.password.0');
+        $unknown = $this->withHeader('Accept-Language', 'fr')->login(['email' => '  personne@example.com '])
+            ->assertUnprocessable()->assertOnlyJsonValidationErrors(['password'])->json('errors.password.0');
 
-        $this->assertNotEmpty($this->emailCode('jeanne@example.com'));
+        $this->assertSame('Identifiant ou mot de passe incorrect.', $wrong);
+        $this->assertSame($wrong, $unknown);
+        Mail::assertNothingSent();
+        $this->assertSame(1, User::count());
         $this->assertSame(0, PersonalAccessToken::count());
     }
 
-    public function test_login_with_an_unknown_email_sends_a_code_too_with_the_same_answer(): void
+    public function test_an_account_without_password_cannot_sign_in_with_one(): void
     {
-        $this->user();
+        // Compte d'avant les mots de passe (inscrit sans, le 2026-11-27) : même refus ; il en choisit un par l'inscription
+        // ou le mot de passe oublié.
+        $this->user(['password' => null]);
 
-        // Même forme de réponse qu'un compte connu : l'existence du compte n'est révélée qu'après le code.
-        $this->login(['email' => '  nouvelle@example.com '])
-            ->assertAccepted()
-            ->assertJsonStructure(['challenge', 'channel', 'destination'])
-            ->assertJsonCount(3)
-            ->assertJsonPath('channel', 'email')
-            ->assertJsonPath('destination', 'n•••@example.com');
-
-        // Un code, mais ni compte, ni jeton.
-        $this->assertNotEmpty($this->emailCode('nouvelle@example.com'));
-        $this->assertSame(1, User::count());
+        $this->withHeader('Accept-Language', 'fr')->login(['password' => ''])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->withHeader('Accept-Language', 'fr')->login(['password' => 'nimporte-quoi-1'])
+            ->assertUnprocessable()->assertJsonPath('errors.password.0', 'Identifiant ou mot de passe incorrect.');
         $this->assertSame(0, PersonalAccessToken::count());
     }
 
@@ -145,8 +143,7 @@ class AuthApiTest extends TestCase
     {
         $this->postJson('/api/v1/auth/login', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['channel'])
-            ->assertJsonMissingValidationErrors(['password']);
+            ->assertJsonValidationErrors(['channel', 'password']);
 
         $this->login(['email' => null])
             ->assertUnprocessable()
@@ -168,9 +165,9 @@ class AuthApiTest extends TestCase
     {
         $this->user();
 
-        // Limite par identifiant (et adresse) : un autre identifiant passe encore.
+        // Limite par identifiant (et adresse), refus compris : un autre identifiant passe encore.
         for ($i = 0; $i < 5; $i++) {
-            $this->login(['email' => 'inconnu@example.com'])->assertAccepted();
+            $this->login(['email' => 'inconnu@example.com'])->assertUnprocessable();
         }
 
         $this->login(['email' => 'INCONNU@example.com'])->assertTooManyRequests();

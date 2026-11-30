@@ -28,10 +28,14 @@ class VerificationController
 {
     /**
      * Valider un code. Selon l'opération du défi :
-     * - connexion ou inscription (défi de `POST /auth/login`) : `{next: "password", challenge, mode}`, le défi restant
-     *   ouvert pour `POST /auth/session` ; `mode` : `sign-in` (compte avec mot de passe), `create` (compte sans mot
-     *   de passe), `register` (pas de compte). Pour un compte, l'identifiant prouvé est marqué vérifié ; un compte en
-     *   attente de suppression rend `{next: "restore", challenge, deletion_date, deletion_date_text}` ;
+     * - connexion et inscription (décision 2026-11-30-connexion-et-inscription-separees), pour un compte l'identifiant
+     *   prouvé marqué vérifié :
+     *   - code de `POST /auth/login` (après le mot de passe) ou de `POST /auth/login/code` (« Bon retour ») :
+     *     l'utilisateur et le jeton de l'appareil (`device_name`), le défi clos ;
+     *   - code de `POST /auth/register/code` : pas de compte, `{next: "password", challenge, mode: "register"}` ; compte
+     *     sans mot de passe, `mode: "create"` (le défi reste ouvert pour `POST /auth/session`) ; compte avec mot de
+     *     passe, `{next: "exists", challenge}`, le défi clos ;
+     *   - compte en attente de suppression : `{next: "restore", challenge, deletion_date, deletion_date_text}` ;
      * - changement d'e-mail ou de téléphone (connecté) : l'utilisateur à jour ; avant un changement d'e-mail, le code
      *   du titulaire validé rend le défi de la nouvelle adresse (décision 2026-11-29-changement-email-securise) ; de
      *   même pour le numéro (décision 2026-11-29-changement-numero-securise) ;
@@ -63,7 +67,7 @@ class VerificationController
         $verified = $codeService->verify((string) $request->input('challenge'), $channel, (string) $request->input('code'), $actingUser);
 
         $result = match ($verified->purpose) {
-            VerificationPurpose::LOGIN, VerificationPurpose::REGISTER => $login->verified($verified),
+            VerificationPurpose::LOGIN, VerificationPurpose::REGISTER => $login->verified($verified, (string) ($request->input('device_name') ?: 'app')),
             VerificationPurpose::CHANGE_EMAIL => $emailChange->complete($verified),
             VerificationPurpose::CONFIRM_EMAIL_CHANGE => $emailChange->confirm($verified),
             VerificationPurpose::CHANGE_PHONE => $phoneChange->complete($verified),
@@ -79,6 +83,11 @@ class VerificationController
 
         if ($result instanceof User) {
             return new UserResource($result);
+        }
+
+        // « Bon retour » : la session ouverte par le code (décision 2026-11-30-connexion-et-inscription-separees).
+        if (isset($result['token'], $result['user'])) {
+            return (new UserResource($result['user']))->additional(['token' => $result['token']]);
         }
 
         return response()->json($result);
