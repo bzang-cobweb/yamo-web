@@ -102,6 +102,24 @@ abstract class Form
     }
 
     /**
+     * Opened in a panel, the panel takes the height of the form (a message, a few fields), up to its maximum height;
+     * `false` (the default): its maximum height (decision 2026-12-01-panneau-hauteur-servie).
+     */
+    public function fitsContent(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The cross that closes the panel or the page showing the form; `false`: no cross (the panel still closes by
+     * tapping beside it, a page by its back arrow), decision 2026-12-01-sans-croix-servi. `true` by default.
+     */
+    public function closable(): bool
+    {
+        return true;
+    }
+
+    /**
      * The title of the top bar, translated; `null`: the title (decision 2026-11-22-formulaire-titre-navigation). With it, the title is shown in
      * bold at the top of the content, the subtitle below.
      */

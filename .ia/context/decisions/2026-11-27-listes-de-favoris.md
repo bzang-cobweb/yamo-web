@@ -1,3 +1,6 @@
+Remplacée en partie par : 2026-12-01-panneau-favoris-servi.md (le panneau du cœur, une liste servie)
+Remplacée en partie par : 2026-12-01-panneau-favoris-hauteur-maximale.md (le panneau à sa hauteur maximale)
+
 # `2026-11-27` — Favoris en listes nommées, « Récemment consultés »
 
 - **Type** : décision

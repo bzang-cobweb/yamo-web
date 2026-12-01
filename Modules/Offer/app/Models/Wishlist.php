@@ -22,8 +22,8 @@ use Modules\Offer\Enums\WishlistKindEnum;
 #[Fillable(['user_id', 'name', 'kind'])]
 class Wishlist extends Model
 {
-    /** La longueur maximale d'un nom. */
-    public const NAME_MAX_LENGTH = 60;
+    /** La longueur maximale d'un nom, à la création comme au renommage (décision 2026-12-01-creer-liste-placeholder-50). */
+    public const NAME_MAX_LENGTH = 50;
 
     /** Le nombre d'offres gardées dans « Récemment consultés » : au-delà, la plus ancienne sort. */
     public const RECENT_LIMIT = 50;

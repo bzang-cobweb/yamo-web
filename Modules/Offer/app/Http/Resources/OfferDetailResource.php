@@ -183,7 +183,7 @@ class OfferDetailResource extends JsonResource
     }
 
     /**
-     * @return array{active: bool, endpoint: string}|null
+     * @return array{active: bool, remove: array<string, mixed>, list: string, filter: array<string, string>}|null
      */
     private function favorite(Offer $offer, Request $request): ?array
     {
@@ -195,7 +195,10 @@ class OfferDetailResource extends JsonResource
 
         return [
             'active' => $offer->isFavoriteOf($user->getAuthIdentifier()),
-            'endpoint' => $offer->favoriteEndpoint(),
+            // Ce qu'envoie le cœur plein (décision 2026-12-01-coeur-retrait-servi).
+            'remove' => $offer->favoriteRemoval()->toArray(),
+            // Le panneau du cœur vide, une liste servie (décision 2026-12-01-panneau-favoris-servi).
+            ...$offer->favoritePicker(),
         ];
     }
 

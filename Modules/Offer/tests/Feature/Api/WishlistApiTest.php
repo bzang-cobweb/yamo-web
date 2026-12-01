@@ -62,35 +62,81 @@ class WishlistApiTest extends TestCase
         return $this->api($user, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey());
     }
 
-    public function test_the_heart_panel_lists_named_lists_and_saves_into_a_chosen_or_new_list(): void
+    /** « Enregistrer dans une liste », la liste servie du panneau du cœur vide, pour `$offer`. */
+    private function picker(User $user, Offer $offer): TestResponse
+    {
+        return $this->api($user, 'GET', '/api/v1/lists/offer.wishlist-picker?filter[offer]='.$offer->getKey());
+    }
+
+    public function test_the_heart_panel_is_a_served_list_whose_cards_save_and_whose_footer_creates(): void
     {
         $offer = Offer::factory()->create(['status' => 'published']);
         $other = Offer::factory()->create(['status' => 'published']);
         $member = $this->member();
-        $endpoint = "/api/v1/offers/{$offer->getKey()}/favorite";
         $summer = app(WishlistService::class)->add($member, $other, name: 'Été');
-        // « Récemment consultés » n'apparaît pas dans le panneau.
+        // « Récemment consultés » n'apparaît pas dans le panneau (décision 2026-12-01-panneau-favoris-servi).
         app(WishlistService::class)->recordView($member, $other);
 
-        $panel = $this->api($member, 'GET', $endpoint)->assertOk()->json('data');
-        $this->assertSame('Enregistrer dans une liste', $panel['title']);
-        $this->assertSame(['label' => 'Créer une liste', 'placeholder' => 'Nom de la liste', 'submit' => 'Créer', 'max_length' => 60], $panel['create']);
-        $this->assertSame([['id' => (string) $summer->getKey(), 'name' => 'Été', 'subtitle' => '1 offre']], array_map(fn (array $list): array => array_diff_key($list, ['image' => true]), $panel['lists']));
+        // Le cœur sait quelle liste ouvrir, et pour quelle offre.
+        $this->assertSame(
+            ['list' => 'offer.wishlist-picker', 'filter' => ['offer' => (string) $offer->getKey()]],
+            array_intersect_key((array) $this->api($member, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.favorite'), ['list' => true, 'filter' => true]),
+        );
 
-        // Une liste choisie.
-        $this->api($member, 'PUT', $endpoint, ['wishlist' => $summer->getKey()])->assertNoContent();
+        $panel = $this->picker($member, $offer)->assertOk()->json('data');
+        $this->assertSame('Enregistrer dans une liste', $panel['title']);
+        $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey()], $panel['footer']);
+        $this->assertSame([['Été', '1 offre']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
+        // Toucher la carte range l'offre dans cette liste, puis le panneau se ferme.
+        $tap = $panel['items'][0]['tap'];
+        $this->assertSame([
+            'method' => 'PUT',
+            'endpoint' => "/v1/offers/{$offer->getKey()}/wishlists/{$summer->getKey()}",
+            'destructive' => false,
+            'success' => ['action' => 'close', 'message' => 'Enregistrée dans « Été ».'],
+        ], $tap['submission']);
+
+        $this->api($member, 'PUT', '/api'.$tap['submission']['endpoint'])->assertNoContent();
         $this->assertSame([(string) $offer->getKey(), (string) $other->getKey()], array_column($this->list($member, $summer)->json('data.items'), 'id'));
 
-        // Une nouvelle liste, créée à la volée : l'offre y est rangée.
-        $this->api($member, 'PUT', $endpoint, ['name' => '  Week-end  '])->assertNoContent();
+        // « Créer une liste » : son formulaire, lié à l'offre, crée la liste et l'y range, puis le panneau se ferme.
+        $form = $this->api($member, 'GET', "/api/v1/forms/offer.wishlist.create?record={$offer->getKey()}")->assertOk()->json('data');
+        $this->assertSame('Créer une liste', $form['navigation_title']);
+        // Dans le panneau : la liste à sa hauteur maximale, le formulaire à sa hauteur (décisions
+        // 2026-12-01-panneau-hauteur-servie et 2026-12-01-creer-liste-hauteur-contenu).
+        $this->assertTrue($form['fit_content']);
+        $this->assertFalse($panel['fit_content']);
+        // La croix, par défaut (décision 2026-12-01-sans-croix-servi).
+        $this->assertTrue($form['closable']);
+        $this->assertTrue($panel['closable']);
+        $this->assertSame(['name'], array_column($form['fields'], 'name'));
+        // « Nom de la liste » dans le champ, sans libellé affiché, 50 caractères au plus (décision
+        // 2026-12-01-creer-liste-placeholder-50).
+        $this->assertSame(['Nom de la liste', true, 'Nom de la liste', 50], [$form['fields'][0]['label'], $form['fields'][0]['label_hidden'], $form['fields'][0]['placeholder'], $form['fields'][0]['max_length']]);
+        $this->assertSame(['PUT', "/v1/offers/{$offer->getKey()}/favorite", 'close'], [$form['submit']['method'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => '  Week-end  '])->assertNoContent();
         $weekend = Wishlist::query()->where('name', 'Week-end')->sole();
         $this->assertSame([(string) $offer->getKey()], array_column($this->list($member, $weekend)->json('data.items'), 'id'));
-        $this->assertSame(['Week-end', 'Été'], array_column($this->api($member, 'GET', $endpoint)->json('data.lists'), 'name'));
+        $this->assertSame(['Week-end', 'Été'], array_column($this->picker($member, $offer)->json('data.items'), 'title'));
 
         // Le cœur plein la retire de toutes ses listes nommées ; « Récemment consultés » garde les siennes.
-        $this->api($member, 'DELETE', $endpoint)->assertNoContent();
+        $this->api($member, 'DELETE', "/api/v1/offers/{$offer->getKey()}/favorite")->assertNoContent();
         $this->assertSame(0, WishlistItem::query()->where('offer_id', $offer->getKey())->count());
         $this->assertSame(1, app(WishlistService::class)->recentList($member)?->items()->count());
+    }
+
+    public function test_the_panel_is_empty_without_a_heart_and_its_form_refuses_ones_own_offer(): void
+    {
+        $member = $this->member();
+        $own = Offer::factory()->create(['status' => 'published', 'user_id' => $member->getKey()]);
+        app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: 'Été');
+
+        // Sa propre offre : ni liste ni bouton ; le formulaire est refusé.
+        $panel = $this->picker($member, $own)->assertOk()->json('data');
+        $this->assertSame([], $panel['items']);
+        $this->assertNull($panel['footer']);
+        $this->api($member, 'GET', "/api/v1/forms/offer.wishlist.create?record={$own->getKey()}")->assertForbidden();
+        $this->api(null, 'GET', '/api/v1/lists/offer.wishlist-picker')->assertUnauthorized();
     }
 
     public function test_saving_refuses_another_members_list_the_recent_list_and_a_too_long_name(): void
@@ -100,12 +146,12 @@ class WishlistApiTest extends TestCase
         $stranger = $this->member();
         $theirs = app(WishlistService::class)->add($stranger, Offer::factory()->create(['status' => 'published']), name: 'À moi');
         $recent = app(WishlistService::class)->ensureRecentList($member);
-        $endpoint = "/api/v1/offers/{$offer->getKey()}/favorite";
+        $endpoint = "/api/v1/offers/{$offer->getKey()}";
 
-        $this->api($member, 'PUT', $endpoint, ['wishlist' => $theirs->getKey()])->assertUnprocessable()->assertJsonValidationErrors('wishlist');
-        $this->api($member, 'PUT', $endpoint, ['wishlist' => $recent->getKey()])->assertUnprocessable()->assertJsonValidationErrors('wishlist');
-        $this->api($member, 'PUT', $endpoint, ['name' => str_repeat('a', 61)])->assertUnprocessable()->assertJsonValidationErrors('name');
-        $this->api(null, 'GET', $endpoint)->assertUnauthorized();
+        $this->api($member, 'PUT', "{$endpoint}/wishlists/{$theirs->getKey()}")->assertNotFound();
+        $this->api($member, 'PUT', "{$endpoint}/wishlists/{$recent->getKey()}")->assertNotFound();
+        $this->api($member, 'PUT', "{$endpoint}/favorite", ['name' => str_repeat('a', 51)])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->api(null, 'PUT', "{$endpoint}/wishlists/{$recent->getKey()}")->assertUnauthorized();
         $this->assertSame(0, WishlistItem::query()->where('offer_id', $offer->getKey())->count());
     }
 

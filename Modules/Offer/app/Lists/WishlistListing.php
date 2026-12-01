@@ -44,11 +44,6 @@ class WishlistListing extends Listing
         return __('offer::offer.favorites.empty');
     }
 
-    public function footer(): ?array
-    {
-        return ['label' => __('offer::booking.profile.search_home'), 'form' => null, 'link' => '/search'];
-    }
-
     /**
      * Ses listes : « Récemment consultés » d'abord (`recent` après `custom` dans l'ordre inverse), puis les plus récentes.
      *

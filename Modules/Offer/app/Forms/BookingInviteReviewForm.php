@@ -52,6 +52,12 @@ class BookingInviteReviewForm extends Form
         return $this->booking === null ? null : $this->booking->user->full_name.' · '.$this->booking->period(app()->getLocale());
     }
 
+    /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
     public function submission(): ?Submission
     {
         return $this->booking === null ? null : Submission::toRoute(

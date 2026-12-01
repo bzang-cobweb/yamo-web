@@ -34,6 +34,10 @@ class FormResource extends JsonResource
             'notice' => $this->resource->notice(),
             /** Alignment of the title, the subtitle and the step titles: `start` or `center`. */
             'title_align' => $this->resource->titleAlign(),
+            /** In a panel: `true`, the height of the form; `false`, the maximum height (decision 2026-12-01-panneau-hauteur-servie). */
+            'fit_content' => $this->resource->fitsContent(),
+            /** The cross of the panel or the page; `false`: none (decision 2026-12-01-sans-croix-servi). */
+            'closable' => $this->resource->closable(),
             // A file field receives the address to send each file to (relative to the API).
             'fields' => array_map(fn (Field $field): array => $this->field($field), $this->resource->fields()),
             /** Steps (title, field names); empty for a single-part form. */

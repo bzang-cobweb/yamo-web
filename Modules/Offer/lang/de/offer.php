@@ -125,6 +125,10 @@ return [
         'remove' => 'Entfernen',
         'remove_confirm' => 'Dieses Angebot aus der Liste entfernen?',
         'removed' => 'Angebot aus der Liste entfernt.',
+        // « Enregistrer dans une liste » (décision 2026-12-01-panneau-favoris-servi).
+        'none' => 'Noch keine Listen.',
+        'saved' => 'In „:name“ gespeichert.',
+        'created' => 'In der neuen Liste gespeichert.',
     ],
     // Section « Accès » du back-office (décision 2026-11-19-acces-avis-backoffice).
     'access' => 'Zugang',

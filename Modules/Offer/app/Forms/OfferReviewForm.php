@@ -75,6 +75,12 @@ class OfferReviewForm extends Form
         return null;
     }
 
+    /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
     /**
      * Sans offre (`?record=` absent), le formulaire n'a nulle part où aller : aucun envoi.
      */

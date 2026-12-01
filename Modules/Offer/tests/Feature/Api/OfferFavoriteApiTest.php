@@ -126,7 +126,14 @@ class OfferFavoriteApiTest extends TestCase
         $member = $this->member();
 
         $item = $this->api($member, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0');
-        $this->assertSame(['active' => false, 'endpoint' => "/v1/offers/{$offer->getKey()}/favorite"], $item['favorite']);
+        // Le cœur plein envoie son retrait, servi (décision 2026-12-01-coeur-retrait-servi) ; le cœur vide ouvre
+        // « Enregistrer dans une liste » pour cette offre (décision 2026-12-01-panneau-favoris-servi).
+        $this->assertSame([
+            'active' => false,
+            'remove' => ['method' => 'DELETE', 'endpoint' => "/v1/offers/{$offer->getKey()}/favorite", 'destructive' => false, 'success' => ['action' => 'stay', 'message' => '']],
+            'list' => 'offer.wishlist-picker',
+            'filter' => ['offer' => (string) $offer->getKey()],
+        ], $item['favorite']);
         $this->assertSame("/offers/{$offer->getKey()}", $item['link']);
 
         // Sans liste choisie (une app d'avant les listes) : dans sa liste « Favoris », créée au besoin (décision
@@ -220,7 +227,10 @@ class OfferFavoriteApiTest extends TestCase
 
         $data = $this->api($user, 'GET', $base)->json('data');
         $this->assertNotNull($data['search']);
-        $this->assertSame(['label' => 'Rechercher un logement', 'form' => null, 'link' => '/search'], $data['footer']);
+        // Pas de bouton « Rechercher un logement » en bas d'une liste de favoris ouverte, ni de « Mes favoris » (décision
+        // 2026-11-30-favoris-sans-recherche).
+        $this->assertNull($data['footer']);
+        $this->assertNull($this->api($user, 'GET', '/api/v1/lists/offer.wishlists')->json('data.footer'));
         $filters = array_column($data['filters'], null, 'name');
         $this->assertSame(['Douala', 'Yaoundé'], array_column($filters['city']['options'], 'value'));
 

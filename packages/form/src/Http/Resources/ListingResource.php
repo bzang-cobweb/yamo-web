@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ListingResource extends JsonResource
 {
     /**
-     * @return array{name: string, title: string, heading: array{title: string|null, subtitle: string|null}|null, empty: string|null, create: array{label: string, form: string}|null, footer: array{label: string, form: string|null, link: string|null}|null, search: string|null, filters: list<array<string, mixed>>, next_cursor: string|null, items: list<array{id: string, title: string, subtitle: string|null, image: string|null, rating: array{average: float, count: int}|null, highlight: string|null, favorite: array{active: bool, endpoint: string}|null, link: string|null, edit: array{form: string, record: string}|null, actions: list<array{label: string, style: string, confirm: string|null, submission: array<string, mixed>|null, form: array{form: string, record: string}|null}>, tag: array{label: string, tone: string}|null, counter: array{label: string, list: string, filter: array<string, string>}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: 'profile'|'sign-out'|'back'|'stay'|'reload', message: string}}|null}>}
+     * @return array{name: string, title: string, heading: array{title: string|null, subtitle: string|null}|null, empty: string|null, create: array{label: string, form: string}|null, footer: array{label: string, form: string|null, link: string|null}|null, search: string|null, filters: list<array<string, mixed>>, next_cursor: string|null, items: list<array{id: string, title: string, subtitle: string|null, image: string|null, rating: array{average: float, count: int}|null, highlight: string|null, favorite: array{active: bool, remove: array<string, mixed>, list: string|null, filter: array<string, string>}|null, link: string|null, edit: array{form: string, record: string}|null, actions: list<array{label: string, style: string, confirm: string|null, submission: array<string, mixed>|null, form: array{form: string, record: string}|null}>, tag: array{label: string, tone: string}|null, counter: array{label: string, list: string, filter: array<string, string>}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: 'profile'|'sign-out'|'back'|'stay'|'reload', message: string}}|null}>}
      */
     public function toArray(Request $request): array
     {
@@ -38,9 +38,13 @@ class ListingResource extends JsonResource
             'empty' => $this->resource->emptyText(),
             /** Create button: label and form opened; absent for a read-only list. */
             'create' => $this->resource->create(),
-            /** Button of the fixed bottom bar: label, form or app screen opened; `null`: none. */
-            'footer' => $this->resource->footer(),
+            /** Button of the fixed bottom bar: label, form (bound to `record`, if any) or app screen opened; `null`: none. */
+            'footer' => $this->resource->footerFor($filters),
             'menu' => $this->resource->actionsMenu(),
+            /** In a panel: `true`, the height of the list; `false`, the maximum height (decision 2026-12-01-panneau-hauteur-servie). */
+            'fit_content' => $this->resource->fitsContent(),
+            /** The cross of the panel; `false`: none (decision 2026-12-01-sans-croix-servi). */
+            'closable' => $this->resource->closable(),
             /** Cards per row; absent: one (decision 2026-11-27-listes-de-favoris). */
             ...($columns > 1 ? ['columns' => $columns] : []),
             /** The « ⋮ » menu of the top bar: actions shaped like a card's buttons; absent: none. */

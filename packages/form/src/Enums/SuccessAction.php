@@ -32,4 +32,10 @@ enum SuccessAction: string
      * now is (decision 2026-11-28-actions-sous-formulaire).
      */
     case RELOAD = 'reload';
+
+    /**
+     * The app closes the panel that shows the list or the form, and displays the message (« Enregistrer dans une
+     * liste », decision 2026-12-01-panneau-favoris-servi). Outside a panel: the message only, like `stay`.
+     */
+    case CLOSE = 'close';
 }

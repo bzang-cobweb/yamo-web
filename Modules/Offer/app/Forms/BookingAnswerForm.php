@@ -101,6 +101,12 @@ class BookingAnswerForm extends Form
         return app(DomainRegistry::class)->require()->itemTitle($this->booking->offer) ?? (string) $this->booking->offer->getTranslation('title', app()->getLocale());
     }
 
+    /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
     public function submission(): ?Submission
     {
         return $this->booking === null ? null : Submission::toRoute(

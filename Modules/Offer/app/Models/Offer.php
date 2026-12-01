@@ -5,7 +5,9 @@ namespace Modules\Offer\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasPaymentRange;
 use App\Models\Setting;
+use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
+use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,12 +22,12 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
+use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\OfferPhotoService;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
@@ -384,11 +386,23 @@ class Offer extends Model implements HasMedia
     }
 
     /**
-     * Point d'API de son cœur de favori, relatif à l'API (« /v1/offers/12/favorite »).
+     * Ce qu'envoie le cœur plein : retirer l'offre de toutes ses listes nommées, sans message (décision
+     * 2026-12-01-coeur-retrait-servi).
      */
-    public function favoriteEndpoint(): string
+    public function favoriteRemoval(): Submission
     {
-        return '/'.Str::after(ltrim(route('api.v1.offers.favorite.save', ['offer' => $this->getKey()], false), '/'), 'api/');
+        return Submission::toRoute('api.v1.offers.favorite.destroy', SuccessAction::STAY, '', parameters: ['offer' => $this->getKey()]);
+    }
+
+    /**
+     * Ce que le cœur vide ouvre dans un panneau : la liste « Enregistrer dans une liste » et son filtre, cette offre
+     * (décision 2026-12-01-panneau-favoris-servi).
+     *
+     * @return array{list: string, filter: array<string, string>}
+     */
+    public function favoritePicker(): array
+    {
+        return ['list' => WishlistPickerListing::name(), 'filter' => [WishlistPickerListing::OFFER => (string) $this->getKey()]];
     }
 
     public function isFeatured(): bool

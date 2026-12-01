@@ -331,7 +331,7 @@ class OfferBrowseListing extends Listing
 
         // Un cœur pour un membre connecté, jamais sur ses propres offres.
         if ($this->user !== null && (int) $record->user_id !== (int) $this->user->getAuthIdentifier()) {
-            $item->favorite((bool) $record->is_favorite, $record->favoriteEndpoint());
+            $item->favorite((bool) $record->is_favorite, $record->favoriteRemoval(), ...$record->favoritePicker());
         }
 
         return $item;

@@ -114,6 +114,8 @@ class OfferMessageApiTest extends TestCase
         $this->assertSame((string) $this->publisher->first_name, $form['title']);
         // Sans le titre de l'offre (décision 2026-11-26-message-sans-titre-offre).
         $this->assertNull($form['subtitle']);
+        // Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie).
+        $this->assertTrue($form['fit_content']);
         $this->assertSame(['message', 'member'], array_column($form['fields'], 'name'));
         $this->assertSame(['textarea', 'hidden'], array_column($form['fields'], 'type'));
         $this->assertSame(1000, $form['fields'][0]['max_length']);

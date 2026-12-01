@@ -32,7 +32,9 @@ use Modules\Offer\Services\WishlistService;
  * (`DemoPhoto`), et trois visiteurs qui laissent des avis (décision
  * 2026-11-19-contrat-avis-offres), qui lui envoient aussi des demandes : séjours
  * dans les logements meublés, visites des autres, à chaque étape (`BOOKINGS`). Rejouable : rien n'est recréé si le membre a déjà ses offres ;
- * seules les photos manquantes sont ajoutées. Jamais appelé par `DatabaseSeeder`.
+ * seules les photos manquantes sont ajoutées. Les visiteurs ont aussi des logements publiés (`OTHER_OFFERS`,
+ * `VISITOR_OFFERS`) : chaque type de bien et de location existe hors du compte de démonstration. Jamais appelé par
+ * `DatabaseSeeder`.
  *
  *     ddev artisan db:seed --class='Database\Seeders\DemoSeeder'
  *
@@ -88,6 +90,7 @@ class DemoSeeder extends Seeder
         $this->photos($member);
         $this->reviews($member, $cameroon);
         $this->otherOffer($cameroon);
+        $this->visitorOffers($cameroon);
         $this->featuredAndFavorites($member);
         $this->amenities($member);
         $this->hours($member);
@@ -95,6 +98,11 @@ class DemoSeeder extends Seeder
         $this->bathrooms($member);
         $this->bathrooms(User::query()->where('email', 'demo-visiteur-1@example.test')->firstOrFail());
         $this->contacts(User::query()->where('email', 'demo-visiteur-1@example.test')->firstOrFail());
+        foreach (array_keys(self::VISITOR_OFFERS) as $number) {
+            $owner = User::query()->where('email', 'demo-visiteur-'.$number.'@example.test')->firstOrFail();
+            $this->bathrooms($owner);
+            $this->contacts($owner);
+        }
         $this->bookings($member);
     }
 
@@ -398,6 +406,52 @@ class DemoSeeder extends Seeder
         ],
     ];
 
+    /**
+     * Les logements des visiteurs 2 et 3, par numéro de visiteur : quartier, ville, puis chaque logement (titre fr et
+     * en, prix, détails). Avec ceux du premier visiteur, chaque type de bien et de location existe hors du compte de
+     * démonstration (décision 2026-12-01-demo-logements-des-visiteurs).
+     *
+     * @var array<int, array{string, string, list<array{string, string, int, array<string, mixed>}>}>
+     */
+    private const VISITOR_OFFERS = [
+        2 => ['Bastos', 'Yaoundé', [
+            ['Maison quatre chambres à Bastos', 'Four-bedroom house in Bastos', 350000, [
+                'property_type' => 'house', 'rental_type' => 'long_term', 'surface' => 180, 'rooms' => 7, 'bedrooms' => 4,
+                'charges' => 25000, 'deposit_months' => 2, 'advance_months' => 6, 'amenities' => ['parking', 'security', 'hot_water'],
+            ]],
+            ['Maison meublée à Bastos', 'Furnished house in Bastos', 90000, [
+                'property_type' => 'house', 'rental_type' => 'furnished', 'surface' => 150, 'rooms' => 6, 'bedrooms' => 3,
+                'deposit' => 150000, 'check_in_from' => '14:00', 'check_out_until' => '11:00', 'amenities' => ['wifi', 'air_conditioning', 'parking'],
+            ]],
+            ['Studio à Bastos', 'Studio in Bastos', 80000, [
+                'property_type' => 'studio', 'rental_type' => 'long_term', 'surface' => 25, 'rooms' => 1, 'bedrooms' => 0,
+                'charges' => 8000, 'deposit_months' => 2, 'advance_months' => 3, 'amenities' => ['hot_water'],
+            ]],
+            ['Chambre en colocation à Bastos', 'Room in a flatshare in Bastos', 50000, [
+                'property_type' => 'room', 'rental_type' => 'shared', 'surface' => 12, 'rooms' => 1, 'bedrooms' => 1,
+                'charges' => 8000, 'deposit_months' => 1, 'advance_months' => 3, 'amenities' => ['wifi', 'washing_machine'],
+            ]],
+        ]],
+        3 => ['Bonapriso', 'Douala', [
+            ['Appartement meublé à Bonapriso', 'Furnished flat in Bonapriso', 45000, [
+                'property_type' => 'apartment', 'rental_type' => 'furnished', 'surface' => 65, 'rooms' => 3, 'bedrooms' => 2,
+                'deposit' => 100000, 'check_in_from' => '15:00', 'check_out_until' => '11:00', 'amenities' => ['wifi', 'air_conditioning', 'hot_water'],
+            ]],
+            ['Appartement trois chambres à Bonapriso', 'Three-bedroom flat in Bonapriso', 250000, [
+                'property_type' => 'apartment', 'rental_type' => 'long_term', 'surface' => 110, 'rooms' => 5, 'bedrooms' => 3,
+                'charges' => 20000, 'deposit_months' => 2, 'advance_months' => 6, 'amenities' => ['parking', 'security', 'balcony'],
+            ]],
+            ['Studio meublé à Bonapriso', 'Furnished studio in Bonapriso', 25000, [
+                'property_type' => 'studio', 'rental_type' => 'furnished', 'surface' => 30, 'rooms' => 1, 'bedrooms' => 0,
+                'deposit' => 50000, 'check_in_from' => '14:00', 'check_out_until' => '10:00', 'amenities' => ['wifi', 'air_conditioning'],
+            ]],
+            ['Maison à Bonapriso', 'House in Bonapriso', 400000, [
+                'property_type' => 'house', 'rental_type' => 'long_term', 'surface' => 200, 'rooms' => 8, 'bedrooms' => 4,
+                'charges' => 30000, 'deposit_months' => 3, 'advance_months' => 12, 'amenities' => ['parking', 'security', 'hot_water'],
+            ]],
+        ]],
+    ];
+
     /** Un message répété jusqu'à la longueur maximale d'un message de demande. */
     private const LONG_MESSAGE = 'Bonjour, je viens à Douala pour une mission de travail de trois jours et je cherche un logement calme, proche d’Akwa, avec une bonne connexion internet pour travailler le soir. ';
 
@@ -505,6 +559,48 @@ class DemoSeeder extends Seeder
         }
 
         $this->photos($owner);
+    }
+
+    /**
+     * Les logements publiés des visiteurs 2 et 3 (`VISITOR_OFFERS`), identifiés pour que leurs offres soient visibles
+     * des autres, chacun à une adresse de son quartier, deux photos par logement. Rejouable : chaque logement créé une
+     * seule fois (même titre), à l'adresse de ceux déjà créés.
+     */
+    private function visitorOffers(Country $cameroon): void
+    {
+        foreach (self::VISITOR_OFFERS as $number => [$district, $city, $offers]) {
+            $owner = User::query()->where('email', 'demo-visiteur-'.$number.'@example.test')->firstOrFail();
+            $owner->forceFill(['identified_at' => $owner->identified_at ?? now()])->save();
+            $titles = array_map(fn (array $offer): string => $offer[0], $offers);
+            $addressId = Offer::query()->where('user_id', $owner->getKey())->whereIn('title->fr', $titles)->first()?->offerAddress?->address_id;
+
+            foreach ($offers as [$fr, $en, $price, $details]) {
+                if (Offer::query()->where('user_id', $owner->getKey())->where('title->fr', $fr)->exists()) {
+                    continue;
+                }
+
+                $addressId ??= app(UserAddressService::class)->attach($owner, [
+                    'gender' => 'male', 'first_name' => $owner->first_name, 'last_name' => $owner->last_name,
+                    'region_id' => $this->region($cameroon, $city), 'street' => 'Rue de '.$district, 'zip' => '', 'city' => $city,
+                ])->address_id;
+
+                $offer = Offer::query()->create([
+                    'user_id' => $owner->getKey(),
+                    'country_id' => $cameroon->getKey(),
+                    'title' => ['fr' => $fr, 'en' => $en],
+                    'description' => [
+                        'fr' => 'Logement de démonstration d’un autre membre, à '.$district.'.',
+                        'en' => 'Demo home of another member, in '.$district.'.',
+                    ],
+                    'status' => OfferStatusEnum::PUBLISHED,
+                    'price' => $price,
+                    'details' => [...array_diff_key($details, ['amenities' => true]), 'feature_flags' => $this->equipment((array) $details['amenities'])],
+                ]);
+                $offer->offerAddress()->create(['address_id' => $addressId]);
+            }
+
+            $this->photos($owner);
+        }
     }
 
     /**

@@ -54,9 +54,10 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     Route::delete('{offer}/blocked-dates/{date}', [OfferCalendarController::class, 'unblock'])->can('update', 'offer')->where('date', '\d{4}-\d{2}-\d{2}')->name('blocked-dates.destroy');
 
     // Ses favoris (décision 2026-11-19-contrat-vedette-favoris), rangés dans ses listes (décision
-    // 2026-11-27-listes-de-favoris) : GET sert ses listes au panneau du cœur.
-    Route::get('{offer}/favorite', [OfferFavoriteController::class, 'index'])->can('favorite', 'offer')->name('favorite.index');
+    // 2026-11-27-listes-de-favoris) : une nouvelle liste nommée, ou l'une des siennes (le panneau du cœur, liste
+    // `offer.wishlist-picker`, décision 2026-12-01-panneau-favoris-servi).
     Route::put('{offer}/favorite', [OfferFavoriteController::class, 'save'])->can('favorite', 'offer')->name('favorite.save');
+    Route::put('{offer}/wishlists/{wishlist}', [OfferFavoriteController::class, 'saveTo'])->can('favorite', 'offer')->whereNumber('wishlist')->name('wishlists.save');
     Route::delete('{offer}/favorite', [OfferFavoriteController::class, 'destroy'])->can('favorite', 'offer')->name('favorite.destroy');
 });
 

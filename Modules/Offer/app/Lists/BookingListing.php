@@ -137,7 +137,7 @@ class BookingListing extends Listing
         // Le titre de l'offre n'est plus un lien : l'œil ouvre sa fiche (décision 2026-11-27-reservations-oeil-voir).
         // Le cœur des favoris à la place du menu trois points : « Modifier » et « Annuler » sont sur la page de la
         // demande (décision 2026-11-22-reservations-coeur).
-        $item->favorite((bool) $record->offer->is_favorite, $record->offer->favoriteEndpoint());
+        $item->favorite((bool) $record->offer->is_favorite, $record->offer->favoriteRemoval(), ...$record->offer->favoritePicker());
 
         // Ses notifications non lues : un compteur en bas de la carte, qui ouvre la page de la demande, comme dans
         // « Mes logements » (décision 2026-11-22-reservations-non-lues).

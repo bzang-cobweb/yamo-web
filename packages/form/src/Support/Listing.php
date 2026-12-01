@@ -311,6 +311,37 @@ abstract class Listing
     }
 
     /**
+     * The button of the fixed bar at the bottom according to the chosen filters, with the record its form is bound to
+     * (`record`: « Créer une liste » for the offer of the filters, decision 2026-12-01-panneau-favoris-servi);
+     * `footer()` by default.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     * @return array{label: string, form: string|null, link: string|null, record?: string}|null
+     */
+    public function footerFor(array $filters): ?array
+    {
+        return $this->footer();
+    }
+
+    /**
+     * Opened in a panel, the panel takes the height of the list (a few cards), up to its maximum height; `false` (the
+     * default): its maximum height (decision 2026-12-01-panneau-hauteur-servie).
+     */
+    public function fitsContent(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The cross that closes the panel showing the list; `false`: no cross (the panel still closes by tapping beside
+     * it), decision 2026-12-01-sans-croix-servi. `true` by default.
+     */
+    public function closable(): bool
+    {
+        return true;
+    }
+
+    /**
      * The actions of each card (View, Edit, its buttons, Remove) grouped in an « Actions »
      * dropdown menu (decision 2026-11-21-actions-en-menu); off by default.
      */

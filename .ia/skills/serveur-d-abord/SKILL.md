@@ -1,0 +1,54 @@
+---
+name: serveur-d-abord
+description: Construire ou modifier un écran, un panneau, un bouton, un texte ou un parcours de l'app mobile en le faisant servir par le serveur (listes `Listing`, formulaires `Form`, envois `Submission`), pour redéployer l'app le moins possible. À utiliser avant tout changement visible dans l'app ; toute chose fixée côté app se présente d'abord à l'humain et attend son accord.
+---
+
+# Servi par le serveur d'abord
+
+L'app est un lecteur : elle affiche ce que le serveur décrit. Un texte, un champ, un bouton, une liste, un lien ou
+la suite d'un envoi qui vit dans le serveur change sans nouvelle version de l'app. Une chose codée dans l'app attend
+la prochaine publication sur les stores, puis la mise à jour de chaque téléphone.
+
+## La règle
+
+1. **Par défaut, le serveur décrit.** Textes, titres, libellés, champs et validation, boutons et ce qu'ils font,
+   contenu d'une liste et de ses cartes, pied de page, filtres, messages, suite d'un envoi : tout vient de l'API.
+2. **L'app ne garde que le générique** : savoir afficher une liste, un formulaire, un panneau, une carte, un
+   bouton, un envoi décrits par le serveur. Une capacité générique ajoutée une fois sert ensuite à tous les écrans.
+3. **Fixer quelque chose côté app est l'exception** : seulement quand le servir compliquerait vraiment (une
+   animation, un geste, un composant natif, un calcul hors ligne), et **toujours après l'accord de l'humain**.
+4. **Demander avant**, au format d'escalade : ce que l'écran doit faire ; ce que le serveur sait déjà servir ; ce qui
+   manque ; les options (capacité générique à ajouter à l'app, ou chose fixée dans l'app) avec leur coût et ce que
+   chacune oblige à redéployer ; la recommandation. Attendre la réponse, puis la consigner (`bza:decision`).
+
+## Ce que le serveur sait déjà servir
+
+À vérifier dans le code avant de conclure qu'une chose manque (`packages/form/src/Support/`).
+
+- **Liste** (`Listing`, `GET /v1/lists/{nom}`) : titre, recherche, filtres, texte vide, bouton de création
+  (`create`), pied de page (`footer` : un formulaire `form` ou un écran `link`), colonnes, actions d'en-tête.
+- **Carte** (`ListItem`) : titre, sous-titre, photo, note, cœur, étiquette, compteurs ; le toucher ouvre un écran
+  (`link`) ou un formulaire (`edit`) ; boutons (`action` : envoi, formulaire, écran ou panneau nommé) ; retrait
+  (`delete`).
+- **Formulaire** (`Form`, `GET /v1/forms/{nom}`) : titres de barre et de contenu, sous-titre, alignement, champs et
+  règles, bouton d'envoi, liens et boutons dessous (`FormAction`), étapes.
+- **Envoi** (`Submission`) : méthode et point d'API tirés de la route nommée, message, suite (`SuccessAction` :
+  `back`, `stay`, `reload`, `profile`, `sign-out`).
+- **Panneaux nommés** (`ActionPanel.tsx` côté app) : un nom servi, un contenu que l'app connaît. À n'étendre
+  qu'avec accord : c'est du code fixé dans l'app.
+
+Une valeur nouvelle d'une liste fermée (`SuccessAction`, nom de panneau, type de champ) demande une version de l'app :
+c'est une capacité à ajouter, donc une question à poser.
+
+## Signaux d'alerte dans une revue
+
+- Un texte écrit dans l'app (hors messages d'erreur génériques et textes d'avant la connexion au serveur).
+- Un bouton, un champ ou un écran que l'app dessine elle-même au lieu de le lire dans une réponse.
+- Un point d'API que l'app compose (`/v1/offers/${id}/…`) au lieu de le recevoir.
+- Un `if` de l'app sur un nom de liste, de formulaire ou de domaine.
+
+## Règles absolues
+
+- Jamais fixer une chose côté app sans avoir présenté la situation à l'humain et reçu son accord.
+- Préférer une capacité générique de l'app (servie ensuite partout) à un écran codé pour un seul cas.
+- L'accord et la solution retenue sont consignés au registre des décisions.

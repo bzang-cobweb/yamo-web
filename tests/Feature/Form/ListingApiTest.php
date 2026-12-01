@@ -2,17 +2,17 @@
 
 namespace Tests\Feature\Form;
 
+use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\Listing;
+use Bza\Form\Support\ListingRegistry;
+use Bza\Form\Support\ListItem;
+use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Models\User;
-use Bza\Form\Enums\SuccessAction;
-use Bza\Form\Support\Listing;
-use Bza\Form\Support\ListingRegistry;
-use Bza\Form\Support\ListItem;
-use Bza\Form\Support\Submission;
 use Tests\TestCase;
 
 /**
@@ -43,6 +43,10 @@ class ListingApiTest extends TestCase
                 'create' => null,
                 'footer' => null,
                 'menu' => false,
+                // À la hauteur maximale dans un panneau, par défaut (décision 2026-12-01-panneau-hauteur-servie).
+                'fit_content' => false,
+                // La croix du panneau, par défaut (décision 2026-12-01-sans-croix-servi).
+                'closable' => true,
                 'search' => null,
                 'filters' => [],
                 'next_cursor' => null,

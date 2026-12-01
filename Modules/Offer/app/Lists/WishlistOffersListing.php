@@ -159,11 +159,6 @@ class WishlistOffersListing extends Listing
         ];
     }
 
-    public function footer(): ?array
-    {
-        return ['label' => __('offer::booking.profile.search_home'), 'form' => null, 'link' => '/search'];
-    }
-
     /**
      * Les offres rangées (paginées par rangement), visibles.
      *
@@ -206,7 +201,7 @@ class WishlistOffersListing extends Listing
             );
         }
 
-        return $item->favorite(true, $offer->favoriteEndpoint());
+        return $item->favorite(true, $offer->favoriteRemoval(), ...$offer->favoritePicker());
     }
 
     /**

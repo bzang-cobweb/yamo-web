@@ -74,6 +74,10 @@ class UserAddressApiTest extends TestCase
                 'create' => null,
                 'footer' => ['label' => 'Ajouter une adresse', 'form' => 'auth.address', 'link' => null],
                 'menu' => false,
+                // À la hauteur maximale dans un panneau, par défaut (décision 2026-12-01-panneau-hauteur-servie).
+                'fit_content' => false,
+                // La croix du panneau, par défaut (décision 2026-12-01-sans-croix-servi).
+                'closable' => true,
                 'search' => 'Rechercher…',
                 'filters' => [],
                 'next_cursor' => null,

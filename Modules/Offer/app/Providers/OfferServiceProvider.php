@@ -24,6 +24,7 @@ use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Forms\OfferReviewForm;
+use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingListing;
 use Modules\Offer\Lists\OfferBrowseListing;
@@ -32,6 +33,7 @@ use Modules\Offer\Lists\OfferReviewListing;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Lists\WishlistListing;
 use Modules\Offer\Lists\WishlistOffersListing;
+use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
@@ -120,6 +122,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(WishlistListing::class);
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
+        // « Enregistrer dans une liste », le panneau du cœur vide, et « Créer une liste » (décision
+        // 2026-12-01-panneau-favoris-servi).
+        $this->app->make(ListingRegistry::class)->register(WishlistPickerListing::class);
+        $this->app->make(FormRegistry::class)->register(WishlistCreateForm::class);
         // Réservations et visites (décision 2026-11-19-contrat-reservations) : la demande depuis
         // la fiche, la réponse du propriétaire, et les deux listes du profil.
         $this->app->make(FormRegistry::class)->register(OfferBookingForm::class);

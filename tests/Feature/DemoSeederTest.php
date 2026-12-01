@@ -39,10 +39,11 @@ class DemoSeederTest extends TestCase
         $member = User::query()->where('email', DemoSeeder::EMAIL)->sole();
         $this->assertSame(['member'], $member->getRoleNames()->all());
         $this->assertSame(20, Offer::query()->where('user_id', $member->getKey())->count());
-        // 16 du membre, plus trois d'un autre membre : meublé, location, colocation, à la même adresse
-        // (décisions 2026-11-21-demo-logement-autre-membre et 2026-11-21-demo-autre-membre-location-colocation).
-        $this->assertSame(19, Offer::query()->where('status', 'published')->count());
-        $others = Offer::query()->where('user_id', '!=', $member->getKey())->orderBy('id')->get();
+        // 16 du membre, plus trois du premier visiteur : meublé, location, colocation, à la même adresse
+        // (décisions 2026-11-21-demo-logement-autre-membre et 2026-11-21-demo-autre-membre-location-colocation),
+        // plus quatre pour chacun des visiteurs 2 et 3 (décision 2026-12-01-demo-logements-des-visiteurs).
+        $this->assertSame(27, Offer::query()->where('status', 'published')->count());
+        $others = Offer::query()->whereRelation('user', 'email', 'demo-visiteur-1@example.test')->orderBy('id')->get();
         $this->assertSame(['demo-visiteur-1@example.test'], $others->map(fn (Offer $offer) => $offer->user->email)->unique()->values()->all());
         $this->assertSame(['furnished', 'long_term', 'shared'], $others->map(fn (Offer $offer) => $offer->detail('rental_type'))->all());
         $this->assertCount(1, $others->map(fn (Offer $offer) => $offer->offerAddress?->address_id)->unique());
@@ -55,8 +56,25 @@ class DemoSeederTest extends TestCase
         $this->assertSame([[DemoSeeder::PHONES[0], DemoSeeder::EMAIL]], Offer::query()->where('user_id', $member->getKey())->get()->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
         $this->assertSame([[DemoSeeder::PHONES[1], 'demo-visiteur-1@example.test']], $others->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
         $this->assertSame(5, $member->addresses()->count());
+        // Hors du compte de démonstration, chaque type de bien et de location : publiés, identifiés, une adresse
+        // par visiteur, leurs coordonnées (décision 2026-12-01-demo-logements-des-visiteurs).
+        $notMember = Offer::query()->where('user_id', '!=', $member->getKey())->where('status', 'published')->get();
+        $this->assertEqualsCanonicalizing(['apartment', 'house', 'studio', 'room'], $notMember->map(fn (Offer $offer) => $offer->detail('property_type'))->unique()->values()->all());
+        $this->assertEqualsCanonicalizing(
+            ['apartment/furnished', 'apartment/long_term', 'house/furnished', 'house/long_term', 'room/shared', 'studio/furnished', 'studio/long_term'],
+            $notMember->map(fn (Offer $offer) => $offer->detail('property_type').'/'.$offer->detail('rental_type'))->unique()->values()->all(),
+        );
+        foreach ([2, 3] as $number) {
+            $visitor = User::query()->where('email', 'demo-visiteur-'.$number.'@example.test')->sole();
+            $offers = Offer::query()->where('user_id', $visitor->getKey())->get();
+            $this->assertCount(4, $offers);
+            $this->assertNotNull($visitor->identified_at);
+            $this->assertCount(1, $offers->map(fn (Offer $offer) => $offer->offerAddress?->address_id)->unique());
+            $this->assertSame([[DemoSeeder::PHONES[$number], $visitor->email]], $offers->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
+            $offers->each(fn (Offer $offer) => $this->assertCount(2, $offer->getMedia(Offer::PHOTOS)));
+        }
         // Deux photos dessinées par logement, pas plus au second passage.
-        $this->assertSame(46, Media::query()->count());
+        $this->assertSame(62, Media::query()->count());
         // Optimisées comme depuis l'app : du WebP (décision 2026-11-24-avatar-photos-offre-conversions).
         $photo = (string) Storage::disk('public')->get(Media::query()->first()->getPathRelativeToRoot());
         $this->assertStringStartsWith('RIFF', $photo);

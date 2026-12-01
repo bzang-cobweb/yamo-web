@@ -46,10 +46,10 @@ final class ListItem
     /** The number of unread notifications, as a badge to the right of the message; 0: none. */
     private int $unreadCount = 0;
 
-    /** Favorite heart: state and API endpoint (PUT adds, DELETE removes); none by default. */
+    /** Favorite heart: state and the removal sent by the filled heart; none by default. */
     private ?bool $favoriteActive = null;
 
-    private ?string $favoriteEndpoint = null;
+    private ?Submission $favoriteRemove = null;
 
     /** App screen opened by tapping the item (« /offers/12 »); none by default. */
     private ?string $link = null;
@@ -82,6 +82,15 @@ final class ListItem
 
     /** @var list<array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string|null, filter?: array<string, string>}> */
     private array $actions = [];
+
+    /** The action run by tapping the card, shaped like a button (`tap()`); `null`: the card opens `edit` or `link`. */
+    private ?array $tap = null;
+
+    /** The list the empty heart opens in a panel, and its already chosen filters (`favorite()`). */
+    private ?string $favoriteList = null;
+
+    /** @var array<string, string> */
+    private array $favoriteFilter = [];
 
     /** @var array{label: string, list: string, filter: array<string, string>, link: string|null}|null */
     private ?array $counter = null;
@@ -152,14 +161,19 @@ final class ListItem
     }
 
     /**
-     * A heart on the photo (decision 2026-11-19-contrat-vedette-favoris): filled if
-     * `$active`; `$endpoint` (relative to the API, `/v1/…`) receives PUT to add,
-     * DELETE to remove. Without a call, no heart (guest, their own offer).
+     * A heart on the photo (decisions 2026-11-19-contrat-vedette-favoris and 2026-12-01-coeur-retrait-servi): filled if
+     * `$active`; the filled heart sends `$remove`; the empty heart opens the list `$list` in a panel, with the filters
+     * `$filter` already chosen (decision 2026-12-01-panneau-favoris-servi). Without a call, no heart (guest, their own
+     * offer).
+     *
+     * @param  array<string, string>  $filter
      */
-    public function favorite(bool $active, string $endpoint): self
+    public function favorite(bool $active, Submission $remove, string $list, array $filter = []): self
     {
         $this->favoriteActive = $active;
-        $this->favoriteEndpoint = $endpoint;
+        $this->favoriteRemove = $remove;
+        $this->favoriteList = $list;
+        $this->favoriteFilter = $filter;
 
         return $this;
     }
@@ -332,7 +346,32 @@ final class ListItem
      */
     public function action(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null): self
     {
-        $this->actions[] = [
+        $this->actions[] = $this->describeAction($label, $style, $confirm, $submission, $form, $record, $link, $filter, $list, $panel);
+
+        return $this;
+    }
+
+    /**
+     * Tapping the card runs this action instead of opening `edit` or `link` (decision 2026-12-01-panneau-favoris-servi):
+     * it sends `$submission` (after `$confirm`, if any), opens the form `$form` bound to `$record`, the app screen
+     * `$link` or the panel `$panel`, like a button of the card (`action()`). `$label` names it for screen readers.
+     *
+     * @param  array<string, string>|null  $filter
+     */
+    public function tap(string $label, ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null): self
+    {
+        $this->tap = $this->describeAction($label, 'default', $confirm, $submission, $form, $record, $link, $filter, $list, $panel);
+
+        return $this;
+    }
+
+    /**
+     * @param  array<string, string>|null  $filter
+     * @return array<string, mixed>
+     */
+    private function describeAction(string $label, string $style, ?string $confirm, ?Submission $submission, ?string $form, string|int|null $record, ?string $link, ?array $filter, ?string $list, ?string $panel): array
+    {
+        return [
             'label' => $label,
             'style' => $style,
             'confirm' => $confirm,
@@ -344,8 +383,27 @@ final class ListItem
             // known to the app (`partner.statistics`), and the record it shows.
             ...($panel === null ? [] : ['panel' => ['name' => $panel, 'record' => (string) ($record ?? $this->id)]]),
         ];
+    }
 
-        return $this;
+    /**
+     * An action as the app receives it: the submission described.
+     *
+     * @param  array<string, mixed>  $action
+     * @return array<string, mixed>
+     */
+    private static function serializeAction(array $action): array
+    {
+        return [
+            'label' => $action['label'],
+            'style' => $action['style'],
+            'confirm' => $action['confirm'],
+            'submission' => $action['submission']?->toArray(),
+            'form' => $action['form'],
+            'link' => $action['link'],
+            // The already chosen filters of the opened screen, if it has any (decision 2026-11-21-lien-notifications).
+            ...(isset($action['filter']) ? ['list' => $action['list'], 'filter' => $action['filter']] : []),
+            ...(isset($action['panel']) ? ['panel' => $action['panel']] : []),
+        ];
     }
 
     /**
@@ -397,7 +455,7 @@ final class ListItem
     }
 
     /**
-     * @return array{id: string, title: string, subtitle: string|null, image: string|null, rating: array{average: float, count: int}|null, highlight: string|null, favorite: array{active: bool, endpoint: string}|null, link: string|null, edit: array{form: string, record: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}
+     * @return array{id: string, title: string, subtitle: string|null, image: string|null, rating: array{average: float, count: int}|null, highlight: string|null, favorite: array{active: bool, remove: array<string, mixed>, list: string|null, filter: array<string, string>}|null, link: string|null, edit: array{form: string, record: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}
      */
     public function toArray(): array
     {
@@ -424,8 +482,15 @@ final class ListItem
             'highlight' => $this->highlight,
             /** Message quoted on the card, below the subtitle; `null` without. */
             'quote' => $this->quote,
-            /** Favorite heart: filled if `active`; PUT on `endpoint` adds, DELETE removes; `null`: no heart. */
-            'favorite' => $this->favoriteEndpoint === null ? null : ['active' => (bool) $this->favoriteActive, 'endpoint' => $this->favoriteEndpoint],
+            /** Favorite heart: filled if `active`; `remove` is sent by the filled heart, `list` opened by the empty one; `null`: no heart. */
+            'favorite' => $this->favoriteRemove === null ? null : [
+                'active' => (bool) $this->favoriteActive,
+                // The removal sent by the filled heart (decision 2026-12-01-coeur-retrait-servi).
+                'remove' => $this->favoriteRemove->toArray(),
+                // The list the empty heart opens in a panel, and its filters (decision 2026-12-01-panneau-favoris-servi).
+                'list' => $this->favoriteList,
+                'filter' => $this->favoriteFilter,
+            ],
             /** App screen opened by tapping the item; `null`: none. */
             'link' => $this->link,
             /** Screen opened by tapping the title alone; absent: the title opens the card. */
@@ -437,17 +502,9 @@ final class ListItem
             ...($this->layout === null ? [] : ['layout' => $this->layout]),
             'edit' => $this->edit,
             /** Card buttons: label, style, confirmation, and a submission, a form to open (bound to `record`) or an app screen (`link`). */
-            'actions' => array_map(fn (array $action): array => [
-                'label' => $action['label'],
-                'style' => $action['style'],
-                'confirm' => $action['confirm'],
-                'submission' => $action['submission']?->toArray(),
-                'form' => $action['form'],
-                'link' => $action['link'],
-                // The already chosen filters of the opened screen, if it has any (decision 2026-11-21-lien-notifications).
-                ...(isset($action['filter']) ? ['list' => $action['list'], 'filter' => $action['filter']] : []),
-                ...(isset($action['panel']) ? ['panel' => $action['panel']] : []),
-            ], $this->actions),
+            'actions' => array_map(self::serializeAction(...), $this->actions),
+            /** The action run by tapping the card, shaped like a button; absent: the card opens `edit` or `link`. */
+            ...($this->tap === null ? [] : ['tap' => self::serializeAction($this->tap)]),
             /** Colored badge (a status): label and tone (`warning`, `success`, `danger`, `neutral`); `null`: none. */
             'tag' => $this->tag,
             /** Card counter: its label, the list it opens (or the `link` screen) and the already chosen filters; `null`: none. */
