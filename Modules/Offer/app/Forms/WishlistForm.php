@@ -40,8 +40,12 @@ class WishlistForm extends Form
     public function fields(): array
     {
         return [
+            // « Nom de la liste » dans le champ, sans libellé affiché, comme « Créer une liste » (décision
+            // 2026-12-01-renommer-en-panneau).
             Field::text('name')
                 ->label(__('offer::offer.wishlists.name'))
+                ->hideLabel()
+                ->placeholder(__('offer::offer.wishlists.name'))
                 ->default($this->wishlist?->name)
                 ->required()
                 ->maxLength(Wishlist::NAME_MAX_LENGTH),
@@ -62,6 +66,12 @@ class WishlistForm extends Form
     public function submitLabel(): string
     {
         return __('offer::offer.wishlists.save');
+    }
+
+    /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-renommer-en-panneau). */
+    public function fitsContent(): bool
+    {
+        return true;
     }
 
     /** Sans liste (`?record=` absent), aucun envoi. */

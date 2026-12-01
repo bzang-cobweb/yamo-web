@@ -29,7 +29,7 @@ class OfferFavoriteRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:'.Wishlist::NAME_MAX_LENGTH,
-                // Pas plus de cinq listes nommées (décision 2026-12-01-cinq-listes-au-plus).
+                // Pas plus de `Wishlist::MAX_PER_USER` listes nommées (décisions 2026-12-01-cinq-listes-au-plus et 2026-12-01-dix-listes-au-plus).
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $user = $this->user();
                     if ($user !== null && ! app(WishlistService::class)->canCreateList($user)) {

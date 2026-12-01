@@ -68,9 +68,14 @@ class WishlistListing extends Listing
         $count = (int) $record->items_count;
 
         return ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => $count]))
+            // La photo en haut, comme les cartes de l'accueil (décision 2026-12-01-mes-favoris-cartes-accueil).
             ->image(app(WishlistService::class)->cover($record))
-            // La photo en petit à gauche, comme « Mes partenaires » ; sans photo, sa place reste.
-            ->imageSide()
             ->link('/wishlists/'.$record->getKey());
+    }
+
+    /** Deux cartes par ligne, comme « À la une » sur l'accueil (décision 2026-12-01-mes-favoris-cartes-accueil). */
+    public function columnsFor(array $filters): int
+    {
+        return 2;
     }
 }

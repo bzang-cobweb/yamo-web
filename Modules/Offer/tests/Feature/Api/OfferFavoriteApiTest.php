@@ -7,7 +7,6 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
-use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
@@ -210,38 +209,28 @@ class OfferFavoriteApiTest extends TestCase
         $this->assertSame([(string) $offer->getKey()], array_column($this->api($member, 'GET', $uri)->json('data.items'), 'id'));
     }
 
-    public function test_my_favorites_have_the_home_search_and_filters_and_a_search_button(): void
+    public function test_an_open_favorites_list_has_no_search_no_filters_and_no_button(): void
     {
-        // Décision 2026-11-19-favoris-recherche-filtres.
+        // Ni recherche ni filtres : une liste tient en quelques offres (décision 2026-12-01-favoris-sans-recherche-ni-filtres).
         $user = $this->member();
-        $douala = Offer::factory()->at(Address::factory()->for(Country::query()->where('code', 'CM')->sole())->create(['city' => 'Douala']))
-            ->create(['status' => 'published', 'title' => ['fr' => 'Studio Akwa'], 'price' => '50000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
-        $yaounde = Offer::factory()->at(Address::factory()->for(Country::query()->where('code', 'CM')->sole())->create(['city' => 'Yaoundé']))
-            ->create(['status' => 'published', 'title' => ['fr' => 'Maison Bastos'], 'price' => '300000', 'details' => ['property_type' => 'house', 'rental_type' => 'long_term']]);
+        $offers = Offer::factory()->count(2)->create(['status' => 'published']);
         $notMine = Offer::factory()->create(['status' => 'published']);
-        foreach ([$douala, $yaounde] as $offer) {
+        foreach ($offers as $offer) {
             $list = app(WishlistService::class)->add($user, $offer);
         }
         $base = '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey();
-        $ids = fn (string $query = ''): array => array_column($this->api($user, 'GET', $base.str_replace('?', '&', $query))->json('data.items'), 'id');
 
         $data = $this->api($user, 'GET', $base)->json('data');
-        $this->assertNotNull($data['search']);
+        $this->assertNull($data['search']);
+        $this->assertSame([['wishlist', 'hidden']], array_map(fn (array $field): array => [$field['name'], $field['type']], $data['filters']));
         // Pas de bouton « Rechercher un logement » en bas d'une liste de favoris ouverte, ni de « Mes favoris » (décision
         // 2026-11-30-favoris-sans-recherche).
         $this->assertNull($data['footer']);
         $this->assertNull($this->api($user, 'GET', '/api/v1/lists/offer.wishlists')->json('data.footer'));
-        $filters = array_column($data['filters'], null, 'name');
-        $this->assertSame(['Douala', 'Yaoundé'], array_column($filters['city']['options'], 'value'));
 
-        // La ville se choisit dans une région (décision 2026-11-26-region-ville-en-puces) : sans région, elle est
-        // masquée et ignorée.
-        $this->assertCount(2, $ids('?filter[city]=Douala'));
-        $this->assertSame([(string) $douala->getKey()], $ids('?filter[region][]='.$douala->address->region_id.'&filter[city]=Douala'));
-        $this->assertSame([(string) $yaounde->getKey()], $ids('?filter[rental_type][]=long_term'));
-        $this->assertSame([(string) $douala->getKey()], $ids('?filter[price][]=&filter[price][]=100000'));
-        $this->assertSame([(string) $yaounde->getKey()], $ids('?search=bastos'));
-        $this->assertSame([(string) $yaounde->getKey()], $ids('?search=yaound'));
-        $this->assertNotContains((string) $notMine->getKey(), $ids());
+        // Une recherche ou un filtre envoyés quand même sont ignorés : toutes ses offres, rien d'autre.
+        $ids = array_column($this->api($user, 'GET', $base.'&search=introuvable&filter[rental_type][]=long_term')->json('data.items'), 'id');
+        $this->assertEqualsCanonicalizing($offers->map(fn (Offer $offer): string => (string) $offer->getKey())->all(), $ids);
+        $this->assertNotContains((string) $notMine->getKey(), $ids);
     }
 }

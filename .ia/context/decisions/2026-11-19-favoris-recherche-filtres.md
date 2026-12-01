@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-01-favoris-sans-recherche-ni-filtres.md (ni recherche ni filtres)
+
 # Mes favoris : recherche et filtres de l'accueil
 
 - **Type** : décision de conception

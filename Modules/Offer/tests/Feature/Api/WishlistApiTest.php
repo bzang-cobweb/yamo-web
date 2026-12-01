@@ -87,6 +87,9 @@ class WishlistApiTest extends TestCase
         $this->assertSame('Enregistrer dans une liste', $panel['title']);
         $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey()], $panel['footer']);
         $this->assertSame([['Été', '1 offre']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
+        // Comme « Mes favoris » : la photo en haut, deux par ligne (décision 2026-12-01-panneau-favoris-cartes-accueil).
+        $this->assertSame(2, $panel['columns']);
+        $this->assertArrayNotHasKey('image_layout', $panel['items'][0]);
         // Toucher la carte range l'offre dans cette liste, puis le panneau se ferme.
         $tap = $panel['items'][0]['tap'];
         $this->assertSame([
@@ -105,6 +108,7 @@ class WishlistApiTest extends TestCase
         // Dans le panneau : la liste à sa hauteur maximale, le formulaire à sa hauteur (décisions
         // 2026-12-01-panneau-hauteur-servie et 2026-12-01-creer-liste-hauteur-contenu).
         $this->assertTrue($form['fit_content']);
+        $this->assertSame([true, 'Nom de la liste'], [$form['fields'][0]['label_hidden'], $form['fields'][0]['placeholder']]);
         $this->assertFalse($panel['fit_content']);
         // La croix, par défaut (décision 2026-12-01-sans-croix-servi).
         $this->assertTrue($form['closable']);
@@ -139,27 +143,28 @@ class WishlistApiTest extends TestCase
         $this->api(null, 'GET', '/api/v1/lists/offer.wishlist-picker')->assertUnauthorized();
     }
 
-    public function test_five_named_lists_at_most_no_create_button_and_a_sixth_refused(): void
+    public function test_ten_named_lists_at_most_no_create_button_and_an_eleventh_refused(): void
     {
         $offer = Offer::factory()->create(['status' => 'published']);
         $member = $this->member();
-        foreach (['Un', 'Deux', 'Trois', 'Quatre'] as $name) {
-            app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: $name);
+        foreach (range(1, 9) as $number) {
+            app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: 'Liste '.$number);
         }
-        // « Récemment consultés » ne compte pas (décision 2026-12-01-cinq-listes-au-plus).
+        // « Récemment consultés » ne compte pas (décisions 2026-12-01-cinq-listes-au-plus et 2026-12-01-dix-listes-au-plus).
         app(WishlistService::class)->ensureRecentList($member);
 
-        // Quatre : le bouton est là, la cinquième se crée.
+        // Neuf : le bouton est là, la dixième se crée.
+        $this->assertSame(10, Wishlist::MAX_PER_USER);
         $this->assertNotNull($this->picker($member, $offer)->json('data.footer'));
-        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Cinq'])->assertNoContent();
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Liste 10'])->assertNoContent();
 
-        // Cinq : plus de bouton, une sixième est refusée ; ranger dans une existante reste possible.
+        // Dix : plus de bouton, une onzième est refusée ; ranger dans une existante reste possible.
         $this->assertNull($this->picker($member, $offer)->json('data.footer'));
-        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Six'])
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Liste 11'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name' => "Vous avez déjà 5 listes : rangez l'offre dans l'une d'elles."]);
-        $this->assertSame(5, Wishlist::query()->ownedBy($member->getKey())->custom()->count());
-        $first = Wishlist::query()->ownedBy($member->getKey())->where('name', 'Un')->sole();
+            ->assertJsonValidationErrors(['name' => "Vous avez déjà 10 listes : rangez l'offre dans l'une d'elles."]);
+        $this->assertSame(10, Wishlist::query()->ownedBy($member->getKey())->custom()->count());
+        $first = Wishlist::query()->ownedBy($member->getKey())->where('name', 'Liste 1')->sole();
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/wishlists/{$first->getKey()}")->assertNoContent();
     }
 
@@ -197,7 +202,9 @@ class WishlistApiTest extends TestCase
             array_map(fn (array $item): array => [$item['id'], $item['title'], $item['subtitle']], $data['items']),
         );
         $this->assertSame('/wishlists/'.$second->getKey(), $data['items'][1]['link']);
-        $this->assertSame('side', $data['items'][1]['image_layout']);
+        // Comme les cartes de l'accueil : la photo en haut, deux par ligne (décision 2026-12-01-mes-favoris-cartes-accueil).
+        $this->assertArrayNotHasKey('image_layout', $data['items'][1]);
+        $this->assertSame(2, $data['columns']);
         // Rejouée, la liste ne crée pas un second « Récemment consultés ».
         $this->api($member, 'GET', '/api/v1/lists/offer.wishlists')->assertOk();
         $this->assertSame(1, Wishlist::query()->where('kind', WishlistKindEnum::RECENT->value)->count());
@@ -220,6 +227,8 @@ class WishlistApiTest extends TestCase
 
         // « Renommer » : le formulaire servi, son nom rempli, puis l'envoi.
         $form = $this->api($member, 'GET', '/api/v1/forms/offer.wishlist?record='.$list->getKey())->assertOk()->json('data');
+        // « Renommer » dans un panneau à la hauteur du formulaire (décision 2026-12-01-renommer-en-panneau).
+        $this->assertTrue($form['fit_content']);
         $this->assertSame('Renommer la liste', $form['navigation_title']);
         $this->assertSame('Été', $form['fields'][0]['default']);
         $this->assertSame(['PATCH', '/v1/wishlists/'.$list->getKey()], [$form['submit']['method'], $form['submit']['endpoint']]);

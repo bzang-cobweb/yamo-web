@@ -57,6 +57,12 @@ class WishlistPickerListing extends Listing
         return __('offer::offer.wishlists.none');
     }
 
+    /** Deux cartes par ligne, comme « Mes favoris » (décision 2026-12-01-panneau-favoris-cartes-accueil). */
+    public function columnsFor(array $filters): int
+    {
+        return 2;
+    }
+
     /** @return list<Field> */
     public function filters(): array
     {
@@ -72,14 +78,14 @@ class WishlistPickerListing extends Listing
     }
 
     /**
-     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range ; aucun à cinq listes.
+     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range ; aucun au maximum (`Wishlist::MAX_PER_USER`).
      *
      * @return array{label: string, form: string|null, link: string|null, record?: string}|null
      */
     public function footerFor(array $filters): ?array
     {
         $offer = $this->chosenOffer($filters);
-        // Cinq listes : plus de bouton pour en créer une sixième (décision 2026-12-01-cinq-listes-au-plus).
+        // Au maximum : plus de bouton pour en créer une de plus (décisions 2026-12-01-cinq-listes-au-plus et 2026-12-01-dix-listes-au-plus).
         if ($offer === null || $this->user === null || ! app(WishlistService::class)->canCreateList($this->user)) {
             return null;
         }
@@ -109,9 +115,8 @@ class WishlistPickerListing extends Listing
         /** @var Wishlist $record */
         $count = (int) $record->items_count;
         $item = ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => $count]))
-            ->image(app(WishlistService::class)->cover($record))
-            // La photo en petit à gauche, comme « Mes favoris » ; sans photo, sa place reste.
-            ->imageSide();
+            // La photo en haut, comme « Mes favoris » et l'accueil (décision 2026-12-01-panneau-favoris-cartes-accueil).
+            ->image(app(WishlistService::class)->cover($record));
         $offer = $this->offer;
 
         return $offer === null ? $item : $item->tap(

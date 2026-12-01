@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-01-dix-listes-au-plus.md (la limite passe à 10)
+
 # `2026-12-01` — Cinq listes de favoris au plus
 
 - **Type** : décision

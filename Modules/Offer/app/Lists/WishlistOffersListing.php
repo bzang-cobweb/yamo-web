@@ -7,15 +7,12 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
-use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Forms\WishlistForm;
-use Modules\Offer\Lists\Concerns\FiltersOffers;
-use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Models\WishlistItem;
 
@@ -28,12 +25,10 @@ use Modules\Offer\Models\WishlistItem;
  *   retire l'offre de toutes ses listes), et le menu ⋮ de la barre du haut : « Renommer », « Supprimer ».
  * - « Récemment consultés » : la dernière ouverte d'abord, deux cartes par ligne, une croix sur chaque carte pour la
  *   retirer ; ni cœur ni menu.
- * La recherche, les filtres et le bouton du bas, comme l'accueil (décision 2026-11-19-favoris-recherche-filtres).
+ * Ni recherche ni filtres (décision 2026-12-01-favoris-sans-recherche-ni-filtres).
  */
 class WishlistOffersListing extends Listing
 {
-    use FiltersOffers;
-
     /** Le champ caché de la liste. */
     public const WISHLIST = 'wishlist';
 
@@ -86,36 +81,15 @@ class WishlistOffersListing extends Listing
         return __('offer::offer.wishlists.empty');
     }
 
-    public function searchPlaceholder(): string
-    {
-        // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
-        return __('form::mobile.form.search');
-    }
-
-    protected function search(Builder $query, string $term): void
-    {
-        $query->orWhereHas('offer', fn (Builder $offer) => $offer->where(function (Builder $columns) use ($term): void {
-            $this->orWhereContains($columns, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $term);
-            $columns->orWhereHas('address', fn (Builder $address) => $address->where(fn (Builder $city) => $this->orWhereContains($city, ['city'], $term)));
-        }));
-    }
-
     /**
-     * La liste en champ caché, puis les filtres de l'accueil, parmi les offres de ses listes.
+     * Sans recherche ni filtres : une liste tient en quelques offres, vues d'un coup d'œil (décision
+     * 2026-12-01-favoris-sans-recherche-ni-filtres) ; seule la liste, en champ caché.
+     *
+     * @return list<Field>
      */
     public function filters(): array
     {
-        $mine = WishlistItem::query()->select('offer_id')->whereIn('wishlist_id', Wishlist::query()->select('id')->ownedBy($this->user?->getAuthIdentifier()));
-
-        return [Field::hidden(self::WISHLIST), ...$this->offerFilters(Offer::query()->whereIn('id', $mine))];
-    }
-
-    protected function applyFilters(Builder $query, array $filters): void
-    {
-        $offerFilters = array_diff_key($filters, [self::WISHLIST => true]);
-        if ($offerFilters !== []) {
-            $query->whereHas('offer', fn (Builder $offer) => $this->applyOfferFilters($offer, $offerFilters));
-        }
+        return [Field::hidden(self::WISHLIST)];
     }
 
     /** Toujours : les offres de la liste choisie, la sienne ; sans liste à lui, aucune. */

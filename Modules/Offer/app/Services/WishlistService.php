@@ -82,7 +82,7 @@ class WishlistService
         $wishlist->items()->where('offer_id', $offer->getKey())->delete();
     }
 
-    /** Peut-il créer une liste nommée de plus ? Pas au-delà de `Wishlist::MAX_PER_USER` (décision 2026-12-01-cinq-listes-au-plus). */
+    /** Peut-il créer une liste nommée de plus ? Pas au-delà de `Wishlist::MAX_PER_USER` (décisions 2026-12-01-cinq-listes-au-plus et 2026-12-01-dix-listes-au-plus). */
     public function canCreateList(Authenticatable $user): bool
     {
         return Wishlist::query()->ownedBy($user->getAuthIdentifier())->custom()->count() < Wishlist::MAX_PER_USER;
