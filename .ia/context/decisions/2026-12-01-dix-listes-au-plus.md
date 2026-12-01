@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-01-limite-listes-reglage.md (la limite se règle dans le back-office)
+
 Remplace : 2026-12-01-cinq-listes-au-plus.md (la limite seulement)
 
 # `2026-12-01` — Dix listes de favoris au plus

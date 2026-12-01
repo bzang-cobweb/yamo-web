@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Requests;
 
+use App\Models\Setting;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Offer\Models\Wishlist;
@@ -29,11 +30,11 @@ class OfferFavoriteRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:'.Wishlist::NAME_MAX_LENGTH,
-                // Pas plus de `Wishlist::MAX_PER_USER` listes nommées (décisions 2026-12-01-cinq-listes-au-plus et 2026-12-01-dix-listes-au-plus).
+                // Pas plus que le réglage du back-office (décision 2026-12-01-limite-listes-reglage).
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $user = $this->user();
                     if ($user !== null && ! app(WishlistService::class)->canCreateList($user)) {
-                        $fail(__('offer::offer.wishlists.too_many', ['max' => Wishlist::MAX_PER_USER]));
+                        $fail(__('offer::offer.wishlists.too_many', ['max' => Setting::maxWishlists()]));
                     }
                 },
             ],

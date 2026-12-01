@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -154,7 +155,8 @@ class WishlistApiTest extends TestCase
         app(WishlistService::class)->ensureRecentList($member);
 
         // Neuf : le bouton est là, la dixième se crée.
-        $this->assertSame(10, Wishlist::MAX_PER_USER);
+        // Sans réglage, 10 (décision 2026-12-01-limite-listes-reglage).
+        $this->assertSame(10, Setting::maxWishlists());
         $this->assertNotNull($this->picker($member, $offer)->json('data.footer'));
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Liste 10'])->assertNoContent();
 
@@ -166,6 +168,22 @@ class WishlistApiTest extends TestCase
         $this->assertSame(10, Wishlist::query()->ownedBy($member->getKey())->custom()->count());
         $first = Wishlist::query()->ownedBy($member->getKey())->where('name', 'Liste 1')->sole();
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/wishlists/{$first->getKey()}")->assertNoContent();
+    }
+
+    public function test_the_limit_comes_from_the_back_office_setting(): void
+    {
+        // Réglée dans le back-office, page Application (décision 2026-12-01-limite-listes-reglage).
+        Setting::current()->update(['max_wishlists' => 2]);
+        $offer = Offer::factory()->create(['status' => 'published']);
+        $member = $this->member();
+        app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: 'Une');
+        $this->assertNotNull($this->picker($member, $offer)->json('data.footer'));
+
+        app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: 'Deux');
+        $this->assertNull($this->picker($member, $offer)->json('data.footer'));
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Trois'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name' => "Vous avez déjà 2 listes : rangez l'offre dans l'une d'elles."]);
     }
 
     public function test_saving_refuses_another_members_list_the_recent_list_and_a_too_long_name(): void

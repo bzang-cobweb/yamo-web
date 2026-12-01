@@ -89,6 +89,14 @@ class SettingResource extends AbstractResource
                                     ->helperText(__('settings.help.default_role'))
                                     ->options(fn (): array => Setting::assignableRoles()->orderBy('name')->pluck('name', 'id')->all())
                                     ->placeholder(RoleEnum::MEMBER->value),
+                                // Le nombre maximal de listes de favoris d'un membre (décision 2026-12-01-limite-listes-reglage).
+                                TextInput::make('max_wishlists')
+                                    ->label(__('settings.max_wishlists'))
+                                    ->helperText(__('settings.help.max_wishlists'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(50)
+                                    ->placeholder((string) Setting::MAX_WISHLISTS_DEFAULT),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

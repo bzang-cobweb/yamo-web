@@ -78,7 +78,7 @@ class WishlistPickerListing extends Listing
     }
 
     /**
-     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range ; aucun au maximum (`Wishlist::MAX_PER_USER`).
+     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range ; aucun au maximum (`Setting::maxWishlists()`).
      *
      * @return array{label: string, form: string|null, link: string|null, record?: string}|null
      */

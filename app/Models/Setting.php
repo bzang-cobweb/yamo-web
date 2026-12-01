@@ -18,11 +18,12 @@ use Spatie\Translatable\HasTranslations;
  * (`partner_payment_required`, décision 2026-11-23-paiement-partenaires), non servis ;
  * âge minimum (`minimum_age`, décision 2026-11-19-age-minimum) ; nombres d'offres par ville et de partenaires
  * sur l'accueil (décision 2026-11-23-accueil-nombres-reglables) ; le compte du back-office prévenu des demandes de
- * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi. Une seule ligne, obtenue
+ * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi ; le nombre maximal de
+ * listes de favoris d'un membre (`max_wishlists`, décision 2026-12-01-limite-listes-reglage). Une seule ligne, obtenue
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -40,6 +41,7 @@ class Setting extends Model
             'partner_payment_required' => 'boolean',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
+            'max_wishlists' => 'integer',
             'home_offers_per_city' => 'integer',
             'home_partners' => 'integer',
             'home_featured' => 'integer',
@@ -110,6 +112,18 @@ class Setting extends Model
         return Role::query()
             ->where('name', '!=', RoleEnum::SUPER_ADMIN->value)
             ->whereDoesntHave('permissions', fn (Builder $query): Builder => $query->where('name', PermissionEnum::ACCESS_ADMIN->value));
+    }
+
+    /** Sans réglage, 10 listes de favoris nommées au plus par membre (décision 2026-12-01-limite-listes-reglage). */
+    public const MAX_WISHLISTS_DEFAULT = 10;
+
+    /**
+     * Le nombre maximal de listes de favoris nommées d'un membre (« Récemment consultés » ne compte pas), réglé dans le
+     * back-office (décision 2026-12-01-limite-listes-reglage).
+     */
+    public static function maxWishlists(): int
+    {
+        return (int) (self::query()->oldest('id')->value('max_wishlists') ?? self::MAX_WISHLISTS_DEFAULT);
     }
 
     /** Sans réglage, 10 offres par ville et 10 partenaires sur l'accueil. */
