@@ -37,20 +37,20 @@ If you ask to be verified:
 - the date on which you agreed to this verification;
 - the result of the verification.
 
-### Your housing
+### Your offers
 
-For the housing you publish: photos, description, price, address, optional contact details, calendar and your display choices.
+For the offers you publish: photos, description, price, address, optional contact details, calendar and your display choices.
 
 ### Your exchanges with other members
 
 - your booking or viewing requests;
-- your messages about a housing;
+- your messages about an offer;
 - your reviews and ratings.
 
 ### Your use of the app
 
 - your favourites and your favourites lists;
-- the history of the housing you have viewed.
+- the history of the offers you have viewed.
 
 ### Technical data
 

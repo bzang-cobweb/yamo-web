@@ -10,7 +10,7 @@ return [
     'address_visibility' => "Quand montrer l'adresse",
     'address_visibility_help' => 'Les autres membres voient toujours la ville.',
     'address_visibilities' => [
-        'always' => 'Toujours, sur la fiche du logement',
+        'always' => 'Toujours, sur la fiche de l\'offre',
         'accepted' => 'Après une demande acceptée',
         'never' => 'Jamais',
     ],
@@ -33,8 +33,8 @@ return [
     'address_help' => 'Choisie parmi les adresses de votre compte.',
     'status' => 'Statut',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Ce logement a une demande en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
-    'delete_locked' => 'Ce logement a une demande en attente ou acceptée : il ne peut pas être retiré avant qu\'elle soit réglée ou terminée.',
+    'status_locked' => 'Cette offre a une demande en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
+    'delete_locked' => 'Cette offre a une demande en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
     'published_at' => 'Publiée le',
     'photos' => 'Photos',
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
@@ -70,9 +70,9 @@ return [
     ],
     'list' => [
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        'count' => '{0} Aucun logement|{1} :count logement|[2,*] :count logements',
+        'count' => '{0} Aucune offre|{1} :count offre|[2,*] :count offres',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
-        'count_over' => 'Plus de :count logements',
+        'count_over' => 'Plus de :count offres',
         // Le nombre des favoris (décision 2026-11-25-nombre-favoris).
         'favorites_count' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
@@ -87,9 +87,9 @@ return [
         'expired' => 'Paiement échu le :date',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Publier',
-        'published' => 'Logement publié.',
+        'published' => 'Offre publiée.',
         'unpublish' => 'Dépublier',
-        'unpublished' => 'Logement repassé en brouillon.',
+        'unpublished' => 'Offre repassée en brouillon.',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => "En vedette jusqu'au",
@@ -164,7 +164,7 @@ return [
     'city' => 'Ville',
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
     'show_address' => 'Afficher l\'adresse',
-    'show_address_help' => 'Sinon, la fiche du logement ne montre pas sa localisation.',
+    'show_address_help' => 'Sinon, la fiche de l\'offre ne montre pas sa localisation.',
     'phone' => 'Téléphone de contact',
     'email' => 'E-mail de contact',
     'contact_help' => 'Montré au voyageur dans sa réservation ; vide, celui de votre compte.',

@@ -156,7 +156,7 @@ class OfferReviewApiTest extends TestCase
 
         // Sans séjour ni visite terminé : 403, et pas de bouton (décision 2026-11-22-avis-apres-demande-terminee).
         $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden()
-            ->assertJsonPath('message', 'Vous pourrez donner votre avis après un séjour ou une visite terminé dans ce logement.');
+            ->assertJsonPath('message', 'Vous pourrez donner votre avis après un séjour ou une visite terminé pour cette offre.');
         $this->assertFalse($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
         // Une demande acceptée pas encore terminée ne suffit pas ; une visite terminée, si.
         Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDay()]);

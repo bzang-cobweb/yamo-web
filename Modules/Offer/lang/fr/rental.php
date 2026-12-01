@@ -3,11 +3,11 @@
 // Domaine « location de logements » (décision 2026-11-18-offres-et-domaines).
 
 return [
-    'singular' => 'Logement',
-    'plural' => 'Logements',
-    'mine' => 'Mes logements',
-    'add' => 'Ajouter un logement',
-    'request' => 'Demande de logement',
+    'singular' => 'Offre',
+    'plural' => 'Offres',
+    'mine' => 'Mes offres',
+    'add' => 'Ajouter une offre',
+    'request' => 'Demande',
     'property_type' => 'Type',
     // Type de location (décision 2026-11-20-contrat-type-de-location).
     'rental_type' => 'Type de location',
@@ -67,15 +67,15 @@ return [
     ],
     // Filtres de la vitrine (décision 2026-11-19-contrat-filtres-vitrine).
     'filters' => [
-        'amenities_help' => 'Les logements qui ont tous les équipements choisis.',
-        'rules_help' => 'Les logements qui ont toutes les règles choisies.',
+        'amenities_help' => 'Les offres qui ont tous les équipements choisis.',
+        'rules_help' => 'Les offres qui ont toutes les règles choisies.',
         'any' => 'Tous',
         'furnished' => 'Oui',
         'unfurnished' => 'Non',
         'bedrooms' => 'Chambres',
         'bathrooms' => 'Salles de bain',
         'available_from' => 'Libre le',
-        'available_from_help' => 'Les logements disponibles à cette date ou avant.',
+        'available_from_help' => 'Les offres disponibles à cette date ou avant.',
     ],
     // Équipements (décision 2026-11-19-contrat-multiselect-intervalle-equipements).
     'amenities_label' => 'Équipements',

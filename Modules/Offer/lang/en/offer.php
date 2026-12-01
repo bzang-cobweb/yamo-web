@@ -10,7 +10,7 @@ return [
     'address_visibility' => 'When to show the address',
     'address_visibility_help' => 'Other members always see the city.',
     'address_visibilities' => [
-        'always' => 'Always, on the listing',
+        'always' => 'Always, on the offer page',
         'accepted' => 'After an accepted request',
         'never' => 'Never',
     ],
@@ -33,8 +33,8 @@ return [
     'address_help' => 'Chosen among your account addresses.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'This home has a pending or accepted request: its status cannot change until it is settled or over.',
-    'delete_locked' => 'This home has a pending or accepted request: it cannot be removed until it is settled or over.',
+    'status_locked' => 'This offer has a pending or accepted request: its status cannot change until it is settled or over.',
+    'delete_locked' => 'This offer has a pending or accepted request: it cannot be removed until it is settled or over.',
     'published_at' => 'Published on',
     'photos' => 'Photos',
     'photos_help' => 'The first one is the main photo. JPEG, PNG or WebP, at least :pixels px wide.',
@@ -70,9 +70,9 @@ return [
     ],
     'list' => [
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        'count' => '{0} No homes|{1} :count home|[2,*] :count homes',
+        'count' => '{0} No offers|{1} :count offer|[2,*] :count offers',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
-        'count_over' => 'More than :count homes',
+        'count_over' => 'More than :count offers',
         // Le nombre des favoris (décision 2026-11-25-nombre-favoris).
         'favorites_count' => '{0} No favourites|{1} :count favourite|[2,*] :count favourites',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
@@ -87,9 +87,9 @@ return [
         'expired' => 'Payment ended on :date',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Publish',
-        'published' => 'Home published.',
+        'published' => 'Offer published.',
         'unpublish' => 'Unpublish',
-        'unpublished' => 'Home moved back to draft.',
+        'unpublished' => 'Offer moved back to draft.',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => 'Featured until',
@@ -164,7 +164,7 @@ return [
     'city' => 'City',
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
     'show_address' => 'Show the address',
-    'show_address_help' => 'Otherwise, the listing page does not show its location.',
+    'show_address_help' => 'Otherwise, the offer page does not show its location.',
     'phone' => 'Contact phone',
     'email' => 'Contact email',
     'contact_help' => 'Shown to the guest in their booking; if empty, the one of your account.',

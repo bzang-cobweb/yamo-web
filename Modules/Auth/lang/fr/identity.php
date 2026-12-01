@@ -26,7 +26,7 @@ return [
     ],
     // L'accord pour la vérification (décision 2026-11-29-consentements).
     'consent' => "J'accepte que l'équipe :app vérifie ma pièce d'identité",
-    'consent_help' => "Elle sert uniquement à vérifier votre identité, pour afficher « identifié » sur votre profil et vous permettre de publier des logements. Seule l'équipe :app la voit ; elle n'est jamais montrée aux autres membres. Elle est gardée tant que votre compte existe, puis effacée :days jours après sa suppression.",
+    'consent_help' => "Elle sert uniquement à vérifier votre identité, pour afficher « identifié » sur votre profil et vous permettre de publier des offres. Seule l'équipe :app la voit ; elle n'est jamais montrée aux autres membres. Elle est gardée tant que votre compte existe, puis effacée :days jours après sa suppression.",
     'admin' => [
         'section' => 'Identification',
         'identified_at' => "Date d'identification",

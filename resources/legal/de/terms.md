@@ -60,7 +60,7 @@ Sie können Ihre Identität überprüfen lassen. Dazu senden Sie Fotos Ihres Aus
 
 Nur das :app-Team sieht diese Fotos. Sobald Ihre Identität überprüft ist, werden Sie als „verifiziertes Mitglied“ angezeigt.
 
-Die Überprüfung der Identität ist erforderlich, um Unterkünfte zu veröffentlichen. Nur die Unterkünfte verifizierter Mitglieder sind für andere Mitglieder sichtbar.
+Die Überprüfung der Identität ist erforderlich, um Angebote zu veröffentlichen. Nur die Angebote verifizierter Mitglieder sind für andere Mitglieder sichtbar.
 
 Die Überprüfung bestätigt nur, dass das gesendete Dokument dem Konto zu entsprechen scheint. Sie garantiert weder die Ehrlichkeit des Mitglieds noch die Qualität seiner Unterkünfte.
 
@@ -93,7 +93,7 @@ Sie allein sind für Ihre Inserate verantwortlich.
 
 ## 8. Anfragen, Nachrichten und Kontaktdaten
 
-Ein Mitglied kann für eine Unterkunft eine Buchungs- oder Besichtigungsanfrage senden. Mitglieder können Nachrichten zu einer Unterkunft austauschen.
+Ein Mitglied kann für ein Angebot eine Buchungs- oder Besichtigungsanfrage senden. Mitglieder können Nachrichten zu einem Angebot austauschen.
 
 Die Kontaktdaten beider Mitglieder (Telefon und E-Mail) werden erst angezeigt, wenn die Anfrage angenommen wurde.
 

@@ -33,7 +33,7 @@ return [
         'guest' => [
             'notifications' => 'Connectez-vous pour suivre vos demandes, vos réservations et vos messages.',
             'notificationsSubtitle' => 'Vos demandes et vos messages arrivent ici.',
-            'profile' => 'Connectez-vous pour gérer vos réservations et vos logements.',
+            'profile' => 'Connectez-vous pour gérer vos réservations et vos offres.',
             'profileSubtitle' => 'Connectez-vous ou créez votre compte.',
         ],
         // Le panneau « Se connecter ou s'inscrire » (décision 2026-11-28-connexion-panneau).

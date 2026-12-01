@@ -60,7 +60,7 @@ You can have your identity verified. To do so, you send photos of your identity 
 
 Only the :app team sees these photos. Once your identity is verified, you are shown as a "verified member".
 
-Identity verification is required to publish housing. Only the housing of verified members is visible to other members.
+Identity verification is required to publish offers. Only the offers of verified members are visible to other members.
 
 Verification only confirms that the document sent appears to match the account. It does not guarantee the honesty of the member or the quality of their housing.
 
@@ -93,7 +93,7 @@ You alone are responsible for your listings.
 
 ## 8. Requests, messages and contact details
 
-A member can send a booking or viewing request for a housing. Members can exchange messages about a housing.
+A member can send a booking or viewing request for an offer. Members can exchange messages about an offer.
 
 The contact details of both members (phone and email) are only shown once the request has been accepted.
 

@@ -33,7 +33,7 @@ return [
         'guest' => [
             'notifications' => 'Sign in to follow your requests, bookings and messages.',
             'notificationsSubtitle' => 'Your requests and messages arrive here.',
-            'profile' => 'Sign in to manage your bookings and your listings.',
+            'profile' => 'Sign in to manage your bookings and your offers.',
             'profileSubtitle' => 'Sign in or create your account.',
         ],
         // Le panneau « Se connecter ou s'inscrire » (décision 2026-11-28-connexion-panneau).

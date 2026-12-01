@@ -33,7 +33,7 @@ return [
         'guest' => [
             'notifications' => 'Melden Sie sich an, um Ihre Anfragen, Buchungen und Nachrichten zu verfolgen.',
             'notificationsSubtitle' => 'Ihre Anfragen und Nachrichten erscheinen hier.',
-            'profile' => 'Melden Sie sich an, um Ihre Buchungen und Ihre Unterkünfte zu verwalten.',
+            'profile' => 'Melden Sie sich an, um Ihre Buchungen und Ihre Angebote zu verwalten.',
             'profileSubtitle' => 'Melden Sie sich an oder erstellen Sie Ihr Konto.',
         ],
         // Le panneau « Se connecter ou s'inscrire » (décision 2026-11-28-connexion-panneau).

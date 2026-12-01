@@ -187,7 +187,7 @@ class BookingApiTest extends TestCase
         // non (décision 2026-11-21-meuble-plusieurs-reservations).
         $this->asUser($guest)->postJson($url, $this->stay())->assertNoContent();
         $this->asUser($guest)->postJson($url, $this->stay(['check_in' => today()->addDays(7)->toDateString(), 'check_out' => today()->addDays(10)->toDateString()]))
-            ->assertJsonValidationErrors(['check_in' => 'Vous avez déjà une demande pour ce logement sur ces dates.']);
+            ->assertJsonValidationErrors(['check_in' => 'Vous avez déjà une demande pour cette offre sur ces dates.']);
         $this->asUser($guest)->postJson($url, $this->stay(['check_in' => today()->addDays(8)->toDateString(), 'check_out' => today()->addDays(11)->toDateString()]))->assertNoContent();
 
         // Pas la sienne ; pas une offre non publiée.
@@ -588,14 +588,14 @@ class BookingApiTest extends TestCase
         $ids = fn (string $query = ''): array => array_column($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings'.$query)->json('data.items'), 'id');
 
         $data = $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data');
-        $this->assertSame(['label' => 'Rechercher un logement', 'form' => null, 'link' => '/search'], $data['footer']);
+        $this->assertSame(['label' => 'Rechercher une offre', 'form' => null, 'link' => '/search'], $data['footer']);
         // Décision 2026-11-21-reservations-filtre-statut : le statut réel, puis la période, en listes déroulantes.
         $cancelled = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::CANCELLED)->create();
         $filters = collect($data['filters'])->keyBy('name');
         // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
         $this->assertSame(['status', 'period', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
         // Décision 2026-11-21-reservations-filtre-logement : les logements qu'il a demandés, par leur titre.
-        $this->assertSame(['Logement', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
+        $this->assertSame(['Offre', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
         $this->assertSame(array_map('strval', [$pending->offer_id, $upcoming->offer_id, $refused->offer_id]), array_column($filters['offer']['options'], 'value'));
         // Chaque logement avec sa photo devant son titre ; sans photo, pas d'image (décision 2026-11-27-select-images).
         $this->assertArrayNotHasKey('image', $filters['offer']['options'][0]);

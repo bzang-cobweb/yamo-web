@@ -37,20 +37,20 @@ Wenn Sie eine Verifizierung beantragen:
 - das Datum, an dem Sie dieser Überprüfung zugestimmt haben;
 - das Ergebnis der Überprüfung.
 
-### Ihre Unterkünfte
+### Ihre Angebote
 
-Für die Unterkünfte, die Sie veröffentlichen: Fotos, Beschreibung, Preis, Adresse, freiwillige Kontaktdaten, Kalender und Ihre Anzeigeeinstellungen.
+Für die Angebote, die Sie veröffentlichen: Fotos, Beschreibung, Preis, Adresse, freiwillige Kontaktdaten, Kalender und Ihre Anzeigeeinstellungen.
 
 ### Ihr Austausch mit anderen Mitgliedern
 
 - Ihre Buchungs- oder Besichtigungsanfragen;
-- Ihre Nachrichten zu einer Unterkunft;
+- Ihre Nachrichten zu einem Angebot;
 - Ihre Bewertungen und Noten.
 
 ### Ihre Nutzung der App
 
 - Ihre Favoriten und Ihre Favoritenlisten;
-- der Verlauf der Unterkünfte, die Sie angesehen haben.
+- der Verlauf der Angebote, die Sie angesehen haben.
 
 ### Technische Daten
 

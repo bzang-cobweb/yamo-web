@@ -60,7 +60,7 @@ Vous pouvez faire vérifier votre identité. Pour cela, vous envoyez des photos 
 
 Seule l'équipe :app voit ces photos. Une fois votre identité vérifiée, vous êtes affiché comme « membre identifié ».
 
-La vérification d'identité est nécessaire pour publier des logements. Seuls les logements des membres identifiés sont visibles des autres membres.
+La vérification d'identité est nécessaire pour publier des offres. Seules les offres des membres identifiés sont visibles des autres membres.
 
 La vérification confirme seulement que la pièce envoyée semble correspondre au compte. Elle ne garantit pas l'honnêteté du membre ni la qualité de ses logements.
 
@@ -93,7 +93,7 @@ Vous êtes seul responsable de vos annonces.
 
 ## 8. Demandes, messages et coordonnées
 
-Un membre peut envoyer une demande de réservation ou de visite pour un logement. Les membres peuvent échanger des messages au sujet d'un logement.
+Un membre peut envoyer une demande de réservation ou de visite pour une offre. Les membres peuvent échanger des messages au sujet d'une offre.
 
 Les coordonnées des deux membres (téléphone et e-mail) ne sont montrées qu'une fois la demande acceptée.
 

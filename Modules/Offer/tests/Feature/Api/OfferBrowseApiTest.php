@@ -47,7 +47,7 @@ class OfferBrowseApiTest extends TestCase
         Offer::factory()->create(['status' => 'published', 'country_id' => $senegal->getKey()]);
 
         $data = $this->browse()->assertOk()
-            ->assertJsonPath('data.title', 'Logements')
+            ->assertJsonPath('data.title', 'Offres')
             ->assertJsonPath('data.create', null)
             ->assertJsonPath('data.search', 'Rechercher…')
             ->json('data');

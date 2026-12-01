@@ -108,7 +108,7 @@ class OfferFiltersApiTest extends TestCase
 
         // Sans région envoyée : celle par défaut ; avec, la sienne.
         $this->assertSame([(string) $yaounde->getKey()], $this->ids());
-        $this->assertSame('1 logement', $definition['heading']['title']);
+        $this->assertSame('1 offre', $definition['heading']['title']);
         $this->assertSame([(string) $douala->getKey()], $this->ids('?filter[region]='.$littoral->getKey()));
     }
 

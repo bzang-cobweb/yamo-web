@@ -3,11 +3,11 @@
 // "Housing rental" domain (decision 2026-11-18-offres-et-domaines).
 
 return [
-    'singular' => 'Unterkunft',
-    'plural' => 'Unterkünfte',
-    'mine' => 'Meine Unterkünfte',
-    'add' => 'Unterkunft hinzufügen',
-    'request' => 'Unterkunftsanfrage',
+    'singular' => 'Angebot',
+    'plural' => 'Angebote',
+    'mine' => 'Meine Angebote',
+    'add' => 'Angebot hinzufügen',
+    'request' => 'Anfrage',
     'property_type' => 'Art',
     // Type de location (décision 2026-11-20-contrat-type-de-location).
     'rental_type' => 'Art der Vermietung',
@@ -67,15 +67,15 @@ return [
     ],
     // Filtres de la vitrine (décision 2026-11-19-contrat-filtres-vitrine).
     'filters' => [
-        'amenities_help' => 'Unterkünfte mit allen gewählten Ausstattungen.',
-        'rules_help' => 'Unterkünfte mit allen gewählten Regeln.',
+        'amenities_help' => 'Angebote mit allen gewählten Ausstattungen.',
+        'rules_help' => 'Angebote mit allen gewählten Regeln.',
         'any' => 'Alle',
         'furnished' => 'Ja',
         'unfurnished' => 'Nein',
         'bedrooms' => 'Schlafzimmer',
         'bathrooms' => 'Badezimmer',
         'available_from' => 'Frei am',
-        'available_from_help' => 'Unterkünfte, die an diesem Datum oder früher verfügbar sind.',
+        'available_from_help' => 'Angebote, die an diesem Datum oder früher verfügbar sind.',
     ],
     // Équipements (décision 2026-11-19-contrat-multiselect-intervalle-equipements).
     'amenities_label' => 'Ausstattung',

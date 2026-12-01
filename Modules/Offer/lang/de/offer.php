@@ -10,7 +10,7 @@ return [
     'address_visibility' => 'Wann die Adresse angezeigt wird',
     'address_visibility_help' => 'Andere Mitglieder sehen immer die Stadt.',
     'address_visibilities' => [
-        'always' => 'Immer, auf der Inseratsseite',
+        'always' => 'Immer, auf der Angebotsseite',
         'accepted' => 'Nach einer angenommenen Anfrage',
         'never' => 'Nie',
     ],
@@ -33,8 +33,8 @@ return [
     'address_help' => 'Aus den Adressen Ihres Kontos gewählt.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Diese Unterkunft hat eine ausstehende oder angenommene Anfrage: ihr Status kann erst geändert werden, wenn sie erledigt oder beendet ist.',
-    'delete_locked' => 'Diese Unterkunft hat eine ausstehende oder angenommene Anfrage: sie kann erst entfernt werden, wenn sie erledigt oder beendet ist.',
+    'status_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Anfrage: sein Status kann erst geändert werden, wenn sie erledigt oder beendet ist.',
+    'delete_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Anfrage: es kann erst entfernt werden, wenn sie erledigt oder beendet ist.',
     'published_at' => 'Veröffentlicht am',
     'photos' => 'Fotos',
     'photos_help' => 'Das erste ist das Hauptfoto. JPEG, PNG oder WebP, mindestens :pixels px breit.',
@@ -70,9 +70,9 @@ return [
     ],
     'list' => [
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        'count' => '{0} Keine Unterkünfte|{1} :count Unterkunft|[2,*] :count Unterkünfte',
+        'count' => '{0} Keine Angebote|{1} :count Angebot|[2,*] :count Angebote',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
-        'count_over' => 'Mehr als :count Unterkünfte',
+        'count_over' => 'Mehr als :count Angebote',
         // Le nombre des favoris (décision 2026-11-25-nombre-favoris).
         'favorites_count' => '{0} Keine Favoriten|{1} :count Favorit|[2,*] :count Favoriten',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
@@ -87,9 +87,9 @@ return [
         'expired' => 'Bezahlung endete am :date',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Veröffentlichen',
-        'published' => 'Unterkunft veröffentlicht.',
+        'published' => 'Angebot veröffentlicht.',
         'unpublish' => 'Zurückziehen',
-        'unpublished' => 'Unterkunft wieder als Entwurf gespeichert.',
+        'unpublished' => 'Angebot wieder als Entwurf gespeichert.',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => 'Hervorgehoben bis',
@@ -164,7 +164,7 @@ return [
     'city' => 'Stadt',
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
     'show_address' => 'Adresse anzeigen',
-    'show_address_help' => 'Sonst zeigt die Seite der Unterkunft ihren Standort nicht.',
+    'show_address_help' => 'Sonst zeigt die Seite des Angebots seinen Standort nicht.',
     'phone' => 'Kontakttelefon',
     'email' => 'Kontakt-E-Mail',
     'contact_help' => 'Wird dem Gast in seiner Buchung angezeigt; leer, die Ihres Kontos.',

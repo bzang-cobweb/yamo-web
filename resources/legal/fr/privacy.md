@@ -37,20 +37,20 @@ Si vous demandez à être identifié :
 - la date à laquelle vous avez accepté cette vérification ;
 - le résultat de la vérification.
 
-### Vos logements
+### Vos offres
 
-Pour les logements que vous publiez : photos, description, prix, adresse, coordonnées de contact facultatives, calendrier et vos choix d'affichage.
+Pour les offres que vous publiez : photos, description, prix, adresse, coordonnées de contact facultatives, calendrier et vos choix d'affichage.
 
 ### Vos échanges avec les autres membres
 
 - vos demandes de réservation ou de visite ;
-- vos messages au sujet d'un logement ;
+- vos messages au sujet d'une offre ;
 - vos avis et vos notes.
 
 ### Votre utilisation de l'application
 
 - vos favoris et vos listes de favoris ;
-- l'historique des logements que vous avez consultés.
+- l'historique des offres que vous avez consultées.
 
 ### Données techniques
 
