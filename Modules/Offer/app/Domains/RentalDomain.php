@@ -270,8 +270,9 @@ class RentalDomain extends Domain
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value),
             // Les cases de « Règles » : animaux, fumeurs, fêtes (décision 2026-11-25-cases-par-categories).
             $this->flagField('rule_flags'),
-            // Les documents en dernier (décision 2026-11-19-documents-en-dernier).
-            Field::multiselect('documents')
+            // Les documents en dernier (décision 2026-11-19-documents-en-dernier), en cases dans un cadre comme
+            // « Règles » (décision 2026-12-01-documents-en-cases).
+            Field::checkboxGroup('documents')
                 ->label(__('offer::rental.rules.documents'))
                 ->options(collect(self::DOCUMENTS)->mapWithKeys(fn (string $document): array => [$document => __('offer::rental.rules.document_options.'.$document)])->all()),
         ];

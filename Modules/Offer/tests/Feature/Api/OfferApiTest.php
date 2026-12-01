@@ -142,6 +142,8 @@ class OfferApiTest extends TestCase
         $this->assertSame('draft', $fields['status']['default']);
         // Les charges : un montant mensuel dans la devise du pays.
         $this->assertSame('CHF / mois', $fields['charges']['suffix']);
+        // « Documents demandés » en cases dans un cadre, comme « Règles » (décision 2026-12-01-documents-en-cases).
+        $this->assertSame(['checkbox_group', 'checkbox_group'], [$fields['rule_flags']['type'], $fields['documents']['type']]);
     }
 
     public function test_amenities_are_a_multiselect_saved_and_validated(): void
