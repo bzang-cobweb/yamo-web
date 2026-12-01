@@ -8,6 +8,8 @@ return [
         'home' => 'Home',
         // L'onglet de recherche des offres (décision 2026-11-23-onglet-recherche).
         'search' => 'Search',
+        // L'onglet à l'icône du logo : réservations, favoris, offres, partenaires (demande du 2026-12-01).
+        'space' => 'My space',
         'profile' => 'Profile',
     ],
     'auth' => [

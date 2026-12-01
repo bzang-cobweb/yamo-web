@@ -119,7 +119,8 @@ class MyPartnerApiTest extends TestCase
 
     public function test_the_menu_links_to_my_partners(): void
     {
-        $menu = $this->asUser($this->member())->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
+        // Dans le menu de l'onglet `space` (demande du 2026-12-01).
+        $menu = $this->asUser($this->member())->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $entry = collect($menu)->firstWhere('key', 'partners');
 
         $this->assertSame(['Mes partenaires', 'partner.mine', 'Partenaire'], [$entry['label'], $entry['list'], $entry['group']['label']]);

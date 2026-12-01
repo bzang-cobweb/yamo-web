@@ -93,21 +93,27 @@ class OfferApiTest extends TestCase
         ];
     }
 
-    public function test_the_menu_links_to_my_homes(): void
+    public function test_the_space_tab_links_to_my_bookings_favorites_and_offers(): void
     {
-        $menu = $this->asUser($this->member())->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
+        $user = $this->member();
+        $space = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json();
+        $menu = $space['data'];
 
-        // Les groupes « Voyageur » (réservations, favoris) puis « Hôte » (logements), après « Compte » ;
-        // plus de « Réservations reçues » (décision 2026-11-19-contrat-reservations-logements-profil).
+        // Le menu de l'onglet à l'icône du logo, après Recherche (demande du 2026-12-01) : les groupes « Voyageur »
+        // (réservations, favoris) puis « Hôte » (offres) ; plus de « Réservations reçues » (décision
+        // 2026-11-19-contrat-reservations-logements-profil).
+        $this->assertSame('Mon espace', $space['title']);
         $traveler = ['key' => 'traveler', 'label' => 'Voyageur'];
         $this->assertSame([
             ['key' => 'bookings', 'label' => 'Mes réservations', 'icon' => ['ios' => 'calendar', 'android' => 'event'], 'description' => null, 'list' => 'offer.bookings', 'group' => $traveler],
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
             ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Hôte']],
-        ], array_slice($menu, -4, 3));
+        ], array_slice($menu, 0, 3));
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres).
-        $this->assertSame('partners', $menu[count($menu) - 1]['key']);
-        $this->assertSame('account', $menu[0]['group']['key']);
+        $this->assertSame(['bookings', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
+        // Le menu du profil ne les a plus.
+        $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
+        $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'partners'], array_column($profile, 'key'))));
     }
 
     public function test_the_form_has_the_common_fields_then_the_domain_attributes(): void

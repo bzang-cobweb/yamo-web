@@ -45,16 +45,16 @@ class ProfileMenuApiTest extends TestCase
     {
         $menu = $this->menu($this->user(['email' => 'jeanne@example.test', 'phone' => null]));
 
-        // « Mes partenaires » (module Partner) vient après le compte (décision 2026-11-24-partenaires-par-les-membres).
-        $this->assertSame(['personal', 'privacy', 'notifications', 'preferences', 'addresses', 'partners'], array_column($menu, 'key'));
-        $this->assertSame(['Informations personnelles', 'Confidentialité', 'Notifications', 'Préférences', 'Mes adresses', 'Mes partenaires'], array_column($menu, 'label'));
+        // Les liens des autres modules (« Mes partenaires »…) sont dans le menu de l'onglet `space`, plus ici
+        // (demande du 2026-12-01).
+        $this->assertSame(['personal', 'privacy', 'notifications', 'preferences', 'addresses'], array_column($menu, 'key'));
+        $this->assertSame(['Informations personnelles', 'Confidentialité', 'Notifications', 'Préférences', 'Mes adresses'], array_column($menu, 'label'));
         // Un sous-menu (`menu`), un formulaire (`form`) ou une liste (`list`), et une icône par lien
         // (décision 2026-11-27-menu-profil-icones-sous-menus).
         $this->assertSame(['personal', 'privacy'], array_values(array_filter(array_column($menu, 'menu'))));
         $this->assertSame(['ios' => 'person.crop.circle', 'android' => 'account_circle'], $menu[0]['icon']);
         // Notifications et Préférences s'ouvrent en page, pas en modale (décision 2026-11-29-notifications-et-preferences-en-page).
-        $this->assertSame([false, false, true, true, false, false], array_map(fn (array $link): bool => $link['page'] ?? false, $menu));
-        $this->assertSame(['ios' => 'person.3', 'android' => 'groups'], $menu[5]['icon']);
+        $this->assertSame([false, false, true, true, false], array_map(fn (array $link): bool => $link['page'] ?? false, $menu));
         $this->assertSame([
             'key' => 'addresses', 'label' => 'Mes adresses', 'icon' => ['ios' => 'mappin.and.ellipse', 'android' => 'location_on'],
             'description' => null, 'list' => 'auth.addresses', 'group' => ['key' => 'account', 'label' => 'Compte'],

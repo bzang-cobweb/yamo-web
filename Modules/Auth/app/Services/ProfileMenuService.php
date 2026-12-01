@@ -66,6 +66,12 @@ class ProfileMenuService
     public const WITHOUT_ICONS = ['personal', 'privacy'];
 
     /**
+     * Le menu de l'onglet à l'icône du logo, après Recherche (demande du 2026-12-01) : les liens des autres modules
+     * (`ProfileMenuLinks` : réservations, favoris, offres, partenaires), sortis du menu du profil.
+     */
+    public const SPACE = 'space';
+
+    /**
      * Chaque lien porte `form`, `list` ou `menu` : une version de l'app qui ne
      * connaît pas une cible ignore le lien.
      *
@@ -73,12 +79,21 @@ class ProfileMenuService
      */
     public function for(User $user): Collection
     {
+        // Les liens des autres modules sont dans le menu de l'onglet `SPACE`, plus ici.
+        return $this->links($user, self::MENU);
+    }
+
+    /**
+     * Le menu de l'onglet `SPACE` : les liens des autres modules (`ProfileMenuLinks`), rangés par groupe dans l'ordre
+     * déclaré, l'ordre d'inscription dans chaque groupe.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function space(User $user): Collection
+    {
         $links = app(ProfileMenuLinks::class);
 
-        return $this->links($user, self::MENU)
-            // Puis les liens des autres modules (`ProfileMenuLinks`).
-            ->concat($links->for($user))
-            // Rangés par groupe, dans l'ordre déclaré ; l'ordre d'inscription dans chaque groupe.
+        return collect($links->for($user))
             ->sortBy(fn (array $link, int $index): array => [$links->order($link['group']['key']), $index])
             ->values();
     }
@@ -90,6 +105,10 @@ class ProfileMenuService
      */
     public function submenu(User $user, string $menu): ?array
     {
+        if ($menu === self::SPACE) {
+            return ['title' => __('auth::mobile.tabs.space'), 'data' => $this->space($user)->all()];
+        }
+
         $key = ProfileMenuKey::tryFrom($menu);
 
         if ($key === null || ! isset(self::SUBMENUS[$menu])) {

@@ -94,7 +94,8 @@ class ProjectInitCommandTest extends TestCase
         $member = User::factory()->create(['locale' => 'fr']);
         $member->assignRole(RoleEnum::MEMBER);
         $token = $member->createToken('iPhone')->plainTextToken;
-        $menu = $this->withToken($token)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
+        // « Mes offres » est dans le menu de l'onglet `space` (demande du 2026-12-01).
+        $menu = $this->withToken($token)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $this->assertContains('Mes offres', array_column($menu, 'label'));
         $fields = array_column($this->withToken($token)->getJson('/api/v1/forms/offer.offer')->assertOk()->json('data.fields'), 'name');
         $this->assertContains('surface', $fields);

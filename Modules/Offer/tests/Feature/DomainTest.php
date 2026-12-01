@@ -58,7 +58,7 @@ class DomainTest extends TestCase
         $this->asUser($user)->getJson('/api/v1/forms/offer.offer')->assertNotFound();
         $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertNotFound();
         $this->asUser($user)->postJson('/api/v1/offers', ['title' => 'x'])->assertNotFound();
-        $this->assertNotContains('offers', array_column($this->asUser($user)->getJson('/api/v1/auth/me/menu')->json('data'), 'key'));
+        $this->assertNotContains('offers', array_column($this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->json('data'), 'key'));
     }
 
     public function test_an_unknown_domain_is_a_clear_error(): void
