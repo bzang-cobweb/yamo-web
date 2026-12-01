@@ -257,7 +257,6 @@ return [
         'filter_past' => 'Past',
         'filter_city' => 'City',
         'filter_offer' => 'Offer',
-        'search_home' => 'Find an offer',
         'requests_all' => 'Requests',
         'requests_count' => '{0} No requests received|{1} :count request received|[2,*] :count requests received',
         'pending_count' => '{1} :count pending request|[2,*] :count pending requests',

@@ -65,15 +65,6 @@ class BookingListing extends Listing
     }
 
     /**
-     * « Rechercher un logement » dans la barre fixe en bas : retour à l'accueil
-     * (décision 2026-11-19-contrat-reservations-logements-profil).
-     */
-    public function footer(): ?array
-    {
-        return ['label' => __('offer::booking.profile.search_home'), 'form' => null, 'link' => '/search'];
-    }
-
-    /**
      * Les logements qu'il a demandés dans le pays courant, supprimés compris.
      *
      * @return Builder<Offer>

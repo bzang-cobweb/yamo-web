@@ -75,6 +75,8 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         // Le formulaire : le nom du partenaire en titre, le message sans libellé affiché.
         $form = $this->api($author, 'GET', '/forms/partner.message?record='.$partner->getKey())->assertOk()->json('data');
+        // Dans un panneau, à la hauteur du formulaire (demande du 2026-12-01).
+        $this->assertTrue($form['fit_content']);
         $this->assertSame(['Peinture Akwa', ['message'], true], [$form['title'], array_column($form['fields'], 'name'), $form['fields'][0]['label_hidden']]);
         $this->assertSame('/v1/partners/'.$partner->getKey().'/messages', $form['submit']['endpoint']);
 

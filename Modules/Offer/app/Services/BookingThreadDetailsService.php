@@ -99,6 +99,13 @@ class BookingThreadDetailsService
             $data['secondary_link_label'] = __('offer::booking.cancel.button');
         }
 
+        // Le membre qui a fait la demande : pas de bouton « Mes réservations » sur la page de la demande (décision
+        // 2026-12-01-detail-demande-sans-mes-reservations) ; seulement « Laisser un avis » ou « Modifier », plus bas.
+        if ($mine) {
+            $data['link'] = null;
+            $data['link_label'] = null;
+        }
+
         // Terminée, sans avis du membre : « Laisser un avis » ouvre le formulaire d'avis du logement (décision
         // 2026-11-22-avis-apres-demande-terminee).
         if ($mine && $booking->isCompleted() && ! $booking->offer?->reviews()->where('user_id', $booking->user_id)->exists()) {
@@ -123,6 +130,14 @@ class BookingThreadDetailsService
         if ($mine && $booking->isAwaitingAnswer()) {
             $data['link'] = '/profile/'.BookingEditForm::name().'?record='.$booking->getKey();
             $data['link_label'] = __('offer::booking.form.edit');
+        }
+
+        // Sans bouton principal (plus de « Mes réservations »), « Annuler » le devient : la barre du bas n'existe
+        // qu'avec un bouton principal (décision 2026-12-01-detail-demande-sans-mes-reservations).
+        if ($mine && $data['link'] === null && isset($data['secondary_link'])) {
+            $data['link'] = $data['secondary_link'];
+            $data['link_label'] = $data['secondary_link_label'];
+            unset($data['secondary_link'], $data['secondary_link_label']);
         }
 
         return $data;

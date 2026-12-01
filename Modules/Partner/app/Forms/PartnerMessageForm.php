@@ -56,6 +56,12 @@ class PartnerMessageForm extends Form
         return $name !== '' ? $name : (string) __('partner::partner.message.title');
     }
 
+    /** Dans un panneau, à la hauteur du formulaire, comme « Envoyer un message » d'une offre (demande du 2026-12-01). */
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
     /** Sans partenaire (`?record=` absent), aucun envoi. */
     public function submission(): ?Submission
     {

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-01-reservations-sans-recherche.md (« Mes réservations » perd aussi son bouton)
+
 # `2026-11-30` — Les favoris n'ont plus le bouton « Rechercher un logement »
 
 - **Type** : décision

@@ -586,13 +586,13 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['secondary_link'], $page($this->guest)['secondary_link_label']]);
         $this->assertArrayNotHasKey('secondary_link', $page($this->owner));
 
-        // Une fois répondue : « Mes réservations » revient.
+        // Une fois répondue : plus de bouton, pas de « Mes réservations » sur la page de la demande (décision
+        // 2026-12-01-detail-demande-sans-mes-reservations).
         app(BookingService::class)->answer($booking, true);
         $this->assertNull($page($this->owner)['link']);
-        $this->assertSame('/profile/lists/offer.bookings', $page($this->guest)['link']);
-        $this->assertSame('Mes réservations', $page($this->guest)['link_label']);
-        // Acceptée, pas encore commencée : toujours annulable.
-        $this->assertSame('Annuler', $page($this->guest)['secondary_link_label']);
+        // Acceptée, pas encore commencée : toujours annulable, « Annuler » devient le bouton de la barre.
+        $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        $this->assertArrayNotHasKey('secondary_link', $page($this->guest));
 
         // Terminée : « Laisser un avis », tant qu'il n'en a pas donné (décision 2026-11-22-avis-apres-demande-terminee).
         $this->travel(10)->days();
@@ -618,7 +618,8 @@ class BookingThreadTest extends TestCase
         $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
         $this->assertNull($page($this->owner)['link']);
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertForbidden();
-        $this->assertSame('/profile/lists/offer.bookings', $page($this->guest)['link']);
+        // Le membre non plus : pas de « Mes réservations » (décision 2026-12-01-detail-demande-sans-mes-reservations).
+        $this->assertNull($page($this->guest)['link']);
         $this->travelBack();
 
         // Annulée avec un message : plus de bouton, le message dans le suivi du propriétaire.

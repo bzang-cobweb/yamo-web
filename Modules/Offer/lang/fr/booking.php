@@ -257,7 +257,6 @@ return [
         'filter_past' => 'Passée',
         'filter_city' => 'Ville',
         'filter_offer' => 'Offre',
-        'search_home' => 'Rechercher une offre',
         'requests_all' => 'Demandes',
         'requests_count' => '{0} Aucune demande reçue|{1} :count demande reçue|[2,*] :count demandes reçues',
         'pending_count' => '{1} :count demande en attente|[2,*] :count demandes en attente',
