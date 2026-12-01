@@ -129,6 +129,7 @@ return [
         'none' => 'Noch keine Listen.',
         'saved' => 'In „:name“ gespeichert.',
         'created' => 'In der neuen Liste gespeichert.',
+        'too_many' => 'Sie haben bereits :max Listen: Speichern Sie das Angebot in einer davon.',
     ],
     // Section « Accès » du back-office (décision 2026-11-19-acces-avis-backoffice).
     'access' => 'Zugang',

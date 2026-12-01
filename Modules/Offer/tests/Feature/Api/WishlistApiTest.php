@@ -139,6 +139,30 @@ class WishlistApiTest extends TestCase
         $this->api(null, 'GET', '/api/v1/lists/offer.wishlist-picker')->assertUnauthorized();
     }
 
+    public function test_five_named_lists_at_most_no_create_button_and_a_sixth_refused(): void
+    {
+        $offer = Offer::factory()->create(['status' => 'published']);
+        $member = $this->member();
+        foreach (['Un', 'Deux', 'Trois', 'Quatre'] as $name) {
+            app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: $name);
+        }
+        // « Récemment consultés » ne compte pas (décision 2026-12-01-cinq-listes-au-plus).
+        app(WishlistService::class)->ensureRecentList($member);
+
+        // Quatre : le bouton est là, la cinquième se crée.
+        $this->assertNotNull($this->picker($member, $offer)->json('data.footer'));
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Cinq'])->assertNoContent();
+
+        // Cinq : plus de bouton, une sixième est refusée ; ranger dans une existante reste possible.
+        $this->assertNull($this->picker($member, $offer)->json('data.footer'));
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Six'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name' => "Vous avez déjà 5 listes : rangez l'offre dans l'une d'elles."]);
+        $this->assertSame(5, Wishlist::query()->ownedBy($member->getKey())->custom()->count());
+        $first = Wishlist::query()->ownedBy($member->getKey())->where('name', 'Un')->sole();
+        $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/wishlists/{$first->getKey()}")->assertNoContent();
+    }
+
     public function test_saving_refuses_another_members_list_the_recent_list_and_a_too_long_name(): void
     {
         $offer = Offer::factory()->create(['status' => 'published']);

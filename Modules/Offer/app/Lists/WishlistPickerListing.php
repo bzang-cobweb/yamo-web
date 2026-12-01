@@ -72,15 +72,19 @@ class WishlistPickerListing extends Listing
     }
 
     /**
-     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range.
+     * « Créer une liste », lié à l'offre : le formulaire crée la liste et l'y range ; aucun à cinq listes.
      *
      * @return array{label: string, form: string|null, link: string|null, record?: string}|null
      */
     public function footerFor(array $filters): ?array
     {
         $offer = $this->chosenOffer($filters);
+        // Cinq listes : plus de bouton pour en créer une sixième (décision 2026-12-01-cinq-listes-au-plus).
+        if ($offer === null || $this->user === null || ! app(WishlistService::class)->canCreateList($this->user)) {
+            return null;
+        }
 
-        return $offer === null ? null : [
+        return [
             'label' => __('offer::offer.wishlists.create'),
             'form' => WishlistCreateForm::name(),
             'link' => null,

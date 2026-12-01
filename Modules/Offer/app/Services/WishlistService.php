@@ -82,6 +82,12 @@ class WishlistService
         $wishlist->items()->where('offer_id', $offer->getKey())->delete();
     }
 
+    /** Peut-il créer une liste nommée de plus ? Pas au-delà de `Wishlist::MAX_PER_USER` (décision 2026-12-01-cinq-listes-au-plus). */
+    public function canCreateList(Authenticatable $user): bool
+    {
+        return Wishlist::query()->ownedBy($user->getAuthIdentifier())->custom()->count() < Wishlist::MAX_PER_USER;
+    }
+
     /** Sa première liste nommée ; « Favoris », dans sa langue, s'il n'en a pas. */
     public function defaultList(Authenticatable $user): Wishlist
     {

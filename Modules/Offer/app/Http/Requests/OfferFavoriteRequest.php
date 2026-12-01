@@ -2,8 +2,10 @@
 
 namespace Modules\Offer\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Offer\Models\Wishlist;
+use Modules\Offer\Services\WishlistService;
 
 /**
  * Ranger une offre dans une nouvelle liste nommée `name` (« Créer une liste », décisions 2026-11-27-listes-de-favoris et
@@ -23,7 +25,18 @@ class OfferFavoriteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['nullable', 'string', 'max:'.Wishlist::NAME_MAX_LENGTH],
+            'name' => [
+                'nullable',
+                'string',
+                'max:'.Wishlist::NAME_MAX_LENGTH,
+                // Pas plus de cinq listes nommées (décision 2026-12-01-cinq-listes-au-plus).
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $user = $this->user();
+                    if ($user !== null && ! app(WishlistService::class)->canCreateList($user)) {
+                        $fail(__('offer::offer.wishlists.too_many', ['max' => Wishlist::MAX_PER_USER]));
+                    }
+                },
+            ],
         ];
     }
 

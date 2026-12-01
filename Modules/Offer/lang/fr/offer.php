@@ -129,6 +129,7 @@ return [
         'none' => "Aucune liste pour l'instant.",
         'saved' => 'Enregistrée dans « :name ».',
         'created' => 'Enregistrée dans la nouvelle liste.',
+        'too_many' => "Vous avez déjà :max listes : rangez l'offre dans l'une d'elles.",
     ],
     // Section « Accès » du back-office (décision 2026-11-19-acces-avis-backoffice).
     'access' => 'Accès',
