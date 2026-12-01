@@ -1,41 +1,41 @@
-# Nutzungsbedingungen von yamo
+# Nutzungsbedingungen von Stay
 
 Version 1.0 — gültig ab [DATUM DER VERÖFFENTLICHUNG]
 
 ## 1. Wer wir sind
 
-Die App yamo wird herausgegeben von [ZU ERGÄNZEN: Firmenname des Herausgebers], [ZU ERGÄNZEN: Rechtsform], mit Sitz in [ZU ERGÄNZEN: Adresse], eingetragen unter der Nummer [ZU ERGÄNZEN: Registernummer].
+Die App Stay wird herausgegeben von [ZU ERGÄNZEN: Firmenname des Herausgebers], [ZU ERGÄNZEN: Rechtsform], mit Sitz in [ZU ERGÄNZEN: Adresse], eingetragen unter der Nummer [ZU ERGÄNZEN: Registernummer].
 
 Kontakt: [ZU ERGÄNZEN: Kontakt-E-Mail].
 
 Die App wird gehostet von [ZU ERGÄNZEN: Hosting-Anbieter und Hosting-Land].
 
-In diesen Bedingungen bezeichnen „yamo“, „wir“ und „unser“ den Herausgeber. „Sie“ bezeichnet die Person, die die App nutzt. Ein „Mitglied“ ist eine Person, die ein Konto erstellt hat.
+In diesen Bedingungen bezeichnen „Stay“, „wir“ und „unser“ den Herausgeber. „Sie“ bezeichnet die Person, die die App nutzt. Ein „Mitglied“ ist eine Person, die ein Konto erstellt hat.
 
 ## 2. Gegenstand dieser Bedingungen
 
-Diese Bedingungen legen die Regeln für die Nutzung der App yamo fest. Sie gelten für alle Nutzerinnen und Nutzer.
+Diese Bedingungen legen die Regeln für die Nutzung der App Stay fest. Sie gelten für alle Nutzerinnen und Nutzer.
 
 Wenn Sie ein Konto erstellen, kreuzen Sie ein Kästchen an, um diese Bedingungen und unsere Datenschutzerklärung zu akzeptieren. Wir speichern die akzeptierte Version und das Datum Ihrer Zustimmung.
 
 Wenn Sie diese Bedingungen nicht akzeptieren, können Sie kein Konto erstellen.
 
-## 3. Was yamo macht
+## 3. Was Stay macht
 
-yamo bringt zusammen:
+Stay bringt zusammen:
 
 - Mitglieder, die Unterkünfte zur Miete anbieten (Langzeitmiete, möblierte Unterkunft, Wohngemeinschaft usw.);
 - Mitglieder, die eine Unterkunft suchen.
 
-Die App ist nach Ländern in Bereiche gegliedert. yamo kann auf dem Startbildschirm auch Partnerunternehmen vorstellen.
+Die App ist nach Ländern in Bereiche gegliedert. Stay kann auf dem Startbildschirm auch Partnerunternehmen vorstellen.
 
-## 4. Die Rolle von yamo: ein technischer Vermittler
+## 4. Die Rolle von Stay: ein technischer Vermittler
 
-yamo stellt ein Werkzeug bereit, um Inserate zu veröffentlichen, Anfragen zu stellen und Nachrichten auszutauschen.
+Stay stellt ein Werkzeug bereit, um Inserate zu veröffentlichen, Anfragen zu stellen und Nachrichten auszutauschen.
 
-yamo ist nicht Partei der Mietverträge, die zwischen Mitgliedern geschlossen werden. yamo ist weder Vermieter noch Mieter noch Immobilienmakler der Mitglieder. Der Mietvertrag, sein Preis, seine Bedingungen und seine Erfüllung sind allein Sache der betroffenen Mitglieder.
+Stay ist nicht Partei der Mietverträge, die zwischen Mitgliedern geschlossen werden. Stay ist weder Vermieter noch Mieter noch Immobilienmakler der Mitglieder. Der Mietvertrag, sein Preis, seine Bedingungen und seine Erfüllung sind allein Sache der betroffenen Mitglieder.
 
-yamo garantiert weder die Qualität, die Sicherheit oder die Rechtskonformität der angebotenen Unterkünfte noch das Verhalten der Mitglieder.
+Stay garantiert weder die Qualität, die Sicherheit oder die Rechtskonformität der angebotenen Unterkünfte noch das Verhalten der Mitglieder.
 
 ## 5. Ihr Konto
 
@@ -45,7 +45,7 @@ Zur Registrierung und Anmeldung erhalten Sie einen Code per E-Mail oder per SMS.
 
 ### Mindestalter
 
-yamo kann für die Nutzung der App ein Mindestalter verlangen. In diesem Fall ist Ihr Geburtsdatum Pflicht und Sie müssen das erforderliche Alter haben, um ein Konto zu erstellen.
+Stay kann für die Nutzung der App ein Mindestalter verlangen. In diesem Fall ist Ihr Geburtsdatum Pflicht und Sie müssen das erforderliche Alter haben, um ein Konto zu erstellen.
 
 ### Ihre Pflichten
 
@@ -58,7 +58,7 @@ yamo kann für die Nutzung der App ein Mindestalter verlangen. In diesem Fall is
 
 Sie können Ihre Identität überprüfen lassen. Dazu senden Sie Fotos Ihres Ausweisdokuments (Vorder- und Rückseite, höchstens zwei Fotos) und geben das Ausstellungsland und die Art des Dokuments an. Sie stimmen dieser Überprüfung ausdrücklich zu, indem Sie ein Kästchen ankreuzen; wir speichern das Datum Ihrer Zustimmung.
 
-Nur das yamo-Team sieht diese Fotos. Sobald Ihre Identität überprüft ist, werden Sie als „verifiziertes Mitglied“ angezeigt.
+Nur das Stay-Team sieht diese Fotos. Sobald Ihre Identität überprüft ist, werden Sie als „verifiziertes Mitglied“ angezeigt.
 
 Die Überprüfung der Identität ist erforderlich, um Unterkünfte zu veröffentlichen. Nur die Unterkünfte verifizierter Mitglieder sind für andere Mitglieder sichtbar.
 
@@ -115,7 +115,7 @@ Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt
 
 ## 11. Kostenpflichtige Veröffentlichungen
 
-yamo kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
+Stay kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
 
 ## 12. Verhaltensregeln
 
@@ -125,27 +125,27 @@ Es ist verboten:
 - falsche oder irreführende Inserate zu veröffentlichen;
 - ein anderes Mitglied zu belästigen, zu bedrohen oder zu beleidigen;
 - rechtswidrige, gewalttätige, hasserfüllte, diskriminierende oder sexuelle Inhalte zu veröffentlichen oder zu senden;
-- yamo für einen Betrug zu nutzen oder eine Zahlung ohne echte Vereinbarung zu verlangen;
+- Stay für einen Betrug zu nutzen oder eine Zahlung ohne echte Vereinbarung zu verlangen;
 - die Kontaktdaten eines anderen Mitglieds für etwas anderes als die betreffende Unterkunft zu nutzen;
 - den Betrieb der App zu stören oder zu versuchen, auf Daten zuzugreifen, die nicht für Sie bestimmt sind.
 
 Wenn Sie ein Verhalten bemerken, das gegen diese Regeln verstößt, melden Sie es uns unter [ZU ERGÄNZEN: Kontakt-E-Mail].
 
-## 13. Sperrung und Löschung durch yamo
+## 13. Sperrung und Löschung durch Stay
 
-Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann yamo:
+Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann Stay:
 
 - ein Inserat, eine Bewertung oder einen anderen Inhalt entfernen;
 - Ihr Konto sperren;
 - Ihr Konto löschen.
 
-yamo kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
+Stay kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
 
 ## 14. Ihre Inhalte
 
 Sie bleiben Eigentümer der Inhalte, die Sie veröffentlichen (Fotos, Texte, Bewertungen).
 
-Mit der Veröffentlichung erlauben Sie yamo, diese Inhalte in der App anzuzeigen und technisch anzupassen (zum Beispiel durch Verkleinern von Fotos), nur für die Dauer ihrer Veröffentlichung und nur für den Betrieb des Dienstes.
+Mit der Veröffentlichung erlauben Sie Stay, diese Inhalte in der App anzuzeigen und technisch anzupassen (zum Beispiel durch Verkleinern von Fotos), nur für die Dauer ihrer Veröffentlichung und nur für den Betrieb des Dienstes.
 
 Sie garantieren, dass Sie das Recht haben, diese Inhalte zu veröffentlichen.
 
@@ -153,9 +153,9 @@ Sie garantieren, dass Sie das Recht haben, diese Inhalte zu veröffentlichen.
 
 Jedes Mitglied ist für seine Inserate, Nachrichten, Bewertungen und die Vereinbarungen verantwortlich, die es mit anderen Mitgliedern trifft.
 
-yamo setzt angemessene Mittel ein, damit die App richtig funktioniert. yamo kann nicht garantieren, dass sie immer verfügbar oder fehlerfrei ist. Unterbrechungen sind möglich, zum Beispiel für Wartungsarbeiten.
+Stay setzt angemessene Mittel ein, damit die App richtig funktioniert. Stay kann nicht garantieren, dass sie immer verfügbar oder fehlerfrei ist. Unterbrechungen sind möglich, zum Beispiel für Wartungsarbeiten.
 
-yamo haftet nicht für Streitigkeiten zwischen Mitgliedern und nicht für Schäden im Zusammenhang mit einer Unterkunft oder einer Vereinbarung zwischen Mitgliedern, es sei denn, das anwendbare Recht bestimmt etwas anderes.
+Stay haftet nicht für Streitigkeiten zwischen Mitgliedern und nicht für Schäden im Zusammenhang mit einer Unterkunft oder einer Vereinbarung zwischen Mitgliedern, es sei denn, das anwendbare Recht bestimmt etwas anderes.
 
 ## 16. Personenbezogene Daten
 

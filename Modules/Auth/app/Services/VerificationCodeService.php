@@ -154,7 +154,7 @@ final class VerificationCodeService
         if ($verification->channel === VerificationChannel::EMAIL) {
             Mail::to($verification->destination)->locale(App::getLocale())->send(new VerificationCodeMail($code, $this->minutes()));
         } else {
-            $this->sms->send($verification->destination, __('auth::verification.sms', ['code' => $code, 'minutes' => $this->minutes()]));
+            $this->sms->send($verification->destination, __('auth::verification.sms', ['code' => $code, 'minutes' => $this->minutes(), 'app' => config('app.name')]));
         }
     }
 

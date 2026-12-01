@@ -1,4 +1,4 @@
-{{ __('auth::verification.mail.intro') }}
+{{ __('auth::verification.mail.intro', ['app' => config('app.name')]) }}
 
 {{ $code }}
 

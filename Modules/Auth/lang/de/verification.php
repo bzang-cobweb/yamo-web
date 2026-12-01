@@ -3,12 +3,12 @@
 // Codes de vérification (VerificationCodeService) : e-mail, SMS et erreurs.
 return [
     'mail' => [
-        'subject' => 'Ihr yamo-Code: :code',
-        'intro' => 'Hier ist Ihr yamo-Bestätigungscode:',
+        'subject' => 'Ihr :app-Code: :code',
+        'intro' => 'Hier ist Ihr :app-Bestätigungscode:',
         'expires' => 'Er ist :minutes Minuten gültig.',
         'ignore' => 'Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.',
     ],
-    'sms' => 'yamo: Ihr Code lautet :code (gültig :minutes Min.).',
+    'sms' => ':app: Ihr Code lautet :code (gültig :minutes Min.).',
     'errors' => [
         'unknown' => 'Dieser Code ist nicht mehr gültig. Bitte von vorne beginnen.',
         'expired' => 'Dieser Code ist abgelaufen. Fordern Sie einen neuen an.',

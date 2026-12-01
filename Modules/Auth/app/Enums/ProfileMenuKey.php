@@ -253,7 +253,7 @@ enum ProfileMenuKey: string
             self::EMERGENCY_CONTACT => (string) Masks::phone($user->emergencyContact()->value('phone')),
             self::IDENTITY => self::identity($user),
             // « Confidentialité » : le réglage actuel, ou ce que fait le lien (décision 2026-11-30-confidentialite-sans-icones).
-            self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY]),
+            self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY], ['app' => config('app.name')]),
             self::PERSONAL_DATA => __('auth::mobile.profile.privacyLines.personalData'),
             self::LEGAL => __('auth::mobile.profile.privacyLines.legal', ['version' => $user->terms_version ?? LegalDocuments::version()]),
             self::DELETE_ACCOUNT => __('auth::mobile.profile.privacyLines.deleteAccount', ['days' => (int) config('auth.account_deletion.grace_days')]),

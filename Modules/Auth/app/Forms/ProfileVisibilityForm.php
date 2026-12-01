@@ -30,7 +30,7 @@ class ProfileVisibilityForm extends Form
             Field::radio(PrivacySettings::VISIBILITY)
                 ->label(__('auth::privacy.visibility.label'))
                 ->help(__('auth::privacy.visibility.help'))
-                ->options(collect(PrivacySettings::VISIBILITIES)->mapWithKeys(fn (string $value): array => [$value => __('auth::privacy.visibility.options.'.$value)])->all())
+                ->options(collect(PrivacySettings::VISIBILITIES)->mapWithKeys(fn (string $value): array => [$value => __('auth::privacy.visibility.options.'.$value, ['app' => config('app.name')])])->all())
                 ->default($settings[PrivacySettings::VISIBILITY])
                 ->required(),
             // Montrer sa photo de profil aux autres membres (décision 2026-11-29-identifies-et-photo-de-profil).

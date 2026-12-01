@@ -46,8 +46,8 @@
             @endif
             <h1 class="home__name">
                 <picture>
-                    <source srcset="{{ asset('images/logo/yamo-logo-vertical-inverse.svg') }}" media="(prefers-color-scheme: dark)">
-                    <img class="home__logo" src="{{ asset('images/logo/yamo-logo-vertical-couleur.svg') }}" alt="{{ $name }}" width="168" height="132">
+                    <source srcset="{{ asset('images/logo/stay-mot-inverse.svg') }}" media="(prefers-color-scheme: dark)">
+                    <img class="home__logo" src="{{ asset('images/logo/stay-mot-couleur.svg') }}" alt="{{ $name }}" width="165" height="69">
                 </picture>
             </h1>
             @if ($description !== null)

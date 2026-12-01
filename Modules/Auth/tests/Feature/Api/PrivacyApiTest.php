@@ -39,7 +39,7 @@ class PrivacyApiTest extends TestCase
         $this->assertSame('anyone', $field['default']);
         // « Les membres identifiés » (décision 2026-11-29-identifies-et-photo-de-profil).
         $this->assertSame(['anyone', 'identified', 'owners', 'connections', 'owners_and_connections'], array_column($field['options'], 'value'));
-        $this->assertSame('Tout le monde sur yamo', $field['options'][0]['label']);
+        $this->assertSame('Tout le monde sur '.config('app.name'), $field['options'][0]['label']);
     }
 
     public function test_showing_the_profile_photo_is_on_by_default_and_saved(): void

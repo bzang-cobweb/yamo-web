@@ -25,7 +25,7 @@ class DeleteAccountForm extends Form
             // La raison, obligatoire, gardée pour l'équipe (décision 2026-11-27-confidentialite).
             Field::textarea('reason')
                 ->label(__('auth::form.delete_account.reason'))
-                ->help(__('auth::form.delete_account.reason_help'))
+                ->help(__('auth::form.delete_account.reason_help', ['app' => config('app.name')]))
                 ->required(),
         ];
     }

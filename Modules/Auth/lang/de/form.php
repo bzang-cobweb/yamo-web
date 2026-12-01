@@ -125,7 +125,7 @@ return [
         'title' => 'Mein Konto löschen',
         'warning' => 'Ihr Konto wird deaktiviert und Ihre Geräte werden abgemeldet. Es wird in :days Tagen endgültig gelöscht, mit Ihren Daten und Ihrem Foto; bis dahin melden Sie sich erneut an, um es wiederherzustellen. Sagen Sie uns, warum Sie gehen: Danach erhalten Sie einen Code zur Bestätigung.',
         'reason' => 'Warum gehen Sie?',
-        'reason_help' => 'Ihre Antwort wird von unserem Team gelesen und hilft uns, yamo zu verbessern.',
+        'reason_help' => 'Ihre Antwort wird von unserem Team gelesen und hilft uns, :app zu verbessern.',
         'no_destination' => 'Fügen Sie eine E-Mail-Adresse oder eine Telefonnummer hinzu, um den Bestätigungscode zu erhalten.',
         'submit' => 'Mein Konto löschen',
         'last_super_admin' => 'Sie sind der letzte Super-Administrator: Ernennen Sie einen anderen, bevor Sie Ihr Konto löschen.',

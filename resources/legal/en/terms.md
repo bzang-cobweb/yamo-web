@@ -1,41 +1,41 @@
-# yamo Terms of Use
+# Stay Terms of Use
 
 Version 1.0 — effective [DATE OF PUBLICATION]
 
 ## 1. Who we are
 
-The yamo app is published by [TO BE COMPLETED: company name of the publisher], [TO BE COMPLETED: legal form], with its registered office at [TO BE COMPLETED: address], registered under number [TO BE COMPLETED: registration number].
+The Stay app is published by [TO BE COMPLETED: company name of the publisher], [TO BE COMPLETED: legal form], with its registered office at [TO BE COMPLETED: address], registered under number [TO BE COMPLETED: registration number].
 
 Contact: [TO BE COMPLETED: contact email].
 
 The app is hosted by [TO BE COMPLETED: hosting provider and hosting country].
 
-In these terms, "yamo", "we", "us" and "our" refer to the publisher. "You" refers to the person using the app. A "member" is a person who has created an account.
+In these terms, "Stay", "we", "us" and "our" refer to the publisher. "You" refers to the person using the app. A "member" is a person who has created an account.
 
 ## 2. Purpose of these terms
 
-These terms set out the rules for using the yamo app. They apply to all users.
+These terms set out the rules for using the Stay app. They apply to all users.
 
 When you create an account, you tick a box to accept these terms and our privacy policy. We record the version you accepted and the date of your acceptance.
 
 If you do not accept these terms, you cannot create an account.
 
-## 3. What yamo does
+## 3. What Stay does
 
-yamo connects:
+Stay connects:
 
 - members who offer housing for rent (long-term rental, furnished housing, flat-sharing, etc.);
 - members who are looking for housing.
 
-The app is organised into spaces by country. yamo may also feature partner companies on the home screen.
+The app is organised into spaces by country. Stay may also feature partner companies on the home screen.
 
-## 4. yamo's role: a technical intermediary
+## 4. Stay's role: a technical intermediary
 
-yamo provides a tool to publish listings, make requests and exchange messages.
+Stay provides a tool to publish listings, make requests and exchange messages.
 
-yamo is not a party to rental contracts concluded between members. yamo is not the landlord, the tenant or the estate agent of the members. The rental contract, its price, its terms and its performance are solely a matter for the members concerned.
+Stay is not a party to rental contracts concluded between members. Stay is not the landlord, the tenant or the estate agent of the members. The rental contract, its price, its terms and its performance are solely a matter for the members concerned.
 
-yamo does not guarantee the quality, safety or compliance of the housing offered, nor the behaviour of members.
+Stay does not guarantee the quality, safety or compliance of the housing offered, nor the behaviour of members.
 
 ## 5. Your account
 
@@ -45,7 +45,7 @@ To sign up and log in, you receive a code by email or by SMS. You then choose a 
 
 ### Minimum age
 
-yamo may require a minimum age to use the app. In that case, your date of birth is mandatory and you must be of the required age to create an account.
+Stay may require a minimum age to use the app. In that case, your date of birth is mandatory and you must be of the required age to create an account.
 
 ### Your commitments
 
@@ -58,7 +58,7 @@ yamo may require a minimum age to use the app. In that case, your date of birth 
 
 You can have your identity verified. To do so, you send photos of your identity document (front and back, two photos at most), stating the issuing country and the type of document. You expressly agree to this verification by ticking a box; we record the date of your agreement.
 
-Only the yamo team sees these photos. Once your identity is verified, you are shown as a "verified member".
+Only the Stay team sees these photos. Once your identity is verified, you are shown as a "verified member".
 
 Identity verification is required to publish housing. Only the housing of verified members is visible to other members.
 
@@ -115,7 +115,7 @@ Your home address and your emergency contact are never shown to other members.
 
 ## 11. Paid listings
 
-yamo may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
+Stay may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
 
 ## 12. Rules of conduct
 
@@ -125,27 +125,27 @@ It is prohibited to:
 - publish false or misleading listings;
 - harass, threaten or insult another member;
 - publish or send unlawful, violent, hateful, discriminatory or sexual content;
-- use yamo for a scam or to request a payment outside a genuine agreement;
+- use Stay for a scam or to request a payment outside a genuine agreement;
 - use another member's contact details for anything other than the housing concerned;
 - disrupt the operation of the app or try to access data that is not intended for you.
 
 If you notice behaviour that breaks these rules, report it to us at [TO BE COMPLETED: contact email].
 
-## 13. Suspension and deletion by yamo
+## 13. Suspension and deletion by Stay
 
-If you do not comply with these terms or with the law, yamo may:
+If you do not comply with these terms or with the law, Stay may:
 
 - remove a listing, a review or other content;
 - suspend your account;
 - delete your account.
 
-yamo may also act in this way to protect other members or to comply with a legal obligation.
+Stay may also act in this way to protect other members or to comply with a legal obligation.
 
 ## 14. Your content
 
 You remain the owner of the content you publish (photos, texts, reviews).
 
-By publishing it, you authorise yamo to display it in the app and to adapt it technically (for example by reducing the size of photos), only for as long as it is published and only for the operation of the service.
+By publishing it, you authorise Stay to display it in the app and to adapt it technically (for example by reducing the size of photos), only for as long as it is published and only for the operation of the service.
 
 You guarantee that you have the right to publish this content.
 
@@ -153,9 +153,9 @@ You guarantee that you have the right to publish this content.
 
 Each member is responsible for their listings, messages, reviews and the agreements they make with other members.
 
-yamo uses reasonable means to make the app work properly. yamo cannot guarantee that it will always be available or free of errors. Interruptions are possible, for example for maintenance.
+Stay uses reasonable means to make the app work properly. Stay cannot guarantee that it will always be available or free of errors. Interruptions are possible, for example for maintenance.
 
-yamo is not liable for disputes between members, nor for damage related to a housing or to an agreement made between members, unless the applicable law provides otherwise.
+Stay is not liable for disputes between members, nor for damage related to a housing or to an agreement made between members, unless the applicable law provides otherwise.
 
 ## 16. Personal data
 

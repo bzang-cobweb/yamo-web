@@ -10,7 +10,7 @@ return [
         'show_photo' => 'Show my profile photo',
         'show_photo_help' => 'To members who can see your profile, and next to your name in their notifications.',
         'options' => [
-            'anyone' => 'Anyone on yamo',
+            'anyone' => 'Anyone on :app',
             'identified' => 'Identified members',
             'owners' => 'Owners',
             'connections' => 'My connections',
@@ -28,8 +28,8 @@ return [
         'sent' => 'Your data has been sent by email.',
         'no_verified_email' => 'Verify your email address first: your data is only sent to a verified address.',
         'mail' => [
-            'subject' => 'Your yamo data',
-            'intro' => 'Attached are the data of your yamo account, in JSON format.',
+            'subject' => 'Your :app data',
+            'intro' => 'Attached are the data of your :app account, in JSON format.',
             'ignore' => 'If you did not make this request, change your email address from your profile and contact us.',
         ],
     ],

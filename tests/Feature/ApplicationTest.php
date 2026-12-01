@@ -37,8 +37,8 @@ class ApplicationTest extends AuthFilamentTestCase
 
         $this->withHeader('Accept-Language', 'fr')->get('/')
             ->assertOk()
-            ->assertSee('images/logo/yamo-logo-vertical-couleur.svg')
-            ->assertSee('images/logo/yamo-logo-vertical-inverse.svg')
+            ->assertSee('images/logo/stay-mot-couleur.svg')
+            ->assertSee('images/logo/stay-mot-inverse.svg')
             ->assertSee('alt="'.e(config('app.name')).'"', false)
             ->assertSee('Une app pour se retrouver');
     }

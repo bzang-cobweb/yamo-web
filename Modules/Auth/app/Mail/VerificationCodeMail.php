@@ -19,7 +19,7 @@ class VerificationCodeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('auth::verification.mail.subject', ['code' => $this->code]));
+        return new Envelope(subject: __('auth::verification.mail.subject', ['code' => $this->code, 'app' => config('app.name')]));
     }
 
     public function content(): Content

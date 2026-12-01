@@ -1,4 +1,4 @@
-{{ __('auth::phone.released.intro', ['phone' => $maskedPhone]) }}
+{{ __('auth::phone.released.intro', ['phone' => $maskedPhone, 'app' => config('app.name')]) }}
 
 {{ __('auth::phone.released.why') }}
 

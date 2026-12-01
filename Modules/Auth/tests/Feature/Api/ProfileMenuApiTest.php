@@ -101,7 +101,7 @@ class ProfileMenuApiTest extends TestCase
         // 2026-11-30-confidentialite-sans-icones).
         $this->assertSame([null], array_values(array_unique(array_column($submenu['data'], 'icon'))));
         $this->assertSame(
-            ['Tout le monde sur yamo', 'Recevoir une copie par e-mail', 'Version '.config('legal.version'), 'Définitivement après '.config('auth.account_deletion.grace_days').' jours'],
+            ['Tout le monde sur '.config('app.name'), 'Recevoir une copie par e-mail', 'Version '.config('legal.version'), 'Définitivement après '.config('auth.account_deletion.grace_days').' jours'],
             array_column($submenu['data'], 'description'),
         );
     }

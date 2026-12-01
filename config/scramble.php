@@ -56,11 +56,11 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => "API de yamo, consommée par l'application mobile. Authentification par jeton Sanctum : `Authorization: Bearer <token>`.",
+        'description' => "API de Stay, consommée par l'application mobile. Authentification par jeton Sanctum : `Authorization: Bearer <token>`.",
     ],
 
     'ui' => [
-        'title' => 'yamo API',
+        'title' => 'Stay API',
     ],
 
     /*

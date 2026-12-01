@@ -25,8 +25,8 @@ return [
         'pending' => 'Das Team prüft Ihr Ausweisdokument.',
     ],
     // L'accord pour la vérification (décision 2026-11-29-consentements).
-    'consent' => 'Ich bin einverstanden, dass das yamo-Team meinen Ausweis prüft',
-    'consent_help' => 'Er dient nur zur Prüfung Ihrer Identität, damit Ihr Profil als „identifiziert“ angezeigt wird und Sie Unterkünfte veröffentlichen können. Nur das yamo-Team sieht ihn; er wird anderen Mitgliedern nie angezeigt. Er wird aufbewahrt, solange Ihr Konto besteht, und :days Tage nach dessen Löschung gelöscht.',
+    'consent' => 'Ich bin einverstanden, dass das :app-Team meinen Ausweis prüft',
+    'consent_help' => 'Er dient nur zur Prüfung Ihrer Identität, damit Ihr Profil als „identifiziert“ angezeigt wird und Sie Unterkünfte veröffentlichen können. Nur das :app-Team sieht ihn; er wird anderen Mitgliedern nie angezeigt. Er wird aufbewahrt, solange Ihr Konto besteht, und :days Tage nach dessen Löschung gelöscht.',
     'admin' => [
         'section' => 'Identifizierung',
         'identified_at' => 'Identifizierungsdatum',

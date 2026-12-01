@@ -22,7 +22,7 @@ class EmailChangedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('auth::email.changed.subject'));
+        return new Envelope(subject: __('auth::email.changed.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content

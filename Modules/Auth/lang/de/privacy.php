@@ -10,7 +10,7 @@ return [
         'show_photo' => 'Mein Profilbild anzeigen',
         'show_photo_help' => 'Mitgliedern, die Ihr Profil sehen können, und neben Ihrem Namen in deren Benachrichtigungen.',
         'options' => [
-            'anyone' => 'Alle auf yamo',
+            'anyone' => 'Alle auf :app',
             'identified' => 'Identifizierte Mitglieder',
             'owners' => 'Eigentümer',
             'connections' => 'Meine Kontakte',
@@ -28,8 +28,8 @@ return [
         'sent' => 'Ihre Daten wurden per E-Mail gesendet.',
         'no_verified_email' => 'Bestätigen Sie zuerst Ihre E-Mail-Adresse: Ihre Daten werden nur an eine bestätigte Adresse gesendet.',
         'mail' => [
-            'subject' => 'Ihre yamo-Daten',
-            'intro' => 'Im Anhang finden Sie die Daten Ihres yamo-Kontos im JSON-Format.',
+            'subject' => 'Ihre :app-Daten',
+            'intro' => 'Im Anhang finden Sie die Daten Ihres :app-Kontos im JSON-Format.',
             'ignore' => 'Wenn Sie diese Anfrage nicht gestellt haben, ändern Sie Ihre E-Mail-Adresse in Ihrem Profil und kontaktieren Sie uns.',
         ],
     ],

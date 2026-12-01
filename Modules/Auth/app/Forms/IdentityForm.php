@@ -58,8 +58,8 @@ class IdentityForm extends Form
             // L'accord du membre pour la vérification : à quoi elle sert, qui voit la pièce, combien de temps elle est
             // gardée (décision 2026-11-29-consentements). Coché d'office s'il l'a déjà donné.
             Field::checkbox(IdentityDocumentService::CONSENT_FIELD)
-                ->label(__('auth::identity.consent'))
-                ->help(__('auth::identity.consent_help', ['days' => (int) config('auth.account_deletion.grace_days')]))
+                ->label(__('auth::identity.consent', ['app' => config('app.name')]))
+                ->help(__('auth::identity.consent_help', ['days' => (int) config('auth.account_deletion.grace_days'), 'app' => config('app.name')]))
                 ->default($user?->identity_consented_at !== null)
                 ->required()
                 ->rules(['accepted']),

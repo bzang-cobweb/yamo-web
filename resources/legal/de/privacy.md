@@ -1,4 +1,4 @@
-# Datenschutzerklärung von yamo
+# Datenschutzerklärung von Stay
 
 Version 1.0 — gültig ab [DATUM DER VERÖFFENTLICHUNG]
 
@@ -60,7 +60,7 @@ Für die Unterkünfte, die Sie veröffentlichen: Fotos, Beschreibung, Preis, Adr
 
 ### Zahlungen
 
-Wenn yamo kostenpflichtige Veröffentlichungen aktiviert, verarbeiten wir die für diese Zahlung nötigen Daten mit Unterstützung von [ZU ERGÄNZEN: Zahlungsdienstleister].
+Wenn Stay kostenpflichtige Veröffentlichungen aktiviert, verarbeiten wir die für diese Zahlung nötigen Daten mit Unterstützung von [ZU ERGÄNZEN: Zahlungsdienstleister].
 
 ## 3. Warum wir Ihre Daten verwenden und auf welcher Grundlage
 
@@ -83,7 +83,7 @@ Wir überprüfen Ihr Ausweisdokument nur, wenn Sie es beantragen und ausdrückli
 
 Angebote und Neuigkeiten: nur, wenn Sie sie aktiviert haben.
 
-### Für die Sicherheit und den ordnungsgemäßen Betrieb von yamo (berechtigtes Interesse)
+### Für die Sicherheit und den ordnungsgemäßen Betrieb von Stay (berechtigtes Interesse)
 
 - Betrug, falsche Inserate und Missbrauch verhindern;
 - die Mitglieder schützen;
@@ -106,7 +106,7 @@ Angebote und Neuigkeiten: nur, wenn Sie sie aktiviert haben.
 
 ## 5. Wer Zugriff auf Ihre Daten hat
 
-- **Das yamo-Team**, um den Dienst zu betreiben, Identitäten zu überprüfen und Meldungen zu bearbeiten. Nur das yamo-Team sieht die Fotos der Ausweisdokumente.
+- **Das Stay-Team**, um den Dienst zu betreiben, Identitäten zu überprüfen und Meldungen zu bearbeiten. Nur das Stay-Team sieht die Fotos der Ausweisdokumente.
 - **Unsere technischen Dienstleister**, die nach unseren Anweisungen handeln:
   - Hosting: [ZU ERGÄNZEN: Hosting-Anbieter und Hosting-Land];
   - Versand der SMS: [ZU ERGÄNZEN: SMS-Dienstleister];
@@ -137,7 +137,7 @@ In diesem Fall treffen wir geeignete Garantien, damit Ihre Daten gemäß den gel
 Wir treffen technische und organisatorische Maßnahmen, um Ihre Daten vor Verlust, unbefugtem Zugriff und Offenlegung zu schützen. Zum Beispiel:
 
 - die Anmeldung erfolgt mit einem Code per E-Mail oder SMS und danach mit einem Passwort;
-- der Zugriff auf Ausweisdokumente ist dem yamo-Team vorbehalten;
+- der Zugriff auf Ausweisdokumente ist dem Stay-Team vorbehalten;
 - Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt.
 
 Kein System ist vollkommen sicher. Halten Sie Ihr Passwort geheim und informieren Sie uns, wenn Sie glauben, dass jemand anderes Ihr Konto nutzt.
@@ -170,7 +170,7 @@ Werbemitteilungen (Angebote, Neuigkeiten) sind standardmäßig deaktiviert. Sie 
 
 ## 11. Mindestalter
 
-yamo kann für die Erstellung eines Kontos ein Mindestalter verlangen. In diesem Fall ist Ihr Geburtsdatum Pflicht und dient dazu, zu prüfen, dass Sie das erforderliche Alter haben.
+Stay kann für die Erstellung eines Kontos ein Mindestalter verlangen. In diesem Fall ist Ihr Geburtsdatum Pflicht und dient dazu, zu prüfen, dass Sie das erforderliche Alter haben.
 
 ## 12. Änderung dieser Erklärung
 

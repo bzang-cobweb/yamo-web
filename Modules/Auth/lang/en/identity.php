@@ -25,8 +25,8 @@ return [
         'pending' => 'The team is checking your identity document.',
     ],
     // L'accord pour la vérification (décision 2026-11-29-consentements).
-    'consent' => 'I agree that the yamo team checks my identity document',
-    'consent_help' => 'It is only used to verify your identity, to show « identified » on your profile and let you publish homes. Only the yamo team sees it; it is never shown to other members. It is kept as long as your account exists, then erased :days days after it is deleted.',
+    'consent' => 'I agree that the :app team checks my identity document',
+    'consent_help' => 'It is only used to verify your identity, to show « identified » on your profile and let you publish homes. Only the :app team sees it; it is never shown to other members. It is kept as long as your account exists, then erased :days days after it is deleted.',
     'admin' => [
         'section' => 'Identification',
         'identified_at' => 'Identification date',

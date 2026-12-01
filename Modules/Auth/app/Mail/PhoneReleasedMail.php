@@ -23,7 +23,7 @@ class PhoneReleasedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('auth::phone.released.subject'));
+        return new Envelope(subject: __('auth::phone.released.subject', ['app' => config('app.name')]));
     }
 
     public function content(): Content

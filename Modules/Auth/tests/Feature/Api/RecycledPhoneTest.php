@@ -136,7 +136,7 @@ class RecycledPhoneTest extends TestCase
             && $mail->maskedPhone === '+41 ••• 67'
             && $mail->locale === 'en');
         $rendered = (new PhoneReleasedMail('+41 ••• 67'))->locale('fr')->render();
-        $this->assertStringContainsString('Le numéro +41 ••• 67 a été retiré de votre compte yamo.', $rendered);
+        $this->assertStringContainsString('Le numéro +41 ••• 67 a été retiré de votre compte '.config('app.name').'.', $rendered);
     }
 
     public function test_an_old_account_without_email_is_not_notified(): void

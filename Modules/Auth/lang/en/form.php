@@ -125,7 +125,7 @@ return [
         'title' => 'Delete my account',
         'warning' => 'Your account will be deactivated and your devices signed out. It will be permanently deleted, with your data and photo, in :days days; until then, sign in again to recover it. Tell us why you are leaving: a code will then be sent to you to confirm.',
         'reason' => 'Why are you leaving?',
-        'reason_help' => 'Your answer is read by our team and helps us improve yamo.',
+        'reason_help' => 'Your answer is read by our team and helps us improve :app.',
         'no_destination' => 'Add an email address or a phone number to receive the confirmation code.',
         'submit' => 'Delete my account',
         'last_super_admin' => 'You are the last super administrator: appoint another one before deleting your account.',

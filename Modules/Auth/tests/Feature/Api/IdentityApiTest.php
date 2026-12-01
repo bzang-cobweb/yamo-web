@@ -242,7 +242,7 @@ class IdentityApiTest extends TestCase
         $user = User::factory()->create(['locale' => 'fr']);
         $consent = fn (): array => collect($this->asUser($user)->getJson('/api/v1/forms/auth.identity')->assertOk()->json('data.fields'))->firstWhere('name', 'identity_consent');
 
-        $this->assertSame(['checkbox', "J'accepte que l'équipe yamo vérifie ma pièce d'identité", false], [$consent()['type'], $consent()['label'], $consent()['default']]);
+        $this->assertSame(['checkbox', "J'accepte que l'équipe ".config('app.name')." vérifie ma pièce d'identité", false], [$consent()['type'], $consent()['label'], $consent()['default']]);
         $this->assertStringContainsString('30 jours après sa suppression', $consent()['help']);
 
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'identity_consent' => false, 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])

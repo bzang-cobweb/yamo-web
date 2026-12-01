@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
 
         return $panel
             ->login()
-            // Couleurs du logo YaMo.
+            // Violet du logo Stay.
             ->colors([
                 'primary' => Color::hex(Brand::PRIMARY),
             ])

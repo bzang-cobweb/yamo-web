@@ -125,7 +125,7 @@ return [
         'title' => 'Supprimer mon compte',
         'warning' => "Votre compte sera désactivé et vos appareils déconnectés. Il sera supprimé définitivement, avec vos données et votre photo, dans :days jours ; d'ici là, reconnectez-vous pour le récupérer. Dites-nous pourquoi vous partez : un code vous sera ensuite envoyé pour confirmer.",
         'reason' => 'Pourquoi partez-vous ?',
-        'reason_help' => 'Votre réponse est lue par notre équipe et nous aide à améliorer yamo.',
+        'reason_help' => 'Votre réponse est lue par notre équipe et nous aide à améliorer :app.',
         'no_destination' => 'Ajoutez une adresse e-mail ou un numéro pour recevoir le code de confirmation.',
         'submit' => 'Supprimer mon compte',
         'last_super_admin' => 'Vous êtes le dernier super administrateur : nommez-en un autre avant de supprimer votre compte.',
