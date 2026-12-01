@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 /**
  * Les textes juridiques (décision 2026-11-29-consentements) : les conditions d'utilisation (`terms`) et la politique de
  * confidentialité (`privacy`), en Markdown par langue dans `resources/legal/<langue>/`, servis comme pages web publiques.
+ * Le nom de l'application s'y écrit `:app`, rempli par `config('app.name')` (comme dans les fichiers de langue).
  */
 final class LegalDocuments
 {
@@ -23,7 +24,7 @@ final class LegalDocuments
         return (string) config('legal.version');
     }
 
-    /** Le texte dans la langue demandée, sinon en français ; `null` pour un document inconnu. */
+    /** Le texte dans la langue demandée, sinon en français, le nom de l'application rempli ; `null` pour un document inconnu. */
     public static function markdown(string $document, string $locale): ?string
     {
         if (! in_array($document, self::DOCUMENTS, true)) {
@@ -33,7 +34,7 @@ final class LegalDocuments
         foreach ([$locale, 'fr'] as $candidate) {
             $path = resource_path("legal/{$candidate}/{$document}.md");
             if (is_file($path)) {
-                return (string) file_get_contents($path);
+                return str_replace(':app', (string) config('app.name'), (string) file_get_contents($path));
             }
         }
 

@@ -52,6 +52,17 @@ class LegalConsentTest extends TestCase
         $this->get('/legal/unknown')->assertNotFound();
     }
 
+    public function test_the_documents_name_the_application_from_its_setting(): void
+    {
+        config(['app.name' => 'Nom Réglé']);
+
+        foreach (['fr', 'en', 'de'] as $locale) {
+            foreach (['terms', 'privacy'] as $document) {
+                $this->get("/legal/{$document}?lang={$locale}")->assertOk()->assertSee('Nom Réglé')->assertDontSee(':app');
+            }
+        }
+    }
+
     public function test_the_privacy_menu_shows_the_accepted_version_and_the_links(): void
     {
         $user = User::factory()->create(['locale' => 'fr', 'terms_version' => '1.0', 'terms_accepted_at' => '2026-12-01 10:00:00']);

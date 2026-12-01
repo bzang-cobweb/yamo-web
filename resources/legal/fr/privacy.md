@@ -1,4 +1,4 @@
-# Politique de confidentialité de Stay
+# Politique de confidentialité de :app
 
 Version 1.0 — en vigueur le [DATE DE MISE EN LIGNE]
 
@@ -60,7 +60,7 @@ Pour les logements que vous publiez : photos, description, prix, adresse, coordo
 
 ### Paiements
 
-Si Stay active les publications payantes, nous traitons les données nécessaires à ce paiement, avec l'aide de [À COMPLÉTER : prestataire de paiement].
+Si :app active les publications payantes, nous traitons les données nécessaires à ce paiement, avec l'aide de [À COMPLÉTER : prestataire de paiement].
 
 ## 3. Pourquoi nous utilisons vos données et sur quelle base
 
@@ -83,7 +83,7 @@ Nous vérifions votre pièce d'identité seulement si vous le demandez et si vou
 
 Offres et nouveautés : uniquement si vous les avez activées.
 
-### Pour la sécurité et le bon fonctionnement de Stay (intérêt légitime)
+### Pour la sécurité et le bon fonctionnement de :app (intérêt légitime)
 
 - prévenir la fraude, les fausses annonces et les abus ;
 - protéger les membres ;
@@ -106,7 +106,7 @@ Offres et nouveautés : uniquement si vous les avez activées.
 
 ## 5. Qui a accès à vos données
 
-- **L'équipe Stay**, pour faire fonctionner le service, vérifier les identités et traiter les signalements. Seule l'équipe Stay voit les photos de pièce d'identité.
+- **L'équipe :app**, pour faire fonctionner le service, vérifier les identités et traiter les signalements. Seule l'équipe :app voit les photos de pièce d'identité.
 - **Nos prestataires techniques**, qui agissent sur nos instructions :
   - hébergement : [À COMPLÉTER : hébergeur et pays d'hébergement] ;
   - envoi des SMS : [À COMPLÉTER : prestataire d'envoi des SMS] ;
@@ -137,7 +137,7 @@ Dans ce cas, nous prenons des garanties adaptées pour que vos données restent 
 Nous prenons des mesures techniques et organisationnelles pour protéger vos données contre la perte, l'accès non autorisé et la divulgation. Par exemple :
 
 - la connexion se fait avec un code envoyé par e-mail ou par SMS, puis un mot de passe ;
-- l'accès aux pièces d'identité est réservé à l'équipe Stay ;
+- l'accès aux pièces d'identité est réservé à l'équipe :app ;
 - votre adresse de résidence et votre contact d'urgence ne sont jamais montrés aux autres membres.
 
 Aucun système n'est parfaitement sûr. Gardez votre mot de passe secret et prévenez-nous si vous pensez que votre compte est utilisé par quelqu'un d'autre.
@@ -170,7 +170,7 @@ Les communications commerciales (offres, nouveautés) sont désactivées par dé
 
 ## 11. Âge minimum
 
-Stay peut exiger un âge minimum pour créer un compte. Dans ce cas, votre date de naissance est obligatoire et sert à vérifier que vous avez l'âge requis.
+:app peut exiger un âge minimum pour créer un compte. Dans ce cas, votre date de naissance est obligatoire et sert à vérifier que vous avez l'âge requis.
 
 ## 12. Modification de cette politique
 

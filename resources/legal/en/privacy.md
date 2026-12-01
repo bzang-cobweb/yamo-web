@@ -1,4 +1,4 @@
-# Stay Privacy Policy
+# :app Privacy Policy
 
 Version 1.0 — effective [DATE OF PUBLICATION]
 
@@ -60,7 +60,7 @@ For the housing you publish: photos, description, price, address, optional conta
 
 ### Payments
 
-If Stay activates paid listings, we process the data needed for this payment, with the help of [TO BE COMPLETED: payment provider].
+If :app activates paid listings, we process the data needed for this payment, with the help of [TO BE COMPLETED: payment provider].
 
 ## 3. Why we use your data and on what basis
 
@@ -83,7 +83,7 @@ We only verify your identity document if you request it and expressly agree to i
 
 Offers and news: only if you have turned them on.
 
-### For the security and proper functioning of Stay (legitimate interest)
+### For the security and proper functioning of :app (legitimate interest)
 
 - prevent fraud, false listings and abuse;
 - protect members;
@@ -106,7 +106,7 @@ Offers and news: only if you have turned them on.
 
 ## 5. Who has access to your data
 
-- **The Stay team**, to run the service, verify identities and handle reports. Only the Stay team sees identity document photos.
+- **The :app team**, to run the service, verify identities and handle reports. Only the :app team sees identity document photos.
 - **Our technical service providers**, who act on our instructions:
   - hosting: [TO BE COMPLETED: hosting provider and hosting country];
   - sending SMS: [TO BE COMPLETED: SMS provider];
@@ -137,7 +137,7 @@ In that case, we put appropriate safeguards in place so that your data remains p
 We take technical and organisational measures to protect your data against loss, unauthorised access and disclosure. For example:
 
 - login uses a code sent by email or SMS, then a password;
-- access to identity documents is restricted to the Stay team;
+- access to identity documents is restricted to the :app team;
 - your home address and your emergency contact are never shown to other members.
 
 No system is completely secure. Keep your password secret and tell us if you think your account is being used by someone else.
@@ -170,7 +170,7 @@ Marketing communications (offers, news) are turned off by default. You can turn 
 
 ## 11. Minimum age
 
-Stay may require a minimum age to create an account. In that case, your date of birth is mandatory and is used to check that you are of the required age.
+:app may require a minimum age to create an account. In that case, your date of birth is mandatory and is used to check that you are of the required age.
 
 ## 12. Changes to this policy
 

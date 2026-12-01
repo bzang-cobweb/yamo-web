@@ -1,41 +1,41 @@
-# Conditions d'utilisation de Stay
+# Conditions d'utilisation de :app
 
 Version 1.0 — en vigueur le [DATE DE MISE EN LIGNE]
 
 ## 1. Qui sommes-nous
 
-L'application Stay est éditée par [À COMPLÉTER : raison sociale de l'éditeur], [À COMPLÉTER : forme juridique], dont le siège est situé [À COMPLÉTER : adresse], immatriculée sous le numéro [À COMPLÉTER : numéro d'immatriculation].
+L'application :app est éditée par [À COMPLÉTER : raison sociale de l'éditeur], [À COMPLÉTER : forme juridique], dont le siège est situé [À COMPLÉTER : adresse], immatriculée sous le numéro [À COMPLÉTER : numéro d'immatriculation].
 
 Contact : [À COMPLÉTER : e-mail de contact].
 
 L'application est hébergée par [À COMPLÉTER : hébergeur et pays d'hébergement].
 
-Dans ces conditions, « Stay », « nous » et « notre » désignent l'éditeur. « Vous » désigne la personne qui utilise l'application. Un « membre » est une personne qui a créé un compte.
+Dans ces conditions, « :app », « nous » et « notre » désignent l'éditeur. « Vous » désigne la personne qui utilise l'application. Un « membre » est une personne qui a créé un compte.
 
 ## 2. Objet de ces conditions
 
-Ces conditions fixent les règles d'utilisation de l'application Stay. Elles s'appliquent à tous les utilisateurs.
+Ces conditions fixent les règles d'utilisation de l'application :app. Elles s'appliquent à tous les utilisateurs.
 
 Lorsque vous créez un compte, vous cochez une case pour accepter ces conditions et notre politique de confidentialité. Nous enregistrons la version acceptée et la date de votre acceptation.
 
 Si vous n'acceptez pas ces conditions, vous ne pouvez pas créer de compte.
 
-## 3. Ce que fait Stay
+## 3. Ce que fait :app
 
-Stay met en relation :
+:app met en relation :
 
 - des membres qui proposent des logements à louer (location longue durée, logement meublé, colocation, etc.) ;
 - des membres qui cherchent un logement.
 
-L'application est organisée en espaces par pays. Stay peut aussi présenter des entreprises partenaires sur l'écran d'accueil.
+L'application est organisée en espaces par pays. :app peut aussi présenter des entreprises partenaires sur l'écran d'accueil.
 
-## 4. Le rôle de Stay : un intermédiaire technique
+## 4. Le rôle de :app : un intermédiaire technique
 
-Stay fournit un outil pour publier des annonces, faire des demandes et échanger des messages.
+:app fournit un outil pour publier des annonces, faire des demandes et échanger des messages.
 
-Stay n'est pas partie aux contrats de location conclus entre membres. Stay n'est ni le propriétaire, ni le locataire, ni l'agent immobilier des membres. Le contrat de location, son prix, ses conditions et son exécution sont l'affaire des seuls membres concernés.
+:app n'est pas partie aux contrats de location conclus entre membres. :app n'est ni le propriétaire, ni le locataire, ni l'agent immobilier des membres. Le contrat de location, son prix, ses conditions et son exécution sont l'affaire des seuls membres concernés.
 
-Stay ne garantit pas la qualité, la sécurité ou la conformité des logements proposés, ni le comportement des membres.
+:app ne garantit pas la qualité, la sécurité ou la conformité des logements proposés, ni le comportement des membres.
 
 ## 5. Votre compte
 
@@ -45,7 +45,7 @@ Pour vous inscrire et vous connecter, vous recevez un code par e-mail ou par SMS
 
 ### Âge minimum
 
-Stay peut exiger un âge minimum pour utiliser l'application. Dans ce cas, votre date de naissance est obligatoire et vous devez avoir l'âge requis pour créer un compte.
+:app peut exiger un âge minimum pour utiliser l'application. Dans ce cas, votre date de naissance est obligatoire et vous devez avoir l'âge requis pour créer un compte.
 
 ### Vos engagements
 
@@ -58,7 +58,7 @@ Stay peut exiger un âge minimum pour utiliser l'application. Dans ce cas, votre
 
 Vous pouvez faire vérifier votre identité. Pour cela, vous envoyez des photos de votre pièce d'identité (recto et verso, deux photos au plus), en indiquant le pays de délivrance et le type de pièce. Vous acceptez expressément cette vérification en cochant une case ; nous enregistrons la date de votre accord.
 
-Seule l'équipe Stay voit ces photos. Une fois votre identité vérifiée, vous êtes affiché comme « membre identifié ».
+Seule l'équipe :app voit ces photos. Une fois votre identité vérifiée, vous êtes affiché comme « membre identifié ».
 
 La vérification d'identité est nécessaire pour publier des logements. Seuls les logements des membres identifiés sont visibles des autres membres.
 
@@ -115,7 +115,7 @@ Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés a
 
 ## 11. Publications payantes
 
-Stay peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
+:app peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
 
 ## 12. Règles de conduite
 
@@ -125,27 +125,27 @@ Il est interdit :
 - de publier des annonces fausses ou trompeuses ;
 - de harceler, menacer ou insulter un autre membre ;
 - de publier ou d'envoyer des contenus illicites, violents, haineux, discriminatoires ou à caractère sexuel ;
-- d'utiliser Stay pour une escroquerie ou pour demander un paiement en dehors d'un accord réel ;
+- d'utiliser :app pour une escroquerie ou pour demander un paiement en dehors d'un accord réel ;
 - d'utiliser les coordonnées d'un autre membre pour autre chose que le logement concerné ;
 - de perturber le fonctionnement de l'application ou de tenter d'accéder à des données qui ne vous sont pas destinées.
 
 Si vous constatez un comportement contraire à ces règles, signalez-le-nous à l'adresse [À COMPLÉTER : e-mail de contact].
 
-## 13. Suspension et suppression par Stay
+## 13. Suspension et suppression par :app
 
-Si vous ne respectez pas ces conditions ou la loi, Stay peut :
+Si vous ne respectez pas ces conditions ou la loi, :app peut :
 
 - retirer une annonce, un avis ou un autre contenu ;
 - suspendre votre compte ;
 - supprimer votre compte.
 
-Stay peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
+:app peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
 
 ## 14. Vos contenus
 
 Vous restez propriétaire des contenus que vous publiez (photos, textes, avis).
 
-En les publiant, vous autorisez Stay à les afficher dans l'application et à les adapter techniquement (par exemple en réduisant la taille des photos), pour la seule durée de leur publication et pour le seul fonctionnement du service.
+En les publiant, vous autorisez :app à les afficher dans l'application et à les adapter techniquement (par exemple en réduisant la taille des photos), pour la seule durée de leur publication et pour le seul fonctionnement du service.
 
 Vous garantissez que vous avez le droit de publier ces contenus.
 
@@ -153,9 +153,9 @@ Vous garantissez que vous avez le droit de publier ces contenus.
 
 Chaque membre est responsable de ses annonces, de ses messages, de ses avis et des accords qu'il conclut avec d'autres membres.
 
-Stay met en œuvre des moyens raisonnables pour que l'application fonctionne correctement. Stay ne peut pas garantir qu'elle sera toujours disponible ou sans erreur. Des interruptions sont possibles, par exemple pour la maintenance.
+:app met en œuvre des moyens raisonnables pour que l'application fonctionne correctement. :app ne peut pas garantir qu'elle sera toujours disponible ou sans erreur. Des interruptions sont possibles, par exemple pour la maintenance.
 
-Stay n'est pas responsable des litiges entre membres, ni des dommages liés à un logement ou à un accord conclu entre membres, sauf si la loi applicable en dispose autrement.
+:app n'est pas responsable des litiges entre membres, ni des dommages liés à un logement ou à un accord conclu entre membres, sauf si la loi applicable en dispose autrement.
 
 ## 16. Données personnelles
 

@@ -56,11 +56,11 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => "API de Stay, consommée par l'application mobile. Authentification par jeton Sanctum : `Authorization: Bearer <token>`.",
+        'description' => 'API de '.env('APP_NAME', 'Laravel').", consommée par l'application mobile. Authentification par jeton Sanctum : `Authorization: Bearer <token>`.",
     ],
 
     'ui' => [
-        'title' => 'Stay API',
+        'title' => env('APP_NAME', 'Laravel').' API',
     ],
 
     /*
