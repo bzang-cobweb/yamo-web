@@ -19,6 +19,7 @@ class Grants
      */
     public function on(Target $target): Collection
     {
+
         return FolderGrant::query()->onTarget($target)->orderBy('id')->get();
     }
 
