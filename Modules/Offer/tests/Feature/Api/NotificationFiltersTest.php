@@ -58,6 +58,20 @@ class NotificationFiltersTest extends TestCase
             ->getJson('/api/v1/notifications'.$query)->assertOk()->json('data.items'), 'title');
     }
 
+    public function test_my_offers_keeps_only_what_touches_my_own_offers(): void
+    {
+        // La barre du bas de « Mes offres » (décision 2026-12-02-barre-mes-offres).
+        $owner = User::factory()->create(['locale' => 'fr']);
+        $mine = Offer::factory()->for($owner)->create(['status' => 'published']);
+        $theirs = Offer::factory()->create(['status' => 'published']);
+        $this->notify($owner, 'Demande reçue', $mine);
+        $this->notify($owner, 'Ma demande', $theirs);
+        $this->notify($owner, 'Partenaire', null);
+
+        $this->assertEqualsCanonicalizing(['Demande reçue', 'Ma demande', 'Partenaire'], $this->titles($owner));
+        $this->assertSame(['Demande reçue'], $this->titles($owner, '?filter[my_offers]=1'));
+    }
+
     public function test_one_request_type_with_the_real_status_home_and_rental_type(): void
     {
         // Le titre d'une demande est calculé (décision 2026-11-26-titre-calcule) : les notifications se reconnaissent à leur
@@ -85,7 +99,9 @@ class NotificationFiltersTest extends TestCase
             ->getJson('/api/v1/notifications')->json('data.filters'))->keyBy('name');
         // « Statut » : commun, juste après « Type », ses options selon le groupe du type (décision
         // 2026-11-24-notifications-types-groupes-statut).
-        $this->assertSame(['user', 'type', 'status', 'offer', 'rental_type', 'unread'], $filters->keys()->all());
+        $this->assertSame(['user', 'type', 'status', 'offer', 'rental_type', 'my_offers', 'unread'], $filters->keys()->all());
+        // « Ses offres », caché : la barre du bas de « Mes offres » le choisit (décision 2026-12-02-barre-mes-offres).
+        $this->assertSame('hidden', $filters['my_offers']['type']);
         $this->assertSame('type', $filters['status']['depends_on']);
         $this->assertSame('booking', collect($filters['status']['options'])->firstWhere('value', 'accepted')['parent']);
         $this->assertSame('partner', collect($filters['status']['options'])->firstWhere('value', 'partner_published')['parent']);

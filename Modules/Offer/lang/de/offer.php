@@ -16,6 +16,10 @@ return [
     ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
     'identify_to_add' => 'Identität bestätigen, um hinzuzufügen',
+    // L'entrée du menu ⋮ de « Mes offres » (décision 2026-12-02-mes-offres-ajouter-en-menu).
+    'add_in_menu' => 'Hinzufügen',
+    // La barre du bas de « Mes offres » (décision 2026-12-02-barre-mes-offres).
+    'section' => ['notifications' => 'Benachrichtigungen'],
     'singular' => 'Angebot',
     'plural' => 'Angebote',
     'title' => 'Angebote',

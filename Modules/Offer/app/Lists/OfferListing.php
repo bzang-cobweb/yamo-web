@@ -76,18 +76,48 @@ class OfferListing extends Listing
     }
 
     /**
-     * « Ajouter un logement » dans la barre fixe en bas, plus sous la recherche
-     * (décision 2026-11-19-contrat-reservations-logements-profil). Pas proposé à qui
-     * ne peut pas créer, ni au-delà d'une offre quand le domaine l'impose.
+     * La barre du bas de l'espace propriétaire (décision 2026-12-02-barre-mes-offres) : « Mes offres », cette liste, et
+     * les notifications de ses offres (demandes reçues, messages reçus, avis), filtrées par `my_offers`.
      */
-    public function footer(): ?array
+    public function sectionTabsFor(array $filters): array
+    {
+        return [
+            ['key' => 'offers', 'label' => $this->title(), 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'list' => self::name(), 'filter' => []],
+            [
+                'key' => 'notifications',
+                'label' => __('offer::offer.section.notifications'),
+                'icon' => ['ios' => 'bell', 'android' => 'notifications'],
+                'screen' => 'notifications',
+                'filter' => [OfferNotificationFilter::MY_OFFERS => '1'],
+            ],
+        ];
+    }
+
+    /**
+     * « Ajouter » dans le menu ⋮ de la barre du haut, plus en bouton en bas (décision 2026-12-02-mes-offres-ajouter-en-menu) :
+     * le formulaire en page entière, comme avant (il est long, à étapes). Pas proposé à qui ne peut pas créer, ni au-delà
+     * d'une offre quand le domaine l'impose ; pas encore identifié, l'identification.
+     */
+    public function headerActionsFor(array $filters): array
+    {
+        $form = $this->addForm();
+
+        return $form === null ? [] : [$this->headerAction($form['label'], link: '/profile/'.$form['form'])];
+    }
+
+    /**
+     * Le formulaire qu'ouvre « Ajouter », et son libellé ; `null` s'il ne peut pas ajouter.
+     *
+     * @return array{label: string, form: string}|null
+     */
+    private function addForm(): ?array
     {
         $domain = app(DomainRegistry::class)->require();
 
-        // Pas encore identifié : le bouton ouvre l'identification, seule condition qui lui manque pour ajouter (décision
+        // Pas encore identifié : l'identification, seule condition qui lui manque pour ajouter (décision
         // 2026-11-29-offres-des-membres-identifies).
         if ($this->user instanceof User && ! $this->user->isIdentified() && $domain->membersCreateOffers() && $this->user->hasRole(RoleEnum::MEMBER)) {
-            return ['label' => __('offer::offer.identify_to_add'), 'form' => IdentityForm::name(), 'link' => null];
+            return ['label' => __('offer::offer.identify_to_add'), 'form' => IdentityForm::name()];
         }
 
         if ($this->user === null || ! $this->user->can('create', Offer::class)
@@ -95,15 +125,15 @@ class OfferListing extends Listing
             return null;
         }
 
-        return ['label' => $domain->addLabel(), 'form' => OfferForm::name(), 'link' => null];
+        return ['label' => __('offer::offer.add_in_menu'), 'form' => OfferForm::name()];
     }
 
     /** Les statuts de demande du filtre « Demande » (décision 2026-11-22-logements-filtre-statut-demande). */
     private const BOOKING_STATUSES = [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED, BookingStatusEnum::REFUSED, BookingStatusEnum::CANCELLED, BookingStatusEnum::EXPIRED, BookingStatusEnum::COMPLETED];
 
     /**
-     * Le statut de l'annonce, puis les filtres de l'accueil, parmi ses propres offres
-     * (décision 2026-11-19-contrat-reservations-logements-profil).
+     * Le statut de l'annonce, ses demandes, puis la région, le type de bien et le type de location, parmi ses propres
+     * offres (décisions 2026-11-19-contrat-reservations-logements-profil et 2026-12-02-mes-offres-filtres).
      */
     public function filters(): array
     {
@@ -117,9 +147,17 @@ class OfferListing extends Listing
             Field::chips('booking_status')
                 ->label(__('offer::booking.profile.filter_booking_status'))
                 ->options(collect(self::BOOKING_STATUSES)->mapWithKeys(fn (BookingStatusEnum $status): array => [$status->value => $status->label()])->all()),
-            ...$this->offerFilters($this->mine(), withIdentified: false),
+            // Des filtres de la Recherche, seulement ceux qui organisent le travail d'un propriétaire : la région, le type
+            // de bien et le type de location (décision 2026-12-02-mes-offres-filtres).
+            ...array_values(array_filter(
+                $this->offerFilters($this->mine(), withIdentified: false),
+                fn (Field $field): bool => in_array($field->name, self::SEARCH_FILTERS_KEPT, true),
+            )),
         ];
     }
+
+    /** Les filtres de la Recherche gardés dans « Mes offres » (décision 2026-12-02-mes-offres-filtres). */
+    private const SEARCH_FILTERS_KEPT = ['region', 'property_type', 'rental_type'];
 
     protected function applyFilters(Builder $query, array $filters): void
     {
@@ -165,12 +203,6 @@ class OfferListing extends Listing
             ->where('country_id', CurrentCountry::require()->getKey());
     }
 
-    public function searchPlaceholder(): string
-    {
-        // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
-        return __('form::mobile.form.search');
-    }
-
     /**
      * @return Builder<Offer>
      */
@@ -197,6 +229,12 @@ class OfferListing extends Listing
                 ->whereNotNull('thread')
                 ->whereColumn('data->offer_id', 'offers.id')])
             ->orderBy('id');
+    }
+
+    public function searchPlaceholder(): string
+    {
+        // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
+        return __('form::mobile.form.search');
     }
 
     protected function search(Builder $query, string $term): void

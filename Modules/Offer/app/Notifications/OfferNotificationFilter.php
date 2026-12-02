@@ -41,6 +41,9 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public const MESSAGE = 'offer_message';
 
+    /** Le filtre caché « ses propres offres » (`?filter[my_offers]=1`, décision 2026-12-02-barre-mes-offres). */
+    public const MY_OFFERS = 'my_offers';
+
     /** Le préfixe du fil d'une demande : `booking:` (`booking:12`, décision 2026-11-26-prefixes-de-fil-des-filtres). */
     public static function bookingThreadPrefix(): string
     {
@@ -223,6 +226,9 @@ class OfferNotificationFilter implements NotificationFilter
                 ->label(__('offer::booking.notify.filter_rental_type'))
                 ->options(RentalTypeEnum::options())
                 ->visibleWhen('type', self::BOOKING),
+            // Caché : seulement ce qui touche ses propres offres (demandes reçues, messages reçus, avis), la barre du bas
+            // de « Mes offres » (décision 2026-12-02-barre-mes-offres).
+            Field::hidden(self::MY_OFFERS),
         ];
     }
 
@@ -264,6 +270,12 @@ class OfferNotificationFilter implements NotificationFilter
         $offer = $filters['offer'] ?? null;
         if (is_scalar($offer) && ctype_digit((string) $offer)) {
             $query->where('data->offer_id', (int) $offer);
+        }
+
+        // Ses propres offres, supprimées comprises : ce qu'il reçoit en propriétaire.
+        if (($filters[self::MY_OFFERS] ?? null) === '1') {
+            $mine = Offer::query()->withTrashed()->where('user_id', $user->getKey())->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+            $query->whereIn('data->offer_id', $mine === [] ? [0] : $mine);
         }
     }
 

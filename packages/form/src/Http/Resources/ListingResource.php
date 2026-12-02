@@ -27,6 +27,7 @@ class ListingResource extends JsonResource
         $filters = $this->resource->validFilters(is_array($rawFilters) ? $rawFilters : []);
         $columns = $this->resource->columnsFor($filters);
         $headerActions = $this->resource->headerActionsFor($filters);
+        $sectionTabs = $this->resource->sectionTabsFor($filters);
         $page = $this->resource->page(is_string($cursor) ? $cursor : null, is_string($search) ? $search : null, $filters);
 
         return [
@@ -41,6 +42,8 @@ class ListingResource extends JsonResource
             /** Button of the fixed bottom bar: label, form (bound to `record`, if any) or app screen opened; `null`: none. */
             'footer' => $this->resource->footerFor($filters),
             'menu' => $this->resource->actionsMenu(),
+            /** The bar fixed at the bottom: tabs between this list and related views; absent: none (decision 2026-12-02-barre-mes-offres). */
+            ...($sectionTabs === [] ? [] : ['section_tabs' => $sectionTabs]),
             /** In a panel: `true`, the height of the list; `false`, the maximum height (decision 2026-12-01-panneau-hauteur-servie). */
             'fit_content' => $this->resource->fitsContent(),
             /** The cross of the panel; `false`: none (decision 2026-12-01-sans-croix-servi). */
@@ -54,7 +57,7 @@ class ListingResource extends JsonResource
                 'confirm' => $action['confirm'],
                 'submission' => $action['submission']?->toArray(),
                 'form' => $action['form'],
-                'link' => null,
+                'link' => $action['link'] ?? null,
             ], $headerActions)]),
             /** Help text of the search field; `null`: list not searchable, `?search=` ignored. */
             'search' => $this->resource->searchPlaceholder(),

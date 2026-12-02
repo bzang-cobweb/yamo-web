@@ -563,11 +563,12 @@ class OfferApiTest extends TestCase
         $user = $this->member();
         $user->forceFill(['identified_at' => null])->save();
 
-        // Pas encore identifié : l'ajout est refusé, et le bouton de « Mes logements » ouvre l'identification.
+        // Pas encore identifié : l'ajout est refusé, et l'entrée du menu ⋮ de « Mes offres » ouvre l'identification
+        // (décision 2026-12-02-mes-offres-ajouter-en-menu).
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertForbidden();
         $this->assertSame(
-            ['label' => 'Identifiez-vous pour ajouter', 'form' => 'auth.identity', 'link' => null],
-            $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.footer'),
+            [['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/profile/auth.identity']],
+            $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
         );
 
         // Identifié : il ajoute ; ses offres sont visibles des autres.
@@ -712,9 +713,18 @@ class OfferApiTest extends TestCase
 
         $data = $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()
             ->assertJsonPath('data.title', 'Mes offres')
-            // « Ajouter un logement » dans la barre du bas (décision 2026-11-19-contrat-reservations-logements-profil).
+            // « Ajouter » dans le menu ⋮ de la barre du haut, plus de bouton en bas (décision
+            // 2026-12-02-mes-offres-ajouter-en-menu) : la page du formulaire.
             ->assertJsonPath('data.create', null)
-            ->assertJsonPath('data.footer', ['label' => 'Ajouter une offre', 'form' => 'offer.offer', 'link' => null])
+            ->assertJsonPath('data.footer', null)
+            ->assertJsonPath('data.header_actions.0.label', 'Ajouter')
+            ->assertJsonPath('data.header_actions.0.link', '/profile/offer.offer')
+            // La barre du bas : « Mes offres » et les notifications de ses offres (décision 2026-12-02-barre-mes-offres).
+            ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')
+            ->assertJsonPath('data.section_tabs.1', [
+                'key' => 'notifications', 'label' => 'Notifications', 'icon' => ['ios' => 'bell', 'android' => 'notifications'],
+                'screen' => 'notifications', 'filter' => ['my_offers' => '1'],
+            ])
             // Les actions des cartes dans un menu déroulant (décision 2026-11-21-actions-en-menu).
             ->assertJsonPath('data.menu', true)
             ->assertJsonPath('data.search', 'Rechercher…')

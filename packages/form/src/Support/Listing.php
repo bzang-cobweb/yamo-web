@@ -342,6 +342,20 @@ abstract class Listing
     }
 
     /**
+     * The tabs of a bar fixed at the bottom of the list's screen, switching on the spot between this list and related
+     * views (« Mes offres » and the notifications of my offers, decision 2026-12-02-barre-mes-offres): each tab's label,
+     * icon (`ios` symbol, `android` material name), and target, a served list (`list`) or an app screen known by name
+     * (`screen`: `notifications`), with its filters already chosen (`filter`); none by default.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}, list?: string, screen?: string, filter: array<string, string>}>
+     */
+    public function sectionTabsFor(array $filters): array
+    {
+        return [];
+    }
+
+    /**
      * The actions of each card (View, Edit, its buttons, Remove) grouped in an « Actions »
      * dropdown menu (decision 2026-11-21-actions-en-menu); off by default.
      */
@@ -367,7 +381,7 @@ abstract class Listing
      * (`ListItem::action()`); none by default.
      *
      * @param  array<string, mixed>  $filters  validated filters
-     * @return list<array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null}>
+     * @return list<array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link?: string|null}>
      */
     public function headerActionsFor(array $filters): array
     {
@@ -375,12 +389,14 @@ abstract class Listing
     }
 
     /**
-     * An action of the top bar menu (`headerActionsFor()`): it opens the form `$form` bound to `$record`, or sends
-     * `$submission` after `$confirm`. Style: `primary`, `destructive` or `default`.
+     * An action of the top bar menu (`headerActionsFor()`): it opens the form `$form` bound to `$record` in a panel,
+     * sends `$submission` after `$confirm`, or opens the app screen `$link` (a form's page, `/profile/offer.offer`:
+     * « Ajouter » of « Mes offres », decision 2026-12-02-mes-offres-ajouter-en-menu). Style: `primary`, `destructive` or
+     * `default`.
      *
-     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null}
+     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null}
      */
-    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null): array
+    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null): array
     {
         return [
             'label' => $label,
@@ -388,6 +404,7 @@ abstract class Listing
             'confirm' => $confirm,
             'submission' => $submission,
             'form' => $form === null ? null : ['form' => $form, 'record' => (string) $record],
+            'link' => $link,
         ];
     }
 
