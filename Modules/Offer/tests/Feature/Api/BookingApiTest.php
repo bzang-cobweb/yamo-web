@@ -420,6 +420,23 @@ class BookingApiTest extends TestCase
         $this->assertFalse($accepted(0)->isCancellable());
     }
 
+    public function test_my_bookings_list_the_upcoming_ones_first_by_arrival(): void
+    {
+        // Décision 2026-12-02-reservations-tri-arrivee.
+        $guest = $this->member();
+        $make = fn (int $in, BookingStatusEnum $status = BookingStatusEnum::PENDING): Booking => Booking::factory()->for($this->home(true), 'offer')->for($guest)->status($status)
+            ->create(['check_in' => today()->addDays($in), 'check_out' => today()->addDays($in + 2)]);
+        $later = $make(20);
+        $soon = $make(3, BookingStatusEnum::ACCEPTED);
+        $cancelled = $make(5, BookingStatusEnum::CANCELLED);
+        $done = $make(-10, BookingStatusEnum::ACCEPTED);
+        $older = $make(-30, BookingStatusEnum::REFUSED);
+
+        $ids = array_column($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data.items'), 'id');
+        // En cours d'abord, la plus proche arrivée en tête ; puis les autres, la plus récente arrivée en tête.
+        $this->assertSame(array_map(fn (Booking $booking): string => (string) $booking->getKey(), [$soon, $later, $cancelled, $done, $older]), $ids);
+    }
+
     public function test_the_guest_follows_and_cancels_their_bookings(): void
     {
         $guest = $this->member();

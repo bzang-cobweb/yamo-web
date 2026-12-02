@@ -13,6 +13,8 @@ return [
         'completed' => 'Abgeschlossen', 'expired' => 'Abgelaufen'],
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
+        'whatsapp' => 'WhatsApp',
+        'whatsapp_write' => 'Schreiben',
         'review' => 'Ihre Bewertung',
         'member' => 'Mitglied',
         'contact' => 'Kontaktdaten',
@@ -217,6 +219,20 @@ return [
         'open_app' => 'Ihre Anfragen finden Sie in der App unter „:section“.',
         'type_lower' => ['stay' => 'einen Aufenthalt', 'visit' => 'eine Besichtigung'],
         // L'invitation à donner son avis, le lendemain de la fin (décision 2026-11-22-invitation-avis).
+        // Le rappel de la veille (décision 2026-12-02-rappel-la-veille).
+        'reminder' => [
+            'title' => 'Es ist morgen',
+            'subject' => 'Erinnerung: „:offer“ morgen',
+            'body' => 'Ihr Aufenthalt in „:offer“ beginnt morgen (:period).',
+            'body_visit' => 'Ihre Besichtigung von „:offer“ ist morgen (:period).',
+            'body_host' => ':guest kommt morgen in „:offer“ an (:period).',
+            'body_host_visit' => ':guest besichtigt „:offer“ morgen (:period).',
+            'sms' => ':app: Ihr Aufenthalt in „:offer“ beginnt morgen.',
+            'sms_visit' => ':app: Ihre Besichtigung von „:offer“ ist morgen.',
+            'sms_host' => ':app: :guest kommt morgen in „:offer“ an.',
+            'sms_host_visit' => ':app: :guest besichtigt „:offer“ morgen.',
+            'sent' => ':count Erinnerung(en) am Vortag gesendet.',
+        ],
         'review' => [
             'title' => 'Ihre Bewertung',
             'subject' => 'Ihre Bewertung von „:offer“',

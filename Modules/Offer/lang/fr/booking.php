@@ -13,6 +13,8 @@ return [
         'completed' => 'Terminée', 'expired' => 'Expirée'],
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
+        'whatsapp' => 'WhatsApp',
+        'whatsapp_write' => 'Écrire',
         'review' => 'Votre avis',
         'member' => 'Membre',
         'contact' => 'Coordonnées',
@@ -217,6 +219,20 @@ return [
         'open_app' => 'Retrouvez vos demandes dans l\'app, rubrique « :section ».',
         'type_lower' => ['stay' => 'un séjour', 'visit' => 'une visite'],
         // L'invitation à donner son avis, le lendemain de la fin (décision 2026-11-22-invitation-avis).
+        // Le rappel de la veille (décision 2026-12-02-rappel-la-veille).
+        'reminder' => [
+            'title' => 'C’est demain',
+            'subject' => 'Rappel : « :offer » demain',
+            'body' => 'Votre séjour à « :offer » commence demain (:period).',
+            'body_visit' => 'Votre visite de « :offer » a lieu demain (:period).',
+            'body_host' => ':guest arrive demain à « :offer » (:period).',
+            'body_host_visit' => ':guest visite « :offer » demain (:period).',
+            'sms' => ':app : votre séjour à « :offer » commence demain.',
+            'sms_visit' => ':app : votre visite de « :offer » a lieu demain.',
+            'sms_host' => ':app : :guest arrive demain à « :offer ».',
+            'sms_host_visit' => ':app : :guest visite « :offer » demain.',
+            'sent' => ':count rappel(s) de la veille envoyé(s).',
+        ],
         'review' => [
             'title' => 'Votre avis',
             'subject' => 'Votre avis sur « :offer »',

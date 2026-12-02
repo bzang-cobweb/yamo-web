@@ -12,6 +12,7 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
+use Modules\Offer\Lists\BookingItem;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
@@ -96,6 +97,24 @@ class BookingThreadDetailsService
                 $contact[] = ['key' => 'contact', 'label' => __('offer::booking.lines.contact'), 'value' => __('offer::booking.contact_after_acceptance')];
             }
             $data['booking']['lines'] = $this->afterAddress($data['booking']['lines'], $contact);
+            // Acceptée : l'adresse ouvre l'itinéraire (décision 2026-12-02-whatsapp-itineraire).
+            if ($revealed) {
+                $data['booking']['lines'] = array_map(fn (array $line): array => ($line['key'] ?? null) === 'address' && ! isset($line['link'])
+                    ? [...$line, 'link' => 'https://www.google.com/maps/search/?api=1&query='.rawurlencode((string) $line['value'])]
+                    : $line, $data['booking']['lines']);
+            }
+        }
+
+        // En tête de page, l'essentiel sans ouvrir « Info » (décision 2026-12-02-recapitulatif-demande) : le statut, le type
+        // et les dates, puis les voyageurs et le prix à l'unité ; pour les deux parties.
+        if ($booking !== null && ($mine || $hosting)) {
+            $summary = BookingItem::make($booking, app()->getLocale(), mine: true)->toArray();
+            $data['boxes'] = [[
+                'position' => 'top',
+                'title' => (string) $summary['highlight'],
+                'tag' => $booking->statusTag(),
+                'text' => $summary['detail'] ?? null,
+            ], ...($data['boxes'] ?? [])];
         }
 
         if ($mine && $booking->isCancellable()) {
@@ -124,13 +143,13 @@ class BookingThreadDetailsService
             // 2026-12-02-avis-encadre-demande).
             if ($review !== null) {
                 $locale = app()->getLocale();
-                $data['boxes'] = [[
+                $data['boxes'][] = [
                     'title' => __('offer::booking.lines.review'),
                     'rating' => (float) $review->rating,
                     'rating_text' => Number::format((float) $review->rating, maxPrecision: 1, locale: $locale),
                     'text' => trim((string) $review->comment) ?: null,
                     'stamp' => $review->updated_at?->copy()->locale($locale)->isoFormat('ll'),
-                ]];
+                ];
             }
             if ($review !== null && isset($data['booking']['lines']) && is_array($data['booking']['lines'])) {
                 $rating = Number::format((float) $review->rating, maxPrecision: 1, locale: app()->getLocale());
@@ -196,6 +215,8 @@ class BookingThreadDetailsService
         return array_values(array_filter([
             $role === null || $person === null ? null : $line($role, (string) $person->full_name, '/members/'.$person->getKey()),
             $phone === null || $phone === '' ? null : $line('phone', Masks::phone($phone), 'tel:'.$phone),
+            // Écrire sur WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
+            $phone === null || $phone === '' || preg_replace('/\D/', '', $phone) === '' ? null : $line('whatsapp', __('offer::booking.lines.whatsapp_write'), 'https://wa.me/'.preg_replace('/\D/', '', $phone)),
             $email === null || $email === '' ? null : $line('email', Masks::email($email), 'mailto:'.$email),
         ]));
     }

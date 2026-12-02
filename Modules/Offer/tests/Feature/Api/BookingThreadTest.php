@@ -275,7 +275,9 @@ class BookingThreadTest extends TestCase
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
         $lines = $this->api($this->guest, 'GET', '/'.$this->cards($this->guest)[0]['id'])->json('data.booking.lines');
-        $this->assertSame(['arrival', 'departure', 'phone', 'email', 'guests'], array_slice(array_column($lines, 'key'), 0, 5));
+        $this->assertSame(['arrival', 'departure', 'phone', 'whatsapp', 'email', 'guests'], array_slice(array_column($lines, 'key'), 0, 6));
+        // WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
+        $this->assertSame(['key' => 'whatsapp', 'label' => 'WhatsApp', 'value' => 'Écrire', 'link' => 'https://wa.me/'.preg_replace('/\D/', '', '+237690000001')], collect($lines)->firstWhere('key', 'whatsapp'));
     }
 
     public function test_the_page_shows_the_first_step_title_status_summary_and_price(): void
@@ -629,8 +631,15 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['key' => 'review', 'label' => 'Votre avis', 'value' => '5 ★'], collect($page($this->guest)['booking']['lines'])->firstWhere('key', 'review'));
         $this->assertNull(collect($page($this->owner)['booking']['lines'])->firstWhere('key', 'review'));
         // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
-        $this->assertEquals([['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')]], $page($this->guest)['boxes']);
-        $this->assertArrayNotHasKey('boxes', $page($this->owner));
+        $this->assertEquals(['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')], $page($this->guest)['boxes'][1]);
+        $this->assertNotContains('Votre avis', array_column($page($this->owner)['boxes'], 'title'));
+        // En tête, pour les deux, le récapitulatif : statut, type et dates, voyageurs et prix (décision
+        // 2026-12-02-recapitulatif-demande).
+        foreach ([$this->guest, $this->owner] as $reader) {
+            $top = $page($reader)['boxes'][0];
+            $this->assertSame(['top', 'Séjour '.$booking->period('fr'), ['label' => 'Terminée', 'tone' => 'neutral']], [$top['position'], $top['title'], $top['tag']]);
+            $this->assertStringContainsString('voyageur', (string) $top['text']);
+        }
         $this->travelBack();
 
         // Annulée avec un message : plus de bouton, le message dans le suivi du propriétaire.
