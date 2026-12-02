@@ -285,7 +285,9 @@ return [
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd D MMMM',
         'block' => 'Rendre indisponible le :date',
-        'block_confirm' => 'Rendre indisponible le :date ? Plus personne ne pourra le demander, et les demandes en attente ce jour-là ne pourront plus être acceptées.',
+        'block_confirm' => 'Rendre indisponible le :date ? Plus personne ne pourra le demander.',
+        'block_confirm_refuse' => '{1} Rendre indisponible le :date ? La demande en attente de :names sera refusée, et son auteur prévenu.|[2,*] Rendre indisponible le :date ? Les demandes en attente de :names seront refusées, et leurs auteurs prévenus.',
+        'names_and' => 'et',
         'blocked' => 'Jour rendu indisponible.',
         'unblock' => 'Rendre disponible le :date',
         'unblocked' => 'Jour de nouveau disponible.',

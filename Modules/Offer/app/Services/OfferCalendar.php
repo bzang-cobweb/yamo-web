@@ -243,7 +243,14 @@ class OfferCalendar
             } elseif ($hasAccepted) {
                 $note = __('offer::booking.calendar.block_accepted', [], $locale);
             } else {
-                $action = $this->action(__('offer::booking.calendar.block', $date, $locale), 'destructive', __('offer::booking.calendar.block_confirm', $date, $locale), Submission::toRoute('api.v1.offers.blocked-dates.save', SuccessAction::BACK, __('offer::booking.calendar.blocked', [], $locale), parameters: $parameters));
+                // La confirmation nomme les membres dont la demande en attente sera refusée (décision
+                // 2026-12-02-indisponible-refuse-les-demandes).
+                $names = app(OfferAvailability::class)->pendingOn($offer, $day)
+                    ->map(fn (Booking $booking): string => trim((string) $booking->user?->full_name))->filter()->unique()->values()->all();
+                $confirm = $names === []
+                    ? __('offer::booking.calendar.block_confirm', $date, $locale)
+                    : trans_choice('offer::booking.calendar.block_confirm_refuse', count($names), [...$date, 'names' => $this->joinNames($names, $locale)], $locale);
+                $action = $this->action(__('offer::booking.calendar.block', $date, $locale), 'destructive', $confirm, Submission::toRoute('api.v1.offers.blocked-dates.save', SuccessAction::BACK, __('offer::booking.calendar.blocked', [], $locale), parameters: $parameters));
             }
         }
 
@@ -440,6 +447,18 @@ class OfferCalendar
         $label = fn (string $key): string => __('offer::booking.calendar.legend.'.$key, [], $locale);
 
         return array_map(fn (string $tone): array => ['kind' => 'day', 'tone' => $tone, 'label' => $label($tone)], ['accepted', 'pending', 'conflict', 'blocked']);
+    }
+
+    /**
+     * « Paul Etoa », « Paul Etoa et Samuel Fotso », « Paul Etoa, Awa Ngono et Samuel Fotso ».
+     *
+     * @param  list<string>  $names
+     */
+    private function joinNames(array $names, string $locale): string
+    {
+        $last = array_pop($names);
+
+        return $names === [] ? (string) $last : implode(', ', $names).' '.__('offer::booking.calendar.names_and', [], $locale).' '.$last;
     }
 
     /** Le titre saisi par le propriétaire, dans la langue (sa langue de saisie à défaut). */

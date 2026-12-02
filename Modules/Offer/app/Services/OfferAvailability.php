@@ -87,6 +87,25 @@ class OfferAvailability
     }
 
     /**
+     * Les demandes qui attendent une réponse et occupent ce jour : un séjour une de ses nuits, une visite son jour
+     * (décision 2026-12-02-indisponible-refuse-les-demandes).
+     *
+     * @return Collection<int, Booking>
+     */
+    public function pendingOn(Offer $offer, Carbon $day): Collection
+    {
+        return $offer->bookings()
+            ->awaitingAnswer()
+            ->with('user')
+            ->orderBy('check_in')
+            ->get()
+            ->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::VISIT
+                ? $booking->check_in->isSameDay($day)
+                : $booking->check_out !== null && ! $booking->check_in->greaterThan($day) && $booking->check_out->greaterThan($day))
+            ->values();
+    }
+
+    /**
      * Les jours de `[$from, $to[` qu'une demande de type `$type` ne peut pas
      * prendre : bloqués, et, pour un séjour, les nuits des séjours acceptés.
      *

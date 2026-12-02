@@ -285,7 +285,9 @@ return [
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd, MMMM D',
         'block' => 'Make :date unavailable',
-        'block_confirm' => 'Make :date unavailable? No one will be able to request it, and pending requests on that day can no longer be accepted.',
+        'block_confirm' => 'Make :date unavailable? No one will be able to request it.',
+        'block_confirm_refuse' => '{1} Make :date unavailable? The pending request from :names will be declined and its author notified.|[2,*] Make :date unavailable? The pending requests from :names will be declined and their authors notified.',
+        'names_and' => 'and',
         'blocked' => 'Day made unavailable.',
         'unblock' => 'Make :date available',
         'unblocked' => 'Day available again.',

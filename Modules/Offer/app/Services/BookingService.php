@@ -193,7 +193,7 @@ class BookingService
     /**
      * Bloquer un jour que n'occupe aucun séjour accepté, sous le même verrou que
      * l'acceptation : un blocage et une acceptation simultanés passent l'un après
-     * l'autre (décision 2026-11-19-contrat-calendrier-offre). Déjà bloqué : rien à faire.
+     * l'autre (décision 2026-11-19-contrat-calendrier-offre). Ses demandes en attente sont refusées.
      */
     public function block(Offer $offer, Carbon $day): void
     {
@@ -208,6 +208,11 @@ class BookingService
             }
             if (! $offer->blockedDates()->whereDate('date', $day->toDateString())->exists()) {
                 $offer->blockedDates()->create(['date' => $day->toDateString()]);
+            }
+            // Ses demandes en attente ne peuvent plus être acceptées : elles sont refusées, leurs membres prévenus, comme
+            // quand une autre demande est acceptée sur ces dates (décision 2026-12-02-indisponible-refuse-les-demandes).
+            foreach ($this->availability->pendingOn($offer, $day) as $pending) {
+                $this->settle($pending, false, __('offer::booking.overlap_refusal', [], $pending->user->preferredLocale()));
             }
         });
     }
