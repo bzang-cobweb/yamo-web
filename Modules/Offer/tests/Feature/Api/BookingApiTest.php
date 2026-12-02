@@ -479,8 +479,10 @@ class BookingApiTest extends TestCase
             'list' => 'notifications',
             'filter' => ['type' => 'booking', 'status' => 'pending', 'offer' => (string) $offer->getKey()],
             'link' => '/notifications/filtered',
-            // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente).
+            // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la carte : le statut
+            // reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte).
             'tone' => 'warning',
+            'at_bottom' => true,
         ], $items[(string) $offer->getKey()]['counter']);
         $this->assertNull($items[(string) $other->getKey()]['counter']);
         // Le même, premier de la liste des compteurs (décision 2026-11-21-compteur-non-lues).

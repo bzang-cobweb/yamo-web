@@ -345,10 +345,11 @@ abstract class Listing
      * The tabs of a bar fixed at the bottom of the list's screen, switching on the spot between this list and related
      * views (« Mes offres » and the notifications of my offers, decision 2026-12-02-barre-mes-offres): each tab's label,
      * icon (`ios` symbol, `android` material name), and target, a served list (`list`) or an app screen known by name
-     * (`screen`: `notifications`), with its filters already chosen (`filter`); none by default.
+     * (`screen`: `notifications`), with its filters already chosen (`filter`), and `dot`: something unread there (a dot on
+     * the icon, decision 2026-12-02-pastille-barre-mes-offres); none by default.
      *
      * @param  array<string, mixed>  $filters  validated filters
-     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}, list?: string, screen?: string, filter: array<string, string>}>
+     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}, list?: string, screen?: string, filter: array<string, string>, dot?: bool}>
      */
     public function sectionTabsFor(array $filters): array
     {

@@ -19,9 +19,11 @@ use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
+use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\Concerns\FiltersOffers;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 
 /**
@@ -89,8 +91,22 @@ class OfferListing extends Listing
                 'icon' => ['ios' => 'bell', 'android' => 'notifications'],
                 'screen' => 'notifications',
                 'filter' => [OfferNotificationFilter::MY_OFFERS => '1'],
+                // Un point sur la cloche dès qu'une notification reçue sur ses offres n'est pas lue (décision
+                // 2026-12-02-pastille-barre-mes-offres).
+                'dot' => $this->hasUnreadOnMyOffers(),
             ],
         ];
+    }
+
+    /** A-t-il une notification reçue sur l'une de ses offres, pas encore lue ? */
+    private function hasUnreadOnMyOffers(): bool
+    {
+        if (! $this->user instanceof User) {
+            return false;
+        }
+        $mine = Offer::query()->withTrashed()->where('user_id', $this->user->getKey())->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+
+        return $mine !== [] && $this->user->unreadNotifications()->whereIn('data->offer_id', $mine)->exists();
     }
 
     /**
@@ -228,7 +244,24 @@ class OfferListing extends Listing
                 ->whereNull('read_at')
                 ->whereNotNull('thread')
                 ->whereColumn('data->offer_id', 'offers.id')])
+            // Les membres qui l'ont gardée dans une liste nommée, chacun une fois (décision 2026-12-02-mes-offres-avis-favoris).
+            ->addSelect(['saved_count' => WishlistItem::query()
+                ->join('wishlists', 'wishlists.id', '=', 'wishlist_items.wishlist_id')
+                ->where('wishlists.kind', WishlistKindEnum::CUSTOM->value)
+                ->whereColumn('wishlist_items.offer_id', 'offers.id')
+                ->selectRaw('count(distinct wishlists.user_id)')])
             ->orderBy('id');
+    }
+
+    /** « Rue Njo-Njo, 00237 Douala » : la rue, le code postal et la ville, sans le pays ; sans adresse, `null`. */
+    private function addressLine(Offer $offer): ?string
+    {
+        $address = $offer->address;
+        if ($address === null) {
+            return null;
+        }
+
+        return implode(', ', array_filter([trim((string) $address->street), trim($address->zip.' '.$address->city)], fn (string $part): bool => $part !== '')) ?: null;
     }
 
     public function searchPlaceholder(): string
@@ -277,14 +310,21 @@ class OfferListing extends Listing
         // La note, tant qu'elle est publiée.
         $item = ListItem::make($record->getKey(), $title, $line)
             ->image(MediaUrl::onRequestHost($record->photoUrl('list')))
-            ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count)
+            // La note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris).
+            ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true)
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
             ->tag($record->status->label(), $record->status->tone(), onImage: true)
             ->highlight(implode(' · ', array_filter([$start, $expiration, ...$domain->itemDetails($record), $price])))
             // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
             // 2026-11-25-vues-oeil).
-            ->views((int) $record->views_count, trans_choice('offer::offer.list.views', (int) $record->views_count, ['count' => (int) $record->views_count], $locale))
+            // À droite des étoiles, sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
+            ->views((int) $record->views_count, trans_choice('offer::offer.list.views', (int) $record->views_count, ['count' => (int) $record->views_count], $locale), besideRating: true)
+            // Combien de membres l'ont gardée dans une liste, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris).
+            ->saves((int) $record->saved_count, trans_choice('offer::offer.list.saves', (int) $record->saved_count, ['count' => (int) $record->saved_count], $locale), besideRating: true)
+            // Son adresse, sous le titre saisi, sans le pays : la liste est celle du pays courant (décisions
+            // 2026-12-02-mes-offres-adresse-vues et 2026-12-02-mes-offres-avis-favoris).
+            ->detail($this->addressLine($record))
             ->edit(OfferForm::name())
             // Toucher la carte ouvre sa fiche, brouillon compris ; « Éditer » est dans le menu (décision
             // 2026-11-22-logements-carte-vers-fiche).
@@ -323,8 +363,11 @@ class OfferListing extends Listing
                 'notifications',
                 ['type' => OfferNotificationFilter::BOOKING, 'status' => BookingStatusEnum::PENDING->value, 'offer' => (string) $record->getKey()],
                 link: '/notifications/filtered',
-                // Une pastille orange, comme « En attente », sous le titre (décision 2026-11-21-pastille-demandes-en-attente).
+                // Une pastille orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la
+                // carte avec les notifications non lues : le statut reste sur la photo (décision
+                // 2026-12-02-demandes-en-bas-de-carte).
                 tone: BookingStatusEnum::PENDING->tone(),
+                atBottom: true,
             );
         }
 

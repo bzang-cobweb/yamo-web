@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-02-demandes-en-bas-de-carte.md (« Mes offres » : le compteur en bas, le statut sur la photo)
+
 # Mes logements : la pastille des demandes en attente sur la photo, à la place du statut
 
 Remplace : 2026-11-21-pastille-demandes-en-attente.md (pour la place de la pastille)

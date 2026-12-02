@@ -72,6 +72,18 @@ class NotificationFiltersTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Demande reçue', 'Ma demande', 'Partenaire'], $this->titles($owner));
         $this->assertSame(['Demande reçue'], $this->titles($owner, '?filter[my_offers]=1'));
+
+        // Le point sur la cloche de la barre de « Mes offres » : du non lu sur ses offres (décision
+        // 2026-12-02-pastille-barre-mes-offres) ; lu, plus de point, même s'il reste du non lu ailleurs.
+        $dot = function () use ($owner): bool {
+            $this->app['auth']->forgetGuards();
+
+            return (bool) $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.section_tabs.1.dot');
+        };
+        $this->assertTrue($dot());
+        $owner->unreadNotifications()->where('data->offer_id', $mine->getKey())->update(['read_at' => now()]);
+        $this->assertFalse($dot());
     }
 
     public function test_my_offers_serves_only_requests_messages_and_my_own_offers(): void

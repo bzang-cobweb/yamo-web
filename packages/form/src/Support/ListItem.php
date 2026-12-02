@@ -23,6 +23,12 @@ final class ListItem
 
     private int $ratingCount = 0;
 
+    /** The number of ratings written after the stars (« (12) »), decision 2026-12-02-mes-offres-avis-favoris. */
+    private bool $ratingCountShown = false;
+
+    /** @var array{count: int, label: string, beside_rating?: bool}|null the members who saved it (a heart and the number) */
+    private ?array $saves = null;
+
     /** Highlighted sentence, on its own line and in bold; none by default. */
     private ?string $highlight = null;
 
@@ -127,8 +133,11 @@ final class ListItem
      * Average rating (1 to 5) and number of ratings, displayed below the subtitle
      * (decision 2026-11-19-contrat-avis-offres). Without a rating (`$count` at 0), nothing.
      */
-    public function rating(float|string|null $average, int $count): self
+    public function rating(float|string|null $average, int $count, bool $showCount = false): self
     {
+        // With `$showCount`, the average and the number of ratings after the stars, « 4,8 (12) » (« Mes offres »,
+        // decision 2026-12-02-mes-offres-avis-favoris).
+        $this->ratingCountShown = $showCount;
         $this->ratingCount = $average === null ? 0 : max(0, $count);
         $this->ratingAverage = $this->ratingCount === 0 ? null : round((float) $average, 1);
 
@@ -203,11 +212,23 @@ final class ListItem
 
     /**
      * The number of views, below the subtitle: the app shows an eye followed by the number, `$label` (« 12 vues ») is
-     * read by screen readers (decision 2026-11-25-vues-oeil).
+     * read by screen readers (decision 2026-11-25-vues-oeil). With `$besideRating`, on the line of the stars, to their
+     * right, instead of its own line (« Mes offres », decision 2026-12-02-mes-offres-adresse-vues).
      */
-    public function views(int $count, string $label): self
+    public function views(int $count, string $label, bool $besideRating = false): self
     {
-        $this->views = ['count' => $count, 'label' => $label];
+        $this->views = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
+
+        return $this;
+    }
+
+    /**
+     * How many members saved it in a list (« Mes offres », decision 2026-12-02-mes-offres-avis-favoris): the app shows a
+     * heart followed by the number, next to the views; `$label` (« 5 favoris ») is read by screen readers.
+     */
+    public function saves(int $count, string $label, bool $besideRating = false): self
+    {
+        $this->saves = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
 
         return $this;
     }
@@ -425,15 +446,17 @@ final class ListItem
      * with these filters already chosen; nothing without a counter. With `$link`, it opens this
      * app screen (« /notifications ») and `$list` names its filters. With `$tone`
      * (`warning`, `success`, `danger`, `neutral`), a badge of that color, below the
-     * title (decision 2026-11-21-pastille-demandes-en-attente).
+     * title (decision 2026-11-21-pastille-demandes-en-attente), on the photo in place of the status when there is one ;
+     * with `$atBottom`, at the bottom of the card with the other counters instead, so the status stays on the photo
+     * (« Mes offres », decision 2026-12-02-demandes-en-bas-de-carte).
      *
      * @param  array<string, string>  $filter
      */
-    public function counter(string $label, string $list, array $filter = [], ?string $link = null, ?string $tone = null): self
+    public function counter(string $label, string $list, array $filter = [], ?string $link = null, ?string $tone = null, bool $atBottom = false): self
     {
         // Several counters possible, in call order (`counters`); `counter` stays the first one,
         // for an app that only knows one (decision 2026-11-21-compteur-non-lues).
-        $this->counters[] = ['label' => $label, 'list' => $list, 'filter' => $filter, 'link' => $link, ...($tone === null ? [] : ['tone' => $tone])];
+        $this->counters[] = ['label' => $label, 'list' => $list, 'filter' => $filter, 'link' => $link, ...($tone === null ? [] : ['tone' => $tone]), ...($atBottom ? ['at_bottom' => true] : [])];
         $this->counter ??= $this->counters[0];
 
         return $this;
@@ -477,7 +500,9 @@ final class ListItem
             ...($this->unreadCount > 0 ? ['unread_count' => $this->unreadCount] : []),
             'image' => $this->image,
             /** Average rating (1 to 5, to one decimal) and number of ratings; `null` without a rating. */
-            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount],
+            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : [])],
+            /** The members who saved it: a heart and the number, next to the views (decision 2026-12-02-mes-offres-avis-favoris); absent: none. */
+            ...($this->saves === null ? [] : ['saves' => $this->saves]),
             /** Highlighted sentence, displayed in bold on its own line; `null` without. */
             'highlight' => $this->highlight,
             /** Message quoted on the card, below the subtitle; `null` without. */

@@ -723,7 +723,7 @@ class OfferApiTest extends TestCase
             ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')
             ->assertJsonPath('data.section_tabs.1', [
                 'key' => 'notifications', 'label' => 'Notifications', 'icon' => ['ios' => 'bell', 'android' => 'notifications'],
-                'screen' => 'notifications', 'filter' => ['my_offers' => '1'],
+                'screen' => 'notifications', 'filter' => ['my_offers' => '1'], 'dot' => false,
             ])
             // Les actions des cartes dans un menu déroulant (décision 2026-11-21-actions-en-menu).
             ->assertJsonPath('data.menu', true)

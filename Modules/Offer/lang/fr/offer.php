@@ -81,6 +81,8 @@ return [
         'favorites_count' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
         'views' => '{0} Aucune vue|{1} :count vue|[2,*] :count vues',
+        // Décision 2026-12-02-mes-offres-avis-favoris.
+        'saves' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
         'empty' => 'Rien pour l\'instant.',
         'create' => 'Ajouter',
         'confirm' => 'Retirer cette offre ?',

@@ -81,6 +81,8 @@ return [
         'favorites_count' => '{0} Keine Favoriten|{1} :count Favorit|[2,*] :count Favoriten',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
         'views' => '{0} Keine Aufrufe|{1} :count Aufruf|[2,*] :count Aufrufe',
+        // Décision 2026-12-02-mes-offres-avis-favoris.
+        'saves' => '{0} Nicht gemerkt|{1} :count Mal gemerkt|[2,*] :count Mal gemerkt',
         'empty' => 'Noch nichts.',
         'create' => 'Hinzufügen',
         'confirm' => 'Dieses Angebot entfernen?',

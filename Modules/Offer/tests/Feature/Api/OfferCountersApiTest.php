@@ -13,6 +13,7 @@ use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\EditOffer;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\WishlistService;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -132,12 +133,24 @@ class OfferCountersApiTest extends AuthFilamentTestCase
     public function test_my_homes_show_their_views(): void
     {
         $owner = $this->member();
-        $this->offer(['user_id' => $owner->getKey(), 'views_count' => 12]);
+        $offer = $this->offer(['user_id' => $owner->getKey(), 'views_count' => 12]);
 
         $item = $this->api($owner, 'GET', '/api/v1/lists/offer.mine')->assertOk()->json('data.items.0');
+        // Son adresse, sous le titre saisi, sans le pays (décisions 2026-12-02-mes-offres-adresse-vues et
+        // 2026-12-02-mes-offres-avis-favoris).
+        $address = $offer->refresh()->address;
+        $this->assertSame(implode(', ', array_filter([$address->street, trim($address->zip.' '.$address->city)])), $item['detail']);
+        $this->assertStringNotContainsString((string) $address->country?->getTranslation('name', 'fr'), $item['detail']);
+        // Combien de membres l'ont gardée, chacun une fois, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris).
+        $this->assertSame(['count' => 0, 'label' => 'Aucun favori', 'beside_rating' => true], $item['saves']);
+        $fan = $this->member();
+        app(WishlistService::class)->add($fan, $offer, name: 'Été');
+        app(WishlistService::class)->add($fan, $offer, name: 'Hiver');
+        app(WishlistService::class)->add($this->member(), $offer);
+        $this->assertSame(['count' => 2, 'label' => '2 favoris', 'beside_rating' => true], $this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items.0.saves'));
         // Un œil et le nombre (décision 2026-11-25-vues-oeil).
-        $this->assertSame(['count' => 12, 'label' => '12 vues'], $item['views']);
-        $this->assertArrayNotHasKey('detail', $item);
+        // À droite des étoiles (décision 2026-12-02-mes-offres-adresse-vues).
+        $this->assertSame(['count' => 12, 'label' => '12 vues', 'beside_rating' => true], $item['views']);
     }
 
     public function test_the_back_office_shows_the_counters_in_a_statistics_tab_without_changing_them(): void
