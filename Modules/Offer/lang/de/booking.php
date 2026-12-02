@@ -123,6 +123,8 @@ return [
         'received' => 'Erhaltene Buchungen',
         'received_empty' => 'Noch keine Anfragen erhalten.',
         'guests' => ':count Gast/Gäste',
+        'nights' => '{1} :count Nacht|[2,*] :count Nächte',
+        'guests_count' => '{1} :count Gast|[2,*] :count Gäste',
     ],
     // Der Verlauf einer Anfrage (Entscheidung 2026-11-20-suivi-demande).
     'history' => [
@@ -286,8 +288,7 @@ return [
         'day_format' => 'dddd, D. MMMM',
         'block' => ':date als nicht verfügbar markieren',
         'block_confirm' => ':date als nicht verfügbar markieren? Niemand kann ihn mehr anfragen.',
-        'block_confirm_refuse' => '{1} :date als nicht verfügbar markieren? Die offene Anfrage von :names wird abgelehnt, die Person wird benachrichtigt.|[2,*] :date als nicht verfügbar markieren? Die offenen Anfragen von :names werden abgelehnt, die Personen werden benachrichtigt.',
-        'names_and' => 'und',
+        'block_confirm_refuse' => '{1} :date als nicht verfügbar markieren? Die offene Anfrage für diesen Tag wird abgelehnt, die Person wird benachrichtigt.|[2,*] :date als nicht verfügbar markieren? Die :count offenen Anfragen für diesen Tag werden abgelehnt, die Personen werden benachrichtigt.',
         'blocked' => 'Tag als nicht verfügbar markiert.',
         'unblock' => ':date wieder verfügbar machen',
         'unblocked' => 'Tag wieder verfügbar.',

@@ -5,6 +5,7 @@ namespace Modules\Offer\Lists;
 use App\Support\MediaUrl;
 use Bza\Form\Support\ListItem;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -40,19 +41,21 @@ final class BookingItem
                 ->highlight($booking->formattedTotal($locale));
         }
 
-        $domain = app(DomainRegistry::class)->require();
-        // Le titre et le sous-titre comme toute carte d'offre ; puis, sur sa ligne, le type de demande et les dates
-        // (décision 2026-11-22-reservations-ligne-dates).
+        // Une réservation, pas une offre à choisir (décision 2026-12-02-reservations-carte-recentree) : le titre saisi et
+        // le titre composé de l'offre ; en gras, les dates ; dessous, le type, la durée d'un séjour, les voyageurs et le
+        // total figé. Ni prix à l'unité, ni détails du logement, ni note.
         [$title, $line] = OfferCardTitle::composedFirst($offer, $locale);
+        $nights = $booking->check_out === null ? 0 : (int) $booking->check_in->copy()->startOfDay()->diffInDays($booking->check_out->copy()->startOfDay());
 
         return ListItem::make($booking->getKey(), $title, $line)
-            ->detail($subtitle)
+            ->detail(implode(' · ', array_filter([
+                $booking->type->label(),
+                $booking->type === BookingTypeEnum::STAY && $nights > 0 ? trans_choice('offer::booking.list.nights', $nights, ['count' => $nights], $locale) : null,
+                $booking->guests === null ? null : trans_choice('offer::booking.list.guests_count', $booking->guests, ['count' => $booking->guests], $locale),
+                $booking->formattedTotal($locale),
+            ])) ?: null)
             ->image(MediaUrl::onRequestHost($offer->photoUrl('list')))
             ->tag(...$booking->statusTag())
-            // La note des avis à droite, comme à l'accueil (décision 2026-11-21-reservations-note).
-            ->rating($offer->reviews_avg_rating, (int) $offer->reviews_count)
-            // En gras, comme à l'accueil : les détails puis le prix et son unité (« 45 000 FCFA / jour »,
-            // décision 2026-11-21-reservations-prix-comme-accueil).
-            ->highlight(implode(' · ', array_filter([...$domain->itemDetails($offer), $domain->formattedPrice($offer, $locale)])) ?: null);
+            ->highlight(ucfirst($booking->period($locale)));
     }
 }

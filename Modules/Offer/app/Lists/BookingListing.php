@@ -118,17 +118,14 @@ class BookingListing extends Listing
         // (décision 2026-11-21-reservation-comme-notification).
         $notification = $record->getAttribute('thread_notification_id');
         $item = BookingItem::make($record, $locale, mine: true)
-            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/offers/'.$record->offer_id)
-            // À droite des étoiles, un œil vers la fiche de l'offre ; les étoiles ouvrent ses avis dans un panneau (décision
-            // 2026-11-27-reservations-oeil-voir).
-            ->viewLink('/offers/'.$record->offer_id)
-            ->ratingPanel((string) __('offer::offer.reviews'), 'offer.reviews', $record->offer_id);
-        // Le statut sur la photo, en haut à gauche, le cœur à droite (décision 2026-11-21-reservations-statut-coeur).
+            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/offers/'.$record->offer_id);
+        // Ni note des avis ni œil vers la fiche : la carte suit une réservation, elle ne sert pas à choisir une offre
+        // (décision 2026-12-02-reservations-carte-recentree).
+        // Le statut sur la photo, en haut à gauche (décision 2026-11-21-reservations-statut-coeur).
         $item->tag(...[...$record->statusTag(), 'onImage' => true]);
-        // Le titre de l'offre n'est plus un lien : l'œil ouvre sa fiche (décision 2026-11-27-reservations-oeil-voir).
-        // Le cœur des favoris à la place du menu trois points : « Modifier » et « Annuler » sont sur la page de la
-        // demande (décision 2026-11-22-reservations-coeur).
-        $item->favorite((bool) $record->offer->is_favorite, $record->offer->favoriteRemoval(), ...$record->offer->favoritePicker());
+        // Le titre de l'offre n'est pas un lien : la carte ouvre la page de la demande. Ni menu ni cœur : « Modifier » et
+        // « Annuler » sont sur la page de la demande, l'offre est déjà réservée (décisions 2026-11-22-reservations-coeur
+        // et 2026-12-02-reservations-carte-recentree).
 
         // Ses notifications non lues : un compteur en bas de la carte, qui ouvre la page de la demande, comme dans
         // « Mes logements » (décision 2026-11-22-reservations-non-lues).

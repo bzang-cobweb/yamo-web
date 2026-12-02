@@ -123,6 +123,8 @@ return [
         'received' => 'Réservations reçues',
         'received_empty' => 'Aucune demande reçue pour l\'instant.',
         'guests' => ':count voyageur(s)',
+        'nights' => '{1} :count nuit|[2,*] :count nuits',
+        'guests_count' => '{1} :count voyageur|[2,*] :count voyageurs',
     ],
     // Le suivi d'une demande (décision 2026-11-20-suivi-demande).
     'history' => [
@@ -286,8 +288,7 @@ return [
         'day_format' => 'dddd D MMMM',
         'block' => 'Rendre indisponible le :date',
         'block_confirm' => 'Rendre indisponible le :date ? Plus personne ne pourra le demander.',
-        'block_confirm_refuse' => '{1} Rendre indisponible le :date ? La demande en attente de :names sera refusée, et son auteur prévenu.|[2,*] Rendre indisponible le :date ? Les demandes en attente de :names seront refusées, et leurs auteurs prévenus.',
-        'names_and' => 'et',
+        'block_confirm_refuse' => '{1} Rendre indisponible le :date ? La demande en attente ce jour-là sera refusée, et son auteur prévenu.|[2,*] Rendre indisponible le :date ? Les :count demandes en attente ce jour-là seront refusées, et leurs auteurs prévenus.',
         'blocked' => 'Jour rendu indisponible.',
         'unblock' => 'Rendre disponible le :date',
         'unblocked' => 'Jour de nouveau disponible.',

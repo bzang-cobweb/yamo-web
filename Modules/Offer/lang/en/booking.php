@@ -123,6 +123,8 @@ return [
         'received' => 'Bookings received',
         'received_empty' => 'No requests received yet.',
         'guests' => ':count guest(s)',
+        'nights' => '{1} :count night|[2,*] :count nights',
+        'guests_count' => '{1} :count guest|[2,*] :count guests',
     ],
     // The follow-up of a request (decision 2026-11-20-suivi-demande).
     'history' => [
@@ -286,8 +288,7 @@ return [
         'day_format' => 'dddd, MMMM D',
         'block' => 'Make :date unavailable',
         'block_confirm' => 'Make :date unavailable? No one will be able to request it.',
-        'block_confirm_refuse' => '{1} Make :date unavailable? The pending request from :names will be declined and its author notified.|[2,*] Make :date unavailable? The pending requests from :names will be declined and their authors notified.',
-        'names_and' => 'and',
+        'block_confirm_refuse' => '{1} Make :date unavailable? The pending request on that day will be declined and its author notified.|[2,*] Make :date unavailable? The :count pending requests on that day will be declined and their authors notified.',
         'blocked' => 'Day made unavailable.',
         'unblock' => 'Make :date available',
         'unblocked' => 'Day available again.',

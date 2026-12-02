@@ -309,9 +309,10 @@ class OfferCalendarApiTest extends TestCase
         // Le jour en toutes lettres (décision 2026-12-02-calendrier-sans-erreur).
         $long = today()->addDays(41)->locale('fr')->isoFormat('dddd D MMMM');
         // « Indisponible » plutôt que « bloquer » (décision 2026-12-02-jour-indisponible).
-        // La confirmation nomme le membre dont la demande en attente sera refusée (décision
-        // 2026-12-02-indisponible-refuse-les-demandes).
-        $this->assertSame(['Rendre indisponible le '.$long, 'Rendre indisponible le '.$long.' ? La demande en attente de '.$pending->user->full_name.' sera refusée, et son auteur prévenu.'], [$day['action']['label'], $day['action']['confirm']]);
+        // La confirmation dit que la demande en attente sera refusée, sans nommer son auteur (décisions
+        // 2026-12-02-indisponible-refuse-les-demandes et 2026-12-02-indisponible-sans-noms).
+        $this->assertSame(['Rendre indisponible le '.$long, 'Rendre indisponible le '.$long.' ? La demande en attente ce jour-là sera refusée, et son auteur prévenu.'], [$day['action']['label'], $day['action']['confirm']]);
+        $this->assertStringNotContainsString((string) $pending->user->full_name, $day['action']['confirm']);
         $this->assertSame(['method' => 'PUT', 'endpoint' => "/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(41)}"], array_intersect_key($day['action']['submission'], ['method' => 1, 'endpoint' => 1]));
 
         // Un jour libre ; un jour pris par un séjour accepté ne se bloque pas.

@@ -27,7 +27,6 @@ use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestCancelled;
 use Modules\Offer\Notifications\BookingRequestReceived;
 use Modules\Offer\Notifications\BookingRequestRefused;
-use Modules\Offer\Services\WishlistService;
 use Tests\TestCase;
 
 /**
@@ -368,22 +367,19 @@ class BookingApiTest extends TestCase
             ->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today(), 'check_out' => today()->addDays(2)]);
 
         $items = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data.items'))->keyBy('id');
-        // Plus de menu trois points : le cœur des favoris du logement, éteint ; « Annuler » est sur la page de la demande
-        // (décision 2026-11-22-reservations-coeur).
+        // Ni menu trois points ni cœur : « Annuler » est sur la page de la demande, l'offre est déjà réservée (décisions
+        // 2026-11-22-reservations-coeur et 2026-12-02-reservations-carte-recentree).
         $this->assertFalse($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.menu'));
         $this->assertSame([], $items[(string) $pending->getKey()]['actions']);
-        $this->assertFalse($items[(string) $pending->getKey()]['favorite']['active']);
-        // Dans l'une de ses listes nommées (décision 2026-11-27-listes-de-favoris).
-        app(WishlistService::class)->add($guest, $pending->offer);
-        $this->assertTrue(collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['favorite']['active']);
+        $this->assertNull($items[(string) $pending->getKey()]['favorite']);
         $this->assertNull($items[(string) $pending->getKey()]['delete']);
         // Sans notification dans son fil : la fiche du logement.
         $this->assertSame('/offers/'.$pending->offer_id, $items[(string) $pending->getKey()]['link']);
-        // À droite des étoiles, un œil vers la fiche de l'offre ; les étoiles ouvrent ses avis dans un panneau ; le titre de
-        // l'offre n'est plus un lien (décision 2026-11-27-reservations-oeil-voir).
+        // Ni œil vers la fiche ni panneau des avis ; le titre de l'offre n'est pas un lien (décision
+        // 2026-12-02-reservations-carte-recentree).
         $card = $items[(string) $pending->getKey()];
-        $this->assertSame('/offers/'.$pending->offer_id, $card['view_link']);
-        $this->assertSame(['label' => 'Avis', 'panel' => ['name' => 'offer.reviews', 'record' => (string) $pending->offer_id]], $card['rating_panel']);
+        $this->assertArrayNotHasKey('view_link', $card);
+        $this->assertArrayNotHasKey('rating_panel', $card);
         $this->assertSame((string) $pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
         $this->assertArrayNotHasKey('subtitle_link', $card);
         $this->assertArrayNotHasKey('title_link', $card);
@@ -412,17 +408,21 @@ class BookingApiTest extends TestCase
         // En titre, la ligne du type ; dessous, le titre saisi puis la demande (décision 2026-11-21-cartes-titre-compose-en-tete).
         [$cardTitle, $cardLine] = OfferCardTitle::composedFirst($pending->offer, 'fr');
         $this->assertSame($cardTitle, $items[(string) $pending->getKey()]['title']);
-        // Le sous-titre de l'accueil, le titre saisi ; le type de demande et les dates sur leur ligne (décision
-        // 2026-11-22-reservations-ligne-dates).
+        // Le sous-titre de l'accueil, le titre saisi ; en gras, les dates ; dessous, le type, les nuits, les voyageurs et
+        // le total figé (décision 2026-12-02-reservations-carte-recentree).
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $items[(string) $pending->getKey()]['subtitle']);
-        $this->assertSame($pending->type->label().' · '.$pending->period('fr'), $items[(string) $pending->getKey()]['detail']);
-        // Sans avis : pas de note (décision 2026-11-21-reservations-note).
-        $this->assertNull($items[(string) $pending->getKey()]['rating']);
+        $this->assertSame(ucfirst($pending->period('fr')), $items[(string) $pending->getKey()]['highlight']);
+        $nights = (int) $pending->check_in->copy()->startOfDay()->diffInDays($pending->check_out->copy()->startOfDay());
+        $this->assertSame(implode(' · ', array_filter([
+            $pending->type->label(),
+            trans_choice('offer::booking.list.nights', $nights, ['count' => $nights]),
+            $pending->guests === null ? null : trans_choice('offer::booking.list.guests_count', $pending->guests, ['count' => $pending->guests]),
+            $pending->formattedTotal('fr'),
+        ])), $items[(string) $pending->getKey()]['detail']);
+        $this->assertStringNotContainsString('/ jour', (string) $items[(string) $pending->getKey()]['highlight']);
+        // Plus de note, même avec des avis : elle aide à choisir, pas à suivre une réservation.
         OfferReview::factory()->for($pending->offer)->create(['rating' => 4]);
-        $rated = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
-        $this->assertEquals(['average' => 4, 'count' => 1], $rated['rating']);
-        // En gras, le prix et son unité, comme à l'accueil (décision 2026-11-21-reservations-prix-comme-accueil).
-        $this->assertSame('45 000 FCFA / jour', preg_replace('/[\x{00A0}\x{202F}]/u', ' ', (string) $items[(string) $pending->getKey()]['highlight']));
+        $this->assertNull(collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['rating']);
         // En titre : type de location et type de logement ; dessous le titre saisi, puis les dates (décisions
         // 2026-11-21-reservations-type-de-location-titre et 2026-11-21-cartes-titre-compose-en-tete).
         $this->assertSame('Location meublée · Studio', $items[(string) $pending->getKey()]['title']);
@@ -431,11 +431,8 @@ class BookingApiTest extends TestCase
         $card = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
         $this->assertSame('Location meublée · Studio · Douala', $card['title']);
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
-        // Sans le nombre de personnes (décision 2026-11-21-reservations-sans-nombre-personnes).
-        $this->assertStringNotContainsString('personne', $items[(string) $pending->getKey()]['detail']);
-        // Le statut sur la photo ; le cœur des favoris à la place du menu trois points (décision 2026-11-22-reservations-coeur).
+        // Le statut sur la photo (décision 2026-11-21-reservations-statut-coeur).
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'on_image' => true], $items[(string) $pending->getKey()]['tag']);
-        $this->assertNotNull($items[(string) $pending->getKey()]['favorite']);
         // Le nombre, sous les filtres, filtres compris (décision 2026-11-22-listes-nombre-en-tete).
         $this->assertSame('2 réservations', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.heading.title'));
         $this->assertSame('1 réservation', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[status][]=pending')->json('data.heading.title'));

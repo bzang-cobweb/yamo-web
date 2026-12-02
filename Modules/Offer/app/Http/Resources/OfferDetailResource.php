@@ -173,6 +173,11 @@ class OfferDetailResource extends JsonResource
             'latest' => $latest,
             'mine' => $mine === null ? null : ['rating' => $mine->rating, 'comment' => $mine->comment],
             'can_review' => $user !== null && Gate::forUser($user)->allows('review', $offer),
+            /**
+             * « Voir tous les avis » ouvre ce panneau, à sa hauteur maximale, titré « Avis » (décision
+             * 2026-12-02-avis-en-panneau-servi) ; absent : la page des avis, comme avant.
+             */
+            'all_panel' => ['name' => 'offer.reviews', 'title' => __('offer::review.resource.plural')],
             /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
             'delete' => $mine === null ? null : [
                 'label' => __('offer::review.delete'),

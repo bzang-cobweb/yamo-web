@@ -104,6 +104,8 @@ class OfferReviewApiTest extends TestCase
         $this->assertStringNotContainsString((string) $paul->email, json_encode($reviews, JSON_THROW_ON_ERROR));
         $this->assertSame(['rating' => 4, 'comment' => 'Très bon accueil.'], $reviews['mine']);
         $this->assertTrue($reviews['can_review']);
+        // « Voir tous les avis » ouvre le panneau servi (décision 2026-12-02-avis-en-panneau-servi).
+        $this->assertSame(['name' => 'offer.reviews', 'title' => 'Avis'], $reviews['all_panel']);
         $this->assertSame(['method' => 'DELETE', 'endpoint' => "/v1/offers/{$offer->getKey()}/review"], array_intersect_key($reviews['delete'], ['method' => 1, 'endpoint' => 1]));
     }
 
