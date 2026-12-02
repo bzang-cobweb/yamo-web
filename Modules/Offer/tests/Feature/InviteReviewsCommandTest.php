@@ -77,7 +77,8 @@ class InviteReviewsCommandTest extends TestCase
         $this->assertSame('Votre avis', $data['title']);
         $this->assertStringStartsWith('Votre séjour à « '.$title.' » (', $data['body']);
         $this->assertStringEndsWith(') est terminé. Laissez un avis.', $data['body']);
-        $this->assertSame(['/offers/'.$booking->offer_id.'/review', 'Laisser un avis'], [$data['link'], $data['link_label']]);
+        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande).
+        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Laisser un avis'], [$data['link'], $data['link_label']]);
         $this->assertSame([['text' => $title, 'link' => '/offers/'.$booking->offer_id]], $data['text_links']);
         $this->assertArrayNotHasKey('booking_id', $data);
         $this->assertStringStartsWith('Votre visite de « ', (new BookingReviewInvitation($visit))->toArray($visit->user)['body']);

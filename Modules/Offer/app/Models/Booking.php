@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Models;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -265,8 +266,18 @@ class Booking extends Model
      */
     public function isCancellable(): bool
     {
-        return $this->isAwaitingAnswer()
-            || ($this->status === BookingStatusEnum::ACCEPTED && $this->check_in->isAfter(today()));
+        return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isTooLateToCancel());
+    }
+
+    /**
+     * Acceptée, trop près de l'arrivée pour être annulée : moins que le délai réglé dans le back-office (48 heures par
+     * défaut, décision 2026-12-02-annulation-48-heures) avant le début du jour d'arrivée, ou ce jour atteint.
+     */
+    public function isTooLateToCancel(): bool
+    {
+        $start = $this->check_in->copy()->startOfDay();
+
+        return ! $start->isAfter(today()) || now()->greaterThan($start->copy()->subHours(Setting::cancelNoticeHours()));
     }
 
     /**

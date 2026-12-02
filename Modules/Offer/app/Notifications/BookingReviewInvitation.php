@@ -8,6 +8,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingText;
 
@@ -78,8 +79,9 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
         return $this->booking->type === BookingTypeEnum::VISIT ? '_visit' : '';
     }
 
+    /** Le formulaire d'avis, ouvert dans un panneau à sa hauteur sur la page de la notification (décision 2026-12-02-avis-en-panneau-demande). */
     private function link(): string
     {
-        return '/offers/'.$this->booking->offer_id.'/review';
+        return '/profile/'.OfferReviewForm::name().'?record='.$this->booking->offer_id;
     }
 }

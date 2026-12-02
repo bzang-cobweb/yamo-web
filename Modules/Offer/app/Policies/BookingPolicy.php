@@ -2,11 +2,13 @@
 
 namespace Modules\Offer\Policies;
 
+use App\Models\Setting;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -67,7 +69,15 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        return $booking->isCancellable() ? Response::allow() : Response::deny(__($booking->isExpired() ? 'offer::booking.expired' : 'offer::booking.not_cancellable'));
+        if ($booking->isCancellable()) {
+            return Response::allow();
+        }
+        // Acceptée, trop près de l'arrivée : le délai le dit (décision 2026-12-02-annulation-48-heures).
+        if ($booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in->copy()->startOfDay()->isAfter(today())) {
+            return Response::deny(trans_choice('offer::booking.cancel_too_late', Setting::cancelNoticeHours(), ['count' => Setting::cancelNoticeHours()]));
+        }
+
+        return Response::deny(__($booking->isExpired() ? 'offer::booking.expired' : 'offer::booking.not_cancellable'));
     }
 
     /**

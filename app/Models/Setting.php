@@ -23,7 +23,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -42,6 +42,8 @@ class Setting extends Model
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
             'max_wishlists' => 'integer',
+            'review_edit_days' => 'integer',
+            'cancel_notice_hours' => 'integer',
             'home_offers_per_city' => 'integer',
             'home_partners' => 'integer',
             'home_featured' => 'integer',
@@ -124,6 +126,24 @@ class Setting extends Model
     public static function maxWishlists(): int
     {
         return (int) (self::query()->oldest('id')->value('max_wishlists') ?? self::MAX_WISHLISTS_DEFAULT);
+    }
+
+    /** Sans réglage, un avis reste modifiable 14 jours après sa publication (décision 2026-12-02-avis-modifiable-14-jours). */
+    public const REVIEW_EDIT_DAYS_DEFAULT = 14;
+
+    /** Le nombre de jours pendant lesquels un avis reste modifiable après sa publication, réglé dans le back-office. */
+    public static function reviewEditDays(): int
+    {
+        return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_EDIT_DAYS_DEFAULT);
+    }
+
+    /** Sans réglage, une demande acceptée s'annule jusqu'à 48 heures avant l'arrivée (décision 2026-12-02-annulation-48-heures). */
+    public const CANCEL_NOTICE_HOURS_DEFAULT = 48;
+
+    /** Le délai, en heures avant l'arrivée, en deçà duquel une demande acceptée ne s'annule plus ; 0 : jusqu'à la veille. */
+    public static function cancelNoticeHours(): int
+    {
+        return (int) (self::query()->oldest('id')->value('cancel_notice_hours') ?? self::CANCEL_NOTICE_HOURS_DEFAULT);
     }
 
     /** Sans réglage, 10 offres par ville et 10 partenaires sur l'accueil. */

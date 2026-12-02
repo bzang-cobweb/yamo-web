@@ -13,6 +13,7 @@ return [
         'completed' => 'Terminée', 'expired' => 'Expirée'],
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
+        'review' => 'Votre avis',
         'member' => 'Membre',
         'contact' => 'Coordonnées',
         'phone' => 'Téléphone',
@@ -61,6 +62,8 @@ return [
     'review_cta' => 'Laisser un avis',
     'expired' => 'Cette demande a expiré : sa date est passée.',
     'not_cancellable' => 'Cette demande ne peut plus être annulée.',
+    // Décision 2026-12-02-annulation-48-heures.
+    'cancel_too_late' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’une heure de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count heures de l’arrivée.',
     'already_answered' => 'Cette demande a déjà une réponse.',
     'not_editable' => 'Cette demande a déjà une réponse : elle ne se modifie plus.',
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
@@ -123,8 +126,11 @@ return [
         'received' => 'Réservations reçues',
         'received_empty' => 'Aucune demande reçue pour l\'instant.',
         'guests' => ':count voyageur(s)',
-        'nights' => '{1} :count nuit|[2,*] :count nuits',
         'guests_count' => '{1} :count voyageur|[2,*] :count voyageurs',
+        'when_today' => 'Aujourd’hui',
+        'when_tomorrow' => 'Demain',
+        'when_in' => '[2,*] Dans :count jours',
+        'when_ongoing' => 'En cours',
     ],
     // Le suivi d'une demande (décision 2026-11-20-suivi-demande).
     'history' => [

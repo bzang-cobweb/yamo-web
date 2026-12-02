@@ -2,9 +2,11 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -359,6 +361,65 @@ class BookingApiTest extends TestCase
         $this->assertSame([], $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0.actions'));
     }
 
+    public function test_my_bookings_show_when_an_accepted_one_starts(): void
+    {
+        // Décision 2026-12-02-reservations-echeance-avis.
+        $guest = $this->member();
+        $soon = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        $tomorrow = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->addDay(), 'check_out' => today()->addDays(3)]);
+        $ongoing = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->subDay(), 'check_out' => today()->addDays(2)]);
+        $pending = Booking::factory()->for($this->home(true), 'offer')->for($guest)
+            ->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        $done = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->subDays(5), 'check_out' => today()->subDays(2)]);
+
+        $items = fn (): Collection => collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data.items'))->keyBy('id');
+        // L'échéance d'une réservation acceptée, en pastille verte en bas de la carte (décision
+        // 2026-12-02-reservations-echeance-pastille) ; rien pour une demande en attente ni une terminée.
+        $when = fn (Booking $booking): array => array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $items()[(string) $booking->getKey()]['counters']);
+        $this->assertSame([['Dans 5 jours', 'danger', true]], $when($soon));
+        $this->assertSame([['Demain', 'danger', true]], $when($tomorrow));
+        $this->assertSame([['En cours', 'danger', true]], $when($ongoing));
+        $this->assertSame([], $when($pending));
+        $this->assertSame([], $when($done));
+        $this->assertStringNotContainsString(' · ', (string) $items()[(string) $soon->getKey()]['highlight']);
+
+        // Pas de « Laisser un avis » sur la carte : il est sur la page de la demande, où mène la carte (décision
+        // 2026-12-02-reservations-avis-sur-la-page).
+        $this->assertSame([], $items()[(string) $done->getKey()]['actions']);
+    }
+
+    public function test_an_accepted_booking_is_cancelled_up_to_48_hours_before_arrival(): void
+    {
+        // Décision 2026-12-02-annulation-48-heures.
+        $this->travelTo(today()->setTime(10, 0));
+        $guest = $this->member();
+        $accepted = fn (int $days): Booking => Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->addDays($days), 'check_out' => today()->addDays($days + 2)]);
+        $cancel = fn (Booking $booking) => $this->asUser($guest)->postJson("/api/v1/bookings/{$booking->getKey()}/cancel", ['message' => 'Empêchement.']);
+
+        // Arrivée dans 3 jours (plus de 48 heures) : annulable.
+        $cancel($accepted(3))->assertNoContent();
+        // Arrivée après-demain, il est 10 h : moins de 48 heures avant le début du jour d'arrivée, refusé avec le délai.
+        $soon = $accepted(2);
+        $this->assertFalse($soon->isCancellable());
+        $cancel($soon)->assertForbidden()->assertJsonPath('message', 'Une réservation acceptée ne peut plus être annulée à moins de 48 heures de l’arrivée.');
+        // Une demande en attente, elle, s'annule toujours.
+        $pending = Booking::factory()->for($this->home(true), 'offer')->for($guest)->create(['check_in' => today()->addDay(), 'check_out' => today()->addDays(3)]);
+        $cancel($pending)->assertNoContent();
+
+        // Réglé à 24 heures dans le back-office : l'arrivée d'après-demain redevient annulable.
+        Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 24]);
+        $this->assertTrue($soon->fresh()->isCancellable());
+        // À 0 : jusqu'à la veille ; le jour même, jamais.
+        Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 0]);
+        $this->assertTrue($accepted(1)->isCancellable());
+        $this->assertFalse($accepted(0)->isCancellable());
+    }
+
     public function test_the_guest_follows_and_cancels_their_bookings(): void
     {
         $guest = $this->member();
@@ -411,14 +472,13 @@ class BookingApiTest extends TestCase
         // Le sous-titre de l'accueil, le titre saisi ; en gras, les dates ; dessous, le type, les nuits, les voyageurs et
         // le total figé (décision 2026-12-02-reservations-carte-recentree).
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $items[(string) $pending->getKey()]['subtitle']);
-        $this->assertSame(ucfirst($pending->period('fr')), $items[(string) $pending->getKey()]['highlight']);
-        $nights = (int) $pending->check_in->copy()->startOfDay()->diffInDays($pending->check_out->copy()->startOfDay());
-        $this->assertSame(implode(' · ', array_filter([
-            $pending->type->label(),
-            trans_choice('offer::booking.list.nights', $nights, ['count' => $nights]),
-            $pending->guests === null ? null : trans_choice('offer::booking.list.guests_count', $pending->guests, ['count' => $pending->guests]),
-            $pending->formattedTotal('fr'),
-        ])), $items[(string) $pending->getKey()]['detail']);
+        // « Séjour du … au … » (décision 2026-12-02-reservations-type-et-dates).
+        $this->assertSame($pending->type->label().' '.$pending->period('fr'), $items[(string) $pending->getKey()]['highlight']);
+        // Dessous, les voyageurs et le prix à l'unité, comme à l'accueil ; ni nuits ni total (décision
+        // 2026-12-02-reservations-prix-unitaire).
+        $detail = preg_replace('/[\x{00A0}\x{202F}]/u', ' ', (string) $items[(string) $pending->getKey()]['detail']);
+        $this->assertStringEndsWith('45 000 FCFA / jour', $detail);
+        $this->assertStringNotContainsString('nuit', $detail);
         $this->assertStringNotContainsString('/ jour', (string) $items[(string) $pending->getKey()]['highlight']);
         // Plus de note, même avec des avis : elle aide à choisir, pas à suivre une réservation.
         OfferReview::factory()->for($pending->offer)->create(['rating' => 4]);
@@ -623,6 +683,18 @@ class BookingApiTest extends TestCase
         // Plusieurs statuts : les demandes de l'un d'eux (décision 2026-11-26-reservations-filtres-en-puces).
         $this->assertEqualsCanonicalizing([(string) $pending->getKey(), (string) $refused->getKey()], $ids('?filter[status][]=pending&filter[status][]=refused'));
         $this->assertSame([(string) $cancelled->getKey()], $ids('?filter[status][]=cancelled'));
+        // Le statut affiché (décision 2026-12-02-filtre-statut-reel) : acceptée et passée, elle est « Terminée », pas
+        // « Acceptée », même encore enregistrée acceptée ; en attente et passée, « Expirée ».
+        $done = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->subDays(6), 'check_out' => today()->subDays(3)]);
+        $late = Booking::factory()->for($this->home(true), 'offer')->for($guest)
+            ->create(['check_in' => today()->subDays(6), 'check_out' => today()->subDays(3)]);
+        $this->assertSame([(string) $upcoming->getKey()], $ids('?filter[status][]=accepted'));
+        $this->assertSame([(string) $done->getKey()], $ids('?filter[status][]=completed'));
+        $this->assertSame([(string) $late->getKey()], $ids('?filter[status][]=expired'));
+        $this->assertSame([(string) $pending->getKey()], $ids('?filter[status][]=pending'));
+        $done->delete();
+        $late->delete();
         // Décision 2026-11-21-reservations-filtre-type : les types réels de l'offre, plus séjour / visite.
         // « Type » (décision 2026-11-25-libelle-type).
         $this->assertSame(['Type', 'chips'], [$filters['property_type']['label'], $filters['property_type']['type']]);

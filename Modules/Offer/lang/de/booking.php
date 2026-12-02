@@ -13,6 +13,7 @@ return [
         'completed' => 'Abgeschlossen', 'expired' => 'Abgelaufen'],
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
+        'review' => 'Ihre Bewertung',
         'member' => 'Mitglied',
         'contact' => 'Kontaktdaten',
         'phone' => 'Telefon',
@@ -61,6 +62,8 @@ return [
     'review_cta' => 'Bewertung abgeben',
     'expired' => 'Diese Anfrage ist abgelaufen: ihr Datum ist vorbei.',
     'not_cancellable' => 'Diese Anfrage kann nicht mehr storniert werden.',
+    // Décision 2026-12-02-annulation-48-heures.
+    'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',
     'already_answered' => 'Diese Anfrage wurde bereits beantwortet.',
     'not_editable' => 'Diese Anfrage wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
@@ -123,8 +126,11 @@ return [
         'received' => 'Erhaltene Buchungen',
         'received_empty' => 'Noch keine Anfragen erhalten.',
         'guests' => ':count Gast/Gäste',
-        'nights' => '{1} :count Nacht|[2,*] :count Nächte',
         'guests_count' => '{1} :count Gast|[2,*] :count Gäste',
+        'when_today' => 'Heute',
+        'when_tomorrow' => 'Morgen',
+        'when_in' => '[2,*] In :count Tagen',
+        'when_ongoing' => 'Laufend',
     ],
     // Der Verlauf einer Anfrage (Entscheidung 2026-11-20-suivi-demande).
     'history' => [

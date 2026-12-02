@@ -13,6 +13,7 @@ return [
         'completed' => 'Completed', 'expired' => 'Expired'],
     // Les libellés des lignes d'une demande (décision 2026-11-20-lignes-demande).
     'lines' => [
+        'review' => 'Your review',
         'member' => 'Member',
         'contact' => 'Contact details',
         'phone' => 'Phone',
@@ -61,6 +62,8 @@ return [
     'review_cta' => 'Leave a review',
     'expired' => 'This request has expired: its date has passed.',
     'not_cancellable' => 'This request can no longer be cancelled.',
+    // Décision 2026-12-02-annulation-48-heures.
+    'cancel_too_late' => '{1} An accepted booking can no longer be cancelled less than one hour before arrival.|[2,*] An accepted booking can no longer be cancelled less than :count hours before arrival.',
     'already_answered' => 'This request has already been answered.',
     'not_editable' => 'This request already has an answer: it can no longer be edited.',
     'unavailable' => 'These dates are not available: please choose other days.',
@@ -123,8 +126,11 @@ return [
         'received' => 'Bookings received',
         'received_empty' => 'No requests received yet.',
         'guests' => ':count guest(s)',
-        'nights' => '{1} :count night|[2,*] :count nights',
         'guests_count' => '{1} :count guest|[2,*] :count guests',
+        'when_today' => 'Today',
+        'when_tomorrow' => 'Tomorrow',
+        'when_in' => '[2,*] In :count days',
+        'when_ongoing' => 'Ongoing',
     ],
     // The follow-up of a request (decision 2026-11-20-suivi-demande).
     'history' => [

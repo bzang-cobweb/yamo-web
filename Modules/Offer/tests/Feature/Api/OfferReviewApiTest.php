@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
@@ -148,6 +149,39 @@ class OfferReviewApiTest extends TestCase
         $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNoContent();
         $this->assertSame(0, OfferReview::query()->count());
         $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.rating'));
+    }
+
+    public function test_a_review_can_be_changed_for_14_days_then_only_removed(): void
+    {
+        // Décision 2026-12-02-avis-modifiable-14-jours.
+        $offer = Offer::factory()->create(['status' => 'published']);
+        $awa = $this->stayed($this->member(), $offer);
+        $this->review($awa, $offer, 4, 'Bien.')->assertNoContent();
+        $detail = fn (): array => $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews');
+
+        // Le 14e jour : encore modifiable.
+        $this->travelTo(now()->addDays(14)->subMinute());
+        $this->assertTrue($detail()['can_review']);
+        $this->review($awa, $offer, 5, 'Très bien.')->assertNoContent();
+        $this->travelBack();
+
+        // Au-delà : figé ; la fiche ne propose plus de le modifier ; le retirer reste possible.
+        $this->travel(15)->days();
+        $this->assertFalse($detail()['can_review']);
+        $this->review($awa, $offer, 2, 'Finalement non.')->assertForbidden()->assertJsonPath('message', 'Le délai pour modifier votre avis est passé.');
+        $this->assertSame(5.0, OfferReview::query()->sole()->rating);
+        $this->api($awa, 'GET', '/api/v1/forms/offer.review?record='.$offer->getKey())->assertForbidden();
+        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNoContent();
+        $this->assertSame(0, OfferReview::query()->count());
+        // Sans avis, retirer n'a rien à retirer.
+        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNotFound();
+        $this->travelBack();
+
+        // Le délai se règle dans le back-office.
+        Setting::query()->firstOrCreate([])->update(['review_edit_days' => 30]);
+        $this->review($awa, $offer, 4, 'Bien.')->assertNoContent();
+        $this->travel(20)->days();
+        $this->review($awa, $offer, 3, 'Moyen.')->assertNoContent();
     }
 
     public function test_the_api_refuses_what_the_app_hides(): void

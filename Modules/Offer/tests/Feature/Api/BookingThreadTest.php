@@ -600,7 +600,8 @@ class BookingThreadTest extends TestCase
 
         // Terminée : « Laisser un avis », tant qu'il n'en a pas donné (décision 2026-11-22-avis-apres-demande-terminee).
         $this->travel(10)->days();
-        $this->assertSame(['/offers/'.$booking->offer_id.'/review', 'Laisser un avis'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande).
+        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Laisser un avis'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
         // Le propriétaire, à la place de « Traiter la demande » : « Inviter à donner un avis » ouvre son formulaire, qui
         // envoie l'invitation (décision 2026-11-22-inviter-avis-depuis-la-demande).
         $this->assertSame(['/profile/offer.booking.invite-review?record='.$booking->getKey(), 'Inviter à donner un avis'], [$page($this->owner)['link'], $page($this->owner)['link_label']]);
@@ -622,8 +623,14 @@ class BookingThreadTest extends TestCase
         $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
         $this->assertNull($page($this->owner)['link']);
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertForbidden();
-        // Le membre non plus : pas de « Mes réservations » (décision 2026-12-01-detail-demande-sans-mes-reservations).
-        $this->assertNull($page($this->guest)['link']);
+        // Le membre : « Modifier mon avis », le même formulaire, et son avis dans « Info » (décision
+        // 2026-12-02-mon-avis-sur-la-demande).
+        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Modifier mon avis'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        $this->assertSame(['key' => 'review', 'label' => 'Votre avis', 'value' => '5 ★'], collect($page($this->guest)['booking']['lines'])->firstWhere('key', 'review'));
+        $this->assertNull(collect($page($this->owner)['booking']['lines'])->firstWhere('key', 'review'));
+        // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
+        $this->assertEquals([['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')]], $page($this->guest)['boxes']);
+        $this->assertArrayNotHasKey('boxes', $page($this->owner));
         $this->travelBack();
 
         // Annulée avec un message : plus de bouton, le message dans le suivi du propriétaire.

@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Services;
 
+use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
 use Modules\Offer\Forms\BookingAcceptForm;
@@ -9,6 +10,7 @@ use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingRefuseForm;
+use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
@@ -108,11 +110,37 @@ class BookingThreadDetailsService
             $data['link_label'] = null;
         }
 
-        // Terminée, sans avis du membre : « Laisser un avis » ouvre le formulaire d'avis du logement (décision
-        // 2026-11-22-avis-apres-demande-terminee).
-        if ($mine && $booking->isCompleted() && ! $booking->offer?->reviews()->where('user_id', $booking->user_id)->exists()) {
-            $data['link'] = '/offers/'.$booking->offer_id.'/review';
-            $data['link_label'] = __('offer::booking.review_cta');
+        // Terminée : « Laisser un avis » ouvre le formulaire d'avis du logement (décision
+        // 2026-11-22-avis-apres-demande-terminee), dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande) ;
+        // l'avis donné, « Modifier mon avis » ouvre le même formulaire, prérempli, et l'avis est dans « Info » (décision
+        // 2026-12-02-mon-avis-sur-la-demande).
+        if ($mine && $booking->isCompleted() && $booking->offer !== null) {
+            $review = $booking->offer->reviews()->where('user_id', $booking->user_id)->first();
+            // Figé après le délai : plus de bouton, l'avis reste dans « Info » (décision 2026-12-02-avis-modifiable-14-jours).
+            $editable = $review === null || $review->isEditable();
+            $data['link'] = $editable ? '/profile/'.OfferReviewForm::name().'?record='.$booking->offer_id : null;
+            $data['link_label'] = ! $editable ? null : ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title'));
+            // Sous la conversation, son avis dans un encadré : titre, étoiles et note, commentaire, date (décision
+            // 2026-12-02-avis-encadre-demande).
+            if ($review !== null) {
+                $locale = app()->getLocale();
+                $data['boxes'] = [[
+                    'title' => __('offer::booking.lines.review'),
+                    'rating' => (float) $review->rating,
+                    'rating_text' => Number::format((float) $review->rating, maxPrecision: 1, locale: $locale),
+                    'text' => trim((string) $review->comment) ?: null,
+                    'stamp' => $review->updated_at?->copy()->locale($locale)->isoFormat('ll'),
+                ]];
+            }
+            if ($review !== null && isset($data['booking']['lines']) && is_array($data['booking']['lines'])) {
+                $rating = Number::format((float) $review->rating, maxPrecision: 1, locale: app()->getLocale());
+                $data['booking']['lines'][] = [
+                    'key' => 'review',
+                    'label' => __('offer::booking.lines.review'),
+                    // La note seule ; le commentaire est dans l'encadré (décision 2026-12-02-info-avis-note-seule).
+                    'value' => $rating.' ★',
+                ];
+            }
         }
 
         // Le propriétaire répond ici, et seulement ici (décision 2026-12-02-repondre-sur-la-demande) : « Accepter » et

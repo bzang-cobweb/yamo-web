@@ -104,6 +104,39 @@ class DemoSeeder extends Seeder
             $this->contacts($owner);
         }
         $this->bookings($member);
+        $this->completedForReview($member);
+    }
+
+    /**
+     * Un séjour terminé du membre chez un visiteur, sans son avis (décision 2026-12-02-demo-sejour-termine) :
+     * demandé et accepté il y a dix jours, du jour -8 au jour -5 ; « Laisser un avis » sur sa carte de « Mes
+     * réservations » et sur la page de la demande. Rejouable : rien s'il existe déjà.
+     */
+    private function completedForReview(User $member): void
+    {
+        // Une offre meublée d'un visiteur, que le membre n'a pas notée.
+        $offer = Offer::query()->where('user_id', '!=', $member->getKey())->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
+        $checkIn = today()->subDays(8);
+        $checkOut = today()->subDays(5);
+        if (Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())->whereDate('check_in', $checkIn->toDateString())->exists()) {
+            return;
+        }
+
+        $service = app(BookingService::class);
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
+        try {
+            Carbon::setTestNow(now()->subDays(10)->setTime(10, 0));
+            $booking = $service->request($member, $offer, [
+                'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests' => 2,
+                'message' => 'Un court séjour pour un mariage en famille.',
+            ]);
+            Carbon::setTestNow(now()->addHours(3));
+            $service->answer($booking->refresh(), true);
+        } finally {
+            Carbon::setTestNow();
+            config(['queue.default' => $queue]);
+        }
     }
 
     /**

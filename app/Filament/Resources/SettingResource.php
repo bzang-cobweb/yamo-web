@@ -97,6 +97,24 @@ class SettingResource extends AbstractResource
                                     ->minValue(1)
                                     ->maxValue(50)
                                     ->placeholder((string) Setting::MAX_WISHLISTS_DEFAULT),
+                                // Le délai pendant lequel un avis reste modifiable (décision 2026-12-02-avis-modifiable-14-jours).
+                                TextInput::make('review_edit_days')
+                                    ->label(__('settings.review_edit_days'))
+                                    ->helperText(__('settings.help.review_edit_days'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::REVIEW_EDIT_DAYS_DEFAULT),
+                                // Le délai d'annulation d'une demande acceptée (décision 2026-12-02-annulation-48-heures).
+                                TextInput::make('cancel_notice_hours')
+                                    ->label(__('settings.cancel_notice_hours'))
+                                    ->helperText(__('settings.help.cancel_notice_hours'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(720)
+                                    ->suffix(__('settings.hours'))
+                                    ->placeholder((string) Setting::CANCEL_NOTICE_HOURS_DEFAULT),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

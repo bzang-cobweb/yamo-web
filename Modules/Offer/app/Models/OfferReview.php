@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Models;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,6 +36,15 @@ class OfferReview extends Model
      * @return array<string, string>
      */
     /** Chaque avis donné, changé ou retiré met à jour la note de son offre (décision 2026-11-25-accueil-a-grande-echelle). */
+    /**
+     * Modifiable pendant le délai réglé dans le back-office, compté depuis sa publication ; ensuite figé (décision
+     * 2026-12-02-avis-modifiable-14-jours).
+     */
+    public function isEditable(): bool
+    {
+        return $this->created_at === null || ! $this->created_at->copy()->addDays(Setting::reviewEditDays())->isPast();
+    }
+
     protected static function booted(): void
     {
         static::saved(fn (self $review) => $review->offer?->refreshReviewSummary());

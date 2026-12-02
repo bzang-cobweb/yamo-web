@@ -83,12 +83,24 @@ class OfferPolicy
             return Response::deny(__('offer::review.own_offer'));
         }
 
-        // Après un séjour ou une visite terminé dans ce logement ; un avis déjà donné reste modifiable
-        // (décision 2026-11-22-avis-apres-demande-terminee).
-        return $offer->reviews()->where('user_id', $user->getKey())->exists()
-            || Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->completed()->exists()
+        // Un avis déjà donné : modifiable pendant le délai réglé, puis figé (décision 2026-12-02-avis-modifiable-14-jours).
+        $mine = $offer->reviews()->where('user_id', $user->getKey())->first();
+        if ($mine !== null) {
+            return $mine->isEditable() ? Response::allow() : Response::deny(__('offer::review.edit_expired'));
+        }
+
+        // Après un séjour ou une visite terminé dans ce logement (décision 2026-11-22-avis-apres-demande-terminee).
+        return Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->completed()->exists()
             ? Response::allow()
             : Response::deny(__('offer::review.not_completed'));
+    }
+
+    /**
+     * Retirer son avis : toujours possible, même figé (décision 2026-12-02-avis-modifiable-14-jours).
+     */
+    public function deleteReview(User $user, Offer $offer): Response
+    {
+        return $offer->reviews()->where('user_id', $user->getKey())->exists() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**

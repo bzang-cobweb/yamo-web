@@ -44,7 +44,7 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
 
     // Son avis sur une offre (décision 2026-11-19-contrat-avis-offres).
     Route::put('{offer}/review', [OfferReviewController::class, 'save'])->can('review', 'offer')->name('review.save');
-    Route::delete('{offer}/review', [OfferReviewController::class, 'destroy'])->can('review', 'offer')->name('review.destroy');
+    Route::delete('{offer}/review', [OfferReviewController::class, 'destroy'])->can('deleteReview', 'offer')->name('review.destroy');
 
     // Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations).
     Route::post('{offer}/bookings', [BookingController::class, 'store'])->can('book', 'offer')->middleware('throttle:20,1')->name('bookings.store');

@@ -69,8 +69,8 @@ final class BookingFilters
     }
 
     /**
-     * Les demandes de l'un des statuts choisis (une valeur ou plusieurs) ; une valeur inconnue est ignorée. « En
-     * attente » : sans les expirées (décision 2026-11-22-statuts-terminee-expiree).
+     * Les demandes de l'un des statuts choisis (une valeur ou plusieurs), tel qu'affiché ; une valeur inconnue est
+     * ignorée. « En attente » : sans les expirées (décision 2026-11-22-statuts-terminee-expiree).
      *
      * @param  Builder<Booking>  $query
      * @param  array<string, mixed>  $filters
@@ -82,11 +82,18 @@ final class BookingFilters
             return;
         }
 
+        // Le statut affiché, pas seulement celui enregistré (décision 2026-12-02-filtre-statut-reel) : une demande acceptée
+        // et passée est « Terminée », une demande en attente et passée « Expirée », même avant que `booking:complete` ou
+        // `booking:expire` ne les enregistre.
         $query->where(function (Builder $any) use ($statuses): void {
             foreach ($statuses as $status) {
-                $status === BookingStatusEnum::PENDING
-                    ? $any->orWhere(fn (Builder $one) => $one->awaitingAnswer())
-                    : $any->orWhere('status', $status);
+                match ($status) {
+                    BookingStatusEnum::PENDING => $any->orWhere(fn (Builder $one) => $one->awaitingAnswer()),
+                    BookingStatusEnum::ACCEPTED => $any->orWhere(fn (Builder $one) => $one->where('status', BookingStatusEnum::ACCEPTED)->open()),
+                    BookingStatusEnum::COMPLETED => $any->orWhere(fn (Builder $one) => $one->completed()),
+                    BookingStatusEnum::EXPIRED => $any->orWhere(fn (Builder $one) => $one->expired()),
+                    default => $any->orWhere('status', $status),
+                };
             }
         });
     }

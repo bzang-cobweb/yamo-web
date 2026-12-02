@@ -4,8 +4,9 @@ namespace Modules\Offer\Lists;
 
 use App\Support\MediaUrl;
 use Bza\Form\Support\ListItem;
+use Illuminate\Support\Number;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -42,20 +43,55 @@ final class BookingItem
         }
 
         // Une réservation, pas une offre à choisir (décision 2026-12-02-reservations-carte-recentree) : le titre saisi et
-        // le titre composé de l'offre ; en gras, les dates ; dessous, le type, la durée d'un séjour, les voyageurs et le
-        // total figé. Ni prix à l'unité, ni détails du logement, ni note.
+        // le titre composé de l'offre ; en gras, le type et les dates ; dessous, les voyageurs et le prix à l'unité figé
+        // de la demande, avec l'unité de l'offre (décision 2026-12-02-reservations-prix-unitaire). Ni nuits, ni total, ni
+        // détails du logement, ni note.
         [$title, $line] = OfferCardTitle::composedFirst($offer, $locale);
-        $nights = $booking->check_out === null ? 0 : (int) $booking->check_in->copy()->startOfDay()->diffInDays($booking->check_out->copy()->startOfDay());
+        $domain = app(DomainRegistry::class)->require();
+        $unit = $domain->priceUnit($offer);
+        $price = $booking->unit_price === null
+            ? $domain->formattedPrice($offer, $locale)
+            : Number::currency((float) $booking->unit_price, (string) ($booking->currency ?? $offer->currency), $locale).($unit === null ? '' : ' / '.$unit);
 
-        return ListItem::make($booking->getKey(), $title, $line)
+        $item = ListItem::make($booking->getKey(), $title, $line)
             ->detail(implode(' · ', array_filter([
-                $booking->type->label(),
-                $booking->type === BookingTypeEnum::STAY && $nights > 0 ? trans_choice('offer::booking.list.nights', $nights, ['count' => $nights], $locale) : null,
                 $booking->guests === null ? null : trans_choice('offer::booking.list.guests_count', $booking->guests, ['count' => $booking->guests], $locale),
-                $booking->formattedTotal($locale),
+                $price,
             ])) ?: null)
             ->image(MediaUrl::onRequestHost($offer->photoUrl('list')))
             ->tag(...$booking->statusTag())
-            ->highlight(ucfirst($booking->period($locale)));
+            // « Séjour du 17 déc. 2026 au 20 déc. 2026 », « Visite le 2 déc. 2026 » (décision 2026-12-02-reservations-type-et-dates).
+            ->highlight($booking->type->label().' '.$booking->period($locale));
+        // L'échéance d'une réservation acceptée, en pastille rouge en bas de la carte (décision
+        // 2026-12-02-reservations-echeance-pastille).
+        $when = self::when($booking, $locale);
+        if ($when !== null) {
+            $item->counter($when, '', tone: 'danger', atBottom: true);
+        }
+
+        return $item;
+    }
+
+    /**
+     * Où en est une réservation acceptée, pas encore terminée : « Aujourd'hui », « Demain », « Dans 5 jours »,
+     * « En cours » (décision 2026-12-02-reservations-echeance-avis) ; `null` pour les autres.
+     */
+    private static function when(Booking $booking, string $locale): ?string
+    {
+        if ($booking->status !== BookingStatusEnum::ACCEPTED || $booking->isCompleted()) {
+            return null;
+        }
+        $start = $booking->check_in->copy()->startOfDay();
+        if ($start->greaterThan(today())) {
+            $days = (int) today()->diffInDays($start);
+
+            return $days === 1
+                ? __('offer::booking.list.when_tomorrow', [], $locale)
+                : trans_choice('offer::booking.list.when_in', $days, ['count' => $days], $locale);
+        }
+
+        return $start->isSameDay(today())
+            ? __('offer::booking.list.when_today', [], $locale)
+            : __('offer::booking.list.when_ongoing', [], $locale);
     }
 }
