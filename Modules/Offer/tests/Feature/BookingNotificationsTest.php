@@ -291,9 +291,10 @@ class BookingNotificationsTest extends TestCase
         // Le type de l'action (décision 2026-11-22-notification-par-action).
         $this->assertSame('Stay request received', $notification->data['title']);
         $this->assertStringContainsString('Marie Curie sent a stay request for', $notification->data['body']);
-        $this->assertSame('/offers/'.$booking->offer_id.'/calendar?month='.today()->addDay()->format('Y-m'), $notification->data['link']);
+        // Plus de « Traiter la demande » vers le calendrier : il répond sur la page de la demande (décision
+        // 2026-12-02-repondre-sur-la-demande).
+        $this->assertSame([null, null], [$notification->data['link'], $notification->data['link_label']]);
         $this->assertSame([], $notification->data['links']);
-        $this->assertSame('Handle the request', $notification->data['link_label']);
         $this->assertSame('pending', $notification->data['booking_status']);
         $sent = Booking::query()->findOrFail($notification->data['booking_id']);
         $this->assertSame([$booking->offer_id, BookingStatusEnum::PENDING], [$sent->offer_id, $sent->status]);

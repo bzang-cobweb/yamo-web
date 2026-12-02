@@ -114,12 +114,10 @@ class OfferCalendarApiTest extends TestCase
 
         $data = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar")->assertOk()->json('data');
         $this->assertSame(today()->format('Y-m'), $data['month']);
-        $this->assertSame('Calendrier', $data['title']);
-        // Le titre composé, sous le titre (décision 2026-11-22-calendrier-titre-compose).
-        $this->assertSame(OfferCardTitle::of($offer, 'fr')[1], $data['composed_title']);
-        $this->assertSame($offer->getTranslation('title', 'fr'), $data['heading']);
-        $this->assertSame($offer->fullAddress(), $data['address']);
-        $this->assertSame($offer->indication('fr'), $data['indication']);
+        // Le titre de l'offre dans la barre du haut, à gauche ; plus dans le contenu (décision 2026-12-02-calendrier-offre-titre).
+        $this->assertSame([$offer->getTranslation('title', 'fr'), 'left', null], [$data['title'], $data['title_align'], $data['heading']]);
+        // Ni titre composé, ni adresse, ni indications (décision 2026-12-02-calendrier-offre-titre).
+        $this->assertSame([null, null, null], [$data['composed_title'], $data['address'], $data['indication']]);
         $this->assertSame(today()->daysInMonth, count($data['days']));
         $this->assertSame(today()->startOfMonth()->dayOfWeekIso - 1, $data['offset']);
         $this->assertCount(7, $data['weekdays']);
@@ -129,12 +127,76 @@ class OfferCalendarApiTest extends TestCase
 
         $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
         $this->assertSame(['label' => 'Calendrier', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => "/offers/{$offer->getKey()}/calendar"], $card['actions'][0]);
-        // Puis « Demandes reçues » (décision 2026-11-22-menu-demandes-recues) : la liste des demandes reçues, ce logement déjà choisi dans le filtre
-        // (décision 2026-11-21-demandes-comme-mes-reservations).
+        // Plus de « Demandes reçues » dans le menu (décision 2026-12-02-menu-carte-sans-demandes-recues).
+        $this->assertNotContains('Demandes reçues', array_column($card['actions'], 'label'));
+    }
+
+    public function test_the_my_offers_tab_shows_every_offer_in_one_month(): void
+    {
+        // Décision 2026-12-02-calendrier-mes-offres. Tout dans un même mois, celui d’après le prochain.
+        $b = (int) today()->diffInDays(today()->addMonthsNoOverflow(2)->startOfMonth());
+        $studio = $this->home();
+        $house = Offer::factory()->for($studio->user, 'user')->create([
+            'status' => 'published', 'price' => '150000', 'title' => ['fr' => 'Maison Bonapriso'],
+            'details' => ['property_type' => 'house', 'rental_type' => 'long_term'],
+        ]);
+        $other = $this->home();
+        $this->stay($studio, $b + 5, $b + 7, BookingStatusEnum::ACCEPTED);
+        $this->stay($house, $b + 6, $b + 7);
+        $this->stay($other, $b + 10, $b + 11);
+        $this->block($studio, $b + 15);
+        $this->block($studio, $b + 16);
+        $this->block($house, $b + 16);
+        // Deux séjours en attente la même nuit sur la maison : un chevauchement.
+        $this->stay($house, $b + 20, $b + 21);
+        $this->stay($house, $b + 20, $b + 21);
+        $owner = $studio->user;
+
+        $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/my-offers/calendar')->assertUnauthorized();
+        $data = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar?month='.$this->monthOf($b + 5))->assertOk()->json('data');
+        // Sans titre (décision 2026-12-02-calendrier-sans-titre).
+        $this->assertSame(['Calendrier', null, null, null], [$data['title'], $data['heading'], $data['composed_title'], $data['address']]);
+        // Des points, pas de couleurs (décision 2026-12-02-calendrier-toutes-offres-points) : la légende, deux points.
+        // Quatre points, dans leur ordre sous un jour (décision 2026-12-02-calendrier-quatre-points).
+        $this->assertSame([['dot', 'danger', 'En conflit'], ['dot', 'warning', 'En attente'], ['dot', 'success', 'Acceptée'], ['dot', 'blocked', 'Indisponible']], array_map(fn (array $entry): array => [$entry['kind'], $entry['tone'], $entry['label']], $data['legend']));
+
+        $cell = function (int $day) use ($owner): array {
+            $days = collect($this->asUser($owner)->getJson('/api/v1/my-offers/calendar?month='.$this->monthOf($day))->json('data.days'))->keyBy('date');
+            $found = $days[$this->date($day)];
+
+            return [$found['state'], $found['dot'], $found['dots']];
+        };
+        // Un point par état présent ce jour-là, sur l'une de ses offres ; `dot`, le premier. Accepté sur une offre, en
+        // attente sur l'autre : les deux.
+        $this->assertSame(['free', 'warning', ['warning', 'success']], $cell($b + 6));
+        $this->assertSame(['free', 'success', ['success']], $cell($b + 5));
+        // La demande d'un autre propriétaire n'y est pas.
+        $this->assertSame(['free', null, []], $cell($b + 10));
+        $this->assertSame(['free', 'blocked', ['blocked']], $cell($b + 16));
+        // Un chevauchement : rouge, et ses demandes en attente.
+        $this->assertSame(['free', 'danger', ['danger', 'warning']], $cell($b + 20));
+        $this->assertSame(['free', null, []], $cell($b + 25));
+
+        // Le jour : les demandes de toutes ses offres, avec le titre de l'offre ; ni bloquer ni débloquer.
+        $panel = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar/'.$this->date($b + 6))->assertOk()->json('data');
+        $this->assertCount(2, $panel['items']);
+        $this->assertEqualsCanonicalizing([$studio->getTranslation('title', 'fr'), 'Maison Bonapriso'], array_column($panel['items'], 'detail'));
+        $this->assertNull($panel['action']);
+        // Sans boutons : on répond sur la page de la demande (décision 2026-12-02-repondre-sur-la-demande).
+        $this->assertSame([], collect($panel['items'])->firstWhere('detail', 'Maison Bonapriso')['actions']);
+        // Une ligne par offre (décision 2026-12-02-calendrier-offres-du-jour) : d'abord celle qui attend une réponse ; ses
+        // pastilles ; elle ouvre son calendrier sur ce jour.
+        $this->assertSame([(string) $house->getKey(), (string) $studio->getKey()], array_column($panel['offers'], 'id'));
         $this->assertSame([
-            'label' => 'Demandes reçues', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => null,
-            'list' => 'offer.bookings.received', 'filter' => ['offer' => (string) $offer->getKey()],
-        ], $card['actions'][1]);
+            'id' => (string) $house->getKey(), 'title' => 'Maison Bonapriso', 'subtitle' => OfferCardTitle::of($house, 'fr')[1], 'image' => null,
+            'link' => '/offers/'.$house->getKey().'/calendar?day='.$this->date($b + 6),
+            'tags' => [['label' => '1 en attente', 'tone' => 'warning']],
+        ], $panel['offers'][0]);
+        $this->assertSame([['label' => '1 acceptée', 'tone' => 'success']], $panel['offers'][1]['tags']);
+        $this->assertArrayNotHasKey('groups', $panel);
+        // Un jour bloqué pour une offre seulement : sa ligne, « Bloqué ».
+        $blocked = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar/'.$this->date($b + 15))->json('data.offers');
+        $this->assertSame([[(string) $studio->getKey(), [['label' => 'Indisponible', 'tone' => 'blocked']]]], array_map(fn (array $row): array => [$row['id'], $row['tags']], $blocked));
     }
 
     public function test_each_day_shows_accepted_pending_overlap_blocked_past_and_free(): void
@@ -206,7 +268,8 @@ class OfferCalendarApiTest extends TestCase
             $this->assertSame('conflict', $days[$this->date(42)]['state']);
         }
         $this->assertSame(['day', 'day', 'day', 'day'], array_column($data['legend'], 'kind'));
-        $this->assertSame(['Visite acceptée', 'Visite en attente', 'Chevauchement', 'Bloqué'], array_column($data['legend'], 'label'));
+        // Les mots des statuts, séjours comme visites (décision 2026-12-02-legende-statuts).
+        $this->assertSame(['Acceptée', 'En attente', 'En conflit', 'Indisponible'], array_column($data['legend'], 'label'));
     }
 
     public function test_the_day_panel_lists_its_requests_with_their_buttons_and_blocks_or_unblocks(): void
@@ -218,7 +281,14 @@ class OfferCalendarApiTest extends TestCase
         $day = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->assertOk()->json('data');
         $this->assertSame([(string) $pending->getKey()], array_column($day['items'], 'id'));
         // Sans afficher ou masquer l'adresse (décision 2026-11-22-calendrier-sans-adresse).
-        $this->assertSame(['Accepter', 'Refuser'], array_column($day['items'][0]['actions'], 'label'));
+        // Sans boutons : la carte ouvre la page de la demande, où l'on répond (décision 2026-12-02-repondre-sur-la-demande).
+        $this->assertSame([], $day['items'][0]['actions']);
+        // En lignes d'agenda : le nom, le type et les dates, le statut ; la ligne ouvre la page de la demande (décision
+        // 2026-12-02-calendrier-lignes-agenda).
+        $this->assertSame([
+            'id' => $day['items'][0]['id'], 'title' => $day['items'][0]['title'], 'subtitle' => $day['items'][0]['subtitle'],
+            'status' => ['label' => 'En attente', 'tone' => 'warning'], 'link' => $day['items'][0]['link'],
+        ], $day['entries'][0]);
         // La carte de « Demandes reçues », la même que dans la liste (décision 2026-11-22-calendrier-carte-demandes-recues) :
         // le statut, le nom du membre, le type et les dates.
         $card = $day['items'][0];
@@ -235,7 +305,10 @@ class OfferCalendarApiTest extends TestCase
         $pending->update(['message' => 'J’arrive tard.']);
         $this->assertNull($this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->json('data.items.0.quote'));
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $card['tag']);
-        $this->assertSame('Bloquer ce jour', $day['action']['label']);
+        // Le jour en toutes lettres (décision 2026-12-02-calendrier-sans-erreur).
+        $long = today()->addDays(41)->locale('fr')->isoFormat('dddd D MMMM');
+        // « Indisponible » plutôt que « bloquer » (décision 2026-12-02-jour-indisponible).
+        $this->assertSame(['Rendre indisponible le '.$long, 'Rendre indisponible le '.$long.' ? Plus personne ne pourra le demander, et les demandes en attente ce jour-là ne pourront plus être acceptées.'], [$day['action']['label'], $day['action']['confirm']]);
         $this->assertSame(['method' => 'PUT', 'endpoint' => "/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(41)}"], array_intersect_key($day['action']['submission'], ['method' => 1, 'endpoint' => 1]));
 
         // Un jour libre ; un jour pris par un séjour accepté ne se bloque pas.
@@ -244,7 +317,7 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame('Aucune demande ce jour-là.', $free['empty']);
         $taken = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(50)}")->json('data');
         $this->assertNull($taken['action']);
-        $this->assertSame('Un séjour accepté occupe ce jour : il ne peut pas être bloqué.', $taken['note']);
+        $this->assertSame('Un séjour accepté occupe ce jour : il ne peut pas être rendu indisponible.', $taken['note']);
         $this->asUser($offer->user)->putJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(50)}")->assertUnprocessable()->assertJsonValidationErrors('date');
         $this->asUser($offer->user)->putJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(-1)}")->assertUnprocessable();
 
@@ -253,7 +326,7 @@ class OfferCalendarApiTest extends TestCase
         $this->asUser($offer->user)->putJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(30)}")->assertNoContent();
         $this->assertSame(1, $offer->blockedDates()->count());
         $this->assertSame('blocked', $this->days($offer, $this->monthOf(30))[$this->date(30)]['state']);
-        $this->assertSame('Débloquer', $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(30)}")->json('data.action.label'));
+        $this->assertSame('Rendre disponible le '.today()->addDays(30)->locale('fr')->isoFormat('dddd D MMMM'), $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(30)}")->json('data.action.label'));
         $this->asUser($offer->user)->deleteJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(30)}")->assertNoContent();
         $this->assertSame(0, $offer->blockedDates()->count());
     }

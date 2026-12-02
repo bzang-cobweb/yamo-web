@@ -169,7 +169,8 @@ class BookingThreadTest extends TestCase
         $this->assertNull($cards[0]['actor']);
         $this->assertNull($cards[0]['summary']);
         $this->assertSame(['label' => 'Acceptée', 'tone' => 'success'], $cards[0]['tag']);
-        $this->assertSame('/offers/'.$this->offer->getKey().'/calendar?month='.$first->check_in->format('Y-m'), $cards[0]['link']);
+        // Plus de lien vers le calendrier (décision 2026-12-02-repondre-sur-la-demande).
+        $this->assertNull($cards[0]['link']);
         // Une seule notification par action, au membre (décision 2026-11-24-notifications-fil-de-groupe) : le
         // propriétaire n'en reçoit pas pour sa réponse, qui ne compte pas comme non lue ; restent les deux demandes reçues.
         $this->assertSame(0, $this->owner->notifications()->where('user_id', $this->owner->getKey())->count());
@@ -579,12 +580,15 @@ class BookingThreadTest extends TestCase
         // Le membre, demande en attente : « Modifier » ouvre le formulaire prérempli.
         $this->assertSame('/profile/offer.booking.edit?record='.$booking->getKey(), $page($this->guest)['link']);
         $this->assertSame('Modifier', $page($this->guest)['link_label']);
-        // Le propriétaire garde « Traiter la demande ».
-        $this->assertSame('Traiter la demande', $page($this->owner)['link_label']);
+        // Le propriétaire répond ici : « Accepter », et « Refuser » en second bouton, ouvrent leur formulaire (décision
+        // 2026-12-02-repondre-sur-la-demande).
+        $this->assertSame(
+            ['/profile/offer.booking.accept?record='.$booking->getKey(), 'Accepter', '/profile/offer.booking.refuse?record='.$booking->getKey(), 'Refuser'],
+            [$page($this->owner)['link'], $page($this->owner)['link_label'], $page($this->owner)['secondary_link'], $page($this->owner)['secondary_link_label']],
+        );
 
         // « Annuler », second bouton, ouvre le formulaire d'annulation (décision 2026-11-21-annuler-depuis-le-detail).
         $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['secondary_link'], $page($this->guest)['secondary_link_label']]);
-        $this->assertArrayNotHasKey('secondary_link', $page($this->owner));
 
         // Une fois répondue : plus de bouton, pas de « Mes réservations » sur la page de la demande (décision
         // 2026-12-01-detail-demande-sans-mes-reservations).

@@ -721,7 +721,12 @@ class OfferApiTest extends TestCase
             ->assertJsonPath('data.header_actions.0.link', '/profile/offer.offer')
             // La barre du bas : « Mes offres » et les notifications de ses offres (décision 2026-12-02-barre-mes-offres).
             ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')
+            // Puis le calendrier de toutes ses offres (décision 2026-12-02-calendrier-mes-offres).
             ->assertJsonPath('data.section_tabs.1', [
+                'key' => 'calendar', 'label' => 'Calendrier', 'icon' => ['ios' => 'calendar', 'android' => 'event'],
+                'screen' => 'calendar', 'endpoint' => '/v1/my-offers/calendar', 'filter' => [],
+            ])
+            ->assertJsonPath('data.section_tabs.2', [
                 'key' => 'notifications', 'label' => 'Notifications', 'icon' => ['ios' => 'bell', 'android' => 'notifications'],
                 'screen' => 'notifications', 'filter' => ['my_offers' => '1'], 'dot' => false,
             ])

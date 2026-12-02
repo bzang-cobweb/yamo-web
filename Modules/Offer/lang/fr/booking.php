@@ -64,7 +64,7 @@ return [
     'already_answered' => 'Cette demande a déjà une réponse.',
     'not_editable' => 'Cette demande a déjà une réponse : elle ne se modifie plus.',
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
-    'accept_unavailable' => 'Ces dates chevauchent un séjour accepté ou un jour bloqué : la demande ne peut pas être acceptée.',
+    'accept_unavailable' => 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la demande ne peut pas être acceptée.',
     'overlap_refusal' => 'Ces dates ne sont plus disponibles.',
     'form' => [
         'stay_title' => 'Réserver',
@@ -154,7 +154,6 @@ return [
         // Le nombre de personnes d'une demande, dans le texte de la carte.
         'days' => '{1} :count jour|[2,*] :count jours',
         'people' => '{1} :count personne|[2,*] :count personnes',
-        'handle' => 'Traiter la demande',
         'title' => 'Demande',
         'greeting' => 'Bonjour :name,',
         'salutation' => "L'équipe :app",
@@ -261,14 +260,13 @@ return [
         'requests_count' => '{0} Aucune demande reçue|{1} :count demande reçue|[2,*] :count demandes reçues',
         'pending_count' => '{1} :count demande en attente|[2,*] :count demandes en attente',
         'unread_count' => '{1} :count notification non lue|[2,*] :count notifications non lues',
-        'notifications' => 'Demandes reçues',
         'show_address' => 'Afficher l\'adresse',
         'hide_address' => 'Masquer l\'adresse',
         'address_shown' => 'Adresse affichée au voyageur.',
         'address_hidden' => 'Adresse masquée au voyageur.',
         'accept' => 'Accepter',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
-        'accept_overlaps' => '{1} :count autre demande chevauche ces dates et sera refusée.|[2,*] :count autres demandes chevauchent ces dates et seront refusées.',
+        'accept_overlaps' => '{1} :count autre demande porte sur ces dates et sera refusée.|[2,*] :count autres demandes portent sur ces dates et seront refusées.',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count autre visite est demandée ce jour-là.|[2,*] :count autres visites sont demandées ce jour-là.',
         'accepted_notice' => ':Request acceptée.',
@@ -284,21 +282,26 @@ return [
     'calendar' => [
         'title' => 'Calendrier',
         'button' => 'Calendrier',
-        'block' => 'Bloquer ce jour',
-        'block_confirm' => 'Bloquer ce jour ? Il ne pourra plus être demandé.',
-        'blocked' => 'Jour bloqué.',
-        'unblock' => 'Débloquer',
-        'unblocked' => 'Jour débloqué.',
-        'block_accepted' => 'Un séjour accepté occupe ce jour : il ne peut pas être bloqué.',
+        // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
+        'day_format' => 'dddd D MMMM',
+        'block' => 'Rendre indisponible le :date',
+        'block_confirm' => 'Rendre indisponible le :date ? Plus personne ne pourra le demander, et les demandes en attente ce jour-là ne pourront plus être acceptées.',
+        'blocked' => 'Jour rendu indisponible.',
+        'unblock' => 'Rendre disponible le :date',
+        'unblocked' => 'Jour de nouveau disponible.',
+        'block_accepted' => 'Un séjour accepté occupe ce jour : il ne peut pas être rendu indisponible.',
         'block_past' => 'Ce jour est passé.',
         'empty_day' => 'Aucune demande ce jour-là.',
+        'offer_tags' => [
+            'pending' => '{1} :count en attente|[2,*] :count en attente',
+            'accepted' => '{1} :count acceptée|[2,*] :count acceptées',
+        ],
+        // Les mêmes mots que les statuts des demandes (décision 2026-12-02-legende-statuts).
         'legend' => [
-            'accepted' => 'Séjour accepté',
-            'pending' => 'Demande en attente',
-            'conflict' => 'Chevauchement',
-            'blocked' => 'Bloqué',
-            'visit_accepted' => 'Visite acceptée',
-            'visit_pending' => 'Visite en attente',
+            'accepted' => 'Acceptée',
+            'pending' => 'En attente',
+            'conflict' => 'En conflit',
+            'blocked' => 'Indisponible',
         ],
     ],
 ];

@@ -38,6 +38,8 @@ class RouteGuardTest extends TestCase
         'api/v1/notifications/read' => 'marque lues ses seules notifications : gardée par auth:sanctum',
         'api/v1/notifications/{notification}' => 'cherchée parmi ses seules notifications (404 sinon) : gardée par auth:sanctum',
         'api/v1/notifications/{notification}/read' => 'cherchée parmi ses seules notifications (404 sinon) : gardée par auth:sanctum',
+        'api/v1/my-offers/calendar' => 'le calendrier de ses seules offres (`user_id` du compte) : gardée par auth:sanctum',
+        'api/v1/my-offers/calendar/{date}' => 'les demandes de ses seules offres ce jour-là (`user_id` du compte) : gardée par auth:sanctum',
     ];
 
     public function test_every_controller_route_is_guarded(): void

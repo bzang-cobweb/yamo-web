@@ -201,14 +201,10 @@ abstract class BookingNotification extends Notification implements HasNotificati
             // Une demande modifiée dont le message a changé : « Modifié » près de sa date dans le suivi
             // (décision 2026-11-21-etape-modifiee-date).
             'edited' => $this->edited,
-            // Le propriétaire traite la demande dans le calendrier de l'offre, au mois de la demande
-            // (décision 2026-11-19-contrat-calendrier-offre) ; le membre retrouve ses réservations.
-            'link' => $section === 'received'
-                ? '/offers/'.$this->booking->offer_id.'/calendar?month='.$this->booking->check_in->format('Y-m')
-                : '/profile/lists/'.$list,
-            // Le bouton de la page de la notification : la liste où retrouver la demande.
-            // Le propriétaire traite la demande ; le membre retrouve ses réservations.
-            'link_label' => $section === 'received' ? __('offer::booking.notify.handle') : __('offer::booking.list.mine'),
+            // Le bouton de la page de la notification : le membre retrouve ses réservations ; le propriétaire répond sur la
+            // page de la demande, ses boutons posés à l'affichage (décision 2026-12-02-repondre-sur-la-demande).
+            'link' => $section === 'received' ? null : '/profile/lists/'.$list,
+            'link_label' => $section === 'received' ? null : __('offer::booking.list.mine'),
             'offer_id' => $this->booking->offer_id,
             // Le nom du membre, dans le texte, ouvre sa page (décision 2026-11-19-page-membre).
             'text_links' => $this->textLinks($notifiable),

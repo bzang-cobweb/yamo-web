@@ -125,7 +125,7 @@ class BookingAvailabilityTest extends TestCase
         // (décisions 2026-11-22-accepter-avec-message et 2026-11-22-accepter-nombre-chevauchements).
         // Une note à part, sous le titre (décision 2026-11-22-formulaire-note).
         $notice = fn (Booking $booking): ?string => $this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.notice');
-        $this->assertSame('1 autre demande chevauche ces dates et sera refusée.', $notice($chosen));
+        $this->assertSame('1 autre demande porte sur ces dates et sera refusée.', $notice($chosen));
         $this->assertNull($notice($after));
 
         // Accepter avec un message : gardé, et joint à la notification du membre.
@@ -153,7 +153,7 @@ class BookingAvailabilityTest extends TestCase
         foreach ([$overlapping, $blocked] as $booking) {
             $this->asUser($offer->user)->postJson("/api/v1/bookings/{$booking->getKey()}/accept")
                 ->assertUnprocessable()
-                ->assertJsonPath('errors.answer.0', 'Ces dates chevauchent un séjour accepté ou un jour bloqué : la demande ne peut pas être acceptée.');
+                ->assertJsonPath('errors.answer.0', 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la demande ne peut pas être acceptée.');
             $this->assertSame(BookingStatusEnum::PENDING, $booking->fresh()->status);
         }
 

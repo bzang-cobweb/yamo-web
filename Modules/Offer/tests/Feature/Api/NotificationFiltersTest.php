@@ -79,7 +79,7 @@ class NotificationFiltersTest extends TestCase
             $this->app['auth']->forgetGuards();
 
             return (bool) $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
-                ->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.section_tabs.1.dot');
+                ->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.section_tabs.2.dot');
         };
         $this->assertTrue($dot());
         $owner->unreadNotifications()->where('data->offer_id', $mine->getKey())->update(['read_at' => now()]);

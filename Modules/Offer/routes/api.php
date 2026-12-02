@@ -28,6 +28,12 @@ Route::middleware([RequireOfferDomain::class, 'throttle:30,1'])->post('v1/offers
 // Tous ses avis, par pages, ouverts sans connexion comme la fiche (décision 2026-11-19-nuit-tous-les-avis).
 Route::middleware([RequireOfferDomain::class, 'throttle:60,1'])->get('v1/offers/{offer}/reviews', [OfferReviewController::class, 'index'])->name('v1.offers.reviews.index');
 
+// Le calendrier de toutes ses offres, l'onglet « Calendrier » de « Mes offres » (décision 2026-12-02-calendrier-mes-offres).
+Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/my-offers/calendar')->name('v1.my-offers.calendar.')->group(function () {
+    Route::get('/', [OfferCalendarController::class, 'overview'])->name('month');
+    Route::get('{date}', [OfferCalendarController::class, 'overviewDay'])->where('date', '\d{4}-\d{2}-\d{2}')->name('day');
+});
+
 Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offers')->name('v1.offers.')->group(function () {
     Route::post('/', [OfferController::class, 'store'])->can('create', Offer::class)->name('store');
     Route::patch('{offer}', [OfferController::class, 'update'])->can('update', 'offer')->name('update');

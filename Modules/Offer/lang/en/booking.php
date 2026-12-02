@@ -64,7 +64,7 @@ return [
     'already_answered' => 'This request has already been answered.',
     'not_editable' => 'This request already has an answer: it can no longer be edited.',
     'unavailable' => 'These dates are not available: please choose other days.',
-    'accept_unavailable' => 'These dates overlap an accepted stay or a blocked day: the request cannot be accepted.',
+    'accept_unavailable' => 'These dates are already taken by an accepted stay or a blocked day: the request cannot be accepted.',
     'overlap_refusal' => 'These dates are no longer available.',
     'form' => [
         'stay_title' => 'Book',
@@ -154,7 +154,6 @@ return [
         // Le nombre de personnes d'une demande, dans le texte de la carte.
         'days' => '{1} :count day|[2,*] :count days',
         'people' => '{1} :count person|[2,*] :count people',
-        'handle' => 'Handle the request',
         'title' => 'Request',
         'greeting' => 'Hello :name,',
         'salutation' => 'The :app team',
@@ -261,14 +260,13 @@ return [
         'requests_count' => '{0} No requests received|{1} :count request received|[2,*] :count requests received',
         'pending_count' => '{1} :count pending request|[2,*] :count pending requests',
         'unread_count' => '{1} :count unread notification|[2,*] :count unread notifications',
-        'notifications' => 'Requests received',
         'show_address' => 'Show the address',
         'hide_address' => 'Hide the address',
         'address_shown' => 'Address shown to the guest.',
         'address_hidden' => 'Address hidden from the guest.',
         'accept' => 'Accept',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
-        'accept_overlaps' => '{1} :count other request overlaps these dates and will be declined.|[2,*] :count other requests overlap these dates and will be declined.',
+        'accept_overlaps' => '{1} :count other request is for these dates and will be declined.|[2,*] :count other requests are for these dates and will be declined.',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count other visit is requested that day.|[2,*] :count other visits are requested that day.',
         'accepted_notice' => ':Request accepted.',
@@ -284,21 +282,26 @@ return [
     'calendar' => [
         'title' => 'Calendar',
         'button' => 'Calendar',
-        'block' => 'Block this day',
-        'block_confirm' => 'Block this day? It can no longer be requested.',
-        'blocked' => 'Day blocked.',
-        'unblock' => 'Unblock',
-        'unblocked' => 'Day unblocked.',
-        'block_accepted' => 'An accepted stay takes this day: it cannot be blocked.',
+        // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
+        'day_format' => 'dddd, MMMM D',
+        'block' => 'Make :date unavailable',
+        'block_confirm' => 'Make :date unavailable? No one will be able to request it, and pending requests on that day can no longer be accepted.',
+        'blocked' => 'Day made unavailable.',
+        'unblock' => 'Make :date available',
+        'unblocked' => 'Day available again.',
+        'block_accepted' => 'An accepted stay takes this day: it cannot be made unavailable.',
         'block_past' => 'This day has passed.',
         'empty_day' => 'No requests on this day.',
+        'offer_tags' => [
+            'pending' => '{1} :count pending|[2,*] :count pending',
+            'accepted' => '{1} :count accepted|[2,*] :count accepted',
+        ],
+        // Les mêmes mots que les statuts des demandes (décision 2026-12-02-legende-statuts).
         'legend' => [
-            'accepted' => 'Accepted stay',
-            'pending' => 'Pending request',
-            'conflict' => 'Overlap',
-            'blocked' => 'Blocked',
-            'visit_accepted' => 'Accepted visit',
-            'visit_pending' => 'Pending visit',
+            'accepted' => 'Accepted',
+            'pending' => 'Pending',
+            'conflict' => 'Conflict',
+            'blocked' => 'Unavailable',
         ],
     ],
 ];

@@ -13,8 +13,6 @@ use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Forms\BookingAcceptForm;
-use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 
@@ -210,23 +208,6 @@ class ReceivedBookingListing extends Listing
 
         // Pas de bouton sur la carte : la toucher ouvre le détail de la demande, où l'on répond (décision
         // 2026-11-22-demandes-carte-seule).
-        return $item;
-    }
-
-    /**
-     * Les boutons d'une demande : « Accepter », « Refuser » tant qu'elle attend. Plus sur les cartes de la liste
-     * (décision 2026-11-22-demandes-carte-seule), mais dans le panneau du jour du calendrier (décision
-     * 2026-11-19-contrat-calendrier-offre), sans afficher ou masquer l'adresse (décision 2026-11-22-calendrier-sans-adresse).
-     */
-    public function withAnswerActions(ListItem $item, Booking $record, string $locale): ListItem
-    {
-        if ($record->isAwaitingAnswer()) {
-            // « Accepter » et « Refuser » ouvrent chacun leur formulaire, avec un message facultatif ; celui d'« Accepter »
-            // avertit des demandes qui chevauchent (décision 2026-11-22-accepter-avec-message).
-            $item->action(__('offer::booking.profile.accept'), 'primary', form: BookingAcceptForm::name())
-                ->action(__('offer::booking.profile.refuse'), 'destructive', form: BookingRefuseForm::name());
-        }
-
         return $item;
     }
 }

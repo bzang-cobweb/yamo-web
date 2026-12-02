@@ -4,9 +4,11 @@ namespace Modules\Offer\Services;
 
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
+use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
+use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
@@ -113,11 +115,18 @@ class BookingThreadDetailsService
             $data['link_label'] = __('offer::booking.review_cta');
         }
 
-        // Le propriétaire : « Traiter la demande » seulement tant qu'elle attend une réponse (décision
-        // 2026-11-22-traiter-si-en-attente).
-        if ($hosting && ! $mine && ! $booking->isAwaitingAnswer()) {
+        // Le propriétaire répond ici, et seulement ici (décision 2026-12-02-repondre-sur-la-demande) : « Accepter » et
+        // « Refuser » ouvrent leur formulaire, tant que la demande attend une réponse ; plus de « Traiter la demande »
+        // vers le calendrier. Sinon, pas de bouton.
+        if ($hosting && ! $mine) {
             $data['link'] = null;
             $data['link_label'] = null;
+            if ($booking->isAwaitingAnswer()) {
+                $data['link'] = '/profile/'.BookingAcceptForm::name().'?record='.$booking->getKey();
+                $data['link_label'] = __('offer::booking.profile.accept');
+                $data['secondary_link'] = '/profile/'.BookingRefuseForm::name().'?record='.$booking->getKey();
+                $data['secondary_link_label'] = __('offer::booking.profile.refuse');
+            }
         }
 
         // Terminée, sans avis du membre : « Inviter à donner un avis », à la même place (décision

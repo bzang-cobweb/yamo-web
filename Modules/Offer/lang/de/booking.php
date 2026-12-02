@@ -64,7 +64,7 @@ return [
     'already_answered' => 'Diese Anfrage wurde bereits beantwortet.',
     'not_editable' => 'Diese Anfrage wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
-    'accept_unavailable' => 'Diese Daten überschneiden sich mit einem angenommenen Aufenthalt oder einem gesperrten Tag: Die Anfrage kann nicht angenommen werden.',
+    'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Anfrage kann nicht angenommen werden.',
     'overlap_refusal' => 'Diese Daten sind nicht mehr verfügbar.',
     'form' => [
         'stay_title' => 'Buchen',
@@ -154,7 +154,6 @@ return [
         // Le nombre de personnes d'une demande, dans le texte de la carte.
         'days' => '{1} :count Tag|[2,*] :count Tage',
         'people' => '{1} :count Person|[2,*] :count Personen',
-        'handle' => 'Anfrage bearbeiten',
         'title' => 'Anfrage',
         'greeting' => 'Hallo :name,',
         'salutation' => 'Ihr :app-Team',
@@ -261,14 +260,13 @@ return [
         'requests_count' => '{0} Keine Anfragen erhalten|{1} :count Anfrage erhalten|[2,*] :count Anfragen erhalten',
         'pending_count' => '{1} :count ausstehende Anfrage|[2,*] :count ausstehende Anfragen',
         'unread_count' => '{1} :count ungelesene Benachrichtigung|[2,*] :count ungelesene Benachrichtigungen',
-        'notifications' => 'Erhaltene Anfragen',
         'show_address' => 'Adresse anzeigen',
         'hide_address' => 'Adresse ausblenden',
         'address_shown' => 'Adresse für den Gast sichtbar.',
         'address_hidden' => 'Adresse für den Gast ausgeblendet.',
         'accept' => 'Annehmen',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
-        'accept_overlaps' => '{1} :count weitere Anfrage überschneidet sich mit diesen Daten und wird abgelehnt.|[2,*] :count weitere Anfragen überschneiden sich mit diesen Daten und werden abgelehnt.',
+        'accept_overlaps' => '{1} :count weitere Anfrage betrifft diese Daten und wird abgelehnt.|[2,*] :count weitere Anfragen betreffen diese Daten und werden abgelehnt.',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count weitere Besichtigung ist an diesem Tag angefragt.|[2,*] :count weitere Besichtigungen sind an diesem Tag angefragt.',
         'accepted_notice' => ':Request angenommen.',
@@ -284,21 +282,26 @@ return [
     'calendar' => [
         'title' => 'Kalender',
         'button' => 'Kalender',
-        'block' => 'Diesen Tag sperren',
-        'block_confirm' => 'Diesen Tag sperren? Er kann dann nicht mehr angefragt werden.',
-        'blocked' => 'Tag gesperrt.',
-        'unblock' => 'Entsperren',
-        'unblocked' => 'Tag entsperrt.',
-        'block_accepted' => 'Ein angenommener Aufenthalt belegt diesen Tag: Er kann nicht gesperrt werden.',
+        // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
+        'day_format' => 'dddd, D. MMMM',
+        'block' => ':date als nicht verfügbar markieren',
+        'block_confirm' => ':date als nicht verfügbar markieren? Niemand kann ihn mehr anfragen, und offene Anfragen für diesen Tag können nicht mehr angenommen werden.',
+        'blocked' => 'Tag als nicht verfügbar markiert.',
+        'unblock' => ':date wieder verfügbar machen',
+        'unblocked' => 'Tag wieder verfügbar.',
+        'block_accepted' => 'Ein angenommener Aufenthalt belegt diesen Tag: Er kann nicht als nicht verfügbar markiert werden.',
         'block_past' => 'Dieser Tag ist vergangen.',
         'empty_day' => 'Keine Anfragen an diesem Tag.',
+        'offer_tags' => [
+            'pending' => '{1} :count ausstehend|[2,*] :count ausstehend',
+            'accepted' => '{1} :count angenommen|[2,*] :count angenommen',
+        ],
+        // Les mêmes mots que les statuts des demandes (décision 2026-12-02-legende-statuts).
         'legend' => [
-            'accepted' => 'Angenommener Aufenthalt',
-            'pending' => 'Offene Anfrage',
-            'conflict' => 'Überschneidung',
-            'blocked' => 'Gesperrt',
-            'visit_accepted' => 'Angenommene Besichtigung',
-            'visit_pending' => 'Offene Besichtigung',
+            'accepted' => 'Angenommen',
+            'pending' => 'Ausstehend',
+            'conflict' => 'Konflikt',
+            'blocked' => 'Nicht verfügbar',
         ],
     ],
 ];

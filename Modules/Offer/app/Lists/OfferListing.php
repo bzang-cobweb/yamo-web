@@ -85,6 +85,15 @@ class OfferListing extends Listing
     {
         return [
             ['key' => 'offers', 'label' => $this->title(), 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'list' => self::name(), 'filter' => []],
+            // Le calendrier de toutes ses offres, un mois et ses demandes (décision 2026-12-02-calendrier-mes-offres).
+            [
+                'key' => 'calendar',
+                'label' => __('offer::booking.calendar.title'),
+                'icon' => ['ios' => 'calendar', 'android' => 'event'],
+                'screen' => 'calendar',
+                'endpoint' => '/v1/my-offers/calendar',
+                'filter' => [],
+            ],
             [
                 'key' => 'notifications',
                 'label' => __('offer::offer.section.notifications'),
@@ -330,14 +339,9 @@ class OfferListing extends Listing
             // 2026-11-22-logements-carte-vers-fiche).
             ->link('/offers/'.$record->getKey())
             // Son calendrier : occupation, demandes, jours bloqués (décision 2026-11-19-contrat-calendrier-offre).
-            ->action(__('offer::booking.calendar.button'), link: '/offers/'.$record->getKey().'/calendar')
-            // Puis « Demandes » : la liste des demandes reçues, comme « Mes réservations », ce logement déjà choisi
-            // dans le filtre « Logement » (décision 2026-11-21-demandes-comme-mes-reservations).
-            ->action(
-                __('offer::booking.profile.notifications'),
-                filter: ['offer' => (string) $record->getKey()],
-                list: ReceivedBookingListing::name(),
-            );
+            // Plus de « Demandes reçues » : les compteurs du bas de la carte et la cloche de la barre y mènent déjà
+            // (décision 2026-12-02-menu-carte-sans-demandes-recues).
+            ->action(__('offer::booking.calendar.button'), link: '/offers/'.$record->getKey().'/calendar');
         // Publier un brouillon, repasser en brouillon un logement publié sans demande en cours (décision
         // 2026-11-23-publier-depublier-menu) ; jamais pour une offre archivée.
         if ($this->user?->can('publish', $record)) {

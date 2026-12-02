@@ -45,6 +45,31 @@ class OfferCalendarController
     }
 
     /**
+     * Un mois de toutes ses offres, l'onglet « Calendrier » de « Mes offres » (décision 2026-12-02-calendrier-mes-offres).
+     */
+    public function overview(Request $request): JsonResponse
+    {
+        /** @var array{month?: string|null} $data */
+        $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : today();
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['data' => $this->calendar->overview($user, $month, $this->locale($request))]);
+    }
+
+    /**
+     * Le panneau d'un jour de toutes ses offres.
+     */
+    public function overviewDay(Request $request, string $date): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['data' => $this->calendar->overviewDay($user, $this->date($date), $this->locale($request))]);
+    }
+
+    /**
      * Bloquer un jour à venir que n'occupe aucun séjour accepté.
      */
     public function block(Offer $offer, string $date): Response

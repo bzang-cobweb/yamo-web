@@ -327,19 +327,17 @@ class BookingApiTest extends TestCase
         // Sans total (décision 2026-11-22-demandes-sans-total).
         $this->assertNull($item['highlight']);
         // Ni menu ni bouton : la carte ouvre le détail de la demande (décision 2026-11-22-demandes-carte-seule) ; on
-        // répond depuis le calendrier, son bouton « Traiter la demande ».
+        // répond sur la page de la demande (décision 2026-12-02-repondre-sur-la-demande).
         $this->assertFalse($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.menu'));
         $this->assertSame([], $item['actions']);
         $day = fn (): array => $this->asUser($owner)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$booking->check_in->toDateString()}")->assertOk()->json('data.items.0.actions');
-        [$accept, $refuse] = $day();
-        $this->assertSame(['Accepter', 'primary'], [$accept['label'], $accept['style']]);
+        // Plus de boutons dans le calendrier non plus : la carte ouvre la page de la demande.
+        $this->assertSame([], $day());
         // « Accepter » ouvre son formulaire, comme « Refuser » (décision 2026-11-22-accepter-avec-message).
-        $this->assertSame([null, null, ['form' => 'offer.booking.accept', 'record' => (string) $booking->getKey()]], [$accept['confirm'], $accept['submission'], $accept['form']]);
         $accepting = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->assertOk()->json('data');
         $this->assertSame('Accepter la demande', $accepting['navigation_title']);
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
-        $this->assertSame(['Refuser', 'destructive', ['form' => 'offer.booking.refuse', 'record' => (string) $booking->getKey()]], [$refuse['label'], $refuse['style'], $refuse['form']]);
 
         // Le formulaire du refus : « refuser » déjà choisi, un message facultatif.
         $fields = array_column($this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data.fields'), null, 'name');

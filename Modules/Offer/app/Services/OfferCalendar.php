@@ -2,13 +2,14 @@
 
 namespace Modules\Offer\Services;
 
+use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
-use Modules\Offer\Domains\DomainRegistry;
+use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -31,17 +32,279 @@ class OfferCalendar
     public const PAST_MONTHS = 12;
 
     /**
-     * @return array{title: string, heading: string, address: string|null, indication: string|null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
+     * @return array{title: string, title_align: string, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
      */
     public function month(Offer $offer, Carbon $month, string $locale): array
     {
         $from = $month->copy()->startOfMonth();
         $to = $from->copy()->addMonth();
         $current = today()->startOfMonth();
+        $states = $this->states($offer, $from, $to);
+        $days = $this->grid($from, $to, fn (string $date): string => $states[$date]);
+
+        $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
+
+        return [
+            /** Titre de la barre du haut : le titre saisi de l'offre, à gauche (décision 2026-12-02-calendrier-offre-titre). */
+            'title' => $this->offerTitle($offer, $locale),
+            'title_align' => 'left',
+            /** Plus de titre dans le contenu : il est dans la barre du haut. */
+            'heading' => null,
+            /** Ni titre composé, ni adresse, ni indications : la grille sous la barre du haut (décision 2026-12-02-calendrier-offre-titre). */
+            'composed_title' => null,
+            'address' => null,
+            'indication' => null,
+            'month' => (string) $from->format('Y-m'),
+            'label' => ucfirst($from->copy()->locale($locale)->isoFormat('MMMM YYYY')),
+            'previous' => $from->greaterThan($current->copy()->subMonths(self::PAST_MONTHS)) ? (string) $from->copy()->subMonth()->format('Y-m') : null,
+            'next' => $from->lessThan($last) ? (string) $to->format('Y-m') : null,
+            'weekdays' => $this->weekdays($locale),
+            'offset' => $from->dayOfWeekIso - 1,
+            'days' => $days,
+            'legend' => $this->legend($locale),
+        ];
+    }
+
+    /**
+     * Le calendrier de toutes ses offres du pays courant, l'onglet « Calendrier » de « Mes offres » (décision
+     * 2026-12-02-calendrier-mes-offres) : un mois, chaque jour coloré par les demandes de toutes ses offres. Un
+     * chevauchement se juge offre par offre ; « Bloqué » seulement si toutes ses offres le sont ce jour-là. On ne bloque
+     * pas ici : un jour se bloque dans le calendrier de son offre.
+     *
+     * @return array{title: string, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
+     */
+    public function overview(Authenticatable $owner, Carbon $month, string $locale): array
+    {
+        $from = $month->copy()->startOfMonth();
+        $to = $from->copy()->addMonth();
+        $current = today()->startOfMonth();
+        $offers = $this->offersOf($owner);
+        $perOffer = $offers->map(fn (Offer $offer): array => $this->states($offer, $from, $to))->all();
+        // Les jours où, sur l'une de ses offres, une demande attend une réponse, une réservation est acceptée, le jour
+        // est bloqué.
+        $awaiting = [];
+        $accepted = [];
+        $blocked = [];
+        foreach ($offers as $offer) {
+            foreach ($this->bookings($offer, $from, $to) as $booking) {
+                $held = in_array($booking->status, BookingStatusEnum::held(), true);
+                if (! $held && ! $booking->isAwaitingAnswer()) {
+                    continue;
+                }
+                for ($day = $from->copy(); $day->lessThan($to); $day->addDay()) {
+                    if ($booking->type === BookingTypeEnum::VISIT ? $this->visitsOn($booking, $day) : $this->coversNight($booking, $day)) {
+                        $held ? $accepted[$day->toDateString()] = true : $awaiting[$day->toDateString()] = true;
+                    }
+                }
+            }
+            foreach ($this->blocked($offer, $from, $to) as $date) {
+                $blocked[$date] = true;
+            }
+        }
+        // Des cases neutres et, sous chaque jour, un point par état présent sur l'une de ses offres (décision
+        // 2026-12-02-calendrier-quatre-points) : rouge, un chevauchement ; orange, une demande en attente ; vert, une
+        // demande acceptée ; gris, un jour bloqué. Le détail est dans les lignes des offres.
+        $days = array_map(function (array $cell) use ($perOffer, $awaiting, $accepted, $blocked): array {
+            if ($cell['state'] === 'past') {
+                return $cell;
+            }
+            $states = array_column($perOffer, $cell['date']);
+            $dots = array_values(array_filter([
+                in_array('conflict', $states, true) ? 'danger' : null,
+                isset($awaiting[$cell['date']]) ? 'warning' : null,
+                isset($accepted[$cell['date']]) ? 'success' : null,
+                isset($blocked[$cell['date']]) ? 'blocked' : null,
+            ]));
+
+            /** `dots` : tous les points du jour ; `dot` : le premier, pour une app qui n'en dessine qu'un. */
+            return [...$cell, 'state' => 'free', 'dot' => $dots[0] ?? null, 'dots' => $dots];
+        }, $this->grid($from, $to, fn (string $date): string => 'free'));
+        $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
+
+        return [
+            'title' => __('offer::booking.calendar.title', [], $locale),
+            /** Pas de titre : la grille d'abord (décision 2026-12-02-calendrier-sans-titre). */
+            'heading' => null,
+            'composed_title' => null,
+            'address' => null,
+            'indication' => null,
+            'month' => (string) $from->format('Y-m'),
+            'label' => ucfirst($from->copy()->locale($locale)->isoFormat('MMMM YYYY')),
+            'previous' => $from->greaterThan($current->copy()->subMonths(self::PAST_MONTHS)) ? (string) $from->copy()->subMonth()->format('Y-m') : null,
+            'next' => $from->lessThan($last) ? (string) $to->format('Y-m') : null,
+            'weekdays' => $this->weekdays($locale),
+            'offset' => $from->dayOfWeekIso - 1,
+            'days' => $days,
+            // Quatre points, dans l'ordre où ils se suivent sous un jour.
+            'legend' => [
+                ['kind' => 'dot', 'tone' => 'danger', 'label' => __('offer::booking.calendar.legend.conflict', [], $locale)],
+                ['kind' => 'dot', 'tone' => 'warning', 'label' => __('offer::booking.calendar.legend.pending', [], $locale)],
+                ['kind' => 'dot', 'tone' => 'success', 'label' => __('offer::booking.calendar.legend.accepted', [], $locale)],
+                ['kind' => 'dot', 'tone' => 'blocked', 'label' => __('offer::booking.calendar.legend.blocked', [], $locale)],
+            ],
+        ];
+    }
+
+    /**
+     * Le panneau d'un jour de toutes ses offres : les demandes du jour, en cartes avec le titre de leur offre ; Accepter
+     * et Refuser tant qu'elles attendent ; ni « Bloquer » ni « Débloquer ».
+     *
+     * @return array{title: string, items: list<array<string, mixed>>, offers: list<array{id: string, title: string, subtitle: string|null, image: string|null, link: string, tags: list<array{label: string, tone: string}>}>, empty: string, action: null, note: null}
+     */
+    public function overviewDay(Authenticatable $owner, Carbon $day, string $locale): array
+    {
+        $listing = new ReceivedBookingListing($owner);
+        $next = $day->copy()->addDay();
+        $rows = [];
+        $all = new Collection;
+        foreach ($this->offersOf($owner) as $offer) {
+            $bookings = $this->bookings($offer, $day, $next)
+                ->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::VISIT ? $this->visitsOn($booking, $day) : $this->coversNight($booking, $day))
+                ->values();
+            $awaiting = $bookings->filter(fn (Booking $booking): bool => $booking->isAwaitingAnswer())->count();
+            $accepted = $bookings->filter(fn (Booking $booking): bool => in_array($booking->status, BookingStatusEnum::held(), true))->count();
+            $state = $this->states($offer, $day, $next)[$day->toDateString()];
+            if ($awaiting === 0 && $accepted === 0 && $state !== 'blocked') {
+                continue;
+            }
+            $all = $all->merge($bookings);
+            // Ses pastilles du jour : chevauchement, en attente, acceptées, bloqué.
+            $tags = array_values(array_filter([
+                $state === 'conflict' ? ['label' => __('offer::booking.calendar.legend.conflict', [], $locale), 'tone' => 'danger'] : null,
+                $awaiting > 0 ? ['label' => trans_choice('offer::booking.calendar.offer_tags.pending', $awaiting, ['count' => $awaiting], $locale), 'tone' => BookingStatusEnum::PENDING->tone()] : null,
+                $accepted > 0 ? ['label' => trans_choice('offer::booking.calendar.offer_tags.accepted', $accepted, ['count' => $accepted], $locale), 'tone' => 'success'] : null,
+                $state === 'blocked' || $offer->blockedDates()->whereDate('date', $day->toDateString())->exists() ? ['label' => __('offer::booking.calendar.legend.blocked', [], $locale), 'tone' => 'blocked'] : null,
+            ]));
+            $rows[] = [
+                'id' => (string) $offer->getKey(),
+                'title' => $this->offerTitle($offer, $locale),
+                'subtitle' => OfferCardTitle::of($offer, $locale)[1],
+                'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
+                // Son calendrier, sur ce jour : on y répond et on y bloque.
+                'link' => '/offers/'.$offer->getKey().'/calendar?day='.$day->toDateString(),
+                'tags' => $tags,
+                'rank' => $state === 'conflict' ? 0 : ($awaiting > 0 ? 1 : 2),
+            ];
+        }
+        // D'abord les chevauchements, puis les demandes en attente, puis le reste ; chacun par titre.
+        usort($rows, fn (array $a, array $b): int => [$a['rank'], $a['title']] <=> [$b['rank'], $b['title']]);
+
+        return [
+            'title' => ucfirst($day->copy()->locale($locale)->isoFormat('dddd LL')),
+            /** Toutes les demandes à plat, avec le titre de l'offre : pour une app qui ne connaît pas `offers`. */
+            'items' => $this->cards($listing, $all->sortBy('check_in')->values(), $locale, withOffer: true),
+            /**
+             * Une ligne par offre concernée ce jour-là, à la place des demandes (décision 2026-12-02-calendrier-offres-du-jour) :
+             * sa photo, son titre, ses pastilles ; elle ouvre son calendrier sur ce jour.
+             */
+            'offers' => array_map(fn (array $row): array => array_diff_key($row, ['rank' => true]), $rows),
+            'empty' => __('offer::booking.calendar.empty_day', [], $locale),
+            'action' => null,
+            'note' => null,
+        ];
+    }
+
+    /**
+     * Ses offres du pays courant, comme dans « Mes offres » (décision 2026-11-18-espace-pays).
+     *
+     * @return Collection<int, Offer>
+     */
+    private function offersOf(Authenticatable $owner): Collection
+    {
+        return Offer::query()
+            ->where('user_id', $owner->getAuthIdentifier())
+            ->where('country_id', CurrentCountry::require()->getKey())
+            ->get();
+    }
+
+    /**
+     * Le panneau d'un jour : ses demandes en attente ou acceptées, en cartes avec
+     * Accepter / Refuser ; « Bloquer ce jour » (libre, à venir, sans séjour accepté)
+     * ou « Débloquer ».
+     *
+     * @return array{title: string, items: list<array<string, mixed>>, entries: list<array{id: mixed, title: mixed, subtitle: mixed, status: mixed, link: mixed}>, empty: string, action: array{label: string, style: string, confirm: string|null, submission: array<string, mixed>}|null, note: string|null}
+     */
+    public function day(Offer $offer, Carbon $day, Authenticatable $owner, string $locale): array
+    {
+        $listing = new ReceivedBookingListing($owner);
+        $bookings = $this->bookings($offer, $day, $day->copy()->addDay())
+            ->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::VISIT ? $this->visitsOn($booking, $day) : $this->coversNight($booking, $day));
+        $isBlocked = $offer->blockedDates()->whereDate('date', $day->toDateString())->exists();
+        $hasAccepted = $bookings->contains(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::STAY && in_array($booking->status, BookingStatusEnum::held(), true));
+        $parameters = ['offer' => $offer->getKey(), 'date' => $day->toDateString()];
+        // Le jour en toutes lettres dans le bouton et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
+        $date = ['date' => $day->copy()->locale($locale)->isoFormat(__('offer::booking.calendar.day_format', [], $locale))];
+
+        $action = null;
+        $note = null;
+        if (! $day->lessThan(today())) {
+            if ($isBlocked) {
+                $action = $this->action(__('offer::booking.calendar.unblock', $date, $locale), 'default', null, Submission::toRoute('api.v1.offers.blocked-dates.destroy', SuccessAction::BACK, __('offer::booking.calendar.unblocked', [], $locale), parameters: $parameters));
+            } elseif ($hasAccepted) {
+                $note = __('offer::booking.calendar.block_accepted', [], $locale);
+            } else {
+                $action = $this->action(__('offer::booking.calendar.block', $date, $locale), 'destructive', __('offer::booking.calendar.block_confirm', $date, $locale), Submission::toRoute('api.v1.offers.blocked-dates.save', SuccessAction::BACK, __('offer::booking.calendar.blocked', [], $locale), parameters: $parameters));
+            }
+        }
+
+        $cards = $this->cards($listing, $bookings, $locale);
+
+        return [
+            'title' => ucfirst($day->copy()->locale($locale)->isoFormat('dddd LL')).($isBlocked ? ' · '.__('offer::booking.calendar.legend.blocked', [], $locale) : ''),
+            /** Les demandes en cartes : pour une app qui ne connaît pas `entries`. */
+            'items' => $cards,
+            /**
+             * Les demandes du jour en lignes d'agenda (décision 2026-12-02-calendrier-lignes-agenda) : le nom, le type et
+             * les dates, le statut et sa couleur ; la ligne ouvre la page de la demande. Ni message ni date de message.
+             */
+            'entries' => array_map(fn (array $card): array => [
+                'id' => $card['id'],
+                'title' => $card['title'],
+                'subtitle' => $card['subtitle'],
+                'status' => $card['tag'],
+                'link' => $card['link'],
+            ], $cards),
+            'empty' => __('offer::booking.calendar.empty_day', [], $locale),
+            'action' => $action,
+            'note' => $note,
+        ];
+    }
+
+    /**
+     * La grille d'un mois : chaque jour, son état (`past` avant aujourd'hui, sinon `$state`).
+     *
+     * @param  callable(string): string  $state
+     * @return list<array{date: string, day: int, state: string, dot: string|null}>
+     */
+    private function grid(Carbon $from, Carbon $to, callable $state): array
+    {
+        $days = [];
+        for ($day = $from->copy(); $day->lessThan($to); $day->addDay()) {
+            $date = $day->toDateString();
+            $days[] = [
+                'date' => $date,
+                'day' => (int) $day->day,
+                /** `past`, `conflict`, `accepted`, `blocked`, `pending` ou `free` ; pour un séjour ses nuits, pour une visite son jour. */
+                'state' => $day->lessThan(today()) ? 'past' : $state($date),
+                /** Plus de point : une visite colore son jour (gardé pour les anciennes versions de l'app). */
+                'dot' => null,
+            ];
+        }
+
+        return $days;
+    }
+
+    /**
+     * L'état de chaque jour de `[$from, $to[` pour une offre : `conflict`, `accepted`, `blocked`, `pending` ou `free`.
+     *
+     * @return array<string, string>
+     */
+    private function states(Offer $offer, Carbon $from, Carbon $to): array
+    {
         $bookings = $this->bookings($offer, $from, $to);
         $blocked = $this->blocked($offer, $from, $to);
 
-        $days = [];
+        $states = [];
         for ($day = $from->copy(); $day->lessThan($to); $day->addDay()) {
             $date = $day->toDateString();
             $stays = $bookings->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::STAY && $this->coversNight($booking, $day));
@@ -62,82 +325,16 @@ class OfferCalendar
             // visites en attente le même jour (décision 2026-11-22-calendrier-visites-chevauchement).
             $conflict = ($stayPending && ($stayAccepted || $isBlocked || $stayPendingCount > 1)) || ($visitPending && ($isBlocked || $visitPendingCount > 1));
 
-            $days[] = [
-                'date' => $date,
-                'day' => (int) $day->day,
-                /** `past`, `conflict`, `accepted`, `blocked`, `pending` ou `free` ; pour un séjour ses nuits, pour une visite son jour. */
-                'state' => match (true) {
-                    $day->lessThan(today()) => 'past',
-                    $conflict => 'conflict',
-                    $accepted => 'accepted',
-                    $isBlocked => 'blocked',
-                    $pending => 'pending',
-                    default => 'free',
-                },
-                /** Plus de point : une visite colore son jour (gardé pour les anciennes versions de l'app). */
-                'dot' => null,
-            ];
+            $states[$date] = match (true) {
+                $conflict => 'conflict',
+                $accepted => 'accepted',
+                $isBlocked => 'blocked',
+                $pending => 'pending',
+                default => 'free',
+            };
         }
 
-        $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
-
-        return [
-            /** Titre de la barre du haut (« Calendrier »). */
-            'title' => __('offer::booking.calendar.title', [], $locale),
-            /** Titre du contenu : le titre saisi de l'offre (« Studio photos »). */
-            'heading' => $this->offerTitle($offer, $locale),
-            /** Le titre composé, sous le titre (« Location meublée · Studio · Douala », décision 2026-11-22-calendrier-titre-compose) ; `null` : aucun. */
-            'composed_title' => OfferCardTitle::of($offer, $locale)[1],
-            /** Son adresse sous le titre (« Rue Njo-Njo, Bonapriso, 00237 Douala, Cameroun »), ou `null`. */
-            'address' => $this->offerAddress($offer, $locale),
-            /** Les indications de l'adresse, dessous (« Portail vert, 2e étage »), ou `null`. */
-            'indication' => $offer->indication($locale),
-            'month' => (string) $from->format('Y-m'),
-            'label' => ucfirst($from->copy()->locale($locale)->isoFormat('MMMM YYYY')),
-            'previous' => $from->greaterThan($current->copy()->subMonths(self::PAST_MONTHS)) ? (string) $from->copy()->subMonth()->format('Y-m') : null,
-            'next' => $from->lessThan($last) ? (string) $to->format('Y-m') : null,
-            'weekdays' => $this->weekdays($locale),
-            'offset' => $from->dayOfWeekIso - 1,
-            'days' => $days,
-            'legend' => $this->legend($offer, $locale),
-        ];
-    }
-
-    /**
-     * Le panneau d'un jour : ses demandes en attente ou acceptées, en cartes avec
-     * Accepter / Refuser ; « Bloquer ce jour » (libre, à venir, sans séjour accepté)
-     * ou « Débloquer ».
-     *
-     * @return array{title: string, items: list<array<string, mixed>>, empty: string, action: array{label: string, style: string, confirm: string|null, submission: array<string, mixed>}|null, note: string|null}
-     */
-    public function day(Offer $offer, Carbon $day, Authenticatable $owner, string $locale): array
-    {
-        $listing = new ReceivedBookingListing($owner);
-        $bookings = $this->bookings($offer, $day, $day->copy()->addDay())
-            ->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::VISIT ? $this->visitsOn($booking, $day) : $this->coversNight($booking, $day));
-        $isBlocked = $offer->blockedDates()->whereDate('date', $day->toDateString())->exists();
-        $hasAccepted = $bookings->contains(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::STAY && in_array($booking->status, BookingStatusEnum::held(), true));
-        $parameters = ['offer' => $offer->getKey(), 'date' => $day->toDateString()];
-
-        $action = null;
-        $note = null;
-        if (! $day->lessThan(today())) {
-            if ($isBlocked) {
-                $action = $this->action(__('offer::booking.calendar.unblock', [], $locale), 'default', null, Submission::toRoute('api.v1.offers.blocked-dates.destroy', SuccessAction::BACK, __('offer::booking.calendar.unblocked', [], $locale), parameters: $parameters));
-            } elseif ($hasAccepted) {
-                $note = __('offer::booking.calendar.block_accepted', [], $locale);
-            } else {
-                $action = $this->action(__('offer::booking.calendar.block', [], $locale), 'destructive', __('offer::booking.calendar.block_confirm', [], $locale), Submission::toRoute('api.v1.offers.blocked-dates.save', SuccessAction::BACK, __('offer::booking.calendar.blocked', [], $locale), parameters: $parameters));
-            }
-        }
-
-        return [
-            'title' => ucfirst($day->copy()->locale($locale)->isoFormat('dddd LL')).($isBlocked ? ' · '.__('offer::booking.calendar.legend.blocked', [], $locale) : ''),
-            'items' => $this->cards($listing, $bookings, $locale),
-            'empty' => __('offer::booking.calendar.empty_day', [], $locale),
-            'action' => $action,
-            'note' => $note,
-        ];
+        return $states;
     }
 
     /**
@@ -149,7 +346,7 @@ class OfferCalendar
      * @param  Collection<int, Booking>  $bookings
      * @return list<array<string, mixed>>
      */
-    private function cards(ReceivedBookingListing $listing, Collection $bookings, string $locale): array
+    private function cards(ReceivedBookingListing $listing, Collection $bookings, string $locale, bool $withOffer = false): array
     {
         $current = app()->getLocale();
         app()->setLocale($locale);
@@ -161,7 +358,14 @@ class OfferCalendar
             $row = $rows->get((int) $booking->getKey()) ?? $booking;
             // Sans la pastille des non lues, ni le message, ni le lien du membre (décisions 2026-11-22-calendrier-sans-non-lues,
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
-            $cards[] = $listing->withAnswerActions($listing->item($row)->unreadCount(0)->quote(null)->titleLink(null), $row, $locale)->toArray();
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null);
+            // Toutes ses offres : le titre de l'offre de la demande, en ligne grise (décision 2026-12-02-calendrier-mes-offres).
+            if ($withOffer && $booking->offer !== null) {
+                $item->detail((string) $booking->offer->getTranslation('title', $locale));
+            }
+            // Sans Accepter ni Refuser : la carte ouvre la page de la demande, où l'on répond (décision
+            // 2026-12-02-repondre-sur-la-demande).
+            $cards[] = $item->toArray();
         }
         app()->setLocale($current);
 
@@ -227,36 +431,21 @@ class OfferCalendar
     }
 
     /**
-     * Les couleurs de la grille, selon ce que l'offre reçoit : séjours ou visites.
+     * Les couleurs de la grille d'une offre, avec les mots des statuts des demandes (décision 2026-12-02-legende-statuts).
      *
      * @return list<array{kind: string, tone: string, label: string}>
      */
-    private function legend(Offer $offer, string $locale): array
+    private function legend(string $locale): array
     {
         $label = fn (string $key): string => __('offer::booking.calendar.legend.'.$key, [], $locale);
-        $type = app(DomainRegistry::class)->require()->bookingType($offer);
-        // Le même style pour les visites que pour les séjours : des jours colorés.
-        $entries = $type === BookingTypeEnum::VISIT
-            ? [['day', 'accepted', $label('visit_accepted')], ['day', 'pending', $label('visit_pending')], ['day', 'conflict', $label('conflict')]]
-            : [['day', 'accepted', $label('accepted')], ['day', 'pending', $label('pending')], ['day', 'conflict', $label('conflict')]];
 
-        return array_map(fn (array $entry): array => ['kind' => $entry[0], 'tone' => $entry[1], 'label' => $entry[2]], [...$entries, ['day', 'blocked', $label('blocked')]]);
+        return array_map(fn (string $tone): array => ['kind' => 'day', 'tone' => $tone, 'label' => $label($tone)], ['accepted', 'pending', 'conflict', 'blocked']);
     }
 
     /** Le titre saisi par le propriétaire, dans la langue (sa langue de saisie à défaut). */
     private function offerTitle(Offer $offer, string $locale): string
     {
         return (string) $offer->getTranslation('title', $locale);
-    }
-
-    private function offerAddress(Offer $offer, string $locale): ?string
-    {
-        $current = app()->getLocale();
-        app()->setLocale($locale);
-        $address = $offer->fullAddress();
-        app()->setLocale($current);
-
-        return $address;
     }
 
     /**

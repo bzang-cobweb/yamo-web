@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-02-repondre-sur-la-demande.md
+
 # Page d'une demande : « Traiter la demande » seulement si elle est en attente
 
 - **Date** : 2026-11-22
