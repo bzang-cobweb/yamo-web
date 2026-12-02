@@ -132,6 +132,35 @@ class OfferCalendarApiTest extends TestCase
         $this->assertNotContains('Demandes reçues', array_column($card['actions'], 'label'));
     }
 
+    public function test_the_card_opens_the_calendar_on_the_next_day_to_handle(): void
+    {
+        // Décision 2026-12-03-calendrier-prochain-jour-a-traiter.
+        $link = function (Offer $offer): string {
+            $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
+
+            return $card['actions'][0]['link'];
+        };
+        $offer = $this->home();
+        $calendar = "/offers/{$offer->getKey()}/calendar";
+
+        // Une acceptée, une annulée : rien à traiter, aujourd'hui.
+        $this->stay($offer, 2, 4, BookingStatusEnum::ACCEPTED);
+        $this->stay($offer, 5, 6, BookingStatusEnum::CANCELLED);
+        $this->assertSame($calendar, $link($offer));
+
+        // Une demande en attente : son premier jour.
+        $this->stay($offer, 10, 12);
+        $this->assertSame($calendar.'?day='.today()->addDays(10)->toDateString(), $link($offer));
+
+        // Un conflit plus loin ne passe pas avant : on ouvre sur la première demande à accepter ou refuser.
+        $this->stay($offer, 15, 17, BookingStatusEnum::ACCEPTED);
+        $this->stay($offer, 16, 18);
+        $this->assertSame($calendar.'?day='.today()->addDays(10)->toDateString(), $link($offer));
+        // Une demande en attente plus proche, en conflit ou non : elle d'abord.
+        $this->stay($offer, 3, 5, BookingStatusEnum::PENDING);
+        $this->assertSame($calendar.'?day='.today()->addDays(3)->toDateString(), $link($offer));
+    }
+
     public function test_the_my_offers_tab_shows_every_offer_in_one_month(): void
     {
         // Décision 2026-12-02-calendrier-mes-offres. Tout dans un même mois, celui d’après le prochain.

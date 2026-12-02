@@ -282,6 +282,19 @@ class OfferCalendar
      * @param  callable(string): string  $state
      * @return list<array{date: string, day: int, state: string, dot: string|null}>
      */
+    /**
+     * Le jour sur lequel ouvrir le calendrier d'une offre (décision 2026-12-03-calendrier-prochain-jour-a-traiter) :
+     * le premier jour d'une demande en attente, à partir d'aujourd'hui (il faut l'accepter ou la refuser) ; `null` sans
+     * demande en attente (le calendrier s'ouvre alors sur aujourd'hui). Les acceptées n'attendent rien ; les annulées,
+     * refusées et expirées ne sont pas dans le calendrier.
+     */
+    public function nextDayToHandle(Offer $offer): ?string
+    {
+        $first = $offer->bookings()->awaitingAnswer()->orderBy('check_in')->first();
+
+        return $first?->check_in->max(today())->toDateString();
+    }
+
     private function grid(Carbon $from, Carbon $to, callable $state): array
     {
         $days = [];

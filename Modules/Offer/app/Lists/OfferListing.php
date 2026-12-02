@@ -25,6 +25,7 @@ use Modules\Offer\Lists\Concerns\FiltersOffers;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
+use Modules\Offer\Services\OfferCalendar;
 
 /**
  * Les offres du compte (« Mes logements »), ouvertes depuis le menu du profil :
@@ -341,7 +342,9 @@ class OfferListing extends Listing
             // Son calendrier : occupation, demandes, jours bloqués (décision 2026-11-19-contrat-calendrier-offre).
             // Plus de « Demandes reçues » : les compteurs du bas de la carte et la cloche de la barre y mènent déjà
             // (décision 2026-12-02-menu-carte-sans-demandes-recues).
-            ->action(__('offer::booking.calendar.button'), link: '/offers/'.$record->getKey().'/calendar');
+            // Ouvert sur le premier jour d'une demande en attente ; sinon aujourd'hui (décision
+            // 2026-12-03-calendrier-prochain-jour-a-traiter).
+            ->action(__('offer::booking.calendar.button'), link: $this->calendarLink($record));
         // Publier un brouillon, repasser en brouillon un logement publié sans demande en cours (décision
         // 2026-11-23-publier-depublier-menu) ; jamais pour une offre archivée.
         if ($this->user?->can('publish', $record)) {
@@ -388,5 +391,20 @@ class OfferListing extends Listing
         }
 
         return $item;
+    }
+
+    private function calendarLink(Offer $record): string
+    {
+        $link = '/offers/'.$record->getKey().'/calendar';
+        if ((int) ($record->pending_bookings_count ?? 0) === 0) {
+            return $link;
+        }
+
+        $day = app(OfferCalendar::class)->nextDayToHandle($record);
+        if ($day === null) {
+            return $link;
+        }
+
+        return $link.'?day='.$day;
     }
 }
