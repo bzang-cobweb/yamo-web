@@ -76,11 +76,23 @@ interface NotificationFilter
     public function prepare(array $notifications): void;
 
     /**
-     * Les champs du filtre, pour le compte `$user`.
+     * Les champs du filtre, pour le compte `$user`, selon les filtres déjà choisis `$filters` (un filtre caché qui
+     * restreint la vue, `my_offers` : décision 2026-12-02-notifications-espace-proprietaire).
      *
+     * @param  array<string, mixed>  $filters
      * @return list<Field>
      */
-    public function fields(User $user): array;
+    public function fields(User $user, array $filters = []): array;
+
+    /**
+     * Les types du module (clés de `types()`) auxquels les filtres choisis restreignent la vue, quand l'un de ses filtres
+     * cachés la restreint (« mes offres » : demandes et messages) ; `null` sinon. Les autres modules ne proposent alors
+     * plus leurs types ni leurs statuts (décision 2026-12-02-notifications-espace-proprietaire).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<string>|null
+     */
+    public function scope(array $filters): ?array;
 
     /**
      * Restreint `$query` aux valeurs choisies (`filter[nom]`).

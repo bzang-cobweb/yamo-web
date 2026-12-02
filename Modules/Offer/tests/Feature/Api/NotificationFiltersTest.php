@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
@@ -13,6 +14,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestReceived;
 use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Partner\Notifications\PartnerPublished;
 use Tests\TestCase;
 
 /**
@@ -70,6 +72,36 @@ class NotificationFiltersTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Demande reçue', 'Ma demande', 'Partenaire'], $this->titles($owner));
         $this->assertSame(['Demande reçue'], $this->titles($owner, '?filter[my_offers]=1'));
+    }
+
+    public function test_my_offers_serves_only_requests_messages_and_my_own_offers(): void
+    {
+        // L'espace propriétaire (décision 2026-12-02-notifications-espace-proprietaire).
+        $owner = User::factory()->create(['locale' => 'fr']);
+        $mine = Offer::factory()->for($owner)->create(['status' => 'published', 'title' => ['fr' => 'Mon studio']]);
+        $theirs = Offer::factory()->create(['status' => 'published', 'title' => ['fr' => 'Leur maison']]);
+        foreach ([[BookingRequestReceived::class, $mine], [BookingRequestAccepted::class, $theirs], [OfferMessageReceived::class, $mine], [PartnerPublished::class, null]] as [$type, $offer]) {
+            $owner->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => $type,
+                'data' => ['title' => 'T', 'body' => 'Texte', ...($offer === null ? [] : ['offer_id' => $offer->getKey()])],
+            ]);
+        }
+        $fields = fn (string $query): Collection => collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications'.$query)->assertOk()->json('data.filters'))->keyBy('name');
+
+        // Partout ailleurs : tous ses types, l'offre seulement pour une demande, toutes celles de ses notifications.
+        $all = $fields('');
+        $this->assertContains('partner', array_column($all['type']['options'], 'value'));
+        $this->assertNotNull($all['offer']['visible_when']);
+        $this->assertEqualsCanonicalizing(['Mon studio', 'Leur maison'], array_column($all['offer']['options'], 'label'));
+
+        // « Mes offres » : demandes et messages, leurs statuts, ses propres offres, l'offre toujours proposée.
+        $this->app['auth']->forgetGuards();
+        $scoped = $fields('?filter[my_offers]=1');
+        $this->assertEqualsCanonicalizing(['booking', 'offer_message'], array_column($scoped['type']['options'], 'value'));
+        $this->assertSame(['booking'], array_values(array_unique(array_column($scoped['status']['options'], 'parent'))));
+        $this->assertNull($scoped['offer']['visible_when']);
+        $this->assertSame(['Mon studio'], array_column($scoped['offer']['options'], 'label'));
     }
 
     public function test_one_request_type_with_the_real_status_home_and_rental_type(): void

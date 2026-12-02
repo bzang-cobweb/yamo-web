@@ -30,10 +30,20 @@ class NotificationFilters
     }
 
     /**
+     * Les champs, selon les filtres déjà choisis `$chosen` : une vue restreinte par un module (« mes offres ») ne
+     * propose que ses types et leurs statuts (décision 2026-12-02-notifications-espace-proprietaire).
+     *
+     * @param  array<array-key, mixed>  $chosen
      * @return list<Field>
      */
-    public function fields(User $user): array
+    public function fields(User $user, array $chosen = []): array
     {
+        $scope = $this->scope($chosen);
+        $statuses = array_merge(...array_map(fn (string $filter): array => app($filter)->statuses(), $this->filters));
+        if ($scope !== null) {
+            $statuses = array_filter($statuses, fn (array $status): bool => in_array($status['parent'], $scope, true));
+        }
+
         return [
             // Qui agit, parmi les membres que nomment ses notifications.
             Field::select('user')
@@ -44,16 +54,16 @@ class NotificationFilters
             // (décision 2026-11-26-filtre-type-select).
             Field::select('type')
                 ->label(__('notification::notification.filter_type'))
-                ->options($this->typeOptions($user)),
+                ->options($scope === null ? $this->typeOptions($user) : array_intersect_key($this->typeOptions($user), array_flip($scope))),
             // Le statut, ceux du type choisi, seulement quand ce type a des statuts (décisions
             // 2026-11-24-notifications-types-groupes-statut et 2026-11-24-notifications-types-reservation-partenaire).
             // En puces : un ou plusieurs statuts du type choisi (décision 2026-11-26-filtres-statut-location-en-puces).
             Field::chips('status')
                 ->label(__('notification::notification.filter_status'))
-                ->options($statuses = array_merge(...array_map(fn (string $filter): array => app($filter)->statuses(), $this->filters)))
+                ->options($statuses)
                 ->dependsOn('type')
                 ->visibleWhen('type', array_values(array_unique(array_column($statuses, 'parent')))),
-            ...array_merge(...array_map(fn (string $filter): array => app($filter)->fields($user), $this->filters)),
+            ...array_merge(...array_map(fn (string $filter): array => app($filter)->fields($user, $chosen), $this->filters)),
             // En dernier, après ceux des modules, qui suivent « Type » ; non lues : Tous (par défaut), Oui, Non, en interrupteur à trois positions
             // (décision 2026-11-21-filtre-non-lues).
             Field::segmented('unread')
@@ -147,6 +157,24 @@ class NotificationFilters
     private function types(): array
     {
         return array_merge(...array_map(fn (string $filter): array => app($filter)->types(), $this->filters));
+    }
+
+    /**
+     * Les types auxquels un module restreint la vue (« mes offres »), ou `null`.
+     *
+     * @param  array<array-key, mixed>  $chosen
+     * @return list<string>|null
+     */
+    private function scope(array $chosen): ?array
+    {
+        foreach ($this->filters as $filter) {
+            $scope = app($filter)->scope($chosen);
+            if ($scope !== null) {
+                return $scope;
+            }
+        }
+
+        return null;
     }
 
     /**

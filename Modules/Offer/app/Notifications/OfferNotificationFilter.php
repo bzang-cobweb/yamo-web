@@ -211,16 +211,26 @@ class OfferNotificationFilter implements NotificationFilter
             ->all();
     }
 
-    public function fields(User $user): array
+    /** « Mes offres » : ses demandes et ses messages seulement (décision 2026-12-02-notifications-espace-proprietaire). */
+    public function scope(array $filters): ?array
     {
+        return self::scopesToMyOffers($filters) ? [self::BOOKING, self::MESSAGE] : null;
+    }
+
+    public function fields(User $user, array $filters = []): array
+    {
+        $mine = self::scopesToMyOffers($filters);
+        $offer = Field::select('offer')
+            ->label(__('offer::booking.profile.filter_offer'))
+            // « Mes offres » : seulement les siennes, et pour tout ce qui les touche, messages compris (décision
+            // 2026-12-02-notifications-espace-proprietaire).
+            ->options($mine ? $this->myOffers($user) : $this->offers($user))
+            ->searchable();
+
         return [
             // Pour une demande de logement : le logement, son type de location ; son statut réel est dans le filtre
             // « Statut » commun (`statuses()`).
-            Field::select('offer')
-                ->label(__('offer::booking.profile.filter_offer'))
-                ->options($this->offers($user))
-                ->searchable()
-                ->visibleWhen('type', self::BOOKING),
+            $mine ? $offer : $offer->visibleWhen('type', self::BOOKING),
             // En puces : un ou plusieurs types de location (décision 2026-11-26-filtres-statut-location-en-puces).
             Field::chips('rental_type')
                 ->label(__('offer::booking.notify.filter_rental_type'))
@@ -273,7 +283,7 @@ class OfferNotificationFilter implements NotificationFilter
         }
 
         // Ses propres offres, supprimées comprises : ce qu'il reçoit en propriétaire.
-        if (($filters[self::MY_OFFERS] ?? null) === '1') {
+        if (self::scopesToMyOffers($filters)) {
             $mine = Offer::query()->withTrashed()->where('user_id', $user->getKey())->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
             $query->whereIn('data->offer_id', $mine === [] ? [0] : $mine);
         }
@@ -320,6 +330,24 @@ class OfferNotificationFilter implements NotificationFilter
             ->unique()
             ->values()
             ->all();
+    }
+
+    /** Le filtre caché « mes offres » est-il choisi ? */
+    private static function scopesToMyOffers(array $filters): bool
+    {
+        return ($filters[self::MY_OFFERS] ?? null) === '1';
+    }
+
+    /**
+     * Ses propres offres que nomment ses notifications, par titre (« Mes offres »).
+     *
+     * @return array<string, string>
+     */
+    private function myOffers(User $user): array
+    {
+        $ids = Offer::query()->withTrashed()->whereKey($this->offerIds($user))->where('user_id', $user->getKey())->pluck('id')->all();
+
+        return array_intersect_key($this->offers($user), array_flip(array_map('strval', $ids)));
     }
 
     /**

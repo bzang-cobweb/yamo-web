@@ -131,7 +131,13 @@ class PartnerNotificationFilter implements NotificationFilter
         return $statuses;
     }
 
-    public function fields(User $user): array
+    /** Aucun filtre caché ne restreint la vue (décision 2026-12-02-notifications-espace-proprietaire). */
+    public function scope(array $filters): ?array
+    {
+        return null;
+    }
+
+    public function fields(User $user, array $filters = []): array
     {
         return [];
     }

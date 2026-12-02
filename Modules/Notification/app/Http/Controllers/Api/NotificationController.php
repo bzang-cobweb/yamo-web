@@ -55,7 +55,7 @@ class NotificationController
         }
 
         return (new NotificationPageResource($page))
-            ->withFilters($filters->fields($user))
+            ->withFilters($filters->fields($user, is_array($chosen) ? $chosen : []))
             ->withTotal($total)
             ->withUnreadThreads($threads->unreadThreads($user, $inPage));
     }
