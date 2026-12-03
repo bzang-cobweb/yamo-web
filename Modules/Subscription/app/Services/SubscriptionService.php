@@ -60,6 +60,16 @@ class SubscriptionService
      */
     public function validate(Subscription $subscription, ?User $by, ?PaymentMethodEnum $method = null, ?string $paymentReference = null, bool $notify = true): Subscription
     {
+        return DB::transaction(function () use ($subscription, $by, $method, $paymentReference, $notify): Subscription {
+            // Relu verrouillé : deux validations au même instant ne prolongent qu'une fois.
+            $subscription->setRawAttributes(Subscription::query()->lockForUpdate()->findOrFail($subscription->getKey())->getAttributes(), true);
+
+            return $this->validateLocked($subscription, $by, $method, $paymentReference, $notify);
+        });
+    }
+
+    private function validateLocked(Subscription $subscription, ?User $by, ?PaymentMethodEnum $method, ?string $paymentReference, bool $notify): Subscription
+    {
         $target = $subscription->target();
         if (! $subscription->isPending() || ! $target instanceof Model) {
             return $subscription;
@@ -85,6 +95,16 @@ class SubscriptionService
 
     /** Refuse `$subscription` avec le motif `$reason` : ses propriétaires prévenus. Déjà traité : rien. */
     public function refuse(Subscription $subscription, ?User $by, string $reason): Subscription
+    {
+        return DB::transaction(function () use ($subscription, $by, $reason): Subscription {
+            // Relu verrouillé, comme une validation.
+            $subscription->setRawAttributes(Subscription::query()->lockForUpdate()->findOrFail($subscription->getKey())->getAttributes(), true);
+
+            return $this->refuseLocked($subscription, $by, $reason);
+        });
+    }
+
+    private function refuseLocked(Subscription $subscription, ?User $by, string $reason): Subscription
     {
         if (! $subscription->isPending()) {
             return $subscription;
