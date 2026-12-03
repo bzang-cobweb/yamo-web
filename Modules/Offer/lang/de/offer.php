@@ -89,8 +89,11 @@ return [
         'remove' => 'Entfernen',
         'removed' => 'Angebot entfernt.',
         'starts' => 'Bezahlt ab :date',
-        'expires' => 'Bezahlt bis :date',
-        'expired' => 'Bezahlung endete am :date',
+        // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au).
+        'published_until' => 'Veröffentlicht bis :date',
+        'expires_today' => 'Veröffentlicht, läuft heute ab',
+        'expires_tomorrow' => 'Veröffentlicht, läuft morgen ab',
+        'expires_in' => 'Veröffentlicht, läuft in :count Tagen ab',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Veröffentlichen',
         'published' => 'Angebot veröffentlicht.',

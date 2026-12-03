@@ -164,12 +164,14 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 ['key' => 'members', 'label' => 'Membres', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
                 // Un administrateur : « Modifier », le formulaire du partenaire (décision 2026-12-03-partenaire-page-de-gestion).
                 ['key' => 'edit', 'label' => 'Modifier', 'link' => '/profile/partner.partner?record='.$partner->getKey(), 'record' => null, 'empty' => null],
-                ['key' => 'lines', 'label' => 'Dernières modifications', 'link' => null, 'record' => null, 'empty' => 'Aucune modification enregistrée.'],
+                ['key' => 'lines', 'label' => 'Historique', 'link' => null, 'record' => null, 'empty' => 'Aucune modification enregistrée.'],
             ], $page['menu']);
             $this->assertNull($page['lines_title']);
-            // Sa page de gestion : en tête, son statut, ses vues et ses clics ; sans dates, pas de période (décision
-            // 2026-12-03-partenaire-page-de-gestion).
-            $this->assertSame([['position' => 'top', 'tag' => ['label' => 'En ligne', 'tone' => 'success'], 'title' => '0 vue · 0 clic', 'text' => null]], $page['boxes']);
+            // Sa page de gestion : en tête, son statut ; sans date de fin, « En ligne » seul ; ni vues ni clics (décisions
+            // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-03-statut-en-ligne-jusqu-au).
+            // Son statut sous le titre de la barre du haut, plus d'encadré (décision 2026-12-03-statut-sous-le-titre).
+            $this->assertSame(['label' => 'En ligne', 'tone' => 'success'], $page['heading']['tag']);
+            $this->assertSame([], $page['boxes'] ?? []);
             $this->assertSame($author->full_name, $page['lines'][1]['value']);
             $this->assertSame([
                 ['key' => 'description_before', 'label' => 'Description (avant)', 'value' => 'Autre texte.'],
@@ -181,6 +183,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 'title' => (string) $partner->getTranslation('name', 'fr'),
                 'subtitle' => null,
                 'link' => '/partners/'.$partner->getKey(),
+                'tag' => ['label' => 'En ligne', 'tone' => 'success'],
             ], $page['heading']);
         }
         // L'en-tête de l'auteur : l'étape de sa carte, sa dernière modification, dans ses mots (décision
@@ -200,33 +203,29 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $cards = $this->api($team, 'GET', '/notifications')->json('data.items');
         // Pas un de ses comptes : ni encadré de gestion ni « Modifier ».
         $teamPage = $this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data');
-        $this->assertArrayNotHasKey('boxes', $teamPage);
+        $this->assertArrayNotHasKey('tag', $teamPage['heading']);
         $this->assertNotContains('edit', array_column($teamPage['menu'], 'key'));
         $this->assertSame(['Partenaire ajouté', 'Partenaire modifié', 'Partenaire modifié'], array_column($this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data.history'), 'label'));
         $this->assertSame([], $this->api($stranger, 'GET', '/notifications')->json('data.items'));
         $this->api($stranger, 'GET', '/notifications/'.$cards[0]['id'])->assertNotFound();
     }
 
-    public function test_the_management_box_shows_the_display_period(): void
+    public function test_the_management_box_shows_the_status_and_until_when_it_is_online(): void
     {
-        // Décision 2026-12-03-partenaire-page-de-gestion.
+        // Décision 2026-12-03-statut-en-ligne-jusqu-au : la date de fin seulement en ligne, dans la pastille.
         Setting::current()->update(['partner_notify_user_id' => User::factory()->create(['locale' => 'fr'])->getKey()]);
         $author = $this->member();
         $this->api($author, 'POST', '/partners', ['name' => 'Meubles Akwa', 'description' => 'Texte.'])->assertNoContent();
         $partner = Partner::query()->where('name->fr', 'Meubles Akwa')->sole();
-        $id = $author->notifications()->value('id') ?? $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
-        $box = function () use ($author, $id): array {
-            return $this->api($author, 'GET', '/notifications/'.$id)->json('data.boxes.0');
-        };
-        $day = fn (int $days): string => today()->addDays($days)->locale('fr')->isoFormat('LL');
+        $id = $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
+        $tag = fn (): string => $this->api($author, 'GET', '/notifications/'.$id)->json('data.heading.tag.label');
 
-        $this->assertSame(['En validation', null], [$box()['tag']['label'], $box()['text']]);
-        $partner->update(['starts_at' => today()->addDays(3), 'expires_at' => today()->addDays(30)]);
-        $this->assertSame('Affiché du '.$day(3).' au '.$day(30), $box()['text']);
-        $partner->update(['starts_at' => null]);
-        $this->assertSame("Affiché jusqu'au ".$day(30), $box()['text']);
-        $partner->update(['expires_at' => today()->subDays(2)]);
-        $this->assertSame('Affichage terminé le '.$day(-2), $box()['text']);
+        $partner->update(['expires_at' => today()->addDays(30)]);
+        $this->assertSame('En validation', $tag());
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
+        $this->assertSame("En ligne jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll'), $tag());
+        $partner->update(['expires_at' => null]);
+        $this->assertSame('En ligne', $tag());
     }
 
     public function test_the_group_threads_of_a_reader_are_read_once_per_request(): void

@@ -213,6 +213,34 @@ class Partner extends Model implements HasMedia, NotifiableGroup
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];
     }
 
+    /** Les derniers jours d'affichage, où sa pastille compte à rebours (décision 2026-12-03-statut-compte-a-rebours). */
+    public const EXPIRING_DAYS = 7;
+
+    /**
+     * Sa pastille pour ses comptes : en ligne, avec sa fin d'affichage, « En ligne jusqu'au 23 févr. 2027 », et les
+     * `EXPIRING_DAYS` derniers jours « En ligne, expire dans 5 jours », « … demain », « … aujourd'hui » ; les autres
+     * statuts, sans date (décisions 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-03-statut-compte-a-rebours).
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function statusTagUntil(bool $paymentRequired): array
+    {
+        $tag = $this->statusTag($paymentRequired);
+        if ($this->status !== PartnerStatusEnum::PUBLISHED || ! $this->isShown($paymentRequired) || $this->expires_at === null || $this->expires_at->lt(today())) {
+            return $tag;
+        }
+
+        $days = (int) today()->diffInDays($this->expires_at->copy()->startOfDay());
+        $label = match (true) {
+            $days === 0 => __('partner::partner.member.status.expires_today'),
+            $days === 1 => __('partner::partner.member.status.expires_tomorrow'),
+            $days <= self::EXPIRING_DAYS => __('partner::partner.member.status.expires_in', ['count' => $days]),
+            default => __('partner::partner.member.status.shown_until', ['date' => $this->expires_at->copy()->locale(app()->getLocale())->isoFormat('ll')]),
+        };
+
+        return [...$tag, 'label' => (string) $label];
+    }
+
     /**
      * La même règle que `scopeVisible()`, pour un partenaire chargé (décision 2026-11-24-partenaires-policy-routes).
      */

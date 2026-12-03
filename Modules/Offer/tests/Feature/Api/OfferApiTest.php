@@ -755,19 +755,29 @@ class OfferApiTest extends TestCase
         $this->assertSame('offer.offer', $data[0]['edit']['form']);
     }
 
-    public function test_the_list_shows_the_expiration_date_after_the_status(): void
+    public function test_a_published_offer_shows_until_when_in_its_status(): void
     {
         $user = $this->member();
-        // Décision 2026-11-19-expiration-mes-logements.
+        // Décision 2026-12-03-offre-publiee-jusqu-au : publiée, sa fin dans la pastille ; échue ou autre statut, sans date ;
+        // plus de date dans la ligne.
         Offer::factory()->for($user)->create(['title' => 'A', 'status' => 'published', 'expires_at' => '2027-06-30 12:00:00']);
         Offer::factory()->for($user)->create(['title' => 'B', 'status' => 'published', 'expires_at' => now()->subDay()->setDate(2026, 1, 2)]);
-        Offer::factory()->for($user)->create(['title' => 'C', 'status' => 'draft']);
+        Offer::factory()->for($user)->create(['title' => 'C', 'status' => 'draft', 'expires_at' => '2027-06-30 12:00:00']);
+        // Les 7 derniers jours, un compte à rebours (décision 2026-12-03-statut-compte-a-rebours).
+        Offer::factory()->for($user)->create(['title' => 'D', 'status' => 'published', 'expires_at' => today()->addDays(3)]);
+        Offer::factory()->for($user)->create(['title' => 'E', 'status' => 'published', 'expires_at' => today()]);
 
-        $highlights = array_column($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'), 'highlight', 'subtitle');
+        $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('subtitle');
 
-        $this->assertStringStartsWith("Payé jusqu'au 30 juin 2027", $highlights['A']);
-        $this->assertStringStartsWith('Paiement échu le 2 janvier 2026', $highlights['B']);
-        $this->assertStringNotContainsString('Expir', (string) $highlights['C']);
+        $this->assertSame("Publiée jusqu'au 30 juin 2027", $items['A']['tag']['label']);
+        $this->assertSame('Publiée', $items['B']['tag']['label']);
+        $this->assertSame('Brouillon', $items['C']['tag']['label']);
+        $this->assertSame('Publiée, expire dans 3 jours', $items['D']['tag']['label']);
+        $this->assertSame("Publiée, expire aujourd'hui", $items['E']['tag']['label']);
+        foreach (['A', 'B', 'C'] as $title) {
+            $this->assertStringNotContainsString('Payé', (string) $items[$title]['highlight']);
+            $this->assertStringNotContainsString('Paiement', (string) $items[$title]['highlight']);
+        }
     }
 
     public function test_editing_prefills_and_updates_my_offer(): void

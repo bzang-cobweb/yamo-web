@@ -65,22 +65,9 @@ return [
         'mine' => 'My partners',
         'add' => 'Add a partner',
         'edit' => 'Edit the partner',
-        // The management box at the top of its messages (decision 2026-12-03-partenaire-page-de-gestion).
-        'period' => [
-            'from_to' => 'Shown from :from to :to',
-            'from' => 'Shown from :from',
-            'until' => 'Shown until :to',
-            'ended' => 'Display ended on :to',
-        ],
         'edit_menu' => 'Edit',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count unread message|[2,*] :count unread messages',
-        // Sa fin d'affichage proche, en pastille rouge sur sa carte (décision 2026-12-03-mes-partenaires-vues-expiration).
-        'expiring' => [
-            'today' => 'Expires today',
-            'tomorrow' => 'Expires tomorrow',
-            'in' => '[2,*] Expires in :count days',
-        ],
         'submit' => 'Send for review',
         'save' => 'Save',
         'submitted' => 'Partner sent: the team reviews it before publishing.',
@@ -112,6 +99,10 @@ return [
         'removed' => 'Partner deleted.',
         'status' => [
             'shown' => 'Online',
+            'shown_until' => 'Online until :date',
+            'expires_today' => 'Online, expires today',
+            'expires_tomorrow' => 'Online, expires tomorrow',
+            'expires_in' => 'Online, expires in :count days',
             'hidden' => 'Not shown',
         ],
     ],
@@ -139,7 +130,7 @@ return [
     ],
     'notify' => [
         // Les champs changés d'une modification (décision 2026-11-26-partenaire-modifications).
-        'changes' => ['line' => ':field: :value', 'empty' => '(empty)', 'before' => ':field (before)', 'after' => ':field (after)', 'at' => 'Last updated', 'by' => 'Updated by', 'menu' => 'Latest changes', 'none' => 'No changes recorded.'],
+        'changes' => ['line' => ':field: :value', 'empty' => '(empty)', 'before' => ':field (before)', 'after' => ':field (after)', 'at' => 'Last updated', 'by' => 'Updated by', 'menu' => 'History', 'none' => 'No changes recorded.'],
         // La liste « Notifications » : le type « Partenaire », puis un type par statut, ses statuts dans le filtre « Statut » (décision 2026-11-24-notifications-types-groupes-statut).
         'filter_type' => 'Partner',
         'greeting' => 'Hello :name,',

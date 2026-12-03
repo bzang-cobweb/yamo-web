@@ -299,8 +299,8 @@ class OfferListing extends Listing
         $domain = app(DomainRegistry::class)->require();
         [$title, $line] = OfferCardTitle::composedFirst($record, $locale);
 
-        // La date d'expiration, après le statut (décision 2026-11-19-expiration-mes-logements) :
-        // « Expire le 30 juin 2027 », « Expirée le 2 janvier 2026 » ; sans date, rien.
+        // La date d'expiration n'est plus dans la ligne : publiée, elle est dans la pastille, « Publiée jusqu'au 30 juin
+        // 2027 » ; les autres statuts, sans date (décision 2026-12-03-offre-publiee-jusqu-au).
         // Le début de la période payée, tant qu'il est à venir (décision 2026-11-23-offre-paye-a-partir-du) :
         // « Payé à partir du 1 décembre 2026 ».
         // En jours (décision 2026-11-24-periode-payee-en-jours) : « à partir du » tant qu'elle n'a pas commencé, « expire
@@ -310,11 +310,7 @@ class OfferListing extends Listing
             ['date' => $record->starts_at->copy()->locale($locale)->isoFormat('LL')],
             $locale,
         );
-        $expiration = $record->expires_at === null ? null : __(
-            $record->isPaymentRunning() ? 'offer::offer.list.expires' : 'offer::offer.list.expired',
-            ['date' => $record->expires_at->copy()->locale($locale)->isoFormat('LL')],
-            $locale,
-        );
+        $status = $this->statusLabel($record, $locale);
 
         // En gras, « Publiée · 80 000 FCFA / mois » (décision 2026-11-19-item-titre-saisi-details).
         // La note, tant qu'elle est publiée.
@@ -324,8 +320,8 @@ class OfferListing extends Listing
             ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true)
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
-            ->tag($record->status->label(), $record->status->tone(), onImage: true)
-            ->highlight(implode(' · ', array_filter([$start, $expiration, ...$domain->itemDetails($record), $price])))
+            ->tag($status, $record->status->tone(), onImage: true)
+            ->highlight(implode(' · ', array_filter([$start, ...$domain->itemDetails($record), $price])))
             // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
             // 2026-11-25-vues-oeil).
             // À droite des étoiles, sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
@@ -406,5 +402,28 @@ class OfferListing extends Listing
         }
 
         return $link.'?day='.$day;
+    }
+
+    /** Les derniers jours de la période payée, où la pastille compte à rebours (décision 2026-12-03-statut-compte-a-rebours). */
+    public const EXPIRING_DAYS = 7;
+
+    /**
+     * Sa pastille : publiée, « Publiée jusqu'au 30 juin 2027 », et les `EXPIRING_DAYS` derniers jours « Publiée, expire
+     * dans 5 jours », « … demain », « … aujourd'hui » ; échue ou d'un autre statut, son libellé seul (décisions
+     * 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours).
+     */
+    private function statusLabel(Offer $record, string $locale): string
+    {
+        if ($record->status !== OfferStatusEnum::PUBLISHED || $record->expires_at === null || ! $record->isPaymentRunning()) {
+            return $record->status->label();
+        }
+        $days = (int) today()->diffInDays($record->expires_at->copy()->startOfDay());
+
+        return (string) match (true) {
+            $days === 0 => __('offer::offer.list.expires_today', [], $locale),
+            $days === 1 => __('offer::offer.list.expires_tomorrow', [], $locale),
+            $days <= self::EXPIRING_DAYS => __('offer::offer.list.expires_in', ['count' => $days], $locale),
+            default => __('offer::offer.list.published_until', ['date' => $record->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale),
+        };
     }
 }

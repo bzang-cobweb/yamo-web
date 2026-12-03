@@ -110,7 +110,8 @@ class MyPartnerListing extends Listing
         /** @var Partner $record */
         $this->paymentRequired ??= Setting::partnerPaymentRequired();
         // Le statut (décision 2026-11-24-partenaires-statuts) ; publié, s'il est affiché maintenant ou pas (campagne).
-        ['label' => $status, 'tone' => $tone] = $record->statusTag($this->paymentRequired);
+        // En ligne, avec sa fin d'affichage : « En ligne jusqu'au 23 févr. 2027 » (décision 2026-12-03-statut-en-ligne-jusqu-au).
+        ['label' => $status, 'tone' => $tone] = $record->statusTagUntil($this->paymentRequired);
         $locale = app()->getLocale();
         // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
         $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;
@@ -144,12 +145,6 @@ class MyPartnerListing extends Listing
         // Ses clics, une main et le nombre, après les vues (décision 2026-12-03-mes-partenaires-clics).
         $clicks = (int) $record->clicks_count;
         $item->clicks($clicks, trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), besideRating: true);
-        // Sa fin d'affichage proche, en pastille rouge en bas : « Expire dans 5 jours », « Expire demain » (décision
-        // 2026-12-03-mes-partenaires-vues-expiration).
-        $expiring = $this->expiring($record);
-        if ($expiring !== null) {
-            $item->counter($expiring, '', tone: 'danger', atBottom: true);
-        }
         if ($unread > 0 && $history !== null) {
             $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), 'notifications', link: '/notifications/'.$history);
         }
@@ -218,29 +213,5 @@ class MyPartnerListing extends Listing
             ->pluck('total', 'thread')
             ->map(fn ($total): int => (int) $total)
             ->all();
-    }
-
-    /** Les jours avant sa fin d'affichage où la carte le signale. */
-    public const EXPIRING_DAYS = 14;
-
-    /**
-     * « Expire aujourd'hui », « Expire demain », « Expire dans 5 jours » : sa période d'affichage finit dans
-     * `EXPIRING_DAYS` jours au plus ; sinon (sans fin, finie, lointaine) `null`.
-     */
-    private function expiring(Partner $partner): ?string
-    {
-        if ($partner->expires_at === null || $partner->expires_at->lt(today())) {
-            return null;
-        }
-        $days = (int) today()->diffInDays($partner->expires_at->copy()->startOfDay());
-        if ($days > self::EXPIRING_DAYS) {
-            return null;
-        }
-
-        return match ($days) {
-            0 => (string) __('partner::partner.member.expiring.today'),
-            1 => (string) __('partner::partner.member.expiring.tomorrow'),
-            default => trans_choice('partner::partner.member.expiring.in', $days, ['count' => $days]),
-        };
     }
 }

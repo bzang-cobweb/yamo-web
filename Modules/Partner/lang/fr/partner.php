@@ -66,22 +66,9 @@ return [
         'mine' => 'Mes partenaires',
         'add' => 'Ajouter un partenaire',
         'edit' => 'Modifier le partenaire',
-        // L'encadré de gestion en tête de ses messages (décision 2026-12-03-partenaire-page-de-gestion).
-        'period' => [
-            'from_to' => 'Affiché du :from au :to',
-            'from' => 'Affiché à partir du :from',
-            'until' => "Affiché jusqu'au :to",
-            'ended' => 'Affichage terminé le :to',
-        ],
         'edit_menu' => 'Modifier',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count message non lu|[2,*] :count messages non lus',
-        // Sa fin d'affichage proche, en pastille rouge sur sa carte (décision 2026-12-03-mes-partenaires-vues-expiration).
-        'expiring' => [
-            'today' => "Expire aujourd'hui",
-            'tomorrow' => 'Expire demain',
-            'in' => '[2,*] Expire dans :count jours',
-        ],
         'submit' => 'Envoyer pour validation',
         'save' => 'Enregistrer',
         'submitted' => "Partenaire envoyé : l'équipe le valide avant de le publier.",
@@ -114,6 +101,10 @@ return [
         'removed' => 'Partenaire supprimé.',
         'status' => [
             'shown' => 'En ligne',
+            'shown_until' => "En ligne jusqu'au :date",
+            'expires_today' => "En ligne, expire aujourd'hui",
+            'expires_tomorrow' => 'En ligne, expire demain',
+            'expires_in' => 'En ligne, expire dans :count jours',
             'hidden' => 'Pas affiché',
         ],
     ],
@@ -143,7 +134,7 @@ return [
     ],
     'notify' => [
         // Les champs changés d'une modification (décision 2026-11-26-partenaire-modifications).
-        'changes' => ['line' => ':field : :value', 'empty' => '(vide)', 'before' => ':field (avant)', 'after' => ':field (après)', 'at' => 'Dernière modification', 'by' => 'Modifié par', 'menu' => 'Dernières modifications', 'none' => 'Aucune modification enregistrée.'],
+        'changes' => ['line' => ':field : :value', 'empty' => '(vide)', 'before' => ':field (avant)', 'after' => ':field (après)', 'at' => 'Dernière modification', 'by' => 'Modifié par', 'menu' => 'Historique', 'none' => 'Aucune modification enregistrée.'],
         // La liste « Notifications » : le type « Partenaire », puis un type par statut, ses statuts dans le filtre « Statut » (décision 2026-11-24-notifications-types-groupes-statut).
         'filter_type' => 'Partenaire',
         'greeting' => 'Bonjour :name,',

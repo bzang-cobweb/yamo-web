@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-statut-ligne-entiere.md
+
 Remplace : 2026-11-27-statut-premiere-ligne.md
 
 # `2026-12-03` — Carte à image latérale : le statut avant le titre

@@ -339,25 +339,33 @@ class MyPartnerApiTest extends TestCase
         $this->asUser($admin)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk();
     }
 
-    public function test_my_partners_cards_show_their_views_and_a_red_tag_when_they_expire_soon(): void
+    public function test_my_partners_cards_show_their_views_and_clicks(): void
     {
-        // Décision 2026-12-03-mes-partenaires-vues-expiration : ses vues, un œil et le nombre ; pas de membres.
+        // Décision 2026-12-03-mes-partenaires-vues-expiration : ses vues, un œil et le nombre ; pas de membres ni de pastille d'expiration.
         $user = $this->member();
-        $partner = Partner::factory()->for($this->cameroon)->create(['views_count' => 12, 'clicks_count' => 3, 'expires_at' => null]);
+        $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'views_count' => 12, 'clicks_count' => 3, 'expires_at' => null]);
         $partner->users()->attach($user->getKey(), ['is_admin' => true]);
         $card = fn (): array => $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0');
 
         $this->assertSame(['count' => 12, 'label' => '12 vues', 'beside_rating' => true], $card()['views']);
+        // Sans logo : pas d'image ; l'app montre une icône d'image vide (décision 2026-12-03-logo-vide-icone).
+        $this->assertNull($card()['image']);
+        $this->assertArrayNotHasKey('image_initials', $card());
+        // En ligne, sa fin d'affichage dans la pastille ; sans date, « En ligne » seul ; pas de ligne de période (décision
+        // 2026-12-03-statut-en-ligne-jusqu-au).
+        $this->assertSame('En ligne', $card()['tag']['label']);
+        $this->assertNull($card()['detail'] ?? null);
         // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).
         $this->assertSame(['count' => 3, 'label' => '3 clics', 'beside_rating' => true], $card()['clicks']);
         $this->assertSame([], $card()['counters'] ?? []);
-        // Sa fin d'affichage dans 14 jours au plus : une pastille rouge en bas ; au-delà, ou finie, rien.
-        foreach ([0 => "Expire aujourd'hui", 1 => 'Expire demain', 5 => 'Expire dans 5 jours', 14 => 'Expire dans 14 jours'] as $days => $label) {
+        // En ligne, sa fin d'affichage dans la pastille ; plus de pastille rouge « Expire dans … » (décision
+        // 2026-12-03-sans-pastille-expire).
+        // Les 7 derniers jours, un compte à rebours (décision 2026-12-03-statut-compte-a-rebours).
+        $until = fn (int $days): string => "En ligne jusqu'au ".today()->addDays($days)->locale('fr')->isoFormat('ll');
+        foreach ([0 => "En ligne, expire aujourd'hui", 1 => 'En ligne, expire demain', 5 => 'En ligne, expire dans 5 jours', 7 => 'En ligne, expire dans 7 jours', 8 => $until(8), -1 => 'En ligne'] as $days => $label) {
             $partner->update(['expires_at' => today()->addDays($days)]);
-            $this->assertSame([['label' => $label, 'tone' => 'danger', 'at_bottom' => true]], array_map(fn (array $counter): array => array_intersect_key($counter, array_flip(['label', 'tone', 'at_bottom'])), $card()['counters']));
-        }
-        foreach ([15, -1] as $days) {
-            $partner->update(['expires_at' => today()->addDays($days)]);
+            $this->assertSame($label, $card()['tag']['label']);
+            $this->assertSame('success', $card()['tag']['tone']);
             $this->assertSame([], $card()['counters'] ?? []);
         }
     }
