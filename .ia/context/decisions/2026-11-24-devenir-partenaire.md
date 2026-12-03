@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-mes-partenaires-ajouter-en-menu.md (« Ajouter » dans le menu ⋮ de « Mes partenaires »)
+
 # `2026-11-24` — « Devenir partenaire » : la barre fixe de « Partenaires » et « Mes partenaires »
 
 - **Type** : décision

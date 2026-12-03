@@ -57,7 +57,7 @@ class WishlistListing extends Listing
 
         return Wishlist::query()
             ->ownedBy($this->user?->getAuthIdentifier())
-            ->withCount(['items' => fn ($items) => $items->whereHas('offer', fn ($offer) => $offer->visibleToOthers())])
+            ->withCount(['items' => fn ($items) => $items->whereHas('offer', fn ($offer) => $offer->viewableByOthers())])
             ->orderByDesc('kind')
             ->orderByDesc('id');
     }

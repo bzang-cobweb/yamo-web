@@ -56,8 +56,9 @@ class OfferPolicy
     /**
      * La fiche d'une offre (décisions 2026-11-18-fiche-offre et
      * 2026-11-19-contrat-paiement-visibilite-avis), visiteur compris : son auteur la
-     * voit toujours ; les autres, si elle leur est visible (`Offer::isVisibleToOthers()` :
-     * publiée, du pays courant, pas expirée si le paiement est appliqué). Sinon 404.
+     * voit toujours ; les autres, si elle peut leur être ouverte (`Offer::isViewableByOthers()` : publiée, du pays
+     * courant, auteur identifié), même hors de sa période d'affichage : elle ne se réserve pas alors (décision
+     * 2026-12-03-offre-hors-periode-fiche). Sinon 404.
      */
     public function show(?User $user, Offer $offer): Response
     {
@@ -65,7 +66,7 @@ class OfferPolicy
             return Response::allow();
         }
 
-        return $offer->isVisibleToOthers() ? Response::allow() : Response::denyAsNotFound();
+        return $offer->isViewableByOthers() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**
@@ -153,12 +154,27 @@ class OfferPolicy
     }
 
     /**
-     * Mettre une offre en favori, ou l'en retirer (décision 2026-11-19-contrat-vedette-favoris) :
-     * mêmes règles qu'un avis — visible des autres (sinon 404), pas la sienne (403).
+     * Mettre une offre en favori (décision 2026-11-19-contrat-vedette-favoris) : mêmes règles qu'un avis — visible des
+     * autres, dans sa période d'affichage (sinon 404), pas la sienne (403).
      */
     public function favorite(User $user, Offer $offer): Response
     {
         if (! $offer->isVisibleToOthers()) {
+            return Response::denyAsNotFound();
+        }
+
+        return (int) $offer->user_id === (int) $user->getKey()
+            ? Response::deny(__('offer::offer.favorites.own_offer'))
+            : Response::allow();
+    }
+
+    /**
+     * La retirer de ses favoris : sa fiche s'ouvre pour les autres (sinon 404), même hors de sa période d'affichage
+     * (décision 2026-12-03-offre-hors-periode-fiche) ; pas la sienne (403).
+     */
+    public function unfavorite(User $user, Offer $offer): Response
+    {
+        if (! $offer->isViewableByOthers()) {
             return Response::denyAsNotFound();
         }
 

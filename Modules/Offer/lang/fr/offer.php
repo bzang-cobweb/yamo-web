@@ -88,7 +88,9 @@ return [
         'confirm' => 'Retirer cette offre ?',
         'remove' => 'Retirer',
         'removed' => 'Offre retirée.',
-        'starts' => 'Payé à partir du :date',
+        // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-offres-periode-affichage).
+        'published_from' => 'Publiée à partir du :date',
+        'expired_on' => 'Expirée le :date',
         // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au).
         'published_until' => "Publiée jusqu'au :date",
         'expires_today' => "Publiée, expire aujourd'hui",
@@ -208,7 +210,13 @@ return [
     ],
     // « 3 avis », avant la liste complète des avis (décision 2026-11-25-liste-avis-titre-nombre).
     'reviews_count' => '{1} :count avis|[2,*] :count avis',
+    // Hors de sa période d'affichage, pour les autres (décision 2026-12-03-offre-hors-periode-fiche).
+    'unavailable' => [
+        'text' => "Cette offre n'est plus disponible pour le moment.",
+        'tag' => 'Plus disponible',
+    ],
     'section_titles' => [
+        'availability' => 'Disponibilité',
         'publisher' => 'Éditeur',
         'description' => 'Description',
         'location' => 'Localisation',

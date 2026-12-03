@@ -447,21 +447,31 @@ class Offer extends Model implements HasMedia
     }
 
     /**
-     * Les offres que voient les autres que leur auteur (décision
-     * 2026-11-19-contrat-paiement-visibilite-avis) : publiées, du pays courant, dans leur période d'affichage
-     * (`starts_at`, `expires_at`, toujours appliquée, sans condition de paiement : décision
-     * 2026-12-03-periode-affichage-toujours), et dont l'auteur est identifié (décision
-     * 2026-11-29-offres-des-membres-identifies). La fiche, l'accueil, les favoris et les avis suivent cette règle ; voir
-     * `isVisibleToOthers()`.
+     * Les offres que les autres que leur auteur peuvent ouvrir (décisions 2026-11-19-contrat-paiement-visibilite-avis et
+     * 2026-12-03-offre-hors-periode-fiche) : publiées, du pays courant, et dont l'auteur est identifié (décision
+     * 2026-11-29-offres-des-membres-identifies), dans leur période d'affichage ou non. Hors de sa période, sa fiche s'ouvre
+     * (lien partagé, favoris) mais ne se réserve pas ; voir `isViewableByOthers()` et `scopeVisibleToOthers()`.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeViewableByOthers(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('status'), OfferStatusEnum::PUBLISHED)
+            ->visibleCountry()
+            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('identified_at'));
+    }
+
+    /**
+     * Les offres que voient les autres dans les listes (accueil, recherche, carrousels) et qu'ils peuvent réserver,
+     * écrire, noter, mettre en favori : celles qu'ils peuvent ouvrir, dans leur période d'affichage (`starts_at`,
+     * `expires_at`, toujours appliquée, sans condition de paiement : décisions 2026-12-03-periode-affichage-toujours et
+     * 2026-12-03-offre-hors-periode-fiche). Voir `isVisibleToOthers()`.
      *
      * @param  Builder<Offer>  $query
      */
     public function scopeVisibleToOthers(Builder $query): void
     {
-        $query->where($query->qualifyColumn('status'), OfferStatusEnum::PUBLISHED)
-            ->visibleCountry()
-            ->inDisplayPeriod()
-            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('identified_at'));
+        $query->viewableByOthers()->inDisplayPeriod();
     }
 
     /**
@@ -494,10 +504,8 @@ class Offer extends Model implements HasMedia
         return $this->bookings()->open()->exists();
     }
 
-    /**
-     * La même règle que `scopeVisibleToOthers()`, pour une offre chargée.
-     */
-    public function isVisibleToOthers(): bool
+    /** La règle de `scopeViewableByOthers()`, pour une offre chargée : sa fiche s'ouvre pour les autres. */
+    public function isViewableByOthers(): bool
     {
         if ($this->status !== OfferStatusEnum::PUBLISHED) {
             return false;
@@ -505,7 +513,14 @@ class Offer extends Model implements HasMedia
         if (! $this->isInCountry()) {
             return false;
         }
-        if ($this->user?->isIdentified() !== true) {
+
+        return $this->user?->isIdentified() === true;
+    }
+
+    /** La règle de `scopeVisibleToOthers()`, pour une offre chargée : dans les listes, et elle se réserve. */
+    public function isVisibleToOthers(): bool
+    {
+        if (! $this->isViewableByOthers()) {
             return false;
         }
 

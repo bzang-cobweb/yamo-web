@@ -65,12 +65,18 @@ class OfferDetailResource extends JsonResource
         // Les sections de la fiche, dans l'ordre et l'ouverture de `offer.sections` ; une section sans contenu (`null`)
         // n'est pas ajoutée.
         $this->sections = [];
+        // Hors de sa période d'affichage, pour les autres : en tête, elle n'est plus disponible ; ni « Réserver » ni
+        // « Envoyer un message » (décision 2026-12-03-offre-hors-periode-fiche).
+        $unavailable = ! $owner && ! $offer->isVisibleToOthers();
+        if ($unavailable) {
+            $this->addSection('availability', 'text', true, ['text' => (string) __('offer::offer.unavailable.text', [], $locale), 'note' => null]);
+        }
         foreach ((array) config('offer.sections', []) as $group => $open) {
             $open = (bool) $open;
             match ((string) $group) {
                 // Qui publie l'offre (décision 2026-11-25-fiche-publiee-par), et son bouton « Envoyer un message », ou
                 // `null` (décision 2026-11-26-messages-editeur).
-                'publisher' => $this->addSection('publisher', 'rows', $open, $publisher === [] ? null : ['rows' => $publisher, 'action' => $this->publisherAction($offer, $owner, $request->user('sanctum'))]),
+                'publisher' => $this->addSection('publisher', 'rows', $open, $publisher === [] ? null : ['rows' => $publisher, 'action' => $unavailable ? null : $this->publisherAction($offer, $owner, $request->user('sanctum'))]),
                 'facts' => $this->addSection('facts', 'rows', $open, $facts === [] ? null : ['rows' => $facts]),
                 'location' => $this->addSection('location', 'text', $open, $address === null ? null : ['text' => $address, 'note' => $indication]),
                 // La description, une section à elle (décision 2026-11-22-fiche-sections-ordre).
@@ -194,12 +200,18 @@ class OfferDetailResource extends JsonResource
     {
         $user = $request->user('sanctum');
 
-        if ($user === null || ! Gate::forUser($user)->allows('favorite', $offer)) {
+        if ($user === null) {
+            return null;
+        }
+        // Hors de sa période d'affichage, le cœur plein seul, pour la retirer (décision 2026-12-03-offre-hors-periode-fiche).
+        $active = $offer->isFavoriteOf($user->getAuthIdentifier());
+        $gate = Gate::forUser($user);
+        if (! $gate->allows('favorite', $offer) && ! ($active && $gate->allows('unfavorite', $offer))) {
             return null;
         }
 
         return [
-            'active' => $offer->isFavoriteOf($user->getAuthIdentifier()),
+            'active' => $active,
             // Ce qu'envoie le cœur plein (décision 2026-12-01-coeur-retrait-servi).
             'remove' => $offer->favoriteRemoval()->toArray(),
             // Le panneau du cœur vide, une liste servie (décision 2026-12-01-panneau-favoris-servi).

@@ -38,14 +38,18 @@ class OfferCounterService
     }
 
     /**
-     * La fiche ouverte : un clic de plus, sauf pour son propriétaire. Faux si l'offre n'est pas visible des autres.
+     * La fiche ouverte : un clic de plus, sauf pour son propriétaire. Faux si sa fiche ne s'ouvre pas pour les autres ;
+     * hors de sa période d'affichage, elle s'ouvre sans compter (décision 2026-12-03-offre-hors-periode-fiche).
      */
     public function click(Offer $offer, ?Authenticatable $viewer): bool
     {
-        if (! $offer->isVisibleToOthers()) {
+        if (! $offer->isViewableByOthers()) {
             return false;
         }
         if ($viewer !== null && (int) $offer->user_id === (int) $viewer->getAuthIdentifier()) {
+            return true;
+        }
+        if (! $offer->isInDisplayPeriod()) {
             return true;
         }
 

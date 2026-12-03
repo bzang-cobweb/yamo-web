@@ -87,19 +87,17 @@ class MyPartnerListing extends Listing
     }
 
     /**
-     * « Devenir partenaire », dans la barre fixe en bas : le formulaire d'ajout (décision
-     * 2026-11-24-devenir-partenaire).
+     * « Ajouter » dans le menu ⋮ de la barre du haut, plus en bouton en bas (décision
+     * 2026-12-03-mes-partenaires-ajouter-en-menu), comme « Mes offres » : le formulaire d'ajout en page entière. Pas
+     * proposé à qui ne peut pas créer.
      */
-    public function footer(): ?array
+    public function headerActionsFor(array $filters): array
     {
-        if ($this->user === null) {
-            return null;
-        }
-        if (! $this->user->can('create', Partner::class)) {
-            return null;
+        if ($this->user === null || ! $this->user->can('create', Partner::class)) {
+            return [];
         }
 
-        return ['label' => __('partner::partner.member.add'), 'form' => PartnerForm::name(), 'link' => null];
+        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name())];
     }
 
     public function item(Model $record): ListItem

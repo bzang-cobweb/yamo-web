@@ -230,9 +230,11 @@ class MyPartnerApiTest extends TestCase
         $this->asUser($user)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonPath('data.name', 'Déménageurs du Wouri')
             ->assertJsonMissingPath('data.panels');
         $this->asUser($this->member())->getJson("/api/v1/partners/{$partner->getKey()}")->assertNotFound();
-        // « Ajouter un partenaire » ouvre le formulaire d'ajout (décisions 2026-11-24-devenir-partenaire et
-        // 2026-11-27-mes-partenaires-ajouter).
-        $this->assertSame(['label' => 'Ajouter un partenaire', 'form' => 'partner.partner', 'link' => null], $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.footer'));
+        // « Ajouter » ouvre le formulaire d'ajout, dans le menu ⋮ de la barre du haut, plus en bas (décisions
+        // 2026-11-24-devenir-partenaire et 2026-12-03-mes-partenaires-ajouter-en-menu).
+        $mine = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk();
+        $this->assertNull($mine->json('data.footer'));
+        $this->assertSame(['Ajouter', '/profile/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
 
         // Invalides : un nom ou une description manquants, un lien qui n'en est pas un ; le logo est facultatif
         // (décision 2026-11-24-partenaire-description-obligatoire).

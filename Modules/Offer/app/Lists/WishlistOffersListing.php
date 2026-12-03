@@ -141,8 +141,9 @@ class WishlistOffersListing extends Listing
     public function query(): Builder
     {
         return WishlistItem::query()
-            // Visibles des autres (décision 2026-11-19-contrat-paiement-visibilite-avis).
-            ->whereHas('offer', fn (Builder $offer) => $offer->visibleToOthers())
+            // Celles que les autres peuvent ouvrir, même hors de leur période d'affichage (décisions
+            // 2026-11-19-contrat-paiement-visibilite-avis et 2026-12-03-offre-hors-periode-fiche).
+            ->whereHas('offer', fn (Builder $offer) => $offer->viewableByOthers())
             ->with(['offer' => fn ($offer) => $offer->with(['address', 'media', 'country'])->withReviewSummary()])
             ->orderByDesc('id');
     }
@@ -163,6 +164,10 @@ class WishlistOffersListing extends Listing
             // Les étoiles ouvrent ses avis dans un panneau ; pas d'œil, la carte ouvre déjà la fiche (décision
             // 2026-11-27-favoris-etoiles-avis).
             ->ratingPanel((string) __('offer::offer.reviews'), 'offer.reviews', $offer->getKey());
+        // Hors de sa période d'affichage : « Plus disponible », en gris (décision 2026-12-03-offre-hors-periode-fiche).
+        if (! $offer->isInDisplayPeriod()) {
+            $item->tag((string) __('offer::offer.unavailable.tag'), 'neutral');
+        }
 
         $list = $this->chosen;
         if ($list !== null && $list->isRecent()) {

@@ -64,6 +64,8 @@ return [
         'clicks' => '{0} 0 clicks|{1} :count click|[2,*] :count clicks',
         'mine' => 'My partners',
         'add' => 'Add a partner',
+        // Le menu ⋮ de « Mes partenaires » (décision 2026-12-03-mes-partenaires-ajouter-en-menu).
+        'add_menu' => 'Add',
         'edit' => 'Edit the partner',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count unread message|[2,*] :count unread messages',

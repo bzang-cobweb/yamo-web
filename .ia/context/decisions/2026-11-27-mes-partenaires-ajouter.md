@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-mes-partenaires-ajouter-en-menu.md (« Ajouter » dans le menu ⋮ de « Mes partenaires »)
+
 # `2026-11-27` — « Mes partenaires » : « Ajouter un partenaire »
 
 Complète : 2026-11-24-devenir-partenaire.md

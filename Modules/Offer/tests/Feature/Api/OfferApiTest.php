@@ -758,7 +758,7 @@ class OfferApiTest extends TestCase
     public function test_a_published_offer_shows_until_when_in_its_status(): void
     {
         $user = $this->member();
-        // Décision 2026-12-03-offre-publiee-jusqu-au : publiée, sa fin dans la pastille ; échue ou autre statut, sans date ;
+        // Décision 2026-12-03-offre-publiee-jusqu-au : publiée, sa fin dans la pastille ; autre statut, sans date ;
         // plus de date dans la ligne.
         Offer::factory()->for($user)->create(['title' => 'A', 'status' => 'published', 'expires_at' => '2027-06-30 12:00:00']);
         Offer::factory()->for($user)->create(['title' => 'B', 'status' => 'published', 'expires_at' => now()->subDay()->setDate(2026, 1, 2)]);
@@ -770,7 +770,8 @@ class OfferApiTest extends TestCase
         $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('subtitle');
 
         $this->assertSame("Publiée jusqu'au 30 juin 2027", $items['A']['tag']['label']);
-        $this->assertSame('Publiée', $items['B']['tag']['label']);
+        // Échue : « Expirée le … », en gris (décision 2026-12-03-mes-offres-periode-affichage).
+        $this->assertSame(['Expirée le 2 janv. 2026', 'neutral'], [$items['B']['tag']['label'], $items['B']['tag']['tone']]);
         $this->assertSame('Brouillon', $items['C']['tag']['label']);
         $this->assertSame('Publiée, expire dans 3 jours', $items['D']['tag']['label']);
         $this->assertSame("Publiée, expire aujourd'hui", $items['E']['tag']['label']);

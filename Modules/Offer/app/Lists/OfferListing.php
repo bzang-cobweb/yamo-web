@@ -299,18 +299,9 @@ class OfferListing extends Listing
         $domain = app(DomainRegistry::class)->require();
         [$title, $line] = OfferCardTitle::composedFirst($record, $locale);
 
-        // La date d'expiration n'est plus dans la ligne : publiée, elle est dans la pastille, « Publiée jusqu'au 30 juin
-        // 2027 » ; les autres statuts, sans date (décision 2026-12-03-offre-publiee-jusqu-au).
-        // Le début de la période payée, tant qu'il est à venir (décision 2026-11-23-offre-paye-a-partir-du) :
-        // « Payé à partir du 1 décembre 2026 ».
-        // En jours (décision 2026-11-24-periode-payee-en-jours) : « à partir du » tant qu'elle n'a pas commencé, « expire
-        // le » jusqu'à la fin de son dernier jour.
-        $start = $record->isDisplayStarted() ? null : __(
-            'offer::offer.list.starts',
-            ['date' => $record->starts_at->copy()->locale($locale)->isoFormat('LL')],
-            $locale,
-        );
-        $status = $this->statusLabel($record, $locale);
+        // Sa période d'affichage est dans la pastille, plus dans la ligne (décisions 2026-12-03-offre-publiee-jusqu-au et
+        // 2026-12-03-mes-offres-periode-affichage).
+        ['label' => $status, 'tone' => $tone] = $this->statusTag($record, $locale);
 
         // En gras, « Publiée · 80 000 FCFA / mois » (décision 2026-11-19-item-titre-saisi-details).
         // La note, tant qu'elle est publiée.
@@ -320,8 +311,8 @@ class OfferListing extends Listing
             ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true)
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
-            ->tag($status, $record->status->tone(), onImage: true)
-            ->highlight(implode(' · ', array_filter([$start, ...$domain->itemDetails($record), $price])))
+            ->tag($status, $tone, onImage: true)
+            ->highlight(implode(' · ', array_filter([...$domain->itemDetails($record), $price])))
             // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
             // 2026-11-25-vues-oeil).
             // À droite des étoiles, sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
@@ -405,14 +396,26 @@ class OfferListing extends Listing
     }
 
     /**
-     * Sa pastille : publiée, dans sa période d'affichage, « Publiée jusqu'au 30 juin 2027 » et le compte à rebours des
-     * derniers jours, calculés par le trait `HasDisplayPeriod` ; sinon son libellé seul (décisions
-     * 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours).
+     * Sa pastille, selon sa période d'affichage une fois publiée (décision 2026-12-03-mes-offres-periode-affichage) :
+     * dans sa période, en vert, « Publiée jusqu'au 30 juin 2027 » et le compte à rebours des derniers jours, calculés par
+     * le trait `HasDisplayPeriod` (décisions 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours),
+     * « Publiée » sans date de fin ; pas encore commencée, en gris, « Publiée à partir du 10 déc. 2026 » ; terminée, en
+     * gris, « Expirée le 2 déc. 2026 ». Les autres statuts, leur libellé et leur couleur.
+     *
+     * @return array{label: string, tone: string}
      */
-    private function statusLabel(Offer $record, string $locale): string
+    private function statusTag(Offer $record, string $locale): array
     {
-        $until = $record->status === OfferStatusEnum::PUBLISHED ? $record->displayUntilLabel($locale) : null;
+        if ($record->status !== OfferStatusEnum::PUBLISHED) {
+            return ['label' => $record->status->label(), 'tone' => $record->status->tone()];
+        }
+        if (! $record->isDisplayStarted()) {
+            return ['label' => (string) __('offer::offer.list.published_from', ['date' => $record->starts_at->copy()->locale($locale)->isoFormat('ll')], $locale), 'tone' => 'neutral'];
+        }
+        if (! $record->isInDisplayPeriod()) {
+            return ['label' => (string) __('offer::offer.list.expired_on', ['date' => $record->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale), 'tone' => 'neutral'];
+        }
 
-        return $until ?? $record->status->label();
+        return ['label' => $record->displayUntilLabel($locale) ?? $record->status->label(), 'tone' => $record->status->tone()];
     }
 }

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-mes-offres-periode-affichage.md (la date de début passe dans la pastille)
+
 # `2026-11-23` — Offre : « Payé à partir du », en face de « Payé jusqu'au »
 
 - **Type** : décision

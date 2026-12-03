@@ -229,9 +229,9 @@ class OfferBrowseListing extends Listing
 
     /**
      * Le bloc « À la une » de l'accueil (décision 2026-11-25-bloc-a-la-une), `Setting::homeFeatured()` offres en
-     * cartes comme celles des villes. Les offres en vedette d'abord, tirées au hasard. Paiement appliqué, la vedette s'achète : elles
-     * seules, et le bloc est vide sans vedette. Sinon, les places restantes vont aux offres les mieux notées, les plus
-     * récentes à note égale.
+     * cartes comme celles des villes. Les offres en vedette d'abord, tirées au hasard ; les places restantes vont aux offres
+     * les mieux notées, les plus récentes à note égale, paiement appliqué ou non (décision
+     * 2026-12-03-offre-hors-periode-fiche : le paiement n'entre plus dans les requêtes de visibilité).
      *
      * @return list<array<string, mixed>>
      */
@@ -243,7 +243,7 @@ class OfferBrowseListing extends Listing
         $offers = $this->base()->featured()->inRandomOrder()->limit($count)->get();
 
         $missing = $count - $offers->count();
-        if ($missing > 0 && ! Setting::paymentRequired()) {
+        if ($missing > 0) {
             $offers = $offers->concat($this->base()
                 ->whereKeyNot($offers->modelKeys())
                 // Sans avis : après les offres notées.

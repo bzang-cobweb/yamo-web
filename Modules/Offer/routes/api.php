@@ -64,7 +64,7 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     // `offer.wishlist-picker`, décision 2026-12-01-panneau-favoris-servi).
     Route::put('{offer}/favorite', [OfferFavoriteController::class, 'save'])->can('favorite', 'offer')->name('favorite.save');
     Route::put('{offer}/wishlists/{wishlist}', [OfferFavoriteController::class, 'saveTo'])->can('favorite', 'offer')->whereNumber('wishlist')->name('wishlists.save');
-    Route::delete('{offer}/favorite', [OfferFavoriteController::class, 'destroy'])->can('favorite', 'offer')->name('favorite.destroy');
+    Route::delete('{offer}/favorite', [OfferFavoriteController::class, 'destroy'])->can('unfavorite', 'offer')->name('favorite.destroy');
 });
 
 // Ses listes de favoris (décision 2026-11-27-listes-de-favoris) : le bloc « Récemment consultés » de l'accueil, renommer

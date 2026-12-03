@@ -31,7 +31,7 @@ class WishlistService
         return Wishlist::query()
             ->ownedBy($user->getAuthIdentifier())
             ->custom()
-            ->withCount(['items' => fn ($items) => $items->whereHas('offer', fn ($offer) => $offer->visibleToOthers())])
+            ->withCount(['items' => fn ($items) => $items->whereHas('offer', fn ($offer) => $offer->viewableByOthers())])
             ->orderByDesc('id')
             ->get();
     }
@@ -40,7 +40,7 @@ class WishlistService
     public function cover(Wishlist $list): ?string
     {
         $offer = Offer::query()
-            ->visibleToOthers()
+            ->viewableByOthers()
             ->with('media')
             ->whereIn('id', $list->items()->select('offer_id'))
             ->orderByDesc(WishlistItem::query()->select('updated_at')->where('wishlist_id', $list->getKey())->whereColumn('wishlist_items.offer_id', 'offers.id')->limit(1))

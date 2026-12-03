@@ -196,17 +196,15 @@ class HomeApiTest extends TestCase
         $this->assertCount(2, explode(',', (string) $draws->first()));
     }
 
-    public function test_with_payment_the_featured_block_shows_only_featured_offers(): void
+    public function test_with_payment_the_featured_block_still_fills_with_the_best_rated(): void
     {
+        // Le paiement n'entre plus dans les requêtes de visibilité (décision 2026-12-03-offre-hors-periode-fiche).
         Setting::current()->update(['payment_required' => true, 'home_featured' => 4]);
         $paid = ['starts_at' => now()->subDay(), 'expires_at' => now()->addMonth()];
         $featured = $this->offer([...$paid, 'featured_until' => now()->addWeek()]);
-        $this->offer($paid, [5]);
+        $rated = $this->offer($paid, [5]);
 
-        $this->assertSame([(string) $featured->getKey()], $this->featured());
-
-        $featured->update(['featured_until' => null]);
-        $this->assertSame([], $this->featured());
+        $this->assertSame([(string) $featured->getKey(), (string) $rated->getKey()], $this->featured());
     }
 }
 
