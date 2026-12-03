@@ -21,14 +21,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
+use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\OfferPhotoService;
+use Modules\Subscription\Concerns\HasSubscriptions;
+use Modules\Subscription\Contracts\Subscribable;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -70,13 +74,13 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
-class Offer extends Model implements HasMedia
+class Offer extends Model implements HasMedia, Subscribable
 {
     /** L'adresse affichée par défaut, comme la colonne (décision 2026-11-21-afficher-adresse). */
     protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
-    use HasCountry, HasDisplayPeriod, HasFactory, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+    use HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
 
     use HasTranslations { normalizeLocale as translatableLocale; }
 
@@ -481,10 +485,39 @@ class Offer extends Model implements HasMedia
         return $this->status === OfferStatusEnum::PUBLISHED;
     }
 
-    /** La durée de la période posée à sa publication : le réglage de la page Application. */
+    /** La durée de la période posée à sa publication, et achetée par un abonnement : le réglage de la page Application. */
     public static function displayDays(): int
     {
         return Setting::offerDisplayDays();
+    }
+
+    /** Le prix d'un abonnement (décision 2026-12-03-abonnements) ; 0 : gratuit. */
+    public static function subscriptionPrice(): int
+    {
+        return Setting::offerSubscriptionPrice();
+    }
+
+    /** La devise de son pays, celle de son prix. */
+    public function subscriptionCurrency(): ?string
+    {
+        return $this->currency ?: null;
+    }
+
+    public function subscriptionTitle(string $locale): string
+    {
+        return (string) $this->getTranslation('title', $locale);
+    }
+
+    /** Son auteur. */
+    public function subscriptionOwners(): SupportCollection
+    {
+        return collect([$this->user])->filter()->values();
+    }
+
+    /** « Mes offres ». */
+    public function subscriptionLink(): string
+    {
+        return '/profile/lists/'.OfferListing::name();
     }
 
     /**

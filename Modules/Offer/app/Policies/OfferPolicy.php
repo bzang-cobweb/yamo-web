@@ -217,14 +217,17 @@ class OfferPolicy
     }
 
     /**
-     * Prolonger sa période d'affichage (décision 2026-12-03-prolonger-offre) : son offre publiée, dans ses derniers jours,
-     * finie ou sans dates.
+     * Prolonger sa période d'affichage (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements) : son offre
+     * publiée, dans ses derniers jours, finie ou sans dates, sans abonnement déjà en attente de paiement.
      */
     public function extend(User $user, Offer $offer): Response
     {
         $owns = $this->owns($user, $offer);
+        if ($owns->denied()) {
+            return $owns;
+        }
 
-        return $owns->denied() || $offer->canExtendDisplay() ? $owns : Response::deny();
+        return $offer->canExtendDisplay() && $offer->pendingSubscription() === null ? $owns : Response::deny();
     }
 
     /**

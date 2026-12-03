@@ -23,6 +23,8 @@ Route::middleware('auth:sanctum')->prefix('v1/partners')->name('v1.partners.')->
     Route::post('/', [MyPartnerController::class, 'store'])->can('create', Partner::class)->middleware('throttle:10,1')->name('store');
     Route::patch('{partner}', [MyPartnerController::class, 'update'])->whereNumber('partner')->can('update', 'partner')->name('update');
     Route::delete('{partner}', [MyPartnerController::class, 'destroy'])->whereNumber('partner')->can('delete', 'partner')->name('destroy');
+    // Prolonger son affichage : un abonnement (décision 2026-12-03-abonnements).
+    Route::post('{partner}/extend', [MyPartnerController::class, 'extend'])->whereNumber('partner')->can('extend', 'partner')->middleware('throttle:10,1')->name('extend');
     // Écrire aux autres membres, dans son fil (décision 2026-11-27-partenaire-messages).
     // Faire ou défaire un administrateur, par un administrateur (décision 2026-11-27-membre-administrateur).
     Route::patch('{partner}/members/{user}', [PartnerMemberController::class, 'update'])->whereNumber(['partner', 'user'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('members.update');

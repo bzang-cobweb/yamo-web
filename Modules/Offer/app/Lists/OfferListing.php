@@ -26,6 +26,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Services\OfferCalendar;
+use Modules\Subscription\Support\ExtendAction;
 
 /**
  * Les offres du compte (« Mes logements »), ouvertes depuis le menu du profil :
@@ -237,7 +238,8 @@ class OfferListing extends Listing
         // Les siennes, dans le pays courant (décision 2026-11-18-espace-pays).
         return $this->mine()
             // Le pays : la devise du prix (décision 2026-11-25-devise-du-pays).
-            ->with(['media', 'address', 'country'])
+            // Son abonnement en attente de paiement (décision 2026-12-03-abonnements).
+            ->with(['media', 'address', 'country', 'pendingSubscriptions'])
             // Moyenne, nombre et dernier avis (décision 2026-11-19-contrat-avis-offres).
             ->withReviewSummary()
             // Les demandes en attente, pour le compteur de la carte.
@@ -343,13 +345,9 @@ class OfferListing extends Listing
                 'api.v1.offers.unpublish', SuccessAction::BACK, __('offer::offer.list.unpublished'), parameters: ['offer' => $record->getKey()],
             ));
         }
-        // Prolonger, publiée, dans ses derniers jours, finie ou sans dates (décision 2026-12-03-prolonger-offre).
-        if ($this->user?->can('extend', $record)) {
-            $until = $record->extendedDisplayEnd()->locale(app()->getLocale())->isoFormat('LL');
-            $item->action(__('offer::offer.list.extend'), submission: Submission::toRoute(
-                'api.v1.offers.extend', SuccessAction::BACK, __('offer::offer.list.extended', ['date' => $until]), parameters: ['offer' => $record->getKey()],
-            ));
-        }
+        // Prolonger, publiée, dans ses derniers jours, finie ou sans dates ; un abonnement en attente de paiement, un
+        // compteur vers sa notification (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
+        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record), 'api.v1.offers.extend', ['offer' => $record->getKey()]);
         // Plus de « Retirer » sur la carte : il est dans la barre du bas de la fiche (décision 2026-11-22-retirer-depuis-la-fiche).
 
         // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).

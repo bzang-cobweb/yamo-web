@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Http\Controllers\Api;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Models\User;
@@ -10,6 +11,7 @@ use Modules\Partner\Http\Requests\PartnerRequest;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Partner\Services\PartnerService;
+use Modules\Subscription\Services\SubscriptionService;
 
 /**
  * « Mes partenaires » : proposer, modifier et retirer un partenaire depuis l'app (décision
@@ -41,6 +43,18 @@ class MyPartnerController
             $partnerService->change($partner, $request->validated(), (new PartnerForm($user))->forRecord((string) $partner->getKey())->locale(), $user);
             $partnerLogoService->sync($partner, $user->getKey(), $request->validated(PartnerLogoService::FIELD, []));
         });
+
+        return response()->noContent();
+    }
+
+    /**
+     * Prolonger l'affichage de son partenaire : un abonnement, gratuit et validé tout de suite, ou à payer hors de l'app
+     * et validé au back-office (décision 2026-12-03-abonnements).
+     */
+    public function extend(Request $request, Partner $partner, SubscriptionService $subscriptions): Response
+    {
+        $user = $request->user();
+        $subscriptions->request($partner, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

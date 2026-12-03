@@ -15,6 +15,7 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
+use Modules\Subscription\Support\ExtendAction;
 
 /**
  * « Mes partenaires » (décision 2026-11-24-partenaires-par-les-membres) : ceux qu'administre le compte, dans le
@@ -52,7 +53,8 @@ class MyPartnerListing extends Listing
     public function query(): Builder
     {
         return Partner::query()->administeredBy($this->user?->getAuthIdentifier())
-            ->with(['media', 'users' => fn ($users) => $users->whereKey($this->user?->getAuthIdentifier())])
+            // Le pays : la devise d'un abonnement ; son abonnement en attente de paiement (décision 2026-12-03-abonnements).
+            ->with(['media', 'country', 'pendingSubscriptions', 'users' => fn ($users) => $users->whereKey($this->user?->getAuthIdentifier())])
             ->latest('id');
     }
 
@@ -144,6 +146,10 @@ class MyPartnerListing extends Listing
         }
         // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
         // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
+
+        // « Prolonger », par un administrateur, dans ses derniers jours, fini ou sans dates ; un abonnement en attente de
+        // paiement, un compteur vers sa notification (décision 2026-12-03-abonnements).
+        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record), 'api.v1.partners.extend', ['partner' => $record->getKey()]);
 
         // « Supprimer » : pour un administrateur seulement ; met le partenaire en corbeille pour tous, et le dit (décisions
         // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).

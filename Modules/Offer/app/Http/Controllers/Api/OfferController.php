@@ -17,6 +17,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferCounterService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\OfferService;
+use Modules\Subscription\Services\SubscriptionService;
 
 /**
  * Les offres du compte dans le pays courant, selon le domaine actif (décisions
@@ -110,11 +111,13 @@ class OfferController
     }
 
     /**
-     * Prolonger la période d'affichage de son offre publiée (décision 2026-12-03-prolonger-offre).
+     * Prolonger la période d'affichage de son offre publiée : un abonnement, gratuit et validé tout de suite, ou à payer
+     * hors de l'app et validé au back-office (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
      */
-    public function extend(Offer $offer): Response
+    public function extend(Request $request, Offer $offer, SubscriptionService $subscriptions): Response
     {
-        $offer->extendDisplay();
+        $user = $request->user();
+        $subscriptions->request($offer, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

@@ -14,14 +14,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\HasNotifiableGroup;
 use Modules\Notification\Contracts\NotifiableGroup;
 use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
+use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerLogoService;
+use Modules\Subscription\Concerns\HasSubscriptions;
+use Modules\Subscription\Contracts\Subscribable;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -47,11 +51,11 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'featured_until', 'position', 'contact_email', 'contact_phone'])]
 #[UseFactory(PartnerFactory::class)]
-class Partner extends Model implements HasMedia, NotifiableGroup
+class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
 {
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
-    use HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+    use HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';
@@ -230,10 +234,39 @@ class Partner extends Model implements HasMedia, NotifiableGroup
         return $this->status === PartnerStatusEnum::PUBLISHED;
     }
 
-    /** La durée de la période posée à sa publication : le réglage de la page Application. */
+    /** La durée de la période posée à sa publication, et achetée par un abonnement : le réglage de la page Application. */
     public static function displayDays(): int
     {
         return Setting::partnerDisplayDays();
+    }
+
+    /** Le prix d'un abonnement (décision 2026-12-03-abonnements) ; 0 : gratuit. */
+    public static function subscriptionPrice(): int
+    {
+        return Setting::partnerSubscriptionPrice();
+    }
+
+    /** La devise de son pays. */
+    public function subscriptionCurrency(): ?string
+    {
+        return $this->country?->currency ?: null;
+    }
+
+    public function subscriptionTitle(string $locale): string
+    {
+        return (string) $this->getTranslation('name', $locale);
+    }
+
+    /** Ses administrateurs. */
+    public function subscriptionOwners(): SupportCollection
+    {
+        return $this->users()->wherePivot('is_admin', true)->get()->toBase();
+    }
+
+    /** « Mes partenaires ». */
+    public function subscriptionLink(): string
+    {
+        return '/profile/lists/'.MyPartnerListing::name();
     }
 
     /**

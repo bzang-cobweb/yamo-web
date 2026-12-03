@@ -94,6 +94,21 @@ class PartnerPolicy
         return $this->admin($user, $partner);
     }
 
+    /**
+     * Prolonger sa période d'affichage, depuis « Mes partenaires » (décision 2026-12-03-abonnements) : un administrateur
+     * (`is_admin`), le partenaire publié, dans ses derniers jours, fini ou sans dates, sans abonnement déjà en attente de
+     * paiement.
+     */
+    public function extend(User $user, Partner $partner): Response
+    {
+        $admin = $this->admin($user, $partner);
+        if ($admin->denied()) {
+            return $admin;
+        }
+
+        return $partner->canExtendDisplay() && $partner->pendingSubscription() === null ? $admin : Response::deny();
+    }
+
     public function deleteAny(User $user): bool
     {
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::DELETE_PARTNERS);

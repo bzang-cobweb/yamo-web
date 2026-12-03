@@ -3,5 +3,6 @@
     "Location": true,
     "Offer": true,
     "Notification": true,
-    "Partner": true
+    "Partner": true,
+    "Subscription": true
 }
