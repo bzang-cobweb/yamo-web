@@ -2,7 +2,6 @@
 
 namespace Modules\Partner\Tests\Feature\Api;
 
-use App\Models\Setting;
 use Bza\Form\Models\FormUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -267,10 +266,9 @@ class MyPartnerApiTest extends TestCase
         // Publié mais pas affiché (campagne pas commencée) : aucune note.
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => now()->addWeek()]);
         $this->assertNull($notice($record));
-        // Le paiement des partenaires appliqué : la note le dit.
-        Setting::current()->update(['partner_payment_required' => true]);
-        $this->assertSame("Nous allons d'abord valider vos données et confirmer le paiement avant d'afficher ce partenaire sur l'application.", $notice());
-        // Affiché, le paiement appliqué : jusqu'à sa date de fin.
+        // Plus de note sur le paiement (décision 2026-12-03-sans-paiement-partenaires).
+        $this->assertSame("Nous allons d'abord valider vos données avant d'afficher ce partenaire sur l'application.", $notice());
+        // Affiché avec une date de fin : jusqu'à elle.
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => null, 'expires_at' => '2027-03-15']);
         $this->assertSame("Ce partenaire est affiché sur l'application jusqu'au 15 mars 2027.", $notice("?record={$partner->getKey()}"));
     }
@@ -362,10 +360,11 @@ class MyPartnerApiTest extends TestCase
         // 2026-12-03-sans-pastille-expire).
         // Les 7 derniers jours, un compte à rebours (décision 2026-12-03-statut-compte-a-rebours).
         $until = fn (int $days): string => "En ligne jusqu'au ".today()->addDays($days)->locale('fr')->isoFormat('ll');
-        foreach ([0 => "En ligne, expire aujourd'hui", 1 => 'En ligne, expire demain', 5 => 'En ligne, expire dans 5 jours', 7 => 'En ligne, expire dans 7 jours', 8 => $until(8), -1 => 'En ligne'] as $days => $label) {
+        // Sa fin passée, il n'est plus affiché (décision 2026-12-03-periode-affichage-toujours).
+        foreach ([0 => "En ligne, expire aujourd'hui", 1 => 'En ligne, expire demain', 5 => 'En ligne, expire dans 5 jours', 7 => 'En ligne, expire dans 7 jours', 8 => $until(8), -1 => 'Pas affiché'] as $days => $label) {
             $partner->update(['expires_at' => today()->addDays($days)]);
             $this->assertSame($label, $card()['tag']['label']);
-            $this->assertSame('success', $card()['tag']['tone']);
+            $this->assertSame($days < 0 ? 'neutral' : 'success', $card()['tag']['tone']);
             $this->assertSame([], $card()['counters'] ?? []);
         }
     }

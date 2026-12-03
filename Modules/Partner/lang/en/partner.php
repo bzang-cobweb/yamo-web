@@ -65,16 +65,14 @@ return [
         'mine' => 'My partners',
         'add' => 'Add a partner',
         'edit' => 'Edit the partner',
-        'edit_menu' => 'Edit',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count unread message|[2,*] :count unread messages',
         'submit' => 'Send for review',
         'save' => 'Save',
         'submitted' => 'Partner sent: the team reviews it before publishing.',
         'saved' => 'Partner saved: the team reviews it again before publishing.',
-        // La note du formulaire, à la création seulement ; le paiement s'il est appliqué (décision 2026-11-24-partenaire-note-creation).
+        // La note du formulaire, à la création seulement (décision 2026-11-24-partenaire-note-creation).
         'review_notice' => 'We will first review your details before showing this partner in the app.',
-        'review_notice_paid' => 'We will first review your details and confirm the payment before showing this partner in the app.',
         // La note du formulaire à la modification, selon le statut (décision 2026-11-24-partenaire-attente-paiement).
         'edit_notice' => [
             'pending' => 'This partner is still being reviewed and is not shown in the app.',
@@ -174,13 +172,8 @@ return [
         'translated' => 'translated',
         'to_translate' => 'to translate',
     ],
-    // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
     // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
     'start_threads' => [
         'done' => '{0} No thread started.|{1} :count thread started.|[2,*] :count threads started.',
-    ],
-    'await_payment' => [
-        'disabled' => 'Partner payment is not applied: nothing to do.',
-        'count' => '{0} No partner moved to awaiting payment.|{1} :count partner moved to awaiting payment.|[2,*] :count partners moved to awaiting payment.',
     ],
 ];

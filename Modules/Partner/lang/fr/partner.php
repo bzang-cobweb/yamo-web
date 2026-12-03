@@ -66,16 +66,14 @@ return [
         'mine' => 'Mes partenaires',
         'add' => 'Ajouter un partenaire',
         'edit' => 'Modifier le partenaire',
-        'edit_menu' => 'Modifier',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count message non lu|[2,*] :count messages non lus',
         'submit' => 'Envoyer pour validation',
         'save' => 'Enregistrer',
         'submitted' => "Partenaire envoyé : l'équipe le valide avant de le publier.",
         'saved' => "Partenaire enregistré : l'équipe le valide de nouveau avant de le publier.",
-        // La note du formulaire, à la création seulement ; le paiement s'il est appliqué (décision 2026-11-24-partenaire-note-creation).
+        // La note du formulaire, à la création seulement (décision 2026-11-24-partenaire-note-creation).
         'review_notice' => "Nous allons d'abord valider vos données avant d'afficher ce partenaire sur l'application.",
-        'review_notice_paid' => "Nous allons d'abord valider vos données et confirmer le paiement avant d'afficher ce partenaire sur l'application.",
         // La note du formulaire à la modification, selon le statut (décision 2026-11-24-partenaire-attente-paiement).
         'edit_notice' => [
             'pending' => "Ce partenaire est encore en cours de validation et n'est pas affiché sur l'application.",
@@ -179,13 +177,8 @@ return [
         'translated' => 'traduite',
         'to_translate' => 'à traduire',
     ],
-    // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
     // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
     'start_threads' => [
         'done' => '{0} Aucun fil ouvert.|{1} :count fil ouvert.|[2,*] :count fils ouverts.',
-    ],
-    'await_payment' => [
-        'disabled' => "Le paiement des partenaires n'est pas appliqué : rien à faire.",
-        'count' => '{0} Aucun partenaire passé en attente de paiement.|{1} :count partenaire passé en attente de paiement.|[2,*] :count partenaires passés en attente de paiement.',
     ],
 ];

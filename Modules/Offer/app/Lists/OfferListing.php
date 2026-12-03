@@ -305,7 +305,7 @@ class OfferListing extends Listing
         // « Payé à partir du 1 décembre 2026 ».
         // En jours (décision 2026-11-24-periode-payee-en-jours) : « à partir du » tant qu'elle n'a pas commencé, « expire
         // le » jusqu'à la fin de son dernier jour.
-        $start = $record->isPaymentStarted() ? null : __(
+        $start = $record->isDisplayStarted() ? null : __(
             'offer::offer.list.starts',
             ['date' => $record->starts_at->copy()->locale($locale)->isoFormat('LL')],
             $locale,
@@ -404,26 +404,15 @@ class OfferListing extends Listing
         return $link.'?day='.$day;
     }
 
-    /** Les derniers jours de la période payée, où la pastille compte à rebours (décision 2026-12-03-statut-compte-a-rebours). */
-    public const EXPIRING_DAYS = 7;
-
     /**
-     * Sa pastille : publiée, « Publiée jusqu'au 30 juin 2027 », et les `EXPIRING_DAYS` derniers jours « Publiée, expire
-     * dans 5 jours », « … demain », « … aujourd'hui » ; échue ou d'un autre statut, son libellé seul (décisions
+     * Sa pastille : publiée, dans sa période d'affichage, « Publiée jusqu'au 30 juin 2027 » et le compte à rebours des
+     * derniers jours, calculés par le trait `HasDisplayPeriod` ; sinon son libellé seul (décisions
      * 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours).
      */
     private function statusLabel(Offer $record, string $locale): string
     {
-        if ($record->status !== OfferStatusEnum::PUBLISHED || $record->expires_at === null || ! $record->isPaymentRunning()) {
-            return $record->status->label();
-        }
-        $days = (int) today()->diffInDays($record->expires_at->copy()->startOfDay());
+        $until = $record->status === OfferStatusEnum::PUBLISHED ? $record->displayUntilLabel($locale) : null;
 
-        return (string) match (true) {
-            $days === 0 => __('offer::offer.list.expires_today', [], $locale),
-            $days === 1 => __('offer::offer.list.expires_tomorrow', [], $locale),
-            $days <= self::EXPIRING_DAYS => __('offer::offer.list.expires_in', ['count' => $days], $locale),
-            default => __('offer::offer.list.published_until', ['date' => $record->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale),
-        };
+        return $until ?? $record->status->label();
     }
 }

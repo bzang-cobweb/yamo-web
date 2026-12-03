@@ -14,8 +14,8 @@ use Spatie\Translatable\HasTranslations;
 /**
  * Réglages de l'application, édités dans le back-office (page Application) et
  * servis par `GET /api/v1/app` : description traduite ; « Appliquer le paiement »
- * (`payment_required`, décision 2026-11-19-contrat-paiement-visibilite-avis) et pour les partenaires
- * (`partner_payment_required`, décision 2026-11-23-paiement-partenaires), non servis ;
+ * (`payment_required`, décision 2026-11-19-contrat-paiement-visibilite-avis), non servi ; plus de paiement des
+ * partenaires (décision 2026-12-03-sans-paiement-partenaires) ;
  * âge minimum (`minimum_age`, décision 2026-11-19-age-minimum) ; nombres d'offres par ville et de partenaires
  * sur l'accueil (décision 2026-11-23-accueil-nombres-reglables) ; le compte du back-office prévenu des demandes de
  * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi ; le nombre maximal de
@@ -23,7 +23,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'payment_required', 'partner_payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'payment_required', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -38,7 +38,6 @@ class Setting extends Model
     {
         return [
             'payment_required' => 'boolean',
-            'partner_payment_required' => 'boolean',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
             'max_wishlists' => 'integer',
@@ -57,15 +56,6 @@ class Setting extends Model
     public static function paymentRequired(): bool
     {
         return (bool) self::query()->oldest('id')->value('payment_required');
-    }
-
-    /**
-     * Le paiement des partenaires est-il appliqué ? Alors un partenaire n'est visible dans l'app que jusqu'à sa
-     * date d'expiration ; sans date, il n'est pas visible (décision 2026-11-23-paiement-partenaires).
-     */
-    public static function partnerPaymentRequired(): bool
-    {
-        return (bool) self::query()->oldest('id')->value('partner_payment_required');
     }
 
     /**

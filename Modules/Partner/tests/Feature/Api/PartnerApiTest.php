@@ -174,20 +174,16 @@ class PartnerApiTest extends TestCase
         $this->assertSame(10 + 6 * 3, (int) Partner::query()->sum('views_count'));
     }
 
-    public function test_the_expiry_date_hides_a_partner_only_when_partner_payment_is_applied(): void
+    public function test_the_expiry_date_hides_a_partner_and_no_date_has_no_limit(): void
     {
-        // Décision 2026-11-23-paiement-partenaires, comme les offres.
+        // Décisions 2026-11-23-paiement-partenaires et 2026-12-03-periode-affichage-toujours, comme les offres.
         $paid = Partner::factory()->for($this->cameroon)->create(['expires_at' => now()->addDay()]);
         $expired = Partner::factory()->for($this->cameroon)->create(['expires_at' => now()->subDay()]);
         $undated = Partner::factory()->for($this->cameroon)->create(['expires_at' => null]);
         $ids = fn (): array => array_column($this->partners()->json('data'), 'id');
 
-        // Pas appliqué : la date est ignorée.
-        $this->assertEqualsCanonicalizing(array_map('strval', [$paid->getKey(), $expired->getKey(), $undated->getKey()]), $ids());
-
-        // Appliqué : jusqu'à la date seulement ; sans date, jamais.
-        Setting::current()->update(['partner_payment_required' => true]);
-        $this->assertSame([(string) $paid->getKey()], $ids());
+        // Jusqu'à la date ; sans date, sans limite (décision 2026-12-03-sans-paiement-partenaires).
+        $this->assertEqualsCanonicalizing(array_map('strval', [$paid->getKey(), $undated->getKey()]), $ids());
         $this->withHeader('X-Country', 'CM')->postJson("/api/v1/partners/{$expired->getKey()}/click")->assertNotFound();
     }
 

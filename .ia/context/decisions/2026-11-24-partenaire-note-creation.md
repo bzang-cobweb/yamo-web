@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-sans-paiement-partenaires.md
+
 # `2026-11-24` — La note du formulaire partenaire, à la création seulement
 
 - **Type** : décision

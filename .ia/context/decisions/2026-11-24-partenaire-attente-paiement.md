@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-sans-paiement-partenaires.md
+
 # `2026-11-24` — Le statut « En attente de paiement » et la note du formulaire à la modification
 
 Complète : 2026-11-24-partenaire-note-creation.md

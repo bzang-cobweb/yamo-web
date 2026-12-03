@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-sans-paiement-partenaires.md
+
 # `2026-11-24` — Commande : les partenaires publiés sans période payée passent en attente de paiement
 
 - **Type** : décision

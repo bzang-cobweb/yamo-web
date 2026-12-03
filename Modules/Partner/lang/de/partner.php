@@ -65,16 +65,14 @@ return [
         'mine' => 'Meine Partner',
         'add' => 'Partner hinzufügen',
         'edit' => 'Partner bearbeiten',
-        'edit_menu' => 'Bearbeiten',
         // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
         'unread' => '{1} :count ungelesene Nachricht|[2,*] :count ungelesene Nachrichten',
         'submit' => 'Zur Prüfung senden',
         'save' => 'Speichern',
         'submitted' => 'Partner gesendet: Das Team prüft ihn vor der Veröffentlichung.',
         'saved' => 'Partner gespeichert: Das Team prüft ihn vor der Veröffentlichung erneut.',
-        // La note du formulaire, à la création seulement ; le paiement s'il est appliqué (décision 2026-11-24-partenaire-note-creation).
+        // La note du formulaire, à la création seulement (décision 2026-11-24-partenaire-note-creation).
         'review_notice' => 'Wir prüfen zuerst Ihre Angaben, bevor wir diesen Partner in der App anzeigen.',
-        'review_notice_paid' => 'Wir prüfen zuerst Ihre Angaben und bestätigen die Zahlung, bevor wir diesen Partner in der App anzeigen.',
         // La note du formulaire à la modification, selon le statut (décision 2026-11-24-partenaire-attente-paiement).
         'edit_notice' => [
             'pending' => 'Dieser Partner wird noch geprüft und wird in der App nicht angezeigt.',
@@ -174,13 +172,8 @@ return [
         'translated' => 'übersetzt',
         'to_translate' => 'zu übersetzen',
     ],
-    // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
     // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
     'start_threads' => [
         'done' => '{0} Kein Verlauf eröffnet.|{1} :count Verlauf eröffnet.|[2,*] :count Verläufe eröffnet.',
-    ],
-    'await_payment' => [
-        'disabled' => 'Die Zahlung für Partner ist nicht aktiviert: nichts zu tun.',
-        'count' => '{0} Kein Partner auf „Zahlung ausstehend“ gesetzt.|{1} :count Partner auf „Zahlung ausstehend“ gesetzt.|[2,*] :count Partner auf „Zahlung ausstehend“ gesetzt.',
     ],
 ];

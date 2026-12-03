@@ -3,8 +3,7 @@
 namespace Modules\Offer\Models;
 
 use App\Models\Concerns\HasCountry;
-use App\Models\Concerns\HasPaymentRange;
-use App\Models\Setting;
+use App\Models\Concerns\HasDisplayPeriod;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
@@ -76,7 +75,7 @@ class Offer extends Model implements HasMedia
     protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
-    use HasCountry, HasFactory, HasPaymentRange, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+    use HasCountry, HasDisplayPeriod, HasFactory, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
 
     use HasTranslations { normalizeLocale as translatableLocale; }
 
@@ -449,9 +448,9 @@ class Offer extends Model implements HasMedia
 
     /**
      * Les offres que voient les autres que leur auteur (décision
-     * 2026-11-19-contrat-paiement-visibilite-avis) : publiées, du pays courant et,
-     * si le paiement est appliqué, dans leur période payée (`starts_at`, `expires_at`, décision
-     * 2026-11-23-offre-paye-a-partir-du ; sans date de fin : non visibles), et dont l'auteur est identifié (décision
+     * 2026-11-19-contrat-paiement-visibilite-avis) : publiées, du pays courant, dans leur période d'affichage
+     * (`starts_at`, `expires_at`, toujours appliquée, sans condition de paiement : décision
+     * 2026-12-03-periode-affichage-toujours), et dont l'auteur est identifié (décision
      * 2026-11-29-offres-des-membres-identifies). La fiche, l'accueil, les favoris et les avis suivent cette règle ; voir
      * `isVisibleToOthers()`.
      *
@@ -461,14 +460,24 @@ class Offer extends Model implements HasMedia
     {
         $query->where($query->qualifyColumn('status'), OfferStatusEnum::PUBLISHED)
             ->visibleCountry()
-            ->visiblePaymentRange()
+            ->inDisplayPeriod()
             ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('identified_at'));
     }
 
-    /** Le paiement des propriétaires est-il appliqué (décision 2026-11-19-contrat-paiement-visibilite-avis) ? */
-    public static function paymentRequired(): bool
+    /**
+     * Les textes de sa pastille pour `HasDisplayPeriod::displayUntilLabel()` : « Publiée jusqu'au … », « Publiée, expire
+     * dans … » (décision 2026-12-03-offre-publiee-jusqu-au).
+     *
+     * @return array{until: string, in: string, tomorrow: string, today: string}
+     */
+    protected function displayUntilKeys(): array
     {
-        return Setting::paymentRequired();
+        return [
+            'until' => 'offer::offer.list.published_until',
+            'in' => 'offer::offer.list.expires_in',
+            'tomorrow' => 'offer::offer.list.expires_tomorrow',
+            'today' => 'offer::offer.list.expires_today',
+        ];
     }
 
     /**
@@ -500,7 +509,7 @@ class Offer extends Model implements HasMedia
             return false;
         }
 
-        return $this->isInPaymentRange();
+        return $this->isInDisplayPeriod();
     }
 
     /**

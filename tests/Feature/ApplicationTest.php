@@ -121,16 +121,15 @@ class ApplicationTest extends AuthFilamentTestCase
         // Décision 2026-11-19-contrat-paiement-visibilite-avis.
         Livewire::test(EditSettings::class)
             ->assertSee('Appliquer le paiement pour les propriétaires')
-            ->assertSee('Appliquer le paiement pour les partenaires')
-            ->fillForm(['payment_required' => true, 'partner_payment_required' => true])
+            // Plus de paiement des partenaires (décision 2026-12-03-sans-paiement-partenaires).
+            ->assertDontSee('Appliquer le paiement pour les partenaires')
+            ->fillForm(['payment_required' => true])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertTrue(Setting::paymentRequired());
-        // Décision 2026-11-23-paiement-partenaires.
-        $this->assertTrue(Setting::partnerPaymentRequired());
         // Pas servi à l'app.
-        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.payment_required')->assertJsonMissingPath('data.partner_payment_required');
+        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.payment_required');
     }
 
     public function test_settings_page_chooses_the_account_notified_of_partner_requests(): void

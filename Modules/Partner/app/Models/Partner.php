@@ -3,8 +3,7 @@
 namespace Modules\Partner\Models;
 
 use App\Models\Concerns\HasCountry;
-use App\Models\Concerns\HasPaymentRange;
-use App\Models\Setting;
+use App\Models\Concerns\HasDisplayPeriod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,7 +50,7 @@ class Partner extends Model implements HasMedia, NotifiableGroup
 {
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
-    use HasCountry, HasFactory, HasNotifiableGroup, HasPaymentRange, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+    use HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';
@@ -179,66 +178,65 @@ class Partner extends Model implements HasMedia, NotifiableGroup
     }
 
     /**
-     * Affiché dans l'app maintenant, la même règle que `scopeVisible()` hors pays : publié, campagne commencée,
-     * et, le paiement des partenaires appliqué, pas expiré.
+     * Affiché dans l'app maintenant, la même règle que `scopeVisible()` hors pays : publié et dans sa période
+     * d'affichage (décision 2026-12-03-periode-affichage-toujours).
      */
-    public function isShown(bool $paymentRequired): bool
+    public function isShown(): bool
     {
         if ($this->status !== PartnerStatusEnum::PUBLISHED) {
             return false;
         }
-        if (! $this->isPaymentStarted()) {
-            return false;
-        }
 
-        return $this->isInPaymentRange($paymentRequired);
+        return $this->isInDisplayPeriod();
     }
 
     /**
      * Sa pastille pour ses comptes : son statut, et publié, s'il est affiché maintenant ou pas (campagne, paiement)
      * (décisions 2026-11-24-partenaires-statuts et 2026-11-24-partenaire-page-statut) ; « Mes partenaires » et sa page.
-     * `$paymentRequired` : le réglage déjà lu (une liste le lit une fois pour toutes ses lignes).
      *
      * @return array{label: string, tone: string}
      */
-    public function statusTag(bool $paymentRequired): array
+    public function statusTag(): array
     {
         if ($this->status !== PartnerStatusEnum::PUBLISHED) {
             return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
         }
-        if ($this->isShown($paymentRequired)) {
+        if ($this->isShown()) {
             return ['label' => __('partner::partner.member.status.shown'), 'tone' => 'success'];
         }
 
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];
     }
 
-    /** Les derniers jours d'affichage, où sa pastille compte à rebours (décision 2026-12-03-statut-compte-a-rebours). */
-    public const EXPIRING_DAYS = 7;
-
     /**
-     * Sa pastille pour ses comptes : en ligne, avec sa fin d'affichage, « En ligne jusqu'au 23 févr. 2027 », et les
-     * `EXPIRING_DAYS` derniers jours « En ligne, expire dans 5 jours », « … demain », « … aujourd'hui » ; les autres
-     * statuts, sans date (décisions 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-03-statut-compte-a-rebours).
+     * Sa pastille pour ses comptes : en ligne, avec sa fin d'affichage, « En ligne jusqu'au 23 févr. 2027 », et le compte
+     * à rebours des derniers jours, calculés par le trait `HasDisplayPeriod` ; les autres statuts, sans date (décisions
+     * 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-03-statut-compte-a-rebours).
      *
      * @return array{label: string, tone: string}
      */
-    public function statusTagUntil(bool $paymentRequired): array
+    public function statusTagUntil(): array
     {
-        $tag = $this->statusTag($paymentRequired);
-        if ($this->status !== PartnerStatusEnum::PUBLISHED || ! $this->isShown($paymentRequired) || $this->expires_at === null || $this->expires_at->lt(today())) {
-            return $tag;
-        }
+        $tag = $this->statusTag();
+        $until = $this->status === PartnerStatusEnum::PUBLISHED ? $this->displayUntilLabel() : null;
 
-        $days = (int) today()->diffInDays($this->expires_at->copy()->startOfDay());
-        $label = match (true) {
-            $days === 0 => __('partner::partner.member.status.expires_today'),
-            $days === 1 => __('partner::partner.member.status.expires_tomorrow'),
-            $days <= self::EXPIRING_DAYS => __('partner::partner.member.status.expires_in', ['count' => $days]),
-            default => __('partner::partner.member.status.shown_until', ['date' => $this->expires_at->copy()->locale(app()->getLocale())->isoFormat('ll')]),
-        };
+        return $until === null ? $tag : [...$tag, 'label' => $until];
+    }
 
-        return [...$tag, 'label' => (string) $label];
+    /**
+     * Les textes de sa pastille pour `HasDisplayPeriod::displayUntilLabel()` : « En ligne jusqu'au … », « En ligne, expire
+     * dans … ».
+     *
+     * @return array{until: string, in: string, tomorrow: string, today: string}
+     */
+    protected function displayUntilKeys(): array
+    {
+        return [
+            'until' => 'partner::partner.member.status.shown_until',
+            'in' => 'partner::partner.member.status.expires_in',
+            'tomorrow' => 'partner::partner.member.status.expires_tomorrow',
+            'today' => 'partner::partner.member.status.expires_today',
+        ];
     }
 
     /**
@@ -250,18 +248,13 @@ class Partner extends Model implements HasMedia, NotifiableGroup
             return false;
         }
 
-        return $this->isShown(static::paymentRequired());
-    }
-
-    /** Le paiement des partenaires est-il appliqué (décision 2026-11-23-paiement-partenaires) ? */
-    public static function paymentRequired(): bool
-    {
-        return Setting::partnerPaymentRequired();
+        return $this->isShown();
     }
 
     /**
-     * Visibles dans l'app : publiés (décision 2026-11-24-partenaires-statuts), du pays courant, campagne commencée ; le paiement des partenaires appliqué,
-     * jusqu'à leur date d'expiration, sans date jamais (décision 2026-11-23-paiement-partenaires), comme les offres.
+     * Visibles dans l'app : publiés (décision 2026-11-24-partenaires-statuts), du pays courant, dans leur période
+     * d'affichage, toujours appliquée, sans condition de paiement (décision 2026-12-03-periode-affichage-toujours), comme
+     * les offres.
      *
      * @param  Builder<Partner>  $query
      */
@@ -269,8 +262,7 @@ class Partner extends Model implements HasMedia, NotifiableGroup
     {
         $query->where('status', PartnerStatusEnum::PUBLISHED)
             ->visibleCountry()
-            ->paymentStarted()
-            ->visiblePaymentRange();
+            ->inDisplayPeriod();
     }
 
     /**

@@ -85,19 +85,22 @@ class OfferVisibilityApiTest extends TestCase
         return array_column($filters['city']['options'], 'value');
     }
 
-    public function test_without_payment_the_expiration_date_has_no_effect(): void
+    public function test_without_payment_the_expiration_date_still_hides_an_offer_and_no_date_has_no_limit(): void
     {
+        // Décision 2026-12-03-periode-affichage-toujours : la période d'affichage compte toujours ; sans date de fin, sans
+        // limite tant que le paiement n'est pas appliqué.
         $owner = $this->member();
         $expired = $this->home($owner, 'Kribi', now()->subDay());
         $never = $this->home($owner, 'Limbé', null);
 
         $this->assertFalse(Setting::paymentRequired());
-        $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk();
+        $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertNotFound();
+        $this->api($owner, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk();
         $this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk();
-        $this->assertEqualsCanonicalizing([(string) $expired->getKey(), (string) $never->getKey()], $this->browse());
+        $this->assertSame([(string) $never->getKey()], $this->browse());
     }
 
-    public function test_with_payment_only_offers_not_yet_expired_are_visible_to_others(): void
+    public function test_with_payment_expired_offers_are_hidden_from_others(): void
     {
         Setting::current()->update(['payment_required' => true]);
         $owner = $this->member();
@@ -109,18 +112,20 @@ class OfferVisibilityApiTest extends TestCase
         $list = app(WishlistService::class)->add($visitor, $paid);
         $list->items()->create(['offer_id' => $expired->getKey()]);
 
-        // Fiche : 404 pour un visiteur et un autre membre ; l'auteur la voit toujours.
+        // Fiche : 404 pour un visiteur et un autre membre ; l'auteur la voit toujours. Sans date de fin, sans limite,
+        // même le paiement appliqué (décision 2026-12-03-periode-affichage-toujours).
         $this->api(null, 'GET', "/api/v1/offers/{$paid->getKey()}")->assertOk();
-        foreach ([$expired, $never] as $hidden) {
+        $this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk();
+        foreach ([$expired] as $hidden) {
             $this->api(null, 'GET', "/api/v1/offers/{$hidden->getKey()}")->assertNotFound();
             $this->api($visitor, 'GET', "/api/v1/offers/{$hidden->getKey()}")->assertNotFound();
             $this->api($owner, 'GET', "/api/v1/offers/{$hidden->getKey()}")->assertOk();
         }
 
-        // Accueil, villes, favoris : seulement celle qui n'a pas expiré.
-        $this->assertSame([(string) $paid->getKey()], $this->browse());
-        $this->assertSame([(string) $paid->getKey()], $this->browse($owner));
-        $this->assertSame(['Douala'], $this->cities());
+        // Accueil, villes, favoris : seulement celles qui n'ont pas expiré.
+        $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $never->getKey()], $this->browse());
+        $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $never->getKey()], $this->browse($owner));
+        $this->assertEqualsCanonicalizing(['Douala', 'Limbé'], $this->cities());
         $favorites = $this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey())->assertOk()->json('data.items');
         $this->assertSame([(string) $paid->getKey()], array_column($favorites, 'id'));
 
@@ -135,7 +140,7 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertCount(3, $this->api($owner, 'GET', '/api/v1/lists/offer.mine')->assertOk()->json('data.items'));
     }
 
-    public function test_with_payment_an_offer_is_visible_only_from_its_start_date(): void
+    public function test_an_offer_is_visible_only_from_its_start_date(): void
     {
         // Décision 2026-11-23-offre-paye-a-partir-du.
         $owner = $this->member();
@@ -144,10 +149,10 @@ class OfferVisibilityApiTest extends TestCase
         $upcoming = $this->home($owner, 'Kribi', now()->addMonth());
         $upcoming->update(['starts_at' => now()->addDay()]);
 
-        // Sans paiement, le début n'a pas d'effet.
-        $this->assertEqualsCanonicalizing([(string) $started->getKey(), (string) $upcoming->getKey()], $this->browse());
+        // Sans paiement, à partir du début seulement (décision 2026-12-03-periode-affichage-toujours).
+        $this->assertSame([(string) $started->getKey()], $this->browse());
 
-        // Avec paiement : à partir du début seulement ; l'auteur la voit toujours.
+        // Avec paiement, de même ; l'auteur la voit toujours.
         Setting::current()->update(['payment_required' => true]);
         $this->assertSame([(string) $started->getKey()], $this->browse());
         $this->api(null, 'GET', "/api/v1/offers/{$upcoming->getKey()}")->assertNotFound();

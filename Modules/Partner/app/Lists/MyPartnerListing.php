@@ -2,7 +2,6 @@
 
 namespace Modules\Partner\Lists;
 
-use App\Models\Setting;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Listing;
@@ -26,8 +25,6 @@ use Modules\Partner\Services\PartnerService;
  */
 class MyPartnerListing extends Listing
 {
-    private ?bool $paymentRequired = null;
-
     /**
      * La dernière notification que le compte voit dans le fil de chaque partenaire, par fil (`partner:group:5`) ;
      * chargée une fois pour la page (décision 2026-11-27-mes-partenaires-historique).
@@ -108,10 +105,9 @@ class MyPartnerListing extends Listing
     public function item(Model $record): ListItem
     {
         /** @var Partner $record */
-        $this->paymentRequired ??= Setting::partnerPaymentRequired();
         // Le statut (décision 2026-11-24-partenaires-statuts) ; publié, s'il est affiché maintenant ou pas (campagne).
         // En ligne, avec sa fin d'affichage : « En ligne jusqu'au 23 févr. 2027 » (décision 2026-12-03-statut-en-ligne-jusqu-au).
-        ['label' => $status, 'tone' => $tone] = $record->statusTagUntil($this->paymentRequired);
+        ['label' => $status, 'tone' => $tone] = $record->statusTagUntil();
         $locale = app()->getLocale();
         // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
         $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;

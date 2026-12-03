@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-03-messages-sans-modifier.md (« Modifier » retiré du menu)
+
 # `2026-12-03` — La page des messages d'un partenaire est sa page de gestion
 
 - **Type** : décision

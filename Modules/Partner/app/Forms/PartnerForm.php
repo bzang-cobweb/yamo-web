@@ -2,7 +2,6 @@
 
 namespace Modules\Partner\Forms;
 
-use App\Models\Setting;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
@@ -190,25 +189,24 @@ class PartnerForm extends Form
     public function notice(): ?string
     {
         if ($this->partner === null) {
-            return __(Setting::partnerPaymentRequired() ? 'partner::partner.member.review_notice_paid' : 'partner::partner.member.review_notice');
+            return __('partner::partner.member.review_notice');
         }
 
-        $paymentRequired = Setting::partnerPaymentRequired();
         $state = match (true) {
             $this->partner->status === PartnerStatusEnum::PENDING => 'pending',
             $this->partner->status === PartnerStatusEnum::REJECTED => 'rejected',
             $this->partner->status === PartnerStatusEnum::AWAITING_PAYMENT => 'awaiting_payment',
-            $this->partner->status === PartnerStatusEnum::PUBLISHED && $this->partner->isShown($paymentRequired) => 'shown',
+            $this->partner->status === PartnerStatusEnum::PUBLISHED && $this->partner->isShown() => 'shown',
             default => null,
         };
         if ($state === null) {
             return null;
         }
 
-        // Affiché, le paiement appliqué : jusqu'à quand ; il a forcément une date de fin, sinon il ne serait pas affiché
-        // (décision 2026-11-24-partenaire-attente-paiement).
-        if ($state === 'shown' && $paymentRequired) {
-            return __('partner::partner.member.edit_notice.shown_until', ['date' => $this->partner->expires_at?->copy()->locale(app()->getLocale())->isoFormat('LL')]);
+        // Affiché avec une date de fin : jusqu'à quand (décisions 2026-11-24-partenaire-attente-paiement et
+        // 2026-12-03-periode-affichage-toujours).
+        if ($state === 'shown' && $this->partner->expires_at !== null) {
+            return __('partner::partner.member.edit_notice.shown_until', ['date' => $this->partner->expires_at->copy()->locale(app()->getLocale())->isoFormat('LL')]);
         }
 
         return __('partner::partner.member.edit_notice.'.$state);

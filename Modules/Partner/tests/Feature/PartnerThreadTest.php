@@ -162,10 +162,10 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 ['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
                 // Le fil d'un groupe : ses membres (décision 2026-11-27-partenaire-membres).
                 ['key' => 'members', 'label' => 'Membres', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
-                // Un administrateur : « Modifier », le formulaire du partenaire (décision 2026-12-03-partenaire-page-de-gestion).
-                ['key' => 'edit', 'label' => 'Modifier', 'link' => '/profile/partner.partner?record='.$partner->getKey(), 'record' => null, 'empty' => null],
                 ['key' => 'lines', 'label' => 'Historique', 'link' => null, 'record' => null, 'empty' => 'Aucune modification enregistrée.'],
             ], $page['menu']);
+            // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
+            // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
             // Sa page de gestion : en tête, son statut ; sans date de fin, « En ligne » seul ; ni vues ni clics (décisions
             // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-03-statut-en-ligne-jusqu-au).
@@ -201,7 +201,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
 
         // Le compte du back-office ne lit que ce qu'il a reçu ; un étranger, rien.
         $cards = $this->api($team, 'GET', '/notifications')->json('data.items');
-        // Pas un de ses comptes : ni encadré de gestion ni « Modifier ».
+        // Pas un de ses comptes : pas de statut en tête, pas de « Modifier ».
         $teamPage = $this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data');
         $this->assertArrayNotHasKey('tag', $teamPage['heading']);
         $this->assertNotContains('edit', array_column($teamPage['menu'], 'key'));

@@ -59,10 +59,6 @@ class SettingResource extends AbstractResource
                                 Toggle::make('payment_required')
                                     ->label(__('settings.payment_required'))
                                     ->helperText(__('settings.help.payment_required')),
-                                // Décision 2026-11-23-paiement-partenaires.
-                                Toggle::make('partner_payment_required')
-                                    ->label(__('settings.partner_payment_required'))
-                                    ->helperText(__('settings.help.partner_payment_required')),
                             ]),
                         // Décision 2026-11-24-partenaire-compte-prevenu.
                         Tab::make(__('settings.sections.partners'))

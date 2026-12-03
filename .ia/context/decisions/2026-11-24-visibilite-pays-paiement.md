@@ -1,3 +1,6 @@
+Remplacée en partie par : 2026-12-03-periode-affichage-toujours.md (les dates comptent toujours)
+
+
 # `2026-11-24` — Le pays et la période payée, deux traits réutilisables
 
 - **Type** : décision de conception

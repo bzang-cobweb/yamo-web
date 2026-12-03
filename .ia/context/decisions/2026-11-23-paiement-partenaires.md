@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-sans-paiement-partenaires.md
+
 Remplace en partie : 2026-11-23-module-partenaires.md (la fin de campagne).
 
 # `2026-11-23` — Appliquer le paiement pour les partenaires

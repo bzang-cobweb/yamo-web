@@ -2,13 +2,11 @@
 
 namespace Modules\Partner\Listeners;
 
-use App\Models\Setting;
 use Bza\Form\Support\DisplayTime;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
-use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
@@ -59,13 +57,9 @@ final class AddPartnerToNotificationThread
         $event->data['menu'][] = ['key' => 'members', 'label' => (string) __('partner::partner.member.members'), 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null];
 
         // Pour ses comptes, la page de ses messages est sa page de gestion (décision 2026-12-03-partenaire-page-de-gestion) :
-        // son statut sous le titre ; « Modifier » dans le menu pour un administrateur.
+        // son statut sous le titre. Pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
+        // 2026-12-03-messages-sans-modifier).
         $account = $reader instanceof User && $partner->isAdministeredBy($reader->getKey());
-        if ($account) {
-            if (Gate::forUser($reader)->allows('update', $partner)) {
-                $event->data['menu'][] = ['key' => 'edit', 'label' => (string) __('partner::partner.member.edit_menu'), 'link' => '/profile/'.PartnerForm::name().'?record='.$partner->getKey(), 'record' => null, 'empty' => null];
-            }
-        }
 
         // Son nom seul, sans slogan (décision 2026-11-26-entete-partenaire-sans-slogan).
         // Pour ses comptes, son statut sous le titre de la barre du haut, à la place de l'encadré (décision
@@ -74,7 +68,7 @@ final class AddPartnerToNotificationThread
             'title' => $name,
             'subtitle' => null,
             'link' => '/partners/'.$partner->getKey(),
-            ...($account ? ['tag' => $partner->statusTagUntil(Setting::partnerPaymentRequired())] : []),
+            ...($account ? ['tag' => $partner->statusTagUntil()] : []),
         ];
 
         // Sous l'en-tête, ses dernières modifications depuis l'app, deux lignes par champ : « Slogan (avant) », « Slogan

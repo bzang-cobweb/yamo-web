@@ -13,7 +13,6 @@ return [
     'description' => 'Description',
     'payment_required' => 'Apply payment for owners',
     'partner_notify_user' => 'Account notified of partner requests',
-    'partner_payment_required' => 'Apply payment for partners',
     'minimum_age' => 'Minimum age',
     'default_role' => 'Role of new accounts',
     'years' => 'years',
@@ -27,7 +26,6 @@ return [
     'cancel_notice_hours' => 'Booking cancellation notice',
     'help' => [
         'partner_notify_user' => 'This back-office account is notified each time a partner is added or edited from the app. Empty: nobody.',
-        'partner_payment_required' => 'When checked, a partner is no longer visible in the app after its « Expires on » date; without a date, it is not visible. Unchecked, the date is ignored.',
         'home_count' => 'Drawn at random each time the home is shown. Empty: 10.',
         'home_featured' => 'From 2 to 4, at the top of the home page. With payment applied: only featured offers, drawn at random. Otherwise, featured offers first, then the best-rated and most recent offers. Empty: 2.',
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',
