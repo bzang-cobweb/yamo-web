@@ -258,7 +258,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertSame("Nous allons d'abord valider vos données avant d'afficher ce partenaire sur l'application.", $notice());
         // Modifier : son état selon son statut (décision 2026-11-24-partenaire-attente-paiement).
         $record = "?record={$partner->getKey()}";
-        $this->assertSame("Ce partenaire est affiché sur l'application.", $notice($record));
+        // Publié, sa période de 90 jours posée (décision 2026-12-03-periode-a-la-publication) : jusqu'à quand.
+        $this->assertSame("Ce partenaire est affiché sur l'application jusqu'au ".today()->addDays(89)->locale('fr')->isoFormat('LL').'.', $notice($record));
         $partner->update(['status' => PartnerStatusEnum::PENDING]);
         $this->assertSame("Ce partenaire est encore en cours de validation et n'est pas affiché sur l'application.", $notice($record));
         $partner->update(['status' => PartnerStatusEnum::REJECTED]);
@@ -271,7 +272,7 @@ class MyPartnerApiTest extends TestCase
         // Plus de note sur le paiement (décision 2026-12-03-sans-paiement-partenaires).
         $this->assertSame("Nous allons d'abord valider vos données avant d'afficher ce partenaire sur l'application.", $notice());
         // Affiché avec une date de fin : jusqu'à elle.
-        $partner->update(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => null, 'expires_at' => '2027-03-15']);
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subDay(), 'expires_at' => '2027-03-15']);
         $this->assertSame("Ce partenaire est affiché sur l'application jusqu'au 15 mars 2027.", $notice("?record={$partner->getKey()}"));
     }
 
@@ -351,9 +352,9 @@ class MyPartnerApiTest extends TestCase
         // Sans logo : pas d'image ; l'app montre une icône d'image vide (décision 2026-12-03-logo-vide-icone).
         $this->assertNull($card()['image']);
         $this->assertArrayNotHasKey('image_initials', $card());
-        // En ligne, sa fin d'affichage dans la pastille ; sans date, « En ligne » seul ; pas de ligne de période (décision
-        // 2026-12-03-statut-en-ligne-jusqu-au).
-        $this->assertSame('En ligne', $card()['tag']['label']);
+        // En ligne, sa fin d'affichage dans la pastille, posée à sa publication (décisions 2026-12-03-statut-en-ligne-jusqu-au
+        // et 2026-12-03-periode-a-la-publication) ; pas de ligne de période.
+        $this->assertSame("En ligne jusqu'au ".today()->addDays(89)->locale('fr')->isoFormat('ll'), $card()['tag']['label']);
         $this->assertNull($card()['detail'] ?? null);
         // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).
         $this->assertSame(['count' => 3, 'label' => '3 clics', 'beside_rating' => true], $card()['clicks']);
@@ -390,7 +391,7 @@ class MyPartnerApiTest extends TestCase
 
         $this->assertSame(['Refusé', 'danger'], $tags['Refusé']);
         $this->assertSame(['En attente de paiement', 'warning'], $tags['Paiement']);
-        $this->assertSame(['En ligne', 'success'], $tags['En ligne']);
+        $this->assertSame(["En ligne jusqu'au ".today()->addDays(89)->locale('fr')->isoFormat('ll'), 'success'], $tags['En ligne']);
         $this->assertSame(['Pas affiché', 'neutral'], $tags['Pas affiché']);
     }
 }

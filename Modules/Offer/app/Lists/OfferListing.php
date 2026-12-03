@@ -400,7 +400,8 @@ class OfferListing extends Listing
      * dans sa période, en vert, « Publiée jusqu'au 30 juin 2027 » et le compte à rebours des derniers jours, calculés par
      * le trait `HasDisplayPeriod` (décisions 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours),
      * « Publiée » sans date de fin ; pas encore commencée, en gris, « Publiée à partir du 10 déc. 2026 » ; terminée, en
-     * gris, « Expirée le 2 déc. 2026 ». Les autres statuts, leur libellé et leur couleur.
+     * gris, « Expirée le 2 déc. 2026 » ; sans l'une de ses dates, en gris, « Pas affichée » (décision
+     * 2026-12-03-periode-a-la-publication). Les autres statuts, leur libellé et leur couleur.
      *
      * @return array{label: string, tone: string}
      */
@@ -408,6 +409,9 @@ class OfferListing extends Listing
     {
         if ($record->status !== OfferStatusEnum::PUBLISHED) {
             return ['label' => $record->status->label(), 'tone' => $record->status->tone()];
+        }
+        if (! $record->hasDisplayPeriod()) {
+            return ['label' => (string) __('offer::offer.list.not_shown', [], $locale), 'tone' => 'neutral'];
         }
         if (! $record->isDisplayStarted()) {
             return ['label' => (string) __('offer::offer.list.published_from', ['date' => $record->starts_at->copy()->locale($locale)->isoFormat('ll')], $locale), 'tone' => 'neutral'];

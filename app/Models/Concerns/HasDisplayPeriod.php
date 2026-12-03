@@ -7,13 +7,16 @@ use Illuminate\Support\Carbon;
 
 /**
  * La période d'affichage (`starts_at`, `expires_at`) d'une offre ou d'un partenaire, toujours appliquée, sans
- * condition de paiement (décision 2026-12-03-periode-affichage-toujours) : affiché seulement une fois commencé (sans
- * début : commencé) et jusqu'à sa fin comprise (sans fin : sans limite). La période se compte en jours, bornes comprises
- * (décision 2026-11-24-periode-payee-en-jours). En scopes pour les requêtes et en méthodes pour un modèle chargé. Pour
- * sa pastille, sa fin d'affichage (« … jusqu'au 23 févr. 2027 ») et, les `DISPLAY_EXPIRING_DAYS` derniers jours, un
- * compte à rebours (« … expire dans 5 jours », « … demain », « … aujourd'hui ») ; le modèle donne ses textes
- * (`displayUntilKeys()`). Le modèle garde les deux colonnes dans ses attributs remplissables ; le trait les lit
- * en dates.
+ * condition de paiement (décisions 2026-12-03-periode-affichage-toujours et 2026-12-03-periode-a-la-publication) :
+ * affiché seulement de son début à sa fin comprise, en jours (décision 2026-11-24-periode-payee-en-jours). Une date
+ * vide rend la période invalide : pas affiché. À la publication, une période est posée s'il lui manque une date :
+ * d'aujourd'hui (ou de son début, déjà posé) pour `displayDays()` jours, le réglage de la page Application. Une période
+ * finie ne se renouvelle pas en republiant : payer, le jour venu, ne fera que poser ou prolonger ces dates.
+ *
+ * En scopes pour les requêtes et en méthodes pour un modèle chargé. Pour sa pastille, sa fin d'affichage (« … jusqu'au
+ * 23 févr. 2027 ») et, les `DISPLAY_EXPIRING_DAYS` derniers jours, un compte à rebours (« … expire dans 5 jours »,
+ * « … demain », « … aujourd'hui ») ; le modèle donne ses textes (`displayUntilKeys()`). Le modèle garde les deux
+ * colonnes dans ses attributs remplissables ; le trait les lit en dates.
  *
  * @property Carbon|null $starts_at
  * @property Carbon|null $expires_at
@@ -30,6 +33,20 @@ trait HasDisplayPeriod
      */
     abstract protected function displayUntilKeys(): array;
 
+    /** Est-il publié ? Alors sa période est posée à l'enregistrement s'il lui manque une date. */
+    abstract public function isPublishedForDisplay(): bool;
+
+    /** La durée, en jours, de la période posée à la publication (le réglage de la page Application). */
+    abstract public static function displayDays(): int;
+
+    /** À chaque enregistrement qui le publie : sa période, s'il lui manque une date. */
+    public static function bootHasDisplayPeriod(): void
+    {
+        static::saving(function (self $model): void {
+            $model->fillDisplayPeriodOnPublish();
+        });
+    }
+
     /** Les deux bornes, des dates sans heure. */
     public function initializeHasDisplayPeriod(): void
     {
@@ -37,56 +54,80 @@ trait HasDisplayPeriod
     }
 
     /**
-     * Ceux dans leur période d'affichage : commencée et pas terminée (sans date de fin : pas terminée).
+     * Publié à cet enregistrement (créé publié, ou son statut changé pour publié) : ses deux dates posées, elles sont
+     * gardées, même finies ; sinon la période commence à son début s'il est posé, aujourd'hui sinon, et dure
+     * `displayDays()` jours.
+     */
+    public function fillDisplayPeriodOnPublish(): void
+    {
+        if (! $this->isPublishedForDisplay()) {
+            return;
+        }
+        if ($this->exists && ! $this->isDirty('status')) {
+            return;
+        }
+        $start = $this->getAttribute('starts_at');
+        $end = $this->getAttribute('expires_at');
+        if ($start !== null && $end !== null) {
+            return;
+        }
+
+        $start = $start !== null ? $start->copy() : today();
+        $this->setAttribute('starts_at', $start);
+        $this->setAttribute('expires_at', $end ?? $start->copy()->addDays(max(0, static::displayDays() - 1)));
+    }
+
+    /**
+     * Ceux dans leur période d'affichage : commencée et pas terminée ; une date vide, jamais.
      *
      * @param  Builder<static>  $query
      */
     public function scopeInDisplayPeriod(Builder $query): void
     {
-        $end = $query->qualifyColumn('expires_at');
-        $query->displayStarted()
-            ->where(fn (Builder $running) => $running->whereNull($end)->orWhereDate($end, '>=', today()));
+        $query->displayStarted()->whereDate($query->qualifyColumn('expires_at'), '>=', today());
     }
 
     /**
-     * Ceux dont la période a commencé (sans début : commencée).
+     * Ceux dont la période a commencé ; sans début, jamais.
      *
      * @param  Builder<static>  $query
      */
     public function scopeDisplayStarted(Builder $query): void
     {
-        $query->where(fn (Builder $start) => $start->whereNull($query->qualifyColumn('starts_at'))->orWhereDate($query->qualifyColumn('starts_at'), '<=', today()));
+        $query->whereDate($query->qualifyColumn('starts_at'), '<=', today());
     }
 
     /** La règle de `scopeInDisplayPeriod()`, pour un modèle chargé. */
     public function isInDisplayPeriod(): bool
     {
-        if (! $this->isDisplayStarted()) {
-            return false;
-        }
-
-        return $this->getAttribute('expires_at') === null || $this->isDisplayRunning();
+        return $this->isDisplayStarted() && $this->isDisplayRunning();
     }
 
-    /** La période a-t-elle commencé ? La règle de `scopeDisplayStarted()`, pour un modèle chargé. */
+    /** La période a-t-elle commencé ? La règle de `scopeDisplayStarted()`, pour un modèle chargé ; sans début, non. */
     public function isDisplayStarted(): bool
     {
         $start = $this->getAttribute('starts_at');
 
-        return $start === null || $start->lte(today());
+        return $start !== null && $start->lte(today());
+    }
+
+    /** A-t-il ses deux dates ? Sans l'une d'elles, la période est invalide. */
+    public function hasDisplayPeriod(): bool
+    {
+        return $this->getAttribute('starts_at') !== null && $this->getAttribute('expires_at') !== null;
     }
 
     /**
-     * Le texte de sa pastille dans sa période d'affichage avec une date de fin : « En ligne jusqu'au 23 févr. 2027 », ou
-     * les `DISPLAY_EXPIRING_DAYS` derniers jours « … expire dans 5 jours », « … demain », « … aujourd'hui ». Hors de sa
-     * période, ou sans date de fin : `null`.
+     * Le texte de sa pastille dans sa période d'affichage : « En ligne jusqu'au 23 févr. 2027 », ou les
+     * `DISPLAY_EXPIRING_DAYS` derniers jours « … expire dans 5 jours », « … demain », « … aujourd'hui ». Hors de sa
+     * période : `null`.
      */
     public function displayUntilLabel(?string $locale = null): ?string
     {
-        $end = $this->getAttribute('expires_at');
-        if ($end === null || ! $this->isInDisplayPeriod()) {
+        if (! $this->isInDisplayPeriod()) {
             return null;
         }
+        $end = $this->getAttribute('expires_at');
         $locale ??= app()->getLocale();
         $keys = $this->displayUntilKeys();
         $days = (int) today()->diffInDays($end->copy()->startOfDay());

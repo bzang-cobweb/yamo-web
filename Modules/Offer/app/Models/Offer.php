@@ -4,6 +4,7 @@ namespace Modules\Offer\Models;
 
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
+use App\Models\Setting;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
@@ -472,6 +473,18 @@ class Offer extends Model implements HasMedia
     public function scopeVisibleToOthers(Builder $query): void
     {
         $query->viewableByOthers()->inDisplayPeriod();
+    }
+
+    /** Publiée : sa période d'affichage est posée si elle manque ou est finie (décision 2026-12-03-periode-a-la-publication). */
+    public function isPublishedForDisplay(): bool
+    {
+        return $this->status === OfferStatusEnum::PUBLISHED;
+    }
+
+    /** La durée de la période posée à sa publication : le réglage de la page Application. */
+    public static function displayDays(): int
+    {
+        return Setting::offerDisplayDays();
     }
 
     /**

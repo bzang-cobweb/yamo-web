@@ -4,6 +4,7 @@ namespace Modules\Partner\Models;
 
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -221,6 +222,18 @@ class Partner extends Model implements HasMedia, NotifiableGroup
         $until = $this->status === PartnerStatusEnum::PUBLISHED ? $this->displayUntilLabel() : null;
 
         return $until === null ? $tag : [...$tag, 'label' => $until];
+    }
+
+    /** Publié : sa période d'affichage est posée si elle manque ou est finie (décision 2026-12-03-periode-a-la-publication). */
+    public function isPublishedForDisplay(): bool
+    {
+        return $this->status === PartnerStatusEnum::PUBLISHED;
+    }
+
+    /** La durée de la période posée à sa publication : le réglage de la page Application. */
+    public static function displayDays(): int
+    {
+        return Setting::partnerDisplayDays();
     }
 
     /**

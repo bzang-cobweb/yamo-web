@@ -167,10 +167,11 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
             // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
-            // Sa page de gestion : en tête, son statut ; sans date de fin, « En ligne » seul ; ni vues ni clics (décisions
+            // Sa page de gestion : en tête, son statut avec sa fin d'affichage ; ni vues ni clics (décisions
             // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-03-statut-en-ligne-jusqu-au).
             // Son statut sous le titre de la barre du haut, plus d'encadré (décision 2026-12-03-statut-sous-le-titre).
-            $this->assertSame(['label' => 'En ligne', 'tone' => 'success'], $page['heading']['tag']);
+            $shownUntil = ['label' => "En ligne jusqu'au ".$partner->fresh()->expires_at->locale('fr')->isoFormat('ll'), 'tone' => 'success'];
+            $this->assertSame($shownUntil, $page['heading']['tag']);
             $this->assertSame([], $page['boxes'] ?? []);
             $this->assertSame($author->full_name, $page['lines'][1]['value']);
             $this->assertSame([
@@ -183,7 +184,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 'title' => (string) $partner->getTranslation('name', 'fr'),
                 'subtitle' => null,
                 'link' => '/partners/'.$partner->getKey(),
-                'tag' => ['label' => 'En ligne', 'tone' => 'success'],
+                'tag' => $shownUntil,
             ], $page['heading']);
         }
         // L'en-tête de l'auteur : l'étape de sa carte, sa dernière modification, dans ses mots (décision
@@ -224,8 +225,9 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame('En validation', $tag());
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
         $this->assertSame("En ligne jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll'), $tag());
+        // Une date vide : la période est invalide, « Pas affiché » (décision 2026-12-03-periode-a-la-publication).
         $partner->update(['expires_at' => null]);
-        $this->assertSame('En ligne', $tag());
+        $this->assertSame('Pas affiché', $tag());
     }
 
     public function test_the_group_threads_of_a_reader_are_read_once_per_request(): void

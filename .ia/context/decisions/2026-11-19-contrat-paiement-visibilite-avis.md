@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-periode-a-la-publication.md (pour le réglage « Appliquer le paiement pour les propriétaires »)
+
 Remplace en partie : 2026-11-19-acces-avis-backoffice.md (« Payée jusqu'au » devient « Date d'expiration », `expires_at`, et prend effet), 2026-11-18-fiche-offre.md (qui voit une fiche) et 2026-11-19-fiche-localisation-accordeon.md (bouton des avis : plus d'avis que ceux affichés).
 
 # `2026-11-19` — Contrat « un avis par défaut, appliquer le paiement, visibilité d'une offre », validé

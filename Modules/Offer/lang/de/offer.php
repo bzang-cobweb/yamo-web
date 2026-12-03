@@ -90,6 +90,7 @@ return [
         'removed' => 'Angebot entfernt.',
         // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-offres-periode-affichage).
         'published_from' => 'Veröffentlicht ab :date',
+        'not_shown' => 'Nicht angezeigt',
         'expired_on' => 'Abgelaufen am :date',
         // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au).
         'published_until' => 'Veröffentlicht bis :date',

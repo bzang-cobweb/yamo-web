@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
-use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
@@ -87,13 +86,15 @@ class OfferVisibilityApiTest extends TestCase
 
     public function test_an_expired_offer_leaves_the_lists_but_its_page_opens_without_booking(): void
     {
-        // Décision 2026-12-03-periode-affichage-toujours : la période d'affichage compte toujours ; sans date de fin, sans
-        // limite tant que le paiement n'est pas appliqué.
+        // Décisions 2026-12-03-periode-affichage-toujours et 2026-12-03-periode-a-la-publication : la période d'affichage
+        // compte toujours ; publiée sans dates, elle reçoit la sienne ; une date vide, ensuite, la rend invalide.
         $owner = $this->member();
         $expired = $this->home($owner, 'Kribi', now()->subDay());
         $never = $this->home($owner, 'Limbé', null);
+        $this->assertSame([today()->toDateString(), today()->addDays(89)->toDateString()], [$never->starts_at->toDateString(), $never->expires_at->toDateString()]);
+        $undated = $this->home($owner, 'Buéa', null);
+        $undated->update(['starts_at' => null, 'expires_at' => null]);
 
-        $this->assertFalse(Setting::paymentRequired());
         // Hors des listes ; sa fiche s'ouvre, sans « Réserver » ni « Envoyer un message », « Disponibilité » en tête
         // (décision 2026-12-03-offre-hors-periode-fiche).
         $page = $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data');
@@ -105,11 +106,14 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertNotSame('availability', $this->api($owner, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data.sections.0.key'));
         $this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk();
         $this->assertSame([(string) $never->getKey()], $this->browse());
+        // Sans dates : comme hors de sa période, hors des listes, sa fiche sans « Réserver ».
+        $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$undated->getKey()}")->assertOk()->json('data.booking'));
+        $mine = collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
+        $this->assertSame(['Pas affichée', 'neutral'], [$mine[(string) $undated->getKey()]['tag']['label'], $mine[(string) $undated->getKey()]['tag']['tone']]);
     }
 
-    public function test_with_payment_expired_offers_stay_reachable_but_not_bookable(): void
+    public function test_expired_offers_stay_reachable_but_not_bookable(): void
     {
-        Setting::current()->update(['payment_required' => true]);
         $owner = $this->member();
         $visitor = $this->member();
         $paid = $this->home($owner, 'Douala', now()->addMonth());
@@ -119,8 +123,8 @@ class OfferVisibilityApiTest extends TestCase
         $list = app(WishlistService::class)->add($visitor, $paid);
         $list->items()->create(['offer_id' => $expired->getKey()]);
 
-        // Fiche : elle s'ouvre, même expirée (décision 2026-12-03-offre-hors-periode-fiche). Sans date de fin, sans limite,
-        // même le paiement appliqué (décision 2026-12-03-periode-affichage-toujours).
+        // Fiche : elle s'ouvre, même expirée (décision 2026-12-03-offre-hors-periode-fiche). Publiée sans dates, elle a
+        // reçu sa période (décision 2026-12-03-periode-a-la-publication).
         foreach ([$paid, $never, $expired] as $offer) {
             $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk();
             $this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk();
@@ -161,11 +165,7 @@ class OfferVisibilityApiTest extends TestCase
         $upcoming = $this->home($owner, 'Kribi', now()->addMonth());
         $upcoming->update(['starts_at' => now()->addDay()]);
 
-        // Sans paiement, à partir du début seulement (décision 2026-12-03-periode-affichage-toujours).
-        $this->assertSame([(string) $started->getKey()], $this->browse());
-
-        // Avec paiement, de même ; l'auteur la voit toujours.
-        Setting::current()->update(['payment_required' => true]);
+        // À partir du début seulement (décision 2026-12-03-periode-affichage-toujours) ; l'auteur la voit toujours.
         $this->assertSame([(string) $started->getKey()], $this->browse());
         // Pas commencée : hors des listes ; sa fiche s'ouvre, sans « Réserver » (décision 2026-12-03-offre-hors-periode-fiche).
         $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$upcoming->getKey()}")->assertOk()->json('data.booking'));

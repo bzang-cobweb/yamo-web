@@ -11,7 +11,6 @@ use Bza\Form\Support\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -53,12 +52,26 @@ class SettingResource extends AbstractResource
                                         ->rows(5),
                                 ], 'description'),
                             ]),
-                        // Décision 2026-11-19-contrat-paiement-visibilite-avis.
-                        Tab::make(__('settings.sections.payment'))
+                        // La durée de la période d'affichage posée à la publication (décision 2026-12-03-periode-a-la-publication).
+                        Tab::make(__('settings.sections.display'))
+                            ->columns(2)
                             ->schema([
-                                Toggle::make('payment_required')
-                                    ->label(__('settings.payment_required'))
-                                    ->helperText(__('settings.help.payment_required')),
+                                TextInput::make('offer_display_days')
+                                    ->label(__('settings.offer_display_days'))
+                                    ->helperText(__('settings.help.display_days'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(3650)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
+                                TextInput::make('partner_display_days')
+                                    ->label(__('settings.partner_display_days'))
+                                    ->helperText(__('settings.help.display_days'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(3650)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
                             ]),
                         // Décision 2026-11-24-partenaire-compte-prevenu.
                         Tab::make(__('settings.sections.partners'))

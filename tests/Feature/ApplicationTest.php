@@ -113,23 +113,25 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertSame('Welcome', $setting->getTranslation('description', 'en'));
     }
 
-    public function test_settings_page_applies_payment(): void
+    public function test_settings_page_sets_the_display_periods(): void
     {
         $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
-        $this->assertFalse(Setting::paymentRequired());
+        // Sans réglage, 90 jours (décision 2026-12-03-periode-a-la-publication).
+        $this->assertSame([90, 90], [Setting::offerDisplayDays(), Setting::partnerDisplayDays()]);
 
-        // Décision 2026-11-19-contrat-paiement-visibilite-avis.
+        // Plus de réglage du paiement (décisions 2026-12-03-sans-paiement-partenaires et
+        // 2026-12-03-periode-a-la-publication).
         Livewire::test(EditSettings::class)
-            ->assertSee('Appliquer le paiement pour les propriétaires')
-            // Plus de paiement des partenaires (décision 2026-12-03-sans-paiement-partenaires).
+            ->assertDontSee('Appliquer le paiement pour les propriétaires')
             ->assertDontSee('Appliquer le paiement pour les partenaires')
-            ->fillForm(['payment_required' => true])
+            ->assertSee("Durée d'affichage d'une offre")
+            ->fillForm(['offer_display_days' => 30, 'partner_display_days' => 365])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertTrue(Setting::paymentRequired());
+        $this->assertSame([30, 365], [Setting::offerDisplayDays(), Setting::partnerDisplayDays()]);
         // Pas servi à l'app.
-        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.payment_required');
+        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.offer_display_days');
     }
 
     public function test_settings_page_chooses_the_account_notified_of_partner_requests(): void
