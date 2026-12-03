@@ -109,6 +109,16 @@ class OfferController
         return response()->noContent();
     }
 
+    /**
+     * Prolonger la période d'affichage de son offre publiée (décision 2026-12-03-prolonger-offre).
+     */
+    public function extend(Offer $offer): Response
+    {
+        $offer->extendDisplay();
+
+        return response()->noContent();
+    }
+
     public function destroy(Offer $offer, OfferService $service): Response
     {
         $service->delete($offer);

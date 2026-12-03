@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     // Publier ou repasser en brouillon, depuis le menu de « Mes logements » (décision 2026-11-23-publier-depublier-menu).
     Route::post('{offer}/publish', [OfferController::class, 'publish'])->can('publish', 'offer')->name('publish');
     Route::post('{offer}/unpublish', [OfferController::class, 'unpublish'])->can('unpublish', 'offer')->name('unpublish');
+    // Prolonger sa période d'affichage, depuis le menu de « Mes offres » (décision 2026-12-03-prolonger-offre).
+    Route::post('{offer}/extend', [OfferController::class, 'extend'])->can('extend', 'offer')->name('extend');
 
     // Son avis sur une offre (décision 2026-11-19-contrat-avis-offres).
     Route::put('{offer}/review', [OfferReviewController::class, 'save'])->can('review', 'offer')->name('review.save');

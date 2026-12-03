@@ -217,6 +217,17 @@ class OfferPolicy
     }
 
     /**
+     * Prolonger sa période d'affichage (décision 2026-12-03-prolonger-offre) : son offre publiée, dans ses derniers jours,
+     * finie ou sans dates.
+     */
+    public function extend(User $user, Offer $offer): Response
+    {
+        $owns = $this->owns($user, $offer);
+
+        return $owns->denied() || $offer->canExtendDisplay() ? $owns : Response::deny();
+    }
+
+    /**
      * Repasser en brouillon son logement publié, sauf avec une demande en cours (décisions
      * 2026-11-22-logement-verrouille-par-demandes et 2026-11-23-publier-depublier-menu).
      */

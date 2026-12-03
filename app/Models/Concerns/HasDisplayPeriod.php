@@ -140,6 +140,54 @@ trait HasDisplayPeriod
         };
     }
 
+    /**
+     * Peut-il être prolongé (décision 2026-12-03-prolonger-offre) ? Publié, et sa période est invalide, finie, ou dans ses
+     * `DISPLAY_EXPIRING_DAYS` derniers jours ; pas une période à venir ni loin de sa fin.
+     */
+    public function canExtendDisplay(): bool
+    {
+        if (! $this->isPublishedForDisplay()) {
+            return false;
+        }
+        if (! $this->hasDisplayPeriod() || ! $this->isDisplayRunning()) {
+            return true;
+        }
+        if (! $this->isDisplayStarted()) {
+            return false;
+        }
+
+        return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= self::DISPLAY_EXPIRING_DAYS;
+    }
+
+    /**
+     * Sa nouvelle date de fin, une fois prolongé de `displayDays()` jours : après sa fin si elle court encore, sinon
+     * d'aujourd'hui.
+     */
+    public function extendedDisplayEnd(): Carbon
+    {
+        $days = max(1, static::displayDays());
+        $end = $this->getAttribute('expires_at');
+
+        return $this->hasDisplayPeriod() && $this->isDisplayRunning()
+            ? $end->copy()->addDays($days)
+            : today()->addDays($days - 1);
+    }
+
+    /**
+     * Le prolonge (décision 2026-12-03-prolonger-offre) : une période qui court s'allonge de `displayDays()` jours, son
+     * début gardé ; finie ou invalide, une nouvelle commence aujourd'hui. Sans paiement, gratuit ; le jour venu, payer
+     * appellera la même chose.
+     */
+    public function extendDisplay(): void
+    {
+        $end = $this->extendedDisplayEnd();
+        if (! ($this->hasDisplayPeriod() && $this->isDisplayRunning())) {
+            $this->setAttribute('starts_at', today());
+        }
+        $this->setAttribute('expires_at', $end);
+        $this->save();
+    }
+
     /** Sa date de fin est-elle aujourd'hui ou plus tard ? Sans fin, non. */
     public function isDisplayRunning(): bool
     {

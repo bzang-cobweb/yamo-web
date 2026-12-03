@@ -100,6 +100,9 @@ return [
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Publish',
         'published' => 'Offer published.',
+        // Prolonger (décision 2026-12-03-prolonger-offre).
+        'extend' => 'Extend',
+        'extended' => 'Display extended until :date.',
         'unpublish' => 'Unpublish',
         'unpublished' => 'Offer moved back to draft.',
     ],

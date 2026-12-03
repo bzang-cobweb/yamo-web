@@ -182,4 +182,36 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertSame(['label' => 'Expirée le '.$date($ended->fresh()->expires_at), 'tone' => 'neutral'], array_intersect_key($items[(string) $ended->getKey()]['tag'], ['label' => 1, 'tone' => 1]));
         $this->assertStringNotContainsString('à partir du', (string) $items[(string) $upcoming->getKey()]['highlight']);
     }
+
+    public function test_the_owner_extends_an_offer_ending_soon_ended_or_without_dates(): void
+    {
+        // Décision 2026-12-03-prolonger-offre : « Prolonger » dans le menu de la carte, de la durée du réglage (90 jours).
+        $owner = $this->member();
+        $soon = $this->home($owner, 'Douala', today()->addDays(3));
+        $far = $this->home($owner, 'Kribi', today()->addMonth());
+        $ended = $this->home($owner, 'Limbé', today()->subDays(2));
+        $undated = $this->home($owner, 'Buéa', null);
+        $undated->update(['starts_at' => null, 'expires_at' => null]);
+        $actions = fn (Offer $offer): array => array_column(collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey())['actions'] ?? [], 'label');
+
+        // Proposé dans les 7 derniers jours, fini ou sans dates ; pas loin de sa fin.
+        $this->assertContains('Prolonger', $actions($soon));
+        $this->assertContains('Prolonger', $actions($ended));
+        $this->assertContains('Prolonger', $actions($undated));
+        $this->assertNotContains('Prolonger', $actions($far));
+        $this->api($owner, 'POST', "/api/v1/offers/{$far->getKey()}/extend")->assertForbidden();
+        // Pas la sienne : introuvable, comme ses autres actions.
+        $this->api($this->member(), 'POST', "/api/v1/offers/{$soon->getKey()}/extend")->assertNotFound();
+
+        // Qui court encore : sa fin s'allonge de 90 jours, son début gardé.
+        $start = $soon->starts_at->toDateString();
+        $this->api($owner, 'POST', "/api/v1/offers/{$soon->getKey()}/extend")->assertNoContent();
+        $this->assertSame([$start, today()->addDays(93)->toDateString()], [$soon->fresh()->starts_at->toDateString(), $soon->fresh()->expires_at->toDateString()]);
+        // Finie ou sans dates : une nouvelle période d'aujourd'hui, de nouveau visible.
+        foreach ([$ended, $undated] as $offer) {
+            $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend")->assertNoContent();
+            $this->assertSame([today()->toDateString(), today()->addDays(89)->toDateString()], [$offer->fresh()->starts_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
+            $this->assertTrue($offer->fresh()->isVisibleToOthers());
+        }
+    }
 }
