@@ -3,10 +3,13 @@
 namespace Modules\Partner\Filament\Resources\PartnerResource\Tables;
 
 use App\Filament\AbstractResource;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Partner\Enums\PartnerStatusEnum;
@@ -81,9 +84,11 @@ abstract class PartnerTable
                         true: fn ($query) => $query->has('users'),
                         false: fn ($query) => $query->doesntHave('users'),
                     ),
+                // La corbeille (décision 2026-12-03-partenaire-corbeille).
+                TrashedFilter::make(),
             ])
             // « Valider » avant Modifier et Supprimer (décision 2026-11-24-partenaires-validation-back-office).
-            ->recordActions([PartnerResource::validateAction(), ...AbstractResource::getActions()])
-            ->toolbarActions(AbstractResource::getBulkActions());
+            ->recordActions([PartnerResource::validateAction(), ...AbstractResource::getActions(), RestoreAction::make()])
+            ->toolbarActions([...AbstractResource::getBulkActions(), RestoreBulkAction::make()]);
     }
 }

@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-partenaire-page-sans-statut.md
+
 # `2026-11-24` — La pastille du statut sur la page d'un partenaire, en haut à droite
 
 - **Type** : décision

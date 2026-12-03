@@ -11,6 +11,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\AwaitPartnerPaymentsCommand;
+use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Lists\MyPartnerListing;
@@ -66,7 +67,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
      * @var string[]
      */
     /** @var list<class-string> */
-    protected array $commands = [AwaitPartnerPaymentsCommand::class];
+    protected array $commands = [AwaitPartnerPaymentsCommand::class, StartPartnerThreadsCommand::class];
 
     /**
      * Provider classes to register.

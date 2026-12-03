@@ -162,9 +162,14 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 ['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
                 // Le fil d'un groupe : ses membres (décision 2026-11-27-partenaire-membres).
                 ['key' => 'members', 'label' => 'Membres', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
+                // Un administrateur : « Modifier », le formulaire du partenaire (décision 2026-12-03-partenaire-page-de-gestion).
+                ['key' => 'edit', 'label' => 'Modifier', 'link' => '/profile/partner.partner?record='.$partner->getKey(), 'record' => null, 'empty' => null],
                 ['key' => 'lines', 'label' => 'Dernières modifications', 'link' => null, 'record' => null, 'empty' => 'Aucune modification enregistrée.'],
             ], $page['menu']);
             $this->assertNull($page['lines_title']);
+            // Sa page de gestion : en tête, son statut, ses vues et ses clics ; sans dates, pas de période (décision
+            // 2026-12-03-partenaire-page-de-gestion).
+            $this->assertSame([['position' => 'top', 'tag' => ['label' => 'En ligne', 'tone' => 'success'], 'title' => '0 vue · 0 clic', 'text' => null]], $page['boxes']);
             $this->assertSame($author->full_name, $page['lines'][1]['value']);
             $this->assertSame([
                 ['key' => 'description_before', 'label' => 'Description (avant)', 'value' => 'Autre texte.'],
@@ -193,9 +198,35 @@ class PartnerThreadTest extends AuthFilamentTestCase
 
         // Le compte du back-office ne lit que ce qu'il a reçu ; un étranger, rien.
         $cards = $this->api($team, 'GET', '/notifications')->json('data.items');
+        // Pas un de ses comptes : ni encadré de gestion ni « Modifier ».
+        $teamPage = $this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data');
+        $this->assertArrayNotHasKey('boxes', $teamPage);
+        $this->assertNotContains('edit', array_column($teamPage['menu'], 'key'));
         $this->assertSame(['Partenaire ajouté', 'Partenaire modifié', 'Partenaire modifié'], array_column($this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data.history'), 'label'));
         $this->assertSame([], $this->api($stranger, 'GET', '/notifications')->json('data.items'));
         $this->api($stranger, 'GET', '/notifications/'.$cards[0]['id'])->assertNotFound();
+    }
+
+    public function test_the_management_box_shows_the_display_period(): void
+    {
+        // Décision 2026-12-03-partenaire-page-de-gestion.
+        Setting::current()->update(['partner_notify_user_id' => User::factory()->create(['locale' => 'fr'])->getKey()]);
+        $author = $this->member();
+        $this->api($author, 'POST', '/partners', ['name' => 'Meubles Akwa', 'description' => 'Texte.'])->assertNoContent();
+        $partner = Partner::query()->where('name->fr', 'Meubles Akwa')->sole();
+        $id = $author->notifications()->value('id') ?? $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
+        $box = function () use ($author, $id): array {
+            return $this->api($author, 'GET', '/notifications/'.$id)->json('data.boxes.0');
+        };
+        $day = fn (int $days): string => today()->addDays($days)->locale('fr')->isoFormat('LL');
+
+        $this->assertSame(['En validation', null], [$box()['tag']['label'], $box()['text']]);
+        $partner->update(['starts_at' => today()->addDays(3), 'expires_at' => today()->addDays(30)]);
+        $this->assertSame('Affiché du '.$day(3).' au '.$day(30), $box()['text']);
+        $partner->update(['starts_at' => null]);
+        $this->assertSame("Affiché jusqu'au ".$day(30), $box()['text']);
+        $partner->update(['expires_at' => today()->subDays(2)]);
+        $this->assertSame('Affichage terminé le '.$day(-2), $box()['text']);
     }
 
     public function test_the_group_threads_of_a_reader_are_read_once_per_request(): void

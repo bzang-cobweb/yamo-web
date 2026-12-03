@@ -13,6 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Services\PartnerNotifierService;
 
 /**
  * Les comptes rattachés à un partenaire (décision 2026-11-24-partenaires-par-les-membres) : ils le modifient depuis
@@ -46,6 +47,8 @@ class UsersRelationManager extends RelationManager
                         $action->getRecordSelect(),
                         Toggle::make('is_admin')->label(__('partner::partner.fields.is_admin')),
                     ])
+                    // Le premier compte rattaché ouvre son fil, s'il n'en a pas (décision 2026-12-03-partenaire-fil-des-le-depart).
+                    ->after(fn () => app(PartnerNotifierService::class)->startThread($this->getOwnerRecord()))
                     ->visible(fn (): bool => $this->canManage()),
             ])
             ->recordActions([

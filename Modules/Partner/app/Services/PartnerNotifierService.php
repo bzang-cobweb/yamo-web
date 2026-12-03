@@ -91,6 +91,32 @@ class PartnerNotifierService
     }
 
     /**
+     * Un partenaire sans fil (créé ou complété au back-office) en reçoit un : la notification de son statut, dans l'onglet
+     * seulement (ni e-mail ni SMS), à son premier compte, administrateurs d'abord. Toucher sa carte de « Mes partenaires »
+     * ouvre alors toujours la page de ses messages, sa page de gestion (décision 2026-12-03-partenaire-fil-des-le-depart).
+     * Déjà un fil, ou aucun compte : rien. `$read` : déjà lue (rattrapage des anciens, sans pastille).
+     *
+     * @return bool un fil a été ouvert
+     */
+    public function startThread(Partner $partner, bool $read = false): bool
+    {
+        if (DatabaseNotification::query()->where('thread', $partner->groupThread())->exists()) {
+            return false;
+        }
+        $member = $partner->users()->orderByPivot('is_admin', 'desc')->orderBy('users.id')->first();
+        if (! $member instanceof User) {
+            return false;
+        }
+
+        Notification::sendNow($member, PartnerNotification::for($partner, $partner->status), ['database']);
+        if ($read) {
+            $member->notifications()->where('thread', $partner->groupThread())->whereNull('read_at')->update(['read_at' => now()]);
+        }
+
+        return true;
+    }
+
+    /**
      * `$recipient` reçoit la notification, dans l'onglet et par ses canaux ; chaque administrateur du partenaire, par
      * e-mail et SMS seulement. Ni l'un ni l'autre s'il est celui qui agit ; un administrateur déjà destinataire ne la
      * reçoit pas deux fois.

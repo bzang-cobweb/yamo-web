@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\HasNotifiableGroup;
@@ -49,7 +50,8 @@ use Spatie\Translatable\HasTranslations;
 class Partner extends Model implements HasMedia, NotifiableGroup
 {
     /** @use HasFactory<PartnerFactory> */
-    use HasCountry, HasFactory, HasNotifiableGroup, HasPaymentRange, HasTranslatableSlug, HasTranslations, InteractsWithMedia;
+    // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
+    use HasCountry, HasFactory, HasNotifiableGroup, HasPaymentRange, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';

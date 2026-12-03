@@ -66,6 +66,22 @@ return [
         'mine' => 'Mes partenaires',
         'add' => 'Ajouter un partenaire',
         'edit' => 'Modifier le partenaire',
+        // L'encadré de gestion en tête de ses messages (décision 2026-12-03-partenaire-page-de-gestion).
+        'period' => [
+            'from_to' => 'Affiché du :from au :to',
+            'from' => 'Affiché à partir du :from',
+            'until' => "Affiché jusqu'au :to",
+            'ended' => 'Affichage terminé le :to',
+        ],
+        'edit_menu' => 'Modifier',
+        // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
+        'unread' => '{1} :count message non lu|[2,*] :count messages non lus',
+        // Sa fin d'affichage proche, en pastille rouge sur sa carte (décision 2026-12-03-mes-partenaires-vues-expiration).
+        'expiring' => [
+            'today' => "Expire aujourd'hui",
+            'tomorrow' => 'Expire demain',
+            'in' => '[2,*] Expire dans :count jours',
+        ],
         'submit' => 'Envoyer pour validation',
         'save' => 'Enregistrer',
         'submitted' => "Partenaire envoyé : l'équipe le valide avant de le publier.",
@@ -83,9 +99,8 @@ return [
         ],
         'cta_help' => 'Le texte du bouton qui mène à votre lien. Vide : « Visiter le site ».',
         'empty' => "Aucun partenaire pour l'instant.",
-        'remove' => 'Retirer',
+        'remove' => 'Supprimer',
         // Le menu ⋮ de « Mes partenaires » : la page de son fil de notifications (décision 2026-11-27-mes-partenaires-historique).
-        'history' => 'Messages',
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
         'members' => 'Membres',
         'members_count' => '{0} Aucun membre|{1} :count membre|[2,*] :count membres',
@@ -95,8 +110,8 @@ return [
         'own_admin' => "Vous ne pouvez pas changer votre propre rôle d'administrateur.",
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'Vous ne pouvez pas vous retirer vous-même.',
-        'remove_confirm' => 'Retirer ce partenaire ?',
-        'removed' => 'Partenaire retiré.',
+        'remove_confirm' => 'Supprimer ce partenaire ? Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.',
+        'removed' => 'Partenaire supprimé.',
         'status' => [
             'shown' => 'En ligne',
             'hidden' => 'Pas affiché',
@@ -174,6 +189,10 @@ return [
         'to_translate' => 'à traduire',
     ],
     // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
+    // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
+    'start_threads' => [
+        'done' => '{0} Aucun fil ouvert.|{1} :count fil ouvert.|[2,*] :count fils ouverts.',
+    ],
     'await_payment' => [
         'disabled' => "Le paiement des partenaires n'est pas appliqué : rien à faire.",
         'count' => '{0} Aucun partenaire passé en attente de paiement.|{1} :count partenaire passé en attente de paiement.|[2,*] :count partenaires passés en attente de paiement.',

@@ -36,6 +36,9 @@ class MyPartnerListing extends Listing
      */
     private ?array $histories = null;
 
+    /** @var array<string, int>|null les non lus de ce compte, par fil, lus une fois par requête */
+    private ?array $unread = null;
+
     public static function name(): string
     {
         return 'partner.mine';
@@ -109,6 +112,8 @@ class MyPartnerListing extends Listing
         // Le statut (décision 2026-11-24-partenaires-statuts) ; publié, s'il est affiché maintenant ou pas (campagne).
         ['label' => $status, 'tone' => $tone] = $record->statusTag($this->paymentRequired);
         $locale = app()->getLocale();
+        // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
+        $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;
 
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
         // description) ; la carte ouvre la page du partenaire, « Modifier » et « Retirer » sont dans le menu (décisions
@@ -118,26 +123,41 @@ class MyPartnerListing extends Listing
             ->imageSide()
             ->tag($status, $tone)
             ->subtitleLines(1)
-            ->link('/partners/'.$record->getKey());
+            // Toucher la carte ouvre ses messages : la page de la dernière notification de son fil, où se lit tout ce qui
+            // lui est arrivé ; sans fil, sa page (décision 2026-12-03-mes-partenaires-carte-vers-messages).
+            ->link($history !== null ? '/notifications/'.$history : '/partners/'.$record->getKey())
+            // « Voir », en tête du menu : sa page.
+            ->action(__('actions.view'), link: '/partners/'.$record->getKey());
         // « Modifier » : pour un administrateur seulement (décision 2026-11-27-partenaire-modifier-admin).
         $admin = (bool) $record->users->firstWhere('id', $this->user?->getAuthIdentifier())?->pivot?->is_admin;
         if ($admin) {
             $item->edit(PartnerForm::name());
         }
 
-        // « Historique », dans le menu : la page de la dernière notification de son fil, où se lit tout ce qui lui est
-        // arrivé (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, pas de bouton.
-        $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;
-        if ($history !== null) {
-            $item->action(__('partner::partner.member.history'), link: '/notifications/'.$history);
+        // Plus de « Messages » dans le menu : toucher la carte les ouvre (décision 2026-12-03-mes-partenaires-carte-vers-messages).
+        // Ses messages non lus par ce compte, en pastille en bas de la carte, comme les notifications non lues de « Mes
+        // offres » (décision 2026-12-03-mes-partenaires-non-lus).
+        $unread = $this->unread()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? 0;
+        // Ses vues, un œil et le nombre, comme « Mes offres » (décision 2026-12-03-mes-partenaires-vues-expiration).
+        $views = (int) $record->views_count;
+        $item->views($views, trans_choice('partner::partner.member.views', $views, ['count' => $views]), besideRating: true);
+        // Ses clics, une main et le nombre, après les vues (décision 2026-12-03-mes-partenaires-clics).
+        $clicks = (int) $record->clicks_count;
+        $item->clicks($clicks, trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), besideRating: true);
+        // Sa fin d'affichage proche, en pastille rouge en bas : « Expire dans 5 jours », « Expire demain » (décision
+        // 2026-12-03-mes-partenaires-vues-expiration).
+        $expiring = $this->expiring($record);
+        if ($expiring !== null) {
+            $item->counter($expiring, '', tone: 'danger', atBottom: true);
         }
-        // « Membres », dans le menu : ses comptes, dans un panneau (décisions 2026-11-27-mes-partenaires-membres et
-        // 2026-11-27-membres-en-panneau).
-        $item->action(__('partner::partner.member.members'), panel: 'partner.members');
-        // « Statistiques », dans le menu : ses vues et ses clics, dans un panneau (décision 2026-11-27-mes-partenaires-statistiques).
-        $item->action(__('partner::partner.member.statistics'), panel: 'partner.statistics');
+        if ($unread > 0 && $history !== null) {
+            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), 'notifications', link: '/notifications/'.$history);
+        }
+        // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
+        // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
 
-        // « Retirer » : pour un administrateur seulement.
+        // « Supprimer » : pour un administrateur seulement ; met le partenaire en corbeille pour tous, et le dit (décisions
+        // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).
         if (! $admin) {
             return $item;
         }
@@ -173,5 +193,54 @@ class MyPartnerListing extends Listing
         }
 
         return $this->histories;
+    }
+
+    /**
+     * Les notifications non lues de ce compte, par fil de partenaire : un fil n'est non lu que pour qui en a reçu une
+     * notification qu'il n'a pas lue (décision 2026-11-24-filtre-non-lues-lecteur).
+     *
+     * @return array<string, int>
+     */
+    private function unread(): array
+    {
+        if ($this->unread !== null) {
+            return $this->unread;
+        }
+        if (! $this->user instanceof User) {
+            return $this->unread = [];
+        }
+
+        return $this->unread = $this->user->unreadNotifications()
+            ->where('thread', 'like', PartnerNotificationFilter::partnerThreadPrefix().'%')
+            ->toBase()
+            ->selectRaw('thread, count(*) as total')
+            ->groupBy('thread')
+            ->pluck('total', 'thread')
+            ->map(fn ($total): int => (int) $total)
+            ->all();
+    }
+
+    /** Les jours avant sa fin d'affichage où la carte le signale. */
+    public const EXPIRING_DAYS = 14;
+
+    /**
+     * « Expire aujourd'hui », « Expire demain », « Expire dans 5 jours » : sa période d'affichage finit dans
+     * `EXPIRING_DAYS` jours au plus ; sinon (sans fin, finie, lointaine) `null`.
+     */
+    private function expiring(Partner $partner): ?string
+    {
+        if ($partner->expires_at === null || $partner->expires_at->lt(today())) {
+            return null;
+        }
+        $days = (int) today()->diffInDays($partner->expires_at->copy()->startOfDay());
+        if ($days > self::EXPIRING_DAYS) {
+            return null;
+        }
+
+        return match ($days) {
+            0 => (string) __('partner::partner.member.expiring.today'),
+            1 => (string) __('partner::partner.member.expiring.tomorrow'),
+            default => trans_choice('partner::partner.member.expiring.in', $days, ['count' => $days]),
+        };
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\Partner\Filament\Resources\PartnerResource\Pages;
 
 use Filament\Actions\DeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerEdited;
@@ -41,6 +42,7 @@ class EditPartner extends EditRecord
         return [
             PartnerResource::validateAction(),
             DeleteAction::make(),
+            RestoreAction::make(),
         ];
     }
 }

@@ -65,6 +65,22 @@ return [
         'mine' => 'Meine Partner',
         'add' => 'Partner hinzufügen',
         'edit' => 'Partner bearbeiten',
+        // Die Verwaltungsbox oben in seinen Nachrichten (Entscheidung 2026-12-03-partenaire-page-de-gestion).
+        'period' => [
+            'from_to' => 'Angezeigt vom :from bis :to',
+            'from' => 'Angezeigt ab :from',
+            'until' => 'Angezeigt bis :to',
+            'ended' => 'Anzeige beendet am :to',
+        ],
+        'edit_menu' => 'Bearbeiten',
+        // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
+        'unread' => '{1} :count ungelesene Nachricht|[2,*] :count ungelesene Nachrichten',
+        // Sa fin d'affichage proche, en pastille rouge sur sa carte (décision 2026-12-03-mes-partenaires-vues-expiration).
+        'expiring' => [
+            'today' => 'Läuft heute ab',
+            'tomorrow' => 'Läuft morgen ab',
+            'in' => '[2,*] Läuft in :count Tagen ab',
+        ],
         'submit' => 'Zur Prüfung senden',
         'save' => 'Speichern',
         'submitted' => 'Partner gesendet: Das Team prüft ihn vor der Veröffentlichung.',
@@ -82,8 +98,7 @@ return [
         ],
         'cta_help' => 'Der Text der Schaltfläche zu Ihrem Link. Leer: « Website besuchen ».',
         'empty' => 'Noch kein Partner.',
-        'remove' => 'Entfernen',
-        'history' => 'Nachrichten',
+        'remove' => 'Löschen',
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
         'members' => 'Mitglieder',
         'members_count' => '{0} Keine Mitglieder|{1} :count Mitglied|[2,*] :count Mitglieder',
@@ -93,8 +108,8 @@ return [
         'own_admin' => 'Sie können Ihre eigene Administratorrolle nicht ändern.',
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'Sie können sich nicht selbst entfernen.',
-        'remove_confirm' => 'Diesen Partner entfernen?',
-        'removed' => 'Partner entfernt.',
+        'remove_confirm' => 'Diesen Partner löschen? Seine Seite, Statistiken und Mitglieder verschwinden für alle. Nur der Support kann ihn wiederherstellen.',
+        'removed' => 'Partner gelöscht.',
         'status' => [
             'shown' => 'Online',
             'hidden' => 'Nicht angezeigt',
@@ -169,6 +184,10 @@ return [
         'to_translate' => 'zu übersetzen',
     ],
     // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
+    // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
+    'start_threads' => [
+        'done' => '{0} Kein Verlauf eröffnet.|{1} :count Verlauf eröffnet.|[2,*] :count Verläufe eröffnet.',
+    ],
     'await_payment' => [
         'disabled' => 'Die Zahlung für Partner ist nicht aktiviert: nichts zu tun.',
         'count' => '{0} Kein Partner auf „Zahlung ausstehend“ gesetzt.|{1} :count Partner auf „Zahlung ausstehend“ gesetzt.|[2,*] :count Partner auf „Zahlung ausstehend“ gesetzt.',

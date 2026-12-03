@@ -1,0 +1,94 @@
+<?php
+
+namespace Modules\Partner\Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Models\User;
+use Modules\Location\Models\Country;
+use Modules\Partner\Enums\PartnerStatusEnum;
+use Modules\Partner\Models\Partner;
+use Modules\Partner\Services\PartnerNotifierService;
+use Tests\TestCase;
+
+/**
+ * Chaque partenaire a son fil dès son premier compte : toucher sa carte de « Mes partenaires » ouvre toujours sa page de
+ * gestion (décision 2026-12-03-partenaire-fil-des-le-depart).
+ */
+class StartPartnerThreadsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Country $cameroon;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->cameroon = Country::factory()->create(['code' => 'CM']);
+    }
+
+    private function member(): User
+    {
+        $user = User::factory()->create(['locale' => 'fr']);
+        $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
+
+        return $user;
+    }
+
+    public function test_partners_without_thread_get_one_read_in_the_tab_only_and_the_card_opens_it(): void
+    {
+        Mail::fake();
+        $admin = $this->member();
+        $helper = $this->member();
+        $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $alone = Partner::factory()->for($this->cameroon)->create();
+
+        $this->artisan('partner:start-threads')->expectsOutput('1 fil ouvert.')->assertSuccessful();
+
+        // À son administrateur d'abord, déjà lue, dans l'onglet seulement.
+        $thread = $admin->notifications()->where('thread', $partner->groupThread())->sole();
+        $this->assertNotNull($thread->read_at);
+        $this->assertSame(0, $helper->notifications()->count());
+        Mail::assertNothingOutgoing();
+        // Une seule fois ; un partenaire sans compte : rien.
+        $this->artisan('partner:start-threads')->expectsOutput('Aucun fil ouvert.')->assertSuccessful();
+        $this->assertSame(1, $admin->notifications()->count());
+        $this->assertFalse(app(PartnerNotifierService::class)->startThread($alone));
+
+        // Chaque compte lit le fil : sa carte ouvre la page de ses messages.
+        foreach ([$admin, $helper] as $reader) {
+            $this->app['auth']->forgetGuards();
+            $link = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+                ->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.link');
+            $this->assertSame('/notifications/'.$thread->getKey(), $link);
+        }
+    }
+
+    public function test_the_card_shows_the_unread_messages_of_its_reader(): void
+    {
+        // Décision 2026-12-03-mes-partenaires-non-lus.
+        $admin = $this->member();
+        $helper = $this->member();
+        $partner = Partner::factory()->for($this->cameroon)->create();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        app(PartnerNotifierService::class)->startThread($partner);
+        $card = function (User $reader): array {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+                ->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0');
+        };
+
+        // Reçue par l'administrateur, non lue : sa pastille ; l'autre compte n'a rien reçu, rien.
+        $this->assertSame(['1 message non lu'], array_column($card($admin)['counters'] ?? [$card($admin)['counter']], 'label'));
+        $this->assertNull($card($helper)['counter'] ?? null);
+        $admin->unreadNotifications()->update(['read_at' => now()]);
+        $this->assertNull($card($admin)['counter'] ?? null);
+    }
+}

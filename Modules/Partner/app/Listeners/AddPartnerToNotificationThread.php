@@ -2,11 +2,14 @@
 
 namespace Modules\Partner\Listeners;
 
+use App\Models\Setting;
 use Bza\Form\Support\DisplayTime;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
+use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
@@ -56,6 +59,15 @@ final class AddPartnerToNotificationThread
         // Le fil d'un groupe : « Membres », ses comptes (décision 2026-11-27-partenaire-membres), après « Info ».
         $event->data['menu'][] = ['key' => 'members', 'label' => (string) __('partner::partner.member.members'), 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null];
 
+        // Pour ses comptes, la page de ses messages est sa page de gestion (décision 2026-12-03-partenaire-page-de-gestion) :
+        // en tête, son statut, sa période d'affichage, ses vues et ses clics ; « Modifier » dans le menu pour un administrateur.
+        if ($reader instanceof User && $partner->isAdministeredBy($reader->getKey())) {
+            $event->data['boxes'] = [$this->managementBox($partner), ...($event->data['boxes'] ?? [])];
+            if (Gate::forUser($reader)->allows('update', $partner)) {
+                $event->data['menu'][] = ['key' => 'edit', 'label' => (string) __('partner::partner.member.edit_menu'), 'link' => '/profile/'.PartnerForm::name().'?record='.$partner->getKey(), 'record' => null, 'empty' => null];
+            }
+        }
+
         // Son nom seul, sans slogan (décision 2026-11-26-entete-partenaire-sans-slogan).
         $event->data['heading'] = [
             'title' => $name,
@@ -89,6 +101,41 @@ final class AddPartnerToNotificationThread
             'record' => null,
             'empty' => (string) __('partner::partner.notify.changes.none'),
         ];
+    }
+
+    /**
+     * L'encadré de gestion : la pastille de son statut, ses vues et ses clics (« 40 vues · 3 clics »), puis sa période
+     * d'affichage (« Affiché jusqu'au 30 juin 2027 ») ; sans dates, pas de période.
+     *
+     * @return array{position: string, tag: array{label: string, tone: string}, title: string, text: string|null}
+     */
+    private function managementBox(Partner $partner): array
+    {
+        $views = (int) $partner->views_count;
+        $clicks = (int) $partner->clicks_count;
+
+        return [
+            'position' => 'top',
+            'tag' => $partner->statusTag(Setting::partnerPaymentRequired()),
+            'title' => trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]),
+            'text' => $this->period($partner),
+        ];
+    }
+
+    /** Sa période d'affichage, en clair ; `null` sans dates. */
+    private function period(Partner $partner): ?string
+    {
+        $date = fn (?Carbon $day): ?string => $day?->copy()->locale(app()->getLocale())->isoFormat('LL');
+        $from = $partner->starts_at !== null && ! $partner->isPaymentStarted() ? $date($partner->starts_at) : null;
+        $to = $date($partner->expires_at);
+
+        return match (true) {
+            $from !== null && $to !== null => (string) __('partner::partner.member.period.from_to', ['from' => $from, 'to' => $to]),
+            $from !== null => (string) __('partner::partner.member.period.from', ['from' => $from]),
+            $to !== null && $partner->isPaymentRunning() => (string) __('partner::partner.member.period.until', ['to' => $to]),
+            $to !== null => (string) __('partner::partner.member.period.ended', ['to' => $to]),
+            default => null,
+        };
     }
 
     /**

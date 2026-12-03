@@ -8,6 +8,8 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\CreatePartner;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\EditPartner;
@@ -87,5 +89,16 @@ class PartnerResource extends AbstractResource
     public static function getPluralModelLabel(): string
     {
         return __('partner::partner.plural');
+    }
+
+    /**
+     * Les partenaires supprimés (corbeille) restent visibles, filtrables et restaurables (décision
+     * 2026-12-03-partenaire-corbeille).
+     *
+     * @return Builder<Partner>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
     }
 }

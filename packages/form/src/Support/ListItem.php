@@ -29,6 +29,9 @@ final class ListItem
     /** @var array{count: int, label: string, beside_rating?: bool}|null the members who saved it (a heart and the number) */
     private ?array $saves = null;
 
+    /** @var array{count: int, label: string, beside_rating?: true}|null */
+    private ?array $clicks = null;
+
     /** Highlighted sentence, on its own line and in bold; none by default. */
     private ?string $highlight = null;
 
@@ -229,6 +232,17 @@ final class ListItem
     public function saves(int $count, string $label, bool $besideRating = false): self
     {
         $this->saves = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
+
+        return $this;
+    }
+
+    /**
+     * How many times its link was followed (« Mes partenaires », decision 2026-12-03-mes-partenaires-clics): the app shows a
+     * tapping hand followed by the number, after the views; `$label` (« 3 clics ») is read by screen readers.
+     */
+    public function clicks(int $count, string $label, bool $besideRating = false): self
+    {
+        $this->clicks = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
 
         return $this;
     }
@@ -503,6 +517,7 @@ final class ListItem
             'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : [])],
             /** The members who saved it: a heart and the number, next to the views (decision 2026-12-02-mes-offres-avis-favoris); absent: none. */
             ...($this->saves === null ? [] : ['saves' => $this->saves]),
+            ...($this->clicks === null ? [] : ['clicks' => $this->clicks]),
             /** Highlighted sentence, displayed in bold on its own line; `null` without. */
             'highlight' => $this->highlight,
             /** Message quoted on the card, below the subtitle; `null` without. */

@@ -207,23 +207,29 @@ class MyPartnerApiTest extends TestCase
         $partner->forgetTranslation('slogan', 'fr')->save();
         $this->assertSame('Déménagement clés en main.', $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0.subtitle'));
         $this->assertSame('partner.partner', $item['edit']['form']);
-        $this->assertNotNull($item['delete']);
+        // « Supprimer », et une confirmation qui dit que c'est pour tous, restaurable par le support (décisions
+        // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).
+        $this->assertSame('Supprimer', $item['delete']['label']);
+        $this->assertSame('Supprimer ce partenaire ? Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.', $item['delete']['confirm']);
+        $this->assertSame('Partenaire supprimé.', $item['delete']['success']['message']);
         // « Historique » dans le menu : la page de la dernière notification de son fil (décision
         // 2026-11-27-mes-partenaires-historique).
-        // Sans fil, pas de « Messages » ; « Membres » toujours, ses comptes dans un panneau (décision
-        // 2026-11-27-mes-partenaires-membres).
-        // « Statistiques » ensuite, un panneau de l'app (décision 2026-11-27-mes-partenaires-statistiques).
-        $this->assertSame([['label' => 'Membres', 'link' => null], ['label' => 'Statistiques', 'link' => null]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $item['actions']));
-        // « Membres » et « Statistiques » : deux panneaux de l'app (décision 2026-11-27-membres-en-panneau).
-        $this->assertSame([['name' => 'partner.members', 'record' => (string) $partner->getKey()], ['name' => 'partner.statistics', 'record' => (string) $partner->getKey()]], array_column($item['actions'], 'panel'));
+        // « Voir » seul : plus de « Membres » ni de « Statistiques » (décision
+        // 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
+        $this->assertSame([['label' => 'Voir', 'link' => '/partners/'.$partner->getKey()]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $item['actions']));
         $latest = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(), 'type' => 'partner', 'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->getKey(),
             'thread' => 'partner:group:'.$partner->getKey(), 'data' => ['title' => 'Partenaire', 'body' => 'Texte'],
         ]);
-        $actions = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0.actions');
-        $this->assertSame([['label' => 'Messages', 'link' => '/notifications/'.$latest->getKey()], ['label' => 'Membres', 'link' => null], ['label' => 'Statistiques', 'link' => null]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $actions));
+        // Avec un fil, toucher la carte ouvre ses messages ; plus de « Messages » dans le menu (décision
+        // 2026-12-03-mes-partenaires-carte-vers-messages).
+        $card = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
+        $this->assertSame('/notifications/'.$latest->getKey(), $card['link']);
+        $this->assertSame(['Voir'], array_column($card['actions'], 'label'));
         // Sa page, pas encore publiée : pour ses comptes seulement.
-        $this->asUser($user)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonPath('data.name', 'Déménageurs du Wouri');
+        // Ni « Membres » ni « Statistiques » sur sa page (décision 2026-12-03-partenaire-page-sans-membres-statistiques).
+        $this->asUser($user)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonPath('data.name', 'Déménageurs du Wouri')
+            ->assertJsonMissingPath('data.panels');
         $this->asUser($this->member())->getJson("/api/v1/partners/{$partner->getKey()}")->assertNotFound();
         // « Ajouter un partenaire » ouvre le formulaire d'ajout (décisions 2026-11-24-devenir-partenaire et
         // 2026-11-27-mes-partenaires-ajouter).
@@ -326,19 +332,34 @@ class MyPartnerApiTest extends TestCase
         $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}", ['name' => 'Modifié', 'description' => 'Texte.'])->assertNoContent();
         $this->asUser($admin)->deleteJson("/api/v1/partners/{$partner->getKey()}")->assertNoContent();
         $this->assertNull(Partner::query()->find($partner->getKey()));
+        // En corbeille, avec ses membres : le back-office peut le restaurer (décision 2026-12-03-partenaire-corbeille).
+        $this->assertSoftDeleted($partner);
+        $partner->restore();
+        $this->assertTrue($partner->users()->whereKey($admin->getKey())->exists());
+        $this->asUser($admin)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk();
     }
 
-    public function test_my_partners_cards_have_no_views_or_members_tags(): void
+    public function test_my_partners_cards_show_their_views_and_a_red_tag_when_they_expire_soon(): void
     {
-        // Décision 2026-11-27-mes-partenaires-statistiques : ni vues ni membres sur la carte, ni œil ni pastille ; ils sont
-        // dans « Statistiques » et « Membres » du menu.
+        // Décision 2026-12-03-mes-partenaires-vues-expiration : ses vues, un œil et le nombre ; pas de membres.
         $user = $this->member();
-        Partner::factory()->for($this->cameroon)->create(['views_count' => 12])->users()->attach($user->getKey(), ['is_admin' => true]);
+        $partner = Partner::factory()->for($this->cameroon)->create(['views_count' => 12, 'clicks_count' => 3, 'expires_at' => null]);
+        $partner->users()->attach($user->getKey(), ['is_admin' => true]);
+        $card = fn (): array => $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0');
 
-        $item = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0');
-        $this->assertSame([], $item['counters'] ?? []);
-        $this->assertNull($item['counter'] ?? null);
-        $this->assertNull($item['views'] ?? null);
+        $this->assertSame(['count' => 12, 'label' => '12 vues', 'beside_rating' => true], $card()['views']);
+        // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).
+        $this->assertSame(['count' => 3, 'label' => '3 clics', 'beside_rating' => true], $card()['clicks']);
+        $this->assertSame([], $card()['counters'] ?? []);
+        // Sa fin d'affichage dans 14 jours au plus : une pastille rouge en bas ; au-delà, ou finie, rien.
+        foreach ([0 => "Expire aujourd'hui", 1 => 'Expire demain', 5 => 'Expire dans 5 jours', 14 => 'Expire dans 14 jours'] as $days => $label) {
+            $partner->update(['expires_at' => today()->addDays($days)]);
+            $this->assertSame([['label' => $label, 'tone' => 'danger', 'at_bottom' => true]], array_map(fn (array $counter): array => array_intersect_key($counter, array_flip(['label', 'tone', 'at_bottom'])), $card()['counters']));
+        }
+        foreach ([15, -1] as $days) {
+            $partner->update(['expires_at' => today()->addDays($days)]);
+            $this->assertSame([], $card()['counters'] ?? []);
+        }
     }
 
     public function test_my_partners_show_their_status(): void

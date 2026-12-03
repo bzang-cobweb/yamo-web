@@ -2,7 +2,6 @@
 
 namespace Modules\Partner\Http\Resources;
 
-use App\Models\Setting;
 use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -48,7 +47,7 @@ class PartnerResource extends JsonResource
     }
 
     /**
-     * @return array{id: string, name: string, url: string|null, slogan: string|null, description: string|null, website: string|null, cta_label: string|null, logo: string|null, contact_email?: string|null, contact_phone?: string|null, status?: array{label: string, tone: string}, views?: array{count: int, label: string}, clicks?: array{count: int, label: string}, members_label?: string, members?: list<array<string, mixed>>}
+     * @return array{id: string, name: string, url: string|null, slogan: string|null, description: string|null, website: string|null, cta_label: string|null, logo: string|null, contact_email?: string|null, contact_phone?: string|null, views?: array{count: int, label: string}, clicks?: array{count: int, label: string}, members_label?: string, members?: list<array<string, mixed>>}
      */
     public function toArray(Request $request): array
     {
@@ -72,11 +71,11 @@ class PartnerResource extends JsonResource
     }
 
     /**
-     * Sa pastille, sur sa page, pour ses comptes seulement (décision 2026-11-24-partenaire-page-statut) : un visiteur ne
-     * voit qu'un partenaire affiché, il n'en a pas besoin. Son nombre de vues aussi (décisions
-     * 2026-11-25-partenaire-vues-sur-sa-page et 2026-11-25-vues-oeil).
+     * Pour ses comptes seulement : son nombre de vues (décisions 2026-11-25-partenaire-vues-sur-sa-page et
+     * 2026-11-25-vues-oeil), ses clics, ses membres. Plus de pastille de statut sur sa page : elle est sur sa carte de
+     * « Mes partenaires » (décision 2026-12-03-partenaire-page-sans-statut).
      *
-     * @return array{status?: array{label: string, tone: string}, views?: array{count: int, label: string}, clicks?: array{count: int, label: string}, members_label?: string, members?: list<array<string, mixed>>}
+     * @return array{views?: array{count: int, label: string}, clicks?: array{count: int, label: string}, members_label?: string, members?: list<array<string, mixed>>}
      */
     private function status(Request $request): array
     {
@@ -92,7 +91,6 @@ class PartnerResource extends JsonResource
         $members = $this->members($request->user('sanctum')?->getAuthIdentifier());
 
         return [
-            'status' => $this->resource->statusTag(Setting::partnerPaymentRequired()),
             // Un œil et le nombre ; le libellé pour les lecteurs d'écran (décision 2026-11-25-vues-oeil).
             'views' => ['count' => $views, 'label' => trans_choice('partner::partner.member.views', $views, ['count' => $views])],
             // Ses clics, pour le panneau « Statistiques » de l'app (décision 2026-11-27-fiche-statistiques).

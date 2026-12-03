@@ -229,28 +229,17 @@ class PartnerApiTest extends TestCase
             ->assertOk()->assertJsonPath('meta.become', ['label' => 'Devenir partenaire', 'form' => PartnerForm::name(), 'link' => null]);
     }
 
-    public function test_the_page_shows_the_status_to_the_partner_accounts_only(): void
+    public function test_the_page_shows_no_status(): void
     {
-        // Décision 2026-11-24-partenaire-page-statut.
+        // Décision 2026-12-03-partenaire-page-sans-statut : ni pour ses comptes, ni pour un visiteur.
         $headers = ['Accept-Language' => 'fr', 'X-Country' => 'CM'];
         $member = User::factory()->create(['locale' => 'fr']);
         $member->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
         $pending = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PENDING]);
-        $shown = Partner::factory()->for($this->cameroon)->create();
-        foreach ([$pending, $shown] as $partner) {
-            $partner->users()->attach($member->getKey(), ['is_admin' => true]);
-        }
+        $pending->users()->attach($member->getKey(), ['is_admin' => true]);
 
-        // Ses comptes : la pastille de « Mes partenaires ».
-        $token = $member->createToken('iPhone')->plainTextToken;
-        $this->withToken($token)->withHeaders($headers)->getJson("/api/v1/partners/{$pending->getKey()}")
-            ->assertOk()->assertJsonPath('data.status', ['label' => 'En validation', 'tone' => 'warning']);
-        $this->withToken($token)->withHeaders($headers)->getJson("/api/v1/partners/{$shown->getKey()}")
-            ->assertJsonPath('data.status', ['label' => 'En ligne', 'tone' => 'success']);
-
-        // Un visiteur : pas de pastille.
-        $this->app['auth']->forgetGuards();
-        $this->withoutToken()->withHeaders($headers)->getJson("/api/v1/partners/{$shown->getKey()}")->assertOk()->assertJsonMissingPath('data.status');
+        $this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders($headers)->getJson("/api/v1/partners/{$pending->getKey()}")
+            ->assertOk()->assertJsonMissingPath('data.status')->assertJsonPath('data.views.count', 0);
     }
 
     public function test_the_page_shows_the_views_to_the_partner_accounts_only(): void
@@ -314,7 +303,7 @@ class PartnerApiTest extends TestCase
         // Un autre membre, un visiteur : rien.
         $this->app['auth']->forgetGuards();
         $this->withToken($other->createToken('iPhone')->plainTextToken)->withHeaders($headers)->getJson("/api/v1/partners/{$partner->getKey()}")
-            ->assertOk()->assertJsonMissingPath('data.members')->assertJsonMissingPath('data.members_label');
+            ->assertOk()->assertJsonMissingPath('data.members')->assertJsonMissingPath('data.members_label')->assertJsonMissingPath('data.panels');
         $this->app['auth']->forgetGuards();
         $this->withoutToken()->withHeaders($headers)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonMissingPath('data.members');
     }

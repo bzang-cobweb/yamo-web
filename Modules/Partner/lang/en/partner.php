@@ -65,6 +65,22 @@ return [
         'mine' => 'My partners',
         'add' => 'Add a partner',
         'edit' => 'Edit the partner',
+        // The management box at the top of its messages (decision 2026-12-03-partenaire-page-de-gestion).
+        'period' => [
+            'from_to' => 'Shown from :from to :to',
+            'from' => 'Shown from :from',
+            'until' => 'Shown until :to',
+            'ended' => 'Display ended on :to',
+        ],
+        'edit_menu' => 'Edit',
+        // Ses messages non lus, sur sa carte de « Mes partenaires » (décision 2026-12-03-mes-partenaires-non-lus).
+        'unread' => '{1} :count unread message|[2,*] :count unread messages',
+        // Sa fin d'affichage proche, en pastille rouge sur sa carte (décision 2026-12-03-mes-partenaires-vues-expiration).
+        'expiring' => [
+            'today' => 'Expires today',
+            'tomorrow' => 'Expires tomorrow',
+            'in' => '[2,*] Expires in :count days',
+        ],
         'submit' => 'Send for review',
         'save' => 'Save',
         'submitted' => 'Partner sent: the team reviews it before publishing.',
@@ -82,8 +98,7 @@ return [
         ],
         'cta_help' => 'The text of the button leading to your link. Empty: « Visit the website ».',
         'empty' => 'No partner yet.',
-        'remove' => 'Remove',
-        'history' => 'Messages',
+        'remove' => 'Delete',
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
         'members' => 'Members',
         'members_count' => '{0} No members|{1} :count member|[2,*] :count members',
@@ -93,8 +108,8 @@ return [
         'own_admin' => 'You cannot change your own administrator role.',
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'You cannot remove yourself.',
-        'remove_confirm' => 'Remove this partner?',
-        'removed' => 'Partner removed.',
+        'remove_confirm' => 'Delete this partner? Its page, statistics and members will be gone for everyone. Only support can restore it.',
+        'removed' => 'Partner deleted.',
         'status' => [
             'shown' => 'Online',
             'hidden' => 'Not shown',
@@ -169,6 +184,10 @@ return [
         'to_translate' => 'to translate',
     ],
     // La commande partner:await-payment (décision 2026-11-24-partenaire-attente-paiement-commande).
+    // Le rattrapage des fils (décision 2026-12-03-partenaire-fil-des-le-depart).
+    'start_threads' => [
+        'done' => '{0} No thread started.|{1} :count thread started.|[2,*] :count threads started.',
+    ],
     'await_payment' => [
         'disabled' => 'Partner payment is not applied: nothing to do.',
         'count' => '{0} No partner moved to awaiting payment.|{1} :count partner moved to awaiting payment.|[2,*] :count partners moved to awaiting payment.',

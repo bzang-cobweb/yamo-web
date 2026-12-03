@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-03-statut-avant-le-titre.md
+
 # `2026-11-27` — Carte à image latérale : le statut seul sur la première ligne
 
 - **Type** : décision
