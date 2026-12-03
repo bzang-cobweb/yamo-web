@@ -48,6 +48,9 @@ enum RoleEnum: string
                 PermissionEnum::CREATE_PARTNERS,
                 PermissionEnum::UPDATE_PARTNERS,
                 PermissionEnum::DELETE_PARTNERS,
+                // Les abonnements : valider les paiements reçus (décision 2026-12-03-abonnements).
+                PermissionEnum::VIEW_SUBSCRIPTIONS,
+                PermissionEnum::UPDATE_SUBSCRIPTIONS,
             ],
         };
     }

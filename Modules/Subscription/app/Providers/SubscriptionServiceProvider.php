@@ -2,7 +2,6 @@
 
 namespace Modules\Subscription\Providers;
 
-use Illuminate\Console\Scheduling\Schedule;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class SubscriptionServiceProvider extends ModuleServiceProvider
@@ -33,14 +32,4 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
-
-    /**
-     * Define module schedules.
-     *
-     * @param  $schedule
-     */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
 }

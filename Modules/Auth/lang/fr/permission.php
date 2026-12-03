@@ -63,6 +63,10 @@ return [
             'update' => 'Modifier les partenaires',
             'delete' => 'Supprimer des partenaires',
         ],
+        'subscriptions' => [
+            'view' => 'Voir les abonnements',
+            'update' => 'Valider ou refuser les paiements des abonnements',
+        ],
         'settings' => [
             'update' => 'Modifier les réglages de l\'application',
         ],

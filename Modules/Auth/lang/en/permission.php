@@ -63,6 +63,10 @@ return [
             'update' => 'Edit partners',
             'delete' => 'Delete partners',
         ],
+        'subscriptions' => [
+            'view' => 'View subscriptions',
+            'update' => 'Validate or refuse subscription payments',
+        ],
         'settings' => [
             'update' => 'Edit the application settings',
         ],

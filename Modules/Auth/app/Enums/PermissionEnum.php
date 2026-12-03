@@ -51,6 +51,10 @@ enum PermissionEnum: string
     case UPDATE_PARTNERS = 'partners.update';
     case DELETE_PARTNERS = 'partners.delete';
 
+    // Les abonnements : les voir, valider ou refuser un paiement (décision 2026-12-03-abonnements).
+    case VIEW_SUBSCRIPTIONS = 'subscriptions.view';
+    case UPDATE_SUBSCRIPTIONS = 'subscriptions.update';
+
     case UPDATE_SETTINGS = 'settings.update';
 
     public function label(): string

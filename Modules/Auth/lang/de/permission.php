@@ -63,6 +63,10 @@ return [
             'update' => 'Partner bearbeiten',
             'delete' => 'Partner löschen',
         ],
+        'subscriptions' => [
+            'view' => 'Abonnements ansehen',
+            'update' => 'Zahlungen von Abonnements bestätigen oder ablehnen',
+        ],
         'settings' => [
             'update' => 'Einstellungen der Anwendung bearbeiten',
         ],

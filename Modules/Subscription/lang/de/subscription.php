@@ -2,7 +2,7 @@
 
 // Abonnements (Entscheidung 2026-12-03-abonnements).
 return [
-    'navigation_group' => 'Inhalte',
+    'navigation_group' => 'Zahlungen',
     'label' => 'Abonnement',
     'plural' => 'Abonnements',
     'free' => 'Kostenlos',

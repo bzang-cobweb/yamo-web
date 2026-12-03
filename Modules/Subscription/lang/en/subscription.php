@@ -2,7 +2,7 @@
 
 // Subscriptions (decision 2026-12-03-abonnements).
 return [
-    'navigation_group' => 'Content',
+    'navigation_group' => 'Payments',
     'label' => 'Subscription',
     'plural' => 'Subscriptions',
     'free' => 'Free',
