@@ -71,9 +71,7 @@ return [
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     'extend' => 'Verlängern',
     'form' => [
-        'title' => '« :name » verlängern',
         'field' => 'Abonnement',
-        'until' => 'Angezeigt bis zum :date.',
         'ended' => 'Derzeit nicht angezeigt.',
         'payment' => 'Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt: Referenz und Zahlungsanweisungen kommen in Ihre Benachrichtigungen, die Anzeige wird nach Zahlungseingang verlängert.',
         'submit' => 'Dieses Abonnement wählen',

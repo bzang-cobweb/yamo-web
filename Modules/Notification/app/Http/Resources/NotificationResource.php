@@ -97,7 +97,7 @@ class NotificationResource extends JsonResource
             'summary' => $this->summary($data),
             /** Message joint, saisi par un utilisateur (celui du membre, le motif d'un refus), ou `null`. */
             'message' => $this->message($data),
-            /** Écran de l'app à ouvrir (`/profile/lists/offer.bookings`), ou `null`. */
+            /** Écran de l'app à ouvrir (`/lists/offer.bookings`), ou `null`. */
             'link' => $this->link($data),
             /** Liens en plus, sous le texte (« Voir l'annonce » → `/offers/12`). */
             'links' => $this->links($data),

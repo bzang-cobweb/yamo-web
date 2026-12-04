@@ -505,7 +505,7 @@ class Offer extends Model implements HasMedia, Subscribable
     /** « Mes offres ». */
     public function subscriptionLink(): string
     {
-        return '/profile/lists/'.OfferListing::name();
+        return OfferListing::link();
     }
 
     /**

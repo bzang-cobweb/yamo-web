@@ -192,6 +192,21 @@ trait HasDisplayPeriod
         $this->save();
     }
 
+    /**
+     * Sa fin d'affichage, toujours avec sa date, sans compte à rebours : « En ligne jusqu'au 4 déc. 2026 », « Publiée
+     * jusqu'au 4 déc. 2026 » (la note de « Prolonger », décision 2026-12-04-prolonger-note-par-type) ; hors de sa
+     * période : `null`.
+     */
+    public function displayUntilDateLabel(?string $locale = null): ?string
+    {
+        if (! $this->isInDisplayPeriod()) {
+            return null;
+        }
+        $locale ??= app()->getLocale();
+
+        return (string) __($this->displayUntilKeys()['until'], ['date' => $this->getAttribute('expires_at')->copy()->locale($locale)->isoFormat('ll')], $locale);
+    }
+
     /** Sa date de fin est-elle aujourd'hui ou plus tard ? Sans fin, non. */
     public function isDisplayRunning(): bool
     {

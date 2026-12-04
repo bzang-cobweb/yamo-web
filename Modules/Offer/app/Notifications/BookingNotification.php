@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Notifications;
 
+use Bza\Form\Support\Listing;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -203,7 +204,7 @@ abstract class BookingNotification extends Notification implements HasNotificati
             'edited' => $this->edited,
             // Le bouton de la page de la notification : le membre retrouve ses réservations ; le propriétaire répond sur la
             // page de la demande, ses boutons posés à l'affichage (décision 2026-12-02-repondre-sur-la-demande).
-            'link' => $section === 'received' ? null : '/profile/lists/'.$list,
+            'link' => $section === 'received' ? null : Listing::linkTo($list),
             'link_label' => $section === 'received' ? null : __('offer::booking.list.mine'),
             'offer_id' => $this->booking->offer_id,
             // Le nom du membre, dans le texte, ouvre sa page (décision 2026-11-19-page-membre).

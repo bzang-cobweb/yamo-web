@@ -108,11 +108,17 @@ class SubscriptionTest extends TestCase
         $this->assertSame(['form' => 'subscription.extend', 'record' => 'offer.'.$offer->getKey()], $extend['form']);
 
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->assertOk()->json('data');
-        $this->assertSame('Prolonger « '.$offer->getTranslation('title', 'fr').' »', $form['title']);
-        $this->assertStringStartsWith("Affiché jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('LL').'.', $form['description']);
+        // Le titre : le nom de l'offre ; en note, sa fin d'affichage ; le paiement en description (décision
+        // 2026-12-04-prolonger-titre-note).
+        $this->assertSame($offer->getTranslation('title', 'fr'), $form['title']);
+        // Dans les mots de son type (décision 2026-12-04-prolonger-note-par-type).
+        $this->assertSame("Publiée jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $form['notice']);
+        $this->assertStringStartsWith('Un abonnement payant se règle hors de', $form['description']);
         $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
         // Un seul à choisir, le plus court d'abord : la durée et le prix.
         $this->assertSame('radio', $field['type']);
+        // Sans libellé affiché, lu par l'accessibilité seulement.
+        $this->assertTrue($field['label_hidden']);
         $this->assertTrue($field['required']);
         // En cartes : la durée, le prix dessous (décision 2026-12-04-abonnements-en-cartes).
         $this->assertSame('cards', $field['display']);
@@ -168,7 +174,7 @@ class SubscriptionTest extends TestCase
         $notification = $owner->notifications()->where('type', SubscriptionNotification::class)->sole();
         $this->assertSame('Prolongation à payer', $notification->data['title']);
         $this->assertSame('Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
-        $this->assertSame('/profile/lists/offer.mine', $notification->data['link']);
+        $this->assertSame('/lists/offer.mine', $notification->data['link']);
 
         // Tant qu'il attend : plus de « Prolonger », un compteur vers la notification ; une deuxième demande est refusée.
         $card = $this->card($owner, $offer);
@@ -232,12 +238,16 @@ class SubscriptionTest extends TestCase
         // Un abonnement d'offre ne prolonge pas un partenaire.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $offerPlan->getKey()])->assertUnprocessable();
 
+        // La note du formulaire, dans les mots d'un partenaire (décision 2026-12-04-prolonger-note-par-type).
+        $form = $this->api($admin, 'GET', '/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
+        $this->assertSame("En ligne jusqu'au ".today()->addDays(2)->locale('fr')->isoFormat('ll'), $form['notice']);
+
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
         $taken = UserSubscription::query()->sole();
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, Partner::class], [$taken->status, $taken->amount, $taken->currency, $taken->months, $taken->subscribable_type]);
         // Ses administrateurs sont prévenus ; pas un simple membre.
         $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame(0, $member->notifications()->where('type', SubscriptionNotification::class)->count());
-        $this->assertSame('/profile/lists/partner.mine', $admin->notifications()->where('type', SubscriptionNotification::class)->first()->data['link']);
+        $this->assertSame('/lists/partner.mine', $admin->notifications()->where('type', SubscriptionNotification::class)->first()->data['link']);
     }
 }

@@ -53,33 +53,40 @@ class SubscriptionExtendForm extends Form
             // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
             Field::radio(self::FIELD)
                 ->label(__('subscription::subscription.form.field'))
+                // Pour l'accessibilité seulement : les cartes se suffisent (décision 2026-12-04-prolonger-note-par-type).
+                ->hideLabel()
                 ->options($plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => ['label' => $plan->durationLabel($locale), 'hint' => $plan->priceLabel($locale)]])->all())
                 ->cards()
                 ->required(),
         ];
     }
 
-    /** « Prolonger « Studio meublé à Akwa » ». */
+    /** Le nom de l'offre ou du partenaire (« Studio meublé à Akwa ») ; sans nom, « Prolonger » (décision 2026-12-04-prolonger-titre-note). */
     public function title(): string
     {
-        $name = $this->target?->subscriptionTitle(app()->getLocale()) ?? '';
+        $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
 
-        return $name === '' ? (string) __('subscription::subscription.extend') : (string) __('subscription::subscription.form.title', ['name' => $name]);
+        return $name === '' ? (string) __('subscription::subscription.extend') : $name;
     }
 
-    /** Jusqu'à quand il est affiché, et comment se paie une formule payante. */
-    public function description(): ?string
+    /**
+     * En note, sa fin d'affichage dans les mots de son type : « En ligne jusqu'au 4 déc. 2026 » pour un partenaire,
+     * « Publiée jusqu'au 4 déc. 2026 » pour une offre (décision 2026-12-04-prolonger-note-par-type) ; hors de sa
+     * période, « Plus affiché pour l'instant. ».
+     */
+    public function notice(): ?string
     {
         if ($this->target === null) {
             return null;
         }
-        $end = $this->target->getAttribute('expires_at');
-        $locale = app()->getLocale();
-        $until = $end !== null && $this->target->isDisplayRunning()
-            ? __('subscription::subscription.form.until', ['date' => $end->copy()->locale($locale)->isoFormat('LL')])
-            : __('subscription::subscription.form.ended');
 
-        return $until.' '.__('subscription::subscription.form.payment');
+        return $this->target->displayUntilDateLabel() ?? (string) __('subscription::subscription.form.ended');
+    }
+
+    /** Comment se paie un abonnement payant. */
+    public function description(): ?string
+    {
+        return $this->target === null ? null : (string) __('subscription::subscription.form.payment');
     }
 
     /** Dans un panneau, à la hauteur des formules. */

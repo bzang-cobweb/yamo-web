@@ -73,9 +73,7 @@ return [
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
     'form' => [
-        'title' => 'Prolonger « :name »',
         'field' => 'Abonnement',
-        'until' => "Affiché jusqu'au :date.",
         'ended' => "Plus affiché pour l'instant.",
         'payment' => "Un abonnement payant se règle hors de l'application : la référence et les instructions de paiement arrivent dans vos notifications, et l'affichage est prolongé dès réception du paiement.",
         'submit' => 'Choisir cet abonnement',

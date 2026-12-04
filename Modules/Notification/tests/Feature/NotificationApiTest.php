@@ -29,7 +29,7 @@ class NotificationApiTest extends TestCase
         $notification = $user->notifications()->create([
             'id' => (string) Str::uuid(),
             'type' => 'Test',
-            'data' => ['title' => $title, 'tag' => ['label' => 'En attente', 'tone' => 'warning'], 'body' => "Texte de {$title}", 'message' => $title === 'Récente' ? 'Bonjour !' : null, 'link' => '/profile/lists/offer.bookings', 'links' => [['label' => "Voir l'annonce", 'link' => '/offers/7'], ['label' => 'Incomplet']], 'text_links' => [['text' => 'Paul', 'link' => '/members/3'], ['text' => 'Sans lien']], 'link_label' => 'Mes réservations'],
+            'data' => ['title' => $title, 'tag' => ['label' => 'En attente', 'tone' => 'warning'], 'body' => "Texte de {$title}", 'message' => $title === 'Récente' ? 'Bonjour !' : null, 'link' => '/lists/offer.bookings', 'links' => [['label' => "Voir l'annonce", 'link' => '/offers/7'], ['label' => 'Incomplet']], 'text_links' => [['text' => 'Paul', 'link' => '/members/3'], ['text' => 'Sans lien']], 'link_label' => 'Mes réservations'],
             'read_at' => $readAt,
         ]);
         if ($createdAt !== null) {
@@ -55,7 +55,7 @@ class NotificationApiTest extends TestCase
         // Le menu est sur la page seulement, pas sur les cartes.
         $this->assertArrayNotHasKey('menu', $items[0]);
         $this->assertSame('Texte de Récente', $items[0]['body']);
-        $this->assertSame('/profile/lists/offer.bookings', $items[0]['link']);
+        $this->assertSame('/lists/offer.bookings', $items[0]['link']);
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $items[0]['tag']);
         $this->assertSame('Bonjour !', $items[0]['message']);
         $this->assertSame([['text' => 'Paul', 'link' => '/members/3']], $items[0]['text_links']);

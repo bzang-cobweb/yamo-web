@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-note-avant-description.md (la note avant la description)
+
 Remplacée par : 2026-11-22-formulaire-logement-en-sous-titre.md (pour l'usage dans « Accepter » et « Refuser » ; la description reste une capacité des formulaires)
 
 # Formulaires : une description sous le sous-titre ; le titre du logement pour accepter ou refuser

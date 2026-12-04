@@ -97,7 +97,7 @@ class PartnerStatusNotificationTest extends TestCase
             // « Accepté » (décision 2026-11-24-partenaires-validation-notifications), dans le fil du partenaire.
             return $data['title'] === 'Partenaire accepté'
                 && $data['body'] === "Votre partenaire « Déménageurs du Wouri » a été accepté par l'équipe."
-                && $data['link'] === '/profile/lists/partner.mine'
+                && $data['link'] === '/lists/partner.mine'
                 && $data['partner_id'] === $partner->getKey()
                 && $notification->notificationThread($helper) === 'partner:group:'.$partner->getKey()
                 && $notification->notificationUserId($helper) === null;

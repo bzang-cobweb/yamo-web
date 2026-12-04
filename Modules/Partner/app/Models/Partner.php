@@ -254,7 +254,7 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     /** « Mes partenaires ». */
     public function subscriptionLink(): string
     {
-        return '/profile/lists/'.MyPartnerListing::name();
+        return MyPartnerListing::link();
     }
 
     /**

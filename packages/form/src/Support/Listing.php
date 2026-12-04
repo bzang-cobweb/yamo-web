@@ -41,6 +41,21 @@ abstract class Listing
     abstract public static function name(): string;
 
     /**
+     * The app screen of the list named `$name` (« /lists/offer.mine »), the only place that writes this path (decision
+     * 2026-12-04-chemin-lists; the app still opens the former `/profile/lists/…` of links already sent).
+     */
+    final public static function linkTo(string $name): string
+    {
+        return '/lists/'.$name;
+    }
+
+    /** The app screen of this list (« /lists/offer.mine »). */
+    final public static function link(): string
+    {
+        return self::linkTo(static::name());
+    }
+
+    /**
      * The name, from an instance (serialization).
      */
     final public function key(): string

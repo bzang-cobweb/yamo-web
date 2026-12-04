@@ -106,7 +106,7 @@ abstract class PartnerNotification extends Notification implements HasNotificati
             'action' => $this->action,
             'partner_id' => (int) $this->partner->getKey(),
             'partner_status' => static::status()->value,
-            'link' => '/profile/lists/'.MyPartnerListing::name(),
+            'link' => MyPartnerListing::link(),
             'link_label' => __('partner::partner.member.mine'),
             'text_links' => [],
             'links' => [],

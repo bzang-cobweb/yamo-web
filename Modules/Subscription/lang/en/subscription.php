@@ -71,9 +71,7 @@ return [
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     'extend' => 'Extend',
     'form' => [
-        'title' => 'Extend « :name »',
         'field' => 'Subscription',
-        'until' => 'Displayed until :date.',
         'ended' => 'Not displayed for now.',
         'payment' => 'A paid subscription is paid outside the app: the reference and payment instructions arrive in your notifications, and the display is extended as soon as the payment is received.',
         'submit' => 'Choose this subscription',
