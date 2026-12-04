@@ -7,7 +7,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Number;
 use Illuminate\Testing\TestResponse;
+use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
@@ -197,7 +199,8 @@ class SubscriptionTest extends TestCase
             ['key' => 'reference', 'label' => 'Référence', 'value' => UserSubscription::query()->where('status', SubscriptionStatusEnum::REFUSED)->sole()->reference],
         ], $page->json('data.info_lines'));
         // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
-        $this->assertSame('Abonnement', $page->json('data.type_label'));
+        // Avec la durée de l'abonnement.
+        $this->assertSame('Abonnement · 3 mois', $page->json('data.type_label'));
         // En tête, l'encadré de son abonnement, centré, sans bordure (décision 2026-12-04-encadre-abonnement).
         // Le statut seul (décision 2026-12-04-encadre-statut-seul).
         $this->assertSame([
@@ -294,7 +297,9 @@ class SubscriptionTest extends TestCase
     public function test_validating_extends_by_its_months_and_refusing_tells_the_reason(): void
     {
         $owner = $this->member();
-        $admin = User::factory()->create();
+        // Un compte du back-office, sans nom : montré « Administrateur » (décision 2026-12-04-acteur-administrateur).
+        $admin = User::factory()->create(['first_name' => '', 'last_name' => '']);
+        $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
         $service = app(SubscriptionService::class);
         $plan = $this->plan('offer', 3, 15000);
         $titled = fn (string $title): ?DatabaseNotification => $owner->notifications()->where('type', SubscriptionNotification::class)->get()->first(fn (DatabaseNotification $n): bool => $n->data['title'] === $title);
@@ -316,6 +321,7 @@ class SubscriptionTest extends TestCase
         $this->assertSame(["Valable jusqu'au", $end->locale('fr')->isoFormat('ll')], [$lines[0]['label'], $lines[0]['value']]);
         $this->assertSame(['Validé', null], [$box['tag']['label'], $box['text']]);
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
+        $this->assertSame(['Administrateur', 'A', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);
         // Traité : ne se traite plus.
         $service->refuse($pending, $admin, 'Trop tard.');

@@ -86,11 +86,17 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
 
     /**
      * Qui agit : celui qui demande l'abonnement, sur l'étape de la demande (décision 2026-12-04-fil-abonnement-etapes) ;
-     * la validation et le refus viennent de l'équipe, sans nom.
+     * la validation et le refus, le compte du back-office qui l'a traité (décision 2026-12-04-acteur-administrateur).
      */
     public function notificationUserId(object $notifiable): ?int
     {
-        return $this->event === self::REQUESTED && $this->subscription->user_id !== null ? (int) $this->subscription->user_id : null;
+        if ($this->event === self::REQUESTED) {
+            return $this->subscription->user_id !== null ? (int) $this->subscription->user_id : null;
+        }
+
+        // Validé ou refusé : le compte du back-office qui l'a traité, montré « Administrateur » (décision
+        // 2026-12-04-acteur-administrateur).
+        return $this->subscription->processed_by !== null ? (int) $this->subscription->processed_by : null;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Modules\Notification\Support;
 
 use App\Support\MediaUrl;
+use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 
 /**
@@ -25,6 +26,30 @@ final class ActorData
             'photo' => MediaUrl::onRequestHost($user->publicAvatarUrl('list')),
             'online' => (bool) $user->is_online,
             'link' => '/members/'.$user->getKey(),
+        ];
+    }
+
+    /**
+     * Qui agit dans une notification : un compte du back-office (super administrateur, accès au back-office) est
+     * « Administrateur », sans photo ni page (décision 2026-12-04-acteur-administrateur) ; les autres, comme `from()`.
+     *
+     * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
+     */
+    public static function forNotification(User $user): array
+    {
+        if (! $user->isSuperAdmin() && ! $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value)) {
+            return self::from($user);
+        }
+        $name = (string) __('notification::notification.administrator');
+
+        return [
+            'id' => (string) $user->getKey(),
+            'name' => $name,
+            'initials' => mb_strtoupper(mb_substr($name, 0, 1)),
+            'photo' => null,
+            'online' => false,
+            // Pas de page : le lien ne mène nulle part dans l'app.
+            'link' => '',
         ];
     }
 }

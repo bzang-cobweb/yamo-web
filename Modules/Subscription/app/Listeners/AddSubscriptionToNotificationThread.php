@@ -50,6 +50,9 @@ final class AddSubscriptionToNotificationThread
         $lines[] = ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
         $event->data['info_lines'] = $lines;
+        // Sous le titre de la barre, le type et la durée : « Abonnement · 3 mois » (décision 2026-12-04-type-sous-le-titre).
+        $months = (string) trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
+        $event->data['type_label'] = trim(((string) ($event->data['type_label'] ?? __('subscription::subscription.label'))).' · '.$months);
         $event->data['boxes'] = [[
             'position' => 'top',
             // Le statut seul (décision 2026-12-04-encadre-statut-seul) : la durée, le prix et la référence sont dans le fil et « Info ».

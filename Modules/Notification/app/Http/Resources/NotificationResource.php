@@ -225,7 +225,7 @@ class NotificationResource extends JsonResource
             return [
                 'id' => (string) $step->getKey(),
                 'label' => $filters->step($step, $reader),
-                'actor' => $actor === null ? null : ActorData::from($actor),
+                'actor' => $actor === null ? null : ActorData::forNotification($actor),
                 'message' => $this->message((array) $step->data),
                 'created_at' => $this->date($step),
                 /** Le moment de l'étape, formaté (« 10:30 », « 18 nov. 2026 10:30 »). */
@@ -294,7 +294,7 @@ class NotificationResource extends JsonResource
             return null;
         }
 
-        return ActorData::from($actor);
+        return ActorData::forNotification($actor);
     }
 
     /**

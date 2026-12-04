@@ -5,6 +5,8 @@
 return [
     // Filtre « qui agit » de la liste (décision 2026-11-20-filtres-notifications).
     'filter_status' => 'Status',
+    // Qui agit, pour un compte du back-office (décision 2026-12-04-acteur-administrateur).
+    'administrator' => 'Administrator',
     'filter_type' => 'Type',
     'filter_user' => 'Sender',
     'filter_unread' => 'Unread',
