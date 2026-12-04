@@ -1,0 +1,117 @@
+<?php
+
+namespace Modules\Subscription\Tests\Feature;
+
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+use Modules\Auth\Enums\PermissionEnum;
+use Modules\Auth\Models\User;
+use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Location\Models\Country;
+use Modules\Partner\Enums\PartnerStatusEnum;
+use Modules\Partner\Models\Partner;
+use Modules\Subscription\Enums\PaymentMethodEnum;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\SubscriptionResource;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\CreateSubscription;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\EditSubscription;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\ListSubscriptions;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionNotification;
+
+/**
+ * Les abonnements au back-office (décision 2026-12-03-abonnements) : les voir (`subscriptions.view`), valider ou refuser
+ * un paiement en attente (`subscriptions.update`).
+ */
+class UserSubscriptionResourceTest extends AuthFilamentTestCase
+{
+    /** Un abonnement en attente pour un partenaire qui finit dans 2 jours, son administrateur prévenu. */
+    private function pending(): UserSubscription
+    {
+        $partner = Partner::factory()->for(Country::factory()->create(['currency' => 'XAF']))->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays(2)]);
+        $partner->users()->attach(User::factory()->create(['locale' => 'fr'])->getKey(), ['is_admin' => true]);
+
+        return UserSubscription::factory()->for($partner, 'subscribable')->create(['months' => 3, 'amount' => 10000, 'currency' => 'XAF']);
+    }
+
+    public function test_the_list_needs_the_view_permission_and_shows_the_pending_ones(): void
+    {
+        $this->actingAsUserWith();
+        $this->get(UserSubscriptionResource::getUrl())->assertForbidden();
+
+        $subscription = $this->pending();
+        $done = UserSubscription::factory()->for($subscription->subscribable, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
+        $this->get(UserSubscriptionResource::getUrl())->assertOk();
+        // En attente d'abord (le filtre par défaut) ; ni valider ni refuser sans `subscriptions.update`.
+        Livewire::test(ListUserSubscriptions::class)
+            ->assertCanSeeTableRecords([$subscription])
+            ->assertCanNotSeeTableRecords([$done])
+            ->assertActionHidden(TestAction::make('validate')->table($subscription))
+            ->assertActionHidden(TestAction::make('refuse')->table($subscription));
+        $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
+    }
+
+    public function test_validating_extends_and_refusing_needs_a_reason(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
+        $subscription = $this->pending();
+        /** @var Partner $partner */
+        $partner = $subscription->subscribable;
+
+        Livewire::test(ListUserSubscriptions::class)
+            ->callAction(TestAction::make('validate')->table($subscription), ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-998877'])
+            ->assertHasNoFormErrors();
+        $subscription->refresh();
+        $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::MTN_MOMO, 'TX-998877'], [$subscription->status, $subscription->payment_method, $subscription->payment_reference]);
+        $this->assertSame(today()->addDays(2)->addMonthsNoOverflow(3)->toDateString(), $partner->fresh()->expires_at->toDateString());
+        $this->assertSame(1, $partner->users()->first()->notifications()->where('type', SubscriptionNotification::class)->count());
+
+        // Refuser : le motif est obligatoire.
+        $other = $this->pending();
+        Livewire::test(ListUserSubscriptions::class)
+            ->callAction(TestAction::make('refuse')->table($other), ['refusal_reason' => ''])
+            ->assertHasFormErrors(['refusal_reason' => 'required']);
+        Livewire::test(ListUserSubscriptions::class)
+            ->callAction(TestAction::make('refuse')->table($other), ['refusal_reason' => 'Aucun paiement reçu.']);
+        $this->assertSame([SubscriptionStatusEnum::REFUSED, 'Aucun paiement reçu.'], [$other->fresh()->status, $other->fresh()->refusal_reason]);
+    }
+
+    public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void
+    {
+        // Décision 2026-12-04-formules-abonnement : type, pays, durée en mois saisie, prix ; une durée par type et pays.
+        $cameroon = Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
+        $this->get(SubscriptionResource::getUrl())->assertOk();
+        $this->get(SubscriptionResource::getUrl('create'))->assertForbidden();
+
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 60000, 'active' => true])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $plan = Subscription::query()->where('months', 18)->sole();
+        $this->assertSame(['offer', $cameroon->getKey(), 60000, true], [$plan->type, $plan->country_id, $plan->price, $plan->active]);
+
+        // La même durée pour le même type et pays : refusée ; pour un partenaire, acceptée.
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 1])
+            ->call('create')
+            ->assertHasFormErrors(['months' => 'unique']);
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'partner', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 1])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        // Modifier son prix ; ne plus le proposer.
+        Livewire::test(EditSubscription::class, ['record' => $plan->getKey()])
+            ->fillForm(['price' => 55000, 'active' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame([55000, false], [$plan->fresh()->price, $plan->fresh()->active]);
+        Livewire::test(ListSubscriptions::class)->assertCanSeeTableRecords([$plan]);
+    }
+}

@@ -17,6 +17,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferCounterService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\OfferService;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
@@ -117,7 +118,9 @@ class OfferController
     public function extend(Request $request, Offer $offer, SubscriptionService $subscriptions): Response
     {
         $user = $request->user();
-        $subscriptions->request($offer, $user instanceof User ? $user : null);
+        // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
+        $plan = $subscriptions->planFor($offer, $request->input(SubscriptionExtendForm::FIELD));
+        $subscriptions->request($offer, $plan, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

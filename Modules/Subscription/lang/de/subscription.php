@@ -24,7 +24,7 @@ return [
         'type' => 'Typ',
         'user' => 'Angefragt von',
         'status' => 'Status',
-        'days' => 'Dauer',
+        'months' => 'Dauer',
         'amount' => 'Betrag',
         'payment_method' => 'Zahlungsmittel',
         'payment_reference' => 'Transaktionsreferenz',
@@ -38,7 +38,8 @@ return [
         'offer' => 'Angebot',
         'partner' => 'Partner',
     ],
-    'days' => '{1} :count Tag|[2,*] :count Tage',
+    'months' => '{1} :count Monat|[2,*] :count Monate',
+    'choose' => 'Wählen Sie ein Abonnement.',
     'actions' => [
         'validate' => 'Zahlung bestätigen',
         'validate_confirm' => 'Ist die Zahlung eingegangen? Die Anzeige wird verlängert und der Eigentümer benachrichtigt.',
@@ -56,7 +57,7 @@ return [
         'open' => 'Ansehen',
         'requested' => [
             'title' => 'Verlängerung zu bezahlen',
-            'body' => 'Um « :title » um :days Tage zu verlängern, zahlen Sie :amount mit der Referenz :reference im Verwendungszweck. Die Anzeige wird nach Zahlungseingang verlängert.',
+            'body' => 'Um « :title » um :duration zu verlängern, zahlen Sie :amount mit der Referenz :reference im Verwendungszweck. Die Anzeige wird nach Zahlungseingang verlängert.',
         ],
         'validated' => [
             'title' => 'Verlängerung bestätigt',
@@ -69,7 +70,27 @@ return [
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     'extend' => 'Verlängern',
-    'extended' => 'Anzeige verlängert bis :date.',
-    'requested' => 'Verlängerungsanfrage gesendet: :amount zu zahlen. Referenz und Anweisungen finden Sie in Ihren Benachrichtigungen.',
-    'pending_detail' => 'Verlängerung wartet auf Zahlung · :reference',
+    'form' => [
+        'title' => '« :name » verlängern',
+        'field' => 'Abonnement',
+        'until' => 'Angezeigt bis zum :date.',
+        'ended' => 'Derzeit nicht angezeigt.',
+        'payment' => 'Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt: Referenz und Zahlungsanweisungen kommen in Ihre Benachrichtigungen, die Anzeige wird nach Zahlungseingang verlängert.',
+        'submit' => 'Dieses Abonnement wählen',
+        'sent' => 'Abonnement gewählt. Ist es kostenpflichtig, finden Sie Referenz und Zahlungsanweisungen in Ihren Benachrichtigungen.',
+    ],
+    'plans' => [
+        'label' => 'Abonnement',
+        'plural' => 'Abonnements',
+        'type' => 'Für',
+        'country' => 'Land',
+        'months' => 'Dauer (Monate)',
+        'price' => 'Preis',
+        'active' => 'Angeboten',
+        'help_price' => 'In der Währung des Landes. 0: kostenlos, sofort verlängert.',
+        'help_active' => 'Nicht angehakt, wird es in der App nicht mehr angeboten; bereits genommene Abonnements behalten es.',
+        'unique' => 'Für diesen Typ und dieses Land gibt es bereits ein Abonnement dieser Dauer.',
+    ],
+    'user_plural' => 'Abonnements der Mitglieder',
+    'pending_detail' => 'Zahlung ausstehend · :reference',
 ];

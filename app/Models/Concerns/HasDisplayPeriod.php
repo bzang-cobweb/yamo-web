@@ -160,27 +160,31 @@ trait HasDisplayPeriod
     }
 
     /**
-     * Sa nouvelle date de fin, une fois prolongé de `displayDays()` jours : après sa fin si elle court encore, sinon
-     * d'aujourd'hui.
+     * Sa nouvelle date de fin, une fois prolongé de `$months` mois (la durée d'une formule d'abonnement, décision
+     * 2026-12-04-formules-abonnement) ou, sans durée, de `displayDays()` jours : après sa fin si elle court encore, sinon
+     * à partir d'aujourd'hui.
      */
-    public function extendedDisplayEnd(): Carbon
+    public function extendedDisplayEnd(?int $months = null): Carbon
     {
+        $running = $this->hasDisplayPeriod() && $this->isDisplayRunning();
+        if ($months !== null && $months > 0) {
+            return $running
+                ? $this->getAttribute('expires_at')->copy()->addMonthsNoOverflow($months)
+                : today()->addMonthsNoOverflow($months)->subDay();
+        }
         $days = max(1, static::displayDays());
-        $end = $this->getAttribute('expires_at');
 
-        return $this->hasDisplayPeriod() && $this->isDisplayRunning()
-            ? $end->copy()->addDays($days)
-            : today()->addDays($days - 1);
+        return $running ? $this->getAttribute('expires_at')->copy()->addDays($days) : today()->addDays($days - 1);
     }
 
     /**
-     * Le prolonge (décision 2026-12-03-prolonger-offre) : une période qui court s'allonge de `displayDays()` jours, son
-     * début gardé ; finie ou invalide, une nouvelle commence aujourd'hui. Sans paiement, gratuit ; le jour venu, payer
-     * appellera la même chose.
+     * Le prolonge (décisions 2026-12-03-prolonger-offre et 2026-12-04-formules-abonnement) : une période qui court
+     * s'allonge, son début gardé ; finie ou invalide, une nouvelle commence aujourd'hui. Valider un abonnement l'appelle
+     * avec la durée de sa formule.
      */
-    public function extendDisplay(): void
+    public function extendDisplay(?int $months = null): void
     {
-        $end = $this->extendedDisplayEnd();
+        $end = $this->extendedDisplayEnd($months);
         if (! ($this->hasDisplayPeriod() && $this->isDisplayRunning())) {
             $this->setAttribute('starts_at', today());
         }

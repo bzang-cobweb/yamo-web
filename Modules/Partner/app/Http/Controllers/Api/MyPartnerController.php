@@ -11,6 +11,7 @@ use Modules\Partner\Http\Requests\PartnerRequest;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Partner\Services\PartnerService;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
@@ -54,7 +55,9 @@ class MyPartnerController
     public function extend(Request $request, Partner $partner, SubscriptionService $subscriptions): Response
     {
         $user = $request->user();
-        $subscriptions->request($partner, $user instanceof User ? $user : null);
+        // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
+        $plan = $subscriptions->planFor($partner, $request->input(SubscriptionExtendForm::FIELD));
+        $subscriptions->request($partner, $plan, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

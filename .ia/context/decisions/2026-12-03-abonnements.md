@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-formules-abonnement.md (abonnements proposés par type, pays et durée ; table user_subscriptions)
+
 # `2026-12-03` — Abonnements : « Prolonger » payé hors de l'app, validé au back-office
 
 - **Type** : décision

@@ -48,6 +48,7 @@ use Modules\Offer\Policies\OfferReviewPolicy;
 use Modules\Offer\Policies\WishlistPolicy;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\MemberVisibility;
+use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 /**
@@ -111,6 +112,8 @@ class OfferServiceProvider extends ModuleServiceProvider
 
         // Formulaire et liste servis à l'app : indisponibles (404) sans domaine choisi.
         $this->app->make(FormRegistry::class)->register(OfferForm::class);
+        // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
+        $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).
         $this->app->make(FormRegistry::class)->register(OfferReviewForm::class);
         // Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur).

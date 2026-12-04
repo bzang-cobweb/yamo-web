@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 
 /**
  * Un abonnement notifié aux propriétaires de ce qui s'abonne (décision 2026-12-03-abonnements) : à payer (le montant,
@@ -26,7 +26,7 @@ class SubscriptionNotification extends Notification implements ShouldQueue
 
     public const REFUSED = 'refused';
 
-    public function __construct(public readonly Subscription $subscription, public readonly string $event)
+    public function __construct(public readonly UserSubscription $subscription, public readonly string $event)
     {
         $this->afterCommit();
     }
@@ -80,7 +80,7 @@ class SubscriptionNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * À payer : « Pour prolonger « … » de 90 jours, payez 5 000 FCFA avec la référence STAY-4821. » et les instructions
+     * À payer : « Pour prolonger « … » de 3 mois, payez 15 000 FCFA avec la référence STAY-4821. » et les instructions
      * de paiement ; validé : « … est affiché jusqu'au 2 mars 2027. » ; refusé : le motif.
      */
     private function body(): string
@@ -90,7 +90,7 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         $title = $subscription->target()?->subscriptionTitle($locale) ?? '';
         $replace = [
             'title' => $title,
-            'days' => $subscription->days,
+            'duration' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale),
             'amount' => $subscription->formattedAmount($locale),
             'reference' => $subscription->reference,
             'date' => $subscription->expires_at?->copy()->locale($locale)->isoFormat('LL') ?? '',

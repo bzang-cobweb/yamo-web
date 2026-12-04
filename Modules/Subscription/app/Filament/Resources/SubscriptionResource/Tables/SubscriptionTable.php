@@ -2,141 +2,54 @@
 
 namespace Modules\Subscription\Filament\Resources\SubscriptionResource\Tables;
 
-use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
-use Modules\Auth\Models\User;
-use Modules\Subscription\Enums\PaymentMethodEnum;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Location\Models\Country;
 use Modules\Subscription\Models\Subscription;
-use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\SubscribableTypes;
 
-/**
- * Les abonnements, le plus récent en tête, en attente d'abord à l'ouverture ; recherche par référence. Sur une ligne en
- * attente : « Valider le paiement » (moyen, référence de la transaction) et « Refuser » (motif).
- */
+/** Les abonnements proposés, par type, pays et durée ; filtres par type et par pays. */
 abstract class SubscriptionTable
 {
     public static function configure(Table $table): Table
     {
         $locale = app()->getLocale();
+        $types = collect(app(SubscribableTypes::class)->keys())->mapWithKeys(fn (string $type): array => [$type => __('subscription::subscription.types.'.$type)])->all();
 
         return $table
-            ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['subscribable', 'user', 'processor']))
+            ->modifyQueryUsing(fn ($query) => $query->with('country'))
+            ->defaultSort(fn ($query) => $query->orderBy('type')->orderBy('country_id')->orderBy('months'))
             ->columns([
-                TextColumn::make('reference')
-                    ->label(__('subscription::subscription.fields.reference'))
-                    ->searchable()
-                    ->copyable()
-                    ->weight('bold'),
                 TextColumn::make('type')
-                    ->label(__('subscription::subscription.fields.type'))
-                    ->state(fn (Subscription $record): string => self::typeLabel($record)),
-                TextColumn::make('subscribable')
-                    ->label(__('subscription::subscription.fields.subscribable'))
-                    ->state(fn (Subscription $record): string => $record->target()?->subscriptionTitle($locale) ?? '—')
-                    ->wrap(),
-                TextColumn::make('user.name')
-                    ->label(__('subscription::subscription.fields.user'))
-                    ->state(fn (Subscription $record): ?string => $record->user?->getFilamentName())
-                    ->placeholder('—'),
-                TextColumn::make('amount')
-                    ->label(__('subscription::subscription.fields.amount'))
-                    ->state(fn (Subscription $record): string => $record->formattedAmount($locale)),
-                TextColumn::make('days')
-                    ->label(__('subscription::subscription.fields.days'))
-                    ->formatStateUsing(fn (int $state): string => trans_choice('subscription::subscription.days', $state, ['count' => $state])),
-                TextColumn::make('status')
-                    ->label(__('subscription::subscription.fields.status'))
-                    ->badge()
-                    ->formatStateUsing(fn (SubscriptionStatusEnum $state): string => $state->label())
-                    ->color(fn (SubscriptionStatusEnum $state): string => $state->color()),
-                TextColumn::make('expires_at')
-                    ->label(__('subscription::subscription.fields.period'))
-                    ->state(fn (Subscription $record): ?string => $record->starts_at === null || $record->expires_at === null ? null : $record->starts_at->isoFormat('ll').' → '.$record->expires_at->isoFormat('ll'))
-                    ->placeholder('—'),
-                TextColumn::make('payment_reference')
-                    ->label(__('subscription::subscription.fields.payment_reference'))
-                    ->placeholder('—')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')
-                    ->label(__('subscription::subscription.fields.created_at'))
-                    ->dateTime()
-                    ->sortable(),
-                TextColumn::make('processed_at')
-                    ->label(__('subscription::subscription.fields.processed_at'))
-                    ->dateTime()
-                    ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->label(__('subscription::subscription.plans.type'))
+                    ->formatStateUsing(fn (string $state): string => $types[$state] ?? $state),
+                TextColumn::make('country.name')
+                    ->label(__('subscription::subscription.plans.country'))
+                    ->state(fn (Subscription $record): string => (string) $record->country?->getTranslation('name', $locale)),
+                TextColumn::make('months')
+                    ->label(__('subscription::subscription.plans.months'))
+                    ->formatStateUsing(fn (int $state): string => trans_choice('subscription::subscription.months', $state, ['count' => $state])),
+                TextColumn::make('price')
+                    ->label(__('subscription::subscription.plans.price'))
+                    ->state(fn (Subscription $record): string => $record->priceLabel($locale)),
+                IconColumn::make('active')
+                    ->label(__('subscription::subscription.plans.active'))
+                    ->boolean(),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label(__('subscription::subscription.fields.status'))
-                    ->options(collect(SubscriptionStatusEnum::cases())->mapWithKeys(fn (SubscriptionStatusEnum $status): array => [$status->value => $status->label()])->all())
-                    ->default(SubscriptionStatusEnum::PENDING->value),
+                SelectFilter::make('type')
+                    ->label(__('subscription::subscription.plans.type'))
+                    ->options($types),
+                SelectFilter::make('country_id')
+                    ->label(__('subscription::subscription.plans.country'))
+                    ->relationship('country', 'name')
+                    ->getOptionLabelFromRecordUsing(fn (Country $record): string => (string) $record->getTranslation('name', $locale)),
             ])
             ->recordActions([
-                Action::make('validate')
-                    ->label(__('subscription::subscription.actions.validate'))
-                    ->icon('heroicon-o-check')
-                    ->color('success')
-                    ->visible(fn (Subscription $record): bool => $record->isPending() && (bool) Auth::user()?->can('update', $record))
-                    ->modalDescription(__('subscription::subscription.actions.validate_confirm'))
-                    ->schema([
-                        Select::make('payment_method')
-                            ->label(__('subscription::subscription.fields.payment_method'))
-                            ->options(collect(PaymentMethodEnum::cases())->mapWithKeys(fn (PaymentMethodEnum $method): array => [$method->value => $method->label()])->all())
-                            ->required(),
-                        TextInput::make('payment_reference')
-                            ->label(__('subscription::subscription.fields.payment_reference'))
-                            ->helperText(__('subscription::subscription.help.payment_reference'))
-                            ->maxLength(100),
-                    ])
-                    ->action(function (Subscription $record, array $data): void {
-                        $user = Auth::user();
-                        app(SubscriptionService::class)->validate(
-                            $record,
-                            $user instanceof User ? $user : null,
-                            PaymentMethodEnum::from((string) $data['payment_method']),
-                            ($data['payment_reference'] ?? null) ?: null,
-                        );
-                        Notification::make()->title(__('subscription::subscription.actions.validated'))->success()->send();
-                    }),
-                Action::make('refuse')
-                    ->label(__('subscription::subscription.actions.refuse'))
-                    ->icon('heroicon-o-x-mark')
-                    ->color('danger')
-                    ->visible(fn (Subscription $record): bool => $record->isPending() && (bool) Auth::user()?->can('update', $record))
-                    ->schema([
-                        Textarea::make('refusal_reason')
-                            ->label(__('subscription::subscription.fields.refusal_reason'))
-                            ->helperText(__('subscription::subscription.help.refusal_reason'))
-                            ->required()
-                            ->maxLength(500)
-                            ->rows(3),
-                    ])
-                    ->action(function (Subscription $record, array $data): void {
-                        $user = Auth::user();
-                        app(SubscriptionService::class)->refuse($record, $user instanceof User ? $user : null, (string) $data['refusal_reason']);
-                        Notification::make()->title(__('subscription::subscription.actions.refused'))->success()->send();
-                    }),
+                EditAction::make(),
             ]);
-    }
-
-    /** « Offre » ou « Partenaire », d'après le modèle de ce qui s'abonne. */
-    private static function typeLabel(Subscription $record): string
-    {
-        $type = strtolower(class_basename($record->subscribable_type));
-        $key = 'subscription::subscription.types.'.$type;
-
-        return __($key) === $key ? class_basename($record->subscribable_type) : (string) __($key);
     }
 }

@@ -24,7 +24,7 @@ return [
         'type' => 'Type',
         'user' => 'Demandé par',
         'status' => 'Statut',
-        'days' => 'Durée',
+        'months' => 'Durée',
         'amount' => 'Montant',
         'payment_method' => 'Moyen de paiement',
         'payment_reference' => 'Référence de la transaction',
@@ -38,7 +38,8 @@ return [
         'offer' => 'Offre',
         'partner' => 'Partenaire',
     ],
-    'days' => '{1} :count jour|[2,*] :count jours',
+    'months' => '{1} :count mois|[2,*] :count mois',
+    'choose' => 'Choisissez un abonnement.',
     'actions' => [
         'validate' => 'Valider le paiement',
         'validate_confirm' => 'Le paiement a-t-il bien été reçu ? L\'affichage sera prolongé et le propriétaire prévenu.',
@@ -56,7 +57,7 @@ return [
         'open' => 'Voir',
         'requested' => [
             'title' => 'Prolongation à payer',
-            'body' => 'Pour prolonger « :title » de :days jours, payez :amount avec la référence :reference en motif. L\'affichage sera prolongé dès réception du paiement.',
+            'body' => 'Pour prolonger « :title » de :duration, payez :amount avec la référence :reference en motif. L\'affichage sera prolongé dès réception du paiement.',
         ],
         'validated' => [
             'title' => 'Prolongation validée',
@@ -69,8 +70,30 @@ return [
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     'extend' => 'Prolonger',
-    'extended' => "Affichage prolongé jusqu'au :date.",
-    'requested' => 'Demande de prolongation envoyée : :amount à payer. La référence et les instructions sont dans vos notifications.',
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
-    'pending_detail' => 'Prolongation en attente de paiement · :reference',
+    // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
+    'form' => [
+        'title' => 'Prolonger « :name »',
+        'field' => 'Abonnement',
+        'until' => "Affiché jusqu'au :date.",
+        'ended' => "Plus affiché pour l'instant.",
+        'payment' => "Un abonnement payant se règle hors de l'application : la référence et les instructions de paiement arrivent dans vos notifications, et l'affichage est prolongé dès réception du paiement.",
+        'submit' => 'Choisir cet abonnement',
+        'sent' => "Abonnement choisi. S'il est payant, la référence et les instructions de paiement sont dans vos notifications.",
+    ],
+    // Les abonnements proposés, au back-office.
+    'plans' => [
+        'label' => 'Abonnement',
+        'plural' => 'Abonnements',
+        'type' => 'Pour',
+        'country' => 'Pays',
+        'months' => 'Durée (mois)',
+        'price' => 'Prix',
+        'active' => 'Proposé',
+        'help_price' => 'Dans la devise du pays. 0 : gratuit, prolongé tout de suite.',
+        'help_active' => "Décoché, il n'est plus proposé dans l'app ; les abonnements déjà pris le gardent.",
+        'unique' => 'Un abonnement de cette durée existe déjà pour ce type et ce pays.',
+    ],
+    'user_plural' => 'Abonnements des membres',
+    'pending_detail' => 'Paiement en attente · :reference',
 ];

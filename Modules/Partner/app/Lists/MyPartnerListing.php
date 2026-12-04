@@ -149,7 +149,7 @@ class MyPartnerListing extends Listing
 
         // « Prolonger », par un administrateur, dans ses derniers jours, fini ou sans dates ; un abonnement en attente de
         // paiement, un compteur vers sa notification (décision 2026-12-03-abonnements).
-        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record), 'api.v1.partners.extend', ['partner' => $record->getKey()]);
+        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
 
         // « Supprimer » : pour un administrateur seulement ; met le partenaire en corbeille pour tous, et le dit (décisions
         // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).

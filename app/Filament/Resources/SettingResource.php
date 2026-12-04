@@ -73,24 +73,10 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
                             ]),
-                        // Les abonnements : leur prix et les instructions de paiement (décision 2026-12-03-abonnements).
+                        // Les abonnements : les instructions de paiement (décision 2026-12-03-abonnements) ; leurs prix sont
+                        // ceux des formules (décision 2026-12-04-formules-abonnement).
                         Tab::make(__('settings.sections.subscriptions'))
-                            ->columns(2)
                             ->schema([
-                                TextInput::make('offer_subscription_price')
-                                    ->label(__('settings.offer_subscription_price'))
-                                    ->helperText(__('settings.help.subscription_price'))
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->maxValue(100000000)
-                                    ->placeholder('0'),
-                                TextInput::make('partner_subscription_price')
-                                    ->label(__('settings.partner_subscription_price'))
-                                    ->helperText(__('settings.help.subscription_price'))
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->maxValue(100000000)
-                                    ->placeholder('0'),
                                 TranslatableTabs::make(fn (string $locale): array => [
                                     Textarea::make("payment_instructions.{$locale}")
                                         ->label(__('settings.payment_instructions'))

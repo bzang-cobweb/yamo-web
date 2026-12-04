@@ -3,11 +3,11 @@
 namespace Modules\Subscription\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Location\Models\Country;
 use Modules\Subscription\Models\Subscription;
 
 /**
- * Un abonnement en attente ; ce qui s'abonne se donne par `for($offre, 'subscribable')`.
+ * Une formule d'offre, de 3 mois, gratuite et active.
  *
  * @extends Factory<Subscription>
  */
@@ -21,11 +21,11 @@ class SubscriptionFactory extends Factory
     public function definition(): array
     {
         return [
-            'reference' => Subscription::newReference(),
-            'status' => SubscriptionStatusEnum::PENDING,
-            'days' => 90,
-            'amount' => 5000,
-            'currency' => 'XAF',
+            'type' => 'offer',
+            'country_id' => Country::factory(),
+            'months' => 3,
+            'price' => 0,
+            'active' => true,
         ];
     }
 }

@@ -6,38 +6,30 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Auth\Models\User;
-use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 
 /**
- * Ce qui s'abonne (décision 2026-12-03-abonnements) : une offre, un partenaire. Il a une période d'affichage
- * (`HasDisplayPeriod`) que valider un abonnement prolonge, un prix réglé au back-office, et des comptes à prévenir.
- * Le module Subscription ne connaît ni les offres ni les partenaires.
+ * Ce qui s'abonne (décisions 2026-12-03-abonnements et 2026-12-04-formules-abonnement) : une offre, un partenaire. Il a
+ * une période d'affichage (`HasDisplayPeriod`) que valider un abonnement prolonge de la durée de sa formule, un pays
+ * (celui des formules proposées), et des comptes à prévenir. Son type est déclaré dans `SubscribableTypes`.
+ * Le module UserSubscription ne connaît ni les offres ni les partenaires.
  */
 interface Subscribable
 {
-    /** @return MorphMany<Subscription, covariant \Illuminate\Database\Eloquent\Model> */
+    /** @return MorphMany<UserSubscription, covariant \Illuminate\Database\Eloquent\Model> */
     public function subscriptions(): MorphMany;
 
     /** Son abonnement en attente de paiement, s'il en a un. */
-    public function pendingSubscription(): ?Subscription;
+    public function pendingSubscription(): ?UserSubscription;
 
     /** Peut-il être prolongé maintenant (publié, période dans ses derniers jours, finie ou sans dates) ? */
     public function canExtendDisplay(): bool;
 
-    /** Sa nouvelle date de fin, une fois prolongé. */
-    public function extendedDisplayEnd(): Carbon;
+    /** Sa nouvelle date de fin, une fois prolongé de `$months` mois. */
+    public function extendedDisplayEnd(?int $months = null): Carbon;
 
-    /** Le prolonge, et l'enregistre. */
-    public function extendDisplay(): void;
-
-    /** La durée achetée par un abonnement, en jours (le réglage de la page Application). */
-    public static function displayDays(): int;
-
-    /** Le prix d'un abonnement, dans sa devise ; 0 : gratuit, validé tout de suite (le réglage de la page Application). */
-    public static function subscriptionPrice(): int;
-
-    /** La devise de son pays (« XAF »), ou `null`. */
-    public function subscriptionCurrency(): ?string;
+    /** Le prolonge de `$months` mois, et l'enregistre. */
+    public function extendDisplay(?int $months = null): void;
 
     /** Son nom, dans la langue `$locale` (« Studio meublé à Akwa »). */
     public function subscriptionTitle(string $locale): string;

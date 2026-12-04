@@ -485,22 +485,10 @@ class Offer extends Model implements HasMedia, Subscribable
         return $this->status === OfferStatusEnum::PUBLISHED;
     }
 
-    /** La durée de la période posée à sa publication, et achetée par un abonnement : le réglage de la page Application. */
+    /** La durée de la période posée à sa publication : le réglage de la page Application. */
     public static function displayDays(): int
     {
         return Setting::offerDisplayDays();
-    }
-
-    /** Le prix d'un abonnement (décision 2026-12-03-abonnements) ; 0 : gratuit. */
-    public static function subscriptionPrice(): int
-    {
-        return Setting::offerSubscriptionPrice();
-    }
-
-    /** La devise de son pays, celle de son prix. */
-    public function subscriptionCurrency(): ?string
-    {
-        return $this->currency ?: null;
     }
 
     public function subscriptionTitle(string $locale): string

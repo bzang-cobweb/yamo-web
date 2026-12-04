@@ -16,9 +16,9 @@ use Spatie\Translatable\HasTranslations;
  * servis par `GET /api/v1/app` : description traduite ; « Appliquer le paiement »
  * plus de réglage du paiement (décisions 2026-12-03-sans-paiement-partenaires et 2026-12-03-periode-a-la-publication) :
  * la durée de la période d'affichage posée à la publication d'une offre et d'un partenaire (`offer_display_days`,
- * `partner_display_days`), non servie ; le prix d'un abonnement d'offre et de partenaire et les instructions de paiement
- * (`offer_subscription_price`, `partner_subscription_price`, `payment_instructions`, décision 2026-12-03-abonnements),
- * non servis ;
+ * `partner_display_days`), non servie ; les instructions de paiement des abonnements (`payment_instructions`,
+ * décision 2026-12-03-abonnements ; les prix sont ceux des formules, décision 2026-12-04-formules-abonnement), non
+ * servies ;
  * âge minimum (`minimum_age`, décision 2026-11-19-age-minimum) ; nombres d'offres par ville et de partenaires
  * sur l'accueil (décision 2026-11-23-accueil-nombres-reglables) ; le compte du back-office prévenu des demandes de
  * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi ; le nombre maximal de
@@ -26,7 +26,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_display_days', 'partner_display_days', 'offer_subscription_price', 'partner_subscription_price', 'payment_instructions', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_display_days', 'partner_display_days', 'payment_instructions', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -42,8 +42,6 @@ class Setting extends Model
         return [
             'offer_display_days' => 'integer',
             'partner_display_days' => 'integer',
-            'offer_subscription_price' => 'integer',
-            'partner_subscription_price' => 'integer',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
             'max_wishlists' => 'integer',
@@ -62,18 +60,6 @@ class Setting extends Model
     public static function offerDisplayDays(): int
     {
         return max(1, (int) (self::query()->oldest('id')->value('offer_display_days') ?? self::DISPLAY_DAYS_DEFAULT));
-    }
-
-    /** Le prix d'un abonnement d'offre, dans la devise de son pays ; 0 sans réglage : gratuit (décision 2026-12-03-abonnements). */
-    public static function offerSubscriptionPrice(): int
-    {
-        return max(0, (int) self::query()->oldest('id')->value('offer_subscription_price'));
-    }
-
-    /** Le prix d'un abonnement de partenaire, dans la devise de son pays ; 0 sans réglage : gratuit. */
-    public static function partnerSubscriptionPrice(): int
-    {
-        return max(0, (int) self::query()->oldest('id')->value('partner_subscription_price'));
     }
 
     /** Les instructions de paiement dans la langue `$locale`, envoyées avec la référence d'un abonnement ; `null` : aucune. */

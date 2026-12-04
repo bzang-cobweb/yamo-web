@@ -9,18 +9,17 @@ use Modules\Auth\Policies\Concerns\HasBeforeAbility;
 use Modules\Subscription\Models\Subscription;
 
 /**
- * Les abonnements au back-office (décision 2026-12-03-abonnements) : `subscriptions.view` pour les voir,
- * `subscriptions.update` pour valider ou refuser un paiement, tant qu'il attend. Ni création ni suppression : un
- * abonnement naît de « Prolonger » dans l'app, et reste comme preuve.
+ * Les abonnements proposés au back-office (décision 2026-12-04-formules-abonnement) : `subscriptions.view` pour les voir,
+ * `subscriptions.update` pour les créer et les modifier. Pas de suppression : décoché, un abonnement n'est plus proposé,
+ * et ceux déjà pris le gardent.
  */
 class SubscriptionPolicy
 {
     use HasBeforeAbility { before as superAdminBefore; }
 
-    /** Le super administrateur voit et traite tout ; il ne crée ni ne supprime. */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['create', 'delete', 'deleteAny'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['delete', 'deleteAny'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -33,15 +32,14 @@ class SubscriptionPolicy
         return $this->viewAny($user);
     }
 
-    /** Valider ou refuser son paiement : en attente seulement. */
-    public function update(User $user, Subscription $subscription): bool
-    {
-        return Filament::isServing() && $subscription->isPending() && $user->hasPermissionTo(PermissionEnum::UPDATE_SUBSCRIPTIONS);
-    }
-
     public function create(User $user): bool
     {
-        return false;
+        return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::UPDATE_SUBSCRIPTIONS);
+    }
+
+    public function update(User $user, Subscription $subscription): bool
+    {
+        return $this->create($user);
     }
 
     public function delete(User $user, Subscription $subscription): bool

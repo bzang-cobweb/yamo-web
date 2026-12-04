@@ -234,22 +234,10 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         return $this->status === PartnerStatusEnum::PUBLISHED;
     }
 
-    /** La durée de la période posée à sa publication, et achetée par un abonnement : le réglage de la page Application. */
+    /** La durée de la période posée à sa publication : le réglage de la page Application. */
     public static function displayDays(): int
     {
         return Setting::partnerDisplayDays();
-    }
-
-    /** Le prix d'un abonnement (décision 2026-12-03-abonnements) ; 0 : gratuit. */
-    public static function subscriptionPrice(): int
-    {
-        return Setting::partnerSubscriptionPrice();
-    }
-
-    /** La devise de son pays. */
-    public function subscriptionCurrency(): ?string
-    {
-        return $this->country?->currency ?: null;
     }
 
     public function subscriptionTitle(string $locale): string

@@ -347,7 +347,7 @@ class OfferListing extends Listing
         }
         // Prolonger, publiée, dans ses derniers jours, finie ou sans dates ; un abonnement en attente de paiement, un
         // compteur vers sa notification (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
-        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record), 'api.v1.offers.extend', ['offer' => $record->getKey()]);
+        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
         // Plus de « Retirer » sur la carte : il est dans la barre du bas de la fiche (décision 2026-11-22-retirer-depuis-la-fiche).
 
         // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).

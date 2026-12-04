@@ -2,8 +2,20 @@
 
 namespace Modules\Subscription\Providers;
 
+use Bza\Form\Support\FormRegistry;
+use Illuminate\Support\Facades\Gate;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Policies\SubscriptionPolicy;
+use Modules\Subscription\Policies\UserSubscriptionPolicy;
+use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
+/**
+ * Les abonnements (décisions 2026-12-03-abonnements et 2026-12-04-formules-abonnement) : des formules par type, pays et
+ * durée ; « Prolonger » une offre ou un partenaire en prend une, payée hors de l'app et validée au back-office.
+ */
 class SubscriptionServiceProvider extends ModuleServiceProvider
 {
     /**
@@ -17,13 +29,6 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
     protected string $nameLower = 'subscription';
 
     /**
-     * Command classes to register.
-     *
-     * @var string[]
-     */
-    // protected array $commands = [];
-
-    /**
      * Provider classes to register.
      *
      * @var string[]
@@ -32,4 +37,22 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function register(): void
+    {
+        parent::register();
+
+        // Les types qui se prolongent, déclarés par leurs modules.
+        $this->app->singleton(SubscribableTypes::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Subscription::class, SubscriptionPolicy::class);
+        Gate::policy(UserSubscription::class, UserSubscriptionPolicy::class);
+        // « Prolonger » : choisir une formule.
+        $this->app->make(FormRegistry::class)->register(SubscriptionExtendForm::class);
+    }
 }

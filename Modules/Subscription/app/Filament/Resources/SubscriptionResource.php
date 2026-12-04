@@ -3,23 +3,25 @@
 namespace Modules\Subscription\Filament\Resources;
 
 use App\Filament\AbstractResource;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\CreateSubscription;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\EditSubscription;
 use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\ListSubscriptions;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Schemas\SubscriptionForm;
 use Modules\Subscription\Filament\Resources\SubscriptionResource\Tables\SubscriptionTable;
 use Modules\Subscription\Models\Subscription;
 
 /**
- * Les abonnements (décision 2026-12-03-abonnements) : chaque « Prolonger » d'une offre ou d'un partenaire. L'équipe
- * retrouve un paiement reçu par sa référence, puis le valide (l'affichage est prolongé) ou le refuse (avec un motif) ;
- * le propriétaire est prévenu. Le nombre en attente est dans le menu.
+ * Les abonnements proposés (table `subscriptions`, décision 2026-12-04-formules-abonnement) : par type (offre,
+ * partenaire) et par pays, leur durée en mois et leur prix, réglés ici ; l'app les propose dans l'écran « Prolonger ».
  */
 class SubscriptionResource extends AbstractResource
 {
     protected static ?string $model = Subscription::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?int $navigationSort = 10;
 
@@ -30,25 +32,17 @@ class SubscriptionResource extends AbstractResource
 
     public static function getModelLabel(): string
     {
-        return __('subscription::subscription.label');
+        return __('subscription::subscription.plans.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('subscription::subscription.plural');
+        return __('subscription::subscription.plans.plural');
     }
 
-    /** Le nombre d'abonnements en attente de paiement, à traiter. */
-    public static function getNavigationBadge(): ?string
+    public static function form(Schema $schema): Schema
     {
-        $count = Subscription::query()->where('status', SubscriptionStatusEnum::PENDING)->count();
-
-        return $count === 0 ? null : (string) $count;
-    }
-
-    public static function getNavigationBadgeColor(): ?string
-    {
-        return 'warning';
+        return SubscriptionForm::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -60,6 +54,8 @@ class SubscriptionResource extends AbstractResource
     {
         return [
             'index' => ListSubscriptions::route('/'),
+            'create' => CreateSubscription::route('/create'),
+            'edit' => EditSubscription::route('/{record}/edit'),
         ];
     }
 }

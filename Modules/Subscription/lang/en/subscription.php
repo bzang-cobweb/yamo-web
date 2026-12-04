@@ -24,7 +24,7 @@ return [
         'type' => 'Type',
         'user' => 'Requested by',
         'status' => 'Status',
-        'days' => 'Duration',
+        'months' => 'Duration',
         'amount' => 'Amount',
         'payment_method' => 'Payment method',
         'payment_reference' => 'Transaction reference',
@@ -38,7 +38,8 @@ return [
         'offer' => 'Offer',
         'partner' => 'Partner',
     ],
-    'days' => '{1} :count day|[2,*] :count days',
+    'months' => '{1} :count month|[2,*] :count months',
+    'choose' => 'Choose a subscription.',
     'actions' => [
         'validate' => 'Validate payment',
         'validate_confirm' => 'Has the payment been received? The display will be extended and the owner notified.',
@@ -56,7 +57,7 @@ return [
         'open' => 'View',
         'requested' => [
             'title' => 'Extension to pay',
-            'body' => 'To extend « :title » by :days days, pay :amount with the reference :reference in the payment note. The display will be extended as soon as the payment is received.',
+            'body' => 'To extend « :title » by :duration, pay :amount with the reference :reference in the payment note. The display will be extended as soon as the payment is received.',
         ],
         'validated' => [
             'title' => 'Extension validated',
@@ -69,7 +70,27 @@ return [
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     'extend' => 'Extend',
-    'extended' => 'Display extended until :date.',
-    'requested' => 'Extension request sent: :amount to pay. The reference and instructions are in your notifications.',
-    'pending_detail' => 'Extension awaiting payment · :reference',
+    'form' => [
+        'title' => 'Extend « :name »',
+        'field' => 'Subscription',
+        'until' => 'Displayed until :date.',
+        'ended' => 'Not displayed for now.',
+        'payment' => 'A paid subscription is paid outside the app: the reference and payment instructions arrive in your notifications, and the display is extended as soon as the payment is received.',
+        'submit' => 'Choose this subscription',
+        'sent' => 'Subscription chosen. If it is paid, the reference and payment instructions are in your notifications.',
+    ],
+    'plans' => [
+        'label' => 'Subscription',
+        'plural' => 'Subscriptions',
+        'type' => 'For',
+        'country' => 'Country',
+        'months' => 'Duration (months)',
+        'price' => 'Price',
+        'active' => 'Offered',
+        'help_price' => 'In the country currency. 0: free, extended at once.',
+        'help_active' => 'Unchecked, it is no longer offered in the app; subscriptions already taken keep it.',
+        'unique' => 'A subscription of this duration already exists for this type and country.',
+    ],
+    'user_plural' => 'Member subscriptions',
+    'pending_detail' => 'Payment pending · :reference',
 ];

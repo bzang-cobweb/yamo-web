@@ -18,6 +18,7 @@ use Modules\Partner\Lists\PartnerListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Policies\PartnerPolicy;
+use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class PartnerServiceProvider extends ModuleServiceProvider
@@ -44,6 +45,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // « Mes partenaires » : un membre propose et gère ses partenaires (décision 2026-11-24-partenaires-par-les-membres).
         $this->app->make(FormRegistry::class)->register(PartnerForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
+        // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
+        $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('partner', fn (): string => __('partner::partner.member.group'), 40);
