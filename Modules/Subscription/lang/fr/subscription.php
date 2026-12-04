@@ -95,5 +95,19 @@ return [
         'unique' => 'Un abonnement de cette durée existe déjà pour ce type et ce pays.',
     ],
     'user_plural' => 'Abonnements des membres',
+    // La page « Tarifs » (décision 2026-12-04-page-tarifs).
+    'pricing' => [
+        'group' => 'Abonnements',
+        // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
+        'menu' => 'Tarifs',
+        'title' => 'Tarifs',
+        'type' => 'Pour',
+        'types' => [
+            'offer' => 'Offres',
+            'partner' => 'Partenaires',
+        ],
+        'empty' => "Aucun abonnement proposé pour l'instant.",
+        'free' => '{1} Le premier jour est gratuit à la publication, puis un abonnement pour rester en ligne.|[2,*] Les :count premiers jours sont gratuits à la publication, puis un abonnement pour rester en ligne.',
+    ],
     'pending_detail' => 'Paiement en attente',
 ];

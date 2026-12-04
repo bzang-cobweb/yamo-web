@@ -92,5 +92,19 @@ return [
         'unique' => 'A subscription of this duration already exists for this type and country.',
     ],
     'user_plural' => 'Member subscriptions',
+    // La page « Tarifs » (décision 2026-12-04-page-tarifs).
+    'pricing' => [
+        'group' => 'Subscriptions',
+        // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
+        'menu' => 'Pricing',
+        'title' => 'Pricing',
+        'type' => 'For',
+        'types' => [
+            'offer' => 'Offers',
+            'partner' => 'Partners',
+        ],
+        'empty' => 'No subscription offered for now.',
+        'free' => '{1} The first day is free on publication, then a subscription to stay online.|[2,*] The first :count days are free on publication, then a subscription to stay online.',
+    ],
     'pending_detail' => 'Payment pending',
 ];

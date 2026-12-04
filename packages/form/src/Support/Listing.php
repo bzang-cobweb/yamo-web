@@ -391,13 +391,15 @@ abstract class Listing
 
     /**
      * An action of the top bar menu (`headerActionsFor()`): it opens the form `$form` bound to `$record` in a panel,
-     * sends `$submission` after `$confirm`, or opens the app screen `$link` (a form's page, `/profile/offer.offer`:
-     * « Ajouter » of « Mes offres », decision 2026-12-02-mes-offres-ajouter-en-menu). Style: `primary`, `destructive` or
-     * `default`.
+     * sends `$submission` after `$confirm`, opens the app screen `$link` (a form's page, `/profile/offer.offer`:
+     * « Ajouter » of « Mes offres », decision 2026-12-02-mes-offres-ajouter-en-menu), or opens the served list `$list`
+     * in a panel, with `$filter` already chosen (« Tarifs », decision 2026-12-04-tarifs-en-panneau). Style: `primary`,
+     * `destructive` or `default`.
      *
-     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null}
+     * @param  array<string, string>  $filter
+     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string, filter?: array<string, string>}
      */
-    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null): array
+    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?string $list = null, array $filter = []): array
     {
         return [
             'label' => $label,
@@ -406,6 +408,7 @@ abstract class Listing
             'submission' => $submission,
             'form' => $form === null ? null : ['form' => $form, 'record' => (string) $record],
             'link' => $link,
+            ...($list === null ? [] : ['list' => $list, 'filter' => $filter]),
         ];
     }
 

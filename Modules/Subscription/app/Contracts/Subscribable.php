@@ -31,6 +31,9 @@ interface Subscribable
     /** Le prolonge de `$months` mois, et l'enregistre. */
     public function extendDisplay(?int $months = null): void;
 
+    /** La période gratuite d'un nouveau, en jours (le réglage de la page Application). */
+    public static function displayDays(): int;
+
     /** Son nom, dans la langue `$locale` (« Studio meublé à Akwa »). */
     public function subscriptionTitle(string $locale): string;
 

@@ -235,6 +235,8 @@ class MyPartnerApiTest extends TestCase
         $mine = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk();
         $this->assertNull($mine->json('data.footer'));
         $this->assertSame(['Ajouter', '/profile/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
+        // Puis « Tarifs », la page des abonnements sur l'onglet des partenaires (décision 2026-12-04-menu-abonnements).
+        $this->assertSame(['Tarifs', null, 'subscription.pricing.partner'], [$mine->json('data.header_actions.1.label'), $mine->json('data.header_actions.1.link'), $mine->json('data.header_actions.1.list')]);
 
         // Invalides : un nom ou une description manquants, un lien qui n'en est pas un ; le logo est facultatif
         // (décision 2026-11-24-partenaire-description-obligatoire).

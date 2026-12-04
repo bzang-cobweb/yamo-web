@@ -109,11 +109,12 @@ class OfferApiTest extends TestCase
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
             ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Hôte']],
         ], array_slice($menu, 0, 3));
-        // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres).
-        $this->assertSame(['bookings', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
+        // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres), puis « Abonnements » (décision
+        // 2026-12-04-page-tarifs).
+        $this->assertSame(['bookings', 'favorites', 'offers', 'partners', 'pricing'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
-        $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'partners'], array_column($profile, 'key'))));
+        $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'partners', 'pricing'], array_column($profile, 'key'))));
     }
 
     public function test_the_form_has_the_common_fields_then_the_domain_attributes(): void
@@ -566,8 +567,12 @@ class OfferApiTest extends TestCase
         // Pas encore identifié : l'ajout est refusé, et l'entrée du menu ⋮ de « Mes offres » ouvre l'identification
         // (décision 2026-12-02-mes-offres-ajouter-en-menu).
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertForbidden();
+        // Puis « Tarifs », la page des abonnements sur l'onglet des offres (décision 2026-12-04-menu-abonnements).
         $this->assertSame(
-            [['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/profile/auth.identity']],
+            [
+                ['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/profile/auth.identity'],
+                ['label' => 'Tarifs', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => null, 'list' => 'subscription.pricing.offer', 'filter' => []],
+            ],
             $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
         );
 

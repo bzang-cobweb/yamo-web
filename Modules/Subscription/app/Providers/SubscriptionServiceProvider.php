@@ -3,8 +3,13 @@
 namespace Modules\Subscription\Providers;
 
 use Bza\Form\Support\FormRegistry;
+use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Lists\OfferPricingListing;
+use Modules\Subscription\Lists\PartnerPricingListing;
+use Modules\Subscription\Lists\SubscriptionPricingListing;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Policies\SubscriptionPolicy;
@@ -54,5 +59,11 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         Gate::policy(UserSubscription::class, UserSubscriptionPolicy::class);
         // « Prolonger » : choisir une formule.
         $this->app->make(FormRegistry::class)->register(SubscriptionExtendForm::class);
+        // « Tarifs » : les abonnements proposés, par type, dans « Mon espace » (décision 2026-12-04-page-tarifs).
+        $this->app->make(ListingRegistry::class)->register(OfferPricingListing::class);
+        $this->app->make(ListingRegistry::class)->register(PartnerPricingListing::class);
+        $links = $this->app->make(ProfileMenuLinks::class);
+        $links->addGroup('subscription', fn (): string => __('subscription::subscription.pricing.group'), 50);
+        $links->addList('pricing', fn (): string => __('subscription::subscription.pricing.title'), fn (): string => SubscriptionPricingListing::first(), group: 'subscription', icon: ['ios' => 'tag', 'android' => 'sell']);
     }
 }

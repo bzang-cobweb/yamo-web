@@ -26,6 +26,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Services\OfferCalendar;
+use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -128,8 +129,10 @@ class OfferListing extends Listing
     public function headerActionsFor(array $filters): array
     {
         $form = $this->addForm();
+        // « Tarifs » : la page des abonnements dans un panneau (décision 2026-12-04-tarifs-en-panneau), sur l'onglet des offres (décision 2026-12-04-menu-abonnements).
+        $pricing = $this->headerAction(__('subscription::subscription.pricing.menu'), list: OfferPricingListing::name());
 
-        return $form === null ? [] : [$this->headerAction($form['label'], link: '/profile/'.$form['form'])];
+        return $form === null ? [$pricing] : [$this->headerAction($form['label'], link: '/profile/'.$form['form']), $pricing];
     }
 
     /**

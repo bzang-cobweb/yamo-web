@@ -15,6 +15,7 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
+use Modules\Subscription\Lists\PartnerPricingListing;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -95,11 +96,13 @@ class MyPartnerListing extends Listing
      */
     public function headerActionsFor(array $filters): array
     {
+        // « Tarifs » : la page des abonnements dans un panneau (décision 2026-12-04-tarifs-en-panneau), sur l'onglet des partenaires (décision 2026-12-04-menu-abonnements).
+        $pricing = $this->headerAction(__('subscription::subscription.pricing.menu'), list: PartnerPricingListing::name());
         if ($this->user === null || ! $this->user->can('create', Partner::class)) {
-            return [];
+            return [$pricing];
         }
 
-        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name())];
+        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name()), $pricing];
     }
 
     public function item(Model $record): ListItem
