@@ -441,10 +441,12 @@ abstract class Listing
     /**
      * A heading displayed below the filters, above the items, according to the chosen filters: a title and, below it,
      * an optional subtitle (the accommodation of the « Demandes » and its type line, decisions
-     * 2026-11-21-demandes-titre-sous-filtres and 2026-11-21-demandes-d-une-offre); `null` by default: none.
+     * 2026-11-21-demandes-titre-sous-filtres and 2026-11-21-demandes-d-une-offre), and an optional `note`, set apart
+     * like the note of a form (the end of display of a subscription page, decision 2026-12-04-note-en-tete-liste);
+     * `null` by default: none.
      *
      * @param  array<string, mixed>  $filters  validated filters
-     * @return array{title: string|null, subtitle: string|null}|null
+     * @return array{title: string|null, subtitle: string|null, note?: string|null}|null
      */
     public function headingFor(array $filters, ?string $search = null): ?array
     {

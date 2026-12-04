@@ -41,6 +41,12 @@ interface Subscribable
     public function subscriptionTitle(string $locale): string;
 
     /**
+     * Sous son nom, en tête de la page « Abonnement » : le titre composé d'une offre (« Location meublée · Studio ·
+     * Douala », décision 2026-12-04-page-abonnement-sous-titre) ; `null` : aucun.
+     */
+    public function subscriptionSubtitle(string $locale): ?string;
+
+    /**
      * Les comptes prévenus de ses abonnements : l'auteur d'une offre, les administrateurs d'un partenaire.
      *
      * @return Collection<int, User>

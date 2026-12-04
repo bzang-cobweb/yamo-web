@@ -10,19 +10,24 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Support\ExtendAction;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement), ouverte à tout moment par
  * « Abonnement » dans le menu de sa carte (« Mes offres », « Mes partenaires ») ; l'offre ou le partenaire en champ
  * caché (`target`, « offer.3 »).
- * - En tête, son nom et sa fin d'affichage (« Publiée jusqu'au 4 déc. 2026 », « Plus affiché pour l'instant. »).
+ * - En tête, son nom, le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre) et, en note, sa fin d'affichage (« Publiée jusqu'au 4 déc. 2026 », « Plus affiché pour l'instant. »,
+ *   décision 2026-12-04-note-en-tete-liste).
  * - Une carte par abonnement pris, du plus récent au plus ancien : sa durée, son montant, son statut en pastille, sa
  *   référence et sa date ; en attente, les instructions de paiement du pays ; validé, la période obtenue ; refusé, le motif.
+ * - En bas, « Prolonger » quand les conditions sont réunies (décision 2026-12-04-page-abonnement-prolonger).
  * - Pour ceux qui le gèrent seulement (`subscriptionOwners()` : l'auteur d'une offre, les administrateurs d'un
  *   partenaire) ; un autre compte : aucune carte.
  */
@@ -70,7 +75,7 @@ class SubscriptionHistoryListing extends Listing
         return [Field::hidden(self::TARGET)];
     }
 
-    /** En tête : son nom, et sa fin d'affichage. */
+    /** En tête : son nom ; sa fin d'affichage en note, comme dans le formulaire « Prolonger ». */
     public function headingFor(array $filters, ?string $search = null): ?array
     {
         $target = $this->chosenTarget($filters);
@@ -81,7 +86,27 @@ class SubscriptionHistoryListing extends Listing
 
         return [
             'title' => $target->subscriptionTitle($locale),
-            'subtitle' => $target->displayUntilDateLabel($locale) ?? (string) __('subscription::subscription.form.ended', [], $locale),
+            'subtitle' => $target->subscriptionSubtitle($locale),
+            'note' => $target->displayUntilDateLabel($locale) ?? (string) __('subscription::subscription.form.ended', [], $locale),
+        ];
+    }
+
+    /**
+     * Le bouton du bas : « Prolonger », quand les conditions sont réunies (les mêmes que sur sa carte, décision
+     * 2026-12-04-page-abonnement-prolonger) ; il ouvre l'écran des abonnements proposés.
+     *
+     * @return array{label: string, form: string|null, link: string|null, record?: string}|null
+     */
+    public function footerFor(array $filters): ?array
+    {
+        $target = $this->chosenTarget($filters);
+        $record = $target === null ? null : ExtendAction::record($target, Gate::forUser($this->user)->allows('extend', $target));
+
+        return $record === null ? null : [
+            'label' => (string) __('subscription::subscription.extend'),
+            'form' => SubscriptionExtendForm::name(),
+            'link' => null,
+            'record' => $record,
         ];
     }
 

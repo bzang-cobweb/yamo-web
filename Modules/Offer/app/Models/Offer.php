@@ -28,6 +28,7 @@ use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\OfferPhotoService;
@@ -500,6 +501,12 @@ class Offer extends Model implements HasMedia, Subscribable
     public function subscriptionTitle(string $locale): string
     {
         return (string) $this->getTranslation('title', $locale);
+    }
+
+    /** Son titre composé, la ligne du type (décision 2026-12-04-page-abonnement-sous-titre). */
+    public function subscriptionSubtitle(string $locale): ?string
+    {
+        return OfferCardTitle::of($this, $locale)[1];
     }
 
     /** Son auteur. */

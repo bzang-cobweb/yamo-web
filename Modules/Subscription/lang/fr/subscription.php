@@ -54,17 +54,19 @@ return [
     'notify' => [
         'greeting' => 'Bonjour :name,',
         'salutation' => "L'équipe :app",
+        // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
+        'plan' => 'Abonnement : :duration · :amount',
         'open' => 'Voir',
         'requested' => [
-            'title' => 'Prolongation à payer',
+            'title' => "Demande d'abonnement",
             'body' => 'Pour prolonger « :title » de :duration, payez :amount avec la référence :reference en motif. L\'affichage sera prolongé dès réception du paiement.',
         ],
         'validated' => [
-            'title' => 'Prolongation validée',
+            'title' => 'Abonnement validé',
             'body' => 'Paiement reçu : « :title » est affiché jusqu\'au :date.',
         ],
         'refused' => [
-            'title' => 'Prolongation refusée',
+            'title' => 'Abonnement refusé',
             'body' => 'Le paiement de la prolongation de « :title » (référence :reference) n\'a pas été validé : :reason',
         ],
     ],

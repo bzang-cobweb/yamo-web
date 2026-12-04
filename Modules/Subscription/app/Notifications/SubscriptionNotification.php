@@ -103,13 +103,14 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
         return $this->body();
     }
 
+    /** Selon l'étape : « Demande d'abonnement », « Abonnement validé », « Abonnement refusé » (décision 2026-12-04-notification-abonnement). */
     private function title(): string
     {
         return (string) __('subscription::subscription.notify.'.$this->event.'.title');
     }
 
     /**
-     * À payer : « Pour prolonger « … » de 3 mois, payez 15 000 FCFA avec la référence STAY-4821. » et les instructions
+     * En tête, l'abonnement : « Abonnement : 6 mois · 25 000 FCFA » ; puis, à payer : « Pour prolonger « … » de 3 mois, payez 15 000 FCFA avec la référence STAY-4821. » et les instructions
      * de paiement ; validé : « … est affiché jusqu'au 2 mars 2027. » ; refusé : le motif.
      */
     private function body(): string
@@ -125,7 +126,12 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
             'date' => $subscription->expires_at?->copy()->locale($locale)->isoFormat('LL') ?? '',
             'reason' => (string) $subscription->refusal_reason,
         ];
-        $body = (string) __('subscription::subscription.notify.'.$this->event.'.body', $replace);
+        // L'abonnement en tête, sa durée et son prix (décision 2026-12-04-notification-abonnement).
+        $plan = (string) __('subscription::subscription.notify.plan', [
+            'duration' => $replace['duration'],
+            'amount' => $subscription->amount > 0 ? $replace['amount'] : (string) __('subscription::subscription.free', [], $locale),
+        ], $locale);
+        $body = $plan."\n\n".__('subscription::subscription.notify.'.$this->event.'.body', $replace);
         if ($this->event !== self::REQUESTED) {
             return $body;
         }

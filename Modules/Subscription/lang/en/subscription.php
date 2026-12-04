@@ -54,17 +54,19 @@ return [
     'notify' => [
         'greeting' => 'Hello :name,',
         'salutation' => 'The :app team',
+        // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
+        'plan' => 'Subscription: :duration · :amount',
         'open' => 'View',
         'requested' => [
-            'title' => 'Extension to pay',
+            'title' => 'Subscription request',
             'body' => 'To extend « :title » by :duration, pay :amount with the reference :reference in the payment note. The display will be extended as soon as the payment is received.',
         ],
         'validated' => [
-            'title' => 'Extension validated',
+            'title' => 'Subscription validated',
             'body' => 'Payment received: « :title » is displayed until :date.',
         ],
         'refused' => [
-            'title' => 'Extension refused',
+            'title' => 'Subscription refused',
             'body' => 'The payment for extending « :title » (reference :reference) was not validated: :reason',
         ],
     ],

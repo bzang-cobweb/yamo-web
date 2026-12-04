@@ -251,6 +251,12 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         return (string) $this->getTranslation('name', $locale);
     }
 
+    /** Pas de sous-titre. */
+    public function subscriptionSubtitle(string $locale): ?string
+    {
+        return null;
+    }
+
     /** Ses administrateurs. */
     public function subscriptionOwners(): SupportCollection
     {

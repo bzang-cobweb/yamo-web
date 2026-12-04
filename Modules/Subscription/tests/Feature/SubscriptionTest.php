@@ -12,6 +12,7 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
@@ -110,7 +111,10 @@ class SubscriptionTest extends TestCase
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->assertOk()->json('data');
         // Le titre : le nom de l'offre ; en note, sa fin d'affichage ; le paiement en description (décision
         // 2026-12-04-prolonger-titre-note).
-        $this->assertSame($offer->getTranslation('title', 'fr'), $form['title']);
+        // Le panneau « Abonnement », le formulaire au nom de l'offre (décision 2026-12-04-formulaire-abonnement-titres).
+        $this->assertSame(['Abonnement', $offer->getTranslation('title', 'fr')], [$form['navigation_title'], $form['title']]);
+        // Le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre).
+        $this->assertSame(OfferCardTitle::of($offer, 'fr')[1], $form['subtitle']);
         // Dans les mots de son type (décision 2026-12-04-prolonger-note-par-type).
         $this->assertSame("Publiée jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $form['notice']);
         $this->assertStringStartsWith('Un abonnement payant se règle hors de', $form['description']);
@@ -195,8 +199,9 @@ class SubscriptionTest extends TestCase
         // Son propriétaire reçoit la durée, le montant, la référence et les instructions.
         $amount = Number::currency(25000, 'XAF', 'fr');
         $notification = $owner->notifications()->where('type', SubscriptionNotification::class)->sole();
-        $this->assertSame('Prolongation à payer', $notification->data['title']);
-        $this->assertSame('Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
+        // Le titre dit l'étape ; l'abonnement en tête du texte (décision 2026-12-04-notification-abonnement).
+        $this->assertSame("Demande d'abonnement", $notification->data['title']);
+        $this->assertSame("Abonnement : 6 mois · {$amount}\n\n".'Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
         $this->assertSame('/lists/offer.mine', $notification->data['link']);
         // Le fil des abonnements de l'offre (décision 2026-12-04-fil-des-abonnements).
         $this->assertSame('subscription:offer:'.$offer->getKey(), $notification->thread);
@@ -226,7 +231,7 @@ class SubscriptionTest extends TestCase
         $end = today()->addDays(3)->addMonthsNoOverflow(3);
         $this->assertSame($end->toDateString(), $offer->fresh()->expires_at->toDateString());
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234', $admin->getKey()], [$pending->status, $pending->payment_method, $pending->payment_reference, $pending->processed_by]);
-        $this->assertStringContainsString($end->locale('fr')->isoFormat('LL'), $titled('Prolongation validée')->data['body']);
+        $this->assertStringContainsString($end->locale('fr')->isoFormat('LL'), $titled('Abonnement validé')->data['body']);
         // Traité : ne se traite plus.
         $service->refuse($pending, $admin, 'Trop tard.');
         $this->assertSame(SubscriptionStatusEnum::VALIDATED, $pending->fresh()->status);
@@ -242,7 +247,7 @@ class SubscriptionTest extends TestCase
         $endBefore = $refused->expires_at->toDateString();
         $service->refuse($service->request($refused, $plan, $owner), $admin, 'Aucun paiement reçu avec cette référence.');
         $this->assertSame($endBefore, $refused->fresh()->expires_at->toDateString());
-        $this->assertStringContainsString('Aucun paiement reçu avec cette référence.', $titled('Prolongation refusée')->data['body']);
+        $this->assertStringContainsString('Aucun paiement reçu avec cette référence.', $titled('Abonnement refusé')->data['body']);
         // À payer puis validée : le même fil, une carte dans l'onglet (décision 2026-12-04-fil-des-abonnements).
         $this->assertSame(['subscription:offer:'.$offer->getKey()], $owner->notifications()->where('data->subscription_id', $pending->getKey())->pluck('thread')->unique()->values()->all());
         $cards = collect($this->api($owner, 'GET', '/api/v1/notifications')->assertOk()->json('data.items'));
@@ -264,11 +269,19 @@ class SubscriptionTest extends TestCase
         $page = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->assertOk();
         $this->assertSame([], $page->json('data.items'));
         $this->assertSame($offer->subscriptionTitle('fr'), $page->json('data.heading.title'));
-        $this->assertSame($offer->displayUntilDateLabel('fr'), $page->json('data.heading.subtitle'));
+        // La fin d'affichage en note (décision 2026-12-04-note-en-tete-liste).
+        // Le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre).
+        $this->assertSame([OfferCardTitle::of($offer, 'fr')[1], $offer->displayUntilDateLabel('fr')], [$page->json('data.heading.subtitle'), $page->json('data.heading.note')]);
+        // « Prolonger » en bas, les conditions réunies (décision 2026-12-04-page-abonnement-prolonger).
+        $plan = $this->plan('offer', 6, 25000);
+        $footer = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer');
+        $this->assertSame(['Prolonger', 'subscription.extend', 'offer.'.$offer->getKey()], [$footer['label'], $footer['form'], $footer['record']]);
 
         // Un abonnement pris : sa carte, en attente, avec la référence et les instructions.
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 6, 25000)->getKey()])->assertNoContent();
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
         $taken = UserSubscription::query()->sole();
+        // En attente : plus de « Prolonger ».
+        $this->assertNull($this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer'));
         $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items.0');
         $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
         $this->assertStringContainsString($taken->reference, $item['subtitle']);

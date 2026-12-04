@@ -21,9 +21,9 @@ final class ExtendAction
     public static function apply(ListItem $item, Subscribable&Model $target, ?User $user, bool $allowed): ListItem
     {
         $service = app(SubscriptionService::class);
-        $type = app(SubscribableTypes::class)->typeOf($target);
-        if ($allowed && $type !== null && $service->plansFor($target)->isNotEmpty()) {
-            $item->action(__('subscription::subscription.extend'), form: SubscriptionExtendForm::name(), record: $type.'.'.$target->getKey());
+        $record = self::record($target, $allowed);
+        if ($record !== null) {
+            $item->action(__('subscription::subscription.extend'), form: SubscriptionExtendForm::name(), record: $record);
         }
 
         // « Abonnement » : sa page, à tout moment, pour qui le gère (décision 2026-12-04-page-abonnement).
@@ -45,5 +45,24 @@ final class ExtendAction
         }
 
         return $item;
+    }
+
+    /**
+     * L'enregistrement du formulaire « Prolonger » (« offer.3 ») quand il est proposé : permis (`$allowed`, la règle
+     * `extend` : publié, dans ses derniers jours, fini ou sans dates, sans abonnement en attente), d'un type déclaré, et
+     * avec une formule proposée ; sinon `null`. La carte et la page « Abonnement » (décision
+     * 2026-12-04-page-abonnement-prolonger) suivent cette règle.
+     */
+    public static function record(Subscribable&Model $target, bool $allowed): ?string
+    {
+        if (! $allowed) {
+            return null;
+        }
+        $type = app(SubscribableTypes::class)->typeOf($target);
+        if ($type === null || app(SubscriptionService::class)->plansFor($target)->isEmpty()) {
+            return null;
+        }
+
+        return $type.'.'.$target->getKey();
     }
 }

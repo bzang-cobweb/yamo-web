@@ -61,12 +61,27 @@ class SubscriptionExtendForm extends Form
         ];
     }
 
-    /** Le nom de l'offre ou du partenaire (« Studio meublé à Akwa ») ; sans nom, « Prolonger » (décision 2026-12-04-prolonger-titre-note). */
+    /** Le titre du panneau : « Abonnement » (décision 2026-12-04-formulaire-abonnement-titres). */
+    public function navigationTitle(): string
+    {
+        return (string) __('subscription::subscription.history.title');
+    }
+
+    /**
+     * Le titre du formulaire, en gras en tête : le nom de l'offre ou du partenaire (« Studio meublé à Akwa ») ; sans nom,
+     * « Prolonger » (décisions 2026-12-04-prolonger-titre-note et 2026-12-04-formulaire-abonnement-titres).
+     */
     public function title(): string
     {
         $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
 
         return $name === '' ? (string) __('subscription::subscription.extend') : $name;
+    }
+
+    /** Sous le titre : le titre composé d'une offre (décision 2026-12-04-page-abonnement-sous-titre) ; un partenaire, aucun. */
+    public function subtitle(): ?string
+    {
+        return $this->target?->subscriptionSubtitle(app()->getLocale());
     }
 
     /**
