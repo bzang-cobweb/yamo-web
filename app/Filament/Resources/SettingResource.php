@@ -8,6 +8,7 @@ use App\Filament\Resources\SettingResource\Pages\EditSettings;
 use App\Filament\Schemas\TranslatableTabs;
 use App\Models\Setting;
 use Bza\Form\Support\Field;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +19,7 @@ use Filament\Support\Icons\Heroicon;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Country;
 
 /**
  * Réglages de l'application : une seule page, qui modifie l'unique ligne des
@@ -72,6 +74,24 @@ class SettingResource extends AbstractResource
                                     ->maxValue(3650)
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
+                                // « Prolonger » et le compte à rebours, combien de jours avant la fin (décision
+                                // 2026-12-04-delai-prolonger-par-type).
+                                TextInput::make('offer_extend_days')
+                                    ->label(__('settings.offer_extend_days'))
+                                    ->helperText(__('settings.help.extend_days'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::EXTEND_DAYS_DEFAULT),
+                                TextInput::make('partner_extend_days')
+                                    ->label(__('settings.partner_extend_days'))
+                                    ->helperText(__('settings.help.extend_days'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::EXTEND_DAYS_DEFAULT),
                             ]),
                         // Les abonnements : les instructions de paiement (décision 2026-12-03-abonnements) ; leurs prix sont
                         // ceux des formules (décision 2026-12-04-formules-abonnement).
@@ -84,6 +104,29 @@ class SettingResource extends AbstractResource
                                         ->maxLength(Field::TEXTAREA_MAX_LENGTH)
                                         ->rows(4),
                                 ], 'payment_instructions')->columnSpanFull(),
+                                // Par pays : elles remplacent celles par défaut (décision 2026-12-04-instructions-par-pays).
+                                Repeater::make('country_payment_instructions')
+                                    ->label(__('settings.country_payment_instructions'))
+                                    ->helperText(__('settings.help.country_payment_instructions'))
+                                    ->addActionLabel(__('settings.add_country_payment_instructions'))
+                                    ->defaultItems(0)
+                                    ->itemLabel(fn (array $state): ?string => self::countryName($state['country_id'] ?? null))
+                                    ->collapsible()
+                                    ->schema([
+                                        Select::make('country_id')
+                                            ->label(__('settings.country'))
+                                            ->options(fn (): array => self::activeCountries())
+                                            ->required()
+                                            ->distinct()
+                                            ->searchable(),
+                                        TranslatableTabs::make(fn (string $locale): array => [
+                                            Textarea::make("text.{$locale}")
+                                                ->label(__('settings.payment_instructions'))
+                                                ->maxLength(Field::TEXTAREA_MAX_LENGTH)
+                                                ->rows(4),
+                                        ], 'country_payment_instructions_text'),
+                                    ])
+                                    ->columnSpanFull(),
                             ]),
                         // Décision 2026-11-24-partenaire-compte-prevenu.
                         Tab::make(__('settings.sections.partners'))
@@ -181,6 +224,27 @@ class SettingResource extends AbstractResource
             ->sortBy(fn (User $user): string => (string) $user->full_name)
             ->mapWithKeys(fn (User $user): array => [(int) $user->getKey() => $user->full_name.' ('.$user->email.')'])
             ->all();
+    }
+
+    /**
+     * Les pays actifs, par nom, pour les instructions de paiement par pays.
+     *
+     * @return array<int, string>
+     */
+    private static function activeCountries(): array
+    {
+        return Country::query()->active()->get()
+            ->mapWithKeys(fn (Country $country): array => [(int) $country->getKey() => (string) $country->name])
+            ->sort()
+            ->all();
+    }
+
+    /** Le nom du pays `$id`, en titre d'une ligne d'instructions par pays ; sans pays : `null`. */
+    private static function countryName(mixed $id): ?string
+    {
+        $country = $id === null || $id === '' ? null : Country::query()->find($id);
+
+        return $country?->name;
     }
 
     public static function getPages(): array

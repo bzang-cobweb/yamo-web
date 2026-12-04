@@ -332,6 +332,8 @@ class OfferListing extends Listing
             // Toucher la carte ouvre sa fiche, brouillon compris ; « Éditer » est dans le menu (décision
             // 2026-11-22-logements-carte-vers-fiche).
             ->link('/offers/'.$record->getKey())
+            // « Voir » : sa fiche (décision 2026-12-04-barre-fiche-sans-proprietaire).
+            ->action(__('offer::offer.list.view'), link: '/offers/'.$record->getKey())
             // Son calendrier : occupation, demandes, jours bloqués (décision 2026-11-19-contrat-calendrier-offre).
             // Plus de « Demandes reçues » : les compteurs du bas de la carte et la cloche de la barre y mènent déjà
             // (décision 2026-12-02-menu-carte-sans-demandes-recues).
@@ -352,7 +354,13 @@ class OfferListing extends Listing
         // Prolonger, publiée, dans ses derniers jours, finie ou sans dates ; un abonnement en attente de paiement, un
         // compteur vers sa notification (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
         ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
-        // Plus de « Retirer » sur la carte : il est dans la barre du bas de la fiche (décision 2026-11-22-retirer-depuis-la-fiche).
+        // « Retirer » revient dans le menu de la carte : plus dans la barre du bas de la fiche (décision
+        // 2026-12-04-barre-fiche-sans-proprietaire).
+        if ($this->user?->can('delete', $record)) {
+            $item->delete(__('offer::offer.list.remove'), __('offer::offer.list.confirm'), Submission::toRoute(
+                'api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.list.removed'), destructive: true, parameters: ['offer' => $record->getKey()],
+            ));
+        }
 
         // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).
         $pending = (int) ($record->pending_bookings_count ?? 0);

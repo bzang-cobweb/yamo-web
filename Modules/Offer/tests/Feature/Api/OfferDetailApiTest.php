@@ -13,7 +13,6 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Domains\Domain;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
 use Modules\Offer\Models\OfferInformation;
@@ -176,7 +175,7 @@ class OfferDetailApiTest extends TestCase
         $this->show($this->home(['country_id' => $senegal->getKey()]))->assertNotFound();
     }
 
-    public function test_the_owner_sees_their_draft_with_its_status(): void
+    public function test_the_owner_sees_their_draft_without_its_status(): void
     {
         $owner = User::factory()->create(['locale' => 'fr']);
         $draft = $this->home(['status' => 'draft', 'user_id' => $owner->getKey()]);
@@ -184,8 +183,8 @@ class OfferDetailApiTest extends TestCase
         $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
             ->getJson("/api/v1/offers/{$draft->getKey()}")
             ->assertOk()
-            // Avec son ton : une pastille sur la photo (décision 2026-11-21-statut-a-la-place-du-coeur).
-            ->assertJsonPath('data.status', ['value' => 'draft', 'label' => 'Brouillon', 'tone' => OfferStatusEnum::DRAFT->tone()])
+            // Plus de statut sur la fiche (décision 2026-12-04-barre-fiche-sans-proprietaire).
+            ->assertJsonPath('data.status', null)
             ->assertJsonPath('data.favorite', null);
     }
 
@@ -200,7 +199,7 @@ class OfferDetailApiTest extends TestCase
             ->getJson("/api/v1/offers/{$draft->getKey()}")->assertNotFound();
         app('auth')->forgetGuards();
         $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeader('X-Country', 'CM')
-            ->getJson("/api/v1/offers/{$archived->getKey()}")->assertOk()->assertJsonPath('data.status.value', 'archived');
+            ->getJson("/api/v1/offers/{$archived->getKey()}")->assertOk()->assertJsonPath('data.status', null);
     }
 
     public function test_the_address_line_has_the_zip_and_the_indication_is_served(): void

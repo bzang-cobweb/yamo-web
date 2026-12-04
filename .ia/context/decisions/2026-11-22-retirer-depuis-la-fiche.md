@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-04-barre-fiche-sans-proprietaire.md
+
 # « Retirer » un logement : depuis sa fiche, à la place du prix
 
 - **Date** : 2026-11-22

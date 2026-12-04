@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-04-barre-fiche-sans-proprietaire.md
+
 # `2026-11-19` — Fiche de sa propre offre : « Modifier » dans la barre
 
 - **Type** : décision

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-barre-fiche-sans-proprietaire.md (la fiche)
+
 # Pour le propriétaire, le statut de l'offre à la place du cœur de favori
 
 - **Date** : 2026-11-21

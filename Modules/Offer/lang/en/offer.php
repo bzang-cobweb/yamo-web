@@ -84,6 +84,7 @@ return [
         // Décision 2026-12-02-mes-offres-avis-favoris.
         'saves' => '{0} No saves|{1} :count save|[2,*] :count saves',
         'empty' => 'Nothing yet.',
+        'view' => 'View',
         'create' => 'Add',
         'confirm' => 'Remove this offer?',
         'remove' => 'Remove',

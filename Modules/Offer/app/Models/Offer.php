@@ -485,6 +485,12 @@ class Offer extends Model implements HasMedia, Subscribable
         return $this->status === OfferStatusEnum::PUBLISHED;
     }
 
+    /** Combien de jours avant sa fin « Prolonger » apparaît : le réglage de la page Application (décision 2026-12-04-delai-prolonger-par-type). */
+    public static function extendDays(): int
+    {
+        return Setting::offerExtendDays();
+    }
+
     /** La durée de la période posée à sa publication : le réglage de la page Application. */
     public static function displayDays(): int
     {

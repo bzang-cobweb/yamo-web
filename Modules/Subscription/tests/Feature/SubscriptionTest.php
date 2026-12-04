@@ -154,6 +154,29 @@ class SubscriptionTest extends TestCase
         $this->assertSame(0, DatabaseNotification::query()->where('type', SubscriptionNotification::class)->count());
     }
 
+    public function test_the_payment_instructions_are_those_of_the_country_of_the_offer(): void
+    {
+        $owner = $this->member();
+        $offer = $this->endingOffer($owner);
+        // Une langue vide reprend celles par défaut ; un autre pays ne compte pas (décision 2026-12-04-instructions-par-pays).
+        Setting::current()->update([
+            'payment_instructions' => ['fr' => 'Par défaut.', 'en' => 'Default.'],
+            'country_payment_instructions' => [
+                ['country_id' => $offer->country_id + 1000, 'text' => ['fr' => 'Autre pays.']],
+                ['country_id' => $offer->country_id, 'text' => ['fr' => 'MTN MoMo : 6 70 00 00 00.', 'en' => '']],
+            ],
+        ]);
+
+        $this->assertSame('MTN MoMo : 6 70 00 00 00.', Setting::paymentInstructions('fr', (int) $offer->country_id));
+        $this->assertSame('Default.', Setting::paymentInstructions('en', (int) $offer->country_id));
+        $this->assertSame('Par défaut.', Setting::paymentInstructions('fr'));
+
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 6, 25000)->getKey()])->assertNoContent();
+
+        $body = $owner->notifications()->where('type', SubscriptionNotification::class)->sole()->data['body'];
+        $this->assertStringEndsWith("\n\nMTN MoMo : 6 70 00 00 00.", $body);
+    }
+
     public function test_a_paid_subscription_waits_for_the_payment_with_a_reference_and_instructions(): void
     {
         Setting::current()->update(['payment_instructions' => ['fr' => 'Orange Money : 6 99 00 00 00, au nom de Stay.']]);
@@ -175,6 +198,8 @@ class SubscriptionTest extends TestCase
         $this->assertSame('Prolongation à payer', $notification->data['title']);
         $this->assertSame('Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
         $this->assertSame('/lists/offer.mine', $notification->data['link']);
+        // Le fil des abonnements de l'offre (décision 2026-12-04-fil-des-abonnements).
+        $this->assertSame('subscription:offer:'.$offer->getKey(), $notification->thread);
 
         // Tant qu'il attend : plus de « Prolonger », un compteur vers la notification ; une deuxième demande est refusée.
         $card = $this->card($owner, $offer);
@@ -218,7 +243,40 @@ class SubscriptionTest extends TestCase
         $service->refuse($service->request($refused, $plan, $owner), $admin, 'Aucun paiement reçu avec cette référence.');
         $this->assertSame($endBefore, $refused->fresh()->expires_at->toDateString());
         $this->assertStringContainsString('Aucun paiement reçu avec cette référence.', $titled('Prolongation refusée')->data['body']);
+        // À payer puis validée : le même fil, une carte dans l'onglet (décision 2026-12-04-fil-des-abonnements).
+        $this->assertSame(['subscription:offer:'.$offer->getKey()], $owner->notifications()->where('data->subscription_id', $pending->getKey())->pluck('thread')->unique()->values()->all());
+        $cards = collect($this->api($owner, 'GET', '/api/v1/notifications')->assertOk()->json('data.items'));
+        $this->assertSame(3, $cards->count());
         $this->assertContains('Prolonger', array_column($this->card($owner, $refused)['actions'], 'label'));
+    }
+
+    public function test_the_subscription_page_of_an_offer_opens_at_any_time_from_its_card(): void
+    {
+        // Décision 2026-12-04-page-abonnement.
+        Setting::current()->update(['payment_instructions' => ['fr' => 'Orange Money : 6 99 00 00 00.']]);
+        $owner = $this->member();
+        $offer = $this->endingOffer($owner);
+        $filter = ['target' => 'offer.'.$offer->getKey()];
+
+        // Dans le menu de la carte, avant tout abonnement.
+        $action = collect($this->card($owner, $offer)['actions'])->firstWhere('label', 'Abonnement');
+        $this->assertSame(['subscription.history', $filter], [$action['list'], $action['filter']]);
+        $page = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->assertOk();
+        $this->assertSame([], $page->json('data.items'));
+        $this->assertSame($offer->subscriptionTitle('fr'), $page->json('data.heading.title'));
+        $this->assertSame($offer->displayUntilDateLabel('fr'), $page->json('data.heading.subtitle'));
+
+        // Un abonnement pris : sa carte, en attente, avec la référence et les instructions.
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 6, 25000)->getKey()])->assertNoContent();
+        $taken = UserSubscription::query()->sole();
+        $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items.0');
+        $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
+        $this->assertStringContainsString($taken->reference, $item['subtitle']);
+        $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $item['subtitle']);
+        $this->assertStringStartsWith('Référence '.$taken->reference, $item['detail']);
+
+        // Un autre compte : rien.
+        $this->assertSame([], $this->api($this->member(), 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items'));
     }
 
     public function test_a_partner_admin_takes_a_partner_subscription_and_a_member_may_not(): void
@@ -248,6 +306,7 @@ class SubscriptionTest extends TestCase
         // Ses administrateurs sont prévenus ; pas un simple membre.
         $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame(0, $member->notifications()->where('type', SubscriptionNotification::class)->count());
+        $this->assertSame($partner->groupThread(), $admin->notifications()->where('type', SubscriptionNotification::class)->value('thread'));
         $this->assertSame('/lists/partner.mine', $admin->notifications()->where('type', SubscriptionNotification::class)->first()->data['link']);
     }
 }

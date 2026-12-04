@@ -5,6 +5,7 @@ namespace Tests\Feature\Models;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Location\Models\Country;
+use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Tests\TestCase;
@@ -86,5 +87,27 @@ class CountryAndDisplayPeriodTest extends TestCase
         $created->update(['expires_at' => null]);
         $created->update(['name' => 'Autre nom']);
         $this->assertNull($created->fresh()->expires_at);
+    }
+
+    public function test_extend_appears_and_the_countdown_starts_the_set_days_before_the_end_by_type(): void
+    {
+        // Décision 2026-12-04-delai-prolonger-par-type : sans réglage, 7 jours ; un réglage par type.
+        $country = Country::factory()->create();
+        $partner = fn (int $days): Partner => Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays($days)]);
+        $this->assertSame(7, Partner::extendDays());
+        $this->assertTrue($partner(7)->canExtendDisplay());
+        $this->assertFalse($partner(8)->canExtendDisplay());
+
+        Setting::current()->update(['partner_extend_days' => 2]);
+        $three = $partner(3);
+        $this->assertFalse($three->canExtendDisplay());
+        $this->assertSame("En ligne jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $three->displayUntilLabel('fr'));
+        $two = $partner(2);
+        $this->assertTrue($two->canExtendDisplay());
+        $this->assertSame('En ligne, expire dans 2 jours', $two->displayUntilLabel('fr'));
+
+        // Les offres gardent le leur.
+        Setting::current()->update(['offer_extend_days' => 10]);
+        $this->assertSame([2, 10], [Partner::extendDays(), Offer::extendDays()]);
     }
 }

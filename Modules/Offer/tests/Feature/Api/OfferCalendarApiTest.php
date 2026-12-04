@@ -127,7 +127,7 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame(today()->addMonthNoOverflow()->format('Y-m'), $data['next']);
 
         $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
-        $this->assertSame(['label' => 'Calendrier', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => "/offers/{$offer->getKey()}/calendar"], $card['actions'][0]);
+        $this->assertSame(['label' => 'Calendrier', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => "/offers/{$offer->getKey()}/calendar"], $card['actions'][1]);
         // Plus de « Demandes reçues » dans le menu (décision 2026-12-02-menu-carte-sans-demandes-recues).
         $this->assertNotContains('Demandes reçues', array_column($card['actions'], 'label'));
     }
@@ -138,7 +138,7 @@ class OfferCalendarApiTest extends TestCase
         $link = function (Offer $offer): string {
             $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
 
-            return $card['actions'][0]['link'];
+            return $card['actions'][1]['link'];
         };
         $offer = $this->home();
         $calendar = "/offers/{$offer->getKey()}/calendar";

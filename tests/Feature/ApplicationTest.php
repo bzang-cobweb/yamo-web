@@ -9,6 +9,7 @@ use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Location\Models\Country;
 
 /**
  * Présentation de l'application : réglée dans le back-office (page Application),
@@ -125,13 +126,30 @@ class ApplicationTest extends AuthFilamentTestCase
             ->assertDontSee('Appliquer le paiement pour les propriétaires')
             ->assertDontSee('Appliquer le paiement pour les partenaires')
             ->assertSee("Durée d'affichage d'une offre")
-            ->fillForm(['offer_display_days' => 30, 'partner_display_days' => 365])
+            ->fillForm(['offer_display_days' => 30, 'partner_display_days' => 365, 'offer_extend_days' => 10, 'partner_extend_days' => 3])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame([30, 365], [Setting::offerDisplayDays(), Setting::partnerDisplayDays()]);
+        // « Prolonger », combien de jours avant la fin, par type (décision 2026-12-04-delai-prolonger-par-type).
+        $this->assertSame([10, 3], [Setting::offerExtendDays(), Setting::partnerExtendDays()]);
         // Pas servi à l'app.
         $this->getJson('/api/v1/app')->assertJsonMissingPath('data.offer_display_days');
+    }
+
+    public function test_settings_page_sets_payment_instructions_by_country(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
+        $country = Country::factory()->create(['active' => true]);
+
+        // Décision 2026-12-04-instructions-par-pays.
+        Livewire::test(EditSettings::class)
+            ->assertSee('Instructions par pays')
+            ->fillForm(['country_payment_instructions' => [['country_id' => $country->getKey(), 'text' => ['fr' => 'Wave : 77 000 00 00.']]]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Wave : 77 000 00 00.', Setting::paymentInstructions('fr', (int) $country->getKey()));
     }
 
     public function test_settings_page_chooses_the_account_notified_of_partner_requests(): void

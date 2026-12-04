@@ -16,7 +16,8 @@ use Spatie\Translatable\HasTranslations;
  * servis par `GET /api/v1/app` : description traduite ; « Appliquer le paiement »
  * plus de réglage du paiement (décisions 2026-12-03-sans-paiement-partenaires et 2026-12-03-periode-a-la-publication) :
  * la durée de la période d'affichage posée à la publication d'une offre et d'un partenaire (`offer_display_days`,
- * `partner_display_days`), non servie ; les instructions de paiement des abonnements (`payment_instructions`,
+ * `partner_display_days`), non servie ; combien de jours avant la fin « Prolonger » apparaît (`offer_extend_days`,
+ * `partner_extend_days`, décision 2026-12-04-delai-prolonger-par-type), non servi ; les instructions de paiement des abonnements (`payment_instructions`,
  * décision 2026-12-03-abonnements ; les prix sont ceux des formules, décision 2026-12-04-formules-abonnement), non
  * servies ;
  * âge minimum (`minimum_age`, décision 2026-11-19-age-minimum) ; nombres d'offres par ville et de partenaires
@@ -26,7 +27,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_display_days', 'partner_display_days', 'payment_instructions', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_display_days', 'partner_display_days', 'offer_extend_days', 'partner_extend_days', 'payment_instructions', 'country_payment_instructions', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -42,6 +43,9 @@ class Setting extends Model
         return [
             'offer_display_days' => 'integer',
             'partner_display_days' => 'integer',
+            'offer_extend_days' => 'integer',
+            'country_payment_instructions' => 'array',
+            'partner_extend_days' => 'integer',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
             'max_wishlists' => 'integer',
@@ -62,13 +66,42 @@ class Setting extends Model
         return max(1, (int) (self::query()->oldest('id')->value('offer_display_days') ?? self::DISPLAY_DAYS_DEFAULT));
     }
 
-    /** Les instructions de paiement dans la langue `$locale`, envoyées avec la référence d'un abonnement ; `null` : aucune. */
-    public static function paymentInstructions(string $locale): ?string
+    /**
+     * Les instructions de paiement dans la langue `$locale`, envoyées avec la référence d'un abonnement : celles du pays
+     * `$countryId` s'il en a (décision 2026-12-04-instructions-par-pays), sinon celles par défaut ; `null` : aucune.
+     */
+    public static function paymentInstructions(string $locale, ?int $countryId = null): ?string
     {
         $setting = self::query()->oldest('id')->first();
-        $text = $setting === null ? '' : trim((string) $setting->getTranslation('payment_instructions', $locale));
+        if ($setting === null) {
+            return null;
+        }
+        foreach ((array) $setting->country_payment_instructions as $entry) {
+            if ($countryId !== null && is_array($entry) && (int) ($entry['country_id'] ?? 0) === $countryId) {
+                $text = trim((string) (($entry['text'] ?? [])[$locale] ?? ''));
+                if ($text !== '') {
+                    return $text;
+                }
+            }
+        }
+        $text = trim((string) $setting->getTranslation('payment_instructions', $locale));
 
         return $text === '' ? null : $text;
+    }
+
+    /** « Prolonger » et le compte à rebours, sans réglage : 7 jours avant la fin (décision 2026-12-04-delai-prolonger-par-type). */
+    public const EXTEND_DAYS_DEFAULT = 7;
+
+    /** Combien de jours avant la fin d'affichage d'une offre « Prolonger » apparaît. */
+    public static function offerExtendDays(): int
+    {
+        return max(0, (int) (self::query()->oldest('id')->value('offer_extend_days') ?? self::EXTEND_DAYS_DEFAULT));
+    }
+
+    /** Combien de jours avant la fin d'affichage d'un partenaire « Prolonger » apparaît. */
+    public static function partnerExtendDays(): int
+    {
+        return max(0, (int) (self::query()->oldest('id')->value('partner_extend_days') ?? self::EXTEND_DAYS_DEFAULT));
     }
 
     /** La durée, en jours, de la période d'affichage posée à la publication d'un partenaire. */

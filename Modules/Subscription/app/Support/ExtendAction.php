@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
@@ -23,6 +24,12 @@ final class ExtendAction
         $type = app(SubscribableTypes::class)->typeOf($target);
         if ($allowed && $type !== null && $service->plansFor($target)->isNotEmpty()) {
             $item->action(__('subscription::subscription.extend'), form: SubscriptionExtendForm::name(), record: $type.'.'.$target->getKey());
+        }
+
+        // « Abonnement » : sa page, à tout moment, pour qui le gère (décision 2026-12-04-page-abonnement).
+        $filter = SubscriptionHistoryListing::filterFor($target);
+        if ($filter !== null && $user !== null && $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
+            $item->action(__('subscription::subscription.history.menu'), list: SubscriptionHistoryListing::name(), filter: $filter);
         }
 
         $pending = $target->pendingSubscription();

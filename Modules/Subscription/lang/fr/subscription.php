@@ -69,6 +69,15 @@ return [
         ],
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
+    // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
+    'history' => [
+        'menu' => 'Abonnement',
+        'title' => 'Abonnement',
+        'empty' => "Aucun abonnement pour l'instant : la période gratuite court, puis « Prolonger » propose les abonnements.",
+        'detail' => 'Référence :reference · :date',
+        'period' => 'Du :from au :to',
+        'pending' => "À payer avec la référence :reference en motif. L'affichage sera prolongé dès réception du paiement.",
+    ],
     'extend' => 'Prolonger',
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).

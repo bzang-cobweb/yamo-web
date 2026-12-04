@@ -9,6 +9,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Lists\PartnerPricingListing;
+use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Lists\SubscriptionPricingListing;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
@@ -62,6 +63,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         // « Tarifs » : les abonnements proposés, par type, dans « Mon espace » (décision 2026-12-04-page-tarifs).
         $this->app->make(ListingRegistry::class)->register(OfferPricingListing::class);
         $this->app->make(ListingRegistry::class)->register(PartnerPricingListing::class);
+        // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
+        $this->app->make(ListingRegistry::class)->register(SubscriptionHistoryListing::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('subscription', fn (): string => __('subscription::subscription.pricing.group'), 50);
         $links->addList('pricing', fn (): string => __('subscription::subscription.pricing.title'), fn (): string => SubscriptionPricingListing::first(), group: 'subscription', icon: ['ios' => 'tag', 'android' => 'sell']);

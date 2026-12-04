@@ -69,6 +69,15 @@ return [
         ],
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
+    // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
+    'history' => [
+        'menu' => 'Subscription',
+        'title' => 'Subscription',
+        'empty' => 'No subscription yet: the free period runs, then « Extend » offers the subscriptions.',
+        'detail' => 'Reference :reference · :date',
+        'period' => 'From :from to :to',
+        'pending' => 'To pay with the reference :reference as the payment reason. The display will be extended as soon as the payment is received.',
+    ],
     'extend' => 'Extend',
     'form' => [
         'field' => 'Subscription',

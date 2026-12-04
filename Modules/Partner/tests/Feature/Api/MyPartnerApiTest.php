@@ -215,7 +215,8 @@ class MyPartnerApiTest extends TestCase
         // 2026-11-27-mes-partenaires-historique).
         // « Voir » seul : plus de « Membres » ni de « Statistiques » (décision
         // 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
-        $this->assertSame([['label' => 'Voir', 'link' => '/partners/'.$partner->getKey()]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $item['actions']));
+        // « Abonnement » : sa page, à tout moment (décision 2026-12-04-page-abonnement).
+        $this->assertSame([['label' => 'Voir', 'link' => '/partners/'.$partner->getKey()], ['label' => 'Abonnement', 'link' => null]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $item['actions']));
         $latest = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(), 'type' => 'partner', 'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->getKey(),
             'thread' => 'partner:group:'.$partner->getKey(), 'data' => ['title' => 'Partenaire', 'body' => 'Texte'],
@@ -224,7 +225,7 @@ class MyPartnerApiTest extends TestCase
         // 2026-12-03-mes-partenaires-carte-vers-messages).
         $card = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
         $this->assertSame('/notifications/'.$latest->getKey(), $card['link']);
-        $this->assertSame(['Voir'], array_column($card['actions'], 'label'));
+        $this->assertSame(['Voir', 'Abonnement'], array_column($card['actions'], 'label'));
         // Sa page, pas encore publiée : pour ses comptes seulement.
         // Ni « Membres » ni « Statistiques » sur sa page (décision 2026-12-03-partenaire-page-sans-membres-statistiques).
         $this->asUser($user)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonPath('data.name', 'Déménageurs du Wouri')

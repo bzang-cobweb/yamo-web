@@ -84,6 +84,7 @@ return [
         // Décision 2026-12-02-mes-offres-avis-favoris.
         'saves' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
         'empty' => 'Rien pour l\'instant.',
+        'view' => 'Voir',
         'create' => 'Ajouter',
         'confirm' => 'Retirer cette offre ?',
         'remove' => 'Retirer',

@@ -84,6 +84,7 @@ return [
         // Décision 2026-12-02-mes-offres-avis-favoris.
         'saves' => '{0} Nicht gemerkt|{1} :count Mal gemerkt|[2,*] :count Mal gemerkt',
         'empty' => 'Noch nichts.',
+        'view' => 'Ansehen',
         'create' => 'Hinzufügen',
         'confirm' => 'Dieses Angebot entfernen?',
         'remove' => 'Entfernen',

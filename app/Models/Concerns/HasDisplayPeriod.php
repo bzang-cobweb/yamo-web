@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  * finie ne se renouvelle pas en republiant : payer, le jour venu, ne fera que poser ou prolonger ces dates.
  *
  * En scopes pour les requêtes et en méthodes pour un modèle chargé. Pour sa pastille, sa fin d'affichage (« … jusqu'au
- * 23 févr. 2027 ») et, les `DISPLAY_EXPIRING_DAYS` derniers jours, un compte à rebours (« … expire dans 5 jours »,
+ * 23 févr. 2027 ») et, les `extendDays()` derniers jours, un compte à rebours (« … expire dans 5 jours »,
  * « … demain », « … aujourd'hui ») ; le modèle donne ses textes (`displayUntilKeys()`). Le modèle garde les deux
  * colonnes dans ses attributs remplissables ; le trait les lit en dates.
  *
@@ -23,8 +23,12 @@ use Illuminate\Support\Carbon;
  */
 trait HasDisplayPeriod
 {
-    /** Les derniers jours d'affichage, où la pastille compte à rebours (décision 2026-12-03-statut-compte-a-rebours). */
-    public const DISPLAY_EXPIRING_DAYS = 7;
+    /**
+     * Combien de jours avant sa fin « Prolonger » apparaît et sa pastille compte à rebours (décisions
+     * 2026-12-03-statut-compte-a-rebours et 2026-12-04-delai-prolonger-par-type) : le réglage de la page Application,
+     * par type.
+     */
+    abstract public static function extendDays(): int;
 
     /**
      * Les clés de traduction de sa pastille : `until` (`:date`), `in` (`:count` jours), `tomorrow`, `today`.
@@ -119,7 +123,7 @@ trait HasDisplayPeriod
 
     /**
      * Le texte de sa pastille dans sa période d'affichage : « En ligne jusqu'au 23 févr. 2027 », ou les
-     * `DISPLAY_EXPIRING_DAYS` derniers jours « … expire dans 5 jours », « … demain », « … aujourd'hui ». Hors de sa
+     * `extendDays()` derniers jours « … expire dans 5 jours », « … demain », « … aujourd'hui ». Hors de sa
      * période : `null`.
      */
     public function displayUntilLabel(?string $locale = null): ?string
@@ -135,14 +139,14 @@ trait HasDisplayPeriod
         return (string) match (true) {
             $days === 0 => __($keys['today'], [], $locale),
             $days === 1 => __($keys['tomorrow'], [], $locale),
-            $days <= self::DISPLAY_EXPIRING_DAYS => __($keys['in'], ['count' => $days], $locale),
+            $days <= static::extendDays() => __($keys['in'], ['count' => $days], $locale),
             default => __($keys['until'], ['date' => $end->copy()->locale($locale)->isoFormat('ll')], $locale),
         };
     }
 
     /**
      * Peut-il être prolongé (décision 2026-12-03-prolonger-offre) ? Publié, et sa période est invalide, finie, ou dans ses
-     * `DISPLAY_EXPIRING_DAYS` derniers jours ; pas une période à venir ni loin de sa fin.
+     * `extendDays()` derniers jours ; pas une période à venir ni loin de sa fin.
      */
     public function canExtendDisplay(): bool
     {
@@ -156,7 +160,7 @@ trait HasDisplayPeriod
             return false;
         }
 
-        return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= self::DISPLAY_EXPIRING_DAYS;
+        return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= static::extendDays();
     }
 
     /**

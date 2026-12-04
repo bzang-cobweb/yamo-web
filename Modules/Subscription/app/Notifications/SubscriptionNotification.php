@@ -5,18 +5,23 @@ namespace Modules\Subscription\Notifications;
 use App\Models\Setting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
+use Modules\Notification\Contracts\HasNotificationThread;
+use Modules\Notification\Contracts\NotifiableGroup;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * Un abonnement notifié aux propriétaires de ce qui s'abonne (décision 2026-12-03-abonnements) : à payer (le montant,
  * la référence et les instructions de paiement), validé (la nouvelle fin d'affichage) ou refusé (le motif). Dans
  * l'onglet « Notifications », et par e-mail et SMS selon les canaux du destinataire, dans sa langue ; elle ouvre l'écran
- * où il se gère (« Mes offres », « Mes partenaires »).
+ * où il se gère (« Mes offres », « Mes partenaires »). Celles d'une offre font un fil, `subscription:offer:3`, celles
+ * d'un partenaire un autre, `subscription:partner:5` (décision 2026-12-04-fil-des-abonnements) : une carte, son suivi.
  */
-class SubscriptionNotification extends Notification implements ShouldQueue
+class SubscriptionNotification extends Notification implements HasNotificationThread, ShouldQueue
 {
     use Queueable;
 
@@ -60,6 +65,30 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         ];
     }
 
+    /**
+     * Le fil de ce qui s'abonne : `subscription:offer:3` ; un groupe (un partenaire) garde son fil, `partner:5`, avec ses
+     * autres notifications (décision 2026-12-04-abonnements-partenaire-fil-de-groupe) ; sa cible disparue : aucun.
+     */
+    public function notificationThread(object $notifiable): ?string
+    {
+        return self::threadOf($this->subscription);
+    }
+
+    /**
+     * Le fil des abonnements d'une offre, `subscription:{type}:{id}`, ou celui d'un groupe (`partner:{id}`) ; un type
+     * inconnu : `null`.
+     */
+    public static function threadOf(UserSubscription $subscription): ?string
+    {
+        $target = $subscription->target();
+        if ($target instanceof NotifiableGroup) {
+            return $target->groupThread();
+        }
+        $type = $target instanceof Model ? app(SubscribableTypes::class)->typeOf($target) : null;
+
+        return $type === null ? null : 'subscription:'.$type.':'.$target->getKey();
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
@@ -100,7 +129,10 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         if ($this->event !== self::REQUESTED) {
             return $body;
         }
-        $instructions = Setting::paymentInstructions($locale);
+        // Celles du pays de l'offre ou du partenaire, sinon celles par défaut (décision 2026-12-04-instructions-par-pays).
+        $target = $subscription->target();
+        $countryId = $target instanceof Model && $target->getAttribute('country_id') !== null ? (int) $target->getAttribute('country_id') : null;
+        $instructions = Setting::paymentInstructions($locale, $countryId);
 
         return $instructions === null ? $body : $body."\n\n".$instructions;
     }

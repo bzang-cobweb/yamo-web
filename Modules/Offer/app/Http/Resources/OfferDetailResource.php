@@ -16,7 +16,6 @@ use Modules\Notification\Support\NotificationThreads;
 use Modules\Offer\Domains\Domain;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Forms\OfferBookingForm;
-use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
@@ -122,10 +121,8 @@ class OfferDetailResource extends JsonResource
             'published_at' => $offer->published_at?->toIso8601String(),
             /** La date de publication, formatée (« 18 novembre 2026 », décision 2026-11-25-dates-formatees-serveur). */
             'published_on' => DisplayTime::date($offer->published_at, 'LL', $locale),
-            /** Statut, servi au seul propriétaire. */
-            // Pour le propriétaire, avec son ton : une pastille sur la photo, à la place du cœur
-            // (décision 2026-11-21-statut-a-la-place-du-coeur).
-            'status' => $owner ? ['value' => $offer->status->value, 'label' => $offer->status->label(), 'tone' => $offer->status->tone()] : null,
+            /** Plus de statut sur la fiche, même pour son propriétaire : il est sur la carte de « Mes offres » (décision 2026-12-04-barre-fiche-sans-proprietaire). */
+            'status' => null,
             /** Les avis (décision 2026-11-19-contrat-avis-offres) : moyenne, nombre, 5 derniers, le sien, s'il peut en donner un, et le retrait du sien ; `null` pour une offre non publiée. */
             'reviews' => $reviews,
             /**
@@ -137,16 +134,11 @@ class OfferDetailResource extends JsonResource
              * d'informations est une section `text` à lui seul.
              */
             'sections' => $this->sections(),
-            /** Bouton de la barre fixe (décision 2026-11-19-contrat-reservations) : « Réserver » (séjour) ou « Demander une visite », et le formulaire à ouvrir avec l'offre ; `null` pour son auteur, ou si le domaine ne le propose pas. Un visiteur non connecté le voit aussi : l'app le mène d'abord à la connexion. */
-            'booking' => $this->booking($offer, $domain, $owner),
-            /** Bouton de la barre fixe pour son auteur (décision 2026-11-19-fiche-bouton-modifier) : « Modifier » et le formulaire de l'offre, à ouvrir lié à elle ; `null` pour les autres. */
-            'edit' => $owner && $request->user('sanctum')?->can('update', $offer) ? ['label' => (string) __('offer::offer.edit'), 'form' => OfferForm::name()] : null,
-            /** « Retirer », pour son auteur, à la place du prix dans la barre fixe (décision 2026-11-22-retirer-depuis-la-fiche) : le libellé, la confirmation et l'envoi ; `null` pour les autres. */
-            'delete' => $owner && $request->user('sanctum')?->can('delete', $offer) ? [
-                'label' => (string) __('offer::offer.list.remove'),
-                'confirm' => (string) __('offer::offer.list.confirm'),
-                ...Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.list.removed'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),
-            ] : null,
+            /** Bouton de la barre fixe (décision 2026-11-19-contrat-reservations) : « Réserver » (séjour) ou « Demander une visite », et le formulaire à ouvrir avec l'offre ; `null` si le domaine ne le propose pas. Un visiteur non connecté le voit aussi : l'app le mène d'abord à la connexion. */
+            'booking' => $this->booking($offer, $domain),
+            /** La barre du bas est la même pour tous, son propriétaire compris : plus de « Modifier » ni de « Retirer », ils sont dans le menu de la carte de « Mes offres » (décision 2026-12-04-barre-fiche-sans-proprietaire). */
+            'edit' => null,
+            'delete' => null,
             /** Cœur de favori d'un membre connecté : plein si `active` ; PUT/DELETE sur `endpoint` ; `null` pour un visiteur, sa propre offre ou une offre non publiée. */
             'favorite' => $this->favorite($offer, $request),
         ];
@@ -265,11 +257,12 @@ class OfferDetailResource extends JsonResource
     /**
      * @return array{type: string, label: string, form: string}|null
      */
-    private function booking(Offer $offer, Domain $domain, bool $owner): ?array
+    private function booking(Offer $offer, Domain $domain): ?array
     {
         $type = $domain->bookingType($offer);
 
-        if ($owner || $type === null || ! $offer->isVisibleToOthers()) {
+        // Son propriétaire aussi voit « Réserver » et le prix (décision 2026-12-04-barre-fiche-sans-proprietaire).
+        if ($type === null || ! $offer->isVisibleToOthers()) {
             return null;
         }
 

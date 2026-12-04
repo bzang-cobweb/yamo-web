@@ -97,17 +97,17 @@ class BookingApiTest extends TestCase
             ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking']);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$unfurnished->getKey()}")
             ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Demander une visite', 'form' => 'offer.booking']);
-        // Son auteur : pas de réservation, mais « Modifier » (décision 2026-11-19-fiche-bouton-modifier).
+        // Son auteur voit la même barre : « Réserver », ni « Modifier » ni « Retirer » (décision
+        // 2026-12-04-barre-fiche-sans-proprietaire).
         $this->asUser($furnished->user)->getJson("/api/v1/offers/{$furnished->getKey()}")
-            ->assertJsonPath('data.booking', null)
-            ->assertJsonPath('data.edit', ['label' => 'Modifier', 'form' => 'offer.offer']);
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking'])
+            ->assertJsonPath('data.edit', null)
+            ->assertJsonPath('data.delete', null)
+            ->assertJsonPath('data.status', null);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.edit', null);
         // Le titre composé, sous le titre (décision 2026-11-22-fiche-titres-centres).
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.composed_title', OfferCardTitle::of($furnished, 'fr')[1]);
-        // « Retirer », pour son auteur seulement, à la place du prix (décision 2026-11-22-retirer-depuis-la-fiche).
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.delete', null);
-        $delete = $this->asUser($furnished->user)->getJson("/api/v1/offers/{$furnished->getKey()}")->json('data.delete');
-        $this->assertSame(['Retirer', 'Retirer cette offre ?', 'DELETE', "/v1/offers/{$furnished->getKey()}", true, ['action' => 'back', 'message' => 'Offre retirée.']], [$delete['label'], $delete['confirm'], $delete['method'], $delete['endpoint'], $delete['destructive'], $delete['success']]);
         $this->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/offers/{$unfurnished->getKey()}")->assertJsonPath('data.edit', null);
     }
 

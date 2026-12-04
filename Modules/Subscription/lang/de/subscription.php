@@ -69,6 +69,15 @@ return [
         ],
     ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
+    // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
+    'history' => [
+        'menu' => 'Abonnement',
+        'title' => 'Abonnement',
+        'empty' => 'Noch kein Abonnement: Die kostenlose Zeit läuft, danach bietet « Verlängern » die Abonnements an.',
+        'detail' => 'Referenz :reference · :date',
+        'period' => 'Vom :from bis :to',
+        'pending' => 'Mit der Referenz :reference als Verwendungszweck zu bezahlen. Die Anzeige wird verlängert, sobald die Zahlung eingegangen ist.',
+    ],
     'extend' => 'Verlängern',
     'form' => [
         'field' => 'Abonnement',

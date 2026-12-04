@@ -754,8 +754,10 @@ class OfferApiTest extends TestCase
         $this->assertNull($data[0]['favorite']);
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);
         $this->assertStringContainsString('900', $data[0]['highlight']);
-        // Plus de « Retirer » sur la carte : il est dans la fiche (décision 2026-11-22-retirer-depuis-la-fiche).
-        $this->assertNull($data[0]['delete']);
+        // « Retirer » revient sur la carte, plus dans la fiche (décision 2026-12-04-barre-fiche-sans-proprietaire).
+        $this->assertSame('Retirer', $data[0]['delete']['label']);
+        // « Voir » : sa fiche, en tête du menu.
+        $this->assertSame(['Voir', "/offers/{$mine->getKey()}"], [$data[0]['actions'][0]['label'], $data[0]['actions'][0]['link']]);
         // La carte ouvre sa fiche ; « Éditer » (le formulaire) dans le menu (décision 2026-11-22-logements-carte-vers-fiche).
         $this->assertSame("/offers/{$mine->getKey()}", $data[0]['link']);
         $this->assertSame('offer.offer', $data[0]['edit']['form']);

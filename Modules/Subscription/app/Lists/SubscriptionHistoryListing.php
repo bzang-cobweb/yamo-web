@@ -1,0 +1,170 @@
+<?php
+
+namespace Modules\Subscription\Lists;
+
+use App\Models\Setting;
+use Bza\Form\Support\DisplayTime;
+use Bza\Form\Support\Field;
+use Bza\Form\Support\Listing;
+use Bza\Form\Support\ListItem;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Auth\Models\User;
+use Modules\Subscription\Contracts\Subscribable;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Support\SubscribableTypes;
+
+/**
+ * La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement), ouverte à tout moment par
+ * « Abonnement » dans le menu de sa carte (« Mes offres », « Mes partenaires ») ; l'offre ou le partenaire en champ
+ * caché (`target`, « offer.3 »).
+ * - En tête, son nom et sa fin d'affichage (« Publiée jusqu'au 4 déc. 2026 », « Plus affiché pour l'instant. »).
+ * - Une carte par abonnement pris, du plus récent au plus ancien : sa durée, son montant, son statut en pastille, sa
+ *   référence et sa date ; en attente, les instructions de paiement du pays ; validé, la période obtenue ; refusé, le motif.
+ * - Pour ceux qui le gèrent seulement (`subscriptionOwners()` : l'auteur d'une offre, les administrateurs d'un
+ *   partenaire) ; un autre compte : aucune carte.
+ */
+class SubscriptionHistoryListing extends Listing
+{
+    /** Le champ caché de ce qui s'abonne : « offer.3 », « partner.5 ». */
+    public const TARGET = 'target';
+
+    public static function name(): string
+    {
+        return 'subscription.history';
+    }
+
+    /** Le filtre d'une carte : la page de son abonnement. */
+    public static function filterFor(Subscribable&Model $target): ?array
+    {
+        $type = app(SubscribableTypes::class)->typeOf($target);
+
+        return $type === null ? null : [self::TARGET => $type.'.'.$target->getKey()];
+    }
+
+    public function canBeViewedBy(?Authenticatable $user): bool
+    {
+        return $user instanceof User;
+    }
+
+    public function title(): string
+    {
+        return __('subscription::subscription.history.title');
+    }
+
+    public function searchPlaceholder(): ?string
+    {
+        return null;
+    }
+
+    public function emptyText(): string
+    {
+        return __('subscription::subscription.history.empty');
+    }
+
+    /** @return list<Field> */
+    public function filters(): array
+    {
+        return [Field::hidden(self::TARGET)];
+    }
+
+    /** En tête : son nom, et sa fin d'affichage. */
+    public function headingFor(array $filters, ?string $search = null): ?array
+    {
+        $target = $this->chosenTarget($filters);
+        if ($target === null) {
+            return null;
+        }
+        $locale = $this->locale();
+
+        return [
+            'title' => $target->subscriptionTitle($locale),
+            'subtitle' => $target->displayUntilDateLabel($locale) ?? (string) __('subscription::subscription.form.ended', [], $locale),
+        ];
+    }
+
+    /**
+     * @return Builder<UserSubscription>
+     */
+    public function query(): Builder
+    {
+        return UserSubscription::query()->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /** Toujours : les abonnements de la cible choisie, s'il la gère ; sinon aucun. */
+    protected function constrain(Builder $query, array $filters): void
+    {
+        $target = $this->chosenTarget($filters);
+        if ($target === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        $query->where('subscribable_type', $target->getMorphClass())->where('subscribable_id', $target->getKey());
+    }
+
+    public function item(Model $record): ListItem
+    {
+        /** @var UserSubscription $record */
+        $locale = $this->locale();
+        $status = $record->status;
+        $duration = (string) trans_choice('subscription::subscription.months', $record->months, ['count' => $record->months], $locale);
+        $amount = $record->amount > 0 ? $record->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale);
+
+        return ListItem::make($record->getKey(), $duration, $this->note($record, $locale))
+            ->tag($status->label(), $status->tone())
+            ->highlight($amount)
+            ->detail((string) __('subscription::subscription.history.detail', [
+                'reference' => $record->reference,
+                'date' => DisplayTime::date($record->created_at, 'll', $locale),
+            ], $locale));
+    }
+
+    /** En attente : les instructions de paiement ; validé : la période obtenue ; refusé : le motif. */
+    private function note(UserSubscription $record, string $locale): ?string
+    {
+        return match ($record->status) {
+            SubscriptionStatusEnum::PENDING => $this->instructions($record, $locale),
+            SubscriptionStatusEnum::VALIDATED => $record->starts_at === null || $record->expires_at === null ? null : (string) __('subscription::subscription.history.period', [
+                'from' => DisplayTime::date($record->starts_at, 'll', $locale),
+                'to' => DisplayTime::date($record->expires_at, 'll', $locale),
+            ], $locale),
+            SubscriptionStatusEnum::REFUSED => trim((string) $record->refusal_reason) === '' ? null : (string) $record->refusal_reason,
+        };
+    }
+
+    private function instructions(UserSubscription $record, string $locale): string
+    {
+        $target = $record->target();
+        $countryId = $target instanceof Model && $target->getAttribute('country_id') !== null ? (int) $target->getAttribute('country_id') : null;
+
+        return trim((string) __('subscription::subscription.history.pending', ['reference' => $record->reference], $locale)."\n\n".Setting::paymentInstructions($locale, $countryId));
+    }
+
+    /**
+     * L'offre ou le partenaire des filtres, si le compte le gère.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function chosenTarget(array $filters): (Subscribable&Model)|null
+    {
+        $value = $filters[self::TARGET] ?? null;
+        if (! is_string($value) || ! str_contains($value, '.') || ! $this->user instanceof User) {
+            return null;
+        }
+        [$type, $id] = explode('.', $value, 2);
+        $target = app(SubscribableTypes::class)->find($type, $id);
+        if ($target === null) {
+            return null;
+        }
+
+        return $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $this->user->getKey()) ? $target : null;
+    }
+
+    private function locale(): string
+    {
+        return $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
+    }
+}
