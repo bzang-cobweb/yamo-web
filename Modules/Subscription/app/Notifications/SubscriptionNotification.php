@@ -11,7 +11,6 @@ use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\HasNotificationThread;
 use Modules\Notification\Contracts\HasNotificationUser;
-use Modules\Notification\Contracts\NotifiableGroup;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -59,7 +58,9 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => $this->title(),
+            // Sur la carte, le type seul ; la pastille dit le statut, le fil l'étape (décision 2026-12-04-carte-type-abonnement).
+            'title' => (string) __('subscription::subscription.label'),
+            'step' => $this->event,
             'body' => $this->body(),
             'subscription_id' => (int) $this->subscription->getKey(),
             'subscription_status' => $this->subscription->status->value,
@@ -100,24 +101,19 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     }
 
     /**
-     * Le fil de ce qui s'abonne : `subscription:offer:3` ; un groupe (un partenaire) garde son fil, `partner:5`, avec ses
-     * autres notifications (décision 2026-12-04-abonnements-partenaire-fil-de-groupe) ; sa cible disparue : aucun.
+     * Le fil de ce qui s'abonne : `subscription:offer:3`, `subscription:partner:5` (décision
+     * 2026-12-04-fil-abonnement-partenaire-a-part) ; un fil de groupe, lu par tous ceux qui le gèrent
+     * (`SubscriptionThreads`) ; sa cible disparue : aucun.
      */
     public function notificationThread(object $notifiable): ?string
     {
         return self::threadOf($this->subscription);
     }
 
-    /**
-     * Le fil des abonnements d'une offre, `subscription:{type}:{id}`, ou celui d'un groupe (`partner:{id}`) ; un type
-     * inconnu : `null`.
-     */
+    /** Le fil des abonnements d'une offre ou d'un partenaire, `subscription:{type}:{id}` ; un type inconnu : `null`. */
     public static function threadOf(UserSubscription $subscription): ?string
     {
         $target = $subscription->target();
-        if ($target instanceof NotifiableGroup) {
-            return $target->groupThread();
-        }
         $type = $target instanceof Model ? app(SubscribableTypes::class)->typeOf($target) : null;
 
         return $type === null ? null : 'subscription:'.$type.':'.$target->getKey();

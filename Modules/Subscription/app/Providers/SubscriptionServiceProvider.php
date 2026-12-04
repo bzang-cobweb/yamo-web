@@ -7,6 +7,7 @@ use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Notification\Support\NotificationFilters;
+use Modules\Notification\Support\NotificationThreads;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -19,6 +20,7 @@ use Modules\Subscription\Notifications\SubscriptionNotificationFilter;
 use Modules\Subscription\Policies\SubscriptionPolicy;
 use Modules\Subscription\Policies\UserSubscriptionPolicy;
 use Modules\Subscription\Support\SubscribableTypes;
+use Modules\Subscription\Support\SubscriptionThreads;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 /**
@@ -72,6 +74,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(SubscriptionHistoryListing::class);
         // « Abonnement » dans le filtre « Type » des notifications (décision 2026-12-04-filtre-type-abonnement).
         $this->app->make(NotificationFilters::class)->register(SubscriptionNotificationFilter::class);
+        // Ses fils, lus par tous ceux qui gèrent (décision 2026-12-04-fil-abonnement-partenaire-a-part).
+        $this->app->make(NotificationThreads::class)->registerGroup(SubscriptionThreads::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('subscription', fn (): string => __('subscription::subscription.pricing.group'), 50);
         $links->addList('pricing', fn (): string => __('subscription::subscription.pricing.title'), fn (): string => SubscriptionPricingListing::first(), group: 'subscription', icon: ['ios' => 'tag', 'android' => 'sell']);

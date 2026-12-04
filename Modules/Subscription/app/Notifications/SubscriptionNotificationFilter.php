@@ -17,12 +17,16 @@ use Modules\Subscription\Models\UserSubscription;
  *   « Validé », « Refusé »), lu dans ses données (`subscription_status`).
  * - dans son fil, chaque étape avec l'abonnement (« Demande d'abonnement · 3 mois · 13 500 FCFA », décision
  *   2026-12-04-fil-abonnement-etapes), une demande avec la fin d'alors (« · expire le 4 déc. 2026 »), validé avec sa fin (« · jusqu'au 4 mars 2027 ») ;
+ * - sur la carte d'un message, la pastille du statut réel de son abonnement (décision 2026-12-04-message-statut-reel) ;
  * - sur chaque carte, la pastille du statut annoncé (décision 2026-12-04-pastille-abonnement).
  * Ni titre recalculé, ni recherche à elle : son titre dit déjà l'étape, et la recherche passe par le titre de
  * l'offre ou le nom du partenaire (`offer_id`, `partner_id`).
  */
 class SubscriptionNotificationFilter implements NotificationFilter
 {
+    /** @var array<int, SubscriptionStatusEnum|string|null> Le statut des abonnements déjà lus, par identifiant. */
+    private array $statuses = [];
+
     /** La clé du type « Abonnement » dans le filtre « Type ». */
     public const SUBSCRIPTION = 'subscription';
 
@@ -54,6 +58,14 @@ class SubscriptionNotificationFilter implements NotificationFilter
      */
     public function tag(DatabaseNotification $notification): ?array
     {
+        // Un message : le statut réel de son abonnement, lu à l'affichage (décision 2026-12-04-message-statut-reel).
+        if ($notification->getAttribute('type') === SubscriptionMessageReceived::class) {
+            $id = (int) (((array) $notification->data)['subscription_id'] ?? 0);
+            $this->statuses[$id] ??= UserSubscription::query()->whereKey($id)->value('status');
+            $status = $this->statuses[$id] instanceof SubscriptionStatusEnum ? $this->statuses[$id] : SubscriptionStatusEnum::tryFrom((string) $this->statuses[$id]);
+
+            return $status === null ? null : ['label' => $status->label(), 'tone' => $status->tone()];
+        }
         if ($notification->getAttribute('type') !== SubscriptionNotification::class) {
             return null;
         }
@@ -76,7 +88,14 @@ class SubscriptionNotificationFilter implements NotificationFilter
             return null;
         }
         $data = (array) $notification->data;
-        $title = (string) ($data['title'] ?? '');
+        // L'étape (« Demande d'abonnement », « Abonnement validé », « Abonnement refusé ») : la carte ne dit que le type
+        // (décision 2026-12-04-carte-type-abonnement) ; une ancienne notification, d'après le statut annoncé.
+        $step = $data['step'] ?? match ($data['subscription_status'] ?? null) {
+            SubscriptionStatusEnum::VALIDATED->value => SubscriptionNotification::VALIDATED,
+            SubscriptionStatusEnum::REFUSED->value => SubscriptionNotification::REFUSED,
+            default => SubscriptionNotification::REQUESTED,
+        };
+        $title = (string) __('subscription::subscription.notify.'.$step.'.title');
         $subscription = UserSubscription::query()->find($data['subscription_id'] ?? 0);
         if ($subscription === null) {
             return $title;

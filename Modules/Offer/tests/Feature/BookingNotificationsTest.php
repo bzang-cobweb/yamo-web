@@ -180,26 +180,27 @@ class BookingNotificationsTest extends TestCase
 
         $this->assertSame('pending', $data['booking_status']);
         $this->assertSame('received', $data['step']);
-        $this->assertSame('Demande de séjour reçue', $data['title']);
+        $this->assertSame('Demande de séjour', $data['title']);
     }
 
     public function test_every_title_names_the_request_type(): void
     {
-        // Décision 2026-11-26-titres-type-de-demande : la carte, le suivi et l'e-mail disent « séjour » ou « visite ».
-        $this->assertSame('Demande de séjour reçue', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::STAY));
-        $this->assertSame('Demande de visite envoyée', BookingNotification::title(BookingStepEnum::RECEIVED, true, BookingTypeEnum::VISIT));
-        $this->assertSame('Demande de visite acceptée', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
-        $this->assertSame('Demande de séjour modifiée', BookingNotification::title(BookingStepEnum::UPDATED, false, BookingTypeEnum::STAY));
+        // Décision 2026-11-26-titres-type-de-demande : la carte, le suivi et l'e-mail disent « séjour » ou « visite » ; la
+        // carte, la demande seule (décision 2026-12-04-carte-type-abonnement).
+        $this->assertSame('Demande de séjour', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::STAY));
+        $this->assertSame('Demande de visite', BookingNotification::title(BookingStepEnum::RECEIVED, true, BookingTypeEnum::VISIT));
+        $this->assertSame('Demande de visite', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Demande de séjour', BookingNotification::title(BookingStepEnum::UPDATED, false, BookingTypeEnum::STAY));
         $this->assertSame('Demande de visite refusée', BookingNotification::stepLabel(BookingStepEnum::REFUSED, BookingTypeEnum::VISIT));
         $this->assertSame('Demande de séjour annulée', BookingNotification::stepLabel(BookingStepEnum::CANCELLED, BookingTypeEnum::STAY));
-        // Sans type connu : le titre d'avant.
-        $this->assertSame('Demande acceptée', BookingNotification::title(BookingStepEnum::ACCEPTED, false));
+        // Sans type connu : « Demande ».
+        $this->assertSame('Demande', BookingNotification::title(BookingStepEnum::ACCEPTED, false));
 
         app()->setLocale('en');
-        $this->assertSame('Visit request received', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Visit request', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::VISIT));
         $this->assertSame('Stay request sent', BookingNotification::stepLabel(BookingStepEnum::RECEIVED, BookingTypeEnum::STAY));
         app()->setLocale('de');
-        $this->assertSame('Besichtigungsanfrage angenommen', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Besichtigungsanfrage', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
         app()->setLocale('fr');
 
         // Une visite : le titre enregistré, le type gardé pour une demande supprimée, le sujet de l'e-mail.
@@ -207,7 +208,7 @@ class BookingNotificationsTest extends TestCase
         $booking->forceFill(['type' => BookingTypeEnum::VISIT, 'check_out' => null, 'guests' => null, 'total' => null])->save();
         $notification = BookingNotification::for($booking->refresh(), BookingStepEnum::ACCEPTED);
         $data = $notification->toArray($booking->user);
-        $this->assertSame('Demande de visite acceptée', $data['title']);
+        $this->assertSame('Demande de visite', $data['title']);
         $this->assertSame('visit', $data['booking_type']);
         $this->assertSame('Demande de visite acceptée : '.$booking->offer->getTranslation('title', 'fr'), $notification->toMail($booking->user)->subject);
     }
@@ -225,10 +226,10 @@ class BookingNotificationsTest extends TestCase
         ]);
         $filter = app(OfferNotificationFilter::class);
 
-        $this->assertSame('Demande de visite acceptée', $filter->title($notification(['booking_type' => 'visit']), $reader));
+        $this->assertSame('Demande de visite', $filter->title($notification(['booking_type' => 'visit']), $reader));
         $this->assertSame('Demande de visite acceptée', $filter->step($notification(['booking_type' => 'visit']), $reader));
-        // Une ancienne notification, sans type : le titre d'avant.
-        $this->assertSame('Demande acceptée', $filter->title($notification([]), $reader));
+        // Une ancienne notification, sans type : « Demande ».
+        $this->assertSame('Demande', $filter->title($notification([]), $reader));
     }
 
     public function test_the_pill_is_the_real_booking_status_in_the_reader_language(): void
@@ -289,7 +290,7 @@ class BookingNotificationsTest extends TestCase
 
         $notification = $owner->notifications()->sole();
         // Le type de l'action (décision 2026-11-22-notification-par-action).
-        $this->assertSame('Stay request received', $notification->data['title']);
+        $this->assertSame('Stay request', $notification->data['title']);
         $this->assertStringContainsString('Marie Curie sent a stay request for', $notification->data['body']);
         // Plus de « Traiter la demande » vers le calendrier : il répond sur la page de la demande (décision
         // 2026-12-02-repondre-sur-la-demande).

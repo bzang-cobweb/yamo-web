@@ -265,7 +265,16 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         }
     }
 
-    /** `partner_id`, comme ses autres notifications ; son fil de groupe les réunit déjà. */
+    /**
+     * Les partenaires qu'il administre : il lit leur fil d'abonnement, pas un simple membre (décision
+     * 2026-12-04-fil-abonnement-partenaire-a-part).
+     */
+    public static function subscriptionKeysOf(User $user): array
+    {
+        return array_values(self::query()->whereHas('users', fn (Builder $users) => $users->whereKey($user->getKey())->where('is_admin', true))->pluck('id')->all());
+    }
+
+    /** `partner_id`, comme ses autres notifications. */
     public function subscriptionNotificationData(): array
     {
         return ['partner_id' => (int) $this->getKey()];

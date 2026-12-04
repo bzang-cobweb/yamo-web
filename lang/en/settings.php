@@ -20,6 +20,7 @@ return [
     'add_country_payment_instructions' => 'Add a country',
     'country' => 'Country',
     'payment_instructions' => 'Payment instructions',
+    'subscription_notify_user' => 'Account notified of subscriptions',
     'partner_notify_user' => 'Account notified of partner requests',
     'minimum_age' => 'Minimum age',
     'default_role' => 'Role of new accounts',
@@ -33,6 +34,7 @@ return [
     'hours' => 'hours',
     'cancel_notice_hours' => 'Booking cancellation notice',
     'help' => [
+        'subscription_notify_user' => "This back-office account receives the owners' messages about their subscriptions. Empty: the first super administrator.",
         'partner_notify_user' => 'This back-office account is notified each time a partner is added or edited from the app. Empty: nobody.',
         'home_count' => 'Drawn at random each time the home is shown. Empty: 10.',
         'home_featured' => 'From 2 to 4, at the top of the home page. Featured offers first, drawn at random, then the best rated and most recent offers. Empty: 2.',

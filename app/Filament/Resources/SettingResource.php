@@ -98,6 +98,12 @@ class SettingResource extends AbstractResource
                         // des formules (décision 2026-12-04-formules-abonnement).
                         Tab::make(__('settings.sections.subscriptions'))
                             ->schema([
+                                // Qui reçoit les messages des propriétaires (décision 2026-12-04-compte-des-abonnements).
+                                Select::make('subscription_notify_user_id')
+                                    ->label(__('settings.subscription_notify_user'))
+                                    ->helperText(__('settings.help.subscription_notify_user'))
+                                    ->options(fn (): array => self::backOfficeUsers())
+                                    ->searchable(),
                                 Repeater::make('country_payment_instructions')
                                     ->label(__('settings.country_payment_instructions'))
                                     ->helperText(__('settings.help.country_payment_instructions'))

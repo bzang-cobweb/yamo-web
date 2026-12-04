@@ -176,7 +176,8 @@ class SubscriptionTest extends TestCase
         $service->refuse($refused, null, 'Aucun paiement.');
         $this->travel(1)->minutes();
         $service->request($second, $plan, $owner);
-        $ids = fn (array $filter): array => array_column($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'title');
+        // Les cartes disent « Abonnement » ; leur pastille, le statut (décision 2026-12-04-carte-type-abonnement).
+        $ids = fn (array $filter): array => array_map(fn (array $item): string => $item['title'].' · '.$item['tag']['label'], $this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'));
 
         // Le type, dans « Notifications » et dans celles de « Mes offres », avec ses statuts.
         foreach ([[], ['my_offers' => '1']] as $scope) {
@@ -222,14 +223,13 @@ class SubscriptionTest extends TestCase
         $this->assertSame([(string) $owner->getKey(), null], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
 
         // La pastille du statut annoncé (décision 2026-12-04-pastille-abonnement).
-        $tags = collect($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'subscription']]))->json('data.items'))->mapWithKeys(fn (array $item): array => [$item['title'] => $item['tag']]);
-        $this->assertSame(['label' => 'Refusé', 'tone' => 'danger'], $tags['Abonnement refusé']);
-        $this->assertSame(['label' => 'En attente de paiement', 'tone' => 'warning'], $tags["Demande d'abonnement"]);
+        $tags = collect($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'subscription']]))->json('data.items'))->map(fn (array $item): array => [$item['title'], $item['tag']])->all();
+        $this->assertEqualsCanonicalizing([['Abonnement', ['label' => 'Refusé', 'tone' => 'danger']], ['Abonnement', ['label' => 'En attente de paiement', 'tone' => 'warning']]], $tags);
 
         // Le statut annoncé : un fil par offre, sa dernière étape en carte.
-        $this->assertEqualsCanonicalizing(['Abonnement refusé', "Demande d'abonnement"], $ids(['type' => 'subscription']));
-        $this->assertSame(['Abonnement refusé'], $ids(['type' => 'subscription', 'status' => ['subscription_refused']]));
-        $this->assertSame(["Demande d'abonnement"], $ids(['type' => 'subscription', 'status' => ['subscription_pending']]));
+        $this->assertEqualsCanonicalizing(['Abonnement · Refusé', 'Abonnement · En attente de paiement'], $ids(['type' => 'subscription']));
+        $this->assertSame(['Abonnement · Refusé'], $ids(['type' => 'subscription', 'status' => ['subscription_refused']]));
+        $this->assertSame(['Abonnement · En attente de paiement'], $ids(['type' => 'subscription', 'status' => ['subscription_pending']]));
     }
 
     public function test_the_owner_writes_to_the_team_from_the_notification_and_the_team_replies(): void
@@ -237,7 +237,7 @@ class SubscriptionTest extends TestCase
         // Décision 2026-12-04-messages-abonnement.
         $team = User::factory()->create(['first_name' => '', 'last_name' => '']);
         $team->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
-        Setting::current()->update(['partner_notify_user_id' => $team->getKey()]);
+        Setting::current()->update(['subscription_notify_user_id' => $team->getKey()]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 3, 13500)->getKey()])->assertNoContent();
@@ -261,7 +261,14 @@ class SubscriptionTest extends TestCase
         $this->travel(1)->minutes();
         app(SubscriptionService::class)->message($taken, $team, 'Bien reçu, merci.', fromTeam: true);
         $reply = $owner->notifications()->where('type', SubscriptionMessageReceived::class)->sole();
-        $history = $this->api($owner, 'GET', '/api/v1/notifications/'.$reply->getKey())->assertOk()->json('data.history');
+        $replyPage = $this->api($owner, 'GET', '/api/v1/notifications/'.$reply->getKey())->assertOk();
+        // Sa carte : « Abonnement » et le statut réel de l'abonnement, en attente (décision 2026-12-04-message-statut-reel).
+        $card = collect($this->api($owner, 'GET', '/api/v1/notifications')->json('data.items'))->firstWhere('id', (string) $reply->getKey());
+        $this->assertSame(['Abonnement', 'En attente de paiement'], [$card['title'], $card['tag']['label']]);
+        // Un message est du type « Abonnement » : sous le titre, et dans le filtre « Type ».
+        $this->assertSame('Abonnement · 3 mois', $replyPage->json('data.type_label'));
+        $this->assertContains((string) $reply->getKey(), array_column($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'subscription']]))->json('data.items'), 'id'));
+        $history = $replyPage->json('data.history');
         $messages = array_values(array_filter($history, fn (array $step): bool => $step['message'] !== null));
         $this->assertSame(["J'ai payé par MTN MoMo.", 'Bien reçu, merci.'], array_column($messages, 'message'));
         $this->assertSame('Administrateur', $messages[1]['actor']['name']);
@@ -309,7 +316,8 @@ class SubscriptionTest extends TestCase
         $amount = Number::currency(25000, 'XAF', 'fr');
         $notification = $owner->notifications()->where('type', SubscriptionNotification::class)->sole();
         // Le titre dit l'étape ; l'abonnement en tête du texte (décision 2026-12-04-notification-abonnement).
-        $this->assertSame("Demande d'abonnement", $notification->data['title']);
+        // Sur la carte, le type seul ; l'étape gardée dans ses données (décision 2026-12-04-carte-type-abonnement).
+        $this->assertSame(['Abonnement', 'requested'], [$notification->data['title'], $notification->data['step']]);
         $this->assertSame("Abonnement : 6 mois · {$amount}\n\n".'Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
         $this->assertSame('/lists/offer.mine', $notification->data['link']);
         // Avec ses autres notifications dans l'onglet Notifications de « Mes offres » (décision
@@ -338,7 +346,9 @@ class SubscriptionTest extends TestCase
         $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
         $service = app(SubscriptionService::class);
         $plan = $this->plan('offer', 3, 15000);
-        $titled = fn (string $title): ?DatabaseNotification => $owner->notifications()->where('type', SubscriptionNotification::class)->get()->first(fn (DatabaseNotification $n): bool => $n->data['title'] === $title);
+        // Retrouver une étape par son titre d'étape (la carte ne dit que « Abonnement »).
+        $steps = ['Abonnement validé' => 'validated', 'Abonnement refusé' => 'refused', "Demande d'abonnement" => 'requested'];
+        $titled = fn (string $title): ?DatabaseNotification => $owner->notifications()->where('type', SubscriptionNotification::class)->get()->first(fn (DatabaseNotification $n): bool => ($n->data['step'] ?? null) === $steps[$title]);
 
         // Validé : prolongé après sa fin, qui court encore ; le moyen et la référence du paiement gardés.
         $offer = $this->endingOffer($owner);
@@ -454,7 +464,16 @@ class SubscriptionTest extends TestCase
         // Ses administrateurs sont prévenus ; pas un simple membre.
         $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame(0, $member->notifications()->where('type', SubscriptionNotification::class)->count());
-        $this->assertSame($partner->groupThread(), $admin->notifications()->where('type', SubscriptionNotification::class)->value('thread'));
+        // Un deuxième administrateur : pas de notification à lui, mais il lit le fil ; le simple membre, non (décision
+        // 2026-12-04-fil-abonnement-partenaire-a-part).
+        $second = $this->member();
+        $partner->users()->attach($second->getKey(), ['is_admin' => true]);
+        $threads = fn (User $user): array => array_column($this->api($user, 'GET', '/api/v1/notifications')->assertOk()->json('data.items'), 'title');
+        $this->assertSame(0, $second->notifications()->count());
+        $this->assertContains('Abonnement', $threads($second));
+        $this->assertNotContains('Abonnement', $threads($member));
+        // Son fil d'abonnement à part, pas celui du partenaire (décision 2026-12-04-fil-abonnement-partenaire-a-part).
+        $this->assertSame('subscription:partner:'.$partner->getKey(), $admin->notifications()->where('type', SubscriptionNotification::class)->value('thread'));
         // Sa page : « Écrire » à l'équipe, pas aux autres comptes du partenaire (décision 2026-12-04-messages-abonnement).
         $page = $this->api($admin, 'GET', '/api/v1/notifications/'.$admin->notifications()->where('type', SubscriptionNotification::class)->value('id'))->assertOk();
         $taken = UserSubscription::query()->where('subscribable_type', $partner->getMorphClass())->sole();

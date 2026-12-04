@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-04-statut-apres-le-titre.md (pour la carte de notification)
+
 # Notification : la pastille du statut en haut à droite ; le calendrier comme la liste
 
 - **Type** : décision de conception

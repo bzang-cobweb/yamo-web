@@ -95,8 +95,8 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
 
         // Le propriétaire écrit : à répondre, dans le compteur du menu et le filtre, même validé (décision
         // 2026-12-04-messages-sans-reponse).
-        // Le compte du back-office prévenu reçoit les messages des propriétaires.
-        Setting::current()->update(['partner_notify_user_id' => auth()->id()]);
+        // Le compte du back-office des abonnements reçoit les messages des propriétaires (décision 2026-12-04-compte-des-abonnements).
+        Setting::current()->update(['subscription_notify_user_id' => auth()->id()]);
         $validated = UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
         app(SubscriptionService::class)->message($validated, $admin, "J'ai une question.", fromTeam: false);
@@ -126,9 +126,9 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->callAction(TestAction::make('messages')->table($subscription), ['reply' => 'Paiement bien reçu.'])
             ->assertHasNoFormErrors();
 
-        // Une seule notification, à son administrateur, dans le fil de groupe du partenaire.
+        // Une seule notification, à son administrateur, dans le fil d'abonnement du partenaire.
         $reply = $admin->notifications()->where('type', SubscriptionMessageReceived::class)->where('data->subscription_id', $subscription->getKey())->sole();
-        $this->assertSame(['Paiement bien reçu.', true, $partner->groupThread()], [$reply->data['message'], $reply->data['from_team'], $reply->thread]);
+        $this->assertSame(['Paiement bien reçu.', true, 'subscription:partner:'.$partner->getKey()], [$reply->data['message'], $reply->data['from_team'], $reply->thread]);
     }
 
     public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void

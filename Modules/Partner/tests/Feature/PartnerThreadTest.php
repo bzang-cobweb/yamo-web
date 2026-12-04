@@ -245,7 +245,9 @@ class PartnerThreadTest extends AuthFilamentTestCase
         });
 
         $this->api($member, 'GET', '/notifications')->assertOk();
-        $this->assertSame(1, $queries);
+        // Une fois par groupe : ses partenaires, et les fils d'abonnement de ceux qu'il administre (décision
+        // 2026-12-04-fil-abonnement-partenaire-a-part).
+        $this->assertSame(2, $queries);
     }
 
     public function test_back_office_edits_notify_the_author_but_not_the_back_office_user(): void

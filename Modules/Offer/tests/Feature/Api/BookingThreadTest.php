@@ -80,13 +80,14 @@ class BookingThreadTest extends TestCase
         // Décision 2026-11-26-titre-destinataire.
         $booking = $this->request(3);
         $received = $this->owner->notifications()->sole();
-        $this->assertSame('Demande de séjour reçue', $received->data['title']);
+        // La carte dit la demande seule (décision 2026-12-04-carte-type-abonnement).
+        $this->assertSame('Demande de séjour', $received->data['title']);
 
         // Le destinataire : le titre enregistré à l'envoi, tel quel, même s'il a changé depuis.
         $received->forceFill(['data' => [...$received->data, 'title' => 'Titre à l’envoi']])->save();
         $this->assertSame('Titre à l’envoi', $this->cards($this->owner)[0]['title']);
         // L'expéditeur : le titre de son action, rédigé pour lui dans sa langue, pas celui du destinataire.
-        $this->assertSame('Demande de séjour envoyée', $this->cards($this->guest)[0]['title']);
+        $this->assertSame('Demande de séjour', $this->cards($this->guest)[0]['title']);
         $this->assertSame((string) $booking->getKey(), (string) $received->data['booking_id']);
     }
 
@@ -103,8 +104,8 @@ class BookingThreadTest extends TestCase
         $owner = $this->cards($this->owner);
         $this->assertCount(1, $owner);
         $this->assertSame(['label' => 'Annulée', 'tone' => 'neutral'], $owner[0]['tag']);
-        // Le titre de la carte : le type de l'action, sa dernière étape (décision 2026-11-22-notification-par-action).
-        $this->assertSame('Demande de séjour annulée', $owner[0]['title']);
+        // Le titre de la carte : la demande seule, la pastille dit le statut (décision 2026-12-04-carte-type-abonnement).
+        $this->assertSame('Demande de séjour', $owner[0]['title']);
         // Un seul titre, calculé à l'affichage : plus de `card_title` (décision 2026-11-26-titre-calcule).
         $this->assertArrayNotHasKey('card_title', $owner[0]);
         // Le membre : une carte, l'acceptation.
@@ -551,12 +552,12 @@ class BookingThreadTest extends TestCase
         $this->assertSame(2, $this->api($this->owner, 'GET', '/unread-count')->assertOk()->json('data.unread'));
         $cards = collect($this->cards($this->owner))->keyBy('title');
         $this->assertCount(2, $cards);
-        $this->assertFalse($cards['Demande de séjour annulée']['read']);
+        $this->assertFalse($cards['Demande de séjour']['read']);
 
-        $this->api($this->owner, 'POST', '/'.$cards['Demande de séjour annulée']['id'].'/read')->assertNoContent();
+        $this->api($this->owner, 'POST', '/'.$cards['Demande de séjour']['id'].'/read')->assertNoContent();
 
         $this->assertSame(1, $this->api($this->owner, 'GET', '/unread-count')->json('data.unread'));
-        $this->assertTrue(collect($this->cards($this->owner))->keyBy('title')['Demande de séjour annulée']['read']);
+        $this->assertTrue(collect($this->cards($this->owner))->keyBy('title')['Demande de séjour']['read']);
     }
 
     public function test_opening_a_request_from_a_read_step_still_marks_the_whole_thread_read(): void

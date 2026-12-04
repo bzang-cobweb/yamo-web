@@ -555,6 +555,12 @@ class Offer extends Model implements HasMedia, Subscribable
         return implode(', ', array_filter([trim((string) $address->street), trim($address->zip.' '.$address->city)], fn (string $part): bool => $part !== '')) ?: null;
     }
 
+    /** Ses offres, supprimées comprises : il lit leur fil d'abonnement (décision 2026-12-04-fil-abonnement-partenaire-a-part). */
+    public static function subscriptionKeysOf(User $user): array
+    {
+        return array_values(self::query()->withTrashed()->where('user_id', $user->getKey())->pluck('id')->all());
+    }
+
     /** `offer_id` : ses notifications d'abonnement dans l'onglet Notifications de « Mes offres » (décision 2026-12-04-abonnements-dans-mes-offres). */
     public function subscriptionNotificationData(): array
     {

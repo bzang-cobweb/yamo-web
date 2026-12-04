@@ -20,6 +20,7 @@ return [
     'add_country_payment_instructions' => 'Land hinzufügen',
     'country' => 'Land',
     'payment_instructions' => 'Zahlungsanweisungen',
+    'subscription_notify_user' => 'Für Abonnements benachrichtigtes Konto',
     'partner_notify_user' => 'Benachrichtigtes Konto für Partneranfragen',
     'minimum_age' => 'Mindestalter',
     'default_role' => 'Rolle neuer Konten',
@@ -33,6 +34,7 @@ return [
     'hours' => 'Stunden',
     'cancel_notice_hours' => 'Stornierungsfrist einer Buchung',
     'help' => [
+        'subscription_notify_user' => 'Dieses Backoffice-Konto erhält die Nachrichten der Eigentümer zu ihren Abonnements. Leer: der erste Superadministrator.',
         'partner_notify_user' => 'Dieses Backoffice-Konto wird bei jedem Hinzufügen oder Ändern eines Partners in der App benachrichtigt. Leer: niemand.',
         'home_count' => 'Bei jedem Aufruf der Startseite zufällig ausgewählt. Leer: 10.',
         'home_featured' => '2 bis 4, oben auf der Startseite. Zuerst die hervorgehobenen Angebote, zufällig gezogen, ergänzt durch die am besten bewerteten und neuesten Angebote. Leer: 2.',

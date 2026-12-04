@@ -59,7 +59,8 @@ class SubscriptionMessageReceived extends Notification implements HasNotificatio
         $text = $this->text;
 
         return [
-            'title' => (string) __('subscription::subscription.message.title'),
+            // Sur la carte, le type seul, comme les autres notifications d'abonnement (décision 2026-12-04-carte-type-abonnement).
+            'title' => (string) __('subscription::subscription.label'),
             'body' => $text,
             'summary' => $text,
             'message' => $text,

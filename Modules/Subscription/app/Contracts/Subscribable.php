@@ -73,6 +73,14 @@ interface Subscribable
      */
     public function subscriptionNotificationData(): array;
 
+    /**
+     * Les identifiants de ceux que gère le compte `$user` (ses offres, les partenaires qu'il administre) : il lit leur fil
+     * d'abonnement (décision 2026-12-04-fil-abonnement-partenaire-a-part).
+     *
+     * @return list<int|string>
+     */
+    public static function subscriptionKeysOf(User $user): array;
+
     /** L'écran de l'app où il se gère (« /lists/offer.mine »), ouvert depuis une notification. */
     public function subscriptionLink(): string;
 }

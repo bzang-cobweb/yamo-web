@@ -6,10 +6,10 @@ use App\Models\Setting;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
+use Modules\Notification\Support\NotificationThreads;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
@@ -164,8 +164,8 @@ class SubscriptionService
 
     /**
      * Un message au sujet d'un abonnement (décision 2026-12-04-messages-abonnement) : une seule notification, envoyée à
-     * l'autre partie. Du propriétaire : au compte du back-office prévenu des demandes (page Application), à défaut au
-     * premier super administrateur. De l'équipe : à celui qui a pris l'abonnement s'il le gère encore, sinon au premier
+     * l'autre partie. Du propriétaire : au compte du back-office des abonnements (page Application, décision
+     * 2026-12-04-compte-des-abonnements), à défaut au premier super administrateur. De l'équipe : à celui qui a pris l'abonnement s'il le gère encore, sinon au premier
      * qui le gère ; le fil de groupe d'un partenaire le montre à tous ses comptes. Sans destinataire, rien n'est envoyé.
      */
     public function message(UserSubscription $subscription, User $sender, string $text, bool $fromTeam): void
@@ -179,7 +179,9 @@ class SubscriptionService
     /** Le compte du back-office qui reçoit les messages des propriétaires. */
     private function teamRecipient(): ?User
     {
-        return Setting::partnerNotifyUser() ?? User::role(RoleEnum::SUPER_ADMIN->value)->oldest('id')->first();
+        // Le compte réglé pour les abonnements (décision 2026-12-04-compte-des-abonnements), à défaut le premier super
+        // administrateur.
+        return Setting::subscriptionNotifyUser() ?? User::role(RoleEnum::SUPER_ADMIN->value)->oldest('id')->first();
     }
 
     /** Le propriétaire qui reçoit les réponses de l'équipe. */
@@ -191,12 +193,12 @@ class SubscriptionService
     }
 
     /**
-     * La page de la notification « Prolongation à payer » que `$user` a reçue pour `$subscription` (le montant, la
-     * référence, les instructions), ou `null` s'il n'en a pas reçu.
+     * La page de la notification « Demande d'abonnement » de `$subscription` que `$user` voit (reçue, ou dans le fil de
+     * ce qu'il gère : décision 2026-12-04-fil-abonnement-partenaire-a-part), ou `null`.
      */
     public function requestNotificationLink(UserSubscription $subscription, User $user): ?string
     {
-        $id = $user->notifications()
+        $id = app(NotificationThreads::class)->visibleTo($user)
             ->where('type', SubscriptionNotification::class)
             ->where('data->subscription_id', $subscription->getKey())
             ->latest()
@@ -205,11 +207,13 @@ class SubscriptionService
         return $id === null ? null : '/notifications/'.$id;
     }
 
+    /**
+     * Une seule notification par étape (décision 2026-12-04-fil-abonnement-partenaire-a-part) : à celui qui a pris
+     * l'abonnement s'il le gère encore, sinon au premier qui le gère ; son fil est un fil de groupe, que lisent tous
+     * ceux qui le gèrent.
+     */
     private function notify(UserSubscription $subscription, Subscribable $target, string $event): void
     {
-        $owners = $target->subscriptionOwners();
-        if ($owners->isNotEmpty()) {
-            Notification::send($owners, new SubscriptionNotification($subscription, $event));
-        }
+        $this->ownerRecipient($subscription)?->notify(new SubscriptionNotification($subscription, $event));
     }
 }

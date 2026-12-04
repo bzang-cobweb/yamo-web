@@ -63,7 +63,9 @@ abstract class BookingNotification extends Notification implements HasNotificati
      */
     public static function title(BookingStepEnum $step, bool $own, ?BookingTypeEnum $type = null): string
     {
-        return __('offer::booking.notify.types.'.$step->value.($own && $step === BookingStepEnum::RECEIVED ? '_own' : ''), ['request' => self::requestLabel($type)]);
+        // Sur la carte, la demande seule : « Demande de séjour », « Demande de visite » ; la pastille dit son statut, le
+        // fil ses étapes (décision 2026-12-04-carte-type-abonnement).
+        return __('offer::booking.notify.card_title.'.($type === null ? 'any' : $type->value));
     }
 
     /** L'étape dans le suivi d'une demande (« Demande de séjour acceptée »), dans la langue courante. */

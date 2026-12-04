@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-04-fil-abonnement-partenaire-a-part.md
+
 # `2026-12-04` — Les notifications d'abonnement d'un partenaire dans son fil de groupe
 
 - **Type** : décision

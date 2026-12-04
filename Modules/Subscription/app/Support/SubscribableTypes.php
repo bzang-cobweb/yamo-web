@@ -23,6 +23,16 @@ final class SubscribableTypes
         $this->types[$type] = ['model' => $model, 'route' => $route, 'parameter' => $parameter];
     }
 
+    /**
+     * Le modèle de chaque type déclaré.
+     *
+     * @return array<string, class-string<Model&Subscribable>>
+     */
+    public function models(): array
+    {
+        return array_map(fn (array $entry): string => $entry['model'], $this->types);
+    }
+
     /** @return list<string> */
     public function keys(): array
     {

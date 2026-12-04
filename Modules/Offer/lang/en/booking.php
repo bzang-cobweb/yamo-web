@@ -244,6 +244,8 @@ return [
             'sent' => ':count review invitation(s) sent.',
         ],
         // « demande de séjour », « demande de visite » : les textes d'une annulation (décision 2026-11-22-annulation-visite-sejour).
+        // Le titre d'une carte de demande (décision 2026-12-04-carte-type-abonnement).
+        'card_title' => ['stay' => 'Stay request', 'visit' => 'Visit request', 'any' => 'Request'],
         'request_lower' => ['stay' => 'stay request', 'visit' => 'visit request', 'any' => 'request'],
     ],
     'resource' => [
