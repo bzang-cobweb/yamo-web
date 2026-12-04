@@ -6,6 +6,7 @@ use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Support\ProfileMenuLinks;
+use Modules\Notification\Support\NotificationFilters;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Lists\PartnerPricingListing;
@@ -13,6 +14,7 @@ use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Lists\SubscriptionPricingListing;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionNotificationFilter;
 use Modules\Subscription\Policies\SubscriptionPolicy;
 use Modules\Subscription\Policies\UserSubscriptionPolicy;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -65,6 +67,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(PartnerPricingListing::class);
         // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
         $this->app->make(ListingRegistry::class)->register(SubscriptionHistoryListing::class);
+        // « Abonnement » dans le filtre « Type » des notifications (décision 2026-12-04-filtre-type-abonnement).
+        $this->app->make(NotificationFilters::class)->register(SubscriptionNotificationFilter::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('subscription', fn (): string => __('subscription::subscription.pricing.group'), 50);
         $links->addList('pricing', fn (): string => __('subscription::subscription.pricing.title'), fn (): string => SubscriptionPricingListing::first(), group: 'subscription', icon: ['ios' => 'tag', 'android' => 'sell']);

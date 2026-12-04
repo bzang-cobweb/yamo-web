@@ -159,6 +159,31 @@ class SubscriptionTest extends TestCase
         $this->assertSame(0, DatabaseNotification::query()->where('type', SubscriptionNotification::class)->count());
     }
 
+    public function test_the_notifications_filter_has_a_subscription_type_and_its_statuses(): void
+    {
+        // Décision 2026-12-04-filtre-type-abonnement.
+        $owner = $this->member();
+        $first = $this->endingOffer($owner);
+        $second = $this->endingOffer($owner);
+        $service = app(SubscriptionService::class);
+        $plan = $this->plan('offer', 3, 13500);
+        $service->refuse($service->request($first, $plan, $owner), null, 'Aucun paiement.');
+        $service->request($second, $plan, $owner);
+        $ids = fn (array $filter): array => array_column($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'title');
+
+        // Le type, dans « Notifications » et dans celles de « Mes offres », avec ses statuts.
+        foreach ([[], ['my_offers' => '1']] as $scope) {
+            $fields = collect($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $scope]))->json('data.filters'))->keyBy('name');
+            $this->assertContains(['value' => 'subscription', 'label' => 'Abonnement'], array_map(fn (array $option): array => ['value' => $option['value'], 'label' => $option['label']], $fields['type']['options']));
+            $this->assertEqualsCanonicalizing(['subscription_pending', 'subscription_validated', 'subscription_refused'], array_column(array_filter($fields['status']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'subscription'), 'value'));
+        }
+
+        // Le statut annoncé : un fil par offre, sa dernière étape en carte.
+        $this->assertEqualsCanonicalizing(['Abonnement refusé', "Demande d'abonnement"], $ids(['type' => 'subscription']));
+        $this->assertSame(['Abonnement refusé'], $ids(['type' => 'subscription', 'status' => ['subscription_refused']]));
+        $this->assertSame(["Demande d'abonnement"], $ids(['type' => 'subscription', 'status' => ['subscription_pending']]));
+    }
+
     public function test_the_payment_instructions_are_those_of_the_country_of_the_offer(): void
     {
         $owner = $this->member();

@@ -17,6 +17,7 @@ use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Support\BookingCache;
+use Modules\Subscription\Notifications\SubscriptionNotificationFilter;
 
 /**
  * Les filtres des notifications liées à une offre (décision
@@ -211,10 +212,13 @@ class OfferNotificationFilter implements NotificationFilter
             ->all();
     }
 
-    /** « Mes offres » : ses demandes et ses messages seulement (décision 2026-12-02-notifications-espace-proprietaire). */
+    /**
+     * « Mes offres » : ses demandes, ses messages et ses abonnements (décisions 2026-12-02-notifications-espace-proprietaire
+     * et 2026-12-04-filtre-type-abonnement).
+     */
     public function scope(array $filters): ?array
     {
-        return self::scopesToMyOffers($filters) ? [self::BOOKING, self::MESSAGE] : null;
+        return self::scopesToMyOffers($filters) ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION] : null;
     }
 
     public function fields(User $user, array $filters = []): array

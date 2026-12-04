@@ -107,11 +107,11 @@ class NotificationFiltersTest extends TestCase
         $this->assertNotNull($all['offer']['visible_when']);
         $this->assertEqualsCanonicalizing(['Mon studio', 'Leur maison'], array_column($all['offer']['options'], 'label'));
 
-        // « Mes offres » : demandes et messages, leurs statuts, ses propres offres, l'offre toujours proposée.
+        // « Mes offres » : demandes, messages et abonnements (décision 2026-12-04-filtre-type-abonnement), leurs statuts, ses propres offres, l'offre toujours proposée.
         $this->app['auth']->forgetGuards();
         $scoped = $fields('?filter[my_offers]=1');
         $this->assertEqualsCanonicalizing(['booking', 'offer_message'], array_column($scoped['type']['options'], 'value'));
-        $this->assertSame(['booking'], array_values(array_unique(array_column($scoped['status']['options'], 'parent'))));
+        $this->assertSame(['booking', 'subscription'], array_values(array_unique(array_column($scoped['status']['options'], 'parent'))));
         $this->assertNull($scoped['offer']['visible_when']);
         $this->assertSame(['Mon studio'], array_column($scoped['offer']['options'], 'label'));
     }
@@ -164,7 +164,7 @@ class NotificationFiltersTest extends TestCase
         foreach (['offer', 'rental_type'] as $name) {
             $this->assertSame(['booking'], $filters[$name]['visible_when']['values']);
         }
-        $this->assertSame(['booking', 'partner'], $filters['status']['visible_when']['values']);
+        $this->assertSame(['booking', 'partner', 'subscription'], $filters['status']['visible_when']['values']);
         $this->assertSame(['pending', 'accepted', 'refused', 'cancelled', 'completed', 'expired'], array_column(array_filter($filters['status']['options'], fn (array $option): bool => $option['parent'] === 'booking'), 'value'));
         $this->assertSame(['long_term' => 'Location', 'furnished' => 'Location meublée', 'shared' => 'Colocation'], array_column($filters['rental_type']['options'], 'label', 'value'));
         $this->assertTrue($filters['offer']['searchable']);
