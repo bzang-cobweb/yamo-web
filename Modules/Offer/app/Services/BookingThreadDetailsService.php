@@ -13,6 +13,7 @@ use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\OfferHeading;
@@ -131,28 +132,49 @@ class BookingThreadDetailsService
             ], ...($data['boxes'] ?? [])];
         }
 
-        if ($mine && $booking->isCancellable()) {
-            $data['secondary_link'] = '/profile/'.BookingCancelForm::name().'?record='.$booking->getKey();
-            $data['secondary_link_label'] = __('offer::booking.cancel.button');
+        // Les boutons (décision 2026-12-04-messages-demande) : tant que la demande attend une réponse, la décision en bas
+        // (« Accepter » et « Refuser » pour le propriétaire, décision 2026-12-02-repondre-sur-la-demande ; « Modifier » et
+        // « Annuler » pour le membre) ; ensuite, « Écrire » en bas, et le reste dans le menu ⋮ (« Annuler », « Laisser un
+        // avis », « Inviter à donner un avis »). Ni « Mes réservations » ni « Traiter la demande ».
+        $data['link'] = null;
+        $data['link_label'] = null;
+        unset($data['secondary_link'], $data['secondary_link_label']);
+        $menu = [];
+        $awaiting = $booking !== null && $booking->isAwaitingAnswer();
+
+        if ($mine && $awaiting) {
+            $data['link'] = '/profile/'.BookingEditForm::name().'?record='.$booking->getKey();
+            $data['link_label'] = __('offer::booking.form.edit');
+            if ($booking->isCancellable()) {
+                $data['secondary_link'] = '/profile/'.BookingCancelForm::name().'?record='.$booking->getKey();
+                $data['secondary_link_label'] = __('offer::booking.cancel.button');
+            }
+        } elseif ($hosting && ! $mine && $awaiting) {
+            $data['link'] = '/profile/'.BookingAcceptForm::name().'?record='.$booking->getKey();
+            $data['link_label'] = __('offer::booking.profile.accept');
+            $data['secondary_link'] = '/profile/'.BookingRefuseForm::name().'?record='.$booking->getKey();
+            $data['secondary_link_label'] = __('offer::booking.profile.refuse');
+        } elseif ($booking !== null && ($mine || $hosting)) {
+            $data['link'] = BookingMessageReceived::writeLink($booking);
+            $data['link_label'] = __('offer::booking.message.write');
+            if ($mine && $booking->isCancellable()) {
+                $menu[] = ['key' => 'cancel', 'label' => (string) __('offer::booking.cancel.button'), 'link' => '/profile/'.BookingCancelForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
+            }
+            if ($hosting && ! $mine && $booking->canInviteReview()) {
+                $menu[] = ['key' => 'invite_review', 'label' => (string) __('offer::booking.invite_review.button'), 'link' => '/profile/'.BookingInviteReviewForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
+            }
         }
 
-        // Le membre qui a fait la demande : pas de bouton « Mes réservations » sur la page de la demande (décision
-        // 2026-12-01-detail-demande-sans-mes-reservations) ; seulement « Laisser un avis » ou « Modifier », plus bas.
-        if ($mine) {
-            $data['link'] = null;
-            $data['link_label'] = null;
-        }
-
-        // Terminée : « Laisser un avis » ouvre le formulaire d'avis du logement (décision
-        // 2026-11-22-avis-apres-demande-terminee), dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande) ;
-        // l'avis donné, « Modifier mon avis » ouvre le même formulaire, prérempli, et l'avis est dans « Info » (décision
+        // Terminée : son avis (décisions 2026-11-22-avis-apres-demande-terminee, 2026-12-02-avis-en-panneau-demande et
         // 2026-12-02-mon-avis-sur-la-demande).
         if ($mine && $booking->isCompleted() && $booking->offer !== null) {
             $review = $booking->offer->reviews()->where('user_id', $booking->user_id)->first();
             // Figé après le délai : plus de bouton, l'avis reste dans « Info » (décision 2026-12-02-avis-modifiable-14-jours).
             $editable = $review === null || $review->isEditable();
-            $data['link'] = $editable ? '/profile/'.OfferReviewForm::name().'?record='.$booking->offer_id : null;
-            $data['link_label'] = ! $editable ? null : ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title'));
+            // Dans le menu ⋮ : le fil n'attend plus de décision, « Écrire » est en bas (décision 2026-12-04-messages-demande).
+            if ($editable) {
+                $menu[] = ['key' => 'review', 'label' => (string) ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title')), 'link' => '/profile/'.OfferReviewForm::name().'?record='.$booking->offer_id, 'record' => null, 'empty' => null];
+            }
             // Sous la conversation, son avis dans un encadré : titre, étoiles et note, commentaire, date (décision
             // 2026-12-02-avis-encadre-demande).
             if ($review !== null) {
@@ -176,39 +198,8 @@ class BookingThreadDetailsService
             }
         }
 
-        // Le propriétaire répond ici, et seulement ici (décision 2026-12-02-repondre-sur-la-demande) : « Accepter » et
-        // « Refuser » ouvrent leur formulaire, tant que la demande attend une réponse ; plus de « Traiter la demande »
-        // vers le calendrier. Sinon, pas de bouton.
-        if ($hosting && ! $mine) {
-            $data['link'] = null;
-            $data['link_label'] = null;
-            if ($booking->isAwaitingAnswer()) {
-                $data['link'] = '/profile/'.BookingAcceptForm::name().'?record='.$booking->getKey();
-                $data['link_label'] = __('offer::booking.profile.accept');
-                $data['secondary_link'] = '/profile/'.BookingRefuseForm::name().'?record='.$booking->getKey();
-                $data['secondary_link_label'] = __('offer::booking.profile.refuse');
-            }
-        }
-
-        // Terminée, sans avis du membre : « Inviter à donner un avis », à la même place (décision
-        // 2026-11-22-inviter-avis-depuis-la-demande).
-        if ($hosting && ! $mine && $booking->canInviteReview()) {
-            $data['link'] = '/profile/'.BookingInviteReviewForm::name().'?record='.$booking->getKey();
-            $data['link_label'] = __('offer::booking.invite_review.button');
-        }
-
-        if ($mine && $booking->isAwaitingAnswer()) {
-            $data['link'] = '/profile/'.BookingEditForm::name().'?record='.$booking->getKey();
-            $data['link_label'] = __('offer::booking.form.edit');
-        }
-
-        // Sans bouton principal (plus de « Mes réservations »), « Annuler » le devient : la barre du bas n'existe
-        // qu'avec un bouton principal (décision 2026-12-01-detail-demande-sans-mes-reservations).
-        if ($mine && $data['link'] === null && isset($data['secondary_link'])) {
-            $data['link'] = $data['secondary_link'];
-            $data['link_label'] = $data['secondary_link_label'];
-            unset($data['secondary_link'], $data['secondary_link_label']);
-        }
+        // Après « Info » dans le menu ⋮.
+        $data['menu'] = [...($data['menu'] ?? []), ...$menu];
 
         return $data;
     }

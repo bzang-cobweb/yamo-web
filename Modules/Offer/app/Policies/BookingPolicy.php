@@ -125,4 +125,15 @@ class BookingPolicy
     {
         return (int) $booking->offer->user_id === (int) $user->getKey() ? Response::allow() : Response::denyAsNotFound();
     }
+
+    /**
+     * Écrire dans le fil d'une demande (décision 2026-12-04-messages-demande) : le membre qui l'a faite ou l'auteur de
+     * l'offre ; un autre : 404.
+     */
+    public function message(User $user, Booking $booking): Response
+    {
+        $participant = (int) $booking->user_id === (int) $user->getKey() || (int) $booking->offer?->user_id === (int) $user->getKey();
+
+        return $participant ? Response::allow() : Response::denyAsNotFound();
+    }
 }

@@ -146,6 +146,15 @@ return [
     'detail_title' => ['stay' => 'Stay request', 'visit' => 'Visit request'],
     // Le titre de la barre du haut de la page d'une demande (décision 2026-11-22-detail-titre-compose-et-dates).
     'detail' => ['mine' => 'My booking', 'received' => ':Request received', 'lines_title' => ':Request details'],
+    // Les messages dans le fil d'une demande (décision 2026-12-04-messages-demande).
+    'message' => [
+        'write' => 'Write',
+        'field' => 'Your message',
+        'placeholder' => 'Your message…',
+        'submit' => 'Send',
+        'sent' => 'Message sent.',
+        'subject' => 'Message about « :title »',
+    ],
     'notify' => [
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).
         'filter_type' => 'Booking',

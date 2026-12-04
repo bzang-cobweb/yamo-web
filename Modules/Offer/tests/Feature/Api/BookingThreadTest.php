@@ -19,6 +19,7 @@ use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Support\BookingText;
@@ -596,21 +597,24 @@ class BookingThreadTest extends TestCase
         // « Annuler », second bouton, ouvre le formulaire d'annulation (décision 2026-11-21-annuler-depuis-le-detail).
         $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['secondary_link'], $page($this->guest)['secondary_link_label']]);
 
-        // Une fois répondue : plus de bouton, pas de « Mes réservations » sur la page de la demande (décision
-        // 2026-12-01-detail-demande-sans-mes-reservations).
+        // Une fois répondue : « Écrire » en bas, pour les deux ; le reste dans le menu ⋮ (décision 2026-12-04-messages-demande).
         app(BookingService::class)->answer($booking, true);
-        $this->assertNull($page($this->owner)['link']);
-        // Acceptée, pas encore commencée : toujours annulable, « Annuler » devient le bouton de la barre.
-        $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
+        $this->assertSame($write, [$page($this->owner)['link'], $page($this->owner)['link_label']]);
+        // Acceptée, pas encore commencée : toujours annulable, « Annuler » dans le menu.
+        $this->assertSame($write, [$page($this->guest)['link'], $page($this->guest)['link_label']]);
         $this->assertArrayNotHasKey('secondary_link', $page($this->guest));
+        $menu = fn (User $reader): array => collect($page($reader)['menu'])->mapWithKeys(fn (array $entry): array => [$entry['label'] => $entry['link']])->all();
+        $this->assertSame('/profile/offer.booking.cancel?record='.$booking->getKey(), $menu($this->guest)['Annuler']);
 
         // Terminée : « Laisser un avis », tant qu'il n'en a pas donné (décision 2026-11-22-avis-apres-demande-terminee).
         $this->travel(10)->days();
-        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande).
-        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Laisser un avis'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
-        // Le propriétaire, à la place de « Traiter la demande » : « Inviter à donner un avis » ouvre son formulaire, qui
-        // envoie l'invitation (décision 2026-11-22-inviter-avis-depuis-la-demande).
-        $this->assertSame(['/profile/offer.booking.invite-review?record='.$booking->getKey(), 'Inviter à donner un avis'], [$page($this->owner)['link'], $page($this->owner)['link_label']]);
+        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande), depuis le menu.
+        $this->assertSame('/profile/offer.review?record='.$booking->offer_id, $menu($this->guest)['Laisser un avis']);
+        $this->assertSame($write, [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        // Le propriétaire : « Inviter à donner un avis » ouvre son formulaire, qui envoie l'invitation (décision
+        // 2026-11-22-inviter-avis-depuis-la-demande), depuis le menu.
+        $this->assertSame('/profile/offer.booking.invite-review?record='.$booking->getKey(), $menu($this->owner)['Inviter à donner un avis']);
         $call = function (User $user, string $method, string $uri): TestResponse {
             $this->app['auth']->forgetGuards();
 
@@ -625,13 +629,14 @@ class BookingThreadTest extends TestCase
         $this->assertSame('Votre avis', $invitation->data['title']);
         // Une carte à elle, en tête du membre : retirée pour relire la page de la demande.
         $invitation->delete();
-        // Avec un avis du membre : plus de bouton, ni d'invitation possible.
+        // Avec un avis du membre : plus d'invitation possible ; « Écrire » reste.
         $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
-        $this->assertNull($page($this->owner)['link']);
+        $this->assertArrayNotHasKey('Inviter à donner un avis', $menu($this->owner));
+        $this->assertSame($write, [$page($this->owner)['link'], $page($this->owner)['link_label']]);
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertForbidden();
         // Le membre : « Modifier mon avis », le même formulaire, et son avis dans « Info » (décision
         // 2026-12-02-mon-avis-sur-la-demande).
-        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Modifier mon avis'], [$page($this->guest)['link'], $page($this->guest)['link_label']]);
+        $this->assertSame('/profile/offer.review?record='.$booking->offer_id, $menu($this->guest)['Modifier mon avis']);
         $this->assertSame(['key' => 'review', 'label' => 'Votre avis', 'value' => '5 ★'], collect($page($this->guest)['booking']['lines'])->firstWhere('key', 'review'));
         $this->assertNull(collect($page($this->owner)['booking']['lines'])->firstWhere('key', 'review'));
         // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
@@ -730,5 +735,34 @@ class BookingThreadTest extends TestCase
         $id = $this->cards($this->owner)[0]['id'];
 
         $this->api(User::factory()->create(), 'GET', '/'.$id)->assertNotFound();
+    }
+
+    public function test_after_the_answer_both_parties_write_in_the_thread_of_the_request(): void
+    {
+        // Décision 2026-12-04-messages-demande.
+        $booking = $this->request(3);
+        $this->travel(1)->minutes();
+        app(BookingService::class)->answer($booking->refresh(), true);
+        $this->travel(1)->minutes();
+        $post = function (User $user, string $text) use ($booking): TestResponse {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->postJson('/api/v1/bookings/'.$booking->getKey().'/messages', ['message' => $text]);
+        };
+
+        // Un autre membre : 404 ; le membre : une seule notification, au propriétaire, dans le fil de la demande.
+        $post(User::factory()->create(), 'Bonjour')->assertNotFound();
+        $post($this->guest, "J'arrive vers 20 h.")->assertNoContent();
+        $sent = $this->owner->notifications()->where('type', BookingMessageReceived::class)->sole();
+        $this->assertSame([$booking->thread(), (int) $this->guest->getKey(), "J'arrive vers 20 h."], [$sent->thread, (int) $sent->getAttribute('user_id'), $sent->data['message']]);
+
+        // Le propriétaire répond ; une carte par demande, « Demande de séjour » et son statut réel ; les bulles du fil.
+        $this->travel(1)->minutes();
+        $post($this->owner, 'Parfait, à ce soir.')->assertNoContent();
+        $card = collect($this->cards($this->guest))->firstWhere('id', (string) $this->guest->notifications()->where('type', BookingMessageReceived::class)->value('id'));
+        $this->assertSame(['Demande de séjour', 'Acceptée'], [$card['title'], $card['tag']['label']]);
+        $history = $this->api($this->guest, 'GET', '/'.$card['id'])->assertOk()->json('data.history');
+        $this->assertSame(["J'arrive vers 20 h.", 'Parfait, à ce soir.'], array_values(array_filter(array_column($history, 'message'), fn (?string $message): bool => in_array($message, ["J'arrive vers 20 h.", 'Parfait, à ce soir.'], true))));
     }
 }

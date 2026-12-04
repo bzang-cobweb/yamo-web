@@ -67,7 +67,8 @@ class OfferNotificationFilter implements NotificationFilter
     public function types(): array
     {
         return [
-            self::BOOKING => ['label' => __('offer::booking.notify.filter_type'), 'types' => BookingStepEnum::notifications()],
+            // Ses étapes et ses messages (décision 2026-12-04-messages-demande).
+            self::BOOKING => ['label' => __('offer::booking.notify.filter_type'), 'types' => [...BookingStepEnum::notifications(), BookingMessageReceived::class]],
             // Les messages à l'éditeur, sans statut (décision 2026-11-26-filtre-type-en-puces).
             self::MESSAGE => ['label' => __('offer::message.notify.filter_type'), 'types' => [OfferMessageReceived::class]],
         ];
@@ -99,6 +100,10 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public function title(DatabaseNotification $notification, User $reader): ?string
     {
+        // Un message dans le fil d'une demande : sa carte dit la demande, comme ses étapes (décision 2026-12-04-messages-demande).
+        if ($notification->getAttribute('type') === BookingMessageReceived::class) {
+            return BookingNotification::title(BookingStepEnum::RECEIVED, false, $this->bookingType($notification));
+        }
         $step = BookingStepEnum::fromNotification($notification->getAttribute('type'));
         if ($step === null) {
             return null;
@@ -170,6 +175,13 @@ class OfferNotificationFilter implements NotificationFilter
 
     public function tag(DatabaseNotification $notification): ?array
     {
+        // Un message : le statut réel de sa demande (décision 2026-12-04-messages-demande).
+        if ($notification->getAttribute('type') === BookingMessageReceived::class) {
+            $id = ((array) $notification->data)['booking_id'] ?? null;
+            $booking = is_int($id) ? app(BookingCache::class)->find($id) : null;
+
+            return $booking?->statusTag();
+        }
         $step = BookingStepEnum::fromNotification($notification->getAttribute('type'));
         if ($step === null) {
             return null;
@@ -185,8 +197,9 @@ class OfferNotificationFilter implements NotificationFilter
     /** L'étape d'une demande dans son suivi (« Demande acceptée »), dans la langue du lecteur. */
     public function step(DatabaseNotification $notification, User $reader): ?string
     {
-        // Un message (décision 2026-11-26-messages-editeur) : sa bulle montre son texte, à défaut « Message ».
-        if ($notification->getAttribute('type') === OfferMessageReceived::class) {
+        // Un message (décisions 2026-11-26-messages-editeur et 2026-12-04-messages-demande) : sa bulle montre son texte, à
+        // défaut « Message ».
+        if (in_array($notification->getAttribute('type'), [OfferMessageReceived::class, BookingMessageReceived::class], true)) {
             return __('offer::message.notify.title');
         }
 

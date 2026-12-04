@@ -2,15 +2,18 @@
 
 namespace Modules\Offer\Http\Controllers\Api;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Auth\Models\User;
 use Modules\Offer\Forms\BookingAnswerForm;
+use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Requests\BookingAnswerRequest;
 use Modules\Offer\Http\Requests\BookingCancelRequest;
 use Modules\Offer\Http\Requests\BookingUpdateRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Services\BookingService;
 
@@ -113,6 +116,23 @@ class BookingController
     {
         $message = $request->validated('message');
         $this->bookings->cancel($booking, is_string($message) ? $message : null);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Un message dans le fil de la demande (décision 2026-12-04-messages-demande) : une seule notification, à l'autre
+     * partie. La réponse est vide : l'app revient à la page.
+     */
+    public function message(Request $request, Booking $booking): Response
+    {
+        /** @var User $sender */
+        $sender = $request->user();
+        /** @var array{message: string} $data */
+        $data = $request->validate(['message' => ['required', 'string', 'max:'.BookingMessageForm::MAX_LENGTH]]);
+        $recipient = (int) $booking->user_id === (int) $sender->getKey() ? $booking->offer?->user : $booking->user;
+        abort_if($recipient === null, 404);
+        $recipient->notify(new BookingMessageReceived($booking, $sender, trim($data['message'])));
 
         return response()->noContent();
     }
