@@ -23,7 +23,7 @@ use Modules\Subscription\Support\SubscribableTypes;
  * La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement), ouverte à tout moment par
  * « Abonnement » dans le menu de sa carte (« Mes offres », « Mes partenaires ») ; l'offre ou le partenaire en champ
  * caché (`target`, « offer.3 »).
- * - En tête, son nom, le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre) et, en note, la
+ * - En tête, son nom, l'adresse d'une offre en sous-titre (décision 2026-12-04-page-abonnement-adresse) et, en note, la
  *   pastille de sa carte (« Publiée jusqu'au 4 déc. 2026 », « En ligne, expire dans 4 jours », décisions
  *   2026-12-04-note-en-tete-liste et 2026-12-04-page-abonnement-note-statut).
  * - Une carte par abonnement pris, du plus récent au plus ancien : sa durée, son montant, son statut en pastille, sa
@@ -87,7 +87,7 @@ class SubscriptionHistoryListing extends Listing
 
         return [
             'title' => $target->subscriptionTitle($locale),
-            'subtitle' => $target->subscriptionSubtitle($locale),
+            'subtitle' => $target->subscriptionLocation($locale),
             'note' => $target->subscriptionStatusLabel($locale),
         ];
     }

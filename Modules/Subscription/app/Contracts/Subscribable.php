@@ -47,7 +47,13 @@ interface Subscribable
     public function subscriptionStatusLabel(string $locale): string;
 
     /**
-     * Sous son nom, en tête de la page « Abonnement » : le titre composé d'une offre (« Location meublée · Studio ·
+     * Sous son nom, en tête de la page « Abonnement » : l'adresse d'une offre (« Rue Njo-Njo, 00237 Douala », décision
+     * 2026-12-04-page-abonnement-adresse) ; `null` : aucune.
+     */
+    public function subscriptionLocation(string $locale): ?string;
+
+    /**
+     * Sous son nom, en tête du formulaire « Prolonger » : le titre composé d'une offre (« Location meublée · Studio ·
      * Douala », décision 2026-12-04-page-abonnement-sous-titre) ; `null` : aucun.
      */
     public function subscriptionSubtitle(string $locale): ?string;
@@ -58,6 +64,14 @@ interface Subscribable
      * @return Collection<int, User>
      */
     public function subscriptionOwners(): Collection;
+
+    /**
+     * Ce que ses notifications d'abonnement portent pour être trouvées avec ses autres notifications : `offer_id` pour une
+     * offre (l'onglet Notifications de « Mes offres », décision 2026-12-04-abonnements-dans-mes-offres).
+     *
+     * @return array<string, int>
+     */
+    public function subscriptionNotificationData(): array;
 
     /** L'écran de l'app où il se gère (« /lists/offer.mine »), ouvert depuis une notification. */
     public function subscriptionLink(): string;

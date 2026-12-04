@@ -268,17 +268,6 @@ class OfferListing extends Listing
             ->orderBy('id');
     }
 
-    /** « Rue Njo-Njo, 00237 Douala » : la rue, le code postal et la ville, sans le pays ; sans adresse, `null`. */
-    private function addressLine(Offer $offer): ?string
-    {
-        $address = $offer->address;
-        if ($address === null) {
-            return null;
-        }
-
-        return implode(', ', array_filter([trim((string) $address->street), trim($address->zip.' '.$address->city)], fn (string $part): bool => $part !== '')) ?: null;
-    }
-
     public function searchPlaceholder(): string
     {
         // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
@@ -327,7 +316,7 @@ class OfferListing extends Listing
             ->saves((int) $record->saved_count, trans_choice('offer::offer.list.saves', (int) $record->saved_count, ['count' => (int) $record->saved_count], $locale), besideRating: true)
             // Son adresse, sous le titre saisi, sans le pays : la liste est celle du pays courant (décisions
             // 2026-12-02-mes-offres-adresse-vues et 2026-12-02-mes-offres-avis-favoris).
-            ->detail($this->addressLine($record))
+            ->detail($record->addressLine())
             ->edit(OfferForm::name())
             // Toucher la carte ouvre sa fiche, brouillon compris ; « Éditer » est dans le menu (décision
             // 2026-11-22-logements-carte-vers-fiche).

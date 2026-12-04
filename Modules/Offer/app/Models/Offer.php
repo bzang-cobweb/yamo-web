@@ -541,7 +541,33 @@ class Offer extends Model implements HasMedia, Subscribable
         return $this->statusTagUntil($locale)['label'];
     }
 
-    /** Son titre composé, la ligne du type (décision 2026-12-04-page-abonnement-sous-titre). */
+    /**
+     * « Rue Njo-Njo, 00237 Douala » : la rue, le code postal et la ville, sans le pays ; sans adresse, `null`. Sur sa carte
+     * de « Mes offres » et en sous-titre de sa page « Abonnement » (décision 2026-12-04-page-abonnement-adresse).
+     */
+    public function addressLine(): ?string
+    {
+        $address = $this->address;
+        if ($address === null) {
+            return null;
+        }
+
+        return implode(', ', array_filter([trim((string) $address->street), trim($address->zip.' '.$address->city)], fn (string $part): bool => $part !== '')) ?: null;
+    }
+
+    /** `offer_id` : ses notifications d'abonnement dans l'onglet Notifications de « Mes offres » (décision 2026-12-04-abonnements-dans-mes-offres). */
+    public function subscriptionNotificationData(): array
+    {
+        return ['offer_id' => (int) $this->getKey()];
+    }
+
+    /** Son adresse, en sous-titre de sa page « Abonnement » (décision 2026-12-04-page-abonnement-adresse). */
+    public function subscriptionLocation(string $locale): ?string
+    {
+        return $this->addressLine();
+    }
+
+    /** Son titre composé, la ligne du type, en sous-titre du formulaire « Prolonger » (décision 2026-12-04-page-abonnement-sous-titre). */
     public function subscriptionSubtitle(string $locale): ?string
     {
         return OfferCardTitle::of($this, $locale)[1];

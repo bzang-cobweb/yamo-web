@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-page-abonnement-adresse.md (le sous-titre de la page)
+
 # `2026-12-04` — Page « Abonnement » et formulaire « Prolonger » d'une offre : le titre composé en sous-titre
 
 - **Type** : décision

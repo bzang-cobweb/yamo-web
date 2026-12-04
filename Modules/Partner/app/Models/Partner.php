@@ -258,6 +258,18 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         return App::withLocale($locale, fn (): string => $this->statusTagUntil()['label']);
     }
 
+    /** `partner_id`, comme ses autres notifications ; son fil de groupe les réunit déjà. */
+    public function subscriptionNotificationData(): array
+    {
+        return ['partner_id' => (int) $this->getKey()];
+    }
+
+    /** Pas d'adresse en sous-titre de sa page « Abonnement ». */
+    public function subscriptionLocation(string $locale): ?string
+    {
+        return null;
+    }
+
     /** Pas de sous-titre. */
     public function subscriptionSubtitle(string $locale): ?string
     {

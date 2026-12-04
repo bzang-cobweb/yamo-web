@@ -10,6 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -203,6 +204,11 @@ class SubscriptionTest extends TestCase
         $this->assertSame("Demande d'abonnement", $notification->data['title']);
         $this->assertSame("Abonnement : 6 mois · {$amount}\n\n".'Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $notification->data['body']);
         $this->assertSame('/lists/offer.mine', $notification->data['link']);
+        // Avec ses autres notifications dans l'onglet Notifications de « Mes offres » (décision
+        // 2026-12-04-abonnements-dans-mes-offres).
+        $this->assertSame($offer->getKey(), $notification->data['offer_id']);
+        $mine = $this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['my_offers' => '1']]))->assertOk()->json('data.items');
+        $this->assertContains((string) $notification->getKey(), array_column($mine, 'id'));
         // Le fil des abonnements de l'offre (décision 2026-12-04-fil-des-abonnements).
         $this->assertSame('subscription:offer:'.$offer->getKey(), $notification->thread);
 
@@ -261,6 +267,7 @@ class SubscriptionTest extends TestCase
         Setting::current()->update(['payment_instructions' => ['fr' => 'Orange Money : 6 99 00 00 00.']]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
+        $offer->offerAddress()->create(['address_id' => Address::factory()->for($this->cameroon)->create(['street' => 'Rue Njo-Njo 12', 'zip' => '00237', 'city' => 'Douala'])->getKey()]);
         $filter = ['target' => 'offer.'.$offer->getKey()];
 
         // Dans le menu de la carte, avant tout abonnement.
@@ -270,8 +277,8 @@ class SubscriptionTest extends TestCase
         $this->assertSame([], $page->json('data.items'));
         $this->assertSame($offer->subscriptionTitle('fr'), $page->json('data.heading.title'));
         // La fin d'affichage en note (décision 2026-12-04-note-en-tete-liste).
-        // Le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre).
-        $this->assertSame(OfferCardTitle::of($offer, 'fr')[1], $page->json('data.heading.subtitle'));
+        // L'adresse d'une offre en sous-titre (décision 2026-12-04-page-abonnement-adresse), comme sur sa carte.
+        $this->assertSame('Rue Njo-Njo 12, 00237 Douala', $page->json('data.heading.subtitle'));
         // En note, la pastille de sa carte (décision 2026-12-04-page-abonnement-note-statut).
         $this->assertSame($this->card($owner, $offer)['tag']['label'], $page->json('data.heading.note'));
         $this->assertStringContainsString('expire dans 3 jours', $page->json('data.heading.note'));

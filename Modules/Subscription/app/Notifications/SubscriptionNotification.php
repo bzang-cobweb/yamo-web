@@ -49,7 +49,7 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     }
 
     /**
-     * @return array{title: string, body: string, subscription_id: int, subscription_status: string, link: string|null, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, subscription_id: int, subscription_status: string, offer_id?: int, partner_id?: int, link: string|null, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
@@ -58,6 +58,8 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
             'body' => $this->body(),
             'subscription_id' => (int) $this->subscription->getKey(),
             'subscription_status' => $this->subscription->status->value,
+            // `offer_id` d'une offre : avec ses autres notifications dans « Mes offres » (décision 2026-12-04-abonnements-dans-mes-offres).
+            ...($this->subscription->target()?->subscriptionNotificationData() ?? []),
             'link' => $this->subscription->target()?->subscriptionLink(),
             'link_label' => (string) __('subscription::subscription.notify.open'),
             'text_links' => [],
