@@ -114,11 +114,13 @@ class SubscriptionTest extends TestCase
         // Un seul à choisir, le plus court d'abord : la durée et le prix.
         $this->assertSame('radio', $field['type']);
         $this->assertTrue($field['required']);
+        // En cartes : la durée, le prix dessous (décision 2026-12-04-abonnements-en-cartes).
+        $this->assertSame('cards', $field['display']);
         $this->assertSame([
-            ['value' => (string) $one->getKey(), 'label' => '1 mois · '.Number::currency(5000, 'XAF', 'fr')],
-            ['value' => (string) $three->getKey(), 'label' => '3 mois · Gratuit'],
-            ['value' => (string) $twelve->getKey(), 'label' => '12 mois · '.Number::currency(45000, 'XAF', 'fr')],
-        ], array_map(fn (array $option): array => ['value' => (string) $option['value'], 'label' => $option['label']], $field['options']));
+            ['value' => (string) $one->getKey(), 'label' => '1 mois', 'hint' => Number::currency(5000, 'XAF', 'fr')],
+            ['value' => (string) $three->getKey(), 'label' => '3 mois', 'hint' => 'Gratuit'],
+            ['value' => (string) $twelve->getKey(), 'label' => '12 mois', 'hint' => Number::currency(45000, 'XAF', 'fr')],
+        ], array_map(fn (array $option): array => ['value' => (string) $option['value'], 'label' => $option['label'], 'hint' => $option['hint']], $field['options']));
 
         // Un abonnement d'ailleurs, ou aucun : refusé, rien n'est pris.
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $twelve->getKey() + 100])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
@@ -172,7 +174,7 @@ class SubscriptionTest extends TestCase
         $card = $this->card($owner, $offer);
         $this->assertNotContains('Prolonger', array_column($card['actions'], 'label'));
         $counter = collect($card['counters'])->firstWhere('tone', 'warning');
-        $this->assertSame('Paiement en attente · '.$taken->reference, $counter['label']);
+        $this->assertSame('Paiement en attente', $counter['label']);
         $this->assertSame('/notifications/'.$notification->getKey(), $counter['link']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         $this->assertSame(1, UserSubscription::query()->count());

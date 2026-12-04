@@ -92,5 +92,5 @@ return [
         'unique' => 'Für diesen Typ und dieses Land gibt es bereits ein Abonnement dieser Dauer.',
     ],
     'user_plural' => 'Abonnements der Mitglieder',
-    'pending_detail' => 'Zahlung ausstehend · :reference',
+    'pending_detail' => 'Zahlung ausstehend',
 ];

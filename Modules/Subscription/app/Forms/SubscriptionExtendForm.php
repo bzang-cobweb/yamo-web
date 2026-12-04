@@ -15,7 +15,7 @@ use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * « Prolonger » une offre ou un partenaire (décision 2026-12-04-formules-abonnement) : `?record={type}.{id}`
- * (`offer.3`, `partner.5`). Les formules de son type et de son pays, une seule à choisir (« 3 mois · 15 000 FCFA ») ;
+ * (`offer.3`, `partner.5`). Les formules de son type et de son pays, une seule à choisir (une carte : « 3 mois », « 15 000 FCFA ») ;
  * envoyé à la route du type (`POST /api/v1/offers/{offer}/extend`), avec les droits de sa policy (`extend`).
  */
 class SubscriptionExtendForm extends Form
@@ -50,9 +50,11 @@ class SubscriptionExtendForm extends Form
         $plans = $this->target === null ? collect() : app(SubscriptionService::class)->plansFor($this->target);
 
         return [
+            // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
             Field::radio(self::FIELD)
                 ->label(__('subscription::subscription.form.field'))
-                ->options($plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $plan->optionLabel($locale)])->all())
+                ->options($plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => ['label' => $plan->durationLabel($locale), 'hint' => $plan->priceLabel($locale)]])->all())
+                ->cards()
                 ->required(),
         ];
     }

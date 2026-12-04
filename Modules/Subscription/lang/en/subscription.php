@@ -92,5 +92,5 @@ return [
         'unique' => 'A subscription of this duration already exists for this type and country.',
     ],
     'user_plural' => 'Member subscriptions',
-    'pending_detail' => 'Payment pending · :reference',
+    'pending_detail' => 'Payment pending',
 ];

@@ -95,5 +95,5 @@ return [
         'unique' => 'Un abonnement de cette durée existe déjà pour ce type et ce pays.',
     ],
     'user_plural' => 'Abonnements des membres',
-    'pending_detail' => 'Paiement en attente · :reference',
+    'pending_detail' => 'Paiement en attente',
 ];

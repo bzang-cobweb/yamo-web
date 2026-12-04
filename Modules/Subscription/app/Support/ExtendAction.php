@@ -28,7 +28,8 @@ final class ExtendAction
         $pending = $target->pendingSubscription();
         if ($pending !== null && $user !== null) {
             $item->counter(
-                __('subscription::subscription.pending_detail', ['reference' => $pending->reference]),
+                // « Paiement en attente » : la référence est dans la notification qu'il ouvre (tenait sur deux lignes).
+                __('subscription::subscription.pending_detail'),
                 'notifications',
                 link: $service->requestNotificationLink($pending, $user) ?? '/notifications',
                 tone: 'warning',

@@ -26,6 +26,8 @@ final class ListItem
     /** The number of ratings written after the stars (« (12) »), decision 2026-12-02-mes-offres-avis-favoris. */
     private bool $ratingCountShown = false;
 
+    private bool $ratingSingleStar = false;
+
     /** @var array{count: int, label: string, beside_rating?: bool}|null the members who saved it (a heart and the number) */
     private ?array $saves = null;
 
@@ -136,11 +138,14 @@ final class ListItem
      * Average rating (1 to 5) and number of ratings, displayed below the subtitle
      * (decision 2026-11-19-contrat-avis-offres). Without a rating (`$count` at 0), nothing.
      */
-    public function rating(float|string|null $average, int $count, bool $showCount = false): self
+    public function rating(float|string|null $average, int $count, bool $showCount = false, bool $singleStar = false): self
     {
         // With `$showCount`, the average and the number of ratings after the stars, « 4,8 (12) » (« Mes offres »,
         // decision 2026-12-02-mes-offres-avis-favoris).
         $this->ratingCountShown = $showCount;
+        // With `$singleStar`, one star icon instead of five, like the other stat pills (« Mon espace », decision
+        // 2026-12-04-note-une-etoile).
+        $this->ratingSingleStar = $singleStar;
         $this->ratingCount = $average === null ? 0 : max(0, $count);
         $this->ratingAverage = $this->ratingCount === 0 ? null : round((float) $average, 1);
 
@@ -514,7 +519,7 @@ final class ListItem
             ...($this->unreadCount > 0 ? ['unread_count' => $this->unreadCount] : []),
             'image' => $this->image,
             /** Average rating (1 to 5, to one decimal) and number of ratings; `null` without a rating. */
-            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : [])],
+            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : []), ...($this->ratingSingleStar ? ['single_star' => true] : [])],
             /** The members who saved it: a heart and the number, next to the views (decision 2026-12-02-mes-offres-avis-favoris); absent: none. */
             ...($this->saves === null ? [] : ['saves' => $this->saves]),
             ...($this->clicks === null ? [] : ['clicks' => $this->clicks]),

@@ -33,6 +33,9 @@ final class Field
     /** Label not displayed by the app (`hideLabel()`); read by accessibility tools, it is used in messages. */
     private bool $labelHidden = false;
 
+    /** Radio buttons as cards (`cards`); `null`: plain buttons. */
+    private ?string $display = null;
+
     /** Displayed, not editable, never validated or saved. */
     private bool $readonly = false;
 
@@ -493,6 +496,20 @@ final class Field
      * for example when the step title already says it; it is still read by
      * accessibility tools and names the field in validation messages.
      */
+    /**
+     * Radio buttons shown as cards, one per option: its label in bold, its hint below (the price of a subscription),
+     * a round button on the right, the chosen card outlined (decision 2026-12-04-abonnements-en-cartes).
+     */
+    public function cards(): self
+    {
+        if ($this->type !== FieldType::RADIO) {
+            throw new LogicException("Champ « {$this->name} » : seuls des boutons radio se présentent en cartes.");
+        }
+        $this->display = 'cards';
+
+        return $this;
+    }
+
     public function hideLabel(bool $hidden = true): self
     {
         $this->labelHidden = $hidden;
@@ -1228,6 +1245,8 @@ final class Field
             'help' => $this->help,
             /** A note before the label (a warning); `null`: none. */
             'notice' => $this->notice,
+            /** Radio buttons as cards; absent: plain buttons. */
+            ...($this->display === null ? [] : ['display' => $this->display]),
             'required' => $this->required,
             'readonly' => $this->readonly,
             /** Dropdown list: a search box above the options, whatever their number. */

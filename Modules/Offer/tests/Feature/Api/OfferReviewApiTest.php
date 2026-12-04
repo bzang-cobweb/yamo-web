@@ -323,4 +323,18 @@ class OfferReviewApiTest extends TestCase
         $first->delete();
         $this->assertSame(['4.00', 1], [$offer->fresh()->reviews_avg_rating, $offer->fresh()->reviews_count]);
     }
+
+    public function test_my_offers_show_a_single_star_and_the_browse_list_five(): void
+    {
+        // Décision 2026-12-04-note-une-etoile : dans « Mon espace », une seule étoile, la note et le nombre d'avis, comme
+        // les autres pastilles ; à l'accueil, les cinq étoiles.
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner)->create(['status' => 'published']);
+        OfferReview::factory()->count(2)->for($offer)->create(['rating' => 4]);
+
+        $mine = collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
+        $this->assertEquals(['average' => 4, 'count' => 2, 'show_count' => true, 'single_star' => true], $mine['rating']);
+        $browse = collect($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
+        $this->assertArrayNotHasKey('single_star', $browse['rating']);
+    }
 }

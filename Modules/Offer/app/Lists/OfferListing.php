@@ -309,8 +309,9 @@ class OfferListing extends Listing
         // La note, tant qu'elle est publiée.
         $item = ListItem::make($record->getKey(), $title, $line)
             ->image(MediaUrl::onRequestHost($record->photoUrl('list')))
-            // La note et le nombre d'avis après les étoiles, « 4,8 (12) » (décision 2026-12-02-mes-offres-avis-favoris).
-            ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true)
+            // La note et le nombre d'avis après une seule étoile, « ★ 4,8 (12) », comme les autres pastilles (décisions
+            // 2026-12-02-mes-offres-avis-favoris et 2026-12-04-note-une-etoile).
+            ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true, singleStar: true)
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
             ->tag($status, $tone, onImage: true)
