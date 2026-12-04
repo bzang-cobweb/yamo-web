@@ -12,7 +12,6 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
-use Modules\Offer\Lists\BookingItem;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
@@ -107,13 +106,22 @@ class BookingThreadDetailsService
 
         // En tête de page, l'essentiel sans ouvrir « Info » (décision 2026-12-02-recapitulatif-demande) : le statut, le type
         // et les dates, puis les voyageurs et le prix à l'unité ; pour les deux parties.
+        // Le statut seul (décision 2026-12-04-encadre-statut-seul) : les dates, les voyageurs et le prix sont dans « Info ».
         if ($booking !== null && ($mine || $hosting)) {
-            $summary = BookingItem::make($booking, app()->getLocale(), mine: true)->toArray();
             $data['boxes'] = [[
                 'position' => 'top',
-                'title' => (string) $summary['highlight'],
+                'title' => '',
                 'tag' => $booking->statusTag(),
-                'text' => $summary['detail'] ?? null,
+                'text' => null,
+                // Une note centrée, sans cadre ni fond, comme un message système (décision 2026-12-04-encadre-note-centree).
+                'centered' => true,
+                'bordered' => false,
+                // Collé à la barre du haut, d'un bord à l'autre (décision 2026-12-04-encadre-statut-seul).
+                'attached' => true,
+                // À la taille de son contenu, sans marge intérieure (décision 2026-12-04-encadre-statut-seul).
+                'fit' => true,
+                // Sur le fond des bulles (décision 2026-12-04-encadre-statut-seul).
+                'filled' => true,
             ], ...($data['boxes'] ?? [])];
         }
 

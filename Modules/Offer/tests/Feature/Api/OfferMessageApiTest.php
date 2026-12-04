@@ -10,6 +10,7 @@ use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\OfferMessageReceived;
@@ -177,6 +178,13 @@ class OfferMessageApiTest extends TestCase
             'subtitle' => OfferCardTitle::of($this->offer, 'fr')[1],
             'link' => '/offers/'.$this->offer->getKey(),
         ], $page['heading']);
+        // Dans « Info », l'offre : son prix comme sur la fiche (décision 2026-12-04-info-lignes-message) ; sans prix, aucune
+        // ligne de prix.
+        $this->assertNull(collect($page['info_lines'] ?? [])->firstWhere('key', 'price'));
+        $this->offer->update(['price' => 60000]);
+        $domain = app(DomainRegistry::class)->require();
+        $lines = $this->api($this->member, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->json('data.info_lines');
+        $this->assertSame(['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => (string) $domain->formattedPrice($this->offer->fresh(), 'fr')], collect($lines)->firstWhere('key', 'price'));
 
         // L'éditeur répond : le membre reçoit la réponse dans le même fil, une seule carte.
         $this->travel(5)->minutes();

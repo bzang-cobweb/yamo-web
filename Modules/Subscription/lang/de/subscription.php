@@ -84,6 +84,10 @@ return [
         'period' => 'Vom :from bis :to',
         'pending' => 'Mit der Referenz :reference als Verwendungszweck zu bezahlen. Die Anzeige wird verlängert, sobald die Zahlung eingegangen ist.',
     ],
+    // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
+    'info' => [
+        'valid_until' => 'Gültig bis',
+    ],
     'extend' => 'Verlängern',
     'form' => [
         'field' => 'Abonnement',

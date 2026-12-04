@@ -84,6 +84,10 @@ return [
         'period' => 'From :from to :to',
         'pending' => 'To pay with the reference :reference as the payment reason. The display will be extended as soon as the payment is received.',
     ],
+    // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
+    'info' => [
+        'valid_until' => 'Valid until',
+    ],
     'extend' => 'Extend',
     'form' => [
         'field' => 'Subscription',

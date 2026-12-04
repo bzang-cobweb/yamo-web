@@ -150,6 +150,23 @@ class NotificationFilters
     }
 
     /**
+     * Le libellé du type d'une notification (« Réservation », « Abonnement », « Message », « Partenaire »), celui du filtre
+     * « Type », sous le titre de la barre de sa page (décision 2026-12-04-type-sous-le-titre) ; un type d'aucun module :
+     * `null`.
+     */
+    public function typeLabel(DatabaseNotification $notification): ?string
+    {
+        $class = $notification->getAttribute('type');
+        foreach ($this->types() as $type) {
+            if (in_array($class, $type['types'], true)) {
+                return (string) $type['label'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Les types inscrits par les modules (clé => libellé et classes de notification).
      *
      * @return array<string, array{label: string, types: list<class-string>}>

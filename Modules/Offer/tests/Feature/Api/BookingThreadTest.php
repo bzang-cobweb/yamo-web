@@ -129,6 +129,8 @@ class BookingThreadTest extends TestCase
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($booking, false, 'Déjà réservé');
 
+        // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
+        $this->assertSame('Réservation', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
         $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->assertOk()->json('data.history');
 
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour refusée'], array_column($history, 'label'));
@@ -633,12 +635,12 @@ class BookingThreadTest extends TestCase
         // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
         $this->assertEquals(['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')], $page($this->guest)['boxes'][1]);
         $this->assertNotContains('Votre avis', array_column($page($this->owner)['boxes'], 'title'));
-        // En tête, pour les deux, le récapitulatif : statut, type et dates, voyageurs et prix (décision
-        // 2026-12-02-recapitulatif-demande).
+        // En tête, pour les deux, le statut seul (décision 2026-12-04-encadre-statut-seul), en note centrée sans cadre.
         foreach ([$this->guest, $this->owner] as $reader) {
             $top = $page($reader)['boxes'][0];
-            $this->assertSame(['top', 'Séjour '.$booking->period('fr'), ['label' => 'Terminée', 'tone' => 'neutral']], [$top['position'], $top['title'], $top['tag']]);
-            $this->assertStringContainsString('voyageur', (string) $top['text']);
+            $this->assertSame(['top', '', ['label' => 'Terminée', 'tone' => 'neutral'], null], [$top['position'], $top['title'], $top['tag'], $top['text']]);
+            $this->assertSame([true, false, true, true, true], [$top['centered'], $top['bordered'], $top['attached'], $top['fit'], $top['filled']]);
+            $this->assertArrayNotHasKey('layout', $top);
         }
         $this->travelBack();
 

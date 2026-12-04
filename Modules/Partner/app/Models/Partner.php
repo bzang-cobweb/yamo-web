@@ -255,7 +255,14 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     /** La pastille de sa carte, en note de la page « Abonnement » (décision 2026-12-04-page-abonnement-note-statut). */
     public function subscriptionStatusLabel(string $locale): string
     {
-        return App::withLocale($locale, fn (): string => $this->statusTagUntil()['label']);
+        // Dans la langue `$locale`, celle du lecteur, puis la langue d'avant remise.
+        $previous = App::getLocale();
+        App::setLocale($locale);
+        try {
+            return $this->statusTagUntil()['label'];
+        } finally {
+            App::setLocale($previous);
+        }
     }
 
     /** `partner_id`, comme ses autres notifications ; son fil de groupe les réunit déjà. */

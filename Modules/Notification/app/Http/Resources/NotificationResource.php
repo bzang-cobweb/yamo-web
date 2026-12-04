@@ -142,6 +142,17 @@ class NotificationResource extends JsonResource
          * 2026-12-04-info-texte-abonnement).
          */
         $item['info_text'] = false;
+        /**
+         * Des lignes « libellé — valeur » dans « Info », sous l'en-tête, pour une notification qui n'est pas une demande
+         * (l'offre d'un message : son prix, son adresse, sa disponibilité, décision 2026-12-04-info-lignes-message) ;
+         * `null` : aucune. Données par le module du fil.
+         */
+        $item['info_lines'] = null;
+        /**
+         * Sous le titre de la barre du haut, en petit : le type du fil (« Réservation », « Abonnement », « Message »), pour
+         * distinguer deux fils de la même offre (décision 2026-12-04-type-sous-le-titre) ; `null` : aucun.
+         */
+        $item['type_label'] = app(NotificationFilters::class)->typeLabel($notification);
 
         /**
          * Le menu ⋮ de la page (décision 2026-11-27-menu-notification-serveur), dans l'ordre : chaque entrée a une clé, un

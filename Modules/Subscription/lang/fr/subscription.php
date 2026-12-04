@@ -84,6 +84,10 @@ return [
         'period' => 'Du :from au :to',
         'pending' => "À payer avec la référence :reference en motif. L'affichage sera prolongé dès réception du paiement.",
     ],
+    // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
+    'info' => [
+        'valid_until' => 'Valable jusqu\'au',
+    ],
     'extend' => 'Prolonger',
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).

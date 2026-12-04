@@ -4,7 +4,7 @@ namespace Modules\Subscription\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\Notification\Events\NotificationThreadSerializing;
-use Modules\Subscription\Listeners\ShowSubscriptionTextInInfo;
+use Modules\Subscription\Listeners\AddSubscriptionToNotificationThread;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -14,8 +14,9 @@ class EventServiceProvider extends ServiceProvider
      * @var array<string, array<int, string>>
      */
     protected $listen = [
-        // Le texte d'un abonnement dans « Info » (décision 2026-12-04-info-texte-abonnement).
-        NotificationThreadSerializing::class => [ShowSubscriptionTextInInfo::class],
+        // L'encadré d'un abonnement et son texte dans « Info » (décisions 2026-12-04-encadre-abonnement et
+        // 2026-12-04-info-texte-abonnement).
+        NotificationThreadSerializing::class => [AddSubscriptionToNotificationThread::class],
     ];
 
     /**

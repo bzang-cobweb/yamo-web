@@ -189,6 +189,28 @@ class SubscriptionTest extends TestCase
         $this->assertSame($first->getTranslation('title', 'fr'), $page->json('data.heading.title'));
         // Son texte dans « Info », sous l'en-tête (décision 2026-12-04-info-texte-abonnement).
         $this->assertTrue($page->json('data.info_text'));
+        // Dans « Info », dans cet ordre : refusé, « Valable jusqu'au » la fin d'affichage actuelle, l'abonnement, la référence (décision
+        // 2026-12-04-info-reference-abonnement).
+        $this->assertSame([
+            ['key' => 'valid_until', 'label' => "Valable jusqu'au", 'value' => $first->fresh()->expires_at->locale('fr')->isoFormat('ll')],
+            ['key' => 'subscription', 'label' => 'Abonnement', 'value' => '3 mois · '.Number::currency(13500, 'XAF', 'fr')],
+            ['key' => 'reference', 'label' => 'Référence', 'value' => UserSubscription::query()->where('status', SubscriptionStatusEnum::REFUSED)->sole()->reference],
+        ], $page->json('data.info_lines'));
+        // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
+        $this->assertSame('Abonnement', $page->json('data.type_label'));
+        // En tête, l'encadré de son abonnement, centré, sans bordure (décision 2026-12-04-encadre-abonnement).
+        // Le statut seul (décision 2026-12-04-encadre-statut-seul).
+        $this->assertSame([
+            'position' => 'top',
+            'title' => '',
+            'tag' => ['label' => 'Refusé', 'tone' => 'danger'],
+            'text' => null,
+            'centered' => true,
+            'bordered' => false,
+            'attached' => true,
+            'fit' => true,
+            'filled' => true,
+        ], $page->json('data.boxes.0'));
         $this->assertStringStartsWith('Abonnement : 3 mois', $page->json('data.body'));
         $amount = Number::currency(13500, 'XAF', 'fr');
         $expires = $first->expires_at->copy()->locale('fr')->isoFormat('ll');
@@ -287,6 +309,12 @@ class SubscriptionTest extends TestCase
         $this->assertStringContainsString($end->locale('fr')->isoFormat('LL'), $titled('Abonnement validé')->data['body']);
         // Dans le fil, l'étape validée dit jusqu'à quand (décision 2026-12-04-fil-abonnement-etapes).
         $history = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->assertOk()->json('data.history');
+        $box = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.boxes.0');
+        // Validé : « Valable jusqu'au » en premier.
+        $lines = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.info_lines');
+        $this->assertSame(['valid_until', 'subscription', 'reference'], array_column($lines, 'key'));
+        $this->assertSame(["Valable jusqu'au", $end->locale('fr')->isoFormat('ll')], [$lines[0]['label'], $lines[0]['value']]);
+        $this->assertSame(['Validé', null], [$box['tag']['label'], $box['text']]);
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
         $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);
         // Traité : ne se traite plus.
@@ -366,6 +394,10 @@ class SubscriptionTest extends TestCase
         $actions = fn (User $user): array => collect($this->api($user, 'GET', '/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.actions'))->keyBy('label')->all();
         $this->assertSame(['form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $actions($admin)['Prolonger']['form']);
         $this->assertArrayNotHasKey('Prolonger', $actions($member));
+        // Sa page « Abonnement » : son nom, la pastille de sa carte en note (décision 2026-12-04-page-abonnement-note-statut).
+        $heading = $this->api($admin, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'partner.'.$partner->getKey()]]))->assertOk()->json('data.heading');
+        $this->assertSame([$partner->getTranslation('name', 'fr'), null], [$heading['title'], $heading['subtitle']]);
+        $this->assertStringContainsString('expire dans 2 jours', $heading['note']);
         $this->api($member, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         // Un abonnement d'offre ne prolonge pas un partenaire.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $offerPlan->getKey()])->assertUnprocessable();
