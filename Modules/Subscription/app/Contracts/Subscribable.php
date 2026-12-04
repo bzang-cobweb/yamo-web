@@ -41,6 +41,12 @@ interface Subscribable
     public function subscriptionTitle(string $locale): string;
 
     /**
+     * Le libellé de la pastille de sa carte (« Publiée jusqu'au 4 déc. 2026 », « En ligne, expire dans 4 jours »,
+     * « Expirée le 2 déc. 2026 »), en note de la page « Abonnement » (décision 2026-12-04-page-abonnement-note-statut).
+     */
+    public function subscriptionStatusLabel(string $locale): string;
+
+    /**
      * Sous son nom, en tête de la page « Abonnement » : le titre composé d'une offre (« Location meublée · Studio ·
      * Douala », décision 2026-12-04-page-abonnement-sous-titre) ; `null` : aucun.
      */

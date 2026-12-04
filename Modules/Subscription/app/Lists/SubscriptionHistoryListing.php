@@ -23,8 +23,9 @@ use Modules\Subscription\Support\SubscribableTypes;
  * La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement), ouverte à tout moment par
  * « Abonnement » dans le menu de sa carte (« Mes offres », « Mes partenaires ») ; l'offre ou le partenaire en champ
  * caché (`target`, « offer.3 »).
- * - En tête, son nom, le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre) et, en note, sa fin d'affichage (« Publiée jusqu'au 4 déc. 2026 », « Plus affiché pour l'instant. »,
- *   décision 2026-12-04-note-en-tete-liste).
+ * - En tête, son nom, le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre) et, en note, la
+ *   pastille de sa carte (« Publiée jusqu'au 4 déc. 2026 », « En ligne, expire dans 4 jours », décisions
+ *   2026-12-04-note-en-tete-liste et 2026-12-04-page-abonnement-note-statut).
  * - Une carte par abonnement pris, du plus récent au plus ancien : sa durée, son montant, son statut en pastille, sa
  *   référence et sa date ; en attente, les instructions de paiement du pays ; validé, la période obtenue ; refusé, le motif.
  * - En bas, « Prolonger » quand les conditions sont réunies (décision 2026-12-04-page-abonnement-prolonger).
@@ -75,7 +76,7 @@ class SubscriptionHistoryListing extends Listing
         return [Field::hidden(self::TARGET)];
     }
 
-    /** En tête : son nom ; sa fin d'affichage en note, comme dans le formulaire « Prolonger ». */
+    /** En tête : son nom ; en note, la pastille de sa carte (décision 2026-12-04-page-abonnement-note-statut). */
     public function headingFor(array $filters, ?string $search = null): ?array
     {
         $target = $this->chosenTarget($filters);
@@ -87,7 +88,7 @@ class SubscriptionHistoryListing extends Listing
         return [
             'title' => $target->subscriptionTitle($locale),
             'subtitle' => $target->subscriptionSubtitle($locale),
-            'note' => $target->displayUntilDateLabel($locale) ?? (string) __('subscription::subscription.form.ended', [], $locale),
+            'note' => $target->subscriptionStatusLabel($locale),
         ];
     }
 

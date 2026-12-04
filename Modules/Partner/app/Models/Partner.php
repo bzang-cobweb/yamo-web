@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\App;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\HasNotifiableGroup;
 use Modules\Notification\Contracts\NotifiableGroup;
@@ -249,6 +250,12 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     public function subscriptionTitle(string $locale): string
     {
         return (string) $this->getTranslation('name', $locale);
+    }
+
+    /** La pastille de sa carte, en note de la page « Abonnement » (décision 2026-12-04-page-abonnement-note-statut). */
+    public function subscriptionStatusLabel(string $locale): string
+    {
+        return App::withLocale($locale, fn (): string => $this->statusTagUntil()['label']);
     }
 
     /** Pas de sous-titre. */

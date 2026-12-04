@@ -271,7 +271,10 @@ class SubscriptionTest extends TestCase
         $this->assertSame($offer->subscriptionTitle('fr'), $page->json('data.heading.title'));
         // La fin d'affichage en note (décision 2026-12-04-note-en-tete-liste).
         // Le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre).
-        $this->assertSame([OfferCardTitle::of($offer, 'fr')[1], $offer->displayUntilDateLabel('fr')], [$page->json('data.heading.subtitle'), $page->json('data.heading.note')]);
+        $this->assertSame(OfferCardTitle::of($offer, 'fr')[1], $page->json('data.heading.subtitle'));
+        // En note, la pastille de sa carte (décision 2026-12-04-page-abonnement-note-statut).
+        $this->assertSame($this->card($owner, $offer)['tag']['label'], $page->json('data.heading.note'));
+        $this->assertStringContainsString('expire dans 3 jours', $page->json('data.heading.note'));
         // « Prolonger » en bas, les conditions réunies (décision 2026-12-04-page-abonnement-prolonger).
         $plan = $this->plan('offer', 6, 25000);
         $footer = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer');

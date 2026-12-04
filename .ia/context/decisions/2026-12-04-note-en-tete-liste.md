@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-page-abonnement-note-statut.md (le contenu de la note de la page « Abonnement »)
+
 # `2026-12-04` — Une note dans l'en-tête des listes ; la fin d'affichage en note sur la page « Abonnement »
 
 - **Type** : décision
