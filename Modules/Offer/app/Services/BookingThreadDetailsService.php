@@ -59,6 +59,12 @@ class BookingThreadDetailsService
             $data['title'] = $mine ? __('offer::booking.detail.mine') : ($owner ? __('offer::booking.detail.received', ['request' => BookingNotification::requestLabel($booking->type)]) : __('offer::booking.detail_title.'.$booking->type->value));
         }
 
+        // Sous le titre de la barre, le type du fil et celui de la demande : « Réservation · Séjour », « Réservation ·
+        // Visite » (décision 2026-12-04-type-sous-le-titre).
+        if ($booking !== null) {
+            $data['type_label'] = trim(((string) ($data['type_label'] ?? '')).' · '.$booking->type->label(), ' ·');
+        }
+
         // L'en-tête de la page : le nom du logement, en lien vers sa fiche, et son titre composé (« Location meublée ·
         // Studio · Douala »), comme pour une discussion avec l'éditeur (`OfferHeading`) ; la demande n'apporte que ses lignes.
         $heading = OfferHeading::of($booking?->offer, app()->getLocale());

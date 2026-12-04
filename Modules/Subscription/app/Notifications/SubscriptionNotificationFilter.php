@@ -28,7 +28,8 @@ class SubscriptionNotificationFilter implements NotificationFilter
 
     public function types(): array
     {
-        return [self::SUBSCRIPTION => ['label' => __('subscription::subscription.label'), 'types' => [SubscriptionNotification::class]]];
+        // Ses notifications et ses messages (décision 2026-12-04-messages-abonnement).
+        return [self::SUBSCRIPTION => ['label' => __('subscription::subscription.label'), 'types' => [SubscriptionNotification::class, SubscriptionMessageReceived::class]]];
     }
 
     /** La clé d'un statut dans le filtre « Statut » (`subscription_validated`), unique entre les modules. */
@@ -67,6 +68,10 @@ class SubscriptionNotificationFilter implements NotificationFilter
      */
     public function step(DatabaseNotification $notification, User $reader): ?string
     {
+        // Un message : « Message » (sa bulle montre son texte).
+        if ($notification->getAttribute('type') === SubscriptionMessageReceived::class) {
+            return (string) __('subscription::subscription.message.title');
+        }
         if ($notification->getAttribute('type') !== SubscriptionNotification::class) {
             return null;
         }

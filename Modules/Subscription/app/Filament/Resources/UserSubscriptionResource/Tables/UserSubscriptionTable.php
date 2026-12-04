@@ -6,16 +6,22 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\SubscriptionMessages;
 
 /**
  * Les abonnements, le plus récent en tête, en attente d'abord à l'ouverture ; recherche par référence. Sur une ligne en
@@ -78,12 +84,49 @@ abstract class UserSubscriptionTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                // Les messages sans réponse, quel que soit le statut (décision 2026-12-04-messages-sans-reponse).
+                Filter::make('awaiting_reply')
+                    ->label(__('subscription::subscription.message.awaiting_filter'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereKey(SubscriptionMessages::awaitingReplyIds() ?: [0])),
                 SelectFilter::make('status')
                     ->label(__('subscription::subscription.fields.status'))
                     ->options(collect(SubscriptionStatusEnum::cases())->mapWithKeys(fn (SubscriptionStatusEnum $status): array => [$status->value => $status->label()])->all())
                     ->default(SubscriptionStatusEnum::PENDING->value),
             ])
             ->recordActions([
+                // Ses messages et la réponse de l'équipe (décision 2026-12-04-messages-abonnement) : l'historique, du plus
+                // ancien au plus récent, puis la réponse, envoyée au propriétaire dans le fil de l'abonnement.
+                Action::make('messages')
+                    ->label(fn (UserSubscription $record): string => __('subscription::subscription.message.list').(($count = SubscriptionMessages::of($record)->count()) > 0 ? ' ('.$count.')' : ''))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    // Le dernier message vient du propriétaire : à répondre, en orange, avec une pastille (décision
+                    // 2026-12-04-messages-sans-reponse).
+                    ->color(fn (UserSubscription $record): string => SubscriptionMessages::isAwaitingReply($record) ? 'warning' : 'gray')
+                    ->badge(fn (UserSubscription $record): ?string => SubscriptionMessages::isAwaitingReply($record) ? (string) __('subscription::subscription.message.awaiting') : null)
+                    ->badgeColor('warning')
+                    ->visible(fn (UserSubscription $record): bool => (bool) Auth::user()?->can('reply', $record))
+                    ->modalHeading(fn (UserSubscription $record): string => __('subscription::subscription.message.list').' · '.$record->reference)
+                    ->modalSubmitActionLabel(__('subscription::subscription.message.reply'))
+                    ->schema(fn (UserSubscription $record): array => [
+                        TextEntry::make('history')
+                            ->hiddenLabel()
+                            ->state(self::history($record))
+                            ->html(),
+                        Textarea::make('reply')
+                            ->label(__('subscription::subscription.message.reply_field'))
+                            ->required()
+                            ->maxLength(SubscriptionMessageForm::MAX_LENGTH)
+                            ->rows(3),
+                    ])
+                    ->action(function (UserSubscription $record, array $data): void {
+                        $user = Auth::user();
+                        if (! $user instanceof User) {
+                            return;
+                        }
+                        app(SubscriptionService::class)->message($record, $user, (string) $data['reply'], fromTeam: true);
+                        Notification::make()->title(__('subscription::subscription.message.replied'))->success()->send();
+                    }),
                 Action::make('validate')
                     ->label(__('subscription::subscription.actions.validate'))
                     ->icon('heroicon-o-check')
@@ -129,6 +172,25 @@ abstract class UserSubscriptionTable
                         Notification::make()->title(__('subscription::subscription.actions.refused'))->success()->send();
                     }),
             ]);
+    }
+
+    /** L'historique de ses messages, en HTML échappé : « 4 déc. 2026 10:30 · Administrateur », puis le texte. */
+    private static function history(UserSubscription $record): string
+    {
+        $messages = SubscriptionMessages::of($record)->get();
+        if ($messages->isEmpty()) {
+            return e(__('subscription::subscription.message.none'));
+        }
+
+        return $messages->map(function (DatabaseNotification $message): string {
+            $data = (array) $message->data;
+            $author = ($data['from_team'] ?? false) === true
+                ? (string) __('notification::notification.administrator')
+                : (string) (User::query()->find($message->getAttribute('user_id'))?->full_name ?? '');
+            $when = $message->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
+
+            return '<p><strong>'.e(trim($when.' · '.$author, ' ·')).'</strong><br>'.nl2br(e((string) ($data['message'] ?? ''))).'</p>';
+        })->implode('');
     }
 
     /** « Offre » ou « Partenaire », d'après le modèle de ce qui s'abonne. */

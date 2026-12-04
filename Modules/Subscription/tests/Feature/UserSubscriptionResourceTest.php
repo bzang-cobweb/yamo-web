@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Tests\Feature;
 
+use App\Models\Setting;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
@@ -20,7 +21,10 @@ use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\SubscriptionMessages;
 
 /**
  * Les abonnements au back-office (décision 2026-12-03-abonnements) : les voir (`subscriptions.view`), valider ou refuser
@@ -78,6 +82,53 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         Livewire::test(ListUserSubscriptions::class)
             ->callAction(TestAction::make('refuse')->table($other), ['refusal_reason' => 'Aucun paiement reçu.']);
         $this->assertSame([SubscriptionStatusEnum::REFUSED, 'Aucun paiement reçu.'], [$other->fresh()->status, $other->fresh()->refusal_reason]);
+    }
+
+    public function test_the_team_reads_the_messages_and_replies_to_the_owner(): void
+    {
+        // Décision 2026-12-04-messages-abonnement.
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
+        $subscription = $this->pending();
+        /** @var Partner $partner */
+        $partner = $subscription->subscribable;
+        $admin = $partner->users()->first();
+
+        // Le propriétaire écrit : à répondre, dans le compteur du menu et le filtre, même validé (décision
+        // 2026-12-04-messages-sans-reponse).
+        // Le compte du back-office prévenu reçoit les messages des propriétaires.
+        Setting::current()->update(['partner_notify_user_id' => auth()->id()]);
+        $validated = UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
+        app(SubscriptionService::class)->message($validated, $admin, "J'ai une question.", fromTeam: false);
+        $this->assertTrue(SubscriptionMessages::isAwaitingReply($validated));
+        $this->assertFalse(SubscriptionMessages::isAwaitingReply($subscription));
+        $this->assertSame('2', UserSubscriptionResource::getNavigationBadge());
+        $this->assertSame('1 en attente de paiement, 1 message sans réponse', UserSubscriptionResource::getNavigationBadgeTooltip());
+        Livewire::test(ListUserSubscriptions::class)
+            ->removeTableFilter('status')
+            ->filterTable('awaiting_reply', true)
+            ->assertCanSeeTableRecords([$validated])
+            ->assertCanNotSeeTableRecords([$subscription]);
+        // La réponse de l'équipe : plus à répondre.
+        $this->travel(1)->minutes();
+        Livewire::test(ListUserSubscriptions::class)
+            ->removeTableFilter('status')
+            ->callAction(TestAction::make('messages')->table($validated), ['reply' => 'Voici la réponse.'])
+            ->assertHasNoFormErrors();
+        $this->assertFalse(SubscriptionMessages::isAwaitingReply($validated));
+        $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
+
+        Livewire::test(ListUserSubscriptions::class)
+            ->assertActionVisible(TestAction::make('messages')->table($subscription))
+            ->callAction(TestAction::make('messages')->table($subscription), ['reply' => ''])
+            ->assertHasFormErrors(['reply' => 'required']);
+        Livewire::test(ListUserSubscriptions::class)
+            ->callAction(TestAction::make('messages')->table($subscription), ['reply' => 'Paiement bien reçu.'])
+            ->assertHasNoFormErrors();
+
+        // Une seule notification, à son administrateur, dans le fil de groupe du partenaire.
+        $reply = $admin->notifications()->where('type', SubscriptionMessageReceived::class)->where('data->subscription_id', $subscription->getKey())->sole();
+        $this->assertSame(['Paiement bien reçu.', true, $partner->groupThread()], [$reply->data['message'], $reply->data['from_team'], $reply->thread]);
     }
 
     public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void

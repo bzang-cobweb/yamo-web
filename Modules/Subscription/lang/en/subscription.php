@@ -88,6 +88,30 @@ return [
     'info' => [
         'valid_until' => 'Valid until',
     ],
+    // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).
+    'message' => [
+        'title' => 'Message',
+        'write' => 'Write',
+        'form_title' => 'Write to the team',
+        'field' => 'Your message',
+        'placeholder' => 'Your message to the team…',
+        'about' => 'Reference :reference',
+        'submit' => 'Send',
+        'sent' => 'Message sent.',
+        'subject' => 'Message about subscription :reference',
+        'reply' => 'Reply',
+        'list' => 'Messages',
+        'none' => 'No messages.',
+        'reply_field' => 'Your reply',
+        'awaiting' => 'To answer',
+        'awaiting_filter' => 'Unanswered messages',
+        'replied' => 'Reply sent.',
+    ],
+    // Le compteur du menu « Abonnements » au back-office (décision 2026-12-04-messages-sans-reponse).
+    'badge' => [
+        'pending' => '{1} :count awaiting payment|[2,*] :count awaiting payment',
+        'awaiting' => '{1} :count unanswered message|[2,*] :count unanswered messages',
+    ],
     'extend' => 'Extend',
     'form' => [
         'field' => 'Subscription',

@@ -145,6 +145,8 @@ class ApplicationTest extends AuthFilamentTestCase
         // Décision 2026-12-04-instructions-par-pays.
         Livewire::test(EditSettings::class)
             ->assertSee('Instructions par pays')
+            // Plus d'instructions par défaut (décision 2026-12-04-sans-instructions-par-defaut).
+            ->assertDontSee('Envoyées au propriétaire avec le montant')
             ->fillForm(['country_payment_instructions' => [['country_id' => $country->getKey(), 'text' => ['fr' => 'Wave : 77 000 00 00.']]]])
             ->call('save')
             ->assertHasNoFormErrors();

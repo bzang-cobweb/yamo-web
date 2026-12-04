@@ -10,7 +10,9 @@
   titre ; dessous, en petit et en gris, le type du fil (`type_label`) : celui du filtre « Type » (« Réservation »,
   « Abonnement », « Message », « Partenaire »), donné par `NotificationFilters::typeLabel()` ; aucun pour un type
   qu'aucun module n'inscrit. Une notification d'abonnement y ajoute sa durée : « Abonnement · 3 mois » (demande du chat :
-  « sous-titre dans détail notification d'un abonnement, ajouter la durée »). Une réservation et un abonnement de la même offre se distinguent ; deux réservations de
+  « sous-titre dans détail notification d'un abonnement, ajouter la durée »). Une demande y ajoute son type :
+  « Réservation · Séjour », « Réservation · Visite » (« pour une notification d'une offre ajouter visite ou séjour dans
+  le sous titre »). Une réservation et un abonnement de la même offre se distinguent ; deux réservations de
   deux offres aussi.
 - **Motif** : la demande.
 - **Portée** : web : `NotificationFilters::typeLabel()`, `NotificationResource` (`type_label`) ; tests `SubscriptionTest`,

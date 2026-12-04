@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-04-sans-instructions-par-defaut.md (le repli sur les instructions par défaut)
+
 # `2026-12-04` — Les instructions de paiement des abonnements, par pays
 
 - **Type** : décision

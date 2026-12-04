@@ -2,17 +2,20 @@
 
 namespace Modules\Subscription\Services;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -157,6 +160,34 @@ class SubscriptionService
         }
 
         return $subscription;
+    }
+
+    /**
+     * Un message au sujet d'un abonnement (décision 2026-12-04-messages-abonnement) : une seule notification, envoyée à
+     * l'autre partie. Du propriétaire : au compte du back-office prévenu des demandes (page Application), à défaut au
+     * premier super administrateur. De l'équipe : à celui qui a pris l'abonnement s'il le gère encore, sinon au premier
+     * qui le gère ; le fil de groupe d'un partenaire le montre à tous ses comptes. Sans destinataire, rien n'est envoyé.
+     */
+    public function message(UserSubscription $subscription, User $sender, string $text, bool $fromTeam): void
+    {
+        $recipient = $fromTeam ? $this->ownerRecipient($subscription) : $this->teamRecipient();
+        if ($recipient !== null) {
+            $recipient->notify(new SubscriptionMessageReceived($subscription, $sender, trim($text), $fromTeam));
+        }
+    }
+
+    /** Le compte du back-office qui reçoit les messages des propriétaires. */
+    private function teamRecipient(): ?User
+    {
+        return Setting::partnerNotifyUser() ?? User::role(RoleEnum::SUPER_ADMIN->value)->oldest('id')->first();
+    }
+
+    /** Le propriétaire qui reçoit les réponses de l'équipe. */
+    private function ownerRecipient(UserSubscription $subscription): ?User
+    {
+        $owners = $subscription->target()?->subscriptionOwners() ?? collect();
+
+        return $owners->first(fn (User $owner): bool => (int) $owner->getKey() === (int) $subscription->user_id) ?? $owners->first();
     }
 
     /**

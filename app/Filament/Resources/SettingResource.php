@@ -93,18 +93,11 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::EXTEND_DAYS_DEFAULT),
                             ]),
-                        // Les abonnements : les instructions de paiement (décision 2026-12-03-abonnements) ; leurs prix sont
-                        // ceux des formules (décision 2026-12-04-formules-abonnement).
+                        // Les abonnements : les instructions de paiement, par pays seulement (décisions
+                        // 2026-12-04-instructions-par-pays et 2026-12-04-sans-instructions-par-defaut) ; leurs prix sont ceux
+                        // des formules (décision 2026-12-04-formules-abonnement).
                         Tab::make(__('settings.sections.subscriptions'))
                             ->schema([
-                                TranslatableTabs::make(fn (string $locale): array => [
-                                    Textarea::make("payment_instructions.{$locale}")
-                                        ->label(__('settings.payment_instructions'))
-                                        ->helperText(__('settings.help.payment_instructions'))
-                                        ->maxLength(Field::TEXTAREA_MAX_LENGTH)
-                                        ->rows(4),
-                                ], 'payment_instructions')->columnSpanFull(),
-                                // Par pays : elles remplacent celles par défaut (décision 2026-12-04-instructions-par-pays).
                                 Repeater::make('country_payment_instructions')
                                     ->label(__('settings.country_payment_instructions'))
                                     ->helperText(__('settings.help.country_payment_instructions'))

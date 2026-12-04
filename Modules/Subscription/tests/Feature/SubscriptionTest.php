@@ -23,6 +23,7 @@ use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
@@ -231,13 +232,48 @@ class SubscriptionTest extends TestCase
         $this->assertSame(["Demande d'abonnement"], $ids(['type' => 'subscription', 'status' => ['subscription_pending']]));
     }
 
+    public function test_the_owner_writes_to_the_team_from_the_notification_and_the_team_replies(): void
+    {
+        // Décision 2026-12-04-messages-abonnement.
+        $team = User::factory()->create(['first_name' => '', 'last_name' => '']);
+        $team->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
+        Setting::current()->update(['partner_notify_user_id' => $team->getKey()]);
+        $owner = $this->member();
+        $offer = $this->endingOffer($owner);
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 3, 13500)->getKey()])->assertNoContent();
+        $taken = UserSubscription::query()->sole();
+        $card = $owner->notifications()->where('type', SubscriptionNotification::class)->sole();
+
+        // « Écrire » à la place de « Voir » ; son formulaire, pour lui seul.
+        $page = $this->api($owner, 'GET', '/api/v1/notifications/'.$card->getKey())->assertOk();
+        $this->assertSame(['/profile/subscription.message?record='.$taken->getKey(), 'Écrire'], [$page->json('data.link'), $page->json('data.link_label')]);
+        $this->api($owner, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertOk()->assertJsonPath('data.title', "Écrire à l'équipe");
+        $stranger = $this->member();
+        $this->api($stranger, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertForbidden();
+        $this->api($stranger, 'POST', '/api/v1/subscriptions/'.$taken->getKey().'/messages', ['message' => 'Bonjour'])->assertForbidden();
+
+        // Il écrit : une seule notification, au compte prévenu, dans le fil de l'abonnement, de lui.
+        $this->api($owner, 'POST', '/api/v1/subscriptions/'.$taken->getKey().'/messages', ['message' => "J'ai payé par MTN MoMo."])->assertNoContent();
+        $sent = DatabaseNotification::query()->where('type', SubscriptionMessageReceived::class)->sole();
+        $this->assertSame([(int) $team->getKey(), (int) $owner->getKey(), 'subscription:offer:'.$offer->getKey(), "J'ai payé par MTN MoMo.", false], [(int) $sent->notifiable_id, (int) $sent->getAttribute('user_id'), $sent->thread, $sent->data['message'], $sent->data['from_team']]);
+
+        // L'équipe répond : à lui, « Administrateur » ; les deux messages dans son fil.
+        $this->travel(1)->minutes();
+        app(SubscriptionService::class)->message($taken, $team, 'Bien reçu, merci.', fromTeam: true);
+        $reply = $owner->notifications()->where('type', SubscriptionMessageReceived::class)->sole();
+        $history = $this->api($owner, 'GET', '/api/v1/notifications/'.$reply->getKey())->assertOk()->json('data.history');
+        $messages = array_values(array_filter($history, fn (array $step): bool => $step['message'] !== null));
+        $this->assertSame(["J'ai payé par MTN MoMo.", 'Bien reçu, merci.'], array_column($messages, 'message'));
+        $this->assertSame('Administrateur', $messages[1]['actor']['name']);
+    }
+
     public function test_the_payment_instructions_are_those_of_the_country_of_the_offer(): void
     {
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
-        // Une langue vide reprend celles par défaut ; un autre pays ne compte pas (décision 2026-12-04-instructions-par-pays).
+        // Un autre pays ne compte pas ; plus d'instructions par défaut : une langue vide n'en a pas (décisions
+        // 2026-12-04-instructions-par-pays et 2026-12-04-sans-instructions-par-defaut).
         Setting::current()->update([
-            'payment_instructions' => ['fr' => 'Par défaut.', 'en' => 'Default.'],
             'country_payment_instructions' => [
                 ['country_id' => $offer->country_id + 1000, 'text' => ['fr' => 'Autre pays.']],
                 ['country_id' => $offer->country_id, 'text' => ['fr' => 'MTN MoMo : 6 70 00 00 00.', 'en' => '']],
@@ -245,8 +281,8 @@ class SubscriptionTest extends TestCase
         ]);
 
         $this->assertSame('MTN MoMo : 6 70 00 00 00.', Setting::paymentInstructions('fr', (int) $offer->country_id));
-        $this->assertSame('Default.', Setting::paymentInstructions('en', (int) $offer->country_id));
-        $this->assertSame('Par défaut.', Setting::paymentInstructions('fr'));
+        $this->assertNull(Setting::paymentInstructions('en', (int) $offer->country_id));
+        $this->assertNull(Setting::paymentInstructions('fr'));
 
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 6, 25000)->getKey()])->assertNoContent();
 
@@ -256,7 +292,7 @@ class SubscriptionTest extends TestCase
 
     public function test_a_paid_subscription_waits_for_the_payment_with_a_reference_and_instructions(): void
     {
-        Setting::current()->update(['payment_instructions' => ['fr' => 'Orange Money : 6 99 00 00 00, au nom de Stay.']]);
+        Setting::current()->update(['country_payment_instructions' => [['country_id' => $this->cameroon->getKey(), 'text' => ['fr' => 'Orange Money : 6 99 00 00 00, au nom de Stay.']]]]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
         $plan = $this->plan('offer', 6, 25000);
@@ -349,7 +385,7 @@ class SubscriptionTest extends TestCase
     public function test_the_subscription_page_of_an_offer_opens_at_any_time_from_its_card(): void
     {
         // Décision 2026-12-04-page-abonnement.
-        Setting::current()->update(['payment_instructions' => ['fr' => 'Orange Money : 6 99 00 00 00.']]);
+        Setting::current()->update(['country_payment_instructions' => [['country_id' => $this->cameroon->getKey(), 'text' => ['fr' => 'Orange Money : 6 99 00 00 00.']]]]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
         $offer->offerAddress()->create(['address_id' => Address::factory()->for($this->cameroon)->create(['street' => 'Rue Njo-Njo 12', 'zip' => '00237', 'city' => 'Douala'])->getKey()]);
@@ -419,6 +455,10 @@ class SubscriptionTest extends TestCase
         $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame(0, $member->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame($partner->groupThread(), $admin->notifications()->where('type', SubscriptionNotification::class)->value('thread'));
+        // Sa page : « Écrire » à l'équipe, pas aux autres comptes du partenaire (décision 2026-12-04-messages-abonnement).
+        $page = $this->api($admin, 'GET', '/api/v1/notifications/'.$admin->notifications()->where('type', SubscriptionNotification::class)->value('id'))->assertOk();
+        $taken = UserSubscription::query()->where('subscribable_type', $partner->getMorphClass())->sole();
+        $this->assertSame('/profile/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
         $this->assertSame('/lists/partner.mine', $admin->notifications()->where('type', SubscriptionNotification::class)->first()->data['link']);
     }
 }

@@ -88,6 +88,30 @@ return [
     'info' => [
         'valid_until' => 'Valable jusqu\'au',
     ],
+    // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).
+    'message' => [
+        'title' => 'Message',
+        'write' => 'Écrire',
+        'form_title' => "Écrire à l'équipe",
+        'field' => 'Votre message',
+        'placeholder' => "Votre message à l'équipe…",
+        'about' => 'Référence :reference',
+        'submit' => 'Envoyer',
+        'sent' => 'Message envoyé.',
+        'subject' => "Message sur l'abonnement :reference",
+        'reply' => 'Répondre',
+        'list' => 'Messages',
+        'none' => 'Aucun message.',
+        'reply_field' => 'Votre réponse',
+        'awaiting' => 'À répondre',
+        'awaiting_filter' => 'Messages sans réponse',
+        'replied' => 'Réponse envoyée.',
+    ],
+    // Le compteur du menu « Abonnements » au back-office (décision 2026-12-04-messages-sans-reponse).
+    'badge' => [
+        'pending' => '{1} :count en attente de paiement|[2,*] :count en attente de paiement',
+        'awaiting' => '{1} :count message sans réponse|[2,*] :count messages sans réponse',
+    ],
     'extend' => 'Prolonger',
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).

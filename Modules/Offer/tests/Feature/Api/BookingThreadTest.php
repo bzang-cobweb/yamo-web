@@ -130,7 +130,8 @@ class BookingThreadTest extends TestCase
         app(BookingService::class)->answer($booking, false, 'Déjà réservé');
 
         // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
-        $this->assertSame('Réservation', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
+        // Avec le type de la demande, séjour ou visite.
+        $this->assertSame('Réservation · Séjour', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
         $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->assertOk()->json('data.history');
 
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour refusée'], array_column($history, 'label'));
