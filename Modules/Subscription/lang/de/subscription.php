@@ -55,6 +55,10 @@ return [
         'greeting' => 'Hallo :name,',
         'salutation' => 'Das :app-Team',
         // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
+        // Une demande dans le fil : sa fin d'affichage d'alors.
+        'expires' => 'läuft am :date ab',
+        // Une étape validée du fil : sa fin d'affichage.
+        'until' => 'bis :date',
         'plan' => 'Abonnement: :duration · :amount',
         'open' => 'Ansehen',
         'requested' => [

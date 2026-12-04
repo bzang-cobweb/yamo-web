@@ -167,7 +167,11 @@ class SubscriptionTest extends TestCase
         $second = $this->endingOffer($owner);
         $service = app(SubscriptionService::class);
         $plan = $this->plan('offer', 3, 13500);
-        $service->refuse($service->request($first, $plan, $owner), null, 'Aucun paiement.');
+        // Une minute entre chaque étape : la carte d'un fil est sa dernière.
+        $refused = $service->request($first, $plan, $owner);
+        $this->travel(1)->minutes();
+        $service->refuse($refused, null, 'Aucun paiement.');
+        $this->travel(1)->minutes();
         $service->request($second, $plan, $owner);
         $ids = fn (array $filter): array => array_column($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'title');
 
@@ -177,6 +181,24 @@ class SubscriptionTest extends TestCase
             $this->assertContains(['value' => 'subscription', 'label' => 'Abonnement'], array_map(fn (array $option): array => ['value' => $option['value'], 'label' => $option['label']], $fields['type']['options']));
             $this->assertEqualsCanonicalizing(['subscription_pending', 'subscription_validated', 'subscription_refused'], array_column(array_filter($fields['status']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'subscription'), 'value'));
         }
+
+        // La page d'un fil : le titre de l'offre en tête ; la demande, de son auteur ; chaque étape avec l'abonnement
+        // (décision 2026-12-04-fil-abonnement-etapes).
+        $refusedCard = collect($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'subscription', 'status' => ['subscription_refused']]]))->json('data.items'))->sole();
+        $page = $this->api($owner, 'GET', '/api/v1/notifications/'.$refusedCard['id'])->assertOk();
+        $this->assertSame($first->getTranslation('title', 'fr'), $page->json('data.heading.title'));
+        // Son texte dans « Info », sous l'en-tête (décision 2026-12-04-info-texte-abonnement).
+        $this->assertTrue($page->json('data.info_text'));
+        $this->assertStringStartsWith('Abonnement : 3 mois', $page->json('data.body'));
+        $amount = Number::currency(13500, 'XAF', 'fr');
+        $expires = $first->expires_at->copy()->locale('fr')->isoFormat('ll');
+        $this->assertSame(["Demande d'abonnement · 3 mois · {$amount} · expire le {$expires}", "Abonnement refusé · 3 mois · {$amount}"], array_column($page->json('data.history'), 'label'));
+        $this->assertSame([(string) $owner->getKey(), null], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
+
+        // La pastille du statut annoncé (décision 2026-12-04-pastille-abonnement).
+        $tags = collect($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'subscription']]))->json('data.items'))->mapWithKeys(fn (array $item): array => [$item['title'] => $item['tag']]);
+        $this->assertSame(['label' => 'Refusé', 'tone' => 'danger'], $tags['Abonnement refusé']);
+        $this->assertSame(['label' => 'En attente de paiement', 'tone' => 'warning'], $tags["Demande d'abonnement"]);
 
         // Le statut annoncé : un fil par offre, sa dernière étape en carte.
         $this->assertEqualsCanonicalizing(['Abonnement refusé', "Demande d'abonnement"], $ids(['type' => 'subscription']));
@@ -263,6 +285,10 @@ class SubscriptionTest extends TestCase
         $this->assertSame($end->toDateString(), $offer->fresh()->expires_at->toDateString());
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234', $admin->getKey()], [$pending->status, $pending->payment_method, $pending->payment_reference, $pending->processed_by]);
         $this->assertStringContainsString($end->locale('fr')->isoFormat('LL'), $titled('Abonnement validé')->data['body']);
+        // Dans le fil, l'étape validée dit jusqu'à quand (décision 2026-12-04-fil-abonnement-etapes).
+        $history = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->assertOk()->json('data.history');
+        $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
+        $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);
         // Traité : ne se traite plus.
         $service->refuse($pending, $admin, 'Trop tard.');
         $this->assertSame(SubscriptionStatusEnum::VALIDATED, $pending->fresh()->status);

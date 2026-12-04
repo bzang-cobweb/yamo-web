@@ -10,6 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\HasNotificationThread;
+use Modules\Notification\Contracts\HasNotificationUser;
 use Modules\Notification\Contracts\NotifiableGroup;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -21,7 +22,7 @@ use Modules\Subscription\Support\SubscribableTypes;
  * où il se gère (« Mes offres », « Mes partenaires »). Celles d'une offre font un fil, `subscription:offer:3`, celles
  * d'un partenaire un autre, `subscription:partner:5` (décision 2026-12-04-fil-des-abonnements) : une carte, son suivi.
  */
-class SubscriptionNotification extends Notification implements HasNotificationThread, ShouldQueue
+class SubscriptionNotification extends Notification implements HasNotificationThread, HasNotificationUser, ShouldQueue
 {
     use Queueable;
 
@@ -31,9 +32,13 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
 
     public const REFUSED = 'refused';
 
+    /** Une demande : la fin d'affichage au moment de la demander (« 2026-12-04 »), lue à la création, pas à l'envoi. */
+    public readonly ?string $expiresOn;
+
     public function __construct(public readonly UserSubscription $subscription, public readonly string $event)
     {
         $this->afterCommit();
+        $this->expiresOn = $event === self::REQUESTED ? $this->expiresAt() : null;
     }
 
     /**
@@ -49,7 +54,7 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     }
 
     /**
-     * @return array{title: string, body: string, subscription_id: int, subscription_status: string, offer_id?: int, partner_id?: int, link: string|null, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, subscription_id: int, subscription_status: string, expires_on?: string, offer_id?: int, partner_id?: int, link: string|null, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
@@ -58,6 +63,9 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
             'body' => $this->body(),
             'subscription_id' => (int) $this->subscription->getKey(),
             'subscription_status' => $this->subscription->status->value,
+            // Une demande : la fin d'affichage au moment de la demander, pour son étape du fil (décision
+            // 2026-12-04-fil-abonnement-etapes) ; sans fin, rien.
+            ...($this->expiresOn !== null ? ['expires_on' => $this->expiresOn] : []),
             // `offer_id` d'une offre : avec ses autres notifications dans « Mes offres » (décision 2026-12-04-abonnements-dans-mes-offres).
             ...($this->subscription->target()?->subscriptionNotificationData() ?? []),
             'link' => $this->subscription->target()?->subscriptionLink(),
@@ -65,6 +73,24 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
             'text_links' => [],
             'links' => [],
         ];
+    }
+
+    /** La fin d'affichage actuelle de ce qui s'abonne (« 2026-12-04 »), ou `null`. */
+    private function expiresAt(): ?string
+    {
+        $target = $this->subscription->target();
+        $end = $target instanceof Model ? $target->getAttribute('expires_at') : null;
+
+        return $end instanceof \DateTimeInterface ? $end->format('Y-m-d') : null;
+    }
+
+    /**
+     * Qui agit : celui qui demande l'abonnement, sur l'étape de la demande (décision 2026-12-04-fil-abonnement-etapes) ;
+     * la validation et le refus viennent de l'équipe, sans nom.
+     */
+    public function notificationUserId(object $notifiable): ?int
+    {
+        return $this->event === self::REQUESTED && $this->subscription->user_id !== null ? (int) $this->subscription->user_id : null;
     }
 
     /**

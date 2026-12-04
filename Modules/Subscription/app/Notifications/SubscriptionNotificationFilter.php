@@ -4,16 +4,21 @@ namespace Modules\Subscription\Notifications;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\NotificationFilter;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\UserSubscription;
 
 /**
  * Les notifications d'abonnement dans la liste « Notifications » (décision 2026-12-04-filtre-type-abonnement) :
  * - le filtre « Type » : « Abonnement », ses notifications (demande, validé, refusé) ;
  * - pour ce type, le filtre « Statut » commun : le statut que la notification annonce (« En attente de paiement »,
  *   « Validé », « Refusé »), lu dans ses données (`subscription_status`).
- * Ni pastille, ni titre recalculé, ni recherche à elle : son titre dit déjà l'étape, et la recherche passe par le titre de
+ * - dans son fil, chaque étape avec l'abonnement (« Demande d'abonnement · 3 mois · 13 500 FCFA », décision
+ *   2026-12-04-fil-abonnement-etapes), une demande avec la fin d'alors (« · expire le 4 déc. 2026 »), validé avec sa fin (« · jusqu'au 4 mars 2027 ») ;
+ * - sur chaque carte, la pastille du statut annoncé (décision 2026-12-04-pastille-abonnement).
+ * Ni titre recalculé, ni recherche à elle : son titre dit déjà l'étape, et la recherche passe par le titre de
  * l'offre ou le nom du partenaire (`offer_id`, `partner_id`).
  */
 class SubscriptionNotificationFilter implements NotificationFilter
@@ -42,14 +47,50 @@ class SubscriptionNotificationFilter implements NotificationFilter
         return $statuses;
     }
 
+    /**
+     * La pastille du statut annoncé (« En attente de paiement » en orange, « Validé » en vert, « Refusé » en rouge),
+     * comme pour un partenaire (décision 2026-12-04-pastille-abonnement) ; `null` pour une autre notification.
+     */
     public function tag(DatabaseNotification $notification): ?array
     {
-        return null;
+        if ($notification->getAttribute('type') !== SubscriptionNotification::class) {
+            return null;
+        }
+        $status = SubscriptionStatusEnum::tryFrom((string) (((array) $notification->data)['subscription_status'] ?? ''));
+
+        return $status === null ? null : ['label' => $status->label(), 'tone' => $status->tone()];
     }
 
+    /**
+     * Une étape de son fil : son titre, puis l'abonnement, « Demande d'abonnement · 3 mois · 13 500 FCFA » (décision
+     * 2026-12-04-fil-abonnement-etapes) ; l'abonnement disparu, son titre seul.
+     */
     public function step(DatabaseNotification $notification, User $reader): ?string
     {
-        return null;
+        if ($notification->getAttribute('type') !== SubscriptionNotification::class) {
+            return null;
+        }
+        $data = (array) $notification->data;
+        $title = (string) ($data['title'] ?? '');
+        $subscription = UserSubscription::query()->find($data['subscription_id'] ?? 0);
+        if ($subscription === null) {
+            return $title;
+        }
+        $locale = app()->getLocale();
+        $amount = $subscription->amount > 0 ? $subscription->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale);
+
+        $parts = [$title, (string) trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale), $amount];
+        // Une demande : quand l'affichage expirait alors (décision 2026-12-04-fil-abonnement-etapes).
+        $expires = $data['expires_on'] ?? null;
+        if (($data['subscription_status'] ?? null) === SubscriptionStatusEnum::PENDING->value && is_string($expires) && $expires !== '') {
+            $parts[] = (string) __('subscription::subscription.notify.expires', ['date' => Carbon::parse($expires)->locale($locale)->isoFormat('ll')], $locale);
+        }
+        // Validé : jusqu'à quand il est affiché (décision 2026-12-04-fil-abonnement-etapes).
+        if (($data['subscription_status'] ?? null) === SubscriptionStatusEnum::VALIDATED->value && $subscription->expires_at !== null) {
+            $parts[] = (string) __('subscription::subscription.notify.until', ['date' => $subscription->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale);
+        }
+
+        return implode(' · ', $parts);
     }
 
     public function title(DatabaseNotification $notification, User $reader): ?string

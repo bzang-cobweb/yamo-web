@@ -136,6 +136,12 @@ class NotificationResource extends JsonResource
         $item['lines'] = null;
         /** Le titre des lignes dans le panneau « Info » de l'app ; `null` : aucun (décision 2026-11-27-detail-sans-zone-fixe). */
         $item['lines_title'] = null;
+        /**
+         * Le texte de la notification dans « Info », sous l'en-tête : sans en-tête il y est toujours ; avec, seulement si
+         * le module du fil le demande (un abonnement : sa référence et ses instructions de paiement, décision
+         * 2026-12-04-info-texte-abonnement).
+         */
+        $item['info_text'] = false;
 
         /**
          * Le menu ⋮ de la page (décision 2026-11-27-menu-notification-serveur), dans l'ordre : chaque entrée a une clé, un
