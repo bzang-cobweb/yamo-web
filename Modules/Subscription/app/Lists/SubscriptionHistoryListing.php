@@ -29,6 +29,7 @@ use Modules\Subscription\Support\SubscribableTypes;
  * - Une carte par abonnement pris, du plus récent au plus ancien : sa durée, son montant, son statut en pastille, sa
  *   référence et sa date ; en attente, les instructions de paiement du pays ; validé, la période obtenue ; refusé, le motif.
  * - En bas, « Prolonger » quand les conditions sont réunies (décision 2026-12-04-page-abonnement-prolonger).
+ * - Toucher un abonnement ouvre le fil de l'offre ou du partenaire (décision 2026-12-04-page-abonnement-vers-le-fil).
  * - Pour ceux qui le gèrent seulement (`subscriptionOwners()` : l'auteur d'une offre, les administrateurs d'un
  *   partenaire) ; un autre compte : aucune carte.
  */
@@ -139,13 +140,26 @@ class SubscriptionHistoryListing extends Listing
         $duration = (string) trans_choice('subscription::subscription.months', $record->months, ['count' => $record->months], $locale);
         $amount = $record->amount > 0 ? $record->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale);
 
-        return ListItem::make($record->getKey(), $duration, $this->note($record, $locale))
+        $item = ListItem::make($record->getKey(), $duration, $this->note($record, $locale))
             ->tag($status->label(), $status->tone())
             ->highlight($amount)
             ->detail((string) __('subscription::subscription.history.detail', [
                 'reference' => $record->reference,
                 'date' => DisplayTime::date($record->created_at, 'll', $locale),
             ], $locale));
+        // Toucher un abonnement ouvre le fil de l'offre ou du partenaire : ses étapes et les messages avec l'équipe
+        // (décision 2026-12-04-page-abonnement-vers-le-fil).
+        $page = $this->threadPage($record);
+
+        return $page === null ? $item : $item->link($page);
+    }
+
+    /** La page de la dernière notification de ce fil que le compte voit, ou `null`. */
+    private function threadPage(UserSubscription $record): ?string
+    {
+        $target = $record->target();
+
+        return $this->user instanceof User && $target instanceof Model ? ExtendAction::threadPage($target, $this->user) : null;
     }
 
     /** En attente : les instructions de paiement ; validé : la période obtenue ; refusé : le motif. */

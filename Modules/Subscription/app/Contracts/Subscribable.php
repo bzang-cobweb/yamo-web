@@ -22,6 +22,9 @@ interface Subscribable
     /** Son abonnement en attente de paiement, s'il en a un. */
     public function pendingSubscription(): ?UserSubscription;
 
+    /** Est-il publié (une offre publiée, un partenaire validé) ? Sinon, pas d'abonnement (décision 2026-12-04-abonnement-si-publie). */
+    public function isPublishedForDisplay(): bool;
+
     /** Peut-il être prolongé maintenant (publié, période dans ses derniers jours, finie ou sans dates) ? */
     public function canExtendDisplay(): bool;
 

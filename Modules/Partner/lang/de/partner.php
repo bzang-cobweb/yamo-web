@@ -104,6 +104,8 @@ return [
             'expires_tomorrow' => 'Online, läuft morgen ab',
             'expires_in' => 'Online, läuft in :count Tagen ab',
             'hidden' => 'Nicht angezeigt',
+            'shown_from' => 'Online ab :date',
+            'expired_on' => 'Abgelaufen am :date',
         ],
     ],
     // Les comptes qui administrent un partenaire, au back-office.

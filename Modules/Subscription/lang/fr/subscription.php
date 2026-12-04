@@ -150,5 +150,4 @@ return [
         'empty' => "Aucun abonnement proposé pour l'instant.",
         'free' => '{1} Le premier jour est gratuit à la publication, puis un abonnement pour rester en ligne.|[2,*] Les :count premiers jours sont gratuits à la publication, puis un abonnement pour rester en ligne.',
     ],
-    'pending_detail' => 'Paiement en attente',
 ];

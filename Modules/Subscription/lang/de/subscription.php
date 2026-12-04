@@ -147,5 +147,4 @@ return [
         'empty' => 'Derzeit wird kein Abonnement angeboten.',
         'free' => '{1} Der erste Tag ist bei der Veröffentlichung kostenlos, danach ein Abonnement, um online zu bleiben.|[2,*] Die ersten :count Tage sind bei der Veröffentlichung kostenlos, danach ein Abonnement, um online zu bleiben.',
     ],
-    'pending_detail' => 'Zahlung ausstehend',
 ];

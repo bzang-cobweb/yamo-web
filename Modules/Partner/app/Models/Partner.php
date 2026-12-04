@@ -204,11 +204,20 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
      */
     public function statusTag(): array
     {
+        // Avant la publication, la validation ; ensuite, la période d'affichage, comme une offre (décision
+        // 2026-12-04-partenaire-pastille-sans-paiement). Le paiement n'y est plus : il est dans l'abonnement.
         if ($this->status !== PartnerStatusEnum::PUBLISHED) {
             return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
         }
         if ($this->isShown()) {
             return ['label' => __('partner::partner.member.status.shown'), 'tone' => 'success'];
+        }
+        $locale = app()->getLocale();
+        if ($this->hasDisplayPeriod() && ! $this->isDisplayStarted()) {
+            return ['label' => __('partner::partner.member.status.shown_from', ['date' => $this->starts_at->copy()->locale($locale)->isoFormat('ll')]), 'tone' => 'neutral'];
+        }
+        if ($this->hasDisplayPeriod()) {
+            return ['label' => __('partner::partner.member.status.expired_on', ['date' => $this->expires_at->copy()->locale($locale)->isoFormat('ll')]), 'tone' => 'neutral'];
         }
 
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];

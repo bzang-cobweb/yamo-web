@@ -193,9 +193,9 @@ class PartnerForm extends Form
         }
 
         $state = match (true) {
-            $this->partner->status === PartnerStatusEnum::PENDING => 'pending',
+            // Une ancienne attente de paiement se lit comme une validation (décision 2026-12-04-partenaire-pastille-sans-paiement).
+            in_array($this->partner->status, [PartnerStatusEnum::PENDING, PartnerStatusEnum::AWAITING_PAYMENT], true) => 'pending',
             $this->partner->status === PartnerStatusEnum::REJECTED => 'rejected',
-            $this->partner->status === PartnerStatusEnum::AWAITING_PAYMENT => 'awaiting_payment',
             $this->partner->status === PartnerStatusEnum::PUBLISHED && $this->partner->isShown() => 'shown',
             default => null,
         };

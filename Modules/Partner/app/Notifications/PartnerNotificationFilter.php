@@ -125,6 +125,10 @@ class PartnerNotificationFilter implements NotificationFilter
     {
         $statuses = [];
         foreach (PartnerStatusEnum::cases() as $status) {
+            // Plus « En attente de paiement » (décision 2026-12-04-partenaire-pastille-sans-paiement).
+            if ($status === PartnerStatusEnum::AWAITING_PAYMENT) {
+                continue;
+            }
             $statuses[self::status($status)] = ['label' => $status->label(), 'parent' => self::PARTNER];
         }
 

@@ -21,9 +21,13 @@ enum PartnerStatusEnum: string
     case PUBLISHED = 'published';
     case REJECTED = 'rejected';
 
+    /**
+     * « En attente de paiement » n'est plus un statut de validation (décision 2026-12-04-partenaire-pastille-sans-paiement) :
+     * le paiement passe par les abonnements ; une ancienne donnée se lit « En validation ».
+     */
     public function label(): string
     {
-        return __('partner::partner.statuses.'.$this->value);
+        return __('partner::partner.statuses.'.($this === self::AWAITING_PAYMENT ? self::PENDING->value : $this->value));
     }
 
     /**
@@ -43,7 +47,7 @@ enum PartnerStatusEnum: string
     {
         return match ($this) {
             self::PENDING => 'warning',
-            self::AWAITING_PAYMENT => 'info',
+            self::AWAITING_PAYMENT => 'warning',
             self::PUBLISHED => 'success',
             self::REJECTED => 'danger',
         };
@@ -54,7 +58,11 @@ enum PartnerStatusEnum: string
      */
     public static function options(): array
     {
-        return collect(self::cases())->mapWithKeys(fn (self $status): array => [$status->value => $status->label()])->all();
+        // Plus « En attente de paiement » à choisir (décision 2026-12-04-partenaire-pastille-sans-paiement).
+        return collect(self::cases())
+            ->reject(fn (self $status): bool => $status === self::AWAITING_PAYMENT)
+            ->mapWithKeys(fn (self $status): array => [$status->value => $status->label()])
+            ->all();
     }
 
     /**

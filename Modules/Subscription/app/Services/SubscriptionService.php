@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\NotificationThreads;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
@@ -190,21 +189,6 @@ class SubscriptionService
         $owners = $subscription->target()?->subscriptionOwners() ?? collect();
 
         return $owners->first(fn (User $owner): bool => (int) $owner->getKey() === (int) $subscription->user_id) ?? $owners->first();
-    }
-
-    /**
-     * La page de la notification « Demande d'abonnement » de `$subscription` que `$user` voit (reçue, ou dans le fil de
-     * ce qu'il gère : décision 2026-12-04-fil-abonnement-partenaire-a-part), ou `null`.
-     */
-    public function requestNotificationLink(UserSubscription $subscription, User $user): ?string
-    {
-        $id = app(NotificationThreads::class)->visibleTo($user)
-            ->where('type', SubscriptionNotification::class)
-            ->where('data->subscription_id', $subscription->getKey())
-            ->latest()
-            ->value('id');
-
-        return $id === null ? null : '/notifications/'.$id;
     }
 
     /**
