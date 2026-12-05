@@ -19,6 +19,7 @@ use Modules\Partner\Events\PartnerSubmitted;
 use Modules\Partner\Listeners\NotifyPartnerUsersOfStatus;
 use Modules\Partner\Listeners\NotifyPartnerUsersOfSubmission;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Notifications\PartnerPending;
 use Modules\Partner\Notifications\PartnerPublished;
@@ -104,6 +105,27 @@ class PartnerStatusNotificationTest extends TestCase
         });
         // Ses administrateurs : e-mail et SMS, sans notification dans l'onglet (décision 2026-11-24-partenaire-admins-email-sms).
         Notification::assertSentTo($admin, PartnerPublished::class, fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
+    }
+
+    public function test_validating_at_the_back_office_marks_the_request_read(): void
+    {
+        // Décision 2026-12-05-validation-demande-lue : la demande, chez le compte prévenu, est lue une fois traitée ; pas un
+        // message du même fil.
+        [$partner, , $helper] = $this->partner(PartnerStatusEnum::PENDING);
+        $team = $this->team();
+        $request = DatabaseNotification::query()->create([
+            'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
+            'user_id' => $helper->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire en validation', 'body' => 'Texte'],
+        ]);
+        $message = DatabaseNotification::query()->create([
+            'id' => (string) Str::uuid(), 'type' => PartnerMessageReceived::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
+            'user_id' => $helper->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire message', 'body' => 'Bonjour'],
+        ]);
+
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
+
+        $this->assertNotNull($request->fresh()->read_at);
+        $this->assertNull($message->fresh()->read_at);
     }
 
     public function test_a_member_editing_notifies_the_back_office_account_only(): void

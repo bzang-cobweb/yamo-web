@@ -11,6 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Subscription\Models\Subscription;
 use Tests\TestCase;
 
 /**
@@ -46,6 +47,12 @@ class PartnerSpaceApiTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
+    }
+
+    /** Une formule d'abonnement de partenaire, dans le pays, pour que « Prolonger » soit proposé. */
+    private function plan(): void
+    {
+        Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 27000, 'active' => true]);
     }
 
     private function partner(): Partner
@@ -92,10 +99,23 @@ class PartnerSpaceApiTest extends TestCase
         $information = collect($page['data'])->firstWhere('key', 'information');
         $this->assertSame(['Informations', 'Logo, présentation et contact', 'partner.'.$partner->getKey().'.info'], [$information['label'], $information['description'], $information['menu']]);
         $this->assertNull(collect($page['data'])->firstWhere('key', 'validation'));
-        // « Abonnement », validé, même sans fil encore : son affichage en deuxième ligne ; pour qui le gère, la page
-        // « Abonnement » (décision 2026-12-05-page-partenaire-abonnement-toujours).
+        // « Abonnement », validé, même sans fil encore : son affichage en deuxième ligne ; pour qui le gère, pas encore
+        // prolongeable (affiché trois mois), la page « Abonnement » (décision 2026-12-05-page-partenaire-abonnement-toujours).
         $subscription = collect($page['data'])->firstWhere('key', 'subscription');
         $this->assertSame([$partner->displayTag()['label'], 'subscription.history', ['target' => 'partner.'.$partner->getKey()]], [$subscription['description'], $subscription['list'], $subscription['filter']]);
+        // Sans abonnement ni dates, prolongeable : les formules, pour en prendre un (décision 2026-12-05-abonnement-ouvre-les-formules).
+        $this->plan();
+        $partner->update(['starts_at' => null, 'expires_at' => null]);
+        $fresh = collect($this->asUser($admin)->getJson($menu)->assertOk()->json('data'))->firstWhere('key', 'subscription');
+        $this->assertSame(['Pas affiché', 'subscription.extend', 'partner.'.$partner->getKey()], [$fresh['description'], $fresh['form'], $fresh['record']]);
+        // Le bouton du bas, jamais affiché encore : « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
+        $this->assertSame('Choisir un abonnement', $this->asUser($admin)->getJson($menu)->json('footer.label'));
+        // Les formules, en note : « Pas encore affiché. », pas « Plus affiché » (décision 2026-12-05-formules-pas-encore-affiche).
+        $plans = $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
+        $this->assertSame('Pas encore affiché.', $plans['notice']);
+        // Le titre et la note centrés (décision 2026-12-05-formules-centrees).
+        $this->assertSame('center', $plans['title_align']);
+        $partner->update(['starts_at' => today()->subMonth(), 'expires_at' => today()->addMonths(3)]);
 
         // Le formulaire du logo seul : le champ du logo, sans langue de saisie (le logo n'est pas traduit), titré « Logo ».
         $logo = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.logo')->assertOk()->json('data');

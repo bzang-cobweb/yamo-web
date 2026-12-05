@@ -95,13 +95,21 @@ class SubscriptionExtendForm extends Form
             return null;
         }
 
-        return $this->target->displayUntilDateLabel() ?? (string) __('subscription::subscription.form.ended');
+        // Jamais affiché (sans dates) : « Pas encore affiché. » ; fini : « Plus affiché pour l'instant. » (décision
+        // 2026-12-05-formules-pas-encore-affiche).
+        return $this->target->displayUntilDateLabel() ?? (string) __($this->target->getAttribute('expires_at') === null ? 'subscription::subscription.form.never' : 'subscription::subscription.form.ended');
     }
 
     /** Comment se paie un abonnement payant. */
     public function description(): ?string
     {
         return $this->target === null ? null : (string) __('subscription::subscription.form.payment');
+    }
+
+    /** Le titre, la note et la description centrés, comme le formulaire d'un partenaire (décision 2026-12-05-formules-centrees). */
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     /** Dans un panneau, à la hauteur des formules. */

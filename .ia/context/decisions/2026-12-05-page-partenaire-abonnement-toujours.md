@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-abonnement-ouvre-les-formules.md
+
 Remplace en partie : 2026-12-05-page-partenaire.md (« Abonnement » seulement avec un fil, pour qui le gère)
 
 # `2026-12-05` — Page d'un partenaire : « Abonnement » toujours là une fois validé, avec sa date

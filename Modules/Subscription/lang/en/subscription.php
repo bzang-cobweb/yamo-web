@@ -116,6 +116,8 @@ return [
     'form' => [
         'field' => 'Subscription',
         'ended' => 'Not displayed for now.',
+        // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        'never' => 'Not displayed yet.',
         'payment' => 'A paid subscription is paid outside the app: the reference and payment instructions arrive in your notifications, and the display is extended as soon as the payment is received.',
         'submit' => 'Choose this subscription',
         'sent' => 'Subscription chosen. If it is paid, the reference and payment instructions are in your notifications.',

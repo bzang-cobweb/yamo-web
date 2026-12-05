@@ -53,6 +53,8 @@ return [
         'public' => 'Voir la page publique',
         // Le bouton du bas de la page du partenaire (décision 2026-12-05-page-partenaire-prolonger-texte).
         'extend' => 'Prolonger l\'abonnement',
+        // Le même bouton, jamais affiché encore (décision 2026-12-05-choisir-un-abonnement).
+        'choose' => 'Choisir un abonnement',
         'information_description' => 'Logo, présentation et contact',
         'no_logo' => 'Aucun logo',
         // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).

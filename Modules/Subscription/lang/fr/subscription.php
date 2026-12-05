@@ -118,6 +118,8 @@ return [
     'form' => [
         'field' => 'Abonnement',
         'ended' => "Plus affiché pour l'instant.",
+        // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        'never' => 'Pas encore affiché.',
         'payment' => "Un abonnement payant se règle hors de l'application : la référence et les instructions de paiement arrivent dans vos notifications, et l'affichage est prolongé dès réception du paiement.",
         'submit' => 'Choisir cet abonnement',
         'sent' => "Abonnement choisi. S'il est payant, la référence et les instructions de paiement sont dans vos notifications.",

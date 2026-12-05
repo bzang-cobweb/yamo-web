@@ -88,12 +88,16 @@ final class PartnerSpaceMenu
         }
         // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
         // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil
-        // d'abonnement, sinon, sans fil encore, la page « Abonnement » ; pour les autres comptes, une ligne à lire.
+        // d'abonnement, sinon les formules, sinon la page « Abonnement » ; pour les autres comptes, une ligne à lire.
         if ($partner->isPublishedForDisplay()) {
             $owner = $partner->subscriptionOwners()->contains(fn (User $candidate): bool => (int) $candidate->getKey() === (int) $user->getKey());
             $thread = $owner ? ExtendAction::threadPage($partner, $user) : null;
+            // Sans fil encore (aucun abonnement pris) et prolongeable : l'écran des formules, pour en prendre un (décision
+            // 2026-12-05-abonnement-ouvre-les-formules).
+            $extend = $owner && $thread === null ? ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner)) : null;
             $target = match (true) {
                 $thread !== null => ['link' => $thread],
+                $extend !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $extend],
                 $owner => ['list' => SubscriptionHistoryListing::name(), 'filter' => SubscriptionHistoryListing::filterFor($partner)],
                 default => ['info' => true],
             };
@@ -128,8 +132,9 @@ final class PartnerSpaceMenu
             // dates, sans abonnement en attente, une formule proposée) : l'écran des formules (décision
             // 2026-12-05-page-partenaire-prolonger).
             'footer' => ($extend = ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner))) !== null
-                // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte).
-                ? ['label' => __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
+                // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte) ;
+                // jamais affiché encore (sans dates), « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
+                ? ['label' => $partner->expires_at === null ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
                 : null,
             // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
             // la voient les visiteurs, pour tous ses comptes ; « Supprimer », pour un administrateur, en rouge, après

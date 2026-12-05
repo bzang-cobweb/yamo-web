@@ -34,6 +34,28 @@ class PartnerNotifierService
         }
 
         $this->send($partner, $this->author($partner), $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, inTab: $inTab));
+        $this->markRequestsRead($partner, $actorId);
+    }
+
+    /**
+     * Traitée au back-office (validée ou refusée), la demande est lue (décision 2026-12-05-validation-demande-lue) : les
+     * notifications du fil du partenaire non lues chez le compte prévenu des demandes (`Setting::partnerNotifyUser()`) et
+     * chez celui qui l'a traitée, sauf les messages, qui restent à lire.
+     */
+    private function markRequestsRead(Partner $partner, int|string|null $actorId): void
+    {
+        $readers = array_values(array_filter([Setting::partnerNotifyUser()?->getKey(), $actorId], fn ($id): bool => $id !== null));
+        if ($readers === []) {
+            return;
+        }
+
+        DatabaseNotification::query()
+            ->where('notifiable_type', (new User)->getMorphClass())
+            ->whereIn('notifiable_id', $readers)
+            ->where('thread', $partner->groupThread())
+            ->where('type', '!=', PartnerMessageReceived::class)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
     }
 
     /**

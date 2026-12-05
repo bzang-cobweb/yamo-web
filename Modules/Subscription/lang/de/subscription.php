@@ -116,6 +116,8 @@ return [
     'form' => [
         'field' => 'Abonnement',
         'ended' => 'Derzeit nicht angezeigt.',
+        // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        'never' => 'Noch nicht angezeigt.',
         'payment' => 'Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt: Referenz und Zahlungsanweisungen kommen in Ihre Benachrichtigungen, die Anzeige wird nach Zahlungseingang verlängert.',
         'submit' => 'Dieses Abonnement wählen',
         'sent' => 'Abonnement gewählt. Ist es kostenpflichtig, finden Sie Referenz und Zahlungsanweisungen in Ihren Benachrichtigungen.',
