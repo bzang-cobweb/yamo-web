@@ -762,13 +762,15 @@ class OfferApiTest extends TestCase
         $this->assertNull($data[0]['favorite']);
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);
         $this->assertStringContainsString('900', $data[0]['highlight']);
-        // « Retirer » revient sur la carte, plus dans la fiche (décision 2026-12-04-barre-fiche-sans-proprietaire).
-        $this->assertSame('Retirer', $data[0]['delete']['label']);
-        // « Voir » : sa fiche, en tête du menu.
-        $this->assertSame(['Voir', "/offers/{$mine->getKey()}"], [$data[0]['actions'][0]['label'], $data[0]['actions'][0]['link']]);
-        // La carte ouvre sa fiche ; « Éditer » (le formulaire) dans le menu (décision 2026-11-22-logements-carte-vers-fiche).
-        $this->assertSame("/offers/{$mine->getKey()}", $data[0]['link']);
-        $this->assertSame('offer.offer', $data[0]['edit']['form']);
+        // La carte ouvre la page de l'offre, sans menu ni « Éditer » : tout est sur la page (décision 2026-12-05-page-offre).
+        $this->assertSame("/profile/menu/offer.{$mine->getKey()}", $data[0]['link']);
+        $this->assertSame([], $data[0]['actions']);
+        $this->assertNull($data[0]['delete']);
+        $this->assertNull($data[0]['edit']);
+        // « Supprimer » est dans le menu ⋮ de la page.
+        $menu = collect($this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json('menu'))->keyBy('key');
+        $this->assertSame(['Voir la page publique', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
+        $this->assertSame(['Supprimer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
     }
 
     public function test_a_published_offer_shows_until_when_in_its_status(): void
@@ -883,9 +885,13 @@ class OfferApiTest extends TestCase
         Booking::factory()->for($locked)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
         $archived = Offer::factory()->for($user)->create(['status' => OfferStatusEnum::ARCHIVED]);
 
-        // Le menu : « Publier » sur le brouillon, « Dépublier » sur le publié sans demande en cours, rien sinon.
-        $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('id');
-        $labels = fn (Offer $offer): array => array_column($items[(string) $offer->getKey()]['actions'], 'label');
+        // Le menu ⋮ de la page de l'offre (décision 2026-12-05-page-offre) : « Publier » sur le brouillon, « Dépublier » sur
+        // le publié sans demande en cours, rien sinon.
+        $menus = [];
+        foreach ([$draft, $published, $locked, $archived] as $offer) {
+            $menus[(string) $offer->getKey()] = $this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json('menu');
+        }
+        $labels = fn (Offer $offer): array => array_column($menus[(string) $offer->getKey()], 'label');
         $this->assertContains('Publier', $labels($draft));
         $this->assertNotContains('Dépublier', $labels($draft));
         $this->assertContains('Dépublier', $labels($published));
@@ -893,7 +899,7 @@ class OfferApiTest extends TestCase
         foreach ([$locked, $archived] as $offer) {
             $this->assertEmpty(array_intersect(['Publier', 'Dépublier'], $labels($offer)));
         }
-        $publish = collect($items[(string) $draft->getKey()]['actions'])->firstWhere('label', 'Publier')['submission'];
+        $publish = collect($menus[(string) $draft->getKey()])->firstWhere('label', 'Publier');
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'Offre publiée.'], [$publish['method'], $publish['endpoint'], $publish['success']['message']]);
 
         // Les envois.

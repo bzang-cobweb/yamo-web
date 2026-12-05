@@ -233,4 +233,20 @@ return [
         'traveler' => 'Voyageur',
         'host' => 'Hôte',
     ],
+    // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
+    'space' => [
+        'information' => 'Informations',
+        'information_description' => 'Photos, description, prix et adresse',
+        'statistics' => 'Statistiques',
+        'views' => 'Vues',
+        'clicks' => 'Clics',
+        'saves' => 'Favoris',
+        'rating' => 'Note',
+        'reviews' => '{0} aucun avis|{1} :count avis|[2,*] :count avis',
+        'no_reviews' => 'Aucun avis',
+        'public' => 'Voir la page publique',
+        'remove' => 'Supprimer',
+        'extend' => "Prolonger l'abonnement",
+        'choose' => 'Choisir un abonnement',
+    ],
 ];

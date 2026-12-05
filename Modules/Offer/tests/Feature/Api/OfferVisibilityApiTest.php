@@ -212,7 +212,8 @@ class OfferVisibilityApiTest extends TestCase
         $ended = $this->home($owner, 'Limbé', today()->subDays(2));
         $undated = $this->home($owner, 'Buéa', null);
         $undated->update(['starts_at' => null, 'expires_at' => null]);
-        $actions = fn (Offer $offer): array => array_column(collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey())['actions'] ?? [], 'label');
+        // « Prolonger » est le bouton du bas de la page de l'offre (décision 2026-12-05-page-offre).
+        $actions = fn (Offer $offer): array => $this->api($owner, 'GET', "/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('footer') === null ? [] : ['Prolonger'];
         $extend = ['subscription' => $plan->getKey()];
 
         // Proposé dans les 7 derniers jours, fini ou sans dates ; pas loin de sa fin.

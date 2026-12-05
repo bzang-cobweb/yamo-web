@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # « Mes logements » : les actions des cartes dans un menu déroulant
 
 - **Date** : 2026-11-21

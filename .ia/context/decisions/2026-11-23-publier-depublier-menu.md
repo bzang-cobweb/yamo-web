@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # `2026-11-23` — « Mes logements » : Publier / Dépublier dans le menu ⋮
 
 - **Type** : décision

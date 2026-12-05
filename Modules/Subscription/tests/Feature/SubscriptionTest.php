@@ -93,12 +93,24 @@ class SubscriptionTest extends TestCase
         return collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->firstWhere('id', (string) $offer->getKey());
     }
 
+    /** La page de l'offre : « Prolonger » en bas, « Abonnement » parmi ses liens (décision 2026-12-05-page-offre). */
+    private function page(User $owner, Offer $offer): array
+    {
+        return $this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json();
+    }
+
+    /** Le lien « Abonnement » de la page de l'offre, s'il y en a un. */
+    private function subscriptionEntry(User $owner, Offer $offer): ?array
+    {
+        return collect($this->page($owner, $offer)['data'])->firstWhere('key', 'subscription');
+    }
+
     public function test_extend_opens_the_offered_subscriptions_one_to_choose(): void
     {
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
         // Sans abonnement proposé pour son type et son pays : pas de « Prolonger ».
-        $this->assertNotContains('Prolonger', array_column($this->card($owner, $offer)['actions'], 'label'));
+        $this->assertNull($this->page($owner, $offer)['footer']);
 
         $twelve = $this->plan('offer', 12, 45000);
         $one = $this->plan('offer', 1, 5000);
@@ -108,9 +120,9 @@ class SubscriptionTest extends TestCase
         $this->plan('offer', 6, 25000, Country::factory()->create(['code' => 'GA']));
         $this->plan('offer', 6, 25000, active: false);
 
-        // « Prolonger » ouvre le formulaire des abonnements, lié à l'offre.
-        $extend = collect($this->card($owner, $offer)['actions'])->firstWhere('label', 'Prolonger');
-        $this->assertSame(['form' => 'subscription.extend', 'record' => 'offer.'.$offer->getKey()], $extend['form']);
+        // « Prolonger », en bas de la page de l'offre, ouvre le formulaire des abonnements, lié à l'offre.
+        $extend = $this->page($owner, $offer)['footer'];
+        $this->assertSame(['subscription.extend', 'offer.'.$offer->getKey()], [$extend['form'], $extend['record']]);
 
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->assertOk()->json('data');
         // Le titre : le nom de l'offre ; en note, sa fin d'affichage ; le paiement en description (décision
@@ -331,7 +343,7 @@ class SubscriptionTest extends TestCase
         // Tant qu'il attend : plus de « Prolonger », et plus de compteur « Paiement en attente » (décision
         // 2026-12-04-carte-sans-paiement-en-attente) ; une deuxième demande est refusée.
         $card = $this->card($owner, $offer);
-        $this->assertNotContains('Prolonger', array_column($card['actions'], 'label'));
+        $this->assertNull($this->page($owner, $offer)['footer']);
         $this->assertNotContains('Paiement en attente', array_column($card['counters'] ?? [], 'label'));
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         $this->assertSame(1, UserSubscription::query()->count());
@@ -392,7 +404,7 @@ class SubscriptionTest extends TestCase
         $this->assertSame(['subscription:offer:'.$offer->getKey()], $owner->notifications()->where('data->subscription_id', $pending->getKey())->pluck('thread')->unique()->values()->all());
         $cards = collect($this->api($owner, 'GET', '/api/v1/notifications')->assertOk()->json('data.items'));
         $this->assertSame(3, $cards->count());
-        $this->assertContains('Prolonger', array_column($this->card($owner, $refused)['actions'], 'label'));
+        $this->assertNotNull($this->page($owner, $refused)['footer']);
     }
 
     public function test_the_subscription_page_of_an_offer_opens_at_any_time_from_its_card(): void
@@ -404,11 +416,11 @@ class SubscriptionTest extends TestCase
         $offer->offerAddress()->create(['address_id' => Address::factory()->for($this->cameroon)->create(['street' => 'Rue Njo-Njo 12', 'zip' => '00237', 'city' => 'Douala'])->getKey()]);
         $filter = ['target' => 'offer.'.$offer->getKey()];
 
-        // Dans le menu de la carte, avant tout abonnement.
-        $action = collect($this->card($owner, $offer)['actions'])->firstWhere('label', 'Abonnement');
+        // Un lien de la page de l'offre (décision 2026-12-05-page-offre), avant tout abonnement.
+        $action = $this->subscriptionEntry($owner, $offer);
         // Un brouillon : pas d'« Abonnement » (décision 2026-12-04-abonnement-si-publie).
         $draft = Offer::factory()->for($owner)->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()]);
-        $this->assertNotContains('Abonnement', array_column($this->card($owner, $draft)['actions'], 'label'));
+        $this->assertNull($this->subscriptionEntry($owner, $draft));
         $this->assertSame(['subscription.history', $filter], [$action['list'], $action['filter']]);
         $page = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->assertOk();
         $this->assertSame([], $page->json('data.items'));
@@ -432,7 +444,7 @@ class SubscriptionTest extends TestCase
         $this->assertNull($this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer'));
         $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items.0');
         // Une notification dans son fil : « Abonnement » ouvre le fil (décision 2026-12-04-abonnement-ouvre-le-fil).
-        $menu = collect($this->card($owner, $offer)['actions'])->firstWhere('label', 'Abonnement');
+        $menu = $this->subscriptionEntry($owner, $offer);
         $this->assertSame('/notifications/'.$owner->notifications()->where('type', SubscriptionNotification::class)->value('id'), $menu['link']);
         $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
         $this->assertStringContainsString($taken->reference, $item['subtitle']);

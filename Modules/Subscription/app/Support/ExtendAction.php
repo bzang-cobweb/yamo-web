@@ -2,7 +2,6 @@
 
 namespace Modules\Subscription\Support;
 
-use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Notification\Support\NotificationThreads;
@@ -12,41 +11,36 @@ use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
- * « Prolonger » sur la carte d'une offre ou d'un partenaire (décisions 2026-12-03-abonnements et
- * 2026-12-04-formules-abonnement), le même pour « Mes offres » et « Mes partenaires » : l'entrée du menu ⋮, quand elle
- * est permise et qu'une formule est proposée, ouvre l'écran des formules ; « Abonnement » ouvre sa page. Plus de
- * compteur « Paiement en attente » (décision 2026-12-04-carte-sans-paiement-en-attente).
+ * « Prolonger » et « Abonnement » d'une offre ou d'un partenaire (décisions 2026-12-03-abonnements et
+ * 2026-12-04-formules-abonnement), les mêmes pour la page d'un partenaire et celle d'une offre (décision
+ * 2026-12-05-page-offre) : « Prolonger » ouvre l'écran des formules quand il est permis et qu'une formule est proposée ;
+ * le lien « Abonnement » de la page mène au fil d'abonnement, aux formules ou à la page « Abonnement ».
  */
 final class ExtendAction
 {
     /**
-     * `$withSubscription` faux : pas d'« Abonnement », quand l'écran le montre ailleurs (la page d'un partenaire, décision
-     * 2026-12-05-carte-partenaire-sans-modifier-abonnement).
+     * Ce qu'ouvre le lien « Abonnement » d'une page, une fois publié (décision 2026-12-05-page-partenaire-abonnement-toujours) :
+     * pour qui le gère, son fil d'abonnement ; sans fil encore et prolongeable, l'écran des formules (décision
+     * 2026-12-05-abonnement-ouvre-les-formules) ; sinon la page « Abonnement » ; pour un autre compte, une ligne à lire.
+     * `null` : pas publié (brouillon, archivé, en validation, refusé), pas de lien.
+     *
+     * @return array<string, mixed>|null
      */
-    public static function apply(ListItem $item, Subscribable&Model $target, ?User $user, bool $allowed, bool $withSubscription = true): ListItem
+    public static function pageTarget(Subscribable&Model $target, User $user, bool $allowed): ?array
     {
-        $record = self::record($target, $allowed);
-        if ($record !== null) {
-            $item->action(__('subscription::subscription.extend'), form: SubscriptionExtendForm::name(), record: $record);
+        if (! $target->isPublishedForDisplay()) {
+            return null;
         }
+        $owner = $target->subscriptionOwners()->contains(fn (User $candidate): bool => (int) $candidate->getKey() === (int) $user->getKey());
+        $thread = $owner ? self::threadPage($target, $user) : null;
+        $extend = $owner && $thread === null ? self::record($target, $allowed) : null;
 
-        // « Abonnement » : sa page, à tout moment, pour qui le gère (décision 2026-12-04-page-abonnement), une fois publié :
-        // pas pour un brouillon, une offre archivée, un partenaire en validation ou refusé (décision
-        // 2026-12-04-abonnement-si-publie).
-        $filter = SubscriptionHistoryListing::filterFor($target);
-        if ($withSubscription && $filter !== null && $target->isPublishedForDisplay() && $user !== null && $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
-            // Il ouvre le fil d'abonnement, à sa dernière notification (décision 2026-12-04-abonnement-ouvre-le-fil) ; sans
-            // notification encore, la page « Abonnement ».
-            $page = self::threadPage($target, $user);
-            $page !== null
-                ? $item->action(__('subscription::subscription.history.menu'), link: $page)
-                : $item->action(__('subscription::subscription.history.menu'), list: SubscriptionHistoryListing::name(), filter: $filter);
-        }
-
-        // Plus de compteur « Paiement en attente » sur la carte (décision 2026-12-04-carte-sans-paiement-en-attente) :
-        // l'abonnement en attente se suit dans sa page « Abonnement » et dans son fil.
-
-        return $item;
+        return match (true) {
+            $thread !== null => ['link' => $thread],
+            $extend !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $extend],
+            $owner => ['list' => SubscriptionHistoryListing::name(), 'filter' => SubscriptionHistoryListing::filterFor($target)],
+            default => ['info' => true],
+        };
     }
 
     /** La page de la dernière notification du fil d'abonnement de `$target` que `$user` voit, ou `null`. */

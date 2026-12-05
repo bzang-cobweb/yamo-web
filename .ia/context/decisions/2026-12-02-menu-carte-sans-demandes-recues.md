@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # `2026-12-02` — Cartes de « Mes offres » : plus de « Demandes reçues » dans le menu ⋮
 
 - **Type** : décision

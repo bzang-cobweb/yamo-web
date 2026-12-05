@@ -233,4 +233,20 @@ return [
         'traveler' => 'Traveller',
         'host' => 'Host',
     ],
+    // An offer's page, opened from its « My offers » card (decision 2026-12-05-page-offre).
+    'space' => [
+        'information' => 'Information',
+        'information_description' => 'Photos, description, price and address',
+        'statistics' => 'Statistics',
+        'views' => 'Views',
+        'clicks' => 'Clicks',
+        'saves' => 'Favourites',
+        'rating' => 'Rating',
+        'reviews' => '{0} no reviews|{1} :count review|[2,*] :count reviews',
+        'no_reviews' => 'No reviews',
+        'public' => 'View the public page',
+        'remove' => 'Delete',
+        'extend' => 'Extend the subscription',
+        'choose' => 'Choose a subscription',
+    ],
 ];

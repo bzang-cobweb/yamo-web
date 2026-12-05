@@ -3,12 +3,10 @@
 namespace Modules\Offer\Lists;
 
 use App\Support\MediaUrl;
-use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
-use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
@@ -25,9 +23,8 @@ use Modules\Offer\Lists\Concerns\FiltersOffers;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
-use Modules\Offer\Services\OfferCalendar;
+use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Lists\OfferPricingListing;
-use Modules\Subscription\Support\ExtendAction;
 
 /**
  * Les offres du compte (« Mes logements »), ouvertes depuis le menu du profil :
@@ -73,7 +70,8 @@ class OfferListing extends Listing
     }
 
     /**
-     * Voir, Éditer, Calendrier, Retirer : dans un menu déroulant (décision 2026-11-21-actions-en-menu).
+     * Plus d'actions sur la carte : elles sont sur la page de l'offre (décision 2026-12-05-page-offre) ; le menu reste
+     * déclaré, sans entrée, comme « Mes partenaires ».
      */
     public function actionsMenu(): bool
     {
@@ -318,43 +316,13 @@ class OfferListing extends Listing
             // Son adresse, sous le titre saisi, sans le pays : la liste est celle du pays courant (décisions
             // 2026-12-02-mes-offres-adresse-vues et 2026-12-02-mes-offres-avis-favoris).
             ->detail($record->addressLine())
-            ->edit(OfferForm::name())
-            // Toucher la carte ouvre sa fiche, brouillon compris ; « Éditer » est dans le menu (décision
-            // 2026-11-22-logements-carte-vers-fiche).
-            ->link('/offers/'.$record->getKey())
-            // « Voir » : sa fiche (décision 2026-12-04-barre-fiche-sans-proprietaire).
-            ->action(__('offer::offer.list.view'), link: '/offers/'.$record->getKey())
-            // Son calendrier : occupation, demandes, jours bloqués (décision 2026-11-19-contrat-calendrier-offre).
-            // Plus de « Demandes reçues » : les compteurs du bas de la carte et la cloche de la barre y mènent déjà
-            // (décision 2026-12-02-menu-carte-sans-demandes-recues).
-            // Ouvert sur le premier jour d'une demande en attente ; sinon aujourd'hui (décision
-            // 2026-12-03-calendrier-prochain-jour-a-traiter).
-            ->action(__('offer::booking.calendar.button'), link: $this->calendarLink($record));
+            // Toucher la carte ouvre sa page, comme celle d'un partenaire (décision 2026-12-05-page-offre) : « Informations »,
+            // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir la page publique », « Publier » ou
+            // « Dépublier », « Supprimer ». La carte n'a plus de menu.
+            ->link(OfferSpaceMenu::link($record));
         if ($record->isPublishedForDisplay()) {
             $item->secondTag(...$record->displayTag($locale));
         }
-        // Publier un brouillon, repasser en brouillon un logement publié sans demande en cours (décision
-        // 2026-11-23-publier-depublier-menu) ; jamais pour une offre archivée.
-        if ($this->user?->can('publish', $record)) {
-            $item->action(__('offer::offer.list.publish'), submission: Submission::toRoute(
-                'api.v1.offers.publish', SuccessAction::BACK, __('offer::offer.list.published'), parameters: ['offer' => $record->getKey()],
-            ));
-        } elseif ($this->user?->can('unpublish', $record)) {
-            $item->action(__('offer::offer.list.unpublish'), submission: Submission::toRoute(
-                'api.v1.offers.unpublish', SuccessAction::BACK, __('offer::offer.list.unpublished'), parameters: ['offer' => $record->getKey()],
-            ));
-        }
-        // Prolonger, publiée, dans ses derniers jours, finie ou sans dates ; un abonnement en attente de paiement, un
-        // compteur vers sa notification (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
-        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
-        // « Retirer » revient dans le menu de la carte : plus dans la barre du bas de la fiche (décision
-        // 2026-12-04-barre-fiche-sans-proprietaire).
-        if ($this->user?->can('delete', $record)) {
-            $item->delete(__('offer::offer.list.remove'), __('offer::offer.list.confirm'), Submission::toRoute(
-                'api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.list.removed'), destructive: true, parameters: ['offer' => $record->getKey()],
-            ));
-        }
-
         // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).
         $pending = (int) ($record->pending_bookings_count ?? 0);
 
@@ -388,20 +356,5 @@ class OfferListing extends Listing
         }
 
         return $item;
-    }
-
-    private function calendarLink(Offer $record): string
-    {
-        $link = '/offers/'.$record->getKey().'/calendar';
-        if ((int) ($record->pending_bookings_count ?? 0) === 0) {
-            return $link;
-        }
-
-        $day = app(OfferCalendar::class)->nextDayToHandle($record);
-        if ($day === null) {
-            return $link;
-        }
-
-        return $link.'?day='.$day;
     }
 }

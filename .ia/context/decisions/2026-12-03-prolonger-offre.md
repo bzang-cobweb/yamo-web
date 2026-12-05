@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # `2026-12-03` — « Prolonger » une offre depuis « Mes offres »
 
 - **Type** : décision

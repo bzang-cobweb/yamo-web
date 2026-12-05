@@ -13,7 +13,6 @@ use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
-use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -89,19 +88,10 @@ final class PartnerSpaceMenu
         // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
         // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil
         // d'abonnement, sinon les formules, sinon la page « Abonnement » ; pour les autres comptes, une ligne à lire.
-        if ($partner->isPublishedForDisplay()) {
-            $owner = $partner->subscriptionOwners()->contains(fn (User $candidate): bool => (int) $candidate->getKey() === (int) $user->getKey());
-            $thread = $owner ? ExtendAction::threadPage($partner, $user) : null;
-            // Sans fil encore (aucun abonnement pris) et prolongeable : l'écran des formules, pour en prendre un (décision
-            // 2026-12-05-abonnement-ouvre-les-formules).
-            $extend = $owner && $thread === null ? ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner)) : null;
-            $target = match (true) {
-                $thread !== null => ['link' => $thread],
-                $extend !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $extend],
-                $owner => ['list' => SubscriptionHistoryListing::name(), 'filter' => SubscriptionHistoryListing::filterFor($partner)],
-                default => ['info' => true],
-            };
-            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $target);
+        // Le même lien que la page d'une offre (`ExtendAction::pageTarget`, décision 2026-12-05-page-offre).
+        $subscription = ExtendAction::pageTarget($partner, $user, Gate::forUser($user)->allows('extend', $partner));
+        if ($subscription !== null) {
+            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $subscription);
         }
 
         $logo = $partner->logoUrl('list');

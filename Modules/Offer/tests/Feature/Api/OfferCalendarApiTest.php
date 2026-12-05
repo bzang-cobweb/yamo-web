@@ -126,19 +126,17 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame(today()->subMonth()->format('Y-m'), $data['previous']);
         $this->assertSame(today()->addMonthNoOverflow()->format('Y-m'), $data['next']);
 
-        $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
-        $this->assertSame(['label' => 'Calendrier', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => "/offers/{$offer->getKey()}/calendar"], $card['actions'][1]);
-        // Plus de « Demandes reçues » dans le menu (décision 2026-12-02-menu-carte-sans-demandes-recues).
-        $this->assertNotContains('Demandes reçues', array_column($card['actions'], 'label'));
+        // « Calendrier » est un lien de la page de l'offre (décision 2026-12-05-page-offre).
+        $calendar = collect($this->asUser($offer->user)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json('data'))->firstWhere('key', 'calendar');
+        $this->assertSame(['Calendrier', "/offers/{$offer->getKey()}/calendar"], [$calendar['label'], $calendar['link']]);
     }
 
     public function test_the_card_opens_the_calendar_on_the_next_day_to_handle(): void
     {
         // Décision 2026-12-03-calendrier-prochain-jour-a-traiter.
         $link = function (Offer $offer): string {
-            $card = collect($this->asUser($offer->user)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->firstWhere('id', (string) $offer->getKey());
-
-            return $card['actions'][1]['link'];
+            // Le lien « Calendrier » de la page de l'offre (décision 2026-12-05-page-offre).
+            return collect($this->asUser($offer->user)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('data'))->firstWhere('key', 'calendar')['link'];
         };
         $offer = $this->home();
         $calendar = "/offers/{$offer->getKey()}/calendar";

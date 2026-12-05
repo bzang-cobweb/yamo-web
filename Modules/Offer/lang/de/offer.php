@@ -233,4 +233,20 @@ return [
         'traveler' => 'Reisende',
         'host' => 'Gastgeber',
     ],
+    // Die Seite eines Angebots, geöffnet über seine Karte in « Meine Angebote » (Entscheidung 2026-12-05-page-offre).
+    'space' => [
+        'information' => 'Informationen',
+        'information_description' => 'Fotos, Beschreibung, Preis und Adresse',
+        'statistics' => 'Statistiken',
+        'views' => 'Aufrufe',
+        'clicks' => 'Klicks',
+        'saves' => 'Favoriten',
+        'rating' => 'Bewertung',
+        'reviews' => '{0} keine Bewertungen|{1} :count Bewertung|[2,*] :count Bewertungen',
+        'no_reviews' => 'Keine Bewertungen',
+        'public' => 'Öffentliche Seite ansehen',
+        'remove' => 'Löschen',
+        'extend' => 'Abonnement verlängern',
+        'choose' => 'Abonnement wählen',
+    ],
 ];

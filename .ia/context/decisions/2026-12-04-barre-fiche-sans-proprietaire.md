@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # `2026-12-04` — La fiche d'une offre : même barre du bas et pas de statut, propriétaire compris ; « Voir » et « Retirer » sur la carte
 
 - **Type** : décision

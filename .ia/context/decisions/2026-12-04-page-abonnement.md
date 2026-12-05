@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 Remplacée en partie par : 2026-12-05-carte-partenaire-sans-modifier-abonnement.md
 
 # `2026-12-04` — La page de l'abonnement d'une offre ou d'un partenaire

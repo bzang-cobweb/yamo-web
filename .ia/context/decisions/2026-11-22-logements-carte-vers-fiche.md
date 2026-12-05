@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-page-offre.md
 # Mes logements : la carte ouvre la fiche, plus de « Voir » dans le menu
 
 - **Date** : 2026-11-22

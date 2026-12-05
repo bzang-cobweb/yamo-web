@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
+use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
@@ -49,6 +50,7 @@ use Modules\Offer\Policies\OfferReviewPolicy;
 use Modules\Offer\Policies\WishlistPolicy;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\MemberVisibility;
+use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -152,6 +154,9 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Le menu du profil en groupes (décision 2026-11-19-contrat-reservations-logements-profil) :
         // « Voyageur » (ses réservations, ses favoris), puis « Hôte » (ses logements). Les demandes
         // reçues ne sont plus un lien du menu : elles s'ouvrent depuis chaque logement.
+        // La page d'une offre, un sous-menu du profil, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
+        $this->app->make(ProfileSubMenus::class)->add(OfferSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(OfferSpaceMenu::class)->resolve($user, $rest));
+
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('traveler', fn (): string => __('offer::offer.profile_groups.traveler'), 20);
         $links->addGroup('host', fn (): string => __('offer::offer.profile_groups.host'), 30);
