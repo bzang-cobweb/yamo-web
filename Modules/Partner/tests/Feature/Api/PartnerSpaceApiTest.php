@@ -215,12 +215,14 @@ class PartnerSpaceApiTest extends TestCase
 
         // En tête : son nom et ses initiales ; à la hauteur de son contenu ; sans champ ni bouton d'envoi.
         $data = $form($admin, $helper)->assertOk()->json('data');
-        $this->assertSame(['Bertrand Mbia', 'BM', null, true, [], true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['fields'], $data['submit']['hidden']]);
+        $this->assertSame(['Bertrand Mbia', 'BM', null, true, true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['submit']['hidden']]);
         $actions = collect($data['after_submit'])->keyBy('key');
-        // Son e-mail, masqué, qui ouvre l'e-mail ; pas de téléphone, il n'en a pas.
-        $this->assertSame(['E-mail', 'mailto:bertrand@example.test'], [$actions['email']['prefix'], $actions['email']['url']]);
-        $this->assertNotSame('bertrand@example.test', $actions['email']['label']);
-        $this->assertArrayNotHasKey('phone', $actions->all());
+        // Son e-mail, masqué, à lire seulement : un champ, pas un lien (décision 2026-12-05-membre-coordonnees-lecture-seule) ;
+        // pas de téléphone, il n'en a pas.
+        $this->assertSame([['email', 'E-mail', true]], array_map(fn (array $field): array => [$field['name'], $field['label'], $field['readonly']], $data['fields']));
+        $this->assertNotSame('bertrand@example.test', $data['fields'][0]['default']);
+        $this->assertStringContainsString('@example.test', (string) $data['fields'][0]['default']);
+        $this->assertSame([], $actions->only(['phone', 'email'])->all());
         // Pour un administrateur : « Faire administrateur », enregistré aussitôt, puis rechargé.
         $this->assertSame(['button', 'Faire administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
         // « Retirer du groupe » : en rouge, après confirmation, puis le panneau se ferme.

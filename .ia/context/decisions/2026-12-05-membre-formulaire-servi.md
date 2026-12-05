@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-membre-coordonnees-lecture-seule.md
 Remplace : 2026-12-05-membres-panneau.md
 Remplace en partie : 2026-12-05-panneau-membre-hauteur.md (le panneau `partner.member`), 2026-11-27-partenaire-membre-panneau.md (la fiche faite dans l'app)
 
