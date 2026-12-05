@@ -51,3 +51,28 @@ détail, ... ) ».
 - Les demandes en attente se suivent par « Calendrier » (sa deuxième ligne les compte) et par les compteurs de la
   carte : un lien de la page ne sait pas ouvrir les notifications filtrées sans nouvelle capacité de l'app.
 - Page réservée au propriétaire (règle `update`), avec un domaine actif, comme la liste.
+- « Statistiques » ne montre la note que si l'offre montre ses avis (publiée), comme sa carte ; « Retirer » garde le mot
+  des offres (la page d'un partenaire dit « Supprimer »).
+
+## Ce qui a été fait
+
+- Commits dc14334e (contrat), 8f537e95 (page de l'offre, carte, décision `2026-12-05-page-offre`, tests) et les retouches
+  de la vérification, sur la branche `nuit/2026-12-05-2`.
+- `OfferSpaceApiTest` (accès, en-tête, liens, statistiques, menu selon les règles, sans domaine) ; 8 tests de la carte
+  réécrits sur la page sans affaiblir leur règle ; toute la suite passe (1163 tests).
+- Vérification indépendante : GO, 0 écart bloquant (`.ia/runs/nuit-2026-12-05-2/02-qa-check-page-offre.md`) ; ses deux
+  écarts mineurs (note d'une offre qui ne montre pas ses avis, libellé « Supprimer ») corrigés.
+
+## Ce que je n'ai pas vérifié
+
+- L'affichage dans l'app : la page (en-tête avec une photo dans un rond, lignes, menu ⋮, bouton du bas) n'a pas été
+  regardée dans le simulateur.
+- Une version de l'app sans l'écran de page servie : la carte n'y offre plus d'actions.
+
+## Ce qui reste en suspens
+
+- Modifier une seule étape d'une offre depuis « Informations » (rendre l'enregistrement partiel sûr pour les photos et
+  les valeurs du domaine), comme pour un partenaire.
+- Un « Historique » des modifications d'une offre (aucune n'est gardée aujourd'hui).
+- Un lien « Demandes » sur la page, vers les notifications filtrées (nouvelle capacité de l'app).
+

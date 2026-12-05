@@ -1,6 +1,6 @@
 # Nuit du 2026-12-05 (deuxième) — Stay (web)
 Branche : nuit/2026-12-05-2 (depuis main@79dffab7)
-État : en cours
+État : terminée avec réserves
 
 ## Ce qui attend votre attention
 
@@ -12,11 +12,14 @@ Branche : nuit/2026-12-05-2 (depuis main@79dffab7)
 - **« Mes offres » sur le modèle de « Mes partenaires »** (contrat `specs/2026-12-05-mes-offres-comme-mes-partenaires.md`) :
   - commits dc14334e (contrat) et 8f537e95 (page de l'offre, carte, décision, tests) ;
   - `OfferSpaceApiTest` (2 tests) ; 8 tests de la carte réécrits sur la page ; toute la suite passe (1163 tests) ;
-  - vérification indépendante : en cours.
+  - vérification indépendante : GO, 0 écart bloquant ; ses deux écarts mineurs corrigés (note d'une offre qui ne
+    montre pas ses avis ; « Retirer » au lieu de « Supprimer ») ;
+  - contrat clos.
 
 ## Reste à faire
 
-- Vérification indépendante de la page de l'offre, puis clôture du contrat.
+- Voir la page de l'offre dans l'app (simulateur), puis fusionner la branche si elle convient.
+- En suspens du contrat : modifier une seule étape d'une offre, un historique des modifications, un lien « Demandes ».
 
 ## Décidé seul
 
@@ -29,4 +32,5 @@ Branche : nuit/2026-12-05-2 (depuis main@79dffab7)
 
 ## Défauts trouvés
 
-(rien encore)
+- Corrigés (relevés par la vérification) : la note d'une offre qui ne montre pas ses avis apparaissait dans
+  « Statistiques » ; « Supprimer » ne correspondait pas à la confirmation « Retirer cette offre ? ».

@@ -767,10 +767,10 @@ class OfferApiTest extends TestCase
         $this->assertSame([], $data[0]['actions']);
         $this->assertNull($data[0]['delete']);
         $this->assertNull($data[0]['edit']);
-        // « Supprimer » est dans le menu ⋮ de la page.
+        // « Retirer » est dans le menu ⋮ de la page.
         $menu = collect($this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json('menu'))->keyBy('key');
         $this->assertSame(['Voir la page publique', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
-        $this->assertSame(['Supprimer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
+        $this->assertSame(['Retirer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
     }
 
     public function test_a_published_offer_shows_until_when_in_its_status(): void

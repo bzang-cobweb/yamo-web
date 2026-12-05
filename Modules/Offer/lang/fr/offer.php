@@ -245,7 +245,6 @@ return [
         'reviews' => '{0} aucun avis|{1} :count avis|[2,*] :count avis',
         'no_reviews' => 'Aucun avis',
         'public' => 'Voir la page publique',
-        'remove' => 'Supprimer',
         'extend' => "Prolonger l'abonnement",
         'choose' => 'Choisir un abonnement',
     ],

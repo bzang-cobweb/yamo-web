@@ -16,7 +16,7 @@ Remplace en partie : 2026-11-22-logements-carte-vers-fiche.md (la carte ouvre la
     sur la première à traiter), « Abonnement » (publiée : le même lien que la page d'un partenaire), « Statistiques »
     (`offer.{id}.stats` : vues, clics, favoris, note) ;
   - menu ⋮ : « Voir la page publique », « Publier » (brouillon) ou « Dépublier » (sans demande en cours), la page relue ;
-    « Supprimer » (sans demande en cours), en rouge, après confirmation, retour à « Mes offres » ;
+    « Retirer » (sans demande en cours), en rouge, après confirmation, retour à « Mes offres » ;
   - en bas : « Prolonger l'abonnement », ou « Choisir un abonnement » sans dates encore, quand c'est proposé ;
   - le lien « Abonnement » d'une page est domicilié dans `ExtendAction::pageTarget()`, partagé avec la page d'un
     partenaire ; `ExtendAction::apply()` (les entrées de menu des cartes) disparaît, plus aucune carte ne s'en sert.

@@ -90,6 +90,16 @@ class OfferSpaceApiTest extends TestCase
         $stats = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
         $this->assertSame(['12', '3', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
         $this->assertTrue($stats['views']['info']);
+        // Une note : la moyenne et le nombre d'avis ; une offre qui ne montre pas ses avis (brouillon) : pas de note.
+        $offer->forceFill(['reviews_avg_rating' => 4.5, 'reviews_count' => 3])->save();
+        $rating = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->json('data'))->firstWhere('key', 'rating');
+        $this->assertSame('4,5 · 3 avis', $rating['description']);
+        $draft = $this->home($owner, 'draft');
+        $this->assertNotContains('rating', array_column($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$draft->getKey()}.stats")->json('data'), 'key'));
+        // Sans domaine actif : pas de page.
+        config(['offer.domain' => null]);
+        $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
+        config(['offer.domain' => 'rental']);
 
         // Le menu ⋮ : sa fiche, « Dépublier » non (une demande en cours), « Supprimer » non (une demande en cours).
         $this->assertSame(['public'], array_column($page['menu'], 'key'));
@@ -107,7 +117,7 @@ class OfferSpaceApiTest extends TestCase
         $menu = collect($page['menu'])->keyBy('key');
         $this->assertSame(['public', 'publish', 'remove'], $menu->keys()->all());
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'reload'], [$menu['publish']['method'], $menu['publish']['endpoint'], $menu['publish']['success']['action']]);
-        $this->assertSame(['Supprimer', 'Retirer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
+        $this->assertSame(['Retirer', 'Retirer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
 
         // Publiée, sans demande : « Dépublier ».
         $this->asUser($owner)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertNoContent();

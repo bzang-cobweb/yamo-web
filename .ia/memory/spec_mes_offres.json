@@ -1,0 +1,262 @@
+{
+  "concept": "mes_offres",
+  "chantier": "2026-12-05-mes-offres-comme-mes-partenaires",
+  "tache": "01 (audit)",
+  "date": "2026-12-05",
+  "resume": "État actuel de « Mes offres » (liste offer.mine, cartes, formulaire, policy, routes, abonnement, fils) et de sa référence « Mes partenaires » (MyPartnerListing, page servie PartnerSpaceMenu via ProfileSubMenus, PartnerForm par étapes), plus ce que l'app mobile sait afficher d'un sous-menu servi.",
+  "sources": {
+    "web": [
+      "Modules/Partner/app/Lists/MyPartnerListing.php",
+      "Modules/Partner/app/Support/PartnerSpaceMenu.php",
+      "Modules/Partner/app/Support/PartnerChangeLines.php (l.1-30)",
+      "Modules/Partner/app/Forms/PartnerForm.php",
+      "Modules/Partner/app/Policies/PartnerPolicy.php (extraits view/update/delete/extend/space)",
+      "Modules/Partner/app/Http/Controllers/Api/MyPartnerController.php (update, extend)",
+      "Modules/Partner/app/Providers/PartnerServiceProvider.php (l.80-90)",
+      "Modules/Partner/routes/api.php (grep)",
+      "Modules/Auth/app/Support/ProfileSubMenus.php",
+      "Modules/Auth/app/Services/ProfileMenuService.php (l.36-50, 100-121)",
+      "Modules/Auth/routes/api.php (l.78-79)",
+      "Modules/Offer/app/Lists/OfferListing.php",
+      "Modules/Offer/app/Forms/OfferForm.php",
+      "Modules/Offer/app/Policies/OfferPolicy.php",
+      "Modules/Offer/routes/api.php",
+      "Modules/Offer/app/Http/Controllers/Api/OfferController.php (l.55-135)",
+      "Modules/Offer/app/Http/Requests/OfferRequest.php",
+      "Modules/Offer/app/Services/OfferService.php (l.50-80, 225-255)",
+      "Modules/Offer/app/Services/OfferPhotoService.php (sync)",
+      "Modules/Offer/app/Models/Offer.php (outline, l.30-106, 480-615)",
+      "Modules/Offer/app/Enums/OfferStatusEnum.php",
+      "Modules/Offer/app/Domains/RentalDomain.php (formSteps l.375-390)",
+      "Modules/Offer/app/Notifications/OfferNotificationFilter.php (l.30-65)",
+      "Modules/Offer/app/Notifications/OfferMessageReceived.php (l.36-46)",
+      "Modules/Subscription/app/Support/ExtendAction.php",
+      "Modules/Subscription/app/Support/SubscriptionThreads.php (PREFIX)",
+      "Modules/Offer/database/migrations/2026_11_23_100000_create_offers_tables.php, 2026_12_07_110000_add_counters_to_offers.php (grep)",
+      "Modules/Partner/database/migrations/2026_12_09_120000_add_last_changes_to_partners.php (grep)",
+      "Modules/Partner/tests/Feature/Api/PartnerSpaceApiTest.php (outline, helpers)",
+      "Modules/Partner/tests/Feature/Api/MyPartnerApiTest.php (outline)",
+      "Modules/Offer/tests/Feature/Api/*.php, Modules/Subscription/tests/Feature/SubscriptionTest.php, tests/Feature/CountrySpaceTest.php (grep des assertions sur offer.mine)",
+      ".ia/context/decisions/2026-12-05-page-partenaire*.md, 2026-12-05-carte-partenaire-*.md, 2026-12-03-partenaire-page-de-gestion.md, 2026-12-05-mes-partenaires-slogan-seul.md (en-têtes)"
+    ],
+    "mobile": [
+      "src/features/auth/screens/ProfileSubMenuScreen.tsx",
+      "src/features/auth/components/ProfileMenuLinks.tsx",
+      "src/features/auth/types/index.ts (l.108-165)",
+      "src/features/list/services/ListService.ts (ITEM_LINK l.12)",
+      "src/app/notifications/filtered.tsx, src/app/offers/[id]/*",
+      "src/features/auth/__tests__/ProfileSubMenuScreen.test.tsx (noms des tests)"
+    ]
+  },
+  "reference_mes_partenaires": {
+    "liste": {
+      "classe": "Modules/Partner/app/Lists/MyPartnerListing.php",
+      "nom": "partner.mine (l.41-44)",
+      "query": "Partner::administeredBy(user) + with media,country,pendingSubscriptions,users(self), latest id (l.54-60)",
+      "headingFor": "« N partenaires » (l.74-79)",
+      "actionsMenu": "true (l.82-85) mais aucune action servie sur la carte (l.155-180)",
+      "headerActionsFor": "« Ajouter » (link /profile/partner.partner) si can create, + « Tarifs » (list PartnerPricingListing) (l.97-106)",
+      "topLinkFor": "« Invitations en attente » + pastille, vers ReceivedInvitationsMenu (l.113-125)",
+      "sectionTabsFor": "absent",
+      "carte": {
+        "titre_sous_titre": "nom traduit ; slogan seul (l.142)",
+        "image": "logoUrl('list') ->imageSide() (l.143-144)",
+        "pastilles": "tag(statusTag) (l.133,145) ; secondTag(displayTag) si isPublishedForDisplay (l.152-154)",
+        "subtitleLines": "1 (l.146)",
+        "lien": "PartnerSpaceMenu::link => /profile/menu/partner.{id} (l.151)",
+        "compteurs": "views besideRating (l.163-164) ; clicks besideRating (l.166-167) ; counter non lus du fil partner:group:{id} vers /notifications/{derniere} (l.161, 168-170)",
+        "menu": "aucun : ni Modifier, ni Prolonger, ni Abonnement, ni Supprimer, ni Voir (l.155-180)"
+      }
+    },
+    "page_servie": {
+      "registre": "Modules/Auth/app/Support/ProfileSubMenus.php : add(prefix, Closure) l.22-25 ; resolve coupe au premier '.' l.28-36 ; singleton AuthServiceProvider l.72 ; appelé par ProfileMenuService::submenu si le menu n'est pas un SUBMENUS d'Auth (l.115-117) ; route GET v1/auth/me/menu/{menu} (Modules/Auth/routes/api.php:79)",
+      "inscription": "PartnerServiceProvider.php:88 add('partner', ...PartnerSpaceMenu::resolve)",
+      "classe": "Modules/Partner/app/Support/PartnerSpaceMenu.php",
+      "resolve": "l.46-63 : '{id}' | '{id}.info' | '{id}.history' | '{id}.stats' ; autre => null ; Gate denies 'space' => null (404)",
+      "page": {
+        "lignes": "l.66-152",
+        "liens_data": [
+          "information (si can update) -> menu partner.{id}.info (l.72-74)",
+          "members -> list partner.members + filter (l.77-78)",
+          "validation (si une notification visible dans partner:group:{id}) -> link /notifications/{last} ; ligne : statusTag · non lus (l.80-88)",
+          "subscription (si isPublishedForDisplay) : owner+fil -> link fil ; owner sans fil + extend -> form subscription.extend+record ; owner -> list subscription.history+filter ; sinon info:true ; ligne displayTag (l.92-105)",
+          "history -> menu partner.{id}.history ; ligne date de dernière modif ou « aucune » (l.111)",
+          "statistics -> menu partner.{id}.stats ; ligne « N vues · N clics » (l.112-114)"
+        ],
+        "header": "image logoUrl('list'), image_placeholder true, title nom, subtitle slogan, subtitle_lines 1, pas de tags (l.118-129)",
+        "footer": "si ExtendAction::record(partner, can extend) : label « Choisir un abonnement » si expires_at null sinon « Prolonger l'abonnement », form subscription.extend, record (l.134-138)",
+        "menu": "public -> link /partners/{id} ; remove (si can delete) confirm + Submission DELETE api.v1.partners.destroy, BACK, destructive (l.142-150)"
+      },
+      "sous_pages": {
+        "info": "l.160-186 : 404 si denies update ; une entrée par PartnerForm::FORM_STEPS (logo, presentation, contact), description = valeurs actuelles, cible form partner.partner + record '{id}.{step}'",
+        "history": "l.202-210 : lignes PartnerChangeLines::for(partner) (colonne JSON partners.last_changes), info:true ou link",
+        "stats": "l.217-226 : views_count, clicks_count en lignes info"
+      },
+      "helpers": "row() l.234-238 (info:true sans link) ; entry() l.248-251"
+    },
+    "formulaire": {
+      "classe": "Modules/Partner/app/Forms/PartnerForm.php",
+      "STEP_FIELDS": "l.37-43 : logo=[logo], presentation=[name,slogan,description], contact=[contact_phone,contact_email,website,cta_label]",
+      "FORM_STEPS": "l.50 : logo, presentation, contact",
+      "forRecord": "l.61-74 : '12.contact' => step ; étape inconnue => 404 ; authorize update",
+      "fields_par_etape": "l.133-142 filtre les champs de l'étape (+ content_locale sauf logo)",
+      "editedFields": "l.174-179",
+      "submission": "l.308-313 : PATCH api.v1.partners.update avec section = étape",
+      "route": "Modules/Partner/routes/api.php:27 PATCH v1/partners/{partner}/{section?} whereIn section STEP_FIELDS, can update",
+      "controleur": "MyPartnerController::update l.37-55 : ne modifie que editedFields ; logo synchronisé seulement si dans l'étape"
+    },
+    "policy": "PartnerPolicy : update/delete = admin (is_admin) l.73-86 ; extend = admin + canExtendDisplay + pas d'abonnement en attente l.102-110 ; space = attached (partner_users) l.131-134"
+  },
+  "mes_offres_actuel": {
+    "liste": {
+      "classe": "Modules/Offer/app/Lists/OfferListing.php",
+      "nom": "offer.mine (l.42-45)",
+      "titre": "DomainRegistry->require()->mineLabel() (l.52-55)",
+      "disponible": "seulement avec un domaine actif (l.47-50)",
+      "entree_profil": "OfferServiceProvider.php:176 (lien du profil, si isAvailable)",
+      "query": "l.229-269 : user_id = compte, country_id = pays courant ; with media,address,country,pendingSubscriptions ; withReviewSummary ; has_open_bookings ; pending_bookings_count (awaitingAnswer) ; unread_notifications_count (count distinct thread, data->offer_id) ; saved_count (listes CUSTOM, distinct user) ; orderBy id",
+      "headingFor": "« N offres » (l.63-68)",
+      "filters": "status (chips), booking_status (chips), region/property_type/rental_type (l.168-190)",
+      "actionsMenu": "true (l.78-81)",
+      "sectionTabsFor": "l.87-111 : offers (list offer.mine), calendar (screen calendar, endpoint /v1/my-offers/calendar), notifications (screen notifications, filter my_offers=1, dot si non lu sur ses offres l.114-122)",
+      "headerActionsFor": "l.129-136 : « Ajouter » (link /profile/offer.offer, ou IdentityForm si pas identifié l.149-151 ; absent si !can create ou domaine onePerAccount déjà une offre l.153-156) + « Tarifs » (list OfferPricingListing)",
+      "carte": {
+        "titre_ligne": "OfferCardTitle::composedFirst (l.294,303)",
+        "image": "photoUrl('list') (l.304), pas imageSide : photo en haut (incertitude : rendu non vérifié côté app)",
+        "pastilles": "tag(statusTag, onImage:true) (l.310) ; secondTag(displayTag) si isPublishedForDisplay (l.333-335)",
+        "rating": "★ moyenne (nb) si showsReviews (l.307)",
+        "highlight": "itemDetails · prix (l.311)",
+        "compteurs_ligne_note": "views (l.315), saves = favoris en listes (l.317)",
+        "detail": "addressLine (l.320)",
+        "edit": "OfferForm::name() (l.321) — formulaire entier",
+        "lien": "/offers/{id} (l.324) : la fiche publique",
+        "menu": [
+          "Voir -> /offers/{id} (l.326)",
+          "Calendrier -> /offers/{id}/calendar[?day=] (l.332, 393-406)",
+          "Publier (can publish) POST api.v1.offers.publish (l.338-341) | Dépublier (can unpublish) POST api.v1.offers.unpublish (l.342-345)",
+          "Prolonger (ExtendAction::record) + Abonnement (fil ou subscription.history) via ExtendAction::apply (l.349 ; ExtendAction.php:26-50)",
+          "Retirer (can delete) : delete() confirm, DELETE api.v1.offers.destroy, BACK, destructive (l.352-356)"
+        ],
+        "compteurs_bas": [
+          "demandes en attente : counter ton warning atBottom, filtre type=booking,status=pending,offer=id, link /notifications/filtered (l.359-376)",
+          "notifications non lues : counter filtre type=booking,offer=id,unread=yes, link /notifications/filtered (l.380-388)"
+        ],
+        "absent": "clics (clicks_count existe en base mais non affiché sur la carte)"
+      }
+    },
+    "formulaire": {
+      "classe": "Modules/Offer/app/Forms/OfferForm.php",
+      "nom": "offer.offer (l.40-43)",
+      "forRecord": "l.53-61 : user_id = compte, pays courant, whereKey($key) sinon 404 ; pas de notion d'étape seule, pas d'appel à Gate update",
+      "champs": "l.63-215 : content_locale (édition, multi-langues), title (requis, 50), description, category_id, price (domaine), street/zip/region/city/indication/address_visibility (domaine), show_taken_dates, phone, email, status (requis, verrouillé si demandes en cours sauf retour à publiée l.158-170), attributs du domaine, informations (repeater), photos (requis)",
+      "etapes": "l.244-274 : domain->formSteps() (+ Langue en tête), champs non cités ajoutés à la dernière ; RentalDomain::formSteps l.375-390 : presentation, features, price (inclut status et show_taken_dates), rules, informations, place (adresse + phone/email), photos",
+      "submission": "l.306-313 : POST api.v1.offers.store | PATCH api.v1.offers.update (sans section)",
+      "update_service": "OfferService::update l.53-61 -> columns() l.225-254 : lit $data['title'] et $data['status'] directement (l.231,234), category_id/price remis à null si absents (l.233,235), attributs du domaine remplacés (absents => null) (l.247-252) ; phone/email/show_taken_dates/address_visibility gardés si absents (l.238-245)",
+      "photos": "OfferController::update l.85 sync(validated('photos', [])) ; OfferPhotoService::sync l.90-91 supprime les photos non citées"
+    },
+    "page_publique": "route GET v1/offers/{offer} (Modules/Offer/routes/api.php:25), policy show : l'auteur la voit toujours (OfferPolicy.php:63-70) ; app : src/app/offers/[id]/index.tsx",
+    "suppression": "DELETE v1/offers/{offer} can delete (routes/api.php:40) ; OfferPolicy::delete l.250-263 : owns + refusé si demandes en cours (message delete_locked) ; OfferService::delete l.74-77 suppression douce",
+    "statut": {
+      "enum": "OfferStatusEnum : draft (warning), published (success), archived (neutral) (Enums/OfferStatusEnum.php:10-30)",
+      "colonne": "offers.status string(20) default 'draft' index (create_offers_tables.php:31)",
+      "statusTag": "Offer.php:506-509",
+      "displayTag": "Offer.php:519-533 : « Pas affichée » / « Affichée à partir du » / « Expirée le » / displayUntilLabel (success)",
+      "isPublishedForDisplay": "status === PUBLISHED (Offer.php:484-487)",
+      "validation": "aucun workflow de validation par l'équipe pour une offre (statut choisi par le propriétaire : publish/unpublish/champ status)"
+    },
+    "abonnement": {
+      "contrat": "Offer implements Subscribable, use HasSubscriptions (Offer.php:78,84)",
+      "subscriptionOwners": "collect([user]) (Offer.php:585-588)",
+      "subscriptionLink": "OfferListing::link() = /lists/offer.mine (Offer.php:591-594)",
+      "subscriptionDisplayTag": "= displayTag (Offer.php:541-544)",
+      "subscriptionNotificationData": "['offer_id' => id] (Offer.php:567-570)",
+      "fil": "subscription:offer:{id} (SubscriptionThreads::PREFIX 'subscription:' + type ExtendAction.php:55-57)",
+      "extend": "POST v1/offers/{offer}/extend can extend (routes/api.php:45) ; OfferPolicy::extend l.223-231 : owns + canExtendDisplay + pas d'abonnement en attente ; OfferController::extend l.118-125",
+      "formulaire": "SubscriptionExtendForm, record 'offer.{id}' (ExtendAction::record l.71-82)"
+    },
+    "historique": "aucun équivalent : pas de colonne last_changes sur offers, aucune classe OfferChangeLines (grep last_changes|ChangeLines dans Modules/Offer : aucun résultat)",
+    "statistiques": "offers.views_count et offers.clicks_count (2026_12_07_110000_add_counters_to_offers.php:15-16), incrémentés par OfferCounterService (l.37, 56) ; saved_count calculé dans la liste ; reviews_count/reviews_avg_rating stockés",
+    "fils_notifications": "booking:{demande} par demande (OfferNotificationFilter.php:37,49-52), offer_message:{offre}:{membre} (OfferMessageReceived.php:38-42), subscription:offer:{id} ; pas de fil unique par offre ; le lien avec l'offre passe par data->offer_id (OfferListing.php:121,261)",
+    "membres": "un seul propriétaire : offers.user_id (create_offers_tables.php:26), OfferPolicy::owns l.297-302 ; pas de table pivot"
+  },
+  "policies_routes_offre": {
+    "OfferPolicy": "Modules/Offer/app/Policies/OfferPolicy.php : before super-admin sauf review/favorite/book/message (l.33-36) ; view=owns (l.47-54) ; show (l.63-70) ; create : identifié + domaine membersCreateOffers + rôle member (l.186-200) ; update=owns (l.202-209) ; publish (l.212-217) ; extend (l.223-231) ; unpublish (l.237-248) ; delete (l.250-263) ; owns : user_id + pays courant sinon 404 (l.297-302) ; pas de règle 'space'",
+    "routes": "Modules/Offer/routes/api.php l.37-70 : POST v1/offers (create), PATCH v1/offers/{offer} (update, sans {section}), DELETE v1/offers/{offer}, POST publish/unpublish/extend, calendar GET/PUT/DELETE (can update), review, bookings, messages, favorite, wishlists ; GET v1/my-offers/calendar (l.32-35)"
+  },
+  "app_mobile_sous_menu": {
+    "ecran": "src/features/auth/screens/ProfileSubMenuScreen.tsx",
+    "header": "image ronde 72x72 contentFit contain (l.66-67, 230) ; image_placeholder icône (l.70-74) ; link sous l'image (l.77-81) ; title (l.82-84) ; subtitle + subtitle_lines défaut 2 (l.85-89) ; tags StatusTag (l.90-96)",
+    "menu_haut": "SubMenuActions (l.197-224) : entrées form/link/submission(+confirm, destructive) ; entrée inconnue ignorée",
+    "footer": "SubMenuFooterButton (l.161-190) : SubmitButton fixé (useFixedFooter), form+record / link / submission+confirm ; destructive en rouge",
+    "liens": "ProfileMenuLinks.menuHref (components/ProfileMenuLinks.tsx:19-44) : link > form+record/params > form page > form > menu > list ; filter appliqué via setFilterValues avant d'ouvrir une list (l.59-65) ; info:true affichée sans cible (l.53-56)",
+    "types": "types/index.ts:119-165 : ProfileMenuItem, ProfileSubMenuHeader, ProfileSubMenuAction, ProfileSubMenuFooter, ProfileSubMenu",
+    "lien_de_carte": "ITEM_LINK accepte /profile/menu/[a-z0-9._-]+ (ListService.ts:12)",
+    "limites": [
+      "un lien de sous-menu ne peut pas pré-remplir les filtres de /notifications/filtered (setFilterValues n'est appelé que pour item.list ; notifications/filtered.tsx lit l'état des filtres de l'onglet)",
+      "l'image d'en-tête est toujours ronde 72x72 contain : une photo d'offre paysage y serait réduite dans un cercle"
+    ]
+  },
+  "tests": {
+    "partenaire": [
+      "Modules/Partner/tests/Feature/Api/PartnerSpaceApiTest.php (279 l.) : helpers setUp l.28-35, member() l.37, asUser() l.45 (token + Accept-Language fr + X-Country CM), plan() l.53, partner() l.58 ; tests l.71, 149, 188, 237",
+      "Modules/Partner/tests/Feature/Api/MyPartnerApiTest.php : cartes l.317, 357, 392",
+      "mobile src/features/auth/__tests__/ProfileSubMenuScreen.test.tsx : en-tête l.92, liens l.111, menu ⋮ l.152, footer l.191"
+    ],
+    "offres_assertions_sur_la_carte": [
+      "Modules/Offer/tests/Feature/Api/OfferApiTest.php:731-732 (header_actions Ajouter), 766 (delete Retirer), 768 (actions[0] Voir /offers/{id}), 770 (link /offers/{id}), 771 (edit offer.offer), 888-896 (Publier/Dépublier)",
+      "Modules/Offer/tests/Feature/Api/OfferCalendarApiTest.php:130-141 (actions[1] Calendrier, lien ?day=)",
+      "Modules/Offer/tests/Feature/Api/OfferVisibilityApiTest.php:215-226 (Prolonger dans actions)",
+      "Modules/Subscription/tests/Feature/SubscriptionTest.php:91-94 helper card(), 101, 112, 334, 395, 408-411, 435 (Prolonger, Abonnement dans actions)",
+      "autres fichiers lisant offer.mine (non détaillés) : BookingApiTest, BookingAvailabilityTest, NotificationFiltersTest, OfferBrowseApiTest, OfferCountersApiTest, OfferFavoriteApiTest, OfferFiltersApiTest, OfferReviewApiTest, DomainTest, tests/Feature/CountrySpaceTest"
+    ],
+    "MyOfferApiTest": "n'existe pas ; « Mes offres » est testé dans OfferApiTest et les fichiers ci-dessus"
+  },
+  "decisions_concernees": {
+    "reference": [
+      "2026-12-05-page-partenaire (+ -ligne, -logo, -membres-historique-statistiques, -menu, -page-publique, -prolonger, -prolonger-texte, -sans-pastilles, -slogan-seul, -supprimer, -abonnement-toujours)",
+      "2026-12-05-lien-validation, 2026-12-05-abonnement-ouvre-les-formules, 2026-12-05-choisir-un-abonnement, 2026-12-05-etape-logo",
+      "2026-12-05-carte-partenaire-sans-modifier-abonnement, 2026-12-05-carte-partenaire-sans-supprimer, 2026-12-05-mes-partenaires-slogan-seul"
+    ],
+    "remplacees_ou_touchees_par_le_chantier": [
+      "2026-11-22-logements-carte-vers-fiche (la carte ouvre la fiche)",
+      "2026-11-21-actions-en-menu (actions des cartes en menu)",
+      "2026-12-04-barre-fiche-sans-proprietaire (« Voir » et « Retirer » sur la carte)",
+      "2026-11-23-publier-depublier-menu (Publier/Dépublier dans le menu de la carte)",
+      "2026-12-03-prolonger-offre (« Prolonger » depuis la carte)",
+      "2026-12-04-page-abonnement (« Abonnement » sur la carte)",
+      "2026-12-05-carte-partenaire-sans-modifier-abonnement (avis : « garder Abonnement sur les offres, qui n'ont pas de page »)",
+      "2026-12-02-menu-carte-sans-demandes-recues, 2026-12-03-calendrier-prochain-jour-a-traiter (Calendrier dans le menu)",
+      "2026-12-05-deux-pastilles (pastilles des cartes ; la page partenaire les a retirées de l'en-tête)"
+    ]
+  },
+  "incertitudes": [
+    "Le skill bza-dev:audit-source (enveloppe) n'a pas été trouvé sur la machine : enveloppe reconstituée (concept, sources, sections, stack, incertitudes).",
+    "Colonnes de la table offers relevées partiellement (migration de création + compteurs + Fillable Offer.php:76) : les migrations d'ajout (starts_at, expires_at, country_id, phone, email, address_visibility, show_taken_dates, slug, featured/boosted) n'ont pas été lues une à une.",
+    "OfferForm::forRecord('12.presentation') : comportement non vérifié (whereKey avec une clé non numérique ; selon le SGBD, la conversion peut retrouver l'offre 12 ou rien).",
+    "Rendu côté app de la carte d'offre (photo en haut, pastille sur la photo) non relu dans ListItemCard ; les compteurs de carte semblent non pressables (vue simple, ListItemCard.tsx:252-258) : non confirmé.",
+    "Les versions de l'app publiées (avec ou sans la page partenaire / ProfileSubMenuScreen enrichi) ne sont pas connues de la source.",
+    "PartnerChangeLines lu jusqu'à la l.30 seulement ; PartnerPolicy::attached/view non lus en entier.",
+    "Le calcul de has_open_bookings / hasOpenBookings et canExtendDisplay (HasDisplayPeriod) n'a pas été relu."
+  ],
+  "stack": {
+    "table": "offers",
+    "colonnes": [
+      {"nom": "user_id", "type": "foreignId", "nullable": false, "source": "create_offers_tables.php:26"},
+      {"nom": "status", "type": "string(20)", "values": ["draft", "published", "archived"], "nullable": false, "default": "draft", "source": "create_offers_tables.php:31 ; OfferStatusEnum.php:10-12"},
+      {"nom": "title", "type": "string (JSON traduit via HasTranslations)", "source": "create_offers_tables.php:29 ; Offer.php translatable"},
+      {"nom": "deleted_at", "type": "softDeletes", "source": "create_offers_tables.php:37"},
+      {"nom": "views_count", "type": "unsignedInteger", "default": 0, "source": "2026_12_07_110000_add_counters_to_offers.php:15"},
+      {"nom": "clicks_count", "type": "unsignedInteger", "default": 0, "source": "2026_12_07_110000_add_counters_to_offers.php:16"}
+    ],
+    "routes": {
+      "update": {"methode": "PATCH", "chemin": "v1/offers/{offer}", "garde": "can:update", "comportement": "formulaire entier ; pas d'étape seule"},
+      "destroy": {"methode": "DELETE", "chemin": "v1/offers/{offer}", "garde": "can:delete", "comportement": "suppression douce ; refusée avec demandes en cours"},
+      "extend": {"methode": "POST", "chemin": "v1/offers/{offer}/extend", "garde": "can:extend", "comportement": "abonnement demandé sur la formule choisie"},
+      "publish": {"methode": "POST", "chemin": "v1/offers/{offer}/publish", "garde": "can:publish"},
+      "unpublish": {"methode": "POST", "chemin": "v1/offers/{offer}/unpublish", "garde": "can:unpublish"},
+      "show": {"methode": "GET", "chemin": "v1/offers/{offer}", "garde": "policy show dans le contrôleur"},
+      "submenu": {"methode": "GET", "chemin": "v1/auth/me/menu/{menu}", "garde": "can:me", "comportement": "ProfileSubMenus par préfixe ; aucun préfixe 'offer' inscrit aujourd'hui"}
+    },
+    "dependances": ["users", "countries", "offer_addresses/addresses", "offer_informations", "media (photos)", "bookings", "wishlists/wishlist_items", "notifications (thread, data->offer_id)", "user_subscriptions/subscriptions"]
+  }
+}

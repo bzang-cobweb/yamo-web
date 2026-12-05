@@ -21,7 +21,7 @@ use Modules\Subscription\Support\ExtendAction;
  * La page d'une offre pour son propriétaire, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre),
  * sur le modèle de la page d'un partenaire : présentée comme le profil, sa photo, son titre et sa ligne de type, puis
  * « Informations », « Calendrier », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
- * ou « Dépublier », « Supprimer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
+ * ou « Dépublier », « Retirer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
  * sous-menu du profil : `offer.12`, et ses statistiques `offer.12.stats`.
  */
 final class OfferSpaceMenu
@@ -131,7 +131,8 @@ final class OfferSpaceMenu
                 ] : null,
                 $gate->allows('delete', $offer) ? [
                     'key' => 'remove',
-                    'label' => __('offer::offer.space.remove'),
+                    // « Retirer », le mot des offres, comme sa confirmation « Retirer cette offre ? ».
+                    'label' => __('offer::offer.list.remove'),
                     'confirm' => __('offer::offer.list.confirm'),
                     ...Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.list.removed'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
@@ -146,16 +147,20 @@ final class OfferSpaceMenu
      */
     private function statistics(Offer $offer): array
     {
-        $rating = $offer->reviews_avg_rating === null
-            ? (string) __('offer::offer.space.no_reviews')
-            : number_format((float) $offer->reviews_avg_rating, 1, ',', ' ').' · '.trans_choice('offer::offer.space.reviews', (int) $offer->reviews_count, ['count' => (int) $offer->reviews_count]);
-
-        return ['title' => __('offer::offer.space.statistics'), 'data' => [
+        $rows = [
             $this->row('views', __('offer::offer.space.views'), (string) (int) $offer->views_count, ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('offer::offer.space.clicks'), (string) (int) $offer->clicks_count, ['ios' => 'hand.tap', 'android' => 'touch_app']),
             $this->row('saves', __('offer::offer.space.saves'), (string) $this->saves($offer), ['ios' => 'heart', 'android' => 'favorite']),
-            $this->row('rating', __('offer::offer.space.rating'), $rating, ['ios' => 'star', 'android' => 'star']),
-        ]];
+        ];
+        // Sa note, quand elle montre ses avis, comme sa carte (`showsReviews`).
+        if ($offer->showsReviews()) {
+            $rating = $offer->reviews_avg_rating === null
+                ? (string) __('offer::offer.space.no_reviews')
+                : number_format((float) $offer->reviews_avg_rating, 1, ',', ' ').' · '.trans_choice('offer::offer.space.reviews', (int) $offer->reviews_count, ['count' => (int) $offer->reviews_count]);
+            $rows[] = $this->row('rating', __('offer::offer.space.rating'), $rating, ['ios' => 'star', 'android' => 'star']);
+        }
+
+        return ['title' => __('offer::offer.space.statistics'), 'data' => $rows];
     }
 
     /** Les membres qui l'ont gardée dans une liste nommée, chacun une fois (comme sa carte). */
