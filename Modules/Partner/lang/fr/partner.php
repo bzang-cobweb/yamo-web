@@ -97,6 +97,11 @@ return [
         'remove' => 'Supprimer',
         // Le menu ⋮ de « Mes partenaires » : la page de son fil de notifications (décision 2026-11-27-mes-partenaires-historique).
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
+        // Le panneau d'un membre, formulaire servi (décision 2026-12-05-membre-formulaire-servi).
+        'make_admin' => 'Faire administrateur',
+        'unmake_admin' => 'Retirer l\'administrateur',
+        'admin_made' => 'Administrateur ajouté.',
+        'admin_unmade' => 'Administrateur retiré.',
         'members' => 'Membres',
         'members_count' => '{0} Aucun membre|{1} :count membre|[2,*] :count membres',
         // Le menu d'une carte de « Mes partenaires » (décision 2026-11-27-mes-partenaires-statistiques).

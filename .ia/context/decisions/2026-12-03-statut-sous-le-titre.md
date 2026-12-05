@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-statut-notification-partout.md
+
 Remplacée par : 2026-12-03-statut-fixe-en-tete.md
 
 # `2026-12-03` — Page des messages d'un partenaire : le statut sous le titre, plus d'encadré

@@ -538,6 +538,11 @@ class Offer extends Model implements HasMedia, Subscribable
         return $this->displayTag($locale)['label'];
     }
 
+    public function subscriptionDisplayTag(string $locale): array
+    {
+        return $this->displayTag($locale);
+    }
+
     /**
      * « Rue Njo-Njo, 00237 Douala » : la rue, le code postal et la ville, sans le pays ; sans adresse, `null`. Sur sa carte
      * de « Mes offres » et en sous-titre de sa page « Abonnement » (décision 2026-12-04-page-abonnement-adresse).

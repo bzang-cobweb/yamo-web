@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-05-membre-formulaire-servi.md
+
 Remplace en partie : 2026-12-05-page-partenaire-membres-historique-statistiques.md (les boutons sur les cartes des membres)
 
 # `2026-12-05` — Liste des membres : toucher un membre ouvre son panneau

@@ -5,6 +5,7 @@ namespace Modules\Offer\Services;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
+use Modules\Notification\Support\StatusBox;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
@@ -115,21 +116,7 @@ class BookingThreadDetailsService
         // et les dates, puis les voyageurs et le prix à l'unité ; pour les deux parties.
         // Le statut seul (décision 2026-12-04-encadre-statut-seul) : les dates, les voyageurs et le prix sont dans « Info ».
         if ($booking !== null && ($mine || $hosting)) {
-            $data['boxes'] = [[
-                'position' => 'top',
-                'title' => '',
-                'tag' => $booking->statusTag(),
-                'text' => null,
-                // Une note centrée, sans cadre ni fond, comme un message système (décision 2026-12-04-encadre-note-centree).
-                'centered' => true,
-                'bordered' => false,
-                // Collé à la barre du haut, d'un bord à l'autre (décision 2026-12-04-encadre-statut-seul).
-                'attached' => true,
-                // À la taille de son contenu, sans marge intérieure (décision 2026-12-04-encadre-statut-seul).
-                'fit' => true,
-                // Sur le fond des bulles (décision 2026-12-04-encadre-statut-seul).
-                'filled' => true,
-            ], ...($data['boxes'] ?? [])];
+            $data['boxes'] = StatusBox::prepend($booking->statusTag(), $data['boxes'] ?? []);
         }
 
         // Les boutons (décision 2026-12-04-messages-demande) : tant que la demande attend une réponse, la décision en bas

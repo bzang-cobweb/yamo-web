@@ -170,11 +170,13 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // Sa page de gestion : en tête, validé, son affichage ; ni vues ni clics (décisions
             // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-05-deux-pastilles).
             // Son statut sous le titre de la barre du haut, plus d'encadré (décision 2026-12-03-statut-sous-le-titre).
-            // Validé sans abonnement, plus de période posée (décision 2026-12-05-sans-abonnement-gratuit) : « Pas affiché ».
+            // Le statut de sa validation, pas son affichage (décision 2026-12-05-fil-partenaire-statut-validation).
             $this->assertNull($partner->fresh()->expires_at);
-            $shownUntil = ['label' => 'Pas affiché', 'tone' => 'neutral'];
-            $this->assertSame($shownUntil, $page['heading']['tag']);
-            $this->assertSame([], $page['boxes'] ?? []);
+            // En tête, comme une demande ou un abonnement (décision 2026-12-05-statut-notification-partout).
+            $this->assertSame(['top', ['label' => 'Validé', 'tone' => 'success'], true, true], [$page['boxes'][0]['position'], $page['boxes'][0]['tag'], $page['boxes'][0]['attached'], $page['boxes'][0]['filled']]);
+            $this->assertCount(1, $page['boxes']);
+            // Sous le titre, le type puis « Validation », comme « Abonnement · 12 mois » (décision 2026-12-05-fil-partenaire-sous-titre).
+            $this->assertSame('Partenaire · Validation', $page['type_label']);
             $this->assertSame($author->full_name, $page['lines'][1]['value']);
             $this->assertSame([
                 ['key' => 'description_before', 'label' => 'Description (avant)', 'value' => 'Autre texte.'],
@@ -186,7 +188,6 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 'title' => (string) $partner->getTranslation('name', 'fr'),
                 'subtitle' => null,
                 'link' => '/partners/'.$partner->getKey(),
-                'tag' => $shownUntil,
             ], $page['heading']);
         }
         // L'en-tête de l'auteur : l'étape de sa carte, sa dernière modification, dans ses mots (décision
@@ -213,24 +214,25 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->api($stranger, 'GET', '/notifications/'.$cards[0]['id'])->assertNotFound();
     }
 
-    public function test_the_management_box_shows_the_status_and_until_when_it_is_online(): void
+    public function test_the_management_box_shows_the_validation_status(): void
     {
-        // Décisions 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-05-deux-pastilles : sous le titre, sa validation ;
-        // validé, son affichage.
+        // Décision 2026-12-05-fil-partenaire-statut-validation : sous le titre, le statut de sa validation seul, quel que
+        // soit son affichage (il est dans « Abonnement »).
         Setting::current()->update(['partner_notify_user_id' => User::factory()->create(['locale' => 'fr'])->getKey()]);
         $author = $this->member();
         $this->api($author, 'POST', '/partners', ['name' => 'Meubles Akwa', 'description' => 'Texte.'])->assertNoContent();
         $partner = Partner::query()->where('name->fr', 'Meubles Akwa')->sole();
         $id = $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
-        $tag = fn (): string => $this->api($author, 'GET', '/notifications/'.$id)->json('data.heading.tag.label');
+        $tag = fn (): string => $this->api($author, 'GET', '/notifications/'.$id)->json('data.boxes.0.tag.label');
 
         $partner->update(['starts_at' => today(), 'expires_at' => today()->addDays(30)]);
         $this->assertSame('En validation', $tag());
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
-        $this->assertSame("Affiché jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll'), $tag());
-        // Une date vide : la période est invalide, « Pas affiché » (décision 2026-12-03-periode-a-la-publication).
+        $this->assertSame('Validé', $tag());
         $partner->update(['expires_at' => null]);
-        $this->assertSame('Pas affiché', $tag());
+        $this->assertSame('Validé', $tag());
+        $partner->update(['status' => PartnerStatusEnum::REJECTED]);
+        $this->assertSame('Refusé', $tag());
     }
 
     public function test_the_group_threads_of_a_reader_are_read_once_per_request(): void

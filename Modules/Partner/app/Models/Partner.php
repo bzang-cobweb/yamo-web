@@ -230,12 +230,6 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];
     }
 
-    /** Sa pastille sous le titre de son fil, pour ses comptes : validé, son affichage ; sinon sa validation. */
-    public function statusTagUntil(): array
-    {
-        return $this->status === PartnerStatusEnum::PUBLISHED ? $this->displayTag() : $this->statusTag();
-    }
-
     /** Validé : il peut prendre un abonnement, qui l'affiche (décision 2026-12-05-sans-abonnement-gratuit). */
     public function isPublishedForDisplay(): bool
     {
@@ -256,11 +250,16 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     /** La pastille de sa carte, en note de la page « Abonnement » (décision 2026-12-04-page-abonnement-note-statut). */
     public function subscriptionStatusLabel(string $locale): string
     {
+        return $this->subscriptionDisplayTag($locale)['label'];
+    }
+
+    public function subscriptionDisplayTag(string $locale): array
+    {
         // Dans la langue `$locale`, celle du lecteur, puis la langue d'avant remise.
         $previous = App::getLocale();
         App::setLocale($locale);
         try {
-            return $this->displayTag()['label'];
+            return $this->displayTag();
         } finally {
             App::setLocale($previous);
         }

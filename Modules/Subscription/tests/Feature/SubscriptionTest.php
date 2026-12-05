@@ -365,7 +365,9 @@ class SubscriptionTest extends TestCase
         $lines = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.info_lines');
         $this->assertSame(['valid_until', 'subscription', 'reference'], array_column($lines, 'key'));
         $this->assertSame(["Valable jusqu'au", $end->locale('fr')->isoFormat('ll')], [$lines[0]['label'], $lines[0]['value']]);
-        $this->assertSame(['Validé', null], [$box['tag']['label'], $box['text']]);
+        // Validé : en tête, la pastille d'affichage de sa carte, pas « Validé » (décision 2026-12-05-fil-abonnement-statut-carte).
+        $this->assertSame([$offer->fresh()->displayTag('fr'), null], [$box['tag'], $box['text']]);
+        $this->assertSame('success', $box['tag']['tone']);
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
         $this->assertSame(['Administrateur', 'A', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);

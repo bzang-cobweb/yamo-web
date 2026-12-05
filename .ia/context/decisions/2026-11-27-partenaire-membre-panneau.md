@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-membre-formulaire-servi.md
+
 # `2026-11-27` — Membres d'un partenaire : la liste seule, l'administrateur en vert, un panneau par membre
 
 Remplace en partie : 2026-11-27-partenaire-membres.md (le nom et le slogan en tête, la pastille grise, un membre qui ouvre sa page)

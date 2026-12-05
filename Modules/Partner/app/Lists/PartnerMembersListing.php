@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Models\Partner;
 
 /**
@@ -116,7 +117,10 @@ class PartnerMembersListing extends Listing
         // administrateur « Administrateur » et « Retirer du groupe » (décision 2026-12-05-membres-panneau).
         $partner = $this->partner instanceof Partner ? $this->partner : null;
 
-        return $partner === null ? $item->link('/members/'.$record->getKey()) : $item->tap((string) $record->full_name, panel: 'partner.member', record: $partner->getKey().'.'.$record->getKey());
+        return $partner === null
+            ? $item->link('/members/'.$record->getKey())
+            // Le formulaire servi `partner.member`, dans le panneau `form` (décision 2026-12-05-membre-formulaire-servi).
+            : $item->tap((string) $record->full_name, panel: 'form', record: '/profile/'.PartnerMemberForm::name().'?record='.PartnerMemberForm::record($partner, $record));
     }
 
     /** Le filtre d'un lien : la liste des membres de `$partner`. */

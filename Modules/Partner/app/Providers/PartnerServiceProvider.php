@@ -13,6 +13,7 @@ use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Forms\PartnerForm;
+use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Lists\PartnerListing;
@@ -48,6 +49,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // « Mes partenaires » : un membre propose et gère ses partenaires (décision 2026-11-24-partenaires-par-les-membres).
         $this->app->make(FormRegistry::class)->register(PartnerForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
+        // Un membre, en formulaire servi dans un panneau (décision 2026-12-05-membre-formulaire-servi).
+        $this->app->make(FormRegistry::class)->register(PartnerMemberForm::class);
         // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);

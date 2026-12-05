@@ -26,6 +26,10 @@ final class FormAction
 
     private bool $spaced = false;
 
+    private ?string $confirm = null;
+
+    private bool $destructive = false;
+
     /**
      * @param  'link'|'button'  $type
      */
@@ -107,7 +111,8 @@ final class FormAction
     }
 
     /**
-     * A web page the app opens in its browser (the terms of use, decision 2026-11-29-consentements).
+     * A web page the app opens in its browser (the terms of use, decision 2026-11-29-consentements); a `tel:` or
+     * `mailto:` address opens the call or the e-mail (decision 2026-12-05-membre-formulaire-servi).
      */
     public function url(string $url): self
     {
@@ -127,9 +132,30 @@ final class FormAction
     }
 
     /**
+     * A question the app asks before running the action (« Retirer ce membre du groupe ? »), decision
+     * 2026-12-05-membre-formulaire-servi.
+     */
+    public function confirm(string $question): self
+    {
+        $this->confirm = $question;
+
+        return $this;
+    }
+
+    /**
+     * A destructive action: the app shows it in red, and its confirmation button too.
+     */
+    public function destructive(bool $destructive = true): self
+    {
+        $this->destructive = $destructive;
+
+        return $this;
+    }
+
+    /**
      * Only the keys that are set, besides `type`, `key` and `label`.
      *
-     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, form?: array{name: string, params: array<string, mixed>|object}, url?: string, spaced?: true}
+     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, form?: array{name: string, params: array<string, mixed>|object}, url?: string, spaced?: true, confirm?: string, destructive?: true}
      */
     public function toArray(): array
     {
@@ -154,6 +180,14 @@ final class FormAction
 
         if ($this->spaced) {
             $data['spaced'] = true;
+        }
+
+        if ($this->confirm !== null) {
+            $data['confirm'] = $this->confirm;
+        }
+
+        if ($this->destructive) {
+            $data['destructive'] = true;
         }
 
         return $data;

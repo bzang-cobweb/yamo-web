@@ -38,6 +38,8 @@ class FormResource extends JsonResource
             'fit_content' => $this->resource->fitsContent(),
             /** The cross of the panel or the page; `false`: none (decision 2026-12-01-sans-croix-servi). */
             'closable' => $this->resource->closable(),
+            /** A person at the top (`name`, `initials`, `photo`, `online`); `null`: none (decision 2026-12-05-membre-formulaire-servi). */
+            'avatar' => $this->resource->avatar(),
             // A file field receives the address to send each file to (relative to the API).
             'fields' => array_map(fn (Field $field): array => $this->field($field), $this->resource->fields()),
             /** Steps (title, field names); empty for a single-part form. */

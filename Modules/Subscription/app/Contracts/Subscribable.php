@@ -47,6 +47,14 @@ interface Subscribable
     public function subscriptionStatusLabel(string $locale): string;
 
     /**
+     * La pastille d'affichage de sa carte, libellé et ton (« Affiché jusqu'au 8 déc. 2027 », en vert), en tête de son fil
+     * d'abonnement une fois l'abonnement validé (décision 2026-12-05-fil-abonnement-statut-carte).
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function subscriptionDisplayTag(string $locale): array;
+
+    /**
      * Sous son nom, en tête de la page « Abonnement » : l'adresse d'une offre (« Rue Njo-Njo, 00237 Douala », décision
      * 2026-12-04-page-abonnement-adresse) ; `null` : aucune.
      */

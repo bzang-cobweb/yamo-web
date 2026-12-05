@@ -7,6 +7,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
+use Modules\Notification\Support\StatusBox;
+use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\SubscriptionMessageReceived;
@@ -65,21 +67,13 @@ final class AddSubscriptionToNotificationThread
         } else {
             $event->data['link'] = null;
         }
-        $event->data['boxes'] = [[
-            'position' => 'top',
-            // Le statut seul (décision 2026-12-04-encadre-statut-seul) : la durée, le prix et la référence sont dans le fil et « Info ».
-            'title' => '',
-            'tag' => ['label' => $subscription->status->label(), 'tone' => $subscription->status->tone()],
-            'text' => null,
-            // Une note centrée, sans cadre ni fond, comme celui d'une demande (décision 2026-12-04-encadre-note-centree).
-            'centered' => true,
-            'bordered' => false,
-            // Collé à la barre du haut, d'un bord à l'autre (décision 2026-12-04-encadre-statut-seul).
-            'attached' => true,
-            // À la taille de son contenu, sans marge intérieure (décision 2026-12-04-encadre-statut-seul).
-            'fit' => true,
-            // Sur le fond des bulles (décision 2026-12-04-encadre-statut-seul).
-            'filled' => true,
-        ], ...($event->data['boxes'] ?? [])];
+        // Le statut en tête, comme toute notification (décision 2026-12-05-statut-notification-partout) : validé, la
+        // pastille d'affichage de sa carte (« Affiché jusqu'au … ») ; en attente ou refusé, le statut de l'abonnement
+        // (décision 2026-12-05-fil-abonnement-statut-carte).
+        $target = $subscription->target();
+        $tag = $subscription->status === SubscriptionStatusEnum::VALIDATED && $target instanceof Subscribable
+            ? $target->subscriptionDisplayTag($locale)
+            : ['label' => $subscription->status->label(), 'tone' => $subscription->status->tone()];
+        $event->data['boxes'] = StatusBox::prepend($tag, $event->data['boxes'] ?? []);
     }
 }

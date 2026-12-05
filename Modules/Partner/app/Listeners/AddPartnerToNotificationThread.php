@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
+use Modules\Notification\Support\StatusBox;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
@@ -67,8 +68,15 @@ final class AddPartnerToNotificationThread
             'title' => $name,
             'subtitle' => null,
             'link' => '/partners/'.$partner->getKey(),
-            ...($account ? ['tag' => $partner->statusTagUntil()] : []),
         ];
+        // Sous le titre de la barre, le type suivi de « Validation » (« Partenaire · Validation »), comme « Abonnement ·
+        // 12 mois » dans le fil d'abonnement (décision 2026-12-05-fil-partenaire-sous-titre).
+        $event->data['type_label'] = trim(((string) ($event->data['type_label'] ?? __('partner::partner.notify.filter_type'))).' · '.__('partner::partner.space.validation'));
+        // Pour ses comptes, le statut de sa validation (décision 2026-12-05-fil-partenaire-statut-validation), en tête,
+        // comme celui d'une demande ou d'un abonnement (décision 2026-12-05-statut-notification-partout).
+        if ($account) {
+            $event->data['boxes'] = StatusBox::prepend($partner->statusTag(), $event->data['boxes'] ?? []);
+        }
 
         // Sous l'en-tête, ses dernières modifications depuis l'app, deux lignes par champ : « Slogan (avant) », « Slogan
         // (après) » (décisions 2026-11-26-partenaire-dernieres-modifications et 2026-11-26-modifications-avant-apres) ;

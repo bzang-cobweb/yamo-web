@@ -95,6 +95,11 @@ return [
         'empty' => 'Noch kein Partner.',
         'remove' => 'Löschen',
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
+        // Le panneau d'un membre, formulaire servi (décision 2026-12-05-membre-formulaire-servi).
+        'make_admin' => 'Zum Administrator machen',
+        'unmake_admin' => 'Administrator entfernen',
+        'admin_made' => 'Administrator hinzugefügt.',
+        'admin_unmade' => 'Administrator entfernt.',
         'members' => 'Mitglieder',
         'members_count' => '{0} Keine Mitglieder|{1} :count Mitglied|[2,*] :count Mitglieder',
         // Le menu d'une carte de « Mes partenaires » (décision 2026-11-27-mes-partenaires-statistiques).

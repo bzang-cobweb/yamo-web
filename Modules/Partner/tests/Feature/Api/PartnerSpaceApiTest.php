@@ -181,7 +181,8 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame('Administrateur', $list['items'][0]['tag']['label']);
         // Sans photo : ses initiales, dans un cercle (décision 2026-12-05-membres-initiales).
         $this->assertSame([null, 'avatar', 'AD'], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
-        $this->assertSame(['Bertrand Mbia', 'partner.member', $partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
+        // Le panneau d'un membre : le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi).
+        $this->assertSame(['Bertrand Mbia', 'form', '/profile/partner.member?record='.$partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
         $this->assertSame([[], null], [$list['items'][1]['actions'], $list['items'][1]['delete']]);
         // Un compte rattaché sans être administrateur : la liste aussi ; un autre compte : aucun membre.
         $this->assertCount(2, $members($helper)['items']);
@@ -197,5 +198,44 @@ class PartnerSpaceApiTest extends TestCase
 
         // « Statistiques » : ses vues et ses clics.
         $this->assertSame([['Vues', '63'], ['Clics', '4']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
+    }
+
+    public function test_the_member_panel_is_a_served_form(): void
+    {
+        // Décision 2026-12-05-membre-formulaire-servi.
+        $admin = $this->member();
+        $admin->update(['first_name' => 'Awa', 'last_name' => 'Diallo']);
+        $helper = $this->member();
+        $helper->update(['first_name' => 'Bertrand', 'last_name' => 'Mbia', 'email' => 'bertrand@example.test', 'phone' => null]);
+        $stranger = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        $form = fn (User $reader, User $member) => $this->asUser($reader)->getJson('/api/v1/forms/partner.member?record='.$partner->getKey().'.'.$member->getKey());
+
+        // En tête : son nom et ses initiales ; à la hauteur de son contenu ; sans champ ni bouton d'envoi.
+        $data = $form($admin, $helper)->assertOk()->json('data');
+        $this->assertSame(['Bertrand Mbia', 'BM', null, true, [], true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['fields'], $data['submit']['hidden']]);
+        $actions = collect($data['after_submit'])->keyBy('key');
+        // Son e-mail, masqué, qui ouvre l'e-mail ; pas de téléphone, il n'en a pas.
+        $this->assertSame(['E-mail', 'mailto:bertrand@example.test'], [$actions['email']['prefix'], $actions['email']['url']]);
+        $this->assertNotSame('bertrand@example.test', $actions['email']['label']);
+        $this->assertArrayNotHasKey('phone', $actions->all());
+        // Pour un administrateur : « Faire administrateur », enregistré aussitôt, puis rechargé.
+        $this->assertSame(['button', 'Faire administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
+        // « Retirer du groupe » : en rouge, après confirmation, puis le panneau se ferme.
+        $this->assertSame(['Retirer du groupe', 'Retirer ce membre du groupe ?', true, 'DELETE', 'back'], [$actions['remove']['label'], $actions['remove']['confirm'], $actions['remove']['destructive'], $actions['remove']['submission']['method'], $actions['remove']['submission']['success']['action']]);
+
+        // Fait administrateur : « Retirer l'administrateur ».
+        $this->asUser($admin)->patchJson('/api'.$actions['admin']['submission']['endpoint'], $actions['admin']['submission']['body'])->assertNoContent();
+        $this->assertSame("Retirer l'administrateur", collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'admin')['label']);
+
+        // Son propre panneau, ou celui d'un compte qui n'est pas administrateur : ni « Administrateur » ni « Retirer ».
+        $this->assertSame([], collect($form($admin, $admin)->json('data.after_submit'))->whereIn('key', ['admin', 'remove'])->all());
+        $partner->users()->updateExistingPivot($helper->getKey(), ['is_admin' => false]);
+        $this->assertSame([], collect($form($helper, $admin)->json('data.after_submit'))->whereIn('key', ['admin', 'remove'])->all());
+        // Un compte qui ne lui est pas rattaché, ou un membre qui n'en est pas un : 404.
+        $form($stranger, $helper)->assertNotFound();
+        $form($admin, $stranger)->assertNotFound();
     }
 }
