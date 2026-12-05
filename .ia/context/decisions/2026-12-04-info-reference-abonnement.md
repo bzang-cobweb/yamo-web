@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-info-abonnement-sans-date-en-attente.md
+
 # `2026-12-04` — « Info » d'une notification d'abonnement : « Valable jusqu'au », « Abonnement », « Référence »
 
 - **Type** : décision

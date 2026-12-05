@@ -194,10 +194,9 @@ class SubscriptionTest extends TestCase
         $this->assertSame($first->getTranslation('title', 'fr'), $page->json('data.heading.title'));
         // Son texte dans « Info », sous l'en-tête (décision 2026-12-04-info-texte-abonnement).
         $this->assertTrue($page->json('data.info_text'));
-        // Dans « Info », dans cet ordre : refusé, « Valable jusqu'au » la fin d'affichage actuelle, l'abonnement, la référence (décision
-        // 2026-12-04-info-reference-abonnement).
+        // Dans « Info », dans cet ordre : l'abonnement, la référence (décision 2026-12-04-info-reference-abonnement) ; refusé,
+        // pas de « Valable jusqu'au » (décision 2026-12-05-info-abonnement-sans-date-en-attente).
         $this->assertSame([
-            ['key' => 'valid_until', 'label' => "Valable jusqu'au", 'value' => $first->fresh()->expires_at->locale('fr')->isoFormat('ll')],
             ['key' => 'subscription', 'label' => 'Abonnement', 'value' => '3 mois · '.Number::currency(13500, 'XAF', 'fr')],
             ['key' => 'reference', 'label' => 'Référence', 'value' => UserSubscription::query()->where('status', SubscriptionStatusEnum::REFUSED)->sole()->reference],
         ], $page->json('data.info_lines'));
@@ -368,6 +367,8 @@ class SubscriptionTest extends TestCase
         // Validé : en tête, la pastille d'affichage de sa carte, pas « Validé » (décision 2026-12-05-fil-abonnement-statut-carte).
         $this->assertSame([$offer->fresh()->displayTag('fr'), null], [$box['tag'], $box['text']]);
         $this->assertSame('success', $box['tag']['tone']);
+        // « Info » : le même statut qu'en tête (décision 2026-12-05-info-abonnement-meme-statut).
+        $this->assertSame($box['tag'], $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.tag'));
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
         $this->assertSame(['Administrateur', 'A', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);

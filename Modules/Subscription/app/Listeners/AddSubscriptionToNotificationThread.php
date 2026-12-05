@@ -2,8 +2,6 @@
 
 namespace Modules\Subscription\Listeners;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
@@ -44,14 +42,10 @@ final class AddSubscriptionToNotificationThread
         $locale = app()->getLocale();
         $amount = $subscription->amount > 0 ? $subscription->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale);
         $lines = [];
+        // « Valable jusqu'au » seulement validé, la fin de l'abonnement ; en attente ou refusé, pas de date : celle de
+        // l'affichage actuel prêtait à confusion (décision 2026-12-05-info-abonnement-sans-date-en-attente).
         if ($subscription->status === SubscriptionStatusEnum::VALIDATED && $subscription->expires_at !== null) {
             $lines[] = ['key' => 'valid_until', 'label' => (string) __('subscription::subscription.info.valid_until'), 'value' => $subscription->expires_at->copy()->locale($locale)->isoFormat('ll')];
-        } else {
-            // En attente ou refusé : quand l'affichage actuel expire (décision 2026-12-04-info-reference-abonnement).
-            $end = $subscription->target() instanceof Model ? $subscription->target()->getAttribute('expires_at') : null;
-            if ($end instanceof Carbon) {
-                $lines[] = ['key' => 'valid_until', 'label' => (string) __('subscription::subscription.info.valid_until'), 'value' => $end->copy()->locale($locale)->isoFormat('ll')];
-            }
         }
         $lines[] = ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
@@ -75,5 +69,7 @@ final class AddSubscriptionToNotificationThread
             ? $target->subscriptionDisplayTag($locale)
             : ['label' => $subscription->status->label(), 'tone' => $subscription->status->tone()];
         $event->data['boxes'] = StatusBox::prepend($tag, $event->data['boxes'] ?? []);
+        // Le même statut dans « Info » qu'en tête (décision 2026-12-05-info-abonnement-meme-statut).
+        $event->data['tag'] = $tag;
     }
 }
