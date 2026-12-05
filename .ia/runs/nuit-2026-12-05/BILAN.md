@@ -1,6 +1,6 @@
 # Nuit du 2026-12-05 — Stay (web)
 Branche : nuit/2026-12-05 (depuis main@956e9a7d)
-État : en cours
+État : terminée avec réserves
 
 ## Ce qui attend votre attention
 
@@ -13,11 +13,15 @@ Branche : nuit/2026-12-05 (depuis main@956e9a7d)
 - **Invitations de membres d'un partenaire** (contrat `specs/2026-12-05-invitations-partenaire.md`) :
   - commits 395335ad (contrat) et faf59efa (fonction, décision, tests) ;
   - `PartnerInvitationTest` (6 tests) ; toute la suite passe (1157 tests) ;
-  - vérification indépendante : en cours.
+  - vérification indépendante : GO, 0 écart bloquant (`02-qa-check-invitations.md`) ; son écart mineur (deux réponses
+    simultanées) corrigé par une relecture sous verrou ;
+  - contrat clos (« Ce qui a été fait », « Pas vérifié », « En suspens »).
 
 ## Reste à faire
 
-- Vérification indépendante (qa-check) des invitations, puis clôture du contrat.
+- Voir les invitations dans l'app (simulateur) : menu ⋮ des membres, « Inviter un membre », « Accepter » / « Refuser ».
+- Production : lancer la migration `partner_invitations`.
+- En suspens du contrat : relancer une invitation, prévenir les administrateurs d'une acceptation, lien d'inscription.
 
 ## Décidé seul
 
@@ -31,4 +35,4 @@ Branche : nuit/2026-12-05 (depuis main@956e9a7d)
 
 ## Défauts trouvés
 
-(rien encore)
+- Corrigé : deux réponses simultanées à une invitation pouvaient toutes deux passer (relevé par la vérification).

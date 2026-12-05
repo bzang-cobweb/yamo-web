@@ -58,3 +58,26 @@ partenaire ».
   un membre ne fait rien.
 - L'expiration se lit à la date (`expires_at`) : pas de tâche planifiée.
 - Le texte de l'invitation nomme le partenaire, jamais l'administrateur qui invite.
+
+## Ce qui a été fait
+
+- Commits 395335ad (contrat), faf59efa (fonction, décision `2026-12-05-invitations-partenaire`, tests) et le verrou de
+  la réponse, sur la branche `nuit/2026-12-05`.
+- `PartnerInvitationTest` (6 tests : réponse identique, contact non vérifié, fil de l'invité, accepter, refuser et
+  expirée, rattachement à la vérification, invitations en attente et annulation) ; toute la suite passe (1157 tests).
+- Vérification indépendante : GO, 0 écart bloquant (`.ia/runs/nuit-2026-12-05/02-qa-check-invitations.md`) ; son écart
+  mineur sur deux réponses simultanées est corrigé (relecture sous verrou).
+
+## Ce que je n'ai pas vérifié
+
+- L'affichage dans l'app : le menu ⋮ de la liste des membres, les panneaux, les boutons « Accepter » / « Refuser »
+  (seul le contenu servi est testé).
+- L'envoi réel des e-mails et SMS ; le temps de réponse d'une invitation selon que le compte existe ou non (la file est
+  synchrone en test).
+
+## Ce qui reste en suspens
+
+- Relancer une invitation, voir les invitations refusées ou expirées, nettoyer les anciennes.
+- Prévenir les administrateurs quand un invité accepte, si l'humain le souhaite.
+- Un lien d'inscription direct dans l'e-mail ou le SMS (aujourd'hui : « inscrivez-vous dans l'app »).
+

@@ -1,0 +1,269 @@
+{
+  "concept": "partner_members",
+  "libelle": "Membres d'un partenaire, fil de notifications de groupe, inscription et envoi hors compte (préalable aux invitations)",
+  "chantier": "2026-12-05-invitations-partenaire",
+  "tache": "01",
+  "date_audit": "2026-12-05",
+  "stack": "Laravel (modules nwidart sous Modules/*), package maison bza/form (packages/form), Filament, Sanctum, spatie/permission",
+  "perimetre": "Lecture seule. Audit orienté par le futur chantier d'invitations ; profondeur réduite : le skill bza-laravel:audit-laravel n'a pas été appliqué, l'enveloppe est remplie à la main.",
+  "fichiers_lus": [
+    "Modules/Partner/database/migrations/2026_11_24_100000_create_partner_user_table.php",
+    "Modules/Partner/app/Models/Partner.php",
+    "Modules/Partner/app/Services/PartnerService.php",
+    "Modules/Partner/app/Policies/PartnerPolicy.php",
+    "Modules/Partner/routes/api.php",
+    "Modules/Partner/app/Lists/PartnerMembersListing.php",
+    "Modules/Partner/app/Forms/PartnerMemberForm.php",
+    "Modules/Partner/app/Forms/PartnerMessageForm.php",
+    "Modules/Partner/app/Http/Controllers/Api/PartnerMemberController.php",
+    "Modules/Partner/app/Http/Controllers/Api/PartnerMessageController.php",
+    "Modules/Partner/app/Http/Requests/PartnerMemberRequest.php",
+    "Modules/Partner/app/Support/PartnerSpaceMenu.php",
+    "Modules/Partner/app/Filament/Resources/PartnerResource/RelationManagers/UsersRelationManager.php",
+    "Modules/Partner/app/Listeners/AddPartnerToNotificationThread.php",
+    "Modules/Partner/app/Services/PartnerNotifierService.php",
+    "Modules/Partner/app/Notifications/PartnerNotification.php",
+    "Modules/Partner/app/Notifications/PartnerPending.php",
+    "Modules/Partner/app/Notifications/PartnerMessageReceived.php",
+    "Modules/Partner/app/Notifications/PartnerNotificationFilter.php",
+    "Modules/Notification/app/Support/NotificationThreads.php",
+    "Modules/Notification/app/Concerns/HasNotifiableGroup.php",
+    "Modules/Notification/app/Contracts/NotifiableGroup.php",
+    "Modules/Notification/app/Contracts/HasNotificationThread.php",
+    "Modules/Notification/app/Contracts/HasNotificationUser.php",
+    "Modules/Notification/app/Contracts/SentAsRead.php",
+    "Modules/Notification/app/Contracts/NotificationFilter.php",
+    "Modules/Notification/app/Channels/DatabaseChannel.php",
+    "Modules/Notification/app/Events/NotificationThreadSerializing.php",
+    "Modules/Notification/app/Http/Controllers/Api/NotificationController.php",
+    "Modules/Notification/app/Http/Resources/NotificationResource.php",
+    "Modules/Notification/app/Http/Resources/NotificationPageResource.php",
+    "Modules/Notification/routes/api.php",
+    "Modules/Offer/app/Listeners/AddBookingToNotificationThread.php",
+    "Modules/Offer/app/Forms/BookingAcceptForm.php",
+    "Modules/Auth/app/Enums/RoleEnum.php",
+    "Modules/Auth/app/Services/RegisterService.php",
+    "Modules/Auth/app/Http/Controllers/Api/RegisterController.php",
+    "Modules/Auth/app/Forms/RegisterForm.php",
+    "Modules/Auth/app/Forms/Concerns/HasIdentifierField.php",
+    "Modules/Auth/app/Support/Masks.php",
+    "Modules/Auth/app/Support/Identifiers.php",
+    "Modules/Auth/app/Notifications/Channels/SmsChannel.php",
+    "Modules/Auth/app/Sms/SmsSender.php"
+  ],
+  "fichiers_lus_partiellement": [
+    "Modules/Notification/app/Support/NotificationFilters.php (l. 120-235)",
+    "Modules/Offer/app/Services/BookingThreadDetailsService.php (l. 115-192 + grep)",
+    "Modules/Auth/app/Models/User.php (l. 46-66, 276-340 + grep)",
+    "Modules/Auth/app/Services/LoginService.php (l. 95-140)",
+    "Modules/Auth/app/Services/VerificationCodeService.php (l. 140-160 + grep)",
+    "Modules/Auth/app/Services/Challenges.php (persist l. 117-125)",
+    "Modules/Auth/app/Services/ContactVerificationService.php (grep)",
+    "Modules/Auth/app/Services/PhoneChangeService.php (l. 170-185)",
+    "Modules/Auth/app/Services/EmailChangeService.php (l. 55-70)",
+    "Modules/Auth/app/Support/PhoneNumbers.php (l. 10-85)",
+    "Modules/Partner/app/Lists/MyPartnerListing.php (l. 76-105)",
+    "Modules/Subscription/app/Lists/SubscriptionHistoryListing.php (l. 95-135 + grep)",
+    "Modules/Partner/app/Enums/PartnerStatusEnum.php (l. 73-103)",
+    "Modules/Partner/app/Http/Controllers/Api/PartnerController.php (show, click)",
+    "Modules/Partner/app/Providers/EventServiceProvider.php, PartnerServiceProvider.php (grep)",
+    "packages/form/src/Support/{Submission,FormAction,Listing,ListItem}.php (signatures)",
+    "Modules/Partner/tests/Feature/** et Modules/Notification/tests/Feature/NotificationApiTest.php (signatures, helpers)"
+  ],
+  "membres": {
+    "table_pivot": {
+      "nom": "partner_user",
+      "source": "Modules/Partner/database/migrations/2026_11_24_100000_create_partner_user_table.php:15-23",
+      "colonnes": ["id", "partner_id (FK cascadeOnDelete)", "user_id (FK cascadeOnDelete)", "is_admin boolean default false", "timestamps"],
+      "contraintes": ["unique(partner_id, user_id)"]
+    },
+    "relations": {
+      "Partner::users": "Modules/Partner/app/Models/Partner.php:130-133 — belongsToMany(User)->withPivot('is_admin')->withTimestamps()",
+      "User::partners": "ABSENTE — aucune relation User→Partner dans Modules/Auth/app/Models/User.php (grep 'function partners' : aucun résultat hors tests)",
+      "Partner::groupKeysOf": "Partner.php:147-150 — partenaires dont le compte est dans users (tout membre, admin ou non)",
+      "Partner::subscriptionKeysOf": "Partner.php:272-275 — admins seulement",
+      "Partner::hasAdmin": "Partner.php:165-172",
+      "Partner::isAdministeredBy": "Partner.php:177-184 — nom trompeur : vrai pour tout compte rattaché",
+      "Partner::scopeAdministeredBy": "Partner.php:157-160 — tout rattaché, pays courant"
+    },
+    "role_partner_user": "INEXISTANT comme rôle. RoleEnum (Modules/Auth/app/Enums/RoleEnum.php:5-57) : super_admin, member, admin. « partner_user » n'apparaît que comme nom de la table pivot et dans des commentaires (PartnerPolicy.php:117,128 ; PartnerSpaceMenu.php:20 ; PartnerService.php:55). Être membre = une ligne dans partner_user ; aucun assignRole/removeRole lié aux partenaires.",
+    "service": {
+      "propose": "PartnerService.php:122-132 — attach($user, ['is_admin' => true]) l.127 puis PartnerSubmitted::dispatch",
+      "setAdmin": "PartnerService.php:194-203 — 404 si non rattaché, ValidationException sur is_admin si soi-même, updateExistingPivot",
+      "removeMember": "PartnerService.php:209-218 — 404 si non rattaché, ValidationException 'member' si soi-même, detach",
+      "attachedTo": "PartnerService.php:78-85 — lecture directe DB::table('partner_user')"
+    },
+    "policy": {
+      "fichier": "Modules/Partner/app/Policies/PartnerPolicy.php",
+      "before": "l.28-35 — hors Filament, view/update/delete/space ne passent pas par le court-circuit super admin ; manageMembers et message SI (superAdminBefore)",
+      "manageMembers": "l.92-95 — admin() : 404 étranger, 403 rattaché non admin",
+      "message": "l.122-125 — attached()",
+      "space": "l.131-134 — attached()",
+      "update/delete": "l.73-86 — admin() hors Filament",
+      "extend": "l.102-110",
+      "attached": "l.147-157 — pays courant du partenaire = CurrentCountry sinon 404 ; non rattaché 404",
+      "admin": "l.137-145"
+    },
+    "routes": {
+      "fichier": "Modules/Partner/routes/api.php",
+      "groupe_auth": "l.23-36, auth:sanctum, préfixe v1/partners, noms api.v1.partners.*",
+      "members.update": "l.32 PATCH {partner}/members/{user} → PartnerMemberController@update, can manageMembers, throttle 30,1",
+      "members.destroy": "l.34 DELETE {partner}/members/{user} → PartnerMemberController@destroy, can manageMembers, throttle 30,1",
+      "messages.store": "l.35 POST {partner}/messages, can message, throttle 20,1",
+      "note": "commentaire l.30 « Écrire aux autres membres » placé au-dessus des routes members, la route messages est l.35"
+    },
+    "controleur": "Modules/Partner/app/Http/Controllers/Api/PartnerMemberController.php:18-35 — réponses 204",
+    "requete": "Modules/Partner/app/Http/Requests/PartnerMemberRequest.php:21-24 — is_admin required boolean",
+    "PartnerMembersListing": {
+      "fichier": "Modules/Partner/app/Lists/PartnerMembersListing.php",
+      "nom": "partner.members (l.34-37)",
+      "filtre": "Field::hidden('partner') l.60-63",
+      "acces": "chosen() l.137-146 : Gate space ; sinon whereRaw('1 = 0') l.88-93",
+      "requete": "User::query() l.80-83 + join partner_user l.94-99, admins d'abord puis first_name, id",
+      "en_tete": "headingFor l.66-75 : trans_choice members_count",
+      "carte": "item l.107-124 : avatar, tag 'Administrateur' si partner_is_admin, tap panneau 'form' sur /profile/partner.member?record=P.U",
+      "filterFor": "l.127-130",
+      "headerActionsFor": "non défini (aucune action de barre)"
+    },
+    "PartnerMemberForm": {
+      "fichier": "Modules/Partner/app/Forms/PartnerMemberForm.php",
+      "nom": "partner.member (l.34-37), record 'P.U' (l.40-43)",
+      "forRecord": "l.51-66 : 404 si space refusé ou membre absent",
+      "champs": "l.72-87 : téléphone et e-mail masqués (Masks) readonly",
+      "actions": "afterSubmit l.135-163 : FormAction::button admin (RELOAD, body is_admin) ; FormAction::link remove ->confirm()->destructive() (BACK, destructive)",
+      "pas_de_submit": "hidesSubmit l.106-109 ; submission factice vers api.v1.auth.me l.117-120"
+    },
+    "PartnerSpaceMenu": {
+      "fichier": "Modules/Partner/app/Support/PartnerSpaceMenu.php",
+      "lien_membres": "l.77-78 : entry 'members', description members_count, cible ['list' => partner.members, 'filter' => filterFor]",
+      "lien_validation": "l.80-88 : visibleTo($user)->where('thread', partner:group:ID) dernière notification",
+      "menu_barre": "l.142-150 : public, remove"
+    },
+    "UsersRelationManager": {
+      "fichier": "Modules/Partner/app/Filament/Resources/PartnerResource/RelationManagers/UsersRelationManager.php",
+      "attach": "l.43-52 : AttachAction + Toggle is_admin, after() → PartnerNotifierService::startThread",
+      "toggleAdmin": "l.56-59",
+      "detach": "l.60",
+      "droit": "canManage l.64-67 : can('update', partner)"
+    }
+  },
+  "notifications_et_fils": {
+    "visibilite": {
+      "fichier": "Modules/Notification/app/Support/NotificationThreads.php",
+      "regle": "whereVisible l.112-125 : (notifiable = lecteur) OU (user_id = lecteur) OU (thread IN fils de groupe du lecteur)",
+      "fils_de_groupe": "groupThreadsOf l.55-64 → Partner::groupThreadsOf → groupKeysOf (Partner.php:147-150) : seulement les partenaires où le compte est dans partner_user ; cache par requête HTTP",
+      "steps": "l.220-228 : visibleTo(lecteur)->where('thread', …) — le suivi d'un fil est filtré par la même règle",
+      "non_membre_destinataire": "Une notification dont notifiable = compte non membre lui est visible (clause reçue), même si son thread est partner:group:X. Les autres notifications du fil ne lui sont visibles que s'il en est notifiable ou user_id ; il ne lit pas tout le fil tant qu'il n'est pas dans partner_user.",
+      "show": "NotificationController.php:74-89 : visibleTo()->whereKey()->firstOrFail() (404 sinon)",
+      "markRead": "l.200-212 : avec thread, marque lues toutes ses notifications reçues de ce fil",
+      "unread": "unreadCount l.150-155, unreadThreads l.187-195 : seulement les reçues",
+      "isGroup": "l.70-84 : vrai pour tout thread commençant par partner:group: (champ 'group' de NotificationResource l.109), indépendamment de l'appartenance du lecteur"
+    },
+    "canal_database": "Modules/Notification/app/Channels/DatabaseChannel.php:22-30 : user_id (HasNotificationUser), thread (HasNotificationThread), read_at (SentAsRead)",
+    "ressource": {
+      "fichier": "Modules/Notification/app/Http/Resources/NotificationResource.php",
+      "donnees_lecteur": "dataFor l.195-202 : reçue → data tel quel ; sinon NotificationFilters::forReader",
+      "titre": "l.343-351",
+      "champs_page": "l.124-166 : history, heading, lines, lines_title, info_text, info_lines, type_label, menu [info]",
+      "evenement": "l.169-174 : NotificationThreadSerializing si thread",
+      "boutons": "link/link_label (l.101,107) depuis data ; secondary_link/secondary_link_label posés par BookingThreadDetailsService mais non déclarés dans le @return de NotificationResource"
+    },
+    "PartnerNotifierService": {
+      "fichier": "Modules/Partner/app/Services/PartnerNotifierService.php",
+      "send": "l.148-158 : notifyRecipient(inTab) + Notification::send(admins, inTab=false) sauf acteur/destinataire",
+      "notifyRecipient": "l.161-171",
+      "message": "l.95-113",
+      "startThread": "l.123-139 : n'ouvre un fil que si AUCUNE notification n'existe dans partner:group:ID",
+      "author": "l.177-186 : user_id de la dernière notification du fil qui en a un",
+      "markRequestsRead": "l.45-59 : marque lues les notifications du fil (sauf PartnerMessageReceived) chez Setting::partnerNotifyUser et l'acteur",
+      "groupThread": "pas de méthode dans le service ; Partner::groupThread() via HasNotifiableGroup.php:21-24 → 'partner:group:'.id ; préfixe PartnerNotificationFilter.php:32-35"
+    },
+    "PartnerNotification": {
+      "fichier": "Modules/Partner/app/Notifications/PartnerNotification.php",
+      "classe": "abstract, implements HasNotificationThread, HasNotificationUser, ShouldQueue (l.31) ; afterCommit (l.81)",
+      "sous_classes": "PartnerPending, PartnerAwaitingPayment, PartnerPublished, PartnerRejected (status() seul) ; map PartnerStatusEnum::notification() (PartnerStatusEnum.php:73-81)",
+      "via": "l.87-96 : [] si notifiable n'est pas un User ; sinon ['database' si inTab, ...User::notificationChannels()]",
+      "data": "toArray l.101-114 : title, body, action, partner_id, partner_status, link (MyPartnerListing::link), link_label, text_links, links",
+      "thread": "l.117-120 partner->groupThread()",
+      "mail_sms": "toMail l.135-143, toSms l.145-148"
+    },
+    "PartnerMessageReceived": "Modules/Partner/app/Notifications/PartnerMessageReceived.php : viaConnections database sync (l.70-73) ; via l.78-90 [] hors User ; data l.50-63",
+    "PartnerNotificationFilter": {
+      "fichier": "Modules/Partner/app/Notifications/PartnerNotificationFilter.php",
+      "types": "l.37-40 : partner => PartnerStatusEnum::notifications() (PartnerMessageReceived n'y est pas)",
+      "title": "l.66-86", "forReader": "l.93-116", "tag": "l.49-57",
+      "enregistrement": "PartnerServiceProvider.php:38 (filtre), :40 registerGroup(Partner::class)"
+    },
+    "typeLabel": "NotificationFilters.php:157-167 (lignes du fichier) : libellé du type dont la classe figure dans types() ; sinon null",
+    "AddPartnerToNotificationThread": {
+      "fichier": "Modules/Partner/app/Listeners/AddPartnerToNotificationThread.php",
+      "branchement": "Modules/Partner/app/Providers/EventServiceProvider.php:30",
+      "link": "l.43-47 : remplacé par « Écrire » seulement si Gate message (rattaché) ; sinon link/link_label de data conservés",
+      "menu": "l.51-54 : ne garde que 'info', clé renommée 'partner', record = id du partenaire",
+      "heading": "l.64-68 : nom du partenaire, link /partners/{id} — pour TOUT lecteur",
+      "type_label": "l.71 : '<type> · Validation' pour tout lecteur",
+      "boxes": "l.74-76 : statut seulement si rattaché ($account l.59)"
+    },
+    "actions_servies_existantes": {
+      "accepter_refuser_reservation": "Modules/Offer/app/Services/BookingThreadDetailsService.php:139-143 : link = /profile/offer.booking.accept?record=ID, secondary_link = /profile/offer.booking.refuse?record=ID ; formulaires Modules/Offer/app/Forms/BookingAcceptForm.php (forRecord + Gate answer l.35-42, champ hidden answer l.49, Submission::toRoute api.v1.bookings.answer BACK l.113-121) et BookingRefuseForm.php (non lu)",
+      "menu_entrees": "BookingThreadDetailsService.php:148-152,189 : entrées {key,label,link,record,empty}",
+      "listener_offer": "Modules/Offer/app/Listeners/AddBookingToNotificationThread.php:21-33"
+    }
+  },
+  "inscription": {
+    "formulaire": "Modules/Auth/app/Forms/RegisterForm.php : nom auth.register ; channel lu dans ?channel= (l.30-41, sms→phone) ; autre contact facultatif l.81-100",
+    "controleur": "Modules/Auth/app/Http/Controllers/Api/RegisterController.php:45-53 (201, token)",
+    "service": "Modules/Auth/app/Services/RegisterService.php:50-100 : transaction Challenges::persist (l.72-97), email_verified_at OU phone_verified_at selon le canal du défi (l.88-89), assignRole(Setting::defaultRole()) l.93",
+    "evenement": "AUCUN — ni Illuminate\\Auth\\Events\\Registered ni événement maison (grep). User::booted (User.php:56-59) n'écoute que deleting.",
+    "point_de_branchement": "Après Challenges::persist dans RegisterService::register (l.97-99), ou un nouvel événement ; le contact vérifié est $verified->destination (canal $byPhone).",
+    "verification_ulterieure": [
+      "LoginService.php:124-131 (code de connexion prouve téléphone/e-mail)",
+      "ContactVerificationService::complete (l.51+)",
+      "PhoneChangeService.php:176-180",
+      "EmailChangeService.php:66",
+      "UserPhoneService.php:235 (non lu en détail)"
+    ],
+    "identite_telephone": "Identifiers::resolve (Identifiers.php:25-49) : un téléphone n'identifie un compte que vérifié ; un e-mail sans condition de vérification"
+  },
+  "envoi_hors_compte": {
+    "existant": "Aucun Notification::route ni AnonymousNotifiable dans le projet (grep). Envois directs : Mail::to(destination) (VerificationCodeService.php:155, EmailChangeService.php:131, PhoneOwnership.php:124) et SmsSender::send($to, $text) (VerificationCodeService.php:157).",
+    "sms": "SmsChannel (Modules/Auth/app/Notifications/Channels/SmsChannel.php:18-27) lit routeNotificationFor('sms') ; SmsSender lié à LogSmsSender (AuthServiceProvider.php:65)",
+    "canaux_compte": "User::notificationChannels (User.php ~282-293) : mail/SMS seulement si vérifiés et choisis",
+    "via_hors_user": "PartnerNotification::via et PartnerMessageReceived::via renvoient [] pour un notifiable qui n'est pas un User",
+    "Masks": "Modules/Auth/app/Support/Masks.php : email l.17-30 (« j•••@domaine »), phone l.35-44 (« +41 ••• 67 »)",
+    "PhoneNumbers": "Modules/Auth/app/Support/PhoneNumbers.php : toE164 l.19-22 (lève si invalide), fromInternational l.61-76, country l.81-84",
+    "champ_identifiant": "Modules/Auth/app/Forms/Concerns/HasIdentifierField.php:27-56 : email | phone(+country) | segmented channel selon AuthChannels"
+  },
+  "patterns_listes_formulaires": {
+    "filtre_cache": "SubscriptionHistoryListing.php:75-78 Field::hidden ; constrain l.124-133 whereRaw('1 = 0') sinon ; footerFor l.102-116",
+    "headerActionsFor": "MyPartnerListing.php:95-104 ; helper Listing::headerAction (packages/form/src/Support/Listing.php:417-428 : label, style, confirm, submission, form+record, link, list+filter)",
+    "ListItem": "packages/form/src/Support/ListItem.php : action() l.406-411, tap() l.420-425 (submission, confirm, form, link, panel)",
+    "formulaire_un_champ": "PartnerMessageForm.php:38-79 : un champ, Submission::toRoute(..., SuccessAction::BACK, message), contrôleur 204",
+    "Submission": "packages/form/src/Support/Submission.php:35 toRoute(name, SuccessAction, message, destructive=false, parameters=[])",
+    "FormAction": "packages/form/src/Support/FormAction.php : link l.45, button l.53, submission l.81, body l.93, confirm l.138, destructive l.148",
+    "SuccessAction": "packages/form/src/Enums/SuccessAction.php : PROFILE, SIGN_OUT, BACK, STAY, RELOAD, CLOSE"
+  },
+  "tests": {
+    "base": "AuthFilamentTestCase (Modules/Auth/tests/Feature/Filament) ; helpers privés member(), api()/asUser() avec X-Country CM et token Sanctum, partner($admins, $members)",
+    "pertinents": [
+      "Modules/Partner/tests/Feature/Api/MyPartnerApiTest.php:55-117 (setAdmin, removeMember, 403/404)",
+      "Modules/Partner/tests/Feature/Api/PartnerSpaceApiTest.php:188-277 (membres, panneau membre)",
+      "Modules/Partner/tests/Feature/PartnerThreadTest.php:117-211 (fil lu par tous les comptes ; étranger : liste vide et 404 l.209-210), 234 (cache par requête)",
+      "Modules/Partner/tests/Feature/PartnerMessageTest.php",
+      "Modules/Partner/tests/Feature/PartnerStatusNotificationTest.php",
+      "Modules/Partner/tests/Feature/StartPartnerThreadsTest.php",
+      "Modules/Partner/tests/Feature/PartnerPolicyTest.php",
+      "Modules/Notification/tests/Feature/NotificationApiTest.php (notify() helper l.27, 404 autre compte l.98)"
+    ],
+    "factories": "PartnerFactory (definition seule), User::factory, Country::factory",
+    "queue": "phpunit.xml:37 QUEUE_CONNECTION=sync ; .env.example:38 database"
+  },
+  "incertitudes": [
+    "Le chantier parle d'un « rôle partner_user » : il n'existe pas ; seule la table pivot porte ce nom. À trancher par le demandeur.",
+    "BookingRefuseForm, UserPhoneService, ContactVerificationService, NotificationFilters (hors l.120-235) non lus en entier.",
+    "Comportement exact de AnonymousNotifiable avec SmsChannel (clé de route 'sms' vs nom de classe du canal) : déduit de Laravel, non vérifié dans le projet (aucun usage).",
+    "Endpoint servi par l'entrée de menu 'partner' (fiche du partenaire dans un panneau) côté app : non audité ; PartnerController::show applique view (404 pour un non-membre si le partenaire n'est pas visible).",
+    "Exécution de la file en production (QUEUE_CONNECTION) non vérifiée ; PartnerNotification est ShouldQueue.",
+    "Skill bza-laravel:audit-laravel non appliqué : profondeur réduite."
+  ]
+}

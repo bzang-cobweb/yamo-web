@@ -102,17 +102,20 @@ final class PartnerInvitationService
     public function answer(PartnerInvitation $invitation, User $user, bool $accept): void
     {
         abort_unless($invitation->user_id === $user->getKey(), 404);
-        if (! $invitation->isOpen()) {
-            throw ValidationException::withMessages(['answer' => __('partner::partner.invitation.closed')]);
-        }
 
+        // Relue sous verrou : deux réponses simultanées ne passent pas toutes les deux.
         DB::transaction(function () use ($invitation, $user, $accept): void {
-            $invitation->forceFill([
+            $locked = PartnerInvitation::query()->with('partner')->whereKey($invitation->getKey())->lockForUpdate()->firstOrFail();
+            if (! $locked->isOpen()) {
+                throw ValidationException::withMessages(['answer' => __('partner::partner.invitation.closed')]);
+            }
+            $locked->forceFill([
                 'status' => $accept ? PartnerInvitationStatusEnum::ACCEPTED : PartnerInvitationStatusEnum::DECLINED,
                 'responded_at' => now(),
             ])->save();
-            if ($accept && ! $invitation->partner->isAdministeredBy($user->getKey())) {
-                $invitation->partner->users()->attach($user->getKey(), ['is_admin' => false]);
+            // Déjà rattaché entre-temps (back-office) : son rôle reste.
+            if ($accept && ! $locked->partner->isAdministeredBy($user->getKey())) {
+                $locked->partner->users()->attach($user->getKey(), ['is_admin' => false]);
             }
         });
     }
