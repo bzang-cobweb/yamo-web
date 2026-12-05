@@ -8,7 +8,6 @@ return [
     // Qui agit, pour un compte du back-office (décision 2026-12-04-acteur-administrateur).
     'administrator' => 'Administrateur',
     'filter_type' => 'Type',
-    'filter_user' => 'Expéditeur',
     'filter_unread' => 'Non lues',
     'filter_any' => 'Tous',
     'filter_yes' => 'Oui',

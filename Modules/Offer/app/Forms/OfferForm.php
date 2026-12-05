@@ -37,6 +37,12 @@ class OfferForm extends Form
 {
     private ?Offer $offer = null;
 
+    /**
+     * Une seule étape, ouverte depuis « Informations » de la page de l'offre (décision 2026-12-05-page-offre-etapes) :
+     * son numéro (à partir de 1, dans `allSteps()`) ; `null` : le formulaire entier.
+     */
+    private ?int $section = null;
+
     public static function name(): string
     {
         return 'offer.offer';
@@ -48,19 +54,106 @@ class OfferForm extends Form
     }
 
     /**
-     * Seule une offre du compte peut être ouverte ; une autre répond 404.
+     * Seule une offre du compte peut être ouverte ; une autre répond 404. « 12.3 » : la troisième étape seule (décision
+     * 2026-12-05-page-offre-etapes) ; une étape qui n'existe pas répond 404.
      */
     public function forRecord(string $key): static
     {
+        [$id, $section] = array_pad(explode('.', $key, 2), 2, null);
+        abort_unless(ctype_digit((string) $id) && ($section === null || ctype_digit($section)), 404);
         $this->offer = Offer::query()
             ->where('user_id', $this->user?->getAuthIdentifier())
             ->where('country_id', CurrentCountry::require()->getKey())
-            ->whereKey($key)->first() ?? abort(404);
+            ->whereKey((int) $id)->first() ?? abort(404);
+        if ($section !== null) {
+            abort_unless(isset($this->allSteps()[(int) $section - 1]), 404);
+            $this->section = (int) $section;
+        }
 
         return $this;
     }
 
+    /** L'enregistrement qui ouvre l'étape `$section` (à partir de 1) de l'offre `$offer`. */
+    public static function record(Offer $offer, int $section): string
+    {
+        return $offer->getKey().'.'.$section;
+    }
+
+    /**
+     * Une seule étape : ses champs seulement, précédés du choix de la langue quand l'étape a un texte à traduire (décision
+     * 2026-12-05-etape-langue-en-tete), comme le formulaire d'un partenaire ; sinon tous.
+     */
     public function fields(): array
+    {
+        if ($this->section === null) {
+            return $this->allFields();
+        }
+        $names = $this->allSteps()[$this->section - 1]->fields;
+        if (array_intersect($names, $this->translatableNames()) !== []) {
+            $names = [self::CONTENT_LOCALE, ...$names];
+        }
+
+        return array_values(array_filter($this->allFields(), fn (Field $field): bool => in_array($field->name, $names, true)));
+    }
+
+    /**
+     * Les valeurs actuelles de l'offre pour les champs hors de l'étape envoyée, comme si le formulaire entier était
+     * renvoyé sans changement (décision 2026-12-05-page-offre-etapes) : l'enregistrement d'une étape ne touche pas au
+     * reste. Sans les photos, les blocs d'informations ni le contact, que l'enregistrement garde quand ils manquent.
+     *
+     * @return array<string, mixed>
+     */
+    public function keptInput(): array
+    {
+        $sent = array_map(fn (Field $field): string => $field->name, $this->fields());
+        $kept = [];
+        foreach ($this->allFields() as $field) {
+            if (in_array($field->name, $sent, true) || in_array($field->name, ['photos', 'informations', 'phone', self::CONTENT_LOCALE], true)) {
+                continue;
+            }
+            // Un texte par langue : celui de la langue de saisie seulement, sans repli sur une autre ; absent, rien n'est
+            // enregistré pour cette langue (une autre langue ne devient pas une « traduction »).
+            $kept[$field->name] = in_array($field->name, $this->translatableNames(), true) ? $this->exactTranslation($field->name) : $field->defaultValue();
+        }
+
+        return $kept;
+    }
+
+    /** Le texte du champ `$name` dans la langue de saisie, sans repli ; `null` s'il n'y est pas saisi. */
+    private function exactTranslation(string $name): mixed
+    {
+        $offer = $this->offer;
+        $locale = $this->locale();
+        $value = match ($name) {
+            'title', 'description' => $offer?->getTranslations($name)[$locale] ?? null,
+            'indication' => $offer?->offerAddress?->getTranslations('indication')[$locale] ?? null,
+            default => $offer?->detail($name),
+        };
+
+        return is_array($value) && ! array_is_list($value) ? ($value[$locale] ?? null) : $value;
+    }
+
+    /**
+     * Les champs dont le texte se saisit par langue : le titre, la description, l'indication, les blocs d'informations
+     * et les attributs traduits du domaine.
+     *
+     * @return list<string>
+     */
+    private function translatableNames(): array
+    {
+        $domain = array_map(fn (Field $field): string => $field->name, array_filter($this->domain()->attributes(), fn (Field $field): bool => $field->isTranslatable()));
+
+        return ['title', 'description', 'indication', 'informations', ...$domain];
+    }
+
+    /** Une seule étape est ouverte. */
+    public function isSection(): bool
+    {
+        return $this->section !== null;
+    }
+
+    /** @return list<Field> */
+    private function allFields(): array
     {
         $domain = $this->domain();
         $offer = $this->offer;
@@ -179,6 +272,8 @@ class OfferForm extends Form
                 ->hideLabel()
                 ->help(__('offer::offer.informations.help'))
                 ->addLabel(__('offer::offer.informations.add'))
+                // Chaque bloc dans un panneau à la hauteur de son contenu (décision 2026-12-05-repeater-en-panneau).
+                ->inPanel(__('offer::offer.informations.panel_submit'), __('offer::offer.informations.remove'))
                 ->maxItems(OfferInformation::MAX_PER_OFFER)
                 ->fields([
                     // L'identifiant d'un bloc enregistré : ses autres langues sont gardées.
@@ -243,6 +338,17 @@ class OfferForm extends Form
      */
     public function steps(): array
     {
+        // Une seule étape : servie sans étapes, comme un formulaire d'un seul tenant (décision 2026-12-05-page-offre-etapes).
+        return $this->section === null ? $this->allSteps() : [];
+    }
+
+    /**
+     * Toutes les étapes du formulaire entier, celles que liste « Informations » de la page de l'offre.
+     *
+     * @return list<Step>
+     */
+    public function allSteps(): array
+    {
         $declared = $this->domain()->formSteps();
 
         if ($declared === []) {
@@ -254,7 +360,7 @@ class OfferForm extends Form
             $declared = [['title' => __('offer::offer.content_locale.step'), 'fields' => [self::CONTENT_LOCALE]], ...$declared];
         }
 
-        $present = array_map(fn (Field $field): string => $field->name, $this->fields());
+        $present = array_map(fn (Field $field): string => $field->name, $this->allFields());
         $steps = [];
         $placed = [];
 
@@ -300,6 +406,11 @@ class OfferForm extends Form
 
     public function title(): string
     {
+        // Une seule étape : son titre (« Prix », « Photos »).
+        if ($this->section !== null) {
+            return (string) $this->allSteps()[$this->section - 1]->title;
+        }
+
         return __('offer::offer.form.'.($this->offer === null ? 'create_title' : 'edit_title'), ['label' => $this->domain()->label()]);
     }
 
@@ -307,9 +418,12 @@ class OfferForm extends Form
     {
         $message = __('offer::offer.form.saved');
 
-        return $this->offer === null
-            ? Submission::toRoute('api.v1.offers.store', SuccessAction::BACK, $message)
-            : Submission::toRoute('api.v1.offers.update', SuccessAction::BACK, $message, parameters: ['offer' => $this->offer->getKey()]);
+        if ($this->offer === null) {
+            return Submission::toRoute('api.v1.offers.store', SuccessAction::BACK, $message);
+        }
+
+        // Une seule étape : `PATCH /api/v1/offers/12/3`, le reste gardé (décision 2026-12-05-page-offre-etapes).
+        return Submission::toRoute('api.v1.offers.update', SuccessAction::BACK, $message, parameters: ['offer' => $this->offer->getKey(), ...($this->section === null ? [] : ['section' => $this->section])]);
     }
 
     public function submitLabel(): string

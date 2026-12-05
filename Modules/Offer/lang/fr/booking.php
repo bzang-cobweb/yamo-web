@@ -280,6 +280,7 @@ return [
     'profile' => [
         'filter_status' => 'Statut',
         // L'ancien « Statut » de « Mes réservations », renommé (décision 2026-11-21-reservations-filtre-statut).
+        'filter_booking_type' => 'Séjour ou visite',
         'filter_period' => 'Période',
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
         'period_upcoming' => 'À venir',

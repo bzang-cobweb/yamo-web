@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-info-abonnement-indications-paiement.md
+
 # `2026-12-04` — « Info » d'une notification d'abonnement : son texte sous l'en-tête
 
 - **Type** : décision

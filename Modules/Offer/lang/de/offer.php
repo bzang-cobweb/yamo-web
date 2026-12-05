@@ -187,6 +187,8 @@ return [
     'informations' => [
         'label' => 'Informationen',
         'add' => 'Information hinzufügen',
+        'panel_submit' => 'Übernehmen',
+        'remove' => 'Löschen',
         'title' => 'Titel',
         'title_placeholder' => 'Z. B. Anreise, Parken, Haustiere',
         'description' => 'Beschreibung',
@@ -235,6 +237,10 @@ return [
     ],
     // Die Seite eines Angebots, geöffnet über seine Karte in « Meine Angebote » (Entscheidung 2026-12-05-page-offre).
     'space' => [
+        'remove' => 'Löschen',
+        'remove_confirm' => 'Dieses Angebot löschen?',
+        'removed' => 'Angebot gelöscht.',
+        'photos_count' => '{0} Keine Fotos|{1} :count Foto|[2,*] :count Fotos',
         'information' => 'Informationen',
         'information_description' => 'Fotos, Beschreibung, Preis und Adresse',
         'statistics' => 'Statistiken',
@@ -247,5 +253,9 @@ return [
         'public' => 'Öffentliche Seite ansehen',
         'extend' => 'Abonnement verlängern',
         'choose' => 'Abonnement wählen',
+        'bookings' => 'Buchungen',
+        'messages' => 'Nachrichten',
+        'bookings_count' => '{0} Keine Buchungen|{1} :count Buchung|[2,*] :count Buchungen',
+        'messages_count' => '{0} Keine Nachrichten|{1} :count Nachricht|[2,*] :count Nachrichten',
     ],
 ];

@@ -45,6 +45,12 @@ class OfferNotificationFilter implements NotificationFilter
     /** Le filtre caché « ses propres offres » (`?filter[my_offers]=1`, décision 2026-12-02-barre-mes-offres). */
     public const MY_OFFERS = 'my_offers';
 
+    /**
+     * Caché : les notifications d'une seule de ses offres, ouvertes depuis la page de l'offre ; fixe, il reste après
+     * « Effacer » et « Appliquer » et ne compte pas dans le badge (décision 2026-12-05-notifications-offre-filtre-fixe).
+     */
+    public const FOR_OFFER = 'for_offer';
+
     /** Le préfixe du fil d'une demande : `booking:` (`booking:12`, décision 2026-11-26-prefixes-de-fil-des-filtres). */
     public static function bookingThreadPrefix(): string
     {
@@ -231,11 +237,47 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public function scope(array $filters): ?array
     {
-        return self::scopesToMyOffers($filters) ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION] : null;
+        return self::scopesToMyOffers($filters) || self::fixedOffer($filters) !== null ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION] : null;
+    }
+
+    /** La page d'une offre fixe le type de chacun de ses liens : réservations, messages ou abonnement. */
+    public function fixedType(array $filters): ?string
+    {
+        $type = $filters['type'] ?? null;
+        if (self::fixedOffer($filters) === null || ! is_string($type)) {
+            return null;
+        }
+
+        return in_array($type, [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION], true) ? $type : null;
+    }
+
+    /** Le nom du lien de la page de l'offre qui l'a ouverte : « Réservations », « Messages », « Abonnement ». */
+    public function pageTitle(array $filters): ?string
+    {
+        return match ($this->fixedType($filters)) {
+            self::BOOKING => (string) __('offer::offer.space.bookings'),
+            self::MESSAGE => (string) __('offer::offer.space.messages'),
+            SubscriptionNotificationFilter::SUBSCRIPTION => (string) __('subscription::subscription.label'),
+            default => null,
+        };
+    }
+
+    /** « 3 réservations », « 2 messages » depuis la page de l'offre ; l'abonnement garde « notifications ». */
+    public function pageCount(array $filters, int $total): ?string
+    {
+        return match ($this->fixedType($filters)) {
+            self::BOOKING => trans_choice('offer::offer.space.bookings_count', $total, ['count' => $total]),
+            self::MESSAGE => trans_choice('offer::offer.space.messages_count', $total, ['count' => $total]),
+            default => null,
+        };
     }
 
     public function fields(User $user, array $filters = []): array
     {
+        // La page d'une offre : son offre est fixée, pas de « Logement » ni de type de location à choisir.
+        if (self::fixedOffer($filters) !== null) {
+            return [Field::hidden(self::FOR_OFFER), Field::hidden(self::MY_OFFERS)];
+        }
         $mine = self::scopesToMyOffers($filters);
         $offer = Field::select('offer')
             ->label(__('offer::booking.profile.filter_offer'))
@@ -256,6 +298,7 @@ class OfferNotificationFilter implements NotificationFilter
             // Caché : seulement ce qui touche ses propres offres (demandes reçues, messages reçus, avis), la barre du bas
             // de « Mes offres » (décision 2026-12-02-barre-mes-offres).
             Field::hidden(self::MY_OFFERS),
+            Field::hidden(self::FOR_OFFER),
         ];
     }
 
@@ -297,6 +340,11 @@ class OfferNotificationFilter implements NotificationFilter
         $offer = $filters['offer'] ?? null;
         if (is_scalar($offer) && ctype_digit((string) $offer)) {
             $query->where('data->offer_id', (int) $offer);
+        }
+
+        $fixed = self::fixedOffer($filters);
+        if ($fixed !== null) {
+            $query->where('data->offer_id', $fixed);
         }
 
         // Ses propres offres, supprimées comprises : ce qu'il reçoit en propriétaire.
@@ -350,6 +398,18 @@ class OfferNotificationFilter implements NotificationFilter
     }
 
     /** Le filtre caché « mes offres » est-il choisi ? */
+    /**
+     * L'offre fixée par la page de l'offre (`for_offer`), ou `null`.
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    private static function fixedOffer(array $filters): ?int
+    {
+        $offer = $filters[self::FOR_OFFER] ?? null;
+
+        return is_scalar($offer) && ctype_digit((string) $offer) ? (int) $offer : null;
+    }
+
     private static function scopesToMyOffers(array $filters): bool
     {
         return ($filters[self::MY_OFFERS] ?? null) === '1';

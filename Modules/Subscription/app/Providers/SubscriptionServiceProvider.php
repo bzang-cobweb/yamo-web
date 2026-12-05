@@ -5,7 +5,6 @@ namespace Modules\Subscription\Providers;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
-use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
@@ -13,7 +12,6 @@ use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Lists\PartnerPricingListing;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
-use Modules\Subscription\Lists\SubscriptionPricingListing;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\SubscriptionNotificationFilter;
@@ -76,8 +74,7 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(NotificationFilters::class)->register(SubscriptionNotificationFilter::class);
         // Ses fils, lus par tous ceux qui gèrent (décision 2026-12-04-fil-abonnement-partenaire-a-part).
         $this->app->make(NotificationThreads::class)->registerGroup(SubscriptionThreads::class);
-        $links = $this->app->make(ProfileMenuLinks::class);
-        $links->addGroup('subscription', fn (): string => __('subscription::subscription.pricing.group'), 50);
-        $links->addList('pricing', fn (): string => __('subscription::subscription.pricing.title'), fn (): string => SubscriptionPricingListing::first(), group: 'subscription', icon: ['ios' => 'tag', 'android' => 'sell']);
+        // Plus de « Tarifs » dans « Mon espace » : ceux de « Mes offres » et « Mes partenaires » suffisent (décision
+        // 2026-12-05-tarifs-hors-mon-espace).
     }
 }

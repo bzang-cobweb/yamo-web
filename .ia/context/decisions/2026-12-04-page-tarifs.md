@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-tarifs-hors-mon-espace.md
+
 # `2026-12-04` — « Tarifs » : les abonnements de chaque type dans « Mon espace »
 
 - **Type** : décision

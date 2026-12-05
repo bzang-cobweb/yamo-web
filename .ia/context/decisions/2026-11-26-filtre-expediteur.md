@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-05-filtre-expediteur-retire.md
+
 # `2026-11-26` — Filtre des notifications : « Expéditeur » au lieu de « Membre »
 
 - **Type** : décision

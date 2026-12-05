@@ -11,6 +11,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
+use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
@@ -106,7 +107,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
      * @var string[]
      */
     /** @var list<class-string> */
-    protected array $commands = [StartPartnerThreadsCommand::class];
+    protected array $commands = [StartPartnerThreadsCommand::class, ResetPartnersCommand::class];
 
     /**
      * Provider classes to register.

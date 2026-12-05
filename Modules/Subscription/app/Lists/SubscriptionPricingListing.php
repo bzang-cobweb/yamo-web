@@ -33,14 +33,6 @@ abstract class SubscriptionPricingListing extends Listing
         return 'subscription.pricing.'.static::type();
     }
 
-    /** La liste du premier type déclaré, ouverte depuis « Mon espace ». */
-    public static function first(): string
-    {
-        $types = app(SubscribableTypes::class)->keys();
-
-        return 'subscription.pricing.'.($types[0] ?? 'offer');
-    }
-
     public function title(): string
     {
         return __('subscription::subscription.pricing.title');
@@ -113,7 +105,7 @@ abstract class SubscriptionPricingListing extends Listing
         /** @var Subscription $record */
         $locale = app()->getLocale();
 
-        return ListItem::make($record->getKey(), $record->durationLabel($locale), null)
-            ->highlight($record->priceLabel($locale));
+        // La durée en titre, le prix dessous, en gris (décision 2026-12-05-tarifs-prix-en-gris).
+        return ListItem::make($record->getKey(), $record->durationLabel($locale), $record->priceLabel($locale));
     }
 }

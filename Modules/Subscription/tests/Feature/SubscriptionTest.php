@@ -206,6 +206,11 @@ class SubscriptionTest extends TestCase
         $this->assertSame($first->getTranslation('title', 'fr'), $page->json('data.heading.title'));
         // Son texte dans « Info », sous l'en-tête (décision 2026-12-04-info-texte-abonnement).
         $this->assertTrue($page->json('data.info_text'));
+        // Ce texte : toujours les indications de paiement de son pays, à la place du message, quel que soit le statut (ici
+        // refusé) ; sans indications, le message reste (décision 2026-12-05-info-abonnement-indications-paiement).
+        $this->assertNotSame('Orange Money : 6 99 00 00 00.', $page->json('data.summary'));
+        Setting::current()->update(['country_payment_instructions' => [['country_id' => $this->cameroon->getKey(), 'text' => ['fr' => 'Orange Money : 6 99 00 00 00.']]]]);
+        $this->assertSame('Orange Money : 6 99 00 00 00.', $this->api($owner, 'GET', '/api/v1/notifications/'.$refusedCard['id'])->json('data.summary'));
         // Dans « Info », dans cet ordre : l'abonnement, la référence (décision 2026-12-04-info-reference-abonnement) ; refusé,
         // pas de « Valable jusqu'au » (décision 2026-12-05-info-abonnement-sans-date-en-attente).
         $this->assertSame([
@@ -230,8 +235,8 @@ class SubscriptionTest extends TestCase
         ], $page->json('data.boxes.0'));
         $this->assertStringStartsWith('Abonnement : 3 mois', $page->json('data.body'));
         $amount = Number::currency(13500, 'XAF', 'fr');
-        $expires = $first->expires_at->copy()->locale('fr')->isoFormat('ll');
-        $this->assertSame(["Demande d'abonnement · 3 mois · {$amount} · expire le {$expires}", "Abonnement refusé · 3 mois · {$amount}"], array_column($page->json('data.history'), 'label'));
+        // La demande, sans date d'expiration (décision 2026-12-05-demande-abonnement-sans-expiration).
+        $this->assertSame(["Demande d'abonnement · 3 mois · {$amount}", "Abonnement refusé · 3 mois · {$amount}"], array_column($page->json('data.history'), 'label'));
         $this->assertSame([(string) $owner->getKey(), null], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
 
         // La pastille du statut annoncé (décision 2026-12-04-pastille-abonnement).
@@ -421,6 +426,7 @@ class SubscriptionTest extends TestCase
         // Un brouillon : pas d'« Abonnement » (décision 2026-12-04-abonnement-si-publie).
         $draft = Offer::factory()->for($owner)->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()]);
         $this->assertNull($this->subscriptionEntry($owner, $draft));
+        // Aucune formule proposée encore : son historique, comme un partenaire (décision 2026-12-05-page-offre-abonnement-fil).
         $this->assertSame(['subscription.history', $filter], [$action['list'], $action['filter']]);
         $page = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->assertOk();
         $this->assertSame([], $page->json('data.items'));
@@ -434,6 +440,9 @@ class SubscriptionTest extends TestCase
         $this->assertStringContainsString('expire dans 3 jours', $page->json('data.heading.note'));
         // « Prolonger » en bas, les conditions réunies (décision 2026-12-04-page-abonnement-prolonger).
         $plan = $this->plan('offer', 6, 25000);
+        // Une formule, aucun abonnement encore : « Abonnement » ajoute le premier.
+        $first = $this->subscriptionEntry($owner, $offer);
+        $this->assertSame(['subscription.extend', 'offer.'.$offer->getKey()], [$first['form'], $first['record']]);
         $footer = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer');
         $this->assertSame(['Prolonger', 'subscription.extend', 'offer.'.$offer->getKey()], [$footer['label'], $footer['form'], $footer['record']]);
 
@@ -443,7 +452,8 @@ class SubscriptionTest extends TestCase
         // En attente : plus de « Prolonger ».
         $this->assertNull($this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.footer'));
         $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items.0');
-        // Une notification dans son fil : « Abonnement » ouvre le fil (décision 2026-12-04-abonnement-ouvre-le-fil).
+        // Une notification dans son fil : « Abonnement » ouvre le fil (décisions 2026-12-04-abonnement-ouvre-le-fil et
+        // 2026-12-05-page-offre-abonnement-fil).
         $menu = $this->subscriptionEntry($owner, $offer);
         $this->assertSame('/notifications/'.$owner->notifications()->where('type', SubscriptionNotification::class)->value('id'), $menu['link']);
         $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
@@ -471,7 +481,8 @@ class SubscriptionTest extends TestCase
         // « Prolonger » : le bouton du bas de la page du partenaire, pour un administrateur ; plus sur la carte (décision
         // 2026-12-05-page-partenaire-prolonger).
         $footer = fn (User $user): ?array => $this->api($user, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('footer');
-        $this->assertSame(['label' => "Prolonger l'abonnement", 'form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $footer($admin));
+        // Aucun abonnement encore : « Choisir un abonnement » (décision 2026-12-05-page-offre-abonnement-fil).
+        $this->assertSame(['label' => 'Choisir un abonnement', 'form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $footer($admin));
         $this->assertNull($footer($member));
         $this->assertSame([], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.actions'));
         // Sa page « Abonnement » : son nom, la pastille d'affichage de sa carte en note (décisions

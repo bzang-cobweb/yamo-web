@@ -41,14 +41,12 @@ class ReceivedBookingListing extends Listing
     }
 
     /**
-     * Le logement choisi : son titre dans la barre du haut, à la place de « Demandes » (décision
-     * 2026-11-21-demandes-titre-logement-barre) ; sans logement, « Demandes ».
+     * Un logement choisi (« Réservations » de la page de l'offre) : « Réservations », le nom du lien (décision
+     * 2026-12-05-page-offre-reservations-abonnement) ; sans logement, « Demandes ».
      */
     public function titleFor(array $filters): string
     {
-        $offer = $this->chosenOffer($filters);
-
-        return $offer === null ? $this->title() : OfferCardTitle::of($offer, $this->locale())[0];
+        return $this->chosenOffer($filters) === null ? $this->title() : (string) __('offer::offer.space.bookings', [], $this->locale());
     }
 
     /**
@@ -61,8 +59,11 @@ class ReceivedBookingListing extends Listing
     {
         $count = $this->countFor($search, $filters);
 
-        // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre).
-        return ['title' => trans_choice('offer::booking.profile.requests_count', $count, ['count' => $count], $this->locale()), 'subtitle' => null];
+        // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre) ; depuis la page d'une offre, « 3 réservations »
+        // (décision 2026-12-05-page-offre-reservations-abonnement).
+        $key = $this->chosenOffer($filters) === null ? 'offer::booking.profile.requests_count' : 'offer::offer.space.bookings_count';
+
+        return ['title' => trans_choice($key, $count, ['count' => $count], $this->locale()), 'subtitle' => null];
     }
 
     /**
@@ -77,6 +78,9 @@ class ReceivedBookingListing extends Listing
             // Statut et période en puces, comme dans « Mes réservations » (décision 2026-11-27-statuts-en-puces).
             BookingFilters::statuses(),
             BookingFilters::period(chips: true),
+            // Séjour ou visite, seulement sans logement choisi : un logement ne reçoit qu'un type de demande (décision
+            // 2026-12-05-filtre-sejour-visite).
+            BookingFilters::bookingType()->visibleWhen('offer', ['']),
             Field::hidden('offer'),
         ];
     }
@@ -85,6 +89,7 @@ class ReceivedBookingListing extends Listing
     {
         BookingFilters::applyStatuses($query, $filters);
         BookingFilters::applyPeriod($query, $filters);
+        BookingFilters::applyBookingType($query, $filters);
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
         }

@@ -148,6 +148,9 @@ final class Field
 
     private ?string $addLabel = null;
 
+    /** @var array{submit: string, remove: string}|null A group opened in a panel (`inPanel()`): its button labels. */
+    private ?array $repeaterPanel = null;
+
     /** Changing the value reloads the form with `?<name>=<value>` (`reloads()`). */
     private bool $reloads = false;
 
@@ -434,6 +437,19 @@ final class Field
     {
         $this->assertRepeater();
         $this->maxItems = max(1, $count);
+
+        return $this;
+    }
+
+    /**
+     * Each group of the list opened in a panel the height of its content, instead of a section that opens in place
+     * (decision 2026-12-05-repeater-en-panneau): a line per group (its title) ; adding or touching one opens its
+     * sub-fields in the panel, `$submit` puts it back in the form, `$remove` takes it out. Saved with the form.
+     */
+    public function inPanel(string $submit, string $remove): self
+    {
+        $this->assertRepeater();
+        $this->repeaterPanel = ['submit' => $submit, 'remove' => $remove];
 
         return $this;
     }
@@ -1231,7 +1247,7 @@ final class Field
     /**
      * What the app receives to display the field.
      *
-     * @return array{name: string, type: string, label: string|null, label_hidden: bool, placeholder: string|null, help: string|null, required: bool, readonly: bool, locked: bool, depends_on: string|null, visible_when: array{field: string, value: string, values: list<string>}|null, reloads: bool, suggestions: string|null, max_length: int|null, suffix: string|null, suffix_when: array{field: string, suffixes: array<string, string>}|null, upload: array{accept: list<string>, max_size_kb: int, max_files: int, add_label: string|null, files: list<array{id: string, url: string}>}|null, repeater: array{fields: list<array<string, mixed>>, max_items: int, add_label: string|null}|null, default: mixed, options: list<array{value: string, label: string, hint: string|null, parent: string|null}>}
+     * @return array{name: string, type: string, label: string|null, label_hidden: bool, placeholder: string|null, help: string|null, required: bool, readonly: bool, locked: bool, depends_on: string|null, visible_when: array{field: string, value: string, values: list<string>}|null, reloads: bool, suggestions: string|null, max_length: int|null, suffix: string|null, suffix_when: array{field: string, suffixes: array<string, string>}|null, upload: array{accept: list<string>, max_size_kb: int, max_files: int, add_label: string|null, files: list<array{id: string, url: string}>}|null, repeater: array{fields: list<array<string, mixed>>, max_items: int, add_label: string|null, panel: array{submit: string, remove: string}|null}|null, default: mixed, options: list<array{value: string, label: string, hint: string|null, parent: string|null}>}
      */
     public function toArray(): array
     {
@@ -1299,6 +1315,8 @@ final class Field
                 'fields' => array_map(fn (Field $field): array => $field->toArray(), $this->itemFields),
                 'max_items' => $this->maxItems,
                 'add_label' => $this->addLabel,
+                // Each group in a panel, with its button labels; `null`: a section that opens in place.
+                'panel' => $this->repeaterPanel,
             ],
             'default' => $this->initialValue(),
             'options' => collect($this->resolvedOptions())

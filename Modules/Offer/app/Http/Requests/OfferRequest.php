@@ -26,6 +26,9 @@ class OfferRequest extends FormBackedRequest
         $form = new OfferForm($this->user());
         $offer = $this->route('offer');
 
-        return $offer instanceof Offer ? $form->forRecord((string) $offer->getKey()) : $form;
+        // Une seule étape : ses règles seulement (décision 2026-12-05-page-offre-etapes).
+        $section = $this->route('section');
+
+        return $offer instanceof Offer ? $form->forRecord($offer->getKey().(is_string($section) && $section !== '' ? '.'.$section : '')) : $form;
     }
 }

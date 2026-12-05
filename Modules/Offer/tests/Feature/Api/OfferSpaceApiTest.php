@@ -3,16 +3,26 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingRequestReceived;
+use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Support\SubscriptionThreads;
 use Tests\TestCase;
 
 /**
@@ -74,14 +84,38 @@ class OfferSpaceApiTest extends TestCase
         $this->asUser($this->member())->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
         $this->asUser($owner)->getJson('/api/v1/auth/me/menu/offer.999999')->assertNotFound();
 
+        // Non lu : deux étapes d'un même fil de demande (une carte), un message.
+        foreach ([[BookingRequestReceived::class, 'booking:1'], [BookingRequestReceived::class, 'booking:1'], [OfferMessageReceived::class, 'offer:1']] as [$type, $thread]) {
+            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'thread' => $thread, 'data' => ['title' => 'T', 'body' => 'Texte', 'offer_id' => $offer->getKey()]]);
+        }
+
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json();
-        [$title, $line] = OfferCardTitle::composedFirst($offer->fresh(), 'fr');
+        [$title, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
         $this->assertSame([$title, $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
 
         $links = collect($page['data'])->keyBy('key');
-        $this->assertSame(['information', 'calendar', 'subscription', 'statistics'], $links->keys()->all());
-        // « Informations » : le formulaire de l'offre, entier.
-        $this->assertSame(['offer.offer', (string) $offer->getKey()], [$links['information']['form'], $links['information']['record']]);
+        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'subscription', 'statistics'], $links->keys()->all());
+        // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
+        // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
+        $this->assertSame(['Messages', '1 notification non lue', '/notifications/filtered', 'notifications', ['for_offer' => (string) $offer->getKey(), 'type' => 'offer_message']], [$links['messages']['label'], $links['messages']['description'], $links['messages']['link'], $links['messages']['list'], $links['messages']['filter']]);
+        // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification (décision
+        // 2026-12-05-page-offre-reservations-abonnement).
+        $this->assertSame(['Réservations', '1 notification non lue', 'offer.bookings.received', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
+        $this->assertArrayNotHasKey('link', $links['bookings']);
+        // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
+        // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.
+        $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
+        Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 3, 'price' => 5000]);
+        $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
+        $this->assertSame(['Abonnement', 'subscription.extend', "offer.{$offer->getKey()}"], [$first['label'], $first['form'], $first['record']]);
+        $this->assertSame('Choisir un abonnement', $pageOf()['footer']['label']);
+        // Un abonnement pris : le fil de son abonnement, ouvert sur sa dernière notification.
+        UserSubscription::factory()->for($offer, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $last = (string) Str::uuid();
+        $owner->notifications()->create(['id' => $last, 'type' => SubscriptionNotification::class, 'thread' => SubscriptionThreads::PREFIX.'offer:'.$offer->getKey(), 'data' => ['title' => 'T', 'body' => 'Texte', 'offer_id' => $offer->getKey()]]);
+        $this->assertSame("/notifications/{$last}", collect($pageOf()['data'])->firstWhere('key', 'subscription')['link']);
+        // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
+        $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
         $this->assertSame('1 demande en attente', $links['calendar']['description']);
         $this->assertStringStartsWith("/offers/{$offer->getKey()}/calendar?day=", $links['calendar']['link']);
@@ -117,10 +151,102 @@ class OfferSpaceApiTest extends TestCase
         $menu = collect($page['menu'])->keyBy('key');
         $this->assertSame(['public', 'publish', 'remove'], $menu->keys()->all());
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'reload'], [$menu['publish']['method'], $menu['publish']['endpoint'], $menu['publish']['success']['action']]);
-        $this->assertSame(['Retirer', 'Retirer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
+        $this->assertSame(['Supprimer', 'Supprimer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
 
         // Publiée, sans demande : « Dépublier ».
         $this->asUser($owner)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertNoContent();
         $this->assertContains('unpublish', array_column($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$draft->getKey()}")->json('menu'), 'key'));
+    }
+
+    public function test_informations_lists_each_step_and_saving_one_keeps_the_rest(): void
+    {
+        // Décision 2026-12-05-page-offre-etapes.
+        $owner = $this->member();
+        $offer = $this->home($owner);
+        $offer->update(['title' => ['fr' => 'Studio Akwa'], 'description' => ['fr' => 'Lumineux'], 'details' => [...$offer->details, 'surface' => 30]]);
+        $offer->offerAddress()->create(['address_id' => Address::factory()->for(Country::query()->where('code', 'CM')->sole())->create(['street' => 'Rue Njo-Njo 12', 'zip' => '00237', 'city' => 'Douala'])->getKey()]);
+        $offer->addMedia(UploadedFile::fake()->image('salon.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
+        $offer->addMedia(UploadedFile::fake()->image('cuisine.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
+
+        // « Informations » de la page : sa page, une étape par lien.
+        $info = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('data'))->firstWhere('key', 'information');
+        $this->assertSame("offer.{$offer->getKey()}.info", $info['menu']);
+        $steps = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json('data');
+        $titles = array_column($steps, 'label');
+        $this->assertContains('Prix et disponibilité', $titles);
+        $this->assertContains('Photos', $titles);
+        $price = collect($steps)->firstWhere('label', 'Prix et disponibilité');
+        $this->assertSame('offer.offer', $price['form']);
+
+        // Le formulaire de cette étape : ses champs seuls, sans étapes, envoyé à `PATCH /offers/{id}/{étape}`.
+        $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$price['record'])->assertOk()->json('data');
+        $names = array_column($form['fields'], 'name');
+        $this->assertContains('price', $names);
+        $this->assertNotContains('title', $names);
+        $this->assertNotContains('photos', $names);
+        $this->assertSame([], $form['steps'] ?? []);
+        $this->assertSame(['PATCH', '/v1/offers/'.str_replace('.', '/', $price['record'])], [$form['submit']['method'], $form['submit']['endpoint']]);
+        // Un texte à traduire dans l'étape : le choix de la langue en tête (décision 2026-12-05-etape-langue-en-tete) ; sans
+        // texte à traduire (le prix), pas de choix.
+        $this->assertNotContains('content_locale', $names);
+        $presentation = collect($steps)->firstWhere('label', 'Présentation');
+        $this->assertSame('content_locale', $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$presentation['record'])->json('data.fields.0.name'));
+        // Une étape qui n'existe pas, ou l'offre d'un autre : introuvable.
+        $this->asUser($owner)->getJson("/api/v1/forms/offer.offer?record={$offer->getKey()}.99")->assertNotFound();
+        $this->asUser($this->member())->getJson('/api/v1/forms/offer.offer?record='.$price['record'])->assertNotFound();
+
+        // Enregistrer cette étape seule : le prix change ; le titre, la description, la surface, l'adresse et les photos restent.
+        $values = collect($form['fields'])->mapWithKeys(fn (array $field): array => [$field['name'] => $field['default']])->all();
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.str_replace('.', '/', $price['record']), [...$values, 'price' => '60000'])->assertNoContent();
+        $offer->refresh();
+        $this->assertSame('60000', (string) (int) $offer->price);
+        $this->assertSame(['Studio Akwa', 'Lumineux', 30], [$offer->getTranslation('title', 'fr'), $offer->getTranslation('description', 'fr'), (int) $offer->detail('surface')]);
+        $this->assertSame('Rue Njo-Njo 12', $offer->address?->street);
+        $this->assertCount(2, $offer->getMedia(Offer::PHOTOS));
+
+        // Une étape enregistrée dans une autre langue : le titre, hors de l'étape, ne reçoit pas de « traduction » copiée
+        // du français (décision 2026-12-05-etape-langue-en-tete).
+        $place = collect($steps)->firstWhere('label', 'Localisation');
+        $placeForm = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$place['record'].'&content_locale=en')->assertOk()->json('data');
+        $placeValues = collect($placeForm['fields'])->mapWithKeys(fn (array $field): array => [$field['name'] => $field['default']])->all();
+        $phone = $placeValues['phone'] ?? null;
+        unset($placeValues['phone']);
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.str_replace('.', '/', $place['record']), [...$placeValues, 'content_locale' => 'en', 'indication' => 'Blue gate', 'phone' => $phone['number'] ?? null, 'phone_country' => $phone['country'] ?? null])->assertNoContent();
+        $offer->refresh();
+        $this->assertSame(['fr' => 'Studio Akwa'], $offer->getTranslations('title'));
+        $this->assertSame('Blue gate', $offer->offerAddress->getTranslation('indication', 'en'));
+    }
+
+    public function test_the_information_step_opens_its_form_with_the_language_first_and_blocks_in_a_panel(): void
+    {
+        // Décision 2026-12-05-informations-etape-langue.
+        $owner = $this->member();
+        $offer = $this->home($owner);
+        $offer->addMedia(UploadedFile::fake()->image('salon.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
+        $block = $offer->informations()->create(['title' => ['fr' => 'Parking'], 'description' => ['fr' => 'Deux places'], 'position' => 0]);
+        $steps = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->json('data'))->keyBy('label');
+        // « Photos » : leur nombre en deuxième ligne ; « Informations » : la description du champ.
+        $this->assertSame('1 photo', $steps['Photos']['description']);
+        $this->assertStringStartsWith("Des blocs d'informations pratiques", $steps['Informations']['description']);
+
+        // Comme « Présentation » : le formulaire de l'étape, la langue de saisie en tête, puis les blocs, chacun dans un
+        // panneau (décision 2026-12-05-repeater-en-panneau).
+        $this->assertSame('offer.offer', $steps['Informations']['form']);
+        $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$steps['Informations']['record'])->assertOk()->json('data');
+        $this->assertSame(['content_locale', 'informations'], array_column($form['fields'], 'name'));
+        $this->assertSame(['submit' => 'Valider', 'remove' => 'Supprimer'], $form['fields'][1]['repeater']['panel']);
+
+        // Enregistré en anglais : le bloc garde son français, reçoit son anglais ; un nouveau bloc s'ajoute ; le reste de
+        // l'offre ne change pas.
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.str_replace('.', '/', $steps['Informations']['record']), [
+            'content_locale' => 'en',
+            'informations' => [
+                ['id' => (string) $block->getKey(), 'title' => 'Parking lot', 'description' => 'Two spaces'],
+                ['id' => '', 'title' => 'Check-in', 'description' => 'From 2 pm'],
+            ],
+        ])->assertNoContent();
+        $this->assertSame(['fr' => 'Parking', 'en' => 'Parking lot'], $block->fresh()->getTranslations('title'));
+        $this->assertSame(2, $offer->informations()->count());
+        $this->assertCount(1, $offer->fresh()->getMedia(Offer::PHOTOS));
     }
 }

@@ -11,7 +11,9 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 use Tests\TestCase;
 
 /**
@@ -113,6 +115,14 @@ class PartnerSpaceApiTest extends TestCase
         // Les formules, en note : « Pas encore affiché. », pas « Plus affiché » (décision 2026-12-05-formules-pas-encore-affiche).
         $plans = $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
         $this->assertSame('Pas encore affiché.', $plans['notice']);
+        // Fini sans avoir jamais eu d'abonnement : « Pas affiché pour l'instant. » ; après un abonnement, « Plus affiché pour
+        // l'instant. » (décision 2026-12-05-pas-affiche-sans-abonnement).
+        $partner->update(['starts_at' => today()->subMonths(3), 'expires_at' => today()->subDay()]);
+        $notice = fn (): ?string => $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data.notice');
+        $this->assertSame("Pas affiché pour l'instant.", $notice());
+        UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $this->assertSame("Plus affiché pour l'instant.", $notice());
+        $partner->subscriptions()->delete();
         // Le titre et la note centrés (décision 2026-12-05-formules-centrees).
         $this->assertSame('center', $plans['title_align']);
         $partner->update(['starts_at' => today()->subMonth(), 'expires_at' => today()->addMonths(3)]);

@@ -124,7 +124,8 @@ final class PartnerSpaceMenu
             'footer' => ($extend = ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner))) !== null
                 // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte) ;
                 // jamais affiché encore (sans dates), « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
-                ? ['label' => $partner->expires_at === null ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
+                // Aucun abonnement encore : « Choisir un abonnement » aussi (décision 2026-12-05-page-offre-abonnement-fil).
+                ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
                 : null,
             // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
             // la voient les visiteurs, pour tous ses comptes ; « Supprimer », pour un administrateur, en rouge, après

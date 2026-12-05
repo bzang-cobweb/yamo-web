@@ -110,12 +110,16 @@ trait HasDisplayPeriod
 
     /**
      * Peut-il être prolongé (décision 2026-12-03-prolonger-offre) ? Publié, et sa période est invalide, finie, ou dans ses
-     * `extendDays()` derniers jours ; pas une période à venir ni loin de sa fin.
+     * `extendDays()` derniers jours ; pas une période à venir ni loin de sa fin. Sans aucun abonnement encore, le premier
+     * se choisit à tout moment (décision 2026-12-05-premier-abonnement-a-tout-moment).
      */
     public function canExtendDisplay(): bool
     {
         if (! $this->isPublishedForDisplay()) {
             return false;
+        }
+        if ($this->hasNoSubscriptionYet()) {
+            return true;
         }
         if (! $this->hasDisplayPeriod() || ! $this->isDisplayRunning()) {
             return true;
@@ -125,6 +129,12 @@ trait HasDisplayPeriod
         }
 
         return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= static::extendDays();
+    }
+
+    /** Aucun abonnement encore, quel que soit son statut : le prochain sera le premier. */
+    public function hasNoSubscriptionYet(): bool
+    {
+        return method_exists($this, 'subscriptions') && $this->subscriptions()->doesntExist();
     }
 
     /**

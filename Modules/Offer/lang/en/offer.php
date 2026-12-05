@@ -187,6 +187,8 @@ return [
     'informations' => [
         'label' => 'Information',
         'add' => 'Add information',
+        'panel_submit' => 'Done',
+        'remove' => 'Delete',
         'title' => 'Title',
         'title_placeholder' => 'E.g. Arrival, Parking, Pets',
         'description' => 'Description',
@@ -235,6 +237,10 @@ return [
     ],
     // An offer's page, opened from its « My offers » card (decision 2026-12-05-page-offre).
     'space' => [
+        'remove' => 'Delete',
+        'remove_confirm' => 'Delete this offer?',
+        'removed' => 'Offer deleted.',
+        'photos_count' => '{0} No photos|{1} :count photo|[2,*] :count photos',
         'information' => 'Information',
         'information_description' => 'Photos, description, price and address',
         'statistics' => 'Statistics',
@@ -247,5 +253,9 @@ return [
         'public' => 'View the public page',
         'extend' => 'Extend the subscription',
         'choose' => 'Choose a subscription',
+        'bookings' => 'Bookings',
+        'messages' => 'Messages',
+        'bookings_count' => '{0} No bookings|{1} :count booking|[2,*] :count bookings',
+        'messages_count' => '{0} No messages|{1} :count message|[2,*] :count messages',
     ],
 ];

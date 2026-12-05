@@ -79,10 +79,17 @@ class OfferController
         /** @var User $user */
         $user = $request->user();
         // Saisie dans la langue du compte (décision 2026-11-18-offres-multilingues-categories-arbre).
-        DB::transaction(function () use ($request, $offer, $service, $photos, $domains, $user): void {
+        // Une seule étape (décision 2026-12-05-page-offre-etapes) : les autres champs gardent leur valeur actuelle, et les
+        // photos ne changent que si l'étape les envoie.
+        $section = $request->route('section');
+        $form = (new OfferForm($user))->forRecord($offer->getKey().(is_string($section) && $section !== '' ? '.'.$section : ''));
+        $data = $form->isSection() ? array_replace($form->keptInput(), $request->validated()) : $request->validated();
+        DB::transaction(function () use ($request, $offer, $service, $photos, $domains, $user, $data, $form): void {
             // La langue choisie à l'étape « Langue », sinon celle du compte (décision 2026-11-19-contrat-langue-saisie-allemand).
-            $service->update($offer, $domains->require(), $request->validated(), $request->validated(OfferForm::CONTENT_LOCALE) ?? $user->preferredLocale());
-            $photos->sync($offer, $user->getKey(), $request->validated('photos', []));
+            $service->update($offer, $domains->require(), $data, $request->validated(OfferForm::CONTENT_LOCALE) ?? $user->preferredLocale());
+            if (! $form->isSection() || array_key_exists('photos', $request->validated())) {
+                $photos->sync($offer, $user->getKey(), $request->validated('photos', []));
+            }
         });
 
         return response()->noContent();

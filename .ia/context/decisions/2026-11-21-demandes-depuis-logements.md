@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-titre-liste-notifications-servi.md
+
 # « Demandes » au lieu de « Notifications » depuis « Mes logements »
 
 - **Date** : 2026-11-21

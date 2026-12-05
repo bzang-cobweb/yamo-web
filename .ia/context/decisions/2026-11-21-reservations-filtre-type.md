@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-filtre-sejour-visite.md
+
 # « Mes réservations » : filtres sur les types réels de l'offre
 
 - **Date** : 2026-11-21

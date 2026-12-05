@@ -42,6 +42,8 @@ trait FiltersBookings
         return [
             BookingFilters::statuses(),
             BookingFilters::period(chips: true),
+            // Séjour ou visite (décision 2026-12-05-filtre-sejour-visite).
+            BookingFilters::bookingType(),
             // Les types de l'offre, puis la région, la ville et le logement à la fin (décision
             // 2026-11-26-reservations-lieu-en-dernier).
             ...app(DomainRegistry::class)->require()->offerTypeFilters(),
@@ -80,6 +82,7 @@ trait FiltersBookings
     {
         BookingFilters::applyStatuses($query, $filters);
         BookingFilters::applyPeriod($query, $filters);
+        BookingFilters::applyBookingType($query, $filters);
         if (($filters['region'] ?? []) !== [] && ($filters['region'] ?? '') !== '') {
             $query->whereHas('offer', fn (Builder $offer) => OfferRegions::apply($offer->withTrashed(), $filters['region']));
         }

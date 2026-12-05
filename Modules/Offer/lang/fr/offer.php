@@ -187,6 +187,8 @@ return [
     'informations' => [
         'label' => 'Informations',
         'add' => 'Ajouter une information',
+        'panel_submit' => 'Valider',
+        'remove' => 'Supprimer',
         'title' => 'Titre',
         'title_placeholder' => 'Ex. : Arrivée, Parking, Animaux',
         'description' => 'Description',
@@ -235,6 +237,10 @@ return [
     ],
     // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
     'space' => [
+        'remove' => 'Supprimer',
+        'remove_confirm' => 'Supprimer cette offre ?',
+        'removed' => 'Offre supprimée.',
+        'photos_count' => '{0} Aucune photo|{1} :count photo|[2,*] :count photos',
         'information' => 'Informations',
         'information_description' => 'Photos, description, prix et adresse',
         'statistics' => 'Statistiques',
@@ -247,5 +253,9 @@ return [
         'public' => 'Voir la page publique',
         'extend' => "Prolonger l'abonnement",
         'choose' => 'Choisir un abonnement',
+        'bookings' => 'Réservations',
+        'messages' => 'Messages',
+        'bookings_count' => '{0} Aucune réservation|{1} :count réservation|[2,*] :count réservations',
+        'messages_count' => '{0} Aucun message|{1} :count message|[2,*] :count messages',
     ],
 ];

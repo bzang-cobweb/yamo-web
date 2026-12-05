@@ -95,6 +95,31 @@ interface NotificationFilter
     public function scope(array $filters): ?array;
 
     /**
+     * Le type (clé de `types()`) que fixe l'écran qui ouvre la liste (la page d'une offre : « Réservations »,
+     * « Messages », « Abonnement »), ou `null`. Fixé, « Type » est servi caché : il ne s'affiche pas, ne compte pas dans le
+     * badge et reste après « Effacer » (décision 2026-12-05-notifications-offre-trois-liens).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function fixedType(array $filters): ?string;
+
+    /**
+     * Le titre de l'écran de la liste quand l'écran qui l'ouvre la restreint (la page d'une offre : « Réservations »,
+     * « Messages »), ou `null` : l'app garde le sien (décision 2026-12-05-titre-liste-notifications-servi).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function pageTitle(array $filters): ?string;
+
+    /**
+     * Le nombre de cartes rédigé pour cet écran (« 3 réservations », « 2 messages »), ou `null` : « 3 notifications »
+     * (décision 2026-12-05-nombre-reservations-messages).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function pageCount(array $filters, int $total): ?string;
+
+    /**
      * Restreint `$query` aux valeurs choisies (`filter[nom]`).
      *
      * @param  Builder<DatabaseNotification>  $query

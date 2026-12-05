@@ -11,8 +11,8 @@ use Modules\Notification\Contracts\NotificationFilter;
 
 /**
  * Les filtres de la liste des notifications (décision 2026-11-20-filtres-notifications) :
- * « Membre » (qui agit) en premier, « Type » (parmi ceux qu'inscrivent les modules),
- * puis ceux des modules (le logement).
+ * « Type » (parmi ceux qu'inscrivent les modules), puis ceux des modules (le logement) ; plus d'« Expéditeur »
+ * (décision 2026-12-05-filtre-expediteur-retire).
  */
 class NotificationFilters
 {
@@ -45,14 +45,11 @@ class NotificationFilters
         }
 
         return [
-            // Qui agit, parmi les membres que nomment ses notifications.
-            Field::select('user')
-                ->label(__('notification::notification.filter_user'))
-                ->options($this->members($user))
-                ->searchable(),
             // Le type, parmi ceux de ses notifications (« Réservation », « Message », « Partenaire »), en liste : un seul
             // (décision 2026-11-26-filtre-type-select).
-            Field::select('type')
+            // Fixé par l'écran qui ouvre la liste (un lien de la page d'une offre) : caché (décision
+            // 2026-12-05-notifications-offre-trois-liens).
+            $this->fixedType($chosen) !== null ? Field::hidden('type') : Field::select('type')
                 ->label(__('notification::notification.filter_type'))
                 ->options($scope === null ? $this->typeOptions($user) : array_intersect_key($this->typeOptions($user), array_flip($scope))),
             // Le statut, ceux du type choisi, seulement quand ce type a des statuts (décisions
@@ -177,6 +174,67 @@ class NotificationFilters
     }
 
     /**
+     * Les classes de notification du type `$key` (« booking », « offer_message », « subscription »).
+     *
+     * @return list<class-string>
+     */
+    public function classesOf(string $key): array
+    {
+        return $this->types()[$key]['types'] ?? [];
+    }
+
+    /**
+     * Le titre de l'écran que donne un module (« Réservations » depuis la page d'une offre), ou `null`.
+     *
+     * @param  array<array-key, mixed>  $chosen
+     */
+    public function pageTitle(array $chosen): ?string
+    {
+        foreach ($this->filters as $filter) {
+            $title = app($filter)->pageTitle($chosen);
+            if ($title !== null) {
+                return $title;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Le nombre de cartes rédigé : celui d'un module (« 3 réservations »), sinon « 3 notifications ».
+     *
+     * @param  array<array-key, mixed>  $chosen
+     */
+    public function pageCount(array $chosen, int $total): string
+    {
+        foreach ($this->filters as $filter) {
+            $count = app($filter)->pageCount($chosen, $total);
+            if ($count !== null) {
+                return $count;
+            }
+        }
+
+        return trans_choice('notification::notification.count', $total, ['count' => $total]);
+    }
+
+    /**
+     * Le type que fixe un module (la page d'une offre), ou `null`.
+     *
+     * @param  array<array-key, mixed>  $chosen
+     */
+    private function fixedType(array $chosen): ?string
+    {
+        foreach ($this->filters as $filter) {
+            $type = app($filter)->fixedType($chosen);
+            if ($type !== null) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Les types auxquels un module restreint la vue (« mes offres »), ou `null`.
      *
      * @param  array<array-key, mixed>  $chosen
@@ -213,22 +271,6 @@ class NotificationFilters
     }
 
     /**
-     * Les membres qui agissent dans ses notifications, par nom.
-     *
-     * @return array<string, string>
-     */
-    private function members(User $user): array
-    {
-        return User::query()
-            // Sans lui-même : ses propres actions (décision 2026-11-24-notification-copie-auteur).
-            ->whereIn('id', app(NotificationThreads::class)->visibleTo($user)->whereNotNull('user_id')->where('user_id', '!=', $user->getKey())->select('user_id'))
-            ->get()
-            ->sortBy(fn (User $member): string => (string) $member->full_name)
-            ->mapWithKeys(fn (User $member): array => [(string) $member->getKey() => (string) $member->full_name])
-            ->all();
-    }
-
-    /**
      * @param  Builder<DatabaseNotification>  $query
      * @param  array<string, mixed>  $filters
      */
@@ -238,11 +280,6 @@ class NotificationFilters
         $types = array_intersect_key($this->types(), array_flip(array_filter((array) ($filters['type'] ?? []), 'is_string')));
         if ($types !== []) {
             $query->whereIn('type', array_merge(...array_column($types, 'types')));
-        }
-
-        $member = $filters['user'] ?? null;
-        if (is_scalar($member) && ctype_digit((string) $member)) {
-            $query->where('user_id', (int) $member);
         }
 
         // Non lue : une carte dont le lecteur a, dans son fil, une notification reçue et pas lue (décisions

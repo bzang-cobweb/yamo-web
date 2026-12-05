@@ -36,7 +36,8 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/my-of
 
 Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offers')->name('v1.offers.')->group(function () {
     Route::post('/', [OfferController::class, 'store'])->can('create', Offer::class)->name('store');
-    Route::patch('{offer}', [OfferController::class, 'update'])->can('update', 'offer')->name('update');
+    // `{section}` : une seule étape, depuis « Informations » de la page de l'offre (décision 2026-12-05-page-offre-etapes).
+    Route::patch('{offer}/{section?}', [OfferController::class, 'update'])->whereNumber('section')->can('update', 'offer')->name('update');
     Route::delete('{offer}', [OfferController::class, 'destroy'])->can('delete', 'offer')->name('destroy');
     // Publier ou repasser en brouillon, depuis le menu de « Mes logements » (décision 2026-11-23-publier-depublier-menu).
     Route::post('{offer}/publish', [OfferController::class, 'publish'])->can('publish', 'offer')->name('publish');

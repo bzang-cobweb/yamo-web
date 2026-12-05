@@ -56,7 +56,6 @@ return [
         'salutation' => "L'équipe :app",
         // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
         // Une demande dans le fil : sa fin d'affichage d'alors.
-        'expires' => 'expire le :date',
         // Une étape validée du fil : sa fin d'affichage.
         'until' => 'jusqu\'au :date',
         'plan' => 'Abonnement : :duration · :amount',
@@ -119,6 +118,8 @@ return [
         'field' => 'Abonnement',
         'ended' => "Plus affiché pour l'instant.",
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        // Fini sans abonnement encore (décision 2026-12-05-pas-affiche-sans-abonnement).
+        'not_subscribed' => "Pas affiché pour l'instant.",
         'never' => 'Pas encore affiché.',
         'payment' => "Un abonnement payant se règle hors de l'application : la référence et les instructions de paiement arrivent dans vos notifications, et l'affichage est prolongé dès réception du paiement.",
         'submit' => 'Choisir cet abonnement',
@@ -140,7 +141,6 @@ return [
     'user_plural' => 'Abonnements des membres',
     // La page « Tarifs » (décision 2026-12-04-page-tarifs).
     'pricing' => [
-        'group' => 'Abonnements',
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Tarifs',
         'title' => 'Tarifs',
@@ -150,6 +150,6 @@ return [
             'partner' => 'Partenaires',
         ],
         'empty' => "Aucun abonnement proposé pour l'instant.",
-        'intro' => 'Un abonnement validé pour être affiché, choisi avec « Prolonger ».',
+        'intro' => 'Un abonnement payé et validé pour être affiché.',
     ],
 ];

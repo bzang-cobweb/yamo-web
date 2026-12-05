@@ -8,6 +8,8 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\UserSubscription;
 use Tests\TestCase;
 
 /**
@@ -101,7 +103,15 @@ class CountryAndDisplayPeriodTest extends TestCase
     {
         // Décision 2026-12-04-delai-prolonger-par-type : sans réglage, 7 jours ; un réglage par type.
         $country = Country::factory()->create();
-        $partner = fn (int $days): Partner => Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays($days)]);
+        // Déjà abonné : le délai s'applique (sans abonnement encore, le premier se choisit à tout moment, décision
+        // 2026-12-05-premier-abonnement-a-tout-moment).
+        $partner = function (int $days) use ($country): Partner {
+            $partner = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays($days)]);
+            UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+
+            return $partner;
+        };
+        $this->assertTrue(Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addMonths(3)])->canExtendDisplay());
         $this->assertSame(7, Partner::extendDays());
         $this->assertTrue($partner(7)->canExtendDisplay());
         $this->assertFalse($partner(8)->canExtendDisplay());

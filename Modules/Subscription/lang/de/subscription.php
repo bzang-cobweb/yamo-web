@@ -56,7 +56,6 @@ return [
         'salutation' => 'Das :app-Team',
         // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
         // Une demande dans le fil : sa fin d'affichage d'alors.
-        'expires' => 'läuft am :date ab',
         // Une étape validée du fil : sa fin d'affichage.
         'until' => 'bis :date',
         'plan' => 'Abonnement: :duration · :amount',
@@ -117,6 +116,8 @@ return [
         'field' => 'Abonnement',
         'ended' => 'Derzeit nicht angezeigt.',
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        // Fini sans abonnement encore (décision 2026-12-05-pas-affiche-sans-abonnement).
+        'not_subscribed' => 'Derzeit nicht angezeigt.',
         'never' => 'Noch nicht angezeigt.',
         'payment' => 'Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt: Referenz und Zahlungsanweisungen kommen in Ihre Benachrichtigungen, die Anzeige wird nach Zahlungseingang verlängert.',
         'submit' => 'Dieses Abonnement wählen',
@@ -137,7 +138,6 @@ return [
     'user_plural' => 'Abonnements der Mitglieder',
     // La page « Tarifs » (décision 2026-12-04-page-tarifs).
     'pricing' => [
-        'group' => 'Abonnements',
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Preise',
         'title' => 'Preise',
@@ -147,6 +147,6 @@ return [
             'partner' => 'Partner',
         ],
         'empty' => 'Derzeit wird kein Abonnement angeboten.',
-        'intro' => 'Ein bestätigtes Abonnement, um angezeigt zu werden, gewählt mit « Verlängern ».',
+        'intro' => 'Ein bezahltes und bestätigtes Abonnement, um angezeigt zu werden.',
     ],
 ];

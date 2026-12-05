@@ -28,6 +28,9 @@ interface Subscribable
     /** Peut-il être prolongé maintenant (publié, période dans ses derniers jours, finie ou sans dates) ? */
     public function canExtendDisplay(): bool;
 
+    /** Aucun abonnement encore, quel que soit son statut (décision 2026-12-05-premier-abonnement-a-tout-moment). */
+    public function hasNoSubscriptionYet(): bool;
+
     /** Sa nouvelle date de fin, une fois prolongé de `$months` mois. */
     public function extendedDisplayEnd(int $months): Carbon;
 

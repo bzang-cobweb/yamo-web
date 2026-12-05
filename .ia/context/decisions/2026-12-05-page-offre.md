@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-page-offre-titre.md
+Remplacée en partie par : 2026-12-05-page-offre-etapes.md
 Remplace en partie : 2026-11-22-logements-carte-vers-fiche.md (la carte ouvre la fiche), 2026-11-21-actions-en-menu.md (le menu de la carte d'une offre), 2026-12-04-barre-fiche-sans-proprietaire.md (« Retirer » sur la carte), 2026-11-23-publier-depublier-menu.md (où sont « Publier » et « Dépublier »), 2026-12-03-prolonger-offre.md (où est « Prolonger »), 2026-12-04-page-abonnement.md (« Abonnement » depuis la carte), 2026-12-02-menu-carte-sans-demandes-recues.md (le menu de la carte)
 
 # `2026-12-05` — La carte d'une offre ouvre sa page, sur le modèle de la page d'un partenaire

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-page-offre-reservations-abonnement.md (la page d'une offre)
+
 # `2026-12-04` — « Abonnement » dans le menu d'une carte ouvre le fil d'abonnement
 
 - **Type** : décision

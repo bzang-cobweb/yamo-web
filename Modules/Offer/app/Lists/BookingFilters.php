@@ -5,6 +5,7 @@ namespace Modules\Offer\Lists;
 use Bza\Form\Support\Field;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -27,6 +28,30 @@ final class BookingFilters
                 ...collect(Booking::STATUS_GROUPS)->mapWithKeys(fn (string $group): array => [$group => __('offer::booking.profile.filter_'.$group)])->all(),
             ])
             ->default('any');
+    }
+
+    /**
+     * Séjour ou visite, le type de la demande : Tous (par défaut), Séjour, Visite (décision
+     * 2026-12-05-filtre-sejour-visite).
+     */
+    public static function bookingType(string $name = 'booking_type'): Field
+    {
+        return Field::segmented($name)
+            ->label(__('offer::booking.profile.filter_booking_type'))
+            ->options(['any' => __('offer::booking.profile.filter_any'), ...BookingTypeEnum::options()])
+            ->default('any');
+    }
+
+    /**
+     * @param  Builder<Booking>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    public static function applyBookingType(Builder $query, array $filters, string $name = 'booking_type'): void
+    {
+        $type = is_string($filters[$name] ?? null) ? BookingTypeEnum::tryFrom($filters[$name]) : null;
+        if ($type !== null) {
+            $query->where('type', $type);
+        }
     }
 
     /**

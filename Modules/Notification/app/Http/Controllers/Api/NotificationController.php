@@ -56,7 +56,9 @@ class NotificationController
 
         return (new NotificationPageResource($page))
             ->withFilters($filters->fields($user, is_array($chosen) ? $chosen : []))
-            ->withTotal($total)
+            ->withTitle($filters->pageTitle(is_array($chosen) ? $chosen : []))
+            // « 3 réservations », « 2 messages » depuis la page d'une offre (décision 2026-12-05-nombre-reservations-messages).
+            ->withTotal($total, $filters->pageCount(is_array($chosen) ? $chosen : [], $total))
             ->withUnreadThreads($threads->unreadThreads($user, $inPage));
     }
 

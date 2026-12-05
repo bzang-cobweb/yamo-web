@@ -21,8 +21,14 @@ class NotificationPageResource extends JsonResource
     /** @var list<Field> */
     private array $filters = [];
 
+    /** Le titre de l'écran, donné par un module, ou `null`. */
+    private ?string $title = null;
+
     /** Le nombre de cartes de la liste, recherche et filtres compris. */
     private int $total = 0;
+
+    /** Ce nombre rédigé par un module (« 3 réservations »), ou `null` : « 3 notifications ». */
+    private ?string $countLabel = null;
 
     /** @var list<string> Les fils de la page qui ont une notification non lue. */
     private array $unreadThreads = [];
@@ -39,10 +45,19 @@ class NotificationPageResource extends JsonResource
         return $this;
     }
 
+    /** Le titre de l'écran (« Réservations » depuis la page d'une offre, décision 2026-12-05-titre-liste-notifications-servi). */
+    public function withTitle(?string $title): self
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
     /** Le nombre de cartes de toute la liste, pas seulement de la page (décision 2026-11-22-notifications-nombre). */
-    public function withTotal(int $total): self
+    public function withTotal(int $total, ?string $label = null): self
     {
         $this->total = $total;
+        $this->countLabel = $label;
 
         return $this;
     }
@@ -60,7 +75,7 @@ class NotificationPageResource extends JsonResource
     }
 
     /**
-     * @return array{items: list<array{id: string, title: string, tag: array{label: string, tone: string}|null, body: string, actor: array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}|null, summary: string|null, message: string|null, link: string|null, links: list<array{label: string, link: string}>, text_links: list<array{text: string, link: string}>, link_label: string|null, read: bool, created_at: string|null}>, next_cursor: string|null, count: string, filters: list<array<string, mixed>>}
+     * @return array{items: list<array{id: string, title: string, tag: array{label: string, tone: string}|null, body: string, actor: array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}|null, summary: string|null, message: string|null, link: string|null, links: list<array{label: string, link: string}>, text_links: list<array{text: string, link: string}>, link_label: string|null, read: bool, created_at: string|null}>, next_cursor: string|null, title: string|null, count: string, filters: list<array<string, mixed>>}
      */
     public function toArray(Request $request): array
     {
@@ -85,8 +100,10 @@ class NotificationPageResource extends JsonResource
         }
 
         return ['items' => $items, 'next_cursor' => $this->nextCursor(),
+            /** Le titre de l'écran (« Réservations », « Messages ») quand l'écran qui ouvre la liste la restreint ; `null` : celui de l'app. */
+            'title' => $this->title,
             /** Le nombre de cartes, rédigé (« 12 notifications », « Aucune notification »), recherche et filtres compris. */
-            'count' => trans_choice('notification::notification.count', $this->total, ['count' => $this->total]),
+            'count' => $this->countLabel ?? trans_choice('notification::notification.count', $this->total, ['count' => $this->total]),
             /** Filtres proposés, en champs de formulaire (`?filter[nom]=valeur`), comme une liste (décision 2026-11-20-filtres-notifications). */
             'filters' => array_map(fn (Field $field): array => $field->asFilter()->toArray(), $this->filters)];
     }

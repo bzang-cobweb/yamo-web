@@ -87,7 +87,7 @@ class SubscriptionExtendForm extends Form
     /**
      * En note, sa fin d'affichage dans les mots de son type : « En ligne jusqu'au 4 déc. 2026 » pour un partenaire,
      * « Publiée jusqu'au 4 déc. 2026 » pour une offre (décision 2026-12-04-prolonger-note-par-type) ; hors de sa
-     * période, « Plus affiché pour l'instant. ».
+     * période, « Plus affiché pour l'instant. », ou « Pas affiché pour l'instant. » sans abonnement encore.
      */
     public function notice(): ?string
     {
@@ -95,9 +95,22 @@ class SubscriptionExtendForm extends Form
             return null;
         }
 
-        // Jamais affiché (sans dates) : « Pas encore affiché. » ; fini : « Plus affiché pour l'instant. » (décision
-        // 2026-12-05-formules-pas-encore-affiche).
-        return $this->target->displayUntilDateLabel() ?? (string) __($this->target->getAttribute('expires_at') === null ? 'subscription::subscription.form.never' : 'subscription::subscription.form.ended');
+        $until = $this->target->displayUntilDateLabel();
+        if ($until !== null) {
+            return $until;
+        }
+        // Jamais affiché (sans dates) : « Pas encore affiché. » (décision 2026-12-05-formules-pas-encore-affiche).
+        if ($this->target->getAttribute('expires_at') === null) {
+            return (string) __('subscription::subscription.form.never');
+        }
+        // Fini sans avoir jamais eu d'abonnement (la période gratuite) : « Pas affiché pour l'instant. » (décision
+        // 2026-12-05-pas-affiche-sans-abonnement).
+        if ($this->target->hasNoSubscriptionYet()) {
+            return (string) __('subscription::subscription.form.not_subscribed');
+        }
+
+        // Fini après un abonnement : « Plus affiché pour l'instant. ».
+        return (string) __('subscription::subscription.form.ended');
     }
 
     /** Comment se paie un abonnement payant. */

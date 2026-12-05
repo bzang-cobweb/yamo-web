@@ -116,6 +116,67 @@ class NotificationFiltersTest extends TestCase
         $this->assertSame(['Mon studio'], array_column($scoped['offer']['options'], 'label'));
     }
 
+    public function test_the_offer_page_fixes_its_offer_in_a_hidden_filter(): void
+    {
+        // « Notifications » de la page de l'offre (décision 2026-12-05-notifications-offre-filtre-fixe) : l'offre filtre
+        // par un champ caché, fixe ; pas de « Logement » ni de type de location à choisir ; les types de « Mes offres ».
+        $owner = User::factory()->create(['locale' => 'fr']);
+        $mine = Offer::factory()->for($owner)->create(['status' => 'published']);
+        $other = Offer::factory()->for($owner)->create(['status' => 'published']);
+        foreach ([[BookingRequestReceived::class, $mine, 'Demande'], [OfferMessageReceived::class, $mine, 'Message'], [BookingRequestReceived::class, $other, 'Autre'], [PartnerPublished::class, null, 'Partenaire']] as [$type, $offer, $title]) {
+            $owner->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => $type,
+                'data' => ['title' => $title, 'body' => 'Texte', ...($offer === null ? [] : ['offer_id' => $offer->getKey()])],
+            ]);
+        }
+
+        $filters = collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson("/api/v1/notifications?filter[for_offer]={$mine->getKey()}")->assertOk()->json('data.filters'))->keyBy('name');
+        $this->assertSame('hidden', $filters['for_offer']['type']);
+        $this->assertArrayNotHasKey('offer', $filters->all());
+        $this->assertArrayNotHasKey('rental_type', $filters->all());
+        $this->assertEqualsCanonicalizing(['booking', 'offer_message'], array_column($filters['type']['options'], 'value'));
+
+        $this->assertCount(2, $this->titles($owner, "?filter[for_offer]={$mine->getKey()}"));
+        $this->assertSame(['Demande'], $this->titles($owner, "?filter[for_offer]={$mine->getKey()}&filter[type]=booking"));
+    }
+
+    public function test_a_link_of_the_offer_page_fixes_the_type_too(): void
+    {
+        // « Réservations », « Messages », « Abonnement » de la page de l'offre (décision
+        // 2026-12-05-notifications-offre-trois-liens) : le type est caché, et « Effacer » le garde ; ses statuts restent.
+        $owner = User::factory()->create(['locale' => 'fr']);
+        $mine = Offer::factory()->for($owner)->create(['status' => 'published']);
+        foreach ([[BookingRequestReceived::class, 'Demande'], [OfferMessageReceived::class, 'Message']] as [$type, $title]) {
+            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => $title, 'body' => 'Texte', 'offer_id' => $mine->getKey()]]);
+        }
+
+        $filters = collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson("/api/v1/notifications?filter[for_offer]={$mine->getKey()}&filter[type]=booking")->assertOk()->json('data.filters'))->keyBy('name');
+        $this->assertSame('hidden', $filters['type']['type']);
+        // Le titre de l'écran : le nom du lien (décision 2026-12-05-titre-liste-notifications-servi).
+        $this->app['auth']->forgetGuards();
+        $title = fn (string $query): ?string => $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications'.$query)->json('data.title');
+        $this->assertSame('Réservations', $title("?filter[for_offer]={$mine->getKey()}&filter[type]=booking"));
+        $this->assertSame('Messages', $title("?filter[for_offer]={$mine->getKey()}&filter[type]=offer_message"));
+        $this->assertNull($title('?filter[type]=booking'));
+        // Le nombre : « 1 réservation », « 1 message », ailleurs « notifications » (décision 2026-12-05-nombre-reservations-messages).
+        $count = fn (string $query): ?string => $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications'.$query)->json('data.count');
+        $this->assertSame('1 réservation', $count("?filter[for_offer]={$mine->getKey()}&filter[type]=booking"));
+        $this->assertSame('1 message', $count("?filter[for_offer]={$mine->getKey()}&filter[type]=offer_message"));
+        $this->assertSame('Aucune réservation', $count("?filter[for_offer]={$mine->getKey()}&filter[type]=booking&filter[unread]=no&filter[status][]=accepted"));
+        $this->assertSame('1 notification', $count('?filter[type]=booking'));
+        $this->assertContains('booking', array_column($filters['status']['options'], 'parent'));
+        $this->assertSame(['Message'], $this->titles($owner, "?filter[for_offer]={$mine->getKey()}&filter[type]=offer_message"));
+
+        // Sans l'offre fixée, « Type » reste un choix.
+        $this->app['auth']->forgetGuards();
+        $this->assertSame('select', collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications?filter[type]=booking')->json('data.filters'))->firstWhere('name', 'type')['type']);
+    }
+
     public function test_one_request_type_with_the_real_status_home_and_rental_type(): void
     {
         // Le titre d'une demande est calculé (décision 2026-11-26-titre-calcule) : les notifications se reconnaissent à leur
@@ -143,7 +204,7 @@ class NotificationFiltersTest extends TestCase
             ->getJson('/api/v1/notifications')->json('data.filters'))->keyBy('name');
         // « Statut » : commun, juste après « Type », ses options selon le groupe du type (décision
         // 2026-11-24-notifications-types-groupes-statut).
-        $this->assertSame(['user', 'type', 'status', 'offer', 'rental_type', 'my_offers', 'unread'], $filters->keys()->all());
+        $this->assertSame(['type', 'status', 'offer', 'rental_type', 'my_offers', 'for_offer', 'unread'], $filters->keys()->all());
         // « Ses offres », caché : la barre du bas de « Mes offres » le choisit (décision 2026-12-02-barre-mes-offres).
         $this->assertSame('hidden', $filters['my_offers']['type']);
         $this->assertSame('type', $filters['status']['depends_on']);
@@ -209,25 +270,20 @@ class NotificationFiltersTest extends TestCase
         $this->assertSame([], $this->titles($user, "?search=paul&filter[offer]={$studio->getKey()}"));
     }
 
-    public function test_notifications_are_filtered_by_who_acted(): void
+    public function test_notifications_have_no_sender_filter(): void
     {
+        // Plus d'« Expéditeur » dans les filtres (décision 2026-12-05-filtre-expediteur-retire) ; un ancien `filter[user]`
+        // est ignoré.
         $user = User::factory()->create(['locale' => 'fr']);
         $paul = User::factory()->create(['first_name' => 'Paul', 'last_name' => 'Etoa']);
-        $awa = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ngono']);
-        User::factory()->create(['first_name' => 'Hors', 'last_name' => 'Liste']);
-        foreach ([[$paul, 'De Paul'], [$awa, 'D’Awa']] as [$actor, $title]) {
-            $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Test', 'user_id' => $actor->getKey(), 'data' => ['title' => $title, 'body' => 'Texte']]);
-        }
+        $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Test', 'user_id' => $paul->getKey(), 'data' => ['title' => 'De Paul', 'body' => 'Texte']]);
         $this->notify($user, 'Sans membre', null);
 
         $this->app['auth']->forgetGuards();
         $filters = $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/notifications')->json('data.filters');
-        $this->assertSame(['Awa Ngono', 'Paul Etoa'], array_column(collect($filters)->firstWhere('name', 'user')['options'], 'label'));
-        // « Expéditeur » : qui a envoyé la notification (décision 2026-11-26-filtre-expediteur).
-        $this->assertSame('Expéditeur', collect($filters)->firstWhere('name', 'user')['label']);
-
-        $this->assertSame(['De Paul'], $this->titles($user, "?filter[user]={$paul->getKey()}"));
+        $this->assertNotContains('user', array_column($filters, 'name'));
+        $this->assertCount(2, $this->titles($user, "?filter[user]={$paul->getKey()}"));
     }
 
     public function test_notifications_are_filtered_by_unread_a_thread_counting_as_one_card(): void

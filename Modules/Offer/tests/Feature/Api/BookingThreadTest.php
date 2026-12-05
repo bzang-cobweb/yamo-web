@@ -374,16 +374,15 @@ class BookingThreadTest extends TestCase
         $this->assertSame([null, 'read'], $delivery());
     }
 
-    public function test_the_reader_is_not_among_the_members_of_their_own_actions(): void
+    public function test_the_thread_shows_what_the_reader_received_and_did(): void
     {
         // Décision 2026-11-24-notifications-fil-de-groupe : sa réponse, reçue par le membre, porte son nom (`user_id`) ;
-        // le filtre « Membre » ne le propose pas ; son fil montre ce qu'il a reçu et ce qu'il a fait.
+        // son fil montre ce qu'il a reçu et ce qu'il a fait (le filtre « Membre » est retiré : décision
+        // 2026-12-05-filtre-expediteur-retire).
         $booking = $this->request(3);
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($booking, true);
 
-        $members = collect($this->api($this->owner, 'GET', '')->json('data.filters'))->keyBy('name')['user']['options'];
-        $this->assertSame([(string) $this->guest->getKey()], array_column($members, 'value'));
         $this->assertSame(1, $this->owner->notifications()->where('thread', $booking->thread())->count());
         $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.history');
         $this->assertCount(2, $history);

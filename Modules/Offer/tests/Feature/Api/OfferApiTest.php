@@ -109,9 +109,9 @@ class OfferApiTest extends TestCase
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
             ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Hôte']],
         ], array_slice($menu, 0, 3));
-        // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres), puis « Abonnements » (décision
-        // 2026-12-04-page-tarifs).
-        $this->assertSame(['bookings', 'favorites', 'offers', 'partners', 'pricing'], array_column($menu, 'key'));
+        // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
+        // 2026-12-05-tarifs-hors-mon-espace).
+        $this->assertSame(['bookings', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'partners', 'pricing'], array_column($profile, 'key'))));
@@ -767,10 +767,10 @@ class OfferApiTest extends TestCase
         $this->assertSame([], $data[0]['actions']);
         $this->assertNull($data[0]['delete']);
         $this->assertNull($data[0]['edit']);
-        // « Retirer » est dans le menu ⋮ de la page.
+        // « Supprimer » est dans le menu ⋮ de la page.
         $menu = collect($this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json('menu'))->keyBy('key');
         $this->assertSame(['Voir la page publique', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
-        $this->assertSame(['Retirer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
+        $this->assertSame(['Supprimer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
     }
 
     public function test_a_published_offer_shows_until_when_in_its_status(): void

@@ -3,7 +3,6 @@
 namespace Modules\Subscription\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Number;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
@@ -53,24 +52,25 @@ class SubscriptionPricingTest extends TestCase
         $this->assertSame([], $offers['filters']);
         $this->assertSame([['offer', 'Offres', 'subscription.pricing.offer'], ['partner', 'Partenaires', 'subscription.pricing.partner']], array_map(fn (array $tab): array => [$tab['key'], $tab['label'], $tab['list']], $offers['section_tabs']));
         // Plus de jours gratuits à la publication : un abonnement validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
-        $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement validé pour être affiché, choisi avec « Prolonger ».'], $offers['heading']);
+        $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement payé et validé pour être affiché.'], $offers['heading']);
         $this->assertSame([(string) $one->getKey(), (string) $twelve->getKey()], array_column($offers['items'], 'id'));
-        $this->assertSame([['1 mois', 'Gratuit'], ['12 mois', (string) preg_replace('/\s+/u', ' ', Number::currency(45000, 'XAF', 'fr'))]], array_map(fn (array $item): array => [$item['title'], $item['highlight']], $offers['items']));
+        // La durée en titre, le prix dessous en gris (décision 2026-12-05-tarifs-prix-en-gris).
+        $this->assertSame([['1 mois', 'Gratuit', null], ['12 mois', $twelve->priceLabel('fr'), null]], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['highlight'] ?? null], $offers['items']));
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');
         $this->assertSame('Partenaires', $partners['heading']['title']);
-        $this->assertSame('Un abonnement validé pour être affiché, choisi avec « Prolonger ».', $partners['heading']['subtitle']);
+        $this->assertSame('Un abonnement payé et validé pour être affiché.', $partners['heading']['subtitle']);
         $this->assertSame([(string) $partner->getKey()], array_column($partners['items'], 'id'));
     }
 
-    public function test_my_space_links_to_the_pricing(): void
+    public function test_my_space_no_longer_links_to_the_pricing(): void
     {
         $user = User::factory()->create(['locale' => 'fr']);
         $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
         $menu = $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        $entry = collect($menu)->firstWhere('key', 'pricing');
 
-        $this->assertSame(['Tarifs', 'subscription.pricing.offer', 'Abonnements'], [$entry['label'], $entry['list'], $entry['group']['label']]);
+        // « Tarifs » est dans le menu ⋮ de « Mes offres » et de « Mes partenaires » (décision 2026-12-05-tarifs-hors-mon-espace).
+        $this->assertNull(collect($menu)->firstWhere('key', 'pricing'));
     }
 }

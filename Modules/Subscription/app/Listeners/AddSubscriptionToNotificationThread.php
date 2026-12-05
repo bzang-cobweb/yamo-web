@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Listeners;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
@@ -23,8 +24,9 @@ use Modules\Subscription\Support\ExtendAction;
  * - en bas, « Écrire » à l'équipe, plus « Voir » (décision 2026-12-04-messages-abonnement) ;
  * - « Info » : les lignes « Valable jusqu'au » (validé), « Abonnement », « Référence » (décision
  *   2026-12-04-info-reference-abonnement) ;
- * - « Info » garde son texte sous l'en-tête de l'offre ou du partenaire (décision 2026-12-04-info-texte-abonnement) :
- *   l'abonnement, sa référence et les instructions de paiement (Orange Money, MTN MoMo…), comme dans l'e-mail.
+ * - « Info » garde un texte sous l'en-tête de l'offre ou du partenaire (décision 2026-12-04-info-texte-abonnement) :
+ *   toujours les indications de paiement de son pays (Orange Money, MTN MoMo…), à la place du message (décision
+ *   2026-12-05-info-abonnement-indications-paiement).
  */
 final class AddSubscriptionToNotificationThread
 {
@@ -53,6 +55,16 @@ final class AddSubscriptionToNotificationThread
         $lines[] = ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
         $event->data['info_lines'] = $lines;
+        // Le texte de « Info » : toujours les indications de paiement du pays de l'offre ou du partenaire, à la place du
+        // message de la notification (décision 2026-12-05-info-abonnement-indications-paiement) ; sans indications, le
+        // message reste.
+        $target = $subscription->target();
+        $countryId = $target instanceof Model && $target->getAttribute('country_id') !== null ? (int) $target->getAttribute('country_id') : null;
+        $instructions = Setting::paymentInstructions($locale, $countryId);
+        if ($instructions !== null && trim($instructions) !== '') {
+            $event->data['summary'] = $instructions;
+            $event->data['text_links'] = [];
+        }
         // Sous le titre de la barre, le type et la durée : « Abonnement · 3 mois » (décision 2026-12-04-type-sous-le-titre).
         $months = (string) trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
         $event->data['type_label'] = trim(((string) ($event->data['type_label'] ?? __('subscription::subscription.label'))).' · '.$months);
@@ -67,7 +79,6 @@ final class AddSubscriptionToNotificationThread
         // Le statut en tête, comme toute notification (décision 2026-12-05-statut-notification-partout) : validé, la
         // pastille d'affichage de sa carte (« Affiché jusqu'au … ») ; en attente ou refusé, le statut de l'abonnement
         // (décision 2026-12-05-fil-abonnement-statut-carte).
-        $target = $subscription->target();
         $tag = $subscription->status === SubscriptionStatusEnum::VALIDATED && $target instanceof Subscribable
             ? $target->subscriptionDisplayTag($locale)
             : ['label' => $subscription->status->label(), 'tone' => $subscription->status->tone()];

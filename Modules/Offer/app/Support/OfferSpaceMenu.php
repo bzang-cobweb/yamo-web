@@ -7,12 +7,15 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\OfferCardTitle;
+use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
+use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
@@ -20,9 +23,10 @@ use Modules\Subscription\Support\ExtendAction;
 /**
  * La page d'une offre pour son propriétaire, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre),
  * sur le modèle de la page d'un partenaire : présentée comme le profil, sa photo, son titre et sa ligne de type, puis
- * « Informations », « Calendrier », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
- * ou « Dépublier », « Retirer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
- * sous-menu du profil : `offer.12`, et ses statistiques `offer.12.stats`.
+ * « Informations », « Calendrier », « Notifications », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
+ * ou « Dépublier », « Supprimer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
+ * sous-menu du profil : `offer.12`, ses « Informations » `offer.12.info` (une étape du formulaire par lien, décision
+ * 2026-12-05-page-offre-etapes) et ses statistiques `offer.12.stats`.
  */
 final class OfferSpaceMenu
 {
@@ -53,7 +57,7 @@ final class OfferSpaceMenu
     }
 
     /**
-     * `12` : la page ; `12.stats` : « Statistiques ». Un autre compte que son propriétaire, ou aucun domaine actif :
+     * `12` : la page ; `12.info` : « Informations » ; `12.stats` : « Statistiques ». Un autre compte que son propriétaire, ou aucun domaine actif :
      * `null` (404), comme une offre qui n'existe pas.
      *
      * @return array<string, mixed>|null
@@ -61,7 +65,7 @@ final class OfferSpaceMenu
     public function resolve(User $user, string $rest): ?array
     {
         [$key, $page] = array_pad(explode('.', $rest, 2), 2, null);
-        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'stats'], true) || app(DomainRegistry::class)->active() === null) {
+        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'info', 'stats'], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
         $offer = Offer::query()->with(['media', 'address'])->find((int) $key);
@@ -69,23 +73,44 @@ final class OfferSpaceMenu
             return null;
         }
 
-        return $page === 'stats' ? $this->statistics($offer) : $this->page($user, $offer);
+        return match ($page) {
+            'info' => $this->information($user, $offer),
+            'stats' => $this->statistics($offer),
+            default => $this->page($user, $offer),
+        };
     }
 
     /** @return array<string, mixed> */
     private function page(User $user, Offer $offer): array
     {
         $locale = $user->preferredLocale();
-        [$title, $line] = OfferCardTitle::composedFirst($offer, $locale);
+        // Le titre saisi de l'offre en titre de la page ; dessous, la ligne du type (décision 2026-12-05-page-offre-titre).
+        [$title, $line] = OfferCardTitle::of($offer, $locale);
         $gate = Gate::forUser($user);
         $links = [];
 
-        // « Informations » : le formulaire de l'offre, entier (une étape par lien effacerait les autres valeurs).
-        $links[] = $this->entry('information', __('offer::offer.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('offer::offer.space.information_description'), ['form' => OfferForm::name(), 'record' => (string) $offer->getKey()]);
+        // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
+        $links[] = $this->entry('information', __('offer::offer.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('offer::offer.space.information_description'), ['menu' => self::name($offer).'.info']);
         // « Calendrier » : ses demandes en attente en deuxième ligne, ouvert sur la première à traiter.
         $pending = $offer->bookings()->awaitingAnswer()->count();
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
-        // « Abonnement », publiée : le même lien que la page d'un partenaire, son affichage en deuxième ligne.
+        // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification ; ses non lues en
+        // deuxième ligne (décision 2026-12-05-page-offre-reservations-abonnement).
+        $unread = $this->unreadCards($user, $offer, OfferNotificationFilter::BOOKING);
+        $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $this->unreadLine($unread), [
+            'list' => ReceivedBookingListing::name(),
+            'filter' => ['offer' => (string) $offer->getKey()],
+        ]);
+        // « Messages » : ses notifications de messages, l'offre et le type fixés (cachés) dans les filtres (décision
+        // 2026-12-05-notifications-offre-trois-liens).
+        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($this->unreadCards($user, $offer, OfferNotificationFilter::MESSAGE)), [
+            'link' => '/notifications/filtered',
+            'list' => 'notifications',
+            'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::MESSAGE],
+        ]);
+        // « Abonnement », publiée, son affichage en deuxième ligne : le même lien que la page d'un partenaire
+        // (`ExtendAction::pageTarget`) — le fil de son abonnement ouvert sur sa dernière notification, sinon le formulaire
+        // pour en choisir un (le premier, à tout moment), sinon son historique (décision 2026-12-05-page-offre-abonnement-fil).
         $subscription = ExtendAction::pageTarget($offer, $user, $gate->allows('extend', $offer));
         if ($subscription !== null) {
             $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $offer->displayTag($locale)['label'], $subscription);
@@ -110,7 +135,9 @@ final class OfferSpaceMenu
             'data' => $links,
             // En bas, « Prolonger l'abonnement » quand c'est proposé ; jamais affichée encore, « Choisir un abonnement ».
             'footer' => $extend === null ? null : [
-                'label' => $offer->expires_at === null ? __('offer::offer.space.choose') : __('offer::offer.space.extend'),
+                // Jamais affichée encore, ou aucun abonnement encore : « Choisir un abonnement » (décision
+                // 2026-12-05-page-offre-abonnement-fil).
+                'label' => $offer->expires_at === null || $offer->hasNoSubscriptionYet() ? __('offer::offer.space.choose') : __('offer::offer.space.extend'),
                 'form' => SubscriptionExtendForm::name(),
                 'record' => $extend,
             ],
@@ -131,13 +158,42 @@ final class OfferSpaceMenu
                 ] : null,
                 $gate->allows('delete', $offer) ? [
                     'key' => 'remove',
-                    // « Retirer », le mot des offres, comme sa confirmation « Retirer cette offre ? ».
-                    'label' => __('offer::offer.list.remove'),
-                    'confirm' => __('offer::offer.list.confirm'),
-                    ...Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.list.removed'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),
+                    // « Supprimer », comme la page d'un partenaire (décision 2026-12-05-page-offre-titre).
+                    'label' => __('offer::offer.space.remove'),
+                    'confirm' => __('offer::offer.space.remove_confirm'),
+                    ...Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.space.removed'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
             ])),
         ];
+    }
+
+    /**
+     * « Informations » : une étape du formulaire de l'offre par lien, dans l'ordre du formulaire, ses champs en deuxième
+     * ligne ; chacun ouvre le formulaire sur cette étape seule, le reste gardé. Sans l'étape « Langue » : la langue de
+     * saisie se choisit dans le formulaire entier.
+     *
+     * @return array<string, mixed>
+     */
+    private function information(User $user, Offer $offer): array
+    {
+        $form = (new OfferForm($user))->forRecord((string) $offer->getKey());
+        $labels = collect($form->fields())->mapWithKeys(fn ($field): array => [$field->name => (string) ($field->getLabel() ?? '')]);
+        $links = [];
+        foreach ($form->allSteps() as $index => $step) {
+            if ($step->fields === [OfferForm::CONTENT_LOCALE]) {
+                continue;
+            }
+            // En deuxième ligne : le nombre de photos ; la description des blocs d'informations ; sinon les champs de
+            // l'étape (décision 2026-12-05-informations-etape-langue).
+            $description = match ($step->fields) {
+                ['photos'] => trans_choice('offer::offer.space.photos_count', $offer->getMedia(Offer::PHOTOS)->count(), ['count' => $offer->getMedia(Offer::PHOTOS)->count()]),
+                ['informations'] => (string) __('offer::offer.informations.help'),
+                default => implode(', ', array_values(array_unique(array_filter(array_map(fn (string $name): string => $labels[$name] ?? '', $step->fields))))),
+            };
+            $links[] = $this->entry('step-'.($index + 1), (string) $step->title, ['ios' => 'square.and.pencil', 'android' => 'edit'], $description === '' ? null : $description, ['form' => OfferForm::name(), 'record' => OfferForm::record($offer, $index + 1)]);
+        }
+
+        return ['title' => __('offer::offer.space.information'), 'data' => $links];
     }
 
     /**
@@ -192,6 +248,24 @@ final class OfferSpaceMenu
      * @param  array<string, mixed>  $target
      * @return array<string, mixed>
      */
+    /** « 2 notifications non lues », ou rien. */
+    private function unreadLine(int $unread): ?string
+    {
+        return $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]);
+    }
+
+    /** Ses cartes non lues de ce type sur l'offre : un fil compte pour une, une notification sans fil aussi. */
+    private function unreadCards(User $user, Offer $offer, string $type): int
+    {
+        return (int) $user->unreadNotifications()
+            ->where('data->offer_id', $offer->getKey())
+            ->whereIn('type', app(NotificationFilters::class)->classesOf($type))
+            // Sans le tri de la relation (`created_at`) : MariaDB refuse un tri avec un agrégat sans GROUP BY.
+            ->reorder()
+            ->selectRaw('count(distinct coalesce(thread, id)) as cards')
+            ->value('cards');
+    }
+
     private function entry(string $key, string $label, array $icon, ?string $description, array $target): array
     {
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $description, ...$target];

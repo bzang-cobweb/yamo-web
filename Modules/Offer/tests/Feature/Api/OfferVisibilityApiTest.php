@@ -12,7 +12,9 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\WishlistService;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 use Tests\TestCase;
 
 /**
@@ -209,6 +211,10 @@ class OfferVisibilityApiTest extends TestCase
         $owner = $this->member();
         $soon = $this->home($owner, 'Douala', today()->addDays(3));
         $far = $this->home($owner, 'Kribi', today()->addMonth());
+        // Déjà abonnée : loin de sa fin, pas de « Prolonger » ; sans abonnement encore, le premier se choisit à tout moment
+        // (décision 2026-12-05-premier-abonnement-a-tout-moment).
+        $first = $this->home($owner, 'Edéa', today()->addMonth());
+        UserSubscription::factory()->for($far, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $ended = $this->home($owner, 'Limbé', today()->subDays(2));
         $undated = $this->home($owner, 'Buéa', null);
         $undated->update(['starts_at' => null, 'expires_at' => null]);
@@ -221,6 +227,7 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertContains('Prolonger', $actions($ended));
         $this->assertContains('Prolonger', $actions($undated));
         $this->assertNotContains('Prolonger', $actions($far));
+        $this->assertContains('Prolonger', $actions($first));
         $this->api($owner, 'POST', "/api/v1/offers/{$far->getKey()}/extend", $extend)->assertForbidden();
         // Pas la sienne : introuvable, comme ses autres actions.
         $this->api($this->member(), 'POST', "/api/v1/offers/{$soon->getKey()}/extend", $extend)->assertNotFound();

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-demande-abonnement-sans-expiration.md
+
 # `2026-12-04` — Le fil d'une notification d'abonnement : le titre de l'offre, l'auteur de la demande, l'abonnement à chaque étape
 
 - **Type** : décision

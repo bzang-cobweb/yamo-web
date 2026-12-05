@@ -56,7 +56,6 @@ return [
         'salutation' => 'The :app team',
         // L'abonnement, en tête du texte (décision 2026-12-04-notification-abonnement).
         // Une demande dans le fil : sa fin d'affichage d'alors.
-        'expires' => 'expires on :date',
         // Une étape validée du fil : sa fin d'affichage.
         'until' => 'until :date',
         'plan' => 'Subscription: :duration · :amount',
@@ -117,6 +116,8 @@ return [
         'field' => 'Subscription',
         'ended' => 'Not displayed for now.',
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
+        // Fini sans abonnement encore (décision 2026-12-05-pas-affiche-sans-abonnement).
+        'not_subscribed' => 'Not displayed for now.',
         'never' => 'Not displayed yet.',
         'payment' => 'A paid subscription is paid outside the app: the reference and payment instructions arrive in your notifications, and the display is extended as soon as the payment is received.',
         'submit' => 'Choose this subscription',
@@ -137,7 +138,6 @@ return [
     'user_plural' => 'Member subscriptions',
     // La page « Tarifs » (décision 2026-12-04-page-tarifs).
     'pricing' => [
-        'group' => 'Subscriptions',
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Pricing',
         'title' => 'Pricing',
@@ -147,6 +147,6 @@ return [
             'partner' => 'Partners',
         ],
         'empty' => 'No subscription offered for now.',
-        'intro' => 'A validated subscription to be displayed, chosen with « Extend ».',
+        'intro' => 'A paid and validated subscription to be displayed.',
     ],
 ];

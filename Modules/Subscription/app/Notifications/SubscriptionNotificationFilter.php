@@ -4,7 +4,6 @@ namespace Modules\Subscription\Notifications;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
-use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\NotificationFilter;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
@@ -104,11 +103,7 @@ class SubscriptionNotificationFilter implements NotificationFilter
         $amount = $subscription->amount > 0 ? $subscription->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale);
 
         $parts = [$title, (string) trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale), $amount];
-        // Une demande : quand l'affichage expirait alors (décision 2026-12-04-fil-abonnement-etapes).
-        $expires = $data['expires_on'] ?? null;
-        if (($data['subscription_status'] ?? null) === SubscriptionStatusEnum::PENDING->value && is_string($expires) && $expires !== '') {
-            $parts[] = (string) __('subscription::subscription.notify.expires', ['date' => Carbon::parse($expires)->locale($locale)->isoFormat('ll')], $locale);
-        }
+        // Une demande : sans date d'expiration (décision 2026-12-05-demande-abonnement-sans-expiration).
         // Validé : jusqu'à quand il est affiché (décision 2026-12-04-fil-abonnement-etapes).
         if (($data['subscription_status'] ?? null) === SubscriptionStatusEnum::VALIDATED->value && $subscription->expires_at !== null) {
             $parts[] = (string) __('subscription::subscription.notify.until', ['date' => $subscription->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale);
@@ -135,6 +130,21 @@ class SubscriptionNotificationFilter implements NotificationFilter
     }
 
     public function scope(array $filters): ?array
+    {
+        return null;
+    }
+
+    public function fixedType(array $filters): ?string
+    {
+        return null;
+    }
+
+    public function pageTitle(array $filters): ?string
+    {
+        return null;
+    }
+
+    public function pageCount(array $filters, int $total): ?string
     {
         return null;
     }

@@ -20,6 +20,7 @@ use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
@@ -533,6 +534,31 @@ class BookingApiTest extends TestCase
         Notification::assertSentTo($owner, BookingRequestReceived::class, fn (BookingRequestReceived $notification, array $channels): bool => $notification->step === BookingStepEnum::RECEIVED && $channels === ['database']);
     }
 
+    public function test_requests_and_my_bookings_filter_stays_and_visits(): void
+    {
+        // Décision 2026-12-05-filtre-sejour-visite : « Séjour ou visite » dans « Demandes » (sans logement choisi) et
+        // « Mes réservations ».
+        $owner = $this->member();
+        $guest = $this->member();
+        $furnished = $this->home(true, $owner);
+        $unfurnished = $this->home(false, $owner);
+        $stay = Booking::factory()->for($furnished)->for($guest)->create(['type' => BookingTypeEnum::STAY]);
+        $visit = Booking::factory()->for($unfurnished)->for($guest)->create(['type' => BookingTypeEnum::VISIT]);
+        $ids = fn (User $user, string $list, string $query = ''): array => array_column($this->asUser($user)->getJson("/api/v1/lists/{$list}{$query}")->assertOk()->json('data.items'), 'id');
+
+        foreach ([[$owner, 'offer.bookings.received'], [$guest, 'offer.bookings']] as [$user, $list]) {
+            $field = collect($this->asUser($user)->getJson("/api/v1/lists/{$list}")->json('data.filters'))->firstWhere('name', 'booking_type');
+            $this->assertSame(['Séjour ou visite', 'segmented', 'any'], [$field['label'], $field['type'], $field['default']]);
+            $this->assertSame(['any' => 'Tous', 'stay' => 'Séjour', 'visit' => 'Visite'], array_column($field['options'], 'label', 'value'));
+            $this->assertSame([(string) $stay->getKey()], $ids($user, $list, '?filter[booking_type]=stay'));
+            $this->assertSame([(string) $visit->getKey()], $ids($user, $list, '?filter[booking_type]=visit'));
+            $this->assertCount(2, $ids($user, $list, '?filter[booking_type]=any'));
+        }
+        // « Demandes » d'un logement : le filtre n'est montré que sans logement choisi.
+        $field = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->firstWhere('name', 'booking_type');
+        $this->assertSame(['offer', ['']], [$field['visible_when']['field'], $field['visible_when']['values']]);
+    }
+
     public function test_accepting_from_the_card_and_the_counter_of_each_home(): void
     {
         // Décision 2026-11-19-contrat-reservations-logements-profil.
@@ -567,9 +593,10 @@ class BookingApiTest extends TestCase
         // 2026-11-21-demandes-titre-sous-filtres et 2026-11-21-demandes-d-une-offre).
         // Le titre du logement dans la barre du haut (décision 2026-11-21-demandes-titre-logement-barre) ; sous les
         // filtres, le nombre de demandes, filtres compris, sans la ligne du type (décision 2026-11-21-demandes-nombre).
-        $this->assertSame(OfferCardTitle::of($offer, 'fr')[0], $requests['title']);
-        $this->assertSame(['title' => '2 demandes reçues', 'subtitle' => null], $requests['heading']);
-        $this->assertSame('Aucune demande reçue', $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data.heading.title'));
+        // Depuis la page de l'offre : « Réservations », « 2 réservations » (décision 2026-12-05-page-offre-reservations-abonnement).
+        $this->assertSame('Réservations', $requests['title']);
+        $this->assertSame(['title' => '2 réservations', 'subtitle' => null], $requests['heading']);
+        $this->assertSame('Aucune réservation', $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data.heading.title'));
         $all = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data');
         $this->assertSame(['Demandes', '3 demandes reçues'], [$all['title'], $all['heading']['title']]);
         // Une recherche sur le nom du membre seul, comptée dans le nombre (décision 2026-11-21-demandes-recherche-nom).
@@ -577,8 +604,8 @@ class BookingApiTest extends TestCase
         $this->assertSame([], $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=travail")->json('data.items'));
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
-        $this->assertStringEndsWith(count($found['items']) === 1 ? ' demande reçue' : ' demandes reçues', $found['heading']['title']);
-        $this->assertSame(['status', 'period', 'offer'], array_column($requests['filters'], 'name'));
+        $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
+        $this->assertSame(['status', 'period', 'booking_type', 'offer'], array_column($requests['filters'], 'name'));
         // Le logement, choisi par « Demandes » de sa carte, en champ caché (décision 2026-11-21-demandes-filtre-logement-cache).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
         $this->assertCount(2, $requests['items']);
@@ -668,7 +695,7 @@ class BookingApiTest extends TestCase
         $cancelled = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::CANCELLED)->create();
         $filters = collect($data['filters'])->keyBy('name');
         // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
-        $this->assertSame(['status', 'period', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
+        $this->assertSame(['status', 'period', 'booking_type', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
         // Décision 2026-11-21-reservations-filtre-logement : les logements qu'il a demandés, par leur titre.
         $this->assertSame(['Offre', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
         $this->assertSame(array_map('strval', [$pending->offer_id, $upcoming->offer_id, $refused->offer_id]), array_column($filters['offer']['options'], 'value'));

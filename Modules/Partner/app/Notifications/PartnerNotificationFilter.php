@@ -173,6 +173,21 @@ class PartnerNotificationFilter implements NotificationFilter
         return null;
     }
 
+    public function fixedType(array $filters): ?string
+    {
+        return null;
+    }
+
+    public function pageTitle(array $filters): ?string
+    {
+        return null;
+    }
+
+    public function pageCount(array $filters, int $total): ?string
+    {
+        return null;
+    }
+
     public function fields(User $user, array $filters = []): array
     {
         return [];

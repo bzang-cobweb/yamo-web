@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-page-offre-reservations-abonnement.md
+
 # « Demandes » d'une offre : le titre du logement dans la barre du haut
 
 - **Date** : 2026-11-21
