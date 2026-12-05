@@ -2,11 +2,14 @@
 
 namespace Modules\Partner\Listeners;
 
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
+use Modules\Notification\Support\ActorData;
 use Modules\Notification\Support\StatusBox;
+use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
 use Modules\Partner\Forms\PartnerInvitationDeclineForm;
 use Modules\Partner\Models\Partner;
@@ -35,6 +38,8 @@ final class AddPartnerToNotificationThread
         if (! $partner instanceof Partner) {
             return;
         }
+
+        $this->teamAsAdministrator($event);
 
         $locale = app()->getLocale();
         $name = (string) $partner->getTranslation('name', $locale);
@@ -107,5 +112,27 @@ final class AddPartnerToNotificationThread
             $event->data['secondary_link'] = '/profile/'.PartnerInvitationDeclineForm::name().'?record='.$invitation->getKey();
             $event->data['secondary_link_label'] = (string) __('partner::partner.invitation.decline');
         }
+    }
+
+    /**
+     * Les étapes de l'équipe (« Partenaire accepté », « Partenaire refusé », un ajout ou une modification au back-office)
+     * n'ont pas d'auteur enregistré : « Administrateur » en tête de leur bulle (décision 2026-12-05-fil-equipe-administrateur).
+     */
+    private function teamAsAdministrator(NotificationThreadSerializing $event): void
+    {
+        $history = $event->data['history'] ?? [];
+        $authorless = array_values(array_filter(array_map(fn (array $step): ?string => $step['actor'] === null ? $step['id'] : null, $history)));
+        if ($authorless === []) {
+            return;
+        }
+        $team = DatabaseNotification::query()->whereKey($authorless)->whereIn('type', PartnerStatusEnum::notifications())->whereNull('user_id')->pluck('id')->all();
+        if ($team === []) {
+            return;
+        }
+
+        $event->data['history'] = array_map(
+            fn (array $step): array => in_array($step['id'], $team, true) ? [...$step, 'actor' => ActorData::administrator()] : $step,
+            $history,
+        );
     }
 }

@@ -37,7 +37,7 @@ class PartnerNotificationFilter implements NotificationFilter
 
     public function types(): array
     {
-        return [self::PARTNER => ['label' => __('partner::partner.notify.filter_type'), 'types' => [...PartnerStatusEnum::notifications(), PartnerInvitationReceived::class]]];
+        return [self::PARTNER => ['label' => __('partner::partner.notify.filter_type'), 'types' => [...PartnerStatusEnum::notifications(), PartnerInvitationReceived::class, PartnerMemberJoined::class]]];
     }
 
     /** La clé d'un statut dans le filtre « Statut » (`partner_published`). */
@@ -82,6 +82,9 @@ class PartnerNotificationFilter implements NotificationFilter
         if ($notification->getAttribute('type') === PartnerInvitationReceived::class) {
             return (string) __('partner::partner.invitation.card_title');
         }
+        if ($notification->getAttribute('type') === PartnerMemberJoined::class) {
+            return (string) __('partner::partner.invitation.joined_title');
+        }
 
         // Une notification d'un statut : « Partenaire », suivi de sa pastille (décision 2026-12-05-carte-partenaire-titre-statut).
         return PartnerStatusEnum::fromNotification($notification->getAttribute('type')) === null ? null : PartnerNotification::cardTitle();
@@ -116,6 +119,15 @@ class PartnerNotificationFilter implements NotificationFilter
         $partner = Partner::query()->find($data['partner_id'] ?? null);
         if ($partner === null) {
             return null;
+        }
+
+        // Un nouveau membre : le même pour tous, dans la langue du lecteur (décision 2026-12-05-invitation-acceptee-administrateurs).
+        if ($notification->getAttribute('type') === PartnerMemberJoined::class) {
+            $member = User::query()->find($notification->getAttribute('user_id'));
+
+            $inviterId = $data['inviter_id'] ?? null;
+
+            return PartnerMemberJoined::data($partner, (string) $member?->full_name, $inviterId === null ? null : User::query()->find($inviterId));
         }
 
         // Un message : le même pour tous, dans la langue du lecteur (décision 2026-11-27-partenaire-messages).

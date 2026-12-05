@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-vues-clics-sous-le-slogan.md
 # `2026-12-03` — Carte à image latérale : une ligne du bas, compteurs à gauche, vues et clics à droite
 
 - **Type** : décision

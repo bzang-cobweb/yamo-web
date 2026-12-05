@@ -61,6 +61,8 @@ return [
         'validation' => 'Validation',
     ],
     'member' => [
+        // Sous le nom, dans le panneau d'un membre : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
+        'since' => 'Membre depuis :date',
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Devenir partenaire',
         // Le bouton de « Mes partenaires » (décision 2026-11-27-mes-partenaires-ajouter).
@@ -209,6 +211,12 @@ return [
         'title' => 'Invitation',
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partenaire invitation',
+        // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
+        'joined_title' => 'Nouveau membre',
+        'joined_body' => ':name a rejoint « :partner ».',
+        'joined_body_by' => ':name a rejoint « :partner » sur invitation de :inviter.',
+        'joined_subject' => ':name a rejoint « :partner » sur :app',
+        'joined_sms' => ':app : :name a rejoint « :partner ».',
         'body' => 'Vous êtes invité à rejoindre « :partner » : vous lirez ses messages et suivrez sa validation.',
         'subject' => 'Invitation à rejoindre « :partner » sur :app',
         'greeting' => 'Bonjour,',

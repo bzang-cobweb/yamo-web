@@ -24,6 +24,8 @@ use Modules\Partner\Notifications\PartnerInvitationSent;
  */
 final class PartnerInvitationService
 {
+    public function __construct(private readonly PartnerNotifierService $notifier) {}
+
     /**
      * Invite le contact saisi (`email`, ou `phone` et `phone_country`). Déjà membre : rien. Déjà invité : l'expiration
      * repart, sans nouveau message. Sinon, une invitation et son message.
@@ -104,7 +106,7 @@ final class PartnerInvitationService
         abort_unless($invitation->user_id === $user->getKey(), 404);
 
         // Relue sous verrou : deux réponses simultanées ne passent pas toutes les deux.
-        DB::transaction(function () use ($invitation, $user, $accept): void {
+        $joined = DB::transaction(function () use ($invitation, $user, $accept): bool {
             $locked = PartnerInvitation::query()->with('partner')->whereKey($invitation->getKey())->lockForUpdate()->firstOrFail();
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages(['answer' => __('partner::partner.invitation.closed')]);
@@ -116,8 +118,17 @@ final class PartnerInvitationService
             // Déjà rattaché entre-temps (back-office) : son rôle reste.
             if ($accept && ! $locked->partner->isAdministeredBy($user->getKey())) {
                 $locked->partner->users()->attach($user->getKey(), ['is_admin' => false]);
+
+                return true;
             }
+
+            return false;
         });
+
+        // Ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
+        if ($joined) {
+            $this->notifier->memberJoined($invitation->partner, $user, $invitation->invited_by);
+        }
     }
 
     /** Annule une invitation de `$partner` qui attend encore (404 sinon). */

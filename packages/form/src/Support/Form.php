@@ -156,9 +156,10 @@ abstract class Form
 
     /**
      * A person at the top of the form, like the profile: their photo, round, or their initials; a green ring when
-     * online; their name under it (decision 2026-12-05-membre-formulaire-servi). `null` by default: none.
+     * online; their name under it (decision 2026-12-05-membre-formulaire-servi), then an optional `subtitle` line
+     * (« Membre depuis décembre 2026 », decision 2026-12-05-avatar-sous-titre). `null` by default: none.
      *
-     * @return array{name: string, initials: string, photo: string|null, online: bool}|null
+     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle?: string|null}|null
      */
     public function avatar(): ?array
     {

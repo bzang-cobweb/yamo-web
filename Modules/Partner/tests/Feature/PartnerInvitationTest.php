@@ -16,6 +16,7 @@ use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerInvitationReceived;
 use Modules\Partner\Notifications\PartnerInvitationSent;
+use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Services\PartnerNotifierService;
 
 /**
@@ -188,6 +189,66 @@ class PartnerInvitationTest extends AuthFilamentTestCase
 
         $this->assertSame([PartnerInvitationReceived::class], $newcomer->notifications()->pluck('type')->all());
         $this->assertSame($newcomer->getKey(), PartnerInvitation::query()->value('user_id'));
+    }
+
+    public function test_the_admins_are_told_when_an_invitee_accepts(): void
+    {
+        $inviter = $this->member();
+        $otherAdmin = $this->member();
+        $member = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test', 'first_name' => 'Awa', 'last_name' => 'Ngono']);
+        $partner = $this->partner($inviter, $member);
+        $partner->users()->attach($otherAdmin, ['is_admin' => true]);
+        $this->invite($inviter, $partner, 'awa@example.test');
+        $invitation = PartnerInvitation::query()->sole();
+
+        Notification::fake();
+        $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertNoContent();
+
+        // Dans l'onglet de celui qui a invité ; l'autre administrateur par ses canaux seulement ; ni le membre ni l'invité.
+        Notification::assertSentTo($inviter, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined, array $channels): bool => in_array('database', $channels, true)
+            && $joined->toArray($inviter)['body'] === 'Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.');
+        Notification::assertSentTo($otherAdmin, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined, array $channels): bool => ! in_array('database', $channels, true));
+        Notification::assertNotSentTo([$member, $invitee], PartnerMemberJoined::class);
+    }
+
+    public function test_the_new_member_bubble_comes_before_what_the_member_writes_next(): void
+    {
+        // Une vraie file : seul ce qui est écrit tout de suite arrive dans le fil.
+        config(['queue.default' => 'database']);
+        $inviter = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test', 'first_name' => 'Awa', 'last_name' => 'Ngono']);
+        $partner = $this->partner($inviter);
+        $this->invite($inviter, $partner, 'awa@example.test');
+        $this->api($invitee, 'POST', '/partner-invitations/'.PartnerInvitation::query()->value('id').'/answer', ['answer' => 'accept'])->assertNoContent();
+        // Il écrit une seconde plus tard (le fil classe à la seconde) ; la file n'a encore rien envoyé.
+        $this->travel(1)->seconds();
+        $this->api($invitee, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Bonjour tout le monde'])->assertNoContent();
+
+        $id = $this->api($inviter, 'GET', '/notifications')->json('data.items.0.id');
+        $history = $this->api($inviter, 'GET', '/notifications/'.$id)->json('data.history');
+        $this->assertSame(['Nouveau membre', 'Partenaire message'], array_slice(array_column($history, 'label'), -2));
+    }
+
+    public function test_the_new_member_message_is_read_in_the_thread(): void
+    {
+        $inviter = $this->member();
+        $member = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test', 'first_name' => 'Awa', 'last_name' => 'Ngono']);
+        $partner = $this->partner($inviter, $member);
+        $this->invite($inviter, $partner, 'awa@example.test');
+        $this->api($invitee, 'POST', '/partner-invitations/'.PartnerInvitation::query()->value('id').'/answer', ['answer' => 'accept'])->assertNoContent();
+
+        // L'administrateur : « Nouveau membre » ; tous les membres le lisent dans le fil, en bulle du nouveau membre.
+        $card = $this->api($inviter, 'GET', '/notifications')->json('data.items.0');
+        $this->assertSame('Nouveau membre', $card['title']);
+        foreach ([$inviter, $member, $invitee] as $reader) {
+            $id = $this->api($reader, 'GET', '/notifications?filter[type]=partner')->json('data.items.0.id');
+            $history = collect($this->api($reader, 'GET', '/notifications/'.$id)->json('data.history'));
+            $joined = $history->firstWhere('label', 'Nouveau membre');
+            $this->assertSame('Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.', $joined['message']);
+            $this->assertSame((string) $invitee->getKey(), $joined['actor']['id']);
+        }
     }
 
     public function test_an_admin_lists_masked_pending_invitations_and_cancels_one(): void

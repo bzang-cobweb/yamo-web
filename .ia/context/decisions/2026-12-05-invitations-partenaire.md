@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-05-invitation-acceptee-administrateurs.md
 # `2026-12-05` — Un administrateur invite un membre ; l'ajout direct est écarté
 
 - **Type** : décision

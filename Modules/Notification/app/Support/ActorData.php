@@ -40,10 +40,22 @@ final class ActorData
         if (! $user->isSuperAdmin() && ! $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value)) {
             return self::from($user);
         }
+
+        return self::administrator((string) $user->getKey());
+    }
+
+    /**
+     * « Administrateur », sans photo ni page : un compte du back-office, ou l'équipe quand l'action n'a pas d'auteur
+     * enregistré (la validation d'un partenaire, décision 2026-12-05-fil-equipe-administrateur) ; `$id` vide alors.
+     *
+     * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
+     */
+    public static function administrator(string $id = ''): array
+    {
         $name = (string) __('notification::notification.administrator');
 
         return [
-            'id' => (string) $user->getKey(),
+            'id' => $id,
             'name' => $name,
             'initials' => mb_strtoupper(mb_substr($name, 0, 1)),
             'photo' => null,

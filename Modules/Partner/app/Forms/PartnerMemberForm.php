@@ -9,6 +9,7 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\FormAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
@@ -128,7 +129,21 @@ class PartnerMemberForm extends Form
             'initials' => (string) $member->initials,
             'photo' => MediaUrl::onRequestHost($member->publicAvatarUrl('list')),
             'online' => (bool) $member->is_online,
+            // « Membre depuis décembre 2026 » : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
+            'subtitle' => $this->since(),
         ];
+    }
+
+    /** « Membre depuis décembre 2026 », la date de son rattachement au partenaire ; `null` sans date. */
+    private function since(): ?string
+    {
+        $joined = $this->member?->getRelationValue('pivot')?->getAttribute('created_at');
+        if ($joined === null) {
+            return null;
+        }
+        $locale = app()->getLocale();
+
+        return (string) __('partner::partner.member.since', ['date' => Carbon::parse($joined)->locale($locale)->isoFormat('MMMM YYYY')]);
     }
 
     /** @return list<FormAction> */

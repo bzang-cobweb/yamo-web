@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
 
@@ -110,6 +111,27 @@ class PartnerNotifierService
         // Au destinataire seulement : ni e-mail ni SMS aux autres membres (décision 2026-11-27-partenaire-message-sans-relais) ;
         // ils le lisent dans le fil.
         $recipient->notify(new PartnerMessageReceived($partner, $sender, $text));
+    }
+
+    /**
+     * `$member` a accepté une invitation (décision 2026-12-05-invitation-acceptee-administrateurs) : une notification dans
+     * le fil, dans l'onglet de l'administrateur qui l'a invité (s'il l'est encore, sinon du premier administrateur), par
+     * e-mail et SMS seulement pour les autres administrateurs ; jamais au nouveau membre, qui en est l'auteur.
+     */
+    public function memberJoined(Partner $partner, User $member, int|string|null $inviterId): void
+    {
+        $admins = $partner->users()->wherePivot('is_admin', true)->whereKeyNot($member->getKey())->orderBy('users.id')->get();
+        $recipient = $admins->first(fn (User $admin): bool => (string) $admin->getKey() === (string) $inviterId) ?? $admins->first();
+        if ($recipient === null) {
+            return;
+        }
+
+        $inviter = $inviterId === null ? null : User::query()->find($inviterId);
+        $recipient->notify(new PartnerMemberJoined($partner, $member, $inviter));
+        $others = $admins->reject(fn (User $admin): bool => $admin->is($recipient));
+        if ($others->isNotEmpty()) {
+            Notification::send($others, new PartnerMemberJoined($partner, $member, $inviter, inTab: false));
+        }
     }
 
     /**

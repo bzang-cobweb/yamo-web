@@ -250,6 +250,8 @@ class PartnerSpaceApiTest extends TestCase
         // En tête : son nom et ses initiales ; à la hauteur de son contenu ; sans champ ni bouton d'envoi.
         $data = $form($admin, $helper)->assertOk()->json('data');
         $this->assertSame(['Bertrand Mbia', 'BM', null, true, true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['submit']['hidden']]);
+        // Sous son nom, son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
+        $this->assertSame('Membre depuis '.now()->locale('fr')->isoFormat('MMMM YYYY'), $data['avatar']['subtitle']);
         $actions = collect($data['after_submit'])->keyBy('key');
         // Son e-mail, masqué, à lire seulement : un champ, pas un lien (décision 2026-12-05-membre-coordonnees-lecture-seule) ;
         // pas de téléphone, il n'en a pas.

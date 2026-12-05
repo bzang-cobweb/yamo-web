@@ -61,6 +61,8 @@ return [
         'validation' => 'Prüfung',
     ],
     'member' => [
+        // Sous le nom, dans le panneau d'un membre : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
+        'since' => 'Mitglied seit :date',
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Partner werden',
         'add' => 'Partner hinzufügen',
@@ -204,6 +206,12 @@ return [
         'title' => 'Einladung',
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partner-Einladung',
+        // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
+        'joined_title' => 'Neues Mitglied',
+        'joined_body' => ':name ist „:partner“ beigetreten.',
+        'joined_body_by' => ':name ist „:partner“ auf Einladung von :inviter beigetreten.',
+        'joined_subject' => ':name ist „:partner“ auf :app beigetreten',
+        'joined_sms' => ':app: :name ist „:partner“ beigetreten.',
         'body' => 'Sie sind eingeladen, „:partner“ beizutreten: Sie lesen seine Nachrichten und verfolgen seine Prüfung.',
         'subject' => 'Einladung zu „:partner“ auf :app',
         'greeting' => 'Hallo,',

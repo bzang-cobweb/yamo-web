@@ -151,6 +151,9 @@ class PartnerThreadTest extends AuthFilamentTestCase
             $this->assertCount(1, $cards);
             $page = $this->api($reader, 'GET', '/notifications/'.$cards[0]['id'])->assertOk()->json('data');
             $this->assertSame($labels, array_column($page['history'], 'label'));
+            // L'étape de l'équipe : « Administrateur » en tête de sa bulle, sans page (décision 2026-12-05-fil-equipe-administrateur).
+            $accepted = collect($page['history'])->firstWhere('label', 'Partenaire accepté');
+            $this->assertSame(['Administrateur', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
             // Le fil d'un groupe, sur la carte et sur la page (décision 2026-11-27-notification-group).
             $this->assertTrue($cards[0]['group']);
             $this->assertTrue($page['group']);
