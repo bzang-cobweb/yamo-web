@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-carte-partenaire-sans-supprimer.md
+
 # `2026-12-03` — « Mes partenaires » : « Supprimer », avec une confirmation claire
 
 - **Type** : décision

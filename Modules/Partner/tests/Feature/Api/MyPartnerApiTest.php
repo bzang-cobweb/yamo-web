@@ -208,11 +208,9 @@ class MyPartnerApiTest extends TestCase
         $partner->forgetTranslation('slogan', 'fr')->save();
         $this->assertNull($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0.subtitle'));
         $this->assertSame('partner.partner', $item['edit']['form']);
-        // « Supprimer », et une confirmation qui dit que c'est pour tous, restaurable par le support (décisions
-        // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).
-        $this->assertSame('Supprimer', $item['delete']['label']);
-        $this->assertSame('Supprimer ce partenaire ? Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.', $item['delete']['confirm']);
-        $this->assertSame('Partenaire supprimé.', $item['delete']['success']['message']);
+        // Plus de « Supprimer » sur la carte : il est en bas de la page du partenaire (décision
+        // 2026-12-05-carte-partenaire-sans-supprimer).
+        $this->assertNull($item['delete']);
         // « Historique » dans le menu : la page de la dernière notification de son fil (décision
         // 2026-11-27-mes-partenaires-historique).
         // « Voir » seul : plus de « Membres » ni de « Statistiques » (décision
@@ -337,10 +335,11 @@ class MyPartnerApiTest extends TestCase
         $this->assertNull($card['edit']);
         $this->assertNull($card['delete']);
 
-        // L'administrateur modifie, puis retire ; sa carte a les deux.
+        // L'administrateur modifie, puis retire ; « Modifier » sur sa carte, « Supprimer » sur la page du partenaire.
         $card = $this->asUser($admin)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
         $this->assertSame('partner.partner', $card['edit']['form']);
-        $this->assertNotNull($card['delete']);
+        $this->assertNull($card['delete']);
+        $this->assertSame('Supprimer', $this->asUser($admin)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('footer.label'));
         $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}", ['name' => 'Modifié', 'description' => 'Texte.'])->assertNoContent();
         $this->asUser($admin)->deleteJson("/api/v1/partners/{$partner->getKey()}")->assertNoContent();
         $this->assertNull(Partner::query()->find($partner->getKey()));

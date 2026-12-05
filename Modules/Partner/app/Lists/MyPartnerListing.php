@@ -3,10 +3,8 @@
 namespace Modules\Partner\Lists;
 
 use App\Support\MediaUrl;
-use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
-use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
@@ -160,17 +158,9 @@ class MyPartnerListing extends Listing
         // paiement, un compteur vers sa notification (décision 2026-12-03-abonnements).
         ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
 
-        // « Supprimer » : pour un administrateur seulement ; met le partenaire en corbeille pour tous, et le dit (décisions
-        // 2026-12-03-partenaire-supprimer et 2026-12-03-partenaire-corbeille).
-        if (! $admin) {
-            return $item;
-        }
-
-        return $item->delete(
-            __('partner::partner.member.remove'),
-            __('partner::partner.member.remove_confirm'),
-            Submission::toRoute('api.v1.partners.destroy', SuccessAction::BACK, __('partner::partner.member.removed'), destructive: true, parameters: ['partner' => $record->getKey()]),
-        );
+        // Plus de « Supprimer » sur la carte : il est en bas de la page du partenaire (décisions
+        // 2026-12-05-page-partenaire-supprimer et 2026-12-05-carte-partenaire-sans-supprimer).
+        return $item;
     }
 
     /**
