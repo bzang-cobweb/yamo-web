@@ -111,10 +111,10 @@ class PartnerMembersListing extends Listing
 
             return;
         }
-        $query->join('partner_user', 'partner_user.user_id', '=', 'users.id')
-            ->where('partner_user.partner_id', $partner->getKey())
-            ->select('users.*', 'partner_user.is_admin as partner_is_admin')
-            ->orderByDesc('partner_user.is_admin')
+        $query->join(Partner::MEMBERS_TABLE, 'partner_users.user_id', '=', 'users.id')
+            ->where('partner_users.partner_id', $partner->getKey())
+            ->select('users.*', 'partner_users.is_admin as partner_is_admin')
+            ->orderByDesc('partner_users.is_admin')
             ->orderBy('users.first_name')
             ->orderBy('users.id');
     }

@@ -96,7 +96,7 @@ class PartnerStatusNotificationTest extends TestCase
             $data = $notification->toArray($helper);
 
             // « Accepté » (décision 2026-11-24-partenaires-validation-notifications), dans le fil du partenaire.
-            return $data['title'] === 'Partenaire accepté'
+            return $data['title'] === 'Partenaire'
                 && $data['body'] === "Votre partenaire « Déménageurs du Wouri » a été accepté par l'équipe."
                 && $data['link'] === '/lists/partner.mine'
                 && $data['partner_id'] === $partner->getKey()
@@ -145,7 +145,7 @@ class PartnerStatusNotificationTest extends TestCase
         Notification::assertSentTo($team, PartnerPublished::class, function (PartnerPublished $notification) use ($team, $helper): bool {
             $data = $notification->toArray($team);
 
-            return $data['title'] === 'Partenaire modifié'
+            return $data['title'] === 'Partenaire'
                 // Pour le destinataire : le partenaire, sans qui l'a modifié (décision 2026-11-26-partenaire-modifie-destinataires).
                 && $data['body'] === 'Le partenaire « Wouri Express » a été modifié.'
                 && $notification->notificationUserId($team) === $helper->getKey()
@@ -169,7 +169,7 @@ class PartnerStatusNotificationTest extends TestCase
         $this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
             ->postJson('/api/v1/partners', ['name' => 'Wouri Express', 'description' => 'Texte.'])->assertNoContent();
 
-        Notification::assertSentTo($team, PartnerPending::class, fn (PartnerPending $notification): bool => $notification->toArray($team)['title'] === 'Partenaire ajouté'
+        Notification::assertSentTo($team, PartnerPending::class, fn (PartnerPending $notification): bool => $notification->toArray($team)['title'] === 'Partenaire' && $notification->toArray($team)['action'] === 'created'
             && $notification->notificationUserId($team) === $member->getKey());
         // Celui qui agit, administrateur du partenaire qu'il propose, ne reçoit rien.
         Notification::assertNotSentTo($member, PartnerPending::class);

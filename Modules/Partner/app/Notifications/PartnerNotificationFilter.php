@@ -65,10 +65,14 @@ class PartnerNotificationFilter implements NotificationFilter
     /** L'étape d'une demande dans son suivi (« Partenaire modifié », « Partenaire accepté »), dans la langue du lecteur. */
     public function step(DatabaseNotification $notification, User $reader): ?string
     {
-        return $this->title($notification, $reader);
+        // Une étape d'un statut : son détail (« Partenaire modifié ») ; sa carte ne dit que « Partenaire » (décision
+        // 2026-12-05-carte-partenaire-titre-statut).
+        $detailed = $this->detailedTitle($notification);
+
+        return $detailed ?? $this->title($notification, $reader);
     }
 
-    /** « Partenaire accepté », « Partenaire modifié »…, dans la langue du lecteur ; `null` pour une autre notification. */
+    /** Le titre de sa carte, dans la langue du lecteur : « Partenaire » (statuts), « Message », « Partenaire invitation » ; `null` pour une autre notification. */
     public function title(DatabaseNotification $notification, User $reader): ?string
     {
         // Un message dans son fil (décision 2026-11-27-partenaire-messages).
@@ -76,9 +80,16 @@ class PartnerNotificationFilter implements NotificationFilter
             return (string) __('partner::partner.message.title');
         }
         if ($notification->getAttribute('type') === PartnerInvitationReceived::class) {
-            return (string) __('partner::partner.invitation.title');
+            return (string) __('partner::partner.invitation.card_title');
         }
 
+        // Une notification d'un statut : « Partenaire », suivi de sa pastille (décision 2026-12-05-carte-partenaire-titre-statut).
+        return PartnerStatusEnum::fromNotification($notification->getAttribute('type')) === null ? null : PartnerNotification::cardTitle();
+    }
+
+    /** « Partenaire accepté », « Partenaire modifié »…, l'étape d'une notification d'un statut ; `null` pour une autre. */
+    private function detailedTitle(DatabaseNotification $notification): ?string
+    {
         $status = PartnerStatusEnum::fromNotification($notification->getAttribute('type'));
         if ($status === null) {
             return null;

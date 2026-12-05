@@ -27,18 +27,20 @@ class PartnerInvitationReceived extends Notification implements HasNotificationT
     }
 
     /**
-     * Les données d'une invitation, dans la langue courante : « Invitation », le texte et le partenaire.
+     * Les données d'une invitation, dans la langue courante : « Invitation », le texte et le partenaire ; le texte aussi en
+     * bulle sur sa page (`message`), qui sans lui ne disait que « Invitation » (demande du 2026-12-05).
      *
-     * @return array{title: string, body: string, summary: string, partner_id: int, invitation_id: int, link: null, link_label: null, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, summary: string, message: string, partner_id: int, invitation_id: int, link: null, link_label: null, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public static function data(Partner $partner, int $invitationId): array
     {
         $body = (string) __('partner::partner.invitation.body', ['partner' => self::partnerName($partner)]);
 
         return [
-            'title' => (string) __('partner::partner.invitation.title'),
+            'title' => (string) __('partner::partner.invitation.card_title'),
             'body' => $body,
             'summary' => $body,
+            'message' => $body,
             'partner_id' => (int) $partner->getKey(),
             'invitation_id' => $invitationId,
             'link' => null,

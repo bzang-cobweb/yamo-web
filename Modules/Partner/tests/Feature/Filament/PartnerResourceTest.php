@@ -218,7 +218,7 @@ class PartnerResourceTest extends AuthFilamentTestCase
             ->callTableAction('validate', $pending);
 
         $this->assertSame(PartnerStatusEnum::PUBLISHED, $pending->fresh()->status);
-        Notification::assertSentTo($member, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toArray($member)['title'] === 'Partenaire accepté');
+        Notification::assertSentTo($member, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toArray($member)['title'] === 'Partenaire');
 
         // Sur la page du partenaire aussi.
         $other = Partner::factory()->for($pending->country)->create(['status' => PartnerStatusEnum::PENDING]);

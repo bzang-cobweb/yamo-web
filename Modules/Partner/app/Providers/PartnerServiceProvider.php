@@ -58,7 +58,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
             }
         });
 
-        User::resolveRelationUsing('partners', fn (User $user): BelongsToMany => $user->belongsToMany(Partner::class)->withPivot('is_admin')->withTimestamps());
+        User::resolveRelationUsing('partners', fn (User $user): BelongsToMany => $user->belongsToMany(Partner::class, Partner::MEMBERS_TABLE)->withPivot('is_admin')->withTimestamps());
 
         // La page « Partenaires » de l'app, une liste comme les autres (décision 2026-11-23-partenaires-liste-detail).
         $this->app->make(ListingRegistry::class)->register(PartnerListing::class);

@@ -207,13 +207,15 @@ return [
     // Les invitations à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire).
     'invitation' => [
         'title' => 'Invitation',
+        // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
+        'card_title' => 'Partenaire invitation',
         'body' => 'Vous êtes invité à rejoindre « :partner » : vous lirez ses messages et suivrez sa validation.',
         'subject' => 'Invitation à rejoindre « :partner » sur :app',
         'greeting' => 'Bonjour,',
         'open_app' => "Ouvrez :app pour accepter ou refuser l'invitation, valable :days jours.",
-        'sign_up' => "Inscrivez-vous dans l'application :app avec cette adresse ou ce numéro : l'invitation vous y attend :days jours.",
+        'sign_up' => "Inscrivez-vous ou connectez-vous dans l'application :app avec cette adresse ou ce numéro : l'invitation vous y attend :days jours.",
         'sms' => ':app : vous êtes invité à rejoindre « :partner ». Ouvrez l\'app pour répondre.',
-        'sms_sign_up' => ':app : vous êtes invité à rejoindre « :partner ». Inscrivez-vous dans l\'app avec ce numéro pour répondre.',
+        'sms_sign_up' => ':app : vous êtes invité à rejoindre « :partner ». Inscrivez-vous ou connectez-vous dans l\'app avec ce numéro pour répondre.',
         'invalid_phone' => "Ce numéro n'est pas valide.",
         'closed' => "Cette invitation n'attend plus de réponse.",
         'statuses' => ['pending' => 'En attente', 'accepted' => 'Acceptée', 'declined' => 'Refusée', 'cancelled' => 'Annulée', 'expired' => 'Expirée'],

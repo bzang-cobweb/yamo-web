@@ -98,7 +98,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
 
         Notification::assertNothingSentTo($unverified);
-        Notification::assertSentOnDemand(PartnerInvitationSent::class);
+        // Il a déjà un compte : l'e-mail lui dit de s'inscrire ou de se connecter avec cette adresse.
+        Notification::assertSentOnDemand(PartnerInvitationSent::class, fn (PartnerInvitationSent $sent, array $channels, AnonymousNotifiable $to): bool => str_contains(implode(' ', $sent->toMail($to)->introLines), 'Inscrivez-vous ou connectez-vous'));
         $this->assertNull(PartnerInvitation::query()->value('user_id'));
     }
 
@@ -116,7 +117,10 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $cards = $this->api($invitee, 'GET', '/notifications')->assertOk()->json('data.items');
         $this->assertCount(1, $cards);
         $page = $this->api($invitee, 'GET', '/notifications/'.$cards[0]['id'])->assertOk()->json('data');
-        $this->assertSame(['Invitation'], array_column($page['history'], 'label'));
+        $this->assertSame(['Partenaire invitation'], array_column($page['history'], 'label'));
+        $this->assertSame('Partenaire invitation', $cards[0]['title']);
+        // Son texte en bulle, pas seulement « Invitation ».
+        $this->assertSame(['Vous êtes invité à rejoindre « Peinture Akwa » : vous lirez ses messages et suivrez sa validation.'], array_column($page['history'], 'message'));
         $this->assertSame('Partenaire · Invitation', $page['type_label']);
         $this->assertSame('En attente', $page['boxes'][0]['tag']['label']);
         $this->assertSame([], $page['menu']);
@@ -128,7 +132,7 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         foreach ([$admin, $other] as $reader) {
             $id = $this->api($reader, 'GET', '/notifications')->json('data.items.0.id');
             $history = $this->api($reader, 'GET', '/notifications/'.$id)->json('data.history');
-            $this->assertNotContains('Invitation', array_column($history, 'label'));
+            $this->assertNotContains('Partenaire invitation', array_column($history, 'label'));
         }
 
         // Le formulaire d'un autre compte : 404 ; accepter : membre, pas administrateur, et tout le fil.
@@ -157,7 +161,9 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
         $this->assertSame(PartnerInvitationStatusEnum::DECLINED, $invitation->fresh()->status);
 
-        // Une nouvelle invitation, expirée : plus de boutons, plus de réponse.
+        // Une nouvelle invitation, expirée : plus de boutons, plus de réponse ; une minute plus tard, pour qu'elle soit la
+        // dernière du fil.
+        $this->travel(1)->minutes();
         $this->invite($admin, $partner, 'awa@example.test');
         $expired = PartnerInvitation::query()->latest('id')->first();
         $expired->forceFill(['expires_at' => now()->subDay()])->save();

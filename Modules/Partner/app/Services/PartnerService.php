@@ -52,7 +52,7 @@ class PartnerService
 
     /**
      * Une vue de plus pour chaque partenaire affiché : dans le carrousel de l'accueil, dans la page « Partenaires »
-     * (décision 2026-11-25-compteurs-partenaires). Pas pour ceux auxquels `$viewer` est rattaché (`partner_user`).
+     * (décision 2026-11-25-compteurs-partenaires). Pas pour ceux auxquels `$viewer` est rattaché (`partner_users`).
      *
      * @param  iterable<Model>  $partners
      */
@@ -81,7 +81,7 @@ class PartnerService
             return [];
         }
 
-        return DB::table('partner_user')->where('user_id', $viewer->getAuthIdentifier())->pluck('partner_id')->map(fn (mixed $id): int => (int) $id)->all();
+        return DB::table(Partner::MEMBERS_TABLE)->where('user_id', $viewer->getAuthIdentifier())->pluck('partner_id')->map(fn (mixed $id): int => (int) $id)->all();
     }
 
     /**

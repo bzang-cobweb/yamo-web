@@ -139,7 +139,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
 
         // Une notification par action : trois au compte du back-office, la réponse à l'auteur de la dernière demande.
         $this->assertSame(3, $team->notifications()->count());
-        $this->assertSame(['Partenaire accepté'], $helper->notifications()->pluck('data')->pluck('title')->all());
+        $this->assertSame(['Partenaire'], $helper->notifications()->pluck('data')->pluck('title')->all());
         $this->assertSame(0, $author->notifications()->count());
         $this->assertSame($partner->groupThread(), $team->notifications()->value('thread'));
 
@@ -240,7 +240,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
         }
         $queries = 0;
         DB::listen(function (QueryExecuted $query) use (&$queries): void {
-            if (str_contains($query->sql, 'partner_user')) {
+            if (str_contains($query->sql, 'partner_users')) {
                 $queries++;
             }
         });
@@ -273,7 +273,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
         Notification::assertSentTo($helper, PartnerPublished::class, function (PartnerPublished $notification) use ($helper, $partner): bool {
             $data = $notification->toArray($helper);
 
-            return $data['title'] === 'Partenaire modifié'
+            return $data['title'] === 'Partenaire'
                 && $data['body'] === "Votre partenaire « Meubles Akwa Plus » a été modifié par l'équipe."
                 && $notification->notificationThread($helper) === $partner->groupThread()
                 && $notification->notificationUserId($helper) === null;
@@ -288,7 +288,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
             ->call('save')
             ->assertHasNoFormErrors();
         Notification::assertSentToTimes($helper, PartnerPublished::class, 1);
-        Notification::assertSentTo($helper, PartnerStatusEnum::REJECTED->notification(), fn ($notification): bool => $notification->toArray($helper)['title'] === 'Partenaire refusé');
+        Notification::assertSentTo($helper, PartnerStatusEnum::REJECTED->notification(), fn ($notification): bool => $notification->toArray($helper)['title'] === 'Partenaire');
         Notification::assertSentTo($admin, PartnerStatusEnum::REJECTED->notification(), fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
         Notification::assertNotSentTo($team, PartnerStatusEnum::REJECTED->notification());
     }

@@ -202,13 +202,15 @@ return [
     // Invitations to join a partner (decision 2026-12-05-invitations-partenaire).
     'invitation' => [
         'title' => 'Invitation',
+        // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
+        'card_title' => 'Partner invitation',
         'body' => "You're invited to join “:partner”: you'll read its messages and follow its review.",
         'subject' => 'Invitation to join “:partner” on :app',
         'greeting' => 'Hello,',
         'open_app' => 'Open :app to accept or decline the invitation, valid for :days days.',
-        'sign_up' => 'Sign up in the :app app with this address or number: the invitation waits for you for :days days.',
+        'sign_up' => 'Sign up or log in to the :app app with this address or number: the invitation waits for you for :days days.',
         'sms' => ":app: you're invited to join “:partner”. Open the app to answer.",
-        'sms_sign_up' => ":app: you're invited to join “:partner”. Sign up in the app with this number to answer.",
+        'sms_sign_up' => ":app: you're invited to join “:partner”. Sign up or log in to the app with this number to answer.",
         'invalid_phone' => 'This number is not valid.',
         'closed' => 'This invitation no longer awaits an answer.',
         'statuses' => ['pending' => 'Pending', 'accepted' => 'Accepted', 'declined' => 'Declined', 'cancelled' => 'Cancelled', 'expired' => 'Expired'],

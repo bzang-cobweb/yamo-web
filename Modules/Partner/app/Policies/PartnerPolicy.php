@@ -114,7 +114,7 @@ class PartnerPolicy
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::DELETE_PARTNERS);
     }
 
-    /** Rattaché au partenaire (`partner_user`), dans le pays courant ; sinon 404, comme un partenaire qui n'existe pas. */
+    /** Rattaché au partenaire (`partner_users`), dans le pays courant ; sinon 404, comme un partenaire qui n'existe pas. */
     /**
      * Écrire dans le fil d'un partenaire (décision 2026-11-27-partenaire-messages) : un compte rattaché (404 sinon), même
      * seul membre (décision 2026-11-27-partenaire-message-seul).
@@ -125,7 +125,7 @@ class PartnerPolicy
     }
 
     /**
-     * Ouvrir sa page (décision 2026-12-05-page-partenaire) : un compte rattaché (`partner_user`), dans le pays courant ;
+     * Ouvrir sa page (décision 2026-12-05-page-partenaire) : un compte rattaché (`partner_users`), dans le pays courant ;
      * 404 sinon.
      */
     public function space(User $user, Partner $partner): Response

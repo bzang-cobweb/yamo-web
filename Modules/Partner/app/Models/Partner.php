@@ -54,6 +54,9 @@ use Spatie\Translatable\HasTranslations;
 #[UseFactory(PartnerFactory::class)]
 class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
 {
+    /** La table des comptes rattachés, avec `is_admin` (décision 2026-12-05-table-partner-users). */
+    public const MEMBERS_TABLE = 'partner_users';
+
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
     use HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
@@ -129,7 +132,7 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot('is_admin')->withTimestamps();
+        return $this->belongsToMany(User::class, self::MEMBERS_TABLE)->withPivot('is_admin')->withTimestamps();
     }
 
     /** Le préfixe du fil de ses notifications, partagé par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe). */

@@ -202,13 +202,15 @@ return [
     // Einladungen zu einem Partner (Entscheidung 2026-12-05-invitations-partenaire).
     'invitation' => [
         'title' => 'Einladung',
+        // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
+        'card_title' => 'Partner-Einladung',
         'body' => 'Sie sind eingeladen, „:partner“ beizutreten: Sie lesen seine Nachrichten und verfolgen seine Prüfung.',
         'subject' => 'Einladung zu „:partner“ auf :app',
         'greeting' => 'Hallo,',
         'open_app' => 'Öffnen Sie :app, um die Einladung anzunehmen oder abzulehnen; sie gilt :days Tage.',
-        'sign_up' => 'Registrieren Sie sich in der App :app mit dieser Adresse oder Nummer: Die Einladung wartet :days Tage auf Sie.',
+        'sign_up' => 'Registrieren Sie sich oder melden Sie sich in der App :app mit dieser Adresse oder Nummer an: Die Einladung wartet :days Tage auf Sie.',
         'sms' => ':app: Sie sind eingeladen, „:partner“ beizutreten. Öffnen Sie die App, um zu antworten.',
-        'sms_sign_up' => ':app: Sie sind eingeladen, „:partner“ beizutreten. Registrieren Sie sich mit dieser Nummer in der App, um zu antworten.',
+        'sms_sign_up' => ':app: Sie sind eingeladen, „:partner“ beizutreten. Registrieren Sie sich oder melden Sie sich mit dieser Nummer in der App an, um zu antworten.',
         'invalid_phone' => 'Diese Nummer ist ungültig.',
         'closed' => 'Diese Einladung wartet nicht mehr auf eine Antwort.',
         'statuses' => ['pending' => 'Ausstehend', 'accepted' => 'Angenommen', 'declined' => 'Abgelehnt', 'cancelled' => 'Storniert', 'expired' => 'Abgelaufen'],

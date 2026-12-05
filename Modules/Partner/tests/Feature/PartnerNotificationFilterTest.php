@@ -67,26 +67,28 @@ class PartnerNotificationFilterTest extends TestCase
 
         // Le type « Partenaire » : une carte par partenaire, sa dernière étape (décision 2026-11-24-notifications-fil-de-groupe), sans
         // l'autre notification.
-        $this->assertEqualsCanonicalizing(['Partenaire accepté', 'Partenaire modifié'], array_column($this->items($member, '?filter[type]=partner'), 'title'));
+        // Chaque carte : « Partenaire », suivi de la pastille de son statut (décision 2026-12-05-carte-partenaire-titre-statut).
+        $this->assertSame(['Partenaire', 'Partenaire'], array_column($this->items($member, '?filter[type]=partner'), 'title'));
+        $this->assertEqualsCanonicalizing(['Validé', 'En validation'], array_column(array_column($this->items($member, '?filter[type]=partner'), 'tag'), 'label'));
 
         // Par statut, celui de la dernière étape de la carte, avec sa pastille : Wouri, accepté depuis, n'est plus en
         // validation.
         $pending = $this->items($member, '?filter[type]=partner&filter[status]=partner_pending');
-        $this->assertSame(['Partenaire modifié'], array_column($pending, 'title'));
+        $this->assertSame(['En validation'], array_column(array_column($pending, 'tag'), 'label'));
         $this->assertSame(['En validation'], array_values(array_unique(array_column(array_column($pending, 'tag'), 'label'))));
         $published = $this->items($member, '?filter[type]=partner&filter[status]=partner_published');
-        $this->assertSame(['Partenaire accepté'], array_column($published, 'title'));
+        $this->assertSame(['Validé'], array_column(array_column($published, 'tag'), 'label'));
         // Le statut d'un partenaire publié se lit « Validé » (décision 2026-12-05-deux-pastilles).
         $this->assertSame('Validé', $published[0]['tag']['label']);
 
         // Le filtre « Statut » commun, avec le groupe.
-        $this->assertSame(['Partenaire accepté'], array_column($this->items($member, '?filter[type]=partner&filter[status]=partner_published'), 'title'));
-        $this->assertSame(['Partenaire modifié'], array_column($this->items($member, '?filter[type]=partner&filter[status]=partner_pending'), 'title'));
+        $this->assertSame(['Validé'], array_column(array_column($this->items($member, '?filter[type]=partner&filter[status]=partner_published'), 'tag'), 'label'));
+        $this->assertSame(['En validation'], array_column(array_column($this->items($member, '?filter[type]=partner&filter[status]=partner_pending'), 'tag'), 'label'));
         // Plusieurs statuts à la fois, en puces (décision 2026-11-26-filtres-statut-location-en-puces).
-        $this->assertEqualsCanonicalizing(['Partenaire accepté', 'Partenaire modifié'], array_column($this->items($member, '?filter[type]=partner&filter[status][]=partner_pending&filter[status][]=partner_published'), 'title'));
+        $this->assertEqualsCanonicalizing(['Validé', 'En validation'], array_column(array_column($this->items($member, '?filter[type]=partner&filter[status][]=partner_pending&filter[status][]=partner_published'), 'tag'), 'label'));
 
         // Par le nom du partenaire.
-        $this->assertEqualsCanonicalizing(['Partenaire modifié'], array_column($this->items($member, '?search=Akwa'), 'title'));
+        $this->assertEqualsCanonicalizing(['En validation'], array_column(array_column($this->items($member, '?search=Akwa'), 'tag'), 'label'));
 
         // « Partenaire » seulement ; ses statuts dans « Statut ».
         $filters = collect($this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])

@@ -65,6 +65,12 @@ abstract class PartnerNotification extends Notification implements HasNotificati
         return __('partner::partner.notify.title.'.$status->value);
     }
 
+    /** Le titre d'une carte : « Partenaire », la pastille dit le statut (décision 2026-12-05-carte-partenaire-titre-statut). */
+    public static function cardTitle(): string
+    {
+        return (string) __('partner::partner.notify.filter_type');
+    }
+
     final public function __construct(
         public readonly Partner $partner,
         public readonly ?string $action = null,
@@ -101,7 +107,9 @@ abstract class PartnerNotification extends Notification implements HasNotificati
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => static::title(static::status(), $this->action),
+            // Sur sa carte, « Partenaire » suivi de la pastille du statut (décision 2026-12-05-carte-partenaire-titre-statut) ;
+            // le détail (« Partenaire modifié ») reste l'étape du fil et le sujet de l'e-mail.
+            'title' => static::cardTitle(),
             'body' => $this->body($notifiable),
             'action' => $this->action,
             'partner_id' => (int) $this->partner->getKey(),

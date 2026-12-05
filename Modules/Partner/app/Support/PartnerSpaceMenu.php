@@ -17,7 +17,7 @@ use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
- * La page d'un partenaire pour ses comptes rattachés (`partner_user`), ouverte par sa carte de « Mes partenaires »
+ * La page d'un partenaire pour ses comptes rattachés (`partner_users`), ouverte par sa carte de « Mes partenaires »
  * (décision 2026-12-05-page-partenaire) : présentée comme le profil, son logo, son nom et son slogan, puis ses liens « Informations », « Validation », « Abonnement ». Servie comme un sous-menu
  * du profil : `partner.12`, et sa page « Informations » `partner.12.info`, une étape du formulaire par lien.
  */
