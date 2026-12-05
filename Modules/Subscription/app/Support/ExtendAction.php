@@ -19,7 +19,11 @@ use Modules\Subscription\Services\SubscriptionService;
  */
 final class ExtendAction
 {
-    public static function apply(ListItem $item, Subscribable&Model $target, ?User $user, bool $allowed): ListItem
+    /**
+     * `$withSubscription` faux : pas d'« Abonnement », quand l'écran le montre ailleurs (la page d'un partenaire, décision
+     * 2026-12-05-carte-partenaire-sans-modifier-abonnement).
+     */
+    public static function apply(ListItem $item, Subscribable&Model $target, ?User $user, bool $allowed, bool $withSubscription = true): ListItem
     {
         $record = self::record($target, $allowed);
         if ($record !== null) {
@@ -30,7 +34,7 @@ final class ExtendAction
         // pas pour un brouillon, une offre archivée, un partenaire en validation ou refusé (décision
         // 2026-12-04-abonnement-si-publie).
         $filter = SubscriptionHistoryListing::filterFor($target);
-        if ($filter !== null && $target->isPublishedForDisplay() && $user !== null && $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
+        if ($withSubscription && $filter !== null && $target->isPublishedForDisplay() && $user !== null && $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
             // Il ouvre le fil d'abonnement, à sa dernière notification (décision 2026-12-04-abonnement-ouvre-le-fil) ; sans
             // notification encore, la page « Abonnement ».
             $page = self::threadPage($target, $user);

@@ -12,6 +12,8 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -84,12 +86,18 @@ final class PartnerSpaceMenu
             $line = implode(' · ', array_filter([$partner->statusTag()['label'], $unread > 0 ? trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]) : null]));
             $links[] = $this->entry('validation', __('partner::partner.space.validation'), ['ios' => 'checkmark.seal', 'android' => 'verified'], $line, ['link' => '/notifications/'.$last]);
         }
-        // « Abonnement » : son fil d'abonnement, une fois validé, pour qui le gère (décision 2026-12-04-abonnement-si-publie).
-        $subscription = $partner->isPublishedForDisplay() && $partner->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())
-            ? ExtendAction::threadPage($partner, $user)
-            : null;
-        if ($subscription !== null) {
-            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], ['link' => $subscription]);
+        // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
+        // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil
+        // d'abonnement, sinon, sans fil encore, la page « Abonnement » ; pour les autres comptes, une ligne à lire.
+        if ($partner->isPublishedForDisplay()) {
+            $owner = $partner->subscriptionOwners()->contains(fn (User $candidate): bool => (int) $candidate->getKey() === (int) $user->getKey());
+            $thread = $owner ? ExtendAction::threadPage($partner, $user) : null;
+            $target = match (true) {
+                $thread !== null => ['link' => $thread],
+                $owner => ['list' => SubscriptionHistoryListing::name(), 'filter' => SubscriptionHistoryListing::filterFor($partner)],
+                default => ['info' => true],
+            };
+            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $target);
         }
 
         $logo = $partner->logoUrl('list');
@@ -116,14 +124,25 @@ final class PartnerSpaceMenu
                 // 2026-12-05-page-partenaire-sans-pastilles).
             ],
             'data' => $links,
-            // « Supprimer », en bas, comme « Se déconnecter » dans le profil, pour un administrateur : en corbeille pour
-            // tous, après confirmation, puis retour à « Mes partenaires » (décisions 2026-12-03-partenaire-supprimer et
-            // 2026-12-05-page-partenaire-supprimer).
-            'footer' => Gate::forUser($user)->allows('delete', $partner) ? [
-                'label' => __('partner::partner.member.remove'),
-                'confirm' => __('partner::partner.member.remove_confirm'),
-                ...Submission::toRoute('api.v1.partners.destroy', SuccessAction::BACK, __('partner::partner.member.removed'), destructive: true, parameters: ['partner' => $partner->getKey()])->toArray(),
-            ] : null,
+            // En bas, « Prolonger », quand il est proposé (un administrateur, validé, dans ses derniers jours, fini ou sans
+            // dates, sans abonnement en attente, une formule proposée) : l'écran des formules (décision
+            // 2026-12-05-page-partenaire-prolonger).
+            'footer' => ($extend = ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner))) !== null
+                // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte).
+                ? ['label' => __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
+                : null,
+            // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
+            // la voient les visiteurs, pour tous ses comptes ; « Supprimer », pour un administrateur, en rouge, après
+            // confirmation, en corbeille pour tous, puis retour à « Mes partenaires » (décision 2026-12-03-partenaire-supprimer).
+            'menu' => array_values(array_filter([
+                ['key' => 'public', 'label' => __('partner::partner.space.public'), 'link' => '/partners/'.$partner->getKey()],
+                Gate::forUser($user)->allows('delete', $partner) ? [
+                    'key' => 'remove',
+                    'label' => __('partner::partner.member.remove'),
+                    'confirm' => __('partner::partner.member.remove_confirm'),
+                    ...Submission::toRoute('api.v1.partners.destroy', SuccessAction::BACK, __('partner::partner.member.removed'), destructive: true, parameters: ['partner' => $partner->getKey()])->toArray(),
+                ] : null,
+            ])),
         ];
     }
 

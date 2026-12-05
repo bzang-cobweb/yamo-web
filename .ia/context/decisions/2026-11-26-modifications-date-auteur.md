@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-historique-modifie-par-sans-lien.md
+
 # `2026-11-26` — Les modifications d'un partenaire : « Dernière modification » et « Modifié par » en tête
 
 Complète : 2026-11-26-partenaire-dernieres-modifications.md

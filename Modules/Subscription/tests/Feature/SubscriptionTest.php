@@ -455,9 +455,13 @@ class SubscriptionTest extends TestCase
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
         $partner->users()->attach($member->getKey(), ['is_admin' => false]);
 
-        $actions = fn (User $user): array => collect($this->api($user, 'GET', '/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.actions'))->keyBy('label')->all();
-        $this->assertSame(['form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $actions($admin)['Prolonger']['form']);
-        $this->assertArrayNotHasKey('Prolonger', $actions($member));
+        // Le fil d'abonnement, sans demande encore : rien à tester ici ; « Prolonger » y est quand il est proposé (plus bas).
+        // « Prolonger » : le bouton du bas de la page du partenaire, pour un administrateur ; plus sur la carte (décision
+        // 2026-12-05-page-partenaire-prolonger).
+        $footer = fn (User $user): ?array => $this->api($user, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('footer');
+        $this->assertSame(['label' => "Prolonger l'abonnement", 'form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $footer($admin));
+        $this->assertNull($footer($member));
+        $this->assertSame([], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.actions'));
         // Sa page « Abonnement » : son nom, la pastille d'affichage de sa carte en note (décisions
         // 2026-12-04-page-abonnement-note-statut et 2026-12-05-deux-pastilles).
         $heading = $this->api($admin, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'partner.'.$partner->getKey()]]))->assertOk()->json('data.heading');
@@ -475,6 +479,10 @@ class SubscriptionTest extends TestCase
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
         $taken = UserSubscription::query()->sole();
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, Partner::class], [$taken->status, $taken->amount, $taken->currency, $taken->months, $taken->subscribable_type]);
+        // Dans son fil, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non (décision
+        // 2026-12-05-fil-abonnement-prolonger) ; refusé, oui, il ouvre les formules dans un panneau.
+        $thread = fn (): array => $this->api($admin, 'GET', '/api/v1/notifications/'.$admin->notifications()->where('type', SubscriptionNotification::class)->latest()->value('id'))->assertOk()->json('data.menu');
+        $this->assertNotContains('extend', array_column($thread(), 'key'));
         // Ses administrateurs sont prévenus ; pas un simple membre.
         $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
         $this->assertSame(0, $member->notifications()->where('type', SubscriptionNotification::class)->count());
@@ -495,5 +503,10 @@ class SubscriptionTest extends TestCase
         // Le nom du partenaire en titre de la page (décision 2026-12-04-entete-abonnement-partenaire).
         $this->assertSame([$partner->getTranslation('name', 'fr'), '/partners/'.$partner->getKey()], [$page->json('data.heading.title'), $page->json('data.heading.link')]);
         $this->assertSame('/lists/partner.mine', $admin->notifications()->where('type', SubscriptionNotification::class)->first()->data['link']);
+
+        // Refusé : « Prolonger » revient au menu ⋮ de son fil, il ouvre les formules dans un panneau.
+        app(SubscriptionService::class)->refuse($taken->fresh(), User::factory()->create(), 'Paiement non reçu.');
+        $extend = collect($thread())->firstWhere('key', 'extend');
+        $this->assertSame(['Prolonger', '/profile/subscription.extend?record=partner.'.$partner->getKey()], [$extend['label'], $extend['link']]);
     }
 }

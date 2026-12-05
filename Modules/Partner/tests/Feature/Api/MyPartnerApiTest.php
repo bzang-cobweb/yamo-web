@@ -207,16 +207,17 @@ class MyPartnerApiTest extends TestCase
         $this->assertSame('On porte, vous respirez.', $item['subtitle']);
         $partner->forgetTranslation('slogan', 'fr')->save();
         $this->assertNull($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0.subtitle'));
-        $this->assertSame('partner.partner', $item['edit']['form']);
+        // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
+        // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
+        $this->assertNull($item['edit']);
         // Plus de « Supprimer » sur la carte : il est en bas de la page du partenaire (décision
         // 2026-12-05-carte-partenaire-sans-supprimer).
         $this->assertNull($item['delete']);
         // « Historique » dans le menu : la page de la dernière notification de son fil (décision
         // 2026-11-27-mes-partenaires-historique).
-        // « Voir » seul : plus de « Membres » ni de « Statistiques » (décision
-        // 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
-        // Pas encore publié : pas d'« Abonnement » (décision 2026-12-04-abonnement-si-publie).
-        $this->assertSame([['label' => 'Voir', 'link' => '/partners/'.$partner->getKey()]], array_map(fn (array $action): array => ['label' => $action['label'], 'link' => $action['link']], $item['actions']));
+        // Plus de « Voir » : « Page publique » est sur la page du partenaire (décision 2026-12-05-page-partenaire-page-publique) ;
+        // pas encore publié : pas de « Prolonger » ; la carte n'a plus de menu.
+        $this->assertSame([], $item['actions']);
         $latest = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(), 'type' => 'partner', 'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->getKey(),
             'thread' => 'partner:group:'.$partner->getKey(), 'data' => ['title' => 'Partenaire', 'body' => 'Texte'],
@@ -229,7 +230,9 @@ class MyPartnerApiTest extends TestCase
         // « Validation » (décision 2026-12-05-lien-validation) : son statut en deuxième ligne.
         $this->assertSame(['Validation', '/notifications/'.$latest->getKey()], [$page['validation']['label'], $page['validation']['link']]);
         $this->assertStringStartsWith($partner->refresh()->statusTag()['label'], $page['validation']['description']);
-        $this->assertSame(['Voir'], array_column($card['actions'], 'label'));
+        $this->assertSame([], $card['actions']);
+        // Sa page publique : dans le menu ⋮ de la page du partenaire, plus dans la liste (décision 2026-12-05-page-partenaire-menu).
+        $this->assertArrayNotHasKey('public', $page->all());
         // Sa page, pas encore publiée : pour ses comptes seulement.
         // Ni « Membres » ni « Statistiques » sur sa page (décision 2026-12-03-partenaire-page-sans-membres-statistiques).
         $this->asUser($user)->getJson("/api/v1/partners/{$partner->getKey()}")->assertOk()->assertJsonPath('data.name', 'Déménageurs du Wouri')
@@ -335,11 +338,12 @@ class MyPartnerApiTest extends TestCase
         $this->assertNull($card['edit']);
         $this->assertNull($card['delete']);
 
-        // L'administrateur modifie, puis retire ; « Modifier » sur sa carte, « Supprimer » sur la page du partenaire.
+        // L'administrateur modifie, puis retire ; ni « Modifier » ni « Supprimer » sur sa carte, ils sont sur la page du
+        // partenaire (décisions 2026-12-05-carte-partenaire-sans-supprimer et 2026-12-05-carte-partenaire-sans-modifier-abonnement).
         $card = $this->asUser($admin)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
-        $this->assertSame('partner.partner', $card['edit']['form']);
+        $this->assertNull($card['edit']);
         $this->assertNull($card['delete']);
-        $this->assertSame('Supprimer', $this->asUser($admin)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('footer.label'));
+        $this->assertSame('Supprimer', $this->asUser($admin)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('menu.1.label'));
         $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}", ['name' => 'Modifié', 'description' => 'Texte.'])->assertNoContent();
         $this->asUser($admin)->deleteJson("/api/v1/partners/{$partner->getKey()}")->assertNoContent();
         $this->assertNull(Partner::query()->find($partner->getKey()));
@@ -415,11 +419,12 @@ class MyPartnerApiTest extends TestCase
         $this->assertNull($displays['Paiement']);
         $this->assertSame(['label' => "Affiché jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $displays['Affiché']);
         $this->assertSame(['label' => 'Affiché à partir du '.now()->addMonth()->locale('fr')->isoFormat('ll'), 'tone' => 'neutral'], $displays['À venir']);
-        // « Abonnement » seulement une fois publié (décision 2026-12-04-abonnement-si-publie).
+        // Plus d'« Abonnement » sur les cartes : il est sur la page du partenaire, une fois validé (décision
+        // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
         $actions = collect($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items'))
             ->mapWithKeys(fn (array $item): array => [$item['title'] => array_column($item['actions'], 'label')])->all();
         $this->assertNotContains('Abonnement', $actions['Refusé']);
         $this->assertNotContains('Abonnement', $actions['Paiement']);
-        $this->assertContains('Abonnement', $actions['Affiché']);
+        $this->assertNotContains('Abonnement', $actions['Affiché']);
     }
 }

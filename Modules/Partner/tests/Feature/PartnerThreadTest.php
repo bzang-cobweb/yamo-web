@@ -89,7 +89,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
         // d'abord quand et par qui (décision 2026-11-26-modifications-date-auteur), puis les champs changés.
         $this->assertSame([
             ['key' => 'changed_at', 'label' => 'Dernière modification', 'value' => DisplayTime::date($partner->last_changes['at'], 'll LT', 'fr')],
-            ['key' => 'changed_by', 'label' => 'Modifié par', 'value' => $author->full_name, 'link' => '/members/'.$author->getKey()],
+            // Son nom seul, sans lien (décision 2026-12-05-historique-modifie-par-sans-lien).
+            ['key' => 'changed_by', 'label' => 'Modifié par', 'value' => $author->full_name],
             ['key' => 'slogan_before', 'label' => 'Slogan (avant)', 'value' => 'Vos meubles en sécurité.'],
             ['key' => 'slogan_after', 'label' => 'Slogan (après)', 'value' => '(vide)'],
             ['key' => 'website_before', 'label' => 'Lien (avant)', 'value' => '(vide)'],

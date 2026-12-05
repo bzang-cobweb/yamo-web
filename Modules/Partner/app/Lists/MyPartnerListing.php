@@ -15,7 +15,6 @@ use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Subscription\Lists\PartnerPricingListing;
-use Modules\Subscription\Support\ExtendAction;
 
 /**
  * « Mes partenaires » (décision 2026-11-24-partenaires-par-les-membres) : ceux qu'administre le compte, dans le
@@ -126,17 +125,14 @@ class MyPartnerListing extends Listing
             ->subtitleLines(1)
             // Toucher la carte ouvre sa page, présentée comme le profil : ses pastilles, puis « Informations », « Validation »,
             // « Abonnement » (décision 2026-12-05-page-partenaire, à la place des messages).
-            ->link(PartnerSpaceMenu::link($record))
-            // « Voir », en tête du menu : sa page.
-            ->action(__('actions.view'), link: '/partners/'.$record->getKey());
+            // Plus de « Voir » dans le menu : « Page publique » est sur la page du partenaire (décision
+            // 2026-12-05-page-partenaire-page-publique).
+            ->link(PartnerSpaceMenu::link($record));
         if ($record->isPublishedForDisplay()) {
             $item->secondTag(...$record->displayTag());
         }
-        // « Modifier » : pour un administrateur seulement (décision 2026-11-27-partenaire-modifier-admin).
-        $admin = (bool) $record->users->firstWhere('id', $this->user?->getAuthIdentifier())?->pivot?->is_admin;
-        if ($admin) {
-            $item->edit(PartnerForm::name());
-        }
+        // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
+        // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
 
         // Plus de « Messages » dans le menu : toucher la carte les ouvre (décision 2026-12-03-mes-partenaires-carte-vers-messages).
         // Ses messages non lus par ce compte, en pastille en bas de la carte, comme les notifications non lues de « Mes
@@ -154,9 +150,9 @@ class MyPartnerListing extends Listing
         // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
         // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
 
-        // « Prolonger », par un administrateur, dans ses derniers jours, fini ou sans dates ; un abonnement en attente de
-        // paiement, un compteur vers sa notification (décision 2026-12-03-abonnements).
-        ExtendAction::apply($item, $record, $this->user instanceof User ? $this->user : null, (bool) $this->user?->can('extend', $record));
+        // Plus de « Prolonger » ni d'« Abonnement » sur la carte : « Prolonger » est le bouton du bas de la page du partenaire,
+        // « Abonnement » un de ses liens (décisions 2026-12-05-carte-partenaire-sans-modifier-abonnement et
+        // 2026-12-05-page-partenaire-prolonger) ; la carte n'a plus de menu.
 
         // Plus de « Supprimer » sur la carte : il est en bas de la page du partenaire (décisions
         // 2026-12-05-page-partenaire-supprimer et 2026-12-05-carte-partenaire-sans-supprimer).

@@ -49,6 +49,10 @@ return [
     // La page d'un partenaire pour ses comptes rattachés (décision 2026-12-05-page-partenaire).
     'space' => [
         'information' => 'Informations',
+        // Le menu ⋮ de la page du partenaire (décision 2026-12-05-page-partenaire-menu).
+        'public' => 'Voir la page publique',
+        // Le bouton du bas de la page du partenaire (décision 2026-12-05-page-partenaire-prolonger-texte).
+        'extend' => 'Prolonger l\'abonnement',
         'information_description' => 'Logo, présentation et contact',
         'no_logo' => 'Aucun logo',
         // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).

@@ -92,6 +92,10 @@ class PartnerSpaceApiTest extends TestCase
         $information = collect($page['data'])->firstWhere('key', 'information');
         $this->assertSame(['Informations', 'Logo, présentation et contact', 'partner.'.$partner->getKey().'.info'], [$information['label'], $information['description'], $information['menu']]);
         $this->assertNull(collect($page['data'])->firstWhere('key', 'validation'));
+        // « Abonnement », validé, même sans fil encore : son affichage en deuxième ligne ; pour qui le gère, la page
+        // « Abonnement » (décision 2026-12-05-page-partenaire-abonnement-toujours).
+        $subscription = collect($page['data'])->firstWhere('key', 'subscription');
+        $this->assertSame([$partner->displayTag()['label'], 'subscription.history', ['target' => 'partner.'.$partner->getKey()]], [$subscription['description'], $subscription['list'], $subscription['filter']]);
 
         // Le formulaire du logo seul : le champ du logo, sans langue de saisie (le logo n'est pas traduit), titré « Logo ».
         $logo = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.logo')->assertOk()->json('data');
@@ -99,14 +103,22 @@ class PartnerSpaceApiTest extends TestCase
         // Une seule étape : servie sans étapes, sans « Étape 1 sur 1 » (décision 2026-12-05-une-etape-sans-etapes).
         $this->assertSame([], $logo['steps']);
 
-        // « Supprimer » en bas, pour un administrateur : confirmé, envoyé en DELETE, puis retour (décision
-        // 2026-12-05-page-partenaire-supprimer).
-        $this->assertSame(['Supprimer', 'DELETE', '/v1/partners/'.$partner->getKey(), true, 'back'], [$page['footer']['label'], $page['footer']['method'], $page['footer']['endpoint'], $page['footer']['destructive'], $page['footer']['success']['action']]);
-        $this->assertNotSame('', $page['footer']['confirm']);
-        $this->assertNull($this->asUser($helper)->getJson($menu)->assertOk()->json('footer'));
+        // Le menu ⋮ de la barre (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », puis, pour un
+        // administrateur, « Supprimer », confirmé, envoyé en DELETE, puis retour ; plus de bouton en bas.
+        // Pas de « Prolonger » en bas : affiché encore trois mois (décision 2026-12-05-page-partenaire-prolonger).
+        $this->assertNull($page['footer']);
+        $this->assertSame(['public', 'remove'], array_column($page['menu'], 'key'));
+        $this->assertSame(['Voir la page publique', '/partners/'.$partner->getKey()], [$page['menu'][0]['label'], $page['menu'][0]['link']]);
+        $this->assertSame(['Supprimer', 'DELETE', '/v1/partners/'.$partner->getKey(), true, 'back'], [$page['menu'][1]['label'], $page['menu'][1]['method'], $page['menu'][1]['endpoint'], $page['menu'][1]['destructive'], $page['menu'][1]['success']['action']]);
+        $this->assertNotSame('', $page['menu'][1]['confirm']);
+        // Un compte rattaché sans être administrateur : « Voir la page publique » seul.
+        $this->assertSame(['public'], array_column($this->asUser($helper)->getJson($menu)->assertOk()->json('menu'), 'key'));
 
         // Un compte rattaché sans être administrateur : la page, sans « Informations » ; sa page « Informations » : 404.
-        $this->assertNull(collect($this->asUser($helper)->getJson($menu)->assertOk()->json('data'))->firstWhere('key', 'information'));
+        $helperLinks = collect($this->asUser($helper)->getJson($menu)->assertOk()->json('data'));
+        $this->assertNull($helperLinks->firstWhere('key', 'information'));
+        // Il ne gère pas l'abonnement : « Abonnement » se lit sans s'ouvrir.
+        $this->assertSame([true, $partner->displayTag()['label']], [$helperLinks->firstWhere('key', 'subscription')['info'], $helperLinks->firstWhere('key', 'subscription')['description']]);
         $this->asUser($helper)->getJson($menu.'.info')->assertNotFound();
         // Un compte qui ne lui est pas rattaché : 404, comme un partenaire qui n'existe pas.
         $this->asUser($stranger)->getJson($menu)->assertNotFound();
@@ -192,7 +204,9 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame([['none', 'Aucune modification enregistrée.', true]], array_map(fn (array $row): array => [$row['key'], $row['label'], $row['info']], $this->asUser($admin)->getJson($menu.'.history')->json('data')));
         $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}/presentation", ['name' => 'Chez Awa', 'slogan' => 'Nouveau slogan', 'description' => 'Cuisine.'])->assertNoContent();
         $rows = collect($this->asUser($admin)->getJson($menu.'.history')->assertOk()->json('data'))->keyBy('key');
-        $this->assertSame(['Modifié par', 'Awa Diallo', '/members/'.$admin->getKey()], [$rows['changed_by']['label'], $rows['changed_by']['description'], $rows['changed_by']['link']]);
+        // « Modifié par » : son nom, une ligne qui ne s'ouvre pas (décision 2026-12-05-historique-modifie-par-sans-lien).
+        $this->assertSame(['Modifié par', 'Awa Diallo', true], [$rows['changed_by']['label'], $rows['changed_by']['description'], $rows['changed_by']['info']]);
+        $this->assertArrayNotHasKey('link', $rows['changed_by']);
         $this->assertTrue($rows['changed_at']['info']);
         $this->assertNotSame('Aucune modification enregistrée.', collect($this->asUser($admin)->getJson($menu)->json('data'))->firstWhere('key', 'history')['description']);
 

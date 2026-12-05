@@ -2,15 +2,18 @@
 
 namespace Modules\Subscription\Listeners;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Notification\Support\StatusBox;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Support\ExtendAction;
 
 /**
  * Sur la page d'une notification d'abonnement :
@@ -71,5 +74,17 @@ final class AddSubscriptionToNotificationThread
         $event->data['boxes'] = StatusBox::prepend($tag, $event->data['boxes'] ?? []);
         // Le même statut dans « Info » qu'en tête (décision 2026-12-05-info-abonnement-meme-statut).
         $event->data['tag'] = $tag;
+
+        // « Prolonger » dans le menu ⋮, quand il est proposé à ce compte (les mêmes conditions que partout,
+        // `ExtendAction::record`) : l'écran des formules, dans un panneau (décision 2026-12-05-fil-abonnement-prolonger).
+        $record = $reader instanceof User && $target instanceof Subscribable && $target instanceof Model
+            ? ExtendAction::record($target, Gate::forUser($reader)->allows('extend', $target))
+            : null;
+        if ($record !== null) {
+            $event->data['menu'] = [
+                ...($event->data['menu'] ?? []),
+                ['key' => 'extend', 'label' => (string) __('subscription::subscription.extend'), 'link' => '/profile/'.SubscriptionExtendForm::name().'?record='.$record, 'record' => null, 'empty' => null],
+            ];
+        }
     }
 }

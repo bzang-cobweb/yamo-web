@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-carte-partenaire-sans-modifier-abonnement.md
+
 # `2026-11-27` — Seul un administrateur modifie un partenaire depuis l'app
 
 Remplace en partie : 2026-11-24-partenaires-par-les-membres.md (« tous les comptes rattachés le modifient »)

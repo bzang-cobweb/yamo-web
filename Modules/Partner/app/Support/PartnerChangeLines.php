@@ -49,10 +49,10 @@ final class PartnerChangeLines
     }
 
     /**
-     * « Modifié par » : le nom du compte, lu à l'affichage, en lien vers sa page ; rien si le compte n'existe plus.
+     * « Modifié par » : le nom du compte, lu à l'affichage, sans lien ; rien si le compte n'existe plus.
      *
      * @param  array<string, mixed>  $last
-     * @return list<array{key: string, label: string, value: string, link: string}>
+     * @return list<array{key: string, label: string, value: string}>
      */
     private static function who(array $last): array
     {
@@ -61,6 +61,7 @@ final class PartnerChangeLines
             return [];
         }
 
-        return [['key' => 'changed_by', 'label' => (string) __('partner::partner.notify.changes.by'), 'value' => (string) $author->full_name, 'link' => '/members/'.$author->getKey()]];
+        // Son nom seul, sans lien vers sa page (décision 2026-12-05-historique-modifie-par-sans-lien).
+        return [['key' => 'changed_by', 'label' => (string) __('partner::partner.notify.changes.by'), 'value' => (string) $author->full_name]];
     }
 }

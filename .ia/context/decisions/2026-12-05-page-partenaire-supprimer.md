@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-page-partenaire-menu.md
+
 # `2026-12-05` — Page d'un partenaire : « Supprimer » en bas, comme « Se déconnecter »
 
 - **Type** : décision
