@@ -24,11 +24,13 @@ use Modules\Partner\Lists\PartnerInvitationsListing;
 use Modules\Partner\Lists\PartnerListing;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerInvitationReceived;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Policies\PartnerPolicy;
 use Modules\Partner\Services\PartnerInvitationService;
 use Modules\Partner\Support\PartnerSpaceMenu;
+use Modules\Partner\Support\ReceivedInvitationsMenu;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -81,8 +83,11 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('partner', fn (): string => __('partner::partner.member.group'), 40);
         // La page d'un partenaire, un sous-menu du profil (décision 2026-12-05-page-partenaire).
+        // Ses invitations en attente, ouvertes par le bouton du bas de « Mes partenaires » (décision 2026-12-05-invitations-en-attente-liste).
+        $this->app->make(ProfileSubMenus::class)->add(ReceivedInvitationsMenu::PREFIX, fn (User $user, string $rest): ?array => app(ReceivedInvitationsMenu::class)->resolve($user, $rest));
         $this->app->make(ProfileSubMenus::class)->add(PartnerSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(PartnerSpaceMenu::class)->resolve($user, $rest));
-        $links->addList('partners', fn (): string => __('partner::partner.member.mine'), fn (): string => MyPartnerListing::name(), group: 'partner', icon: ['ios' => 'person.3', 'android' => 'groups']);
+        // Ses invitations ouvertes, en ligne grise sous « Mes partenaires » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
+        $links->addList('partners', fn (): string => __('partner::partner.member.mine'), fn (): string => MyPartnerListing::name(), group: 'partner', icon: ['ios' => 'person.3', 'android' => 'groups'], description: fn (User $user): ?string => PartnerInvitation::pendingLabel($user));
     }
 
     /**

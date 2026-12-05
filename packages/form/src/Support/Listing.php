@@ -314,6 +314,20 @@ abstract class Listing
     }
 
     /**
+     * A link under the search field, in the place of the create link, that opens an app screen (`link`: « Invitations
+     * en attente » in « Mes partenaires », decision 2026-12-05-lien-sous-la-recherche); with an `icon` (per platform)
+     * and a `count`, drawn like « Filtres » with the number in a badge (decision 2026-12-05-lien-invitations-icone-badge);
+     * none by default.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{label: string, link: string, icon?: array{ios: string, android: string}, count?: int}|null
+     */
+    public function topLinkFor(array $filters): ?array
+    {
+        return null;
+    }
+
+    /**
      * The button of the fixed bar at the bottom of the list (decision
      * 2026-11-19-contrat-reservations-logements-profil): its label, and the
      * form it opens or the app screen (`/`); none by default.

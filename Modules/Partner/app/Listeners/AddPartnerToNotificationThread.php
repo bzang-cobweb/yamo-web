@@ -98,7 +98,10 @@ final class AddPartnerToNotificationThread
     private function invitation(NotificationThreadSerializing $event, mixed $reader, bool $member): void
     {
         $event->data['type_label'] = trim(((string) __('partner::partner.notify.filter_type')).' · '.__('partner::partner.invitation.title'));
-        if (! $member) {
+        // « Info » pour voir le partenaire avant de répondre (décision 2026-12-05-invitation-texte-court-info), s'il peut voir
+        // sa fiche (publié, ou déjà membre) ; sinon aucun menu.
+        $partner = Partner::query()->find(((array) $event->notification->data)['partner_id'] ?? 0);
+        if (! $member && ! ($partner instanceof Partner && Gate::forUser($reader instanceof User ? $reader : null)->allows('view', $partner))) {
             $event->data['menu'] = [];
         }
         $invitation = PartnerInvitation::query()->find(((array) $event->notification->data)['invitation_id'] ?? 0);

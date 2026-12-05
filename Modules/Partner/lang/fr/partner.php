@@ -211,13 +211,15 @@ return [
         'title' => 'Invitation',
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partenaire invitation',
+        // Sous « Mes partenaires », dans « Mon espace » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
+        'pending_count' => '{1} :count invitation en attente|[2,*] :count invitations en attente',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'Nouveau membre',
         'joined_body' => ':name a rejoint « :partner ».',
         'joined_body_by' => ':name a rejoint « :partner » sur invitation de :inviter.',
         'joined_subject' => ':name a rejoint « :partner » sur :app',
         'joined_sms' => ':app : :name a rejoint « :partner ».',
-        'body' => 'Vous êtes invité à rejoindre « :partner » : vous lirez ses messages et suivrez sa validation.',
+        'body' => 'Vous êtes invité·e à rejoindre le partenaire « :partner ».',
         'subject' => 'Invitation à rejoindre « :partner » sur :app',
         'greeting' => 'Bonjour,',
         'open_app' => "Ouvrez :app pour accepter ou refuser l'invitation, valable :days jours.",

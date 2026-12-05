@@ -12,6 +12,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerInvitationStatusEnum;
+use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerInvitationReceived;
@@ -121,10 +122,16 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertSame(['Partenaire invitation'], array_column($page['history'], 'label'));
         $this->assertSame('Partenaire invitation', $cards[0]['title']);
         // Son texte en bulle, pas seulement « Invitation ».
-        $this->assertSame(['Vous êtes invité à rejoindre « Peinture Akwa » : vous lirez ses messages et suivrez sa validation.'], array_column($page['history'], 'message'));
+        $this->assertSame(['Vous êtes invité·e à rejoindre le partenaire « Peinture Akwa ».'], array_column($page['history'], 'message'));
         $this->assertSame('Partenaire · Invitation', $page['type_label']);
         $this->assertSame('En attente', $page['boxes'][0]['tag']['label']);
-        $this->assertSame([], $page['menu']);
+        // « Info » : la fiche du partenaire, pour le voir avant de répondre (décision 2026-12-05-invitation-texte-court-info).
+        $this->assertSame([['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null]], $page['menu']);
+        $this->api($invitee, 'GET', '/partners/'.$partner->getKey())->assertOk();
+        // Pas encore visible du public : pas de fiche, pas d'« Info ».
+        $partner->update(['status' => PartnerStatusEnum::PENDING]);
+        $this->assertSame([], $this->api($invitee, 'GET', '/notifications/'.$cards[0]['id'])->json('data.menu'));
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
         $invitation = PartnerInvitation::query()->sole();
         $this->assertSame('/profile/partner.invitation.accept?record='.$invitation->getKey(), $page['link']);
         $this->assertSame('/profile/partner.invitation.decline?record='.$invitation->getKey(), $page['secondary_link']);
@@ -249,6 +256,47 @@ class PartnerInvitationTest extends AuthFilamentTestCase
             $this->assertSame('Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.', $joined['message']);
             $this->assertSame((string) $invitee->getKey(), $joined['actor']['id']);
         }
+    }
+
+    public function test_my_partners_shows_the_pending_invitations(): void
+    {
+        $admin = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test']);
+        $partner = $this->partner($admin);
+        $entry = fn (): ?string => collect($this->api($invitee, 'GET', '/auth/me/menu/space')->json('data'))->firstWhere('key', 'partners')['description'];
+        $note = fn (): ?string => $this->api($invitee, 'GET', '/lists/partner.mine')->json('data.heading.note');
+        // Plus de note en tête de « Mes partenaires » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
+
+        // Sans invitation : rien.
+        $this->assertNull($entry());
+        $this->assertNull($note());
+
+        $footer = fn (): ?array => $this->api($invitee, 'GET', '/lists/partner.mine')->json('data.footer');
+        $topLink = fn (): ?array => $this->api($invitee, 'GET', '/lists/partner.mine')->json('data.top_link');
+        $this->assertNull($footer());
+        $this->assertNull($topLink());
+
+        // Invité : la ligne grise sous « Mes partenaires » ; pas de note ni de bouton du bas dans sa liste ; sous la
+        // recherche, le lien qui ouvre la liste des invitations (décision 2026-12-05-lien-sous-la-recherche).
+        $this->invite($admin, $partner, 'awa@example.test');
+        $this->assertSame('1 invitation en attente', $entry());
+        $this->assertNull($note());
+        $this->assertNull($footer());
+        $this->assertSame(['label' => 'Invitations en attente', 'link' => '/profile/menu/invitations.received', 'icon' => ['ios' => 'envelope', 'android' => 'mail'], 'count' => 1], $topLink());
+
+        // Le lien ouvre d'abord la liste : une ligne par invitation, le partenaire et son expiration, vers sa page
+        // (décision 2026-12-05-invitations-en-attente-liste).
+        $notification = $invitee->notifications()->where('type', PartnerInvitationReceived::class)->value('id');
+        $menu = $this->api($invitee, 'GET', '/auth/me/menu/invitations.received')->assertOk()->json();
+        $this->assertSame('Invitations en attente', $menu['title']);
+        $this->assertSame([['Peinture Akwa', 'Expire le '.today()->addDays(14)->locale('fr')->isoFormat('ll'), '/notifications/'.$notification]], array_map(fn (array $row): array => [$row['label'], $row['description'], $row['link']], $menu['data']));
+
+        // Répondue : plus rien.
+        $this->api($invitee, 'POST', '/partner-invitations/'.PartnerInvitation::query()->value('id').'/answer', ['answer' => 'decline'])->assertNoContent();
+        $this->assertNull($entry());
+        $this->assertNull($note());
+        $this->assertNull($topLink());
+        $this->assertSame([['Aucune invitation en attente.', true]], array_map(fn (array $row): array => [$row['label'], $row['info']], $this->api($invitee, 'GET', '/auth/me/menu/invitations.received')->json('data')));
     }
 
     public function test_an_admin_lists_masked_pending_invitations_and_cancels_one(): void

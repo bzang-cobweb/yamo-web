@@ -206,13 +206,15 @@ return [
         'title' => 'Einladung',
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partner-Einladung',
+        // Sous « Mes partenaires », dans « Mon espace » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
+        'pending_count' => '{1} :count ausstehende Einladung|[2,*] :count ausstehende Einladungen',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'Neues Mitglied',
         'joined_body' => ':name ist „:partner“ beigetreten.',
         'joined_body_by' => ':name ist „:partner“ auf Einladung von :inviter beigetreten.',
         'joined_subject' => ':name ist „:partner“ auf :app beigetreten',
         'joined_sms' => ':app: :name ist „:partner“ beigetreten.',
-        'body' => 'Sie sind eingeladen, „:partner“ beizutreten: Sie lesen seine Nachrichten und verfolgen seine Prüfung.',
+        'body' => 'Sie sind eingeladen, dem Partner „:partner“ beizutreten.',
         'subject' => 'Einladung zu „:partner“ auf :app',
         'greeting' => 'Hallo,',
         'open_app' => 'Öffnen Sie :app, um die Einladung anzunehmen oder abzulehnen; sie gilt :days Tage.',

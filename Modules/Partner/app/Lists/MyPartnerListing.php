@@ -11,9 +11,11 @@ use Modules\Auth\Models\User;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
 use Modules\Partner\Support\PartnerSpaceMenu;
+use Modules\Partner\Support\ReceivedInvitationsMenu;
 use Modules\Subscription\Lists\PartnerPricingListing;
 
 /**
@@ -101,6 +103,25 @@ class MyPartnerListing extends Listing
         }
 
         return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name()), $pricing];
+    }
+
+    /**
+     * Sous la recherche, le lien « 1 invitation en attente », qui ouvre la liste des invitations en attente
+     * (`ReceivedInvitationsMenu`) ; aucun sans invitation ouverte (décisions 2026-12-05-invitations-en-attente-liste et
+     * 2026-12-05-lien-sous-la-recherche).
+     */
+    public function topLinkFor(array $filters): ?array
+    {
+        $count = $this->user instanceof User ? PartnerInvitation::pendingCount($this->user) : 0;
+
+        // Comme « Filtres » : une enveloppe, « Invitations en attente », le nombre en pastille (décision
+        // 2026-12-05-lien-invitations-icone-badge).
+        return $count === 0 ? null : [
+            'label' => (string) __('partner::partner.invitation.pending'),
+            'link' => ReceivedInvitationsMenu::link(),
+            'icon' => ['ios' => 'envelope', 'android' => 'mail'],
+            'count' => $count,
+        ];
     }
 
     public function item(Model $record): ListItem
