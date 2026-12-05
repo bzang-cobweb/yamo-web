@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-05-partenaires-sans-logo-sans-place.md
+
 # `2026-11-24` — Cartes « Partenaires » et « Mes partenaires » : sans logo, l'emplacement reste vide
 
 - **Type** : décision

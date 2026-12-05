@@ -16,7 +16,7 @@ use Modules\Partner\Services\PartnerService;
 /**
  * La page « Partenaires » de l'app (décisions 2026-11-23-partenaires-liste-detail et
  * 2026-11-23-partenaires-recherche) : tous les partenaires visibles, dans l'ordre du back-office, page après page
- * comme toutes les listes ; cherchables par nom ou description. Pour chacun : son logo, son nom, son slogan (sinon sa description) ;
+ * comme toutes les listes ; cherchables par nom ou description. Pour chacun : son logo, son nom, son slogan (rien sans slogan) ;
  * la carte ouvre sa page. Chaque partenaire d'une page servie compte une vue, sauf pour ses propres comptes (décision
  * 2026-11-25-compteurs-partenaires).
  */
@@ -105,8 +105,8 @@ class PartnerListing extends Listing
         /** @var Partner $record */
         $name = (string) $record->getTranslation('name', app()->getLocale());
 
-        // Sous le nom, le slogan, sinon la description (décision 2026-11-24-mes-partenaires-slogan).
-        return ListItem::make($record->getKey(), $name, $record->cardLine(app()->getLocale()))
+        // Sous le nom, le slogan seul, sans la description à sa place (décision 2026-12-05-partenaires-slogan-seul).
+        return ListItem::make($record->getKey(), $name, $record->slogan(app()->getLocale()))
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->link('/partners/'.$record->getKey());
     }

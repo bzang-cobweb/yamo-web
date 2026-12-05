@@ -361,33 +361,15 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     }
 
     /**
-     * Le slogan seul, `null` sans slogan : sous le nom d'une carte de « Mes partenaires » et de la page du partenaire
-     * (décisions 2026-12-05-page-partenaire-slogan-seul et 2026-12-05-mes-partenaires-slogan-seul).
+     * Le slogan seul, `null` sans slogan : sous le nom d'une carte de « Mes partenaires », de « Partenaires » et de la page
+     * du partenaire (décisions 2026-12-05-page-partenaire-slogan-seul, 2026-12-05-mes-partenaires-slogan-seul et
+     * 2026-12-05-partenaires-slogan-seul).
      */
     public function slogan(string $locale): ?string
     {
         $slogan = (string) $this->getTranslation('slogan', $locale);
 
         return $slogan === '' ? null : $slogan;
-    }
-
-    /**
-     * La ligne sous le nom d'une carte de la page « Partenaires » : le slogan, sinon la description ; `null` sans l'un
-     * ni l'autre (décision 2026-11-24-mes-partenaires-slogan). « Mes partenaires » n'a plus que le slogan (`slogan()`).
-     */
-    public function cardLine(string $locale): ?string
-    {
-        $slogan = (string) $this->getTranslation('slogan', $locale);
-        if ($slogan !== '') {
-            return $slogan;
-        }
-
-        $description = (string) $this->getTranslation('description', $locale);
-        if ($description === '') {
-            return null;
-        }
-
-        return $description;
     }
 
     /**
