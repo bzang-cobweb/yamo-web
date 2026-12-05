@@ -7,7 +7,11 @@ use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Notification\Support\StatusBox;
+use Modules\Partner\Forms\PartnerInvitationAnswerForm;
+use Modules\Partner\Forms\PartnerInvitationDeclineForm;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
+use Modules\Partner\Notifications\PartnerInvitationReceived;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 
@@ -69,10 +73,39 @@ final class AddPartnerToNotificationThread
         // Sous le titre de la barre, le type suivi de « Validation » (« Partenaire · Validation »), comme « Abonnement ·
         // 12 mois » dans le fil d'abonnement (décision 2026-12-05-fil-partenaire-sous-titre).
         $event->data['type_label'] = trim(((string) ($event->data['type_label'] ?? __('partner::partner.notify.filter_type'))).' · '.__('partner::partner.space.validation'));
+        // L'invitation à le rejoindre (décision 2026-12-05-invitations-partenaire), lue par l'invité seul : « Partenaire ·
+        // Invitation », son statut en tête, et tant qu'elle attend, « Accepter » et « Refuser » en bas ; ni « Écrire », ni
+        // « Info » pour qui n'est pas encore membre.
+        if ($event->notification->getAttribute('type') === PartnerInvitationReceived::class) {
+            $this->invitation($event, $reader, $account);
+
+            return;
+        }
+
         // Pour ses comptes, le statut de sa validation (décision 2026-12-05-fil-partenaire-statut-validation), en tête,
         // comme celui d'une demande ou d'un abonnement (décision 2026-12-05-statut-notification-partout).
         if ($account) {
             $event->data['boxes'] = StatusBox::prepend($partner->statusTag(), $event->data['boxes'] ?? []);
+        }
+    }
+
+    /** La page d'une invitation à rejoindre le partenaire, pour son destinataire. */
+    private function invitation(NotificationThreadSerializing $event, mixed $reader, bool $member): void
+    {
+        $event->data['type_label'] = trim(((string) __('partner::partner.notify.filter_type')).' · '.__('partner::partner.invitation.title'));
+        if (! $member) {
+            $event->data['menu'] = [];
+        }
+        $invitation = PartnerInvitation::query()->find(((array) $event->notification->data)['invitation_id'] ?? 0);
+        if (! $invitation instanceof PartnerInvitation) {
+            return;
+        }
+        $event->data['boxes'] = StatusBox::prepend($invitation->statusTag(), $event->data['boxes'] ?? []);
+        if ($reader instanceof User && $invitation->user_id === $reader->getKey() && $invitation->isOpen()) {
+            $event->data['link'] = '/profile/'.PartnerInvitationAnswerForm::name().'?record='.$invitation->getKey();
+            $event->data['link_label'] = (string) __('partner::partner.invitation.accept');
+            $event->data['secondary_link'] = '/profile/'.PartnerInvitationDeclineForm::name().'?record='.$invitation->getKey();
+            $event->data['secondary_link_label'] = (string) __('partner::partner.invitation.decline');
         }
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Partner\Forms\PartnerInviteForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Models\Partner;
 
@@ -22,6 +23,8 @@ use Modules\Partner\Models\Partner;
  *   panneau, celui du fil : téléphone, e-mail, « Administrateur » et « Retirer du groupe » pour un administrateur
  *   (décision 2026-12-05-membres-panneau).
  * - Les administrateurs d'abord, puis par nom.
+ * - Pour un administrateur, le menu ⋮ : « Inviter un membre » et « Invitations en attente » (décision
+ *   2026-12-05-invitations-partenaire).
  */
 class PartnerMembersListing extends Listing
 {
@@ -72,6 +75,23 @@ class PartnerMembersListing extends Listing
         $count = $partner->users()->count();
 
         return ['title' => trans_choice('partner::partner.member.members_count', $count, ['count' => $count])];
+    }
+
+    /**
+     * Pour un administrateur : « Inviter un membre » (le formulaire `partner.invite`, en panneau) et « Invitations en
+     * attente » (la liste `partner.invitations`, en panneau) (décision 2026-12-05-invitations-partenaire).
+     */
+    public function headerActionsFor(array $filters): array
+    {
+        $partner = $this->chosen($filters);
+        if ($partner === null || ! $this->user instanceof User || Gate::forUser($this->user)->denies('manageMembers', $partner)) {
+            return [];
+        }
+
+        return [
+            $this->headerAction(__('partner::partner.invitation.invite'), form: PartnerInviteForm::name(), record: $partner->getKey()),
+            $this->headerAction(__('partner::partner.invitation.pending'), list: PartnerInvitationsListing::name(), filter: PartnerInvitationsListing::filterFor($partner)),
+        ];
     }
 
     /**

@@ -13,14 +13,21 @@ use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Forms\PartnerForm;
+use Modules\Partner\Forms\PartnerInvitationAnswerForm;
+use Modules\Partner\Forms\PartnerInvitationDeclineForm;
+use Modules\Partner\Forms\PartnerInvitationForm;
+use Modules\Partner\Forms\PartnerInviteForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Lists\MyPartnerListing;
+use Modules\Partner\Lists\PartnerInvitationsListing;
 use Modules\Partner\Lists\PartnerListing;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Notifications\PartnerInvitationReceived;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Policies\PartnerPolicy;
+use Modules\Partner\Services\PartnerInvitationService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -38,9 +45,19 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(NotificationFilters::class)->register(PartnerNotificationFilter::class);
         // Son fil, lu par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe).
         $this->app->make(NotificationThreads::class)->registerGroup(Partner::class);
+        // L'invitation à rejoindre un partenaire : lue par son seul destinataire (décision 2026-12-05-invitations-partenaire).
+        $this->app->make(NotificationThreads::class)->registerRecipientOnly(PartnerInvitationReceived::class);
 
         // Les partenaires d'un compte, déclarés ici pour que le module Auth ignore les partenaires (décision
         // 2026-11-24-partenaires-par-les-membres) ; le back-office s'en sert pour rattacher des comptes.
+        // Un contact vérifié (inscription, connexion, vérification, changement d'e-mail ou de téléphone) rattache les
+        // invitations qui l'attendaient (décision 2026-12-05-invitations-partenaire) ; le module Auth n'en sait rien.
+        User::saved(function (User $user): void {
+            if ($user->wasRecentlyCreated || $user->wasChanged(['email', 'phone', 'email_verified_at', 'phone_verified_at'])) {
+                app(PartnerInvitationService::class)->claimFor($user);
+            }
+        });
+
         User::resolveRelationUsing('partners', fn (User $user): BelongsToMany => $user->belongsToMany(Partner::class)->withPivot('is_admin')->withTimestamps());
 
         // La page « Partenaires » de l'app, une liste comme les autres (décision 2026-11-23-partenaires-liste-detail).
@@ -51,11 +68,16 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
         // Un membre, en formulaire servi dans un panneau (décision 2026-12-05-membre-formulaire-servi).
         $this->app->make(FormRegistry::class)->register(PartnerMemberForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerInviteForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerInvitationAnswerForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerInvitationDeclineForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerInvitationForm::class);
         // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);
         // Les membres d'un partenaire, depuis sa page (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
         $this->app->make(ListingRegistry::class)->register(PartnerMembersListing::class);
+        $this->app->make(ListingRegistry::class)->register(PartnerInvitationsListing::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('partner', fn (): string => __('partner::partner.member.group'), 40);
         // La page d'un partenaire, un sous-menu du profil (décision 2026-12-05-page-partenaire).

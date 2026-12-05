@@ -19,13 +19,18 @@ use Modules\Notification\Contracts\NotifiableGroup;
  * Ce qu'un compte voit (décision 2026-11-24-notifications-fil-de-groupe) :
  * - les notifications qu'il a reçues ;
  * - celles de ses propres actions, reçues par un autre (`user_id`) : une action ne crée qu'une notification ;
- * - toutes celles du fil d'un groupe dont il est membre (`NotifiableGroup`, `partner:group:5`).
+ * - toutes celles du fil d'un groupe dont il est membre (`NotifiableGroup`, `partner:group:5`), sauf les types « au seul
+ *   destinataire » (`registerRecipientOnly()` : l'invitation à rejoindre un partenaire, décision
+ *   2026-12-05-invitations-partenaire).
  * Seules celles qu'il a reçues comptent comme non lues.
  */
 class NotificationThreads
 {
     /** @var list<class-string<NotifiableGroup>> */
     private array $groups = [];
+
+    /** @var list<string> Les types de notification lus par leur seul destinataire, même dans le fil d'un groupe. */
+    private array $recipientOnly = [];
 
     /** @var array<string, list<string>> Les fils de groupe déjà lus pendant la requête HTTP en cours, par compte. */
     private array $groupThreads = [];
@@ -42,6 +47,17 @@ class NotificationThreads
         if (! in_array($group, $this->groups, true)) {
             $this->groups[] = $group;
             $this->groupThreads = [];
+        }
+    }
+
+    /**
+     * Inscrit un type de notification lu par son seul destinataire, même rangé dans le fil d'un groupe : les membres
+     * du groupe ne le voient pas (l'invitation à rejoindre un partenaire, décision 2026-12-05-invitations-partenaire).
+     */
+    public function registerRecipientOnly(string $type): void
+    {
+        if (! in_array($type, $this->recipientOnly, true)) {
+            $this->recipientOnly[] = $type;
         }
     }
 
@@ -119,7 +135,12 @@ class NotificationThreads
                 ->where("{$table}.notifiable_id", $user->getKey()))
                 ->orWhere("{$table}.user_id", $user->getKey());
             if ($groups !== []) {
-                $visible->orWhereIn("{$table}.thread", $groups);
+                $visible->orWhere(function (QueryBuilder $group) use ($table, $groups): void {
+                    $group->whereIn("{$table}.thread", $groups);
+                    if ($this->recipientOnly !== []) {
+                        $group->whereNotIn("{$table}.type", $this->recipientOnly);
+                    }
+                });
             }
         });
     }

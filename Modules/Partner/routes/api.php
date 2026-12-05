@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Http\Controllers\Api\MyPartnerController;
 use Modules\Partner\Http\Controllers\Api\PartnerController;
+use Modules\Partner\Http\Controllers\Api\PartnerInvitationController;
 use Modules\Partner\Http\Controllers\Api\PartnerMemberController;
 use Modules\Partner\Http\Controllers\Api\PartnerMessageController;
 use Modules\Partner\Models\Partner;
@@ -32,5 +33,11 @@ Route::middleware('auth:sanctum')->prefix('v1/partners')->name('v1.partners.')->
     Route::patch('{partner}/members/{user}', [PartnerMemberController::class, 'update'])->whereNumber(['partner', 'user'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('members.update');
     // Retirer un autre compte, par un administrateur (décision 2026-11-27-membre-retirer).
     Route::delete('{partner}/members/{user}', [PartnerMemberController::class, 'destroy'])->whereNumber(['partner', 'user'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('members.destroy');
+    // Inviter un membre et annuler une invitation, par un administrateur (décision 2026-12-05-invitations-partenaire).
+    Route::post('{partner}/invitations', [PartnerInvitationController::class, 'store'])->whereNumber('partner')->can('manageMembers', 'partner')->middleware('throttle:20,1')->name('invitations.store');
+    Route::delete('{partner}/invitations/{invitation}', [PartnerInvitationController::class, 'destroy'])->whereNumber(['partner', 'invitation'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('invitations.destroy');
     Route::post('{partner}/messages', [PartnerMessageController::class, 'store'])->whereNumber('partner')->can('message', 'partner')->middleware('throttle:20,1')->name('messages.store');
 });
+
+// Répondre à une invitation, par l'invité (décision 2026-12-05-invitations-partenaire).
+Route::middleware(['auth:sanctum', 'throttle:20,1'])->post('v1/partner-invitations/{invitation}/answer', [PartnerInvitationController::class, 'answer'])->whereNumber('invitation')->name('v1.partner-invitations.answer');

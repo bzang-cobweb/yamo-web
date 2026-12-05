@@ -1,0 +1,216 @@
+<?php
+
+namespace Modules\Partner\Tests\Feature;
+
+use Filament\Facades\Filament;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Models\User;
+use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Location\Models\Country;
+use Modules\Partner\Enums\PartnerInvitationStatusEnum;
+use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
+use Modules\Partner\Notifications\PartnerInvitationReceived;
+use Modules\Partner\Notifications\PartnerInvitationSent;
+use Modules\Partner\Services\PartnerNotifierService;
+
+/**
+ * Les invitations à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire) : la réponse ne dit jamais si
+ * un compte existe ; l'invité lit sa seule invitation dans le fil, les membres ne la voient pas ; accepter le rend
+ * membre ; un contact sans compte reçoit un e-mail et l'invitation se rattache quand il vérifie ce contact.
+ */
+class PartnerInvitationTest extends AuthFilamentTestCase
+{
+    private Country $cameroon;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->cameroon = Country::factory()->create(['code' => 'CM']);
+    }
+
+    private function member(array $attributes = []): User
+    {
+        $user = User::factory()->create(['locale' => 'fr', ...$attributes]);
+        $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
+
+        return $user;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function api(User $user, string $method, string $uri, array $data = []): TestResponse
+    {
+        Filament::setServingStatus(false);
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->json($method, '/api/v1'.$uri, $data);
+    }
+
+    private function partner(User $admin, ?User $member = null): Partner
+    {
+        $partner = Partner::factory()->create(['country_id' => $this->cameroon->getKey(), 'name' => ['fr' => 'Peinture Akwa']]);
+        $partner->users()->attach($admin, ['is_admin' => true]);
+        if ($member !== null) {
+            $partner->users()->attach($member, ['is_admin' => false]);
+        }
+
+        return $partner;
+    }
+
+    private function invite(User $admin, Partner $partner, string $email): TestResponse
+    {
+        return $this->api($admin, 'POST', '/partners/'.$partner->getKey().'/invitations', ['channel' => 'email', 'email' => $email]);
+    }
+
+    public function test_the_answer_never_tells_whether_an_account_exists(): void
+    {
+        Notification::fake();
+        $admin = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test']);
+        $partner = $this->partner($admin, $this->member(['email' => 'deja@example.test']));
+
+        foreach (['awa@example.test', 'personne@example.test', 'deja@example.test', 'awa@example.test'] as $email) {
+            $this->invite($admin, $partner, $email)->assertNoContent();
+        }
+
+        // Le compte : dans l'onglet ; le contact sans compte : un e-mail ; le membre : rien ; réinviter : pas de doublon.
+        Notification::assertSentToTimes($invitee, PartnerInvitationReceived::class, 1);
+        Notification::assertSentOnDemand(PartnerInvitationSent::class, fn (PartnerInvitationSent $sent, array $channels, AnonymousNotifiable $to): bool => $to->routes === ['mail' => 'personne@example.test']);
+        $this->assertSame(2, PartnerInvitation::query()->count());
+
+        // Un membre qui n'administre pas, ou un étranger, ne peut pas inviter.
+        $this->invite($partner->users()->wherePivot('is_admin', false)->first(), $partner, 'x@example.test')->assertForbidden();
+        $this->invite($this->member(), $partner, 'x@example.test')->assertNotFound();
+    }
+
+    public function test_an_unverified_email_is_not_matched_to_its_account(): void
+    {
+        Notification::fake();
+        $admin = $this->member();
+        $unverified = $this->member(['email' => 'awa@example.test', 'email_verified_at' => null]);
+        $partner = $this->partner($admin);
+
+        $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
+
+        Notification::assertNothingSentTo($unverified);
+        Notification::assertSentOnDemand(PartnerInvitationSent::class);
+        $this->assertNull(PartnerInvitation::query()->value('user_id'));
+    }
+
+    public function test_the_invitee_reads_only_the_invitation_and_accepting_makes_a_member(): void
+    {
+        $admin = $this->member();
+        $other = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test']);
+        $partner = $this->partner($admin, $other);
+        app(PartnerNotifierService::class)->message($partner, $admin, 'Réunion demain');
+
+        $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
+
+        // L'invité : une carte, sa seule invitation ; ni nom ni contact dans ce qu'il lit ; « Accepter » et « Refuser ».
+        $cards = $this->api($invitee, 'GET', '/notifications')->assertOk()->json('data.items');
+        $this->assertCount(1, $cards);
+        $page = $this->api($invitee, 'GET', '/notifications/'.$cards[0]['id'])->assertOk()->json('data');
+        $this->assertSame(['Invitation'], array_column($page['history'], 'label'));
+        $this->assertSame('Partenaire · Invitation', $page['type_label']);
+        $this->assertSame('En attente', $page['boxes'][0]['tag']['label']);
+        $this->assertSame([], $page['menu']);
+        $invitation = PartnerInvitation::query()->sole();
+        $this->assertSame('/profile/partner.invitation.accept?record='.$invitation->getKey(), $page['link']);
+        $this->assertSame('/profile/partner.invitation.decline?record='.$invitation->getKey(), $page['secondary_link']);
+
+        // Les membres ne voient pas l'invitation : leur fil reste au message.
+        foreach ([$admin, $other] as $reader) {
+            $id = $this->api($reader, 'GET', '/notifications')->json('data.items.0.id');
+            $history = $this->api($reader, 'GET', '/notifications/'.$id)->json('data.history');
+            $this->assertNotContains('Invitation', array_column($history, 'label'));
+        }
+
+        // Le formulaire d'un autre compte : 404 ; accepter : membre, pas administrateur, et tout le fil.
+        $this->api($other, 'GET', '/forms/partner.invitation.accept?record='.$invitation->getKey())->assertNotFound();
+        $this->api($invitee, 'GET', '/forms/partner.invitation.accept?record='.$invitation->getKey())->assertOk();
+        $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertNoContent();
+        $this->assertTrue($partner->isAdministeredBy($invitee->getKey()));
+        $this->assertFalse($partner->hasAdmin($invitee->getKey()));
+        $this->assertSame(PartnerInvitationStatusEnum::ACCEPTED, $invitation->fresh()->status);
+        $id = $this->api($invitee, 'GET', '/notifications')->json('data.items.0.id');
+        $this->assertContains('Réunion demain', array_column($this->api($invitee, 'GET', '/notifications/'.$id)->json('data.history'), 'message'));
+
+        // Traitée : plus de réponse possible.
+        $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'decline'])->assertUnprocessable();
+    }
+
+    public function test_declining_or_an_expired_invitation_leaves_the_partner_unchanged(): void
+    {
+        $admin = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test']);
+        $partner = $this->partner($admin);
+        $this->invite($admin, $partner, 'awa@example.test');
+        $invitation = PartnerInvitation::query()->sole();
+
+        $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'decline'])->assertNoContent();
+        $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
+        $this->assertSame(PartnerInvitationStatusEnum::DECLINED, $invitation->fresh()->status);
+
+        // Une nouvelle invitation, expirée : plus de boutons, plus de réponse.
+        $this->invite($admin, $partner, 'awa@example.test');
+        $expired = PartnerInvitation::query()->latest('id')->first();
+        $expired->forceFill(['expires_at' => now()->subDay()])->save();
+        $id = $this->api($invitee, 'GET', '/notifications')->json('data.items.0.id');
+        $page = $this->api($invitee, 'GET', '/notifications/'.$id)->json('data');
+        $this->assertSame('Expirée', $page['boxes'][0]['tag']['label']);
+        $this->assertArrayNotHasKey('secondary_link', array_filter($page));
+        $this->api($invitee, 'POST', '/partner-invitations/'.$expired->getKey().'/answer', ['answer' => 'accept'])->assertUnprocessable();
+        $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
+    }
+
+    public function test_a_contact_without_account_gets_the_invitation_once_verified(): void
+    {
+        $admin = $this->member();
+        $partner = $this->partner($admin);
+        $this->invite($admin, $partner, 'nouveau@example.test')->assertNoContent();
+
+        $newcomer = $this->member(['email' => 'nouveau@example.test', 'email_verified_at' => null]);
+        $this->assertSame(0, $newcomer->notifications()->count());
+
+        $newcomer->forceFill(['email_verified_at' => now()])->save();
+
+        $this->assertSame([PartnerInvitationReceived::class], $newcomer->notifications()->pluck('type')->all());
+        $this->assertSame($newcomer->getKey(), PartnerInvitation::query()->value('user_id'));
+    }
+
+    public function test_an_admin_lists_masked_pending_invitations_and_cancels_one(): void
+    {
+        $admin = $this->member();
+        $other = $this->member();
+        $invitee = $this->member(['email' => 'awa@example.test', 'first_name' => 'Awa']);
+        $partner = $this->partner($admin, $other);
+        $this->invite($admin, $partner, 'awa@example.test');
+        $invitation = PartnerInvitation::query()->sole();
+
+        // Le menu ⋮ de la liste des membres, pour un administrateur seulement.
+        $members = $this->api($admin, 'GET', '/lists/partner.members?filter[partner]='.$partner->getKey())->assertOk()->json('data');
+        $this->assertSame(['Inviter un membre', 'Invitations en attente'], array_column($members['header_actions'], 'label'));
+        $this->assertArrayNotHasKey('header_actions', $this->api($other, 'GET', '/lists/partner.members?filter[partner]='.$partner->getKey())->json('data'));
+
+        // Le contact masqué, jamais le nom ; un autre compte : aucune invitation.
+        $items = $this->api($admin, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->assertOk()->json('data.items');
+        $this->assertCount(1, $items);
+        $this->assertSame($invitation->maskedContact(), $items[0]['title']);
+        $this->assertStringNotContainsString('Awa', json_encode($items));
+        $this->assertSame([], $this->api($other, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.items'));
+        $this->api($other, 'GET', '/forms/partner.invitation?record='.$partner->getKey().'.'.$invitation->getKey())->assertNotFound();
+        $this->api($admin, 'GET', '/forms/partner.invitation?record='.$partner->getKey().'.'.$invitation->getKey())->assertOk();
+
+        $this->api($other, 'DELETE', '/partners/'.$partner->getKey().'/invitations/'.$invitation->getKey())->assertForbidden();
+        $this->api($admin, 'DELETE', '/partners/'.$partner->getKey().'/invitations/'.$invitation->getKey())->assertNoContent();
+        $this->assertSame(PartnerInvitationStatusEnum::CANCELLED, $invitation->fresh()->status);
+        $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertUnprocessable();
+        $this->assertSame([], $this->api($admin, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.items'));
+    }
+}

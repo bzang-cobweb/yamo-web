@@ -10,6 +10,7 @@ use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\NotificationFilter;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
 
 /**
  * Les notifications des partenaires dans la liste « Notifications » (décisions
@@ -36,7 +37,7 @@ class PartnerNotificationFilter implements NotificationFilter
 
     public function types(): array
     {
-        return [self::PARTNER => ['label' => __('partner::partner.notify.filter_type'), 'types' => PartnerStatusEnum::notifications()]];
+        return [self::PARTNER => ['label' => __('partner::partner.notify.filter_type'), 'types' => [...PartnerStatusEnum::notifications(), PartnerInvitationReceived::class]]];
     }
 
     /** La clé d'un statut dans le filtre « Statut » (`partner_published`). */
@@ -48,6 +49,11 @@ class PartnerNotificationFilter implements NotificationFilter
     /** La pastille du statut notifié (« En validation », « Publié »…). */
     public function tag(DatabaseNotification $notification): ?array
     {
+        // Une invitation : son statut (« En attente », « Acceptée »…, décision 2026-12-05-invitations-partenaire).
+        if ($notification->getAttribute('type') === PartnerInvitationReceived::class) {
+            return PartnerInvitation::query()->find(((array) $notification->data)['invitation_id'] ?? 0)?->statusTag();
+        }
+
         $status = PartnerStatusEnum::fromNotification($notification->getAttribute('type'));
         if ($status === null) {
             return null;
@@ -68,6 +74,9 @@ class PartnerNotificationFilter implements NotificationFilter
         // Un message dans son fil (décision 2026-11-27-partenaire-messages).
         if ($notification->getAttribute('type') === PartnerMessageReceived::class) {
             return (string) __('partner::partner.message.title');
+        }
+        if ($notification->getAttribute('type') === PartnerInvitationReceived::class) {
+            return (string) __('partner::partner.invitation.title');
         }
 
         $status = PartnerStatusEnum::fromNotification($notification->getAttribute('type'));
