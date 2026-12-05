@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-fil-partenaire-menu-info.md
+
 # `2026-11-27` — Partenaire : « Dernières modifications » dans le menu ⋮
 
 Remplace en partie : 2026-11-27-detail-sans-zone-fixe.md (les lignes d'un partenaire dans « Info »)

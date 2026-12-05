@@ -10,7 +10,6 @@ use Modules\Notification\Support\StatusBox;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
-use Modules\Partner\Support\PartnerChangeLines;
 
 /**
  * Sur la page d'une notification du fil d'un partenaire (`partner:group:5`), l'en-tête du partenaire (décisions
@@ -47,14 +46,12 @@ final class AddPartnerToNotificationThread
             $event->data['link_label'] = (string) __('partner::partner.message.write');
         }
 
-        // « Info » ouvre la fiche du partenaire dans un panneau, à la place de la fiche de la notification (décision
-        // 2026-11-27-info-partenaire-en-panneau).
-        $event->data['menu'] = array_map(
-            fn (array $entry): array => $entry['key'] === 'info' ? [...$entry, 'key' => 'partner', 'record' => (string) $partner->getKey()] : $entry,
-            $event->data['menu'] ?? [],
-        );
-        // Le fil d'un groupe : « Membres », ses comptes (décision 2026-11-27-partenaire-membres), après « Info ».
-        $event->data['menu'][] = ['key' => 'members', 'label' => (string) __('partner::partner.member.members'), 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null];
+        // Le menu ⋮ : « Info » seul, la fiche du partenaire dans un panneau (décision 2026-11-27-info-partenaire-en-panneau) ;
+        // « Membres » et « Historique » sont sur la page du partenaire (décision 2026-12-05-fil-partenaire-menu-info).
+        $event->data['menu'] = array_values(array_map(
+            fn (array $entry): array => [...$entry, 'key' => 'partner', 'record' => (string) $partner->getKey()],
+            array_filter($event->data['menu'] ?? [], fn (array $entry): bool => $entry['key'] === 'info'),
+        ));
 
         // Pour ses comptes, la page de ses messages est sa page de gestion (décision 2026-12-03-partenaire-page-de-gestion) :
         // son statut sous le titre. Pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
@@ -77,23 +74,5 @@ final class AddPartnerToNotificationThread
         if ($account) {
             $event->data['boxes'] = StatusBox::prepend($partner->statusTag(), $event->data['boxes'] ?? []);
         }
-
-        // Sous l'en-tête, ses dernières modifications depuis l'app, deux lignes par champ : « Slogan (avant) », « Slogan
-        // (après) » (décisions 2026-11-26-partenaire-dernieres-modifications et 2026-11-26-modifications-avant-apres) ;
-        // aucune : pas de lignes.
-        $lines = PartnerChangeLines::for($partner);
-        if ($lines !== []) {
-            $event->data['lines'] = $lines;
-        }
-        // Une entrée du menu ⋮ les ouvre dans un panneau, titré de son libellé (décision
-        // 2026-11-27-menu-dernieres-modifications) ; toujours là, même sans modification : le panneau dit alors `empty`
-        // (décision 2026-11-27-menu-entrees-vides).
-        $event->data['menu'][] = [
-            'key' => 'lines',
-            'label' => (string) __('partner::partner.notify.changes.menu'),
-            'link' => null,
-            'record' => null,
-            'empty' => (string) __('partner::partner.notify.changes.none'),
-        ];
     }
 }

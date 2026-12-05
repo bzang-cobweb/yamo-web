@@ -24,6 +24,7 @@ use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerPending;
 use Modules\Partner\Notifications\PartnerPublished;
 use Modules\Partner\Services\PartnerService;
+use Modules\Partner\Support\PartnerChangeLines;
 
 /**
  * Le fil des notifications d'un partenaire, lu par tous ses comptes ; une notification par action : au compte du
@@ -84,8 +85,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame($author->getKey(), $partner->last_changes['by']);
         $edit = $team->notifications()->latest()->first();
         $this->assertArrayNotHasKey('changes', $edit->data);
-        // La page de la notification les montre en lignes, sous l'en-tête : d'abord quand et par qui (décision
-        // 2026-11-26-modifications-date-auteur), puis les champs changés.
+        // « Historique » (sur la page du partenaire, décision 2026-12-05-fil-partenaire-sans-menu) les montre en lignes :
+        // d'abord quand et par qui (décision 2026-11-26-modifications-date-auteur), puis les champs changés.
         $this->assertSame([
             ['key' => 'changed_at', 'label' => 'Dernière modification', 'value' => DisplayTime::date($partner->last_changes['at'], 'll LT', 'fr')],
             ['key' => 'changed_by', 'label' => 'Modifié par', 'value' => $author->full_name, 'link' => '/members/'.$author->getKey()],
@@ -93,13 +94,12 @@ class PartnerThreadTest extends AuthFilamentTestCase
             ['key' => 'slogan_after', 'label' => 'Slogan (après)', 'value' => '(vide)'],
             ['key' => 'website_before', 'label' => 'Lien (avant)', 'value' => '(vide)'],
             ['key' => 'website_after', 'label' => 'Lien (après)', 'value' => 'https://wouri.test'],
-        ], $this->api($author, 'GET', '/notifications/'.$this->api($author, 'GET', '/notifications')->json('data.items.0.id'))->json('data.lines'));
+        ], $this->changeLines($partner));
 
         // Un auteur qui n'existe plus : pas de ligne « Modifié par ».
         $kept = $partner->last_changes;
         $partner->forceFill(['last_changes' => [...$kept, 'by' => 999999]])->save();
-        $lines = $this->api($author, 'GET', '/notifications/'.$this->api($author, 'GET', '/notifications')->json('data.items.0.id'))->json('data.lines');
-        $this->assertSame(['changed_at', 'slogan_before', 'slogan_after', 'website_before', 'website_after'], array_column($lines, 'key'));
+        $this->assertSame(['changed_at', 'slogan_before', 'slogan_after', 'website_before', 'website_after'], array_column($this->changeLines($partner), 'key'));
         $partner->forceFill(['last_changes' => $kept])->save();
 
         // La description, changée avec un autre champ, vient toujours en dernier (décision 2026-11-26-description-en-dernier).
@@ -153,17 +153,12 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // Le fil d'un groupe, sur la carte et sur la page (décision 2026-11-27-notification-group).
             $this->assertTrue($cards[0]['group']);
             $this->assertTrue($page['group']);
-            // Sous l'en-tête, la dernière modification du partenaire, gardée sur lui (décision
-            // 2026-11-26-partenaire-dernieres-modifications) ; les étapes du suivi gardent leur libellé.
-            $this->assertSame(['changed_at', 'changed_by', 'description_before', 'description_after'], array_column($page['lines'], 'key'));
-            // Une entrée du menu ⋮ les ouvre, après « Info » (décision 2026-11-27-menu-dernieres-modifications).
-            $this->assertSame([
-                // « Info » : la fiche du partenaire (décision 2026-11-27-info-partenaire-en-panneau).
-                ['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
-                // Le fil d'un groupe : ses membres (décision 2026-11-27-partenaire-membres).
-                ['key' => 'members', 'label' => 'Membres', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null],
-                ['key' => 'lines', 'label' => 'Historique', 'link' => null, 'record' => null, 'empty' => 'Aucune modification enregistrée.'],
-            ], $page['menu']);
+            // Le menu ⋮ : « Info » seul, la fiche du partenaire (décisions 2026-11-27-info-partenaire-en-panneau et
+            // 2026-12-05-fil-partenaire-menu-info) ; « Membres » et « Historique » sont sur la page du partenaire, la dernière
+            // modification reste gardée sur lui.
+            $this->assertSame([['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null]], $page['menu']);
+            $this->assertNull($page['lines']);
+            $this->assertSame(['changed_at', 'changed_by', 'description_before', 'description_after'], array_column($this->changeLines($partner), 'key'));
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
             // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
@@ -177,11 +172,11 @@ class PartnerThreadTest extends AuthFilamentTestCase
             $this->assertCount(1, $page['boxes']);
             // Sous le titre, le type puis « Validation », comme « Abonnement · 12 mois » (décision 2026-12-05-fil-partenaire-sous-titre).
             $this->assertSame('Partenaire · Validation', $page['type_label']);
-            $this->assertSame($author->full_name, $page['lines'][1]['value']);
+            $this->assertSame($author->full_name, $this->changeLines($partner)[1]['value']);
             $this->assertSame([
                 ['key' => 'description_before', 'label' => 'Description (avant)', 'value' => 'Autre texte.'],
                 ['key' => 'description_after', 'label' => 'Description (après)', 'value' => 'Encore.'],
-            ], array_slice($page['lines'], 2));
+            ], array_slice($this->changeLines($partner), 2));
             $this->assertSame([null, null, null, null], array_column($page['history'], 'message'));
             // L'en-tête du partenaire : son nom vers sa page, sans slogan (décision 2026-11-26-entete-partenaire-sans-slogan).
             $this->assertSame([
@@ -295,5 +290,17 @@ class PartnerThreadTest extends AuthFilamentTestCase
         Notification::assertSentTo($helper, PartnerStatusEnum::REJECTED->notification(), fn ($notification): bool => $notification->toArray($helper)['title'] === 'Partenaire refusé');
         Notification::assertSentTo($admin, PartnerStatusEnum::REJECTED->notification(), fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
         Notification::assertNotSentTo($team, PartnerStatusEnum::REJECTED->notification());
+    }
+
+    /**
+     * L'« Historique » du partenaire, en français : sa dernière modification (décision 2026-12-05-fil-partenaire-sans-menu).
+     *
+     * @return list<array<string, string>>
+     */
+    private function changeLines(Partner $partner): array
+    {
+        app()->setLocale('fr');
+
+        return PartnerChangeLines::for($partner->fresh());
     }
 }

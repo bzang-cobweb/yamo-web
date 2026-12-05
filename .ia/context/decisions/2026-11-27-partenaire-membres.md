@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-fil-partenaire-menu-info.md
+
 # `2026-11-27` — Notification de groupe : « Membres » du partenaire dans le menu ⋮
 
 - **Type** : décision
