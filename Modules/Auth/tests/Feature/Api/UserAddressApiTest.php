@@ -107,6 +107,7 @@ class UserAddressApiTest extends TestCase
             'edit' => ['form' => 'auth.address', 'record' => (string) $mine->getKey()],
             'actions' => [],
             'tag' => null,
+            'second_tag' => null,
             'counter' => null,
             'counters' => [],
             'delete' => [

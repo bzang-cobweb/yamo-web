@@ -41,7 +41,9 @@ class FormResource extends JsonResource
             // A file field receives the address to send each file to (relative to the API).
             'fields' => array_map(fn (Field $field): array => $this->field($field), $this->resource->fields()),
             /** Steps (title, field names); empty for a single-part form. */
-            'steps' => array_map(fn (Step $step): array => $step->toArray(), $this->resource->steps()),
+            // Une seule étape : servie sans étapes, un formulaire simple, sans « Étape 1 sur 1 » (décision
+            // 2026-12-05-une-etape-sans-etapes).
+            'steps' => count($this->resource->steps()) > 1 ? array_map(fn (Step $step): array => $step->toArray(), $this->resource->steps()) : [],
             /** Links under the form, each opening another form (`label`, `form`); empty: none. */
             'links' => array_map(fn (FormLink $link): array => $link->toArray(), $this->resource->links()),
             /** Actions under the form, after the button and the links (`type` link or button, `key`, `label`, and `prefix`, `submission` with `body`, `form` with `params`, or `url`, and `spaced`); empty: none. */

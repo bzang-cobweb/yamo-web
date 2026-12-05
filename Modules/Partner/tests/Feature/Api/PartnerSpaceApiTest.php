@@ -1,0 +1,201 @@
+<?php
+
+namespace Modules\Partner\Tests\Feature\Api;
+
+use Bza\Form\Models\FormUpload;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Models\User;
+use Modules\Location\Models\Country;
+use Modules\Partner\Enums\PartnerStatusEnum;
+use Modules\Partner\Models\Partner;
+use Tests\TestCase;
+
+/**
+ * La page d'un partenaire, pour ses comptes rattachés (décision 2026-12-05-page-partenaire) : servie comme un sous-menu
+ * du profil, son en-tête (logo, nom, slogan) puis « Informations », « Validation », « Abonnement » ; « Informations »
+ * ouvre une étape du formulaire par lien.
+ */
+class PartnerSpaceApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Country $cameroon;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->cameroon = Country::factory()->create(['code' => 'CM']);
+        Storage::fake(FormUpload::DISK);
+        Storage::fake('public');
+    }
+
+    private function member(): User
+    {
+        $user = User::factory()->create(['locale' => 'fr']);
+        $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
+
+        return $user;
+    }
+
+    private function asUser(User $user): static
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
+    }
+
+    private function partner(): Partner
+    {
+        return Partner::factory()->for($this->cameroon)->create([
+            'status' => PartnerStatusEnum::PUBLISHED,
+            'name' => ['fr' => 'Chez Awa'],
+            'slogan' => ['fr' => 'Le goût du Wouri'],
+            'description' => ['fr' => 'Cuisine.'],
+            'website' => ['fr' => 'https://awa.test'],
+            'contact_email' => 'awa@example.test',
+            'contact_phone' => null,
+        ]);
+    }
+
+    public function test_the_page_shows_the_header_and_its_links_to_attached_accounts_only(): void
+    {
+        $admin = $this->member();
+        $helper = $this->member();
+        $stranger = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        $menu = '/api/v1/auth/me/menu/partner.'.$partner->getKey();
+
+        // L'en-tête, comme le profil : le logo, le nom, le slogan.
+        $page = $this->asUser($admin)->getJson($menu)->assertOk()->json();
+        $this->assertSame('Chez Awa', $page['title']);
+        $this->assertSame('Chez Awa', $page['header']['title']);
+        // Le slogan seul, sur une seule ligne (décisions 2026-12-05-page-partenaire-ligne et
+        // 2026-12-05-page-partenaire-slogan-seul) ; sans slogan, rien, pas la description.
+        $this->assertSame(['Le goût du Wouri', 1], [$page['header']['subtitle'], $page['header']['subtitle_lines']]);
+        $partner->update(['slogan' => ['fr' => '']]);
+        $this->assertNull($this->asUser($admin)->getJson($menu)->assertOk()->json('header.subtitle'));
+        $partner->update(['slogan' => ['fr' => 'Le goût du Wouri']]);
+        // Plus de pastilles dans l'en-tête : les statuts sont sur « Validation » et « Abonnement » (décision
+        // 2026-12-05-page-partenaire-sans-pastilles).
+        $this->assertArrayNotHasKey('tags', $page['header']);
+        // Sans logo : sa place, l'icône d'image manquante ; plus de lien dessous, le logo se change dans « Informations »
+        // (décision 2026-12-05-sans-lien-sous-logo).
+        $this->assertSame([null, true], [$page['header']['image'], $page['header']['image_placeholder']]);
+        $this->assertArrayNotHasKey('link', $page['header']);
+        // Un administrateur a « Informations » ; pas encore de fil : pas de « Validation ».
+        $information = collect($page['data'])->firstWhere('key', 'information');
+        $this->assertSame(['Informations', 'Logo, présentation et contact', 'partner.'.$partner->getKey().'.info'], [$information['label'], $information['description'], $information['menu']]);
+        $this->assertNull(collect($page['data'])->firstWhere('key', 'validation'));
+
+        // Le formulaire du logo seul : le champ du logo, sans langue de saisie (le logo n'est pas traduit), titré « Logo ».
+        $logo = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.logo')->assertOk()->json('data');
+        $this->assertSame(['Logo', ['logo'], '/v1/partners/'.$partner->getKey().'/logo'], [$logo['title'], collect($logo['fields'])->pluck('name')->all(), $logo['submit']['endpoint']]);
+        // Une seule étape : servie sans étapes, sans « Étape 1 sur 1 » (décision 2026-12-05-une-etape-sans-etapes).
+        $this->assertSame([], $logo['steps']);
+
+        // « Supprimer » en bas, pour un administrateur : confirmé, envoyé en DELETE, puis retour (décision
+        // 2026-12-05-page-partenaire-supprimer).
+        $this->assertSame(['Supprimer', 'DELETE', '/v1/partners/'.$partner->getKey(), true, 'back'], [$page['footer']['label'], $page['footer']['method'], $page['footer']['endpoint'], $page['footer']['destructive'], $page['footer']['success']['action']]);
+        $this->assertNotSame('', $page['footer']['confirm']);
+        $this->assertNull($this->asUser($helper)->getJson($menu)->assertOk()->json('footer'));
+
+        // Un compte rattaché sans être administrateur : la page, sans « Informations » ; sa page « Informations » : 404.
+        $this->assertNull(collect($this->asUser($helper)->getJson($menu)->assertOk()->json('data'))->firstWhere('key', 'information'));
+        $this->asUser($helper)->getJson($menu.'.info')->assertNotFound();
+        // Un compte qui ne lui est pas rattaché : 404, comme un partenaire qui n'existe pas.
+        $this->asUser($stranger)->getJson($menu)->assertNotFound();
+        $this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.999999')->assertNotFound();
+        $this->asUser($admin)->getJson($menu.'.other')->assertNotFound();
+    }
+
+    public function test_information_lists_each_step_with_its_values_and_opens_it_alone(): void
+    {
+        $admin = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+
+        // Une étape par lien, sa valeur actuelle en deuxième ligne ; il ouvre le formulaire sur cette étape.
+        $links = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.info')->assertOk()->json('data'))->keyBy('key');
+        // Le logo, son lien à lui, puis « Présentation » sans le logo (décision 2026-12-05-etape-logo).
+        $this->assertSame(['logo', 'presentation', 'contact'], $links->keys()->all());
+        $this->assertSame(['Logo', 'Aucun logo', $partner->getKey().'.logo'], [$links['logo']['label'], $links['logo']['description'], $links['logo']['record']]);
+        $presentation = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.presentation')->assertOk()->json('data');
+        $this->assertSame(['name', 'slogan', 'description'], collect($presentation['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all());
+        $this->assertSame(['Présentation', 'Chez Awa · Le goût du Wouri'], [$links['presentation']['label'], $links['presentation']['description']]);
+        // Contact : l'e-mail ; sans e-mail, le lien (décision 2026-12-05-contact-ligne).
+        $this->assertSame('awa@example.test', $links['contact']['description']);
+        $partner->update(['contact_email' => null]);
+        $this->assertSame('https://awa.test', collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.info')->json('data'))->firstWhere('key', 'contact')['description']);
+        $partner->update(['contact_email' => 'awa@example.test']);
+        $this->assertSame(['partner.partner', $partner->getKey().'.contact'], [$links['contact']['form'], $links['contact']['record']]);
+
+        // Le formulaire d'une seule étape : ses champs seulement, son nom pour titre, envoyé avec l'étape.
+        $form = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.contact')->assertOk()->json('data');
+        $this->assertSame('Contact', $form['title']);
+        $names = collect($form['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all();
+        $this->assertSame(['contact_phone', 'contact_email', 'website', 'cta_label'], $names);
+        // Envoyé à `/v1/partners/{id}/contact` : une adresse sans requête, que l'app accepte.
+        $this->assertSame('/v1/partners/'.$partner->getKey().'/contact', $form['submit']['endpoint']);
+        // L'étape validée seule ne demande que ses champs.
+        $this->asUser($admin)->postJson('/api/v1/forms/partner.partner/steps/2?record='.$partner->getKey().'.contact', ['contact_email' => 'contact@awa.test'])->assertNoContent();
+        // Une étape inconnue : 404.
+        $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.other')->assertNotFound();
+
+        // Enregistrée seule, l'étape « Contact » ne touche ni au nom, ni à la description, ni au logo.
+        $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}/contact", ['contact_email' => 'contact@awa.test', 'website' => 'https://awa2.test'])->assertNoContent();
+        $partner->refresh();
+        $this->assertSame(['Chez Awa', 'Cuisine.', 'contact@awa.test', 'https://awa2.test'], [$partner->getTranslation('name', 'fr'), $partner->getTranslation('description', 'fr'), $partner->contact_email, $partner->getTranslation('website', 'fr')]);
+    }
+
+    public function test_members_history_and_statistics(): void
+    {
+        // Décision 2026-12-05-page-partenaire-membres-historique-statistiques.
+        $admin = $this->member();
+        $admin->update(['first_name' => 'Awa', 'last_name' => 'Diallo']);
+        $helper = $this->member();
+        $helper->update(['first_name' => 'Bertrand', 'last_name' => 'Mbia']);
+        $stranger = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        $partner->forceFill(['views_count' => 63, 'clicks_count' => 4])->save();
+        $menu = '/api/v1/auth/me/menu/partner.'.$partner->getKey();
+
+        // Sur la page : « Membres » (la liste, ce partenaire choisi), « Historique », « Statistiques ».
+        $links = collect($this->asUser($admin)->getJson($menu)->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame(['2 membres', 'partner.members', ['partner' => (string) $partner->getKey()]], [$links['members']['description'], $links['members']['list'], $links['members']['filter']]);
+        $this->assertSame(['Historique', 'Aucune modification enregistrée.', 'partner.'.$partner->getKey().'.history'], [$links['history']['label'], $links['history']['description'], $links['history']['menu']]);
+        $this->assertSame(['Statistiques', '63 vues · 4 clics', 'partner.'.$partner->getKey().'.stats'], [$links['statistics']['label'], $links['statistics']['description'], $links['statistics']['menu']]);
+
+        // La liste des membres : l'administrateur d'abord ; toucher un membre ouvre son panneau, celui du fil (décision
+        // 2026-12-05-membres-panneau), plus de boutons sur la carte.
+        $members = fn (User $reader): array => $this->asUser($reader)->getJson('/api/v1/lists/partner.members?'.http_build_query(['filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
+        $list = $members($admin);
+        $this->assertSame(['2 membres', ['Awa Diallo', 'Bertrand Mbia']], [$list['heading']['title'], array_column($list['items'], 'title')]);
+        $this->assertSame('Administrateur', $list['items'][0]['tag']['label']);
+        // Sans photo : ses initiales, dans un cercle (décision 2026-12-05-membres-initiales).
+        $this->assertSame([null, 'avatar', 'AD'], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
+        $this->assertSame(['Bertrand Mbia', 'partner.member', $partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
+        $this->assertSame([[], null], [$list['items'][1]['actions'], $list['items'][1]['delete']]);
+        // Un compte rattaché sans être administrateur : la liste aussi ; un autre compte : aucun membre.
+        $this->assertCount(2, $members($helper)['items']);
+        $this->assertSame([], $members($stranger)['items']);
+
+        // « Historique » : la dernière modification, comme dans le menu ⋮ de son fil, en lignes qui montrent sans ouvrir.
+        $this->assertSame([['none', 'Aucune modification enregistrée.', true]], array_map(fn (array $row): array => [$row['key'], $row['label'], $row['info']], $this->asUser($admin)->getJson($menu.'.history')->json('data')));
+        $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}/presentation", ['name' => 'Chez Awa', 'slogan' => 'Nouveau slogan', 'description' => 'Cuisine.'])->assertNoContent();
+        $rows = collect($this->asUser($admin)->getJson($menu.'.history')->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame(['Modifié par', 'Awa Diallo', '/members/'.$admin->getKey()], [$rows['changed_by']['label'], $rows['changed_by']['description'], $rows['changed_by']['link']]);
+        $this->assertTrue($rows['changed_at']['info']);
+        $this->assertNotSame('Aucune modification enregistrée.', collect($this->asUser($admin)->getJson($menu)->json('data'))->firstWhere('key', 'history')['description']);
+
+        // « Statistiques » : ses vues et ses clics.
+        $this->assertSame([['Vues', '63'], ['Clics', '4']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
+    }
+}

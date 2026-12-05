@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
+use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
@@ -15,9 +16,11 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Lists\PartnerListing;
+use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Policies\PartnerPolicy;
+use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -48,8 +51,12 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);
+        // Les membres d'un partenaire, depuis sa page (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
+        $this->app->make(ListingRegistry::class)->register(PartnerMembersListing::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('partner', fn (): string => __('partner::partner.member.group'), 40);
+        // La page d'un partenaire, un sous-menu du profil (décision 2026-12-05-page-partenaire).
+        $this->app->make(ProfileSubMenus::class)->add(PartnerSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(PartnerSpaceMenu::class)->resolve($user, $rest));
         $links->addList('partners', fn (): string => __('partner::partner.member.mine'), fn (): string => MyPartnerListing::name(), group: 'partner', icon: ['ios' => 'person.3', 'android' => 'groups']);
     }
 

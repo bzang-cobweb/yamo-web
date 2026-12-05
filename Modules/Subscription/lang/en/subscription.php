@@ -145,6 +145,6 @@ return [
             'partner' => 'Partners',
         ],
         'empty' => 'No subscription offered for now.',
-        'free' => '{1} The first day is free on publication, then a subscription to stay online.|[2,*] The first :count days are free on publication, then a subscription to stay online.',
+        'intro' => 'A validated subscription to be displayed, chosen with « Extend ».',
     ],
 ];

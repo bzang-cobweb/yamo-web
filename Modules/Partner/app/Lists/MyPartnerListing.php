@@ -15,6 +15,7 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
+use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Subscription\Lists\PartnerPricingListing;
 use Modules\Subscription\Support\ExtendAction;
 
@@ -110,7 +111,8 @@ class MyPartnerListing extends Listing
         /** @var Partner $record */
         // Le statut (décision 2026-11-24-partenaires-statuts) ; publié, s'il est affiché maintenant ou pas (campagne).
         // En ligne, avec sa fin d'affichage : « En ligne jusqu'au 23 févr. 2027 » (décision 2026-12-03-statut-en-ligne-jusqu-au).
-        ['label' => $status, 'tone' => $tone] = $record->statusTagUntil();
+        // Deux pastilles : sa validation, et validé, son affichage (décision 2026-12-05-deux-pastilles).
+        ['label' => $status, 'tone' => $tone] = $record->statusTag();
         $locale = app()->getLocale();
         // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
         $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;
@@ -118,16 +120,20 @@ class MyPartnerListing extends Listing
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
         // description) ; la carte ouvre la page du partenaire, « Modifier » et « Retirer » sont dans le menu (décisions
         // 2026-11-24-mes-partenaires-cartes et 2026-11-24-mes-partenaires-comme-partenaires).
-        $item = ListItem::make($record->getKey(), (string) $record->getTranslation('name', $locale), $record->cardLine($locale))
+        // Sous le nom, le slogan seul ; sans slogan, rien (décision 2026-12-05-mes-partenaires-slogan-seul).
+        $item = ListItem::make($record->getKey(), (string) $record->getTranslation('name', $locale), $record->slogan($locale))
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->imageSide()
             ->tag($status, $tone)
             ->subtitleLines(1)
-            // Toucher la carte ouvre ses messages : la page de la dernière notification de son fil, où se lit tout ce qui
-            // lui est arrivé ; sans fil, sa page (décision 2026-12-03-mes-partenaires-carte-vers-messages).
-            ->link($history !== null ? '/notifications/'.$history : '/partners/'.$record->getKey())
+            // Toucher la carte ouvre sa page, présentée comme le profil : ses pastilles, puis « Informations », « Validation »,
+            // « Abonnement » (décision 2026-12-05-page-partenaire, à la place des messages).
+            ->link(PartnerSpaceMenu::link($record))
             // « Voir », en tête du menu : sa page.
             ->action(__('actions.view'), link: '/partners/'.$record->getKey());
+        if ($record->isPublishedForDisplay()) {
+            $item->secondTag(...$record->displayTag());
+        }
         // « Modifier » : pour un administrateur seulement (décision 2026-11-27-partenaire-modifier-admin).
         $admin = (bool) $record->users->firstWhere('id', $this->user?->getAuthIdentifier())?->pivot?->is_admin;
         if ($admin) {

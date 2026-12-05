@@ -76,7 +76,8 @@ class PartnerNotificationFilterTest extends TestCase
         $this->assertSame(['En validation'], array_values(array_unique(array_column(array_column($pending, 'tag'), 'label'))));
         $published = $this->items($member, '?filter[type]=partner&filter[status]=partner_published');
         $this->assertSame(['Partenaire accepté'], array_column($published, 'title'));
-        $this->assertSame('En ligne', $published[0]['tag']['label']);
+        // Le statut d'un partenaire publié se lit « Validé » (décision 2026-12-05-deux-pastilles).
+        $this->assertSame('Validé', $published[0]['tag']['label']);
 
         // Le filtre « Statut » commun, avec le groupe.
         $this->assertSame(['Partenaire accepté'], array_column($this->items($member, '?filter[type]=partner&filter[status]=partner_published'), 'title'));
@@ -92,7 +93,7 @@ class PartnerNotificationFilterTest extends TestCase
             ->getJson('/api/v1/notifications')->json('data.filters'))->keyBy('name');
         $this->assertSame(['partner' => 'Partenaire'], array_column($filters['type']['options'], 'label', 'value'));
         $statuses = collect($filters['status']['options'])->where('parent', 'partner');
-        $this->assertSame(['En validation', 'En ligne', 'Refusé'], $statuses->pluck('label')->all());
+        $this->assertSame(['En validation', 'Validé', 'Refusé'], $statuses->pluck('label')->all());
         $this->assertArrayNotHasKey('partner_status', $filters->all());
     }
 }

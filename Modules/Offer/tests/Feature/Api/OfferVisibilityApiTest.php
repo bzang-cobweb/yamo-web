@@ -60,11 +60,14 @@ class OfferVisibilityApiTest extends TestCase
         return $request->json($method, $uri, $data);
     }
 
-    private function home(User $owner, string $city, mixed $expiresAt): Offer
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function home(User $owner, string $city, mixed $expiresAt, array $attributes = []): Offer
     {
         // Une seule région : la recherche en exige une (décision 2026-11-25-region-obligatoire-recherche).
         return Offer::factory()->for($owner)->at(Address::factory()->create(['city' => $city, 'region_id' => $this->regionOf($this->cameroon)]))
-            ->create(['status' => 'published', 'country_id' => $this->cameroon->getKey(), 'expires_at' => $expiresAt, 'details' => ['property_type' => 'studio']]);
+            ->create(['status' => 'published', 'country_id' => $this->cameroon->getKey(), 'expires_at' => $expiresAt, 'details' => ['property_type' => 'studio'], ...$attributes]);
     }
 
     /**
@@ -87,13 +90,19 @@ class OfferVisibilityApiTest extends TestCase
 
     public function test_an_expired_offer_leaves_the_lists_but_its_page_opens_without_booking(): void
     {
-        // Décisions 2026-12-03-periode-affichage-toujours et 2026-12-03-periode-a-la-publication : la période d'affichage
-        // compte toujours ; publiée sans dates, elle reçoit la sienne ; une date vide, ensuite, la rend invalide.
+        // Décisions 2026-12-03-periode-affichage-toujours et 2026-12-05-sans-abonnement-gratuit : la période d'affichage
+        // compte toujours ; publiée sans dates, elle n'en reçoit plus, seul un abonnement validé l'affiche ; une date
+        // vide, ensuite, la rend invalide.
         $owner = $this->member();
         $expired = $this->home($owner, 'Kribi', now()->subDay());
-        $never = $this->home($owner, 'Limbé', null);
-        $this->assertSame([today()->toDateString(), today()->addDays(89)->toDateString()], [$never->starts_at->toDateString(), $never->expires_at->toDateString()]);
-        $undated = $this->home($owner, 'Buéa', null);
+        // Un brouillon sans dates, publié : ses dates restent vides, pas affichée, « Prolonger » s'offre.
+        $never = $this->home($owner, 'Limbé', null, ['status' => 'draft', 'starts_at' => null]);
+        $never->update(['status' => 'published']);
+        $never = $never->fresh();
+        $this->assertSame([null, null], [$never->starts_at, $never->expires_at]);
+        $this->assertFalse($never->isVisibleToOthers());
+        $this->assertTrue($never->canExtendDisplay());
+        $undated = $this->home($owner, 'Buéa', now()->addMonth());
         $undated->update(['starts_at' => null, 'expires_at' => null]);
 
         // Hors des listes ; sa fiche s'ouvre, sans « Réserver » ni « Envoyer un message », « Disponibilité » en tête
@@ -105,12 +114,17 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertNull($publisher['action'] ?? null);
         // Son auteur : ni la mention ni de changement.
         $this->assertNotSame('availability', $this->api($owner, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data.sections.0.key'));
-        $this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk();
-        $this->assertSame([(string) $never->getKey()], $this->browse());
-        // Sans dates : comme hors de sa période, hors des listes, sa fiche sans « Réserver ».
+        // Publiée sans dates : hors des listes, sa fiche s'ouvre sans « Réserver » ; aucune offre dans les listes.
+        $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk()->json('data.booking'));
+        $this->assertSame([], $this->browse());
+        // Ses dates vidées : comme hors de sa période, hors des listes, sa fiche sans « Réserver ».
         $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$undated->getKey()}")->assertOk()->json('data.booking'));
+        // « Mes offres » : « Publiée » sur la photo, « Pas affichée » en gris à côté (décision 2026-12-05-deux-pastilles).
         $mine = collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
-        $this->assertSame(['Pas affichée', 'neutral'], [$mine[(string) $undated->getKey()]['tag']['label'], $mine[(string) $undated->getKey()]['tag']['tone']]);
+        foreach ([$never, $undated] as $offer) {
+            $this->assertSame('Publiée', $mine[(string) $offer->getKey()]['tag']['label']);
+            $this->assertSame(['label' => 'Pas affichée', 'tone' => 'neutral'], $mine[(string) $offer->getKey()]['second_tag']);
+        }
     }
 
     public function test_expired_offers_stay_reachable_but_not_bookable(): void
@@ -119,13 +133,13 @@ class OfferVisibilityApiTest extends TestCase
         $visitor = $this->member();
         $paid = $this->home($owner, 'Douala', now()->addMonth());
         $expired = $this->home($owner, 'Kribi', now()->subDay());
-        $never = $this->home($owner, 'Limbé', null);
+        $never = $this->home($owner, 'Limbé', null, ['starts_at' => null]);
         // Dans sa liste de favoris (décision 2026-11-27-listes-de-favoris).
         $list = app(WishlistService::class)->add($visitor, $paid);
         $list->items()->create(['offer_id' => $expired->getKey()]);
 
-        // Fiche : elle s'ouvre, même expirée (décision 2026-12-03-offre-hors-periode-fiche). Publiée sans dates, elle a
-        // reçu sa période (décision 2026-12-03-periode-a-la-publication).
+        // Fiche : elle s'ouvre, même expirée (décision 2026-12-03-offre-hors-periode-fiche). Publiée sans dates, elle n'a
+        // pas de période (décision 2026-12-05-sans-abonnement-gratuit), sa fiche s'ouvre aussi.
         foreach ([$paid, $never, $expired] as $offer) {
             $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk();
             $this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk();
@@ -135,10 +149,10 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertTrue($page['favorite']['active']);
         $this->assertNull($page['booking']);
 
-        // Accueil, villes, favoris : seulement celles qui n'ont pas expiré.
-        $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $never->getKey()], $this->browse());
-        $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $never->getKey()], $this->browse($owner));
-        $this->assertEqualsCanonicalizing(['Douala', 'Limbé'], $this->cities());
+        // Accueil, villes, favoris : seulement celles dans leur période, ni expirée ni sans dates.
+        $this->assertSame([(string) $paid->getKey()], $this->browse());
+        $this->assertSame([(string) $paid->getKey()], $this->browse($owner));
+        $this->assertSame(['Douala'], $this->cities());
         // Ses favoris gardent l'offre expirée, « Plus disponible » en gris.
         $favorites = collect($this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey())->assertOk()->json('data.items'))->keyBy('id');
         $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $expired->getKey()], $favorites->keys()->all());
@@ -172,15 +186,18 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$upcoming->getKey()}")->assertOk()->json('data.booking'));
         $this->api($owner, 'GET', "/api/v1/offers/{$upcoming->getKey()}")->assertOk();
 
-        // « Mes offres » : la période d'affichage dans la pastille, plus dans la ligne (décision
-        // 2026-12-03-mes-offres-periode-affichage) ; dans sa période, en vert, jusqu'à sa fin ; pas commencée ou
-        // terminée, en gris.
+        // « Mes offres » : la période d'affichage dans la seconde pastille, plus dans la ligne (décisions
+        // 2026-12-03-mes-offres-periode-affichage et 2026-12-05-deux-pastilles) ; dans sa période, en vert, jusqu'à sa
+        // fin ; pas commencée ou terminée, en gris. La première, son statut seul.
         $ended = $this->home($owner, 'Limbé', now()->subDay());
         $items = collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         $date = fn ($day): string => $day->copy()->locale('fr')->isoFormat('ll');
-        $this->assertSame(['label' => "Publiée jusqu'au ".$date($started->expires_at), 'tone' => 'success'], array_intersect_key($items[(string) $started->getKey()]['tag'], ['label' => 1, 'tone' => 1]));
-        $this->assertSame(['label' => 'Publiée à partir du '.$date($upcoming->starts_at), 'tone' => 'neutral'], array_intersect_key($items[(string) $upcoming->getKey()]['tag'], ['label' => 1, 'tone' => 1]));
-        $this->assertSame(['label' => 'Expirée le '.$date($ended->fresh()->expires_at), 'tone' => 'neutral'], array_intersect_key($items[(string) $ended->getKey()]['tag'], ['label' => 1, 'tone' => 1]));
+        $this->assertSame(['label' => "Affichée jusqu'au ".$date($started->expires_at), 'tone' => 'success'], $items[(string) $started->getKey()]['second_tag']);
+        $this->assertSame(['label' => 'Affichée à partir du '.$date($upcoming->starts_at), 'tone' => 'neutral'], $items[(string) $upcoming->getKey()]['second_tag']);
+        $this->assertSame(['label' => 'Expirée le '.$date($ended->fresh()->expires_at), 'tone' => 'neutral'], $items[(string) $ended->getKey()]['second_tag']);
+        foreach ([$started, $upcoming, $ended] as $offer) {
+            $this->assertSame(['label' => 'Publiée', 'tone' => 'success'], array_intersect_key($items[(string) $offer->getKey()]['tag'], ['label' => 1, 'tone' => 1]));
+        }
         $this->assertStringNotContainsString('à partir du', (string) $items[(string) $upcoming->getKey()]['highlight']);
     }
 

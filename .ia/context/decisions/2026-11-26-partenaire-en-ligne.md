@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-deux-pastilles.md
+
 # `2026-11-26` — Partenaire : « En ligne » à la place de « Publié » et « Affiché »
 
 - **Type** : décision

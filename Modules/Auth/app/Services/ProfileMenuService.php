@@ -6,6 +6,7 @@ use Illuminate\Support\Collection;
 use Modules\Auth\Enums\ProfileMenuKey;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
+use Modules\Auth\Support\ProfileSubMenus;
 
 /**
  * Menu du profil d'un utilisateur, défini ici et non dans le back-office
@@ -101,7 +102,7 @@ class ProfileMenuService
     /**
      * Un sous-menu : son titre (le libellé du lien qui l'ouvre) et ses liens ; `null` s'il n'existe pas.
      *
-     * @return array{title: string, data: list<array<string, mixed>>}|null
+     * @return array<string, mixed>|null
      */
     public function submenu(User $user, string $menu): ?array
     {
@@ -112,7 +113,8 @@ class ProfileMenuService
         $key = ProfileMenuKey::tryFrom($menu);
 
         if ($key === null || ! isset(self::SUBMENUS[$menu])) {
-            return null;
+            // Un sous-menu d'un autre module (`partner.12`, décision 2026-12-05-page-partenaire).
+            return app(ProfileSubMenus::class)->resolve($user, $menu);
         }
 
         return ['title' => $key->labelFor($user), 'data' => $this->links($user, self::SUBMENUS[$menu], ! in_array($menu, self::WITHOUT_ICONS, true))->all()];

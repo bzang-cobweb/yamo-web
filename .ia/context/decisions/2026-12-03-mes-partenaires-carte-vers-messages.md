@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-page-partenaire.md
+
 # `2026-12-03` — « Mes partenaires » : toucher la carte ouvre ses messages, « Voir » ouvre sa page
 
 - **Type** : décision

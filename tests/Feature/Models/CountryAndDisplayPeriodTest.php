@@ -61,32 +61,40 @@ class CountryAndDisplayPeriodTest extends TestCase
         $this->assertFalse($later->isDisplayStarted());
     }
 
-    public function test_publishing_sets_a_missing_period_and_keeps_an_existing_one(): void
+    public function test_publishing_leaves_the_period_empty_and_keeps_an_existing_one(): void
     {
-        // Décision 2026-12-03-periode-a-la-publication : la durée du réglage, 90 jours sans réglage.
+        // Décision 2026-12-05-sans-abonnement-gratuit : plus de période posée à la publication, seul un abonnement validé
+        // pose ou prolonge les dates.
         $country = Country::factory()->create();
-        Setting::current()->update(['partner_display_days' => 30]);
 
-        // Créé publié, sans dates : d'aujourd'hui pour 30 jours, bornes comprises.
+        // Créé publié, sans dates : elles restent vides, il n'est pas affiché, et « Prolonger » s'offre à lui.
         $created = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => null, 'expires_at' => null]);
-        $this->assertSame([today()->toDateString(), today()->addDays(29)->toDateString()], [$created->starts_at->toDateString(), $created->expires_at->toDateString()]);
+        $this->assertSame([null, null], [$created->fresh()->starts_at, $created->fresh()->expires_at]);
+        $this->assertFalse($created->fresh()->isInDisplayPeriod());
+        $this->assertNotContains($created->getKey(), Partner::query()->inDisplayPeriod()->pluck('id')->all());
+        $this->assertTrue($created->fresh()->canExtendDisplay());
 
-        // Publié après validation : de même ; un début à venir déjà posé est gardé.
+        // Validé après validation : de même ; un début à venir déjà posé est gardé, la fin reste vide.
         $pending = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PENDING, 'starts_at' => today()->addWeek(), 'expires_at' => null]);
-        $this->assertNull($pending->expires_at);
+        // En validation, pas de « Prolonger ».
+        $this->assertFalse($pending->canExtendDisplay());
         $pending->update(['status' => PartnerStatusEnum::PUBLISHED]);
-        $this->assertSame([today()->addWeek()->toDateString(), today()->addWeek()->addDays(29)->toDateString()], [$pending->starts_at->toDateString(), $pending->expires_at->toDateString()]);
+        $pending = $pending->fresh();
+        $this->assertSame([today()->addWeek()->toDateString(), null], [$pending->starts_at->toDateString(), $pending->expires_at]);
+        $this->assertFalse($pending->isInDisplayPeriod());
+        $this->assertTrue($pending->canExtendDisplay());
 
-        // Ses deux dates posées, même finies : gardées, pas de nouvelle période en republiant.
+        // Ses deux dates posées, même finies : gardées, pas de nouvelle période en validant.
         $ended = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PENDING, 'starts_at' => today()->subMonth(), 'expires_at' => today()->subDay()]);
         $ended->update(['status' => PartnerStatusEnum::PUBLISHED]);
-        $this->assertSame(today()->subDay()->toDateString(), $ended->expires_at->toDateString());
+        $this->assertSame(today()->subDay()->toDateString(), $ended->fresh()->expires_at->toDateString());
         $this->assertFalse($ended->isInDisplayPeriod());
+        $this->assertTrue($ended->canExtendDisplay());
 
-        // Une autre modification d'un publié ne pose rien.
-        $created->update(['expires_at' => null]);
-        $created->update(['name' => 'Autre nom']);
-        $this->assertNull($created->fresh()->expires_at);
+        // Seul un abonnement validé l'affiche : d'aujourd'hui pour ses mois, la veille du même jour comprise.
+        $created->fresh()->extendDisplay(3);
+        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(3)->subDay()->toDateString()], [$created->fresh()->starts_at->toDateString(), $created->fresh()->expires_at->toDateString()]);
+        $this->assertTrue($created->fresh()->isInDisplayPeriod());
     }
 
     public function test_extend_appears_and_the_countdown_starts_the_set_days_before_the_end_by_type(): void
@@ -101,10 +109,10 @@ class CountryAndDisplayPeriodTest extends TestCase
         Setting::current()->update(['partner_extend_days' => 2]);
         $three = $partner(3);
         $this->assertFalse($three->canExtendDisplay());
-        $this->assertSame("En ligne jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $three->displayUntilLabel('fr'));
+        $this->assertSame("Affiché jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $three->displayUntilLabel('fr'));
         $two = $partner(2);
         $this->assertTrue($two->canExtendDisplay());
-        $this->assertSame('En ligne, expire dans 2 jours', $two->displayUntilLabel('fr'));
+        $this->assertSame('Affiché, expire dans 2 jours', $two->displayUntilLabel('fr'));
 
         // Les offres gardent le leur.
         Setting::current()->update(['offer_extend_days' => 10]);

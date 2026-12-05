@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-deux-pastilles.md
+
 # `2026-12-03` — « Mes offres » : la pastille d'une offre publiée suit sa période d'affichage
 
 - **Type** : décision

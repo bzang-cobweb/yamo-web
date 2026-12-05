@@ -2,15 +2,14 @@
 
 namespace Modules\Partner\Listeners;
 
-use Bza\Form\Support\DisplayTime;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
-use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
+use Modules\Partner\Support\PartnerChangeLines;
 
 /**
  * Sur la page d'une notification du fil d'un partenaire (`partner:group:5`), l'en-tête du partenaire (décisions
@@ -74,18 +73,9 @@ final class AddPartnerToNotificationThread
         // Sous l'en-tête, ses dernières modifications depuis l'app, deux lignes par champ : « Slogan (avant) », « Slogan
         // (après) » (décisions 2026-11-26-partenaire-dernieres-modifications et 2026-11-26-modifications-avant-apres) ;
         // aucune : pas de lignes.
-        $last = is_array($partner->last_changes) ? $partner->last_changes : [];
-        $changes = is_array($last['changes'] ?? null) ? $last['changes'] : [];
-        $lines = [];
-        foreach ($changes as $change) {
-            if (! is_array($change) || ! is_string($change['field'] ?? null)) {
-                continue;
-            }
-            array_push($lines, ...PartnerNotification::changeLines($change['field'], (string) ($change['old'] ?? ''), (string) ($change['new'] ?? '')));
-        }
+        $lines = PartnerChangeLines::for($partner);
         if ($lines !== []) {
-            // En tête, quand et par qui (décision 2026-11-26-modifications-date-auteur), puis les champs changés.
-            $event->data['lines'] = [...$this->when($last), ...$this->who($last), ...$lines];
+            $event->data['lines'] = $lines;
         }
         // Une entrée du menu ⋮ les ouvre dans un panneau, titré de son libellé (décision
         // 2026-11-27-menu-dernieres-modifications) ; toujours là, même sans modification : le panneau dit alors `empty`
@@ -97,34 +87,5 @@ final class AddPartnerToNotificationThread
             'record' => null,
             'empty' => (string) __('partner::partner.notify.changes.none'),
         ];
-    }
-
-    /**
-     * « Dernière modification » : la date et l'heure de la modification (« 26 nov. 2026 16:31 ») ; rien sans date.
-     *
-     * @param  array<string, mixed>  $last
-     * @return list<array{key: string, label: string, value: string}>
-     */
-    private function when(array $last): array
-    {
-        $at = is_string($last['at'] ?? null) ? DisplayTime::date($last['at'], 'll LT') : null;
-
-        return $at === null ? [] : [['key' => 'changed_at', 'label' => (string) __('partner::partner.notify.changes.at'), 'value' => $at]];
-    }
-
-    /**
-     * « Modifié par » : le nom du compte, lu à l'affichage, en lien vers sa page ; rien si le compte n'existe plus.
-     *
-     * @param  array<string, mixed>  $last
-     * @return list<array{key: string, label: string, value: string, link: string}>
-     */
-    private function who(array $last): array
-    {
-        $author = is_int($last['by'] ?? null) ? User::query()->find($last['by']) : null;
-        if (! $author instanceof User) {
-            return [];
-        }
-
-        return [['key' => 'changed_by', 'label' => (string) __('partner::partner.notify.changes.by'), 'value' => (string) $author->full_name, 'link' => '/members/'.$author->getKey()]];
     }
 }

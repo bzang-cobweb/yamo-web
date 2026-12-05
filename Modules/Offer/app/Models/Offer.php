@@ -492,36 +492,33 @@ class Offer extends Model implements HasMedia, Subscribable
         return Setting::offerExtendDays();
     }
 
-    /** La durée de la période posée à sa publication : le réglage de la page Application. */
-    public static function displayDays(): int
-    {
-        return Setting::offerDisplayDays();
-    }
-
     public function subscriptionTitle(string $locale): string
     {
         return (string) $this->getTranslation('title', $locale);
     }
 
     /**
-     * Sa pastille, selon sa période d'affichage une fois publiée (décision 2026-12-03-mes-offres-periode-affichage) :
-     * dans sa période, en vert, « Publiée jusqu'au 30 juin 2027 » et le compte à rebours des derniers jours, calculés par
-     * le trait `HasDisplayPeriod` (décisions 2026-12-03-offre-publiee-jusqu-au et 2026-12-03-statut-compte-a-rebours),
-     * « Publiée » sans date de fin ; pas encore commencée, en gris, « Publiée à partir du 10 déc. 2026 » ; terminée, en
-     * gris, « Expirée le 2 déc. 2026 » ; sans l'une de ses dates, en gris, « Pas affichée » (décision
-     * 2026-12-03-periode-a-la-publication). Les autres statuts, leur libellé et leur couleur.
-     *
-     * La règle de la carte de « Mes offres », en un seul endroit : la carte et la note de la page « Abonnement »
-     * (décision 2026-12-04-page-abonnement-note-statut) la reprennent.
+     * Ses deux pastilles sur sa carte de « Mes offres » (décision 2026-12-05-deux-pastilles) : son statut, « Brouillon »,
+     * « Publiée », « Archivée » ; publiée, son affichage (`displayTag()`).
      *
      * @return array{label: string, tone: string}
      */
-    public function statusTagUntil(?string $locale = null): array
+    public function statusTag(): array
+    {
+        return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
+    }
+
+    /**
+     * Son affichage, que donne un abonnement validé (décisions 2026-12-05-deux-pastilles et
+     * 2026-12-05-sans-abonnement-gratuit) : dans sa période, en vert, « Affichée jusqu'au 30 juin 2027 » et le compte à
+     * rebours des derniers jours ; pas encore commencée, en gris, « Affichée à partir du … » ; finie, « Expirée le … » ;
+     * sans période, « Pas affichée ». En un seul endroit : la carte, la note de la page « Abonnement ».
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function displayTag(?string $locale = null): array
     {
         $locale ??= app()->getLocale();
-        if ($this->status !== OfferStatusEnum::PUBLISHED) {
-            return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
-        }
         if (! $this->hasDisplayPeriod()) {
             return ['label' => (string) __('offer::offer.list.not_shown', [], $locale), 'tone' => 'neutral'];
         }
@@ -532,13 +529,13 @@ class Offer extends Model implements HasMedia, Subscribable
             return ['label' => (string) __('offer::offer.list.expired_on', ['date' => $this->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale), 'tone' => 'neutral'];
         }
 
-        return ['label' => $this->displayUntilLabel($locale) ?? $this->status->label(), 'tone' => $this->status->tone()];
+        return ['label' => (string) $this->displayUntilLabel($locale), 'tone' => 'success'];
     }
 
-    /** La pastille de sa carte, en note de la page « Abonnement » (décision 2026-12-04-page-abonnement-note-statut). */
+    /** Son affichage, en note de la page « Abonnement » (décisions 2026-12-04-page-abonnement-note-statut et 2026-12-05-deux-pastilles). */
     public function subscriptionStatusLabel(string $locale): string
     {
-        return $this->statusTagUntil($locale)['label'];
+        return $this->displayTag($locale)['label'];
     }
 
     /**

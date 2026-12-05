@@ -18,6 +18,12 @@ class PartnerRequest extends FormBackedRequest
         $form = new PartnerForm($this->user());
         $partner = $this->route('partner');
 
-        return $partner instanceof Partner ? $form->forRecord((string) $partner->getKey()) : $form;
+        if (! $partner instanceof Partner) {
+            return $form;
+        }
+        // Une seule étape (`/partners/12/contact`, décision 2026-12-05-page-partenaire).
+        $section = $this->route('section');
+
+        return $form->forRecord(is_string($section) ? $partner->getKey().'.'.$section : (string) $partner->getKey());
     }
 }

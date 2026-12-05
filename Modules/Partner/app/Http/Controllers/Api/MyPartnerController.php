@@ -34,15 +34,21 @@ class MyPartnerController
         return response()->noContent();
     }
 
-    public function update(PartnerRequest $request, Partner $partner, PartnerService $partnerService, PartnerLogoService $partnerLogoService): Response
+    public function update(PartnerRequest $request, Partner $partner, PartnerService $partnerService, PartnerLogoService $partnerLogoService, ?string $section = null): Response
     {
         /** @var User $user */
         $user = $request->user();
 
-        DB::transaction(function () use ($request, $partner, $partnerService, $partnerLogoService, $user): void {
+        DB::transaction(function () use ($request, $partner, $partnerService, $partnerLogoService, $user, $section): void {
             // La langue choisie à l'étape « Langue », sinon celle du compte.
-            $partnerService->change($partner, $request->validated(), (new PartnerForm($user))->forRecord((string) $partner->getKey())->locale(), $user);
-            $partnerLogoService->sync($partner, $user->getKey(), $request->validated(PartnerLogoService::FIELD, []));
+            $form = (new PartnerForm($user))->forRecord($section === null ? (string) $partner->getKey() : $partner->getKey().'.'.$section);
+            // Une seule étape (décision 2026-12-05-page-partenaire) : seulement ses champs ; le logo n'est touché que
+            // par l'étape qui l'a.
+            $fields = $form->editedFields();
+            $partnerService->change($partner, $request->validated(), $form->locale(), $user, $fields);
+            if (in_array(PartnerLogoService::FIELD, $fields, true)) {
+                $partnerLogoService->sync($partner, $user->getKey(), $request->validated(PartnerLogoService::FIELD, []));
+            }
         });
 
         return response()->noContent();

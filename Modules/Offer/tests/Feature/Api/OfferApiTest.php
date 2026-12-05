@@ -576,11 +576,17 @@ class OfferApiTest extends TestCase
             $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
         );
 
-        // Identifié : il ajoute ; ses offres sont visibles des autres.
+        // Identifié : il ajoute ; sans abonnement, pas de période, pas encore affichée, « Prolonger » s'offre (décision
+        // 2026-12-05-sans-abonnement-gratuit).
         $user->forceFill(['identified_at' => now()])->save();
         $this->app['auth']->forgetGuards();
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertNoContent();
         $offer = Offer::query()->sole();
+        $this->assertSame([null, null], [$offer->fresh()->starts_at, $offer->fresh()->expires_at]);
+        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+        $this->assertTrue($offer->fresh()->canExtendDisplay());
+        // Un abonnement validé l'affiche : ses offres sont visibles des autres.
+        $offer->fresh()->extendDisplay(1);
         $this->assertTrue($offer->fresh()->isVisibleToOthers());
 
         // Identification retirée : l'offre n'est plus visible que de lui, dans « Mes logements ».
@@ -749,8 +755,10 @@ class OfferApiTest extends TestCase
         // Statut, détails et prix en gras ; le titre saisi en sous-titre s'il diffère.
         // Le statut en pastille verte ; plus dans la ligne en gras (décision 2026-11-19-statut-carte-logement).
         // Sur la photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur).
-        // Publiée sans dates : sa période de 90 jours est posée (décision 2026-12-03-periode-a-la-publication).
-        $this->assertSame(['label' => "Publiée jusqu'au ".today()->addDays(89)->locale('fr')->isoFormat('ll'), 'tone' => 'success', 'on_image' => true], $data[0]['tag']);
+        // Deux pastilles (décision 2026-12-05-deux-pastilles) : son statut seul sur la photo ; publiée, son affichage à
+        // côté, la période de la fabrique (comme après un abonnement validé), en vert.
+        $this->assertSame(['label' => 'Publiée', 'tone' => 'success', 'on_image' => true], $data[0]['tag']);
+        $this->assertSame(['label' => "Affichée jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $data[0]['second_tag']);
         $this->assertNull($data[0]['favorite']);
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);
         $this->assertStringContainsString('900', $data[0]['highlight']);
@@ -766,8 +774,8 @@ class OfferApiTest extends TestCase
     public function test_a_published_offer_shows_until_when_in_its_status(): void
     {
         $user = $this->member();
-        // Décision 2026-12-03-offre-publiee-jusqu-au : publiée, sa fin dans la pastille ; autre statut, sans date ;
-        // plus de date dans la ligne.
+        // Décision 2026-12-03-offre-publiee-jusqu-au : publiée, sa fin dans la pastille d'affichage (décision
+        // 2026-12-05-deux-pastilles) ; autre statut, sans elle ; plus de date dans la ligne.
         Offer::factory()->for($user)->create(['title' => 'A', 'status' => 'published', 'expires_at' => '2027-06-30 12:00:00']);
         Offer::factory()->for($user)->create(['title' => 'B', 'status' => 'published', 'expires_at' => now()->subDay()->setDate(2026, 1, 2)]);
         Offer::factory()->for($user)->create(['title' => 'C', 'status' => 'draft', 'expires_at' => '2027-06-30 12:00:00']);
@@ -777,12 +785,15 @@ class OfferApiTest extends TestCase
 
         $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('subtitle');
 
-        $this->assertSame("Publiée jusqu'au 30 juin 2027", $items['A']['tag']['label']);
+        // Deux pastilles (décision 2026-12-05-deux-pastilles) : le statut seul ; publiée, son affichage à côté.
+        $this->assertSame(['Publiée', 'Publiée', 'Brouillon', 'Publiée', 'Publiée'], array_map(fn (string $title): string => $items[$title]['tag']['label'], ['A', 'B', 'C', 'D', 'E']));
+        $this->assertSame(['label' => "Affichée jusqu'au 30 juin 2027", 'tone' => 'success'], $items['A']['second_tag']);
         // Échue : « Expirée le … », en gris (décision 2026-12-03-mes-offres-periode-affichage).
-        $this->assertSame(['Expirée le 2 janv. 2026', 'neutral'], [$items['B']['tag']['label'], $items['B']['tag']['tone']]);
-        $this->assertSame('Brouillon', $items['C']['tag']['label']);
-        $this->assertSame('Publiée, expire dans 3 jours', $items['D']['tag']['label']);
-        $this->assertSame("Publiée, expire aujourd'hui", $items['E']['tag']['label']);
+        $this->assertSame(['label' => 'Expirée le 2 janv. 2026', 'tone' => 'neutral'], $items['B']['second_tag']);
+        // Un brouillon : pas de seconde pastille, même avec des dates.
+        $this->assertNull($items['C']['second_tag']);
+        $this->assertSame(['label' => 'Affichée, expire dans 3 jours', 'tone' => 'success'], $items['D']['second_tag']);
+        $this->assertSame(['label' => "Affichée, expire aujourd'hui", 'tone' => 'success'], $items['E']['second_tag']);
         foreach (['A', 'B', 'C'] as $title) {
             $this->assertStringNotContainsString('Payé', (string) $items[$title]['highlight']);
             $this->assertStringNotContainsString('Paiement', (string) $items[$title]['highlight']);

@@ -28,6 +28,9 @@ class PartnerFactory extends Factory
             'website' => ['fr' => 'https://example.test/fr', 'en' => 'https://example.test/en'],
             'cta_label' => ['fr' => 'Demander un devis', 'en' => 'Get a quote'],
             'status' => PartnerStatusEnum::PUBLISHED,
+            // Une période d'affichage en cours, comme après un abonnement validé (décision 2026-12-05-sans-abonnement-gratuit).
+            'starts_at' => today()->subMonth(),
+            'expires_at' => today()->addMonths(3),
         ];
     }
 }

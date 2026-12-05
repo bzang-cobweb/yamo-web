@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-05-sans-abonnement-gratuit.md
+
 # `2026-12-04` — Une période gratuite pour chaque nouveau, puis un abonnement
 
 - **Type** : décision

@@ -60,12 +60,15 @@ class StartPartnerThreadsTest extends TestCase
         $this->assertSame(1, $admin->notifications()->count());
         $this->assertFalse(app(PartnerNotifierService::class)->startThread($alone));
 
-        // Chaque compte lit le fil : sa carte ouvre la page de ses messages.
+        // Chaque compte lit le fil : sa carte ouvre la page du partenaire, dont « Validation » ouvre le fil (décision
+        // 2026-12-05-page-partenaire).
         foreach ([$admin, $helper] as $reader) {
             $this->app['auth']->forgetGuards();
-            $link = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
-                ->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.link');
-            $this->assertSame('/notifications/'.$thread->getKey(), $link);
+            $client = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
+            $link = $client->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.link');
+            $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $link);
+            $links = collect($client->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
+            $this->assertSame('/notifications/'.$thread->getKey(), $links['validation']['link']);
         }
     }
 

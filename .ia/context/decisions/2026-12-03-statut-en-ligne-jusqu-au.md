@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-deux-pastilles.md
+
 Remplace : 2026-12-03-mes-partenaires-date-expiration.md
 
 # `2026-12-03` — Partenaire en ligne : « En ligne jusqu'au … » dans la pastille

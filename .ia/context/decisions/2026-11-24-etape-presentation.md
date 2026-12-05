@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-etape-logo.md
+
 Remplace en partie : 2026-11-24-mes-partenaires-cartes.md (nom de la première étape).
 
 # `2026-11-24` — Formulaire d'un partenaire : l'étape « Présentation »

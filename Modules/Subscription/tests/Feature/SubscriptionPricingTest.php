@@ -2,7 +2,6 @@
 
 namespace Modules\Subscription\Tests\Feature;
 
-use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Number;
 use Illuminate\Testing\TestResponse;
@@ -38,9 +37,8 @@ class SubscriptionPricingTest extends TestCase
         return $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/lists/subscription.pricing.'.$type)->assertOk();
     }
 
-    public function test_the_pricing_lists_the_offered_subscriptions_of_each_type_with_the_free_period(): void
+    public function test_the_pricing_lists_the_offered_subscriptions_of_each_type_without_a_free_period(): void
     {
-        Setting::current()->update(['offer_display_days' => 60, 'partner_display_days' => 30]);
         $plan = fn (string $type, int $months, int $price, ?Country $country = null, bool $active = true): Subscription => Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active]);
         $twelve = $plan('offer', 12, 45000);
         $one = $plan('offer', 1, 0);
@@ -54,14 +52,15 @@ class SubscriptionPricingTest extends TestCase
         $this->assertSame('Tarifs', $offers['title']);
         $this->assertSame([], $offers['filters']);
         $this->assertSame([['offer', 'Offres', 'subscription.pricing.offer'], ['partner', 'Partenaires', 'subscription.pricing.partner']], array_map(fn (array $tab): array => [$tab['key'], $tab['label'], $tab['list']], $offers['section_tabs']));
-        $this->assertSame(['title' => 'Offres', 'subtitle' => 'Les 60 premiers jours sont gratuits à la publication, puis un abonnement pour rester en ligne.'], $offers['heading']);
+        // Plus de jours gratuits à la publication : un abonnement validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
+        $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement validé pour être affiché, choisi avec « Prolonger ».'], $offers['heading']);
         $this->assertSame([(string) $one->getKey(), (string) $twelve->getKey()], array_column($offers['items'], 'id'));
         $this->assertSame([['1 mois', 'Gratuit'], ['12 mois', (string) preg_replace('/\s+/u', ' ', Number::currency(45000, 'XAF', 'fr'))]], array_map(fn (array $item): array => [$item['title'], $item['highlight']], $offers['items']));
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');
         $this->assertSame('Partenaires', $partners['heading']['title']);
-        $this->assertStringStartsWith('Les 30 premiers jours', $partners['heading']['subtitle']);
+        $this->assertSame('Un abonnement validé pour être affiché, choisi avec « Prolonger ».', $partners['heading']['subtitle']);
         $this->assertSame([(string) $partner->getKey()], array_column($partners['items'], 'id'));
     }
 

@@ -18,6 +18,9 @@ final class ListItem
     /** Photo of the item (absolute URL), displayed above the title; none by default. */
     private ?string $image = null;
 
+    /** A person's initials, shown in a circle when there is no photo (decision 2026-12-05-membres-initiales). */
+    private ?string $initials = null;
+
     /** Average rating and number of ratings; none by default. */
     private ?float $ratingAverage = null;
 
@@ -111,6 +114,9 @@ final class ListItem
 
     /** @var array{label: string, tone: string, on_image?: bool}|null */
     private ?array $tag = null;
+
+    /** @var array{label: string, tone: string}|null A second pill, beside the status (decision 2026-12-05-deux-pastilles). */
+    private ?array $secondTag = null;
 
     private function __construct(
         public readonly string $id,
@@ -345,6 +351,19 @@ final class ListItem
      * The image small, in full, to the left of the text, like the « Partenaires » page; the status above the title
      * (« Mes partenaires », decision 2026-11-24-mes-partenaires-comme-partenaires); without a call, above the text.
      */
+    /**
+     * A person, like the profile: their photo, round, on the left; without a photo, their initials in a circle
+     * (decision 2026-12-05-membres-initiales).
+     */
+    public function avatar(?string $url, string $initials): self
+    {
+        $this->image = $url;
+        $this->initials = $initials;
+        $this->imageLayout = 'avatar';
+
+        return $this;
+    }
+
     public function imageSide(): self
     {
         $this->imageFit = 'contain';
@@ -447,6 +466,17 @@ final class ListItem
     }
 
     /**
+     * A second pill beside the status, above the title (the display of an offer or a partner, decision
+     * 2026-12-05-deux-pastilles).
+     */
+    public function secondTag(string $label, string $tone = 'neutral'): self
+    {
+        $this->secondTag = ['label' => $label, 'tone' => $tone];
+
+        return $this;
+    }
+
+    /**
      * A colored badge on the card (a status: « En attente », « Acceptée »),
      * decision 2026-11-19-contrat-reservations-logements-profil. Tone: `warning`
      * (orange), `success` (green), `danger` (red) or `neutral` (grey).
@@ -544,6 +574,7 @@ final class ListItem
             ...($this->subtitleLines === null ? [] : ['subtitle_lines' => $this->subtitleLines]),
             ...($this->imageFit === null ? [] : ['image_fit' => $this->imageFit]),
             ...($this->imageLayout === null ? [] : ['image_layout' => $this->imageLayout]),
+            ...($this->initials === null ? [] : ['initials' => $this->initials]),
             ...($this->layout === null ? [] : ['layout' => $this->layout]),
             'edit' => $this->edit,
             /** Card buttons: label, style, confirmation, and a submission, a form to open (bound to `record`) or an app screen (`link`). */
@@ -552,6 +583,7 @@ final class ListItem
             ...($this->tap === null ? [] : ['tap' => self::serializeAction($this->tap)]),
             /** Colored badge (a status): label and tone (`warning`, `success`, `danger`, `neutral`); `null`: none. */
             'tag' => $this->tag,
+            'second_tag' => $this->secondTag,
             /** Card counter: its label, the list it opens (or the `link` screen) and the already chosen filters; `null`: none. */
             'counter' => $this->counter,
             'counters' => $this->counters,

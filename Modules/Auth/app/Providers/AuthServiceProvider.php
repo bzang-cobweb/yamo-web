@@ -52,6 +52,7 @@ use Modules\Auth\Policies\UserPolicy;
 use Modules\Auth\Sms\LogSmsSender;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\ProfileMenuLinks;
+use Modules\Auth\Support\ProfileSubMenus;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class AuthServiceProvider extends ModuleServiceProvider
@@ -68,7 +69,7 @@ class AuthServiceProvider extends ModuleServiceProvider
      *
      * @var array<class-string, class-string>
      */
-    public array $singletons = [ProfileMenuLinks::class => ProfileMenuLinks::class];
+    public array $singletons = [ProfileMenuLinks::class => ProfileMenuLinks::class, ProfileSubMenus::class => ProfileSubMenus::class];
 
     public function boot(): void
     {

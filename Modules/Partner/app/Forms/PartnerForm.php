@@ -26,6 +26,29 @@ class PartnerForm extends Form
     /** Le partenaire modifié ; `null` : un nouveau. */
     private ?Partner $partner = null;
 
+    /** L'étape ouverte seule d'un partenaire existant (`12.contact`, décision 2026-12-05-page-partenaire) ; `null` : toutes. */
+    private ?string $step = null;
+
+    /**
+     * Les étapes qui s'ouvrent seules, depuis « Informations » de la page du partenaire, et leurs champs.
+     *
+     * @var array<string, list<string>>
+     */
+    public const STEP_FIELDS = [
+        // Le logo, son étape à lui (décision 2026-12-05-etape-logo) : sous le logo de la page du partenaire, dans
+        // « Informations » et dans le formulaire entier ; plus dans « Présentation ».
+        'logo' => [PartnerLogoService::FIELD],
+        'presentation' => ['name', 'slogan', 'description'],
+        'contact' => ['contact_phone', 'contact_email', 'website', 'cta_label'],
+    ];
+
+    /**
+     * Les étapes du formulaire entier, et des liens de « Informations », dans l'ordre.
+     *
+     * @var list<string>
+     */
+    public const FORM_STEPS = ['logo', 'presentation', 'contact'];
+
     public static function name(): string
     {
         return 'partner.partner';
@@ -37,6 +60,12 @@ class PartnerForm extends Form
      */
     public function forRecord(string $key): static
     {
+        // `12.contact` : une seule étape (décision 2026-12-05-page-partenaire) ; une étape inconnue : 404.
+        [$key, $step] = array_pad(explode('.', $key, 2), 2, null);
+        if ($step !== null && ! isset(self::STEP_FIELDS[$step])) {
+            abort(404);
+        }
+        $this->step = $step;
         $partner = Partner::query()->find($key) ?? abort(404);
         Gate::forUser($this->user)->authorize('update', $partner);
         $this->partner = $partner;
@@ -50,7 +79,7 @@ class PartnerForm extends Form
         // Dans la langue de saisie ; une langue à traduire est pré-remplie avec un texte existant, comme une offre.
         $text = fn (string $key): ?string => $partner === null ? null : (((string) $partner->getTranslation($key, $this->locale())) ?: null);
 
-        return array_values(array_filter([
+        $fields = array_values(array_filter([
             $this->contentLocaleField(),
             Field::upload(PartnerLogoService::FIELD)
                 ->label(__('partner::partner.fields.logo'))
@@ -100,6 +129,53 @@ class PartnerForm extends Form
                 ->maxLength(60)
                 ->default($text('cta_label')),
         ]));
+
+        // Une seule étape : ses champs, et la langue de saisie (décision 2026-12-05-page-partenaire).
+        $step = $this->onlyStep();
+        if ($step === null) {
+            return $fields;
+        }
+
+        // Le logo n'est pas traduit : sans langue de saisie (décision 2026-12-05-page-partenaire-logo).
+        $kept = $step === 'logo' ? self::STEP_FIELDS[$step] : [self::CONTENT_LOCALE, ...self::STEP_FIELDS[$step]];
+
+        return array_values(array_filter($fields, fn (Field $field): bool => in_array($field->name, $kept, true)));
+    }
+
+    /**
+     * L'étape ouverte seule (l'enregistrement `12.contact`) d'un partenaire existant ; `null` : tout le formulaire.
+     */
+    public function onlyStep(): ?string
+    {
+        return $this->partner !== null ? $this->step : null;
+    }
+
+    /** L'enregistrement qui ouvre l'étape `$step` seule du partenaire `$partner`. */
+    public static function stepRecord(Partner $partner, string $step): string
+    {
+        return $partner->getKey().'.'.$step;
+    }
+
+    /** Le libellé d'une étape (`presentation`, `contact`). */
+    public static function stepLabel(string $step): string
+    {
+        return match ($step) {
+            'presentation' => __('partner::partner.member.steps.presentation'),
+            'logo' => __('partner::partner.fields.logo'),
+            default => __('partner::partner.sections.contact'),
+        };
+    }
+
+    /**
+     * Les champs que cet envoi modifie : ceux de l'étape ouverte, sinon tous ; jamais la langue de saisie.
+     *
+     * @return list<string>
+     */
+    public function editedFields(): array
+    {
+        $step = $this->onlyStep();
+
+        return $step === null ? array_merge(...array_map(fn (string $key): array => self::STEP_FIELDS[$key], self::FORM_STEPS)) : self::STEP_FIELDS[$step];
     }
 
     /**
@@ -110,11 +186,17 @@ class PartnerForm extends Form
      */
     public function steps(): array
     {
+        $language = $this->hasContentLocale() ? Step::make(__('partner::partner.content_locale.step'), [self::CONTENT_LOCALE]) : null;
+        // Une seule étape, après la langue de saisie (décision 2026-12-05-page-partenaire).
+        $step = $this->onlyStep();
+        if ($step !== null) {
+            return array_values(array_filter([$step === 'logo' ? null : $language, Step::make(self::stepLabel($step), self::STEP_FIELDS[$step])]));
+        }
+
+        // Le logo, puis « Présentation » (décisions 2026-11-24-etape-presentation et 2026-12-05-etape-logo), puis le contact.
         return array_values(array_filter([
-            $this->hasContentLocale() ? Step::make(__('partner::partner.content_locale.step'), [self::CONTENT_LOCALE]) : null,
-            // « Présentation » (décision 2026-11-24-etape-presentation).
-            Step::make(__('partner::partner.member.steps.presentation'), [PartnerLogoService::FIELD, 'name', 'slogan', 'description']),
-            Step::make(__('partner::partner.sections.contact'), ['contact_phone', 'contact_email', 'website', 'cta_label']),
+            $language,
+            ...array_map(fn (string $key): Step => Step::make(self::stepLabel($key), self::STEP_FIELDS[$key]), self::FORM_STEPS),
         ]));
     }
 
@@ -172,7 +254,13 @@ class PartnerForm extends Form
 
     public function title(): string
     {
-        return $this->partner === null ? __('partner::partner.member.add') : __('partner::partner.member.edit');
+        if ($this->partner === null) {
+            return __('partner::partner.member.add');
+        }
+        // Une seule étape : son nom pour titre (décision 2026-12-05-page-partenaire).
+        $step = $this->onlyStep();
+
+        return $step === null ? __('partner::partner.member.edit') : self::stepLabel($step);
     }
 
     /** La note, le titre, le sous-titre et la description centrés, comme le formulaire d'une offre. */
@@ -221,7 +309,7 @@ class PartnerForm extends Form
     {
         return $this->partner === null
             ? Submission::toRoute('api.v1.partners.store', SuccessAction::BACK, __('partner::partner.member.submitted'))
-            : Submission::toRoute('api.v1.partners.update', SuccessAction::BACK, __('partner::partner.member.saved'), parameters: ['partner' => $this->partner->getKey()]);
+            : Submission::toRoute('api.v1.partners.update', SuccessAction::BACK, __('partner::partner.member.saved'), parameters: array_filter(['partner' => $this->partner->getKey(), 'section' => $this->onlyStep()]));
     }
 
     /** La langue de saisie : celle choisie à la modification, sinon celle du compte. */

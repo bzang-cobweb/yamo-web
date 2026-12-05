@@ -167,10 +167,12 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
             // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
-            // Sa page de gestion : en tête, son statut avec sa fin d'affichage ; ni vues ni clics (décisions
-            // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-03-statut-en-ligne-jusqu-au).
+            // Sa page de gestion : en tête, validé, son affichage ; ni vues ni clics (décisions
+            // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-05-deux-pastilles).
             // Son statut sous le titre de la barre du haut, plus d'encadré (décision 2026-12-03-statut-sous-le-titre).
-            $shownUntil = ['label' => "En ligne jusqu'au ".$partner->fresh()->expires_at->locale('fr')->isoFormat('ll'), 'tone' => 'success'];
+            // Validé sans abonnement, plus de période posée (décision 2026-12-05-sans-abonnement-gratuit) : « Pas affiché ».
+            $this->assertNull($partner->fresh()->expires_at);
+            $shownUntil = ['label' => 'Pas affiché', 'tone' => 'neutral'];
             $this->assertSame($shownUntil, $page['heading']['tag']);
             $this->assertSame([], $page['boxes'] ?? []);
             $this->assertSame($author->full_name, $page['lines'][1]['value']);
@@ -213,7 +215,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
 
     public function test_the_management_box_shows_the_status_and_until_when_it_is_online(): void
     {
-        // Décision 2026-12-03-statut-en-ligne-jusqu-au : la date de fin seulement en ligne, dans la pastille.
+        // Décisions 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-05-deux-pastilles : sous le titre, sa validation ;
+        // validé, son affichage.
         Setting::current()->update(['partner_notify_user_id' => User::factory()->create(['locale' => 'fr'])->getKey()]);
         $author = $this->member();
         $this->api($author, 'POST', '/partners', ['name' => 'Meubles Akwa', 'description' => 'Texte.'])->assertNoContent();
@@ -221,10 +224,10 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $id = $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
         $tag = fn (): string => $this->api($author, 'GET', '/notifications/'.$id)->json('data.heading.tag.label');
 
-        $partner->update(['expires_at' => today()->addDays(30)]);
+        $partner->update(['starts_at' => today(), 'expires_at' => today()->addDays(30)]);
         $this->assertSame('En validation', $tag());
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
-        $this->assertSame("En ligne jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll'), $tag());
+        $this->assertSame("Affiché jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll'), $tag());
         // Une date vide : la période est invalide, « Pas affiché » (décision 2026-12-03-periode-a-la-publication).
         $partner->update(['expires_at' => null]);
         $this->assertSame('Pas affiché', $tag());

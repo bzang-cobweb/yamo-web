@@ -54,26 +54,11 @@ class SettingResource extends AbstractResource
                                         ->rows(5),
                                 ], 'description'),
                             ]),
-                        // La durée de la période d'affichage posée à la publication (décision 2026-12-03-periode-a-la-publication).
+                        // Combien de jours avant la fin « Prolonger » apparaît ; plus de période à la publication (décision
+                        // 2026-12-05-sans-abonnement-gratuit).
                         Tab::make(__('settings.sections.display'))
                             ->columns(2)
                             ->schema([
-                                TextInput::make('offer_display_days')
-                                    ->label(__('settings.offer_display_days'))
-                                    ->helperText(__('settings.help.display_days'))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(3650)
-                                    ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
-                                TextInput::make('partner_display_days')
-                                    ->label(__('settings.partner_display_days'))
-                                    ->helperText(__('settings.help.display_days'))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(3650)
-                                    ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::DISPLAY_DAYS_DEFAULT),
                                 // « Prolonger » et le compte à rebours, combien de jours avant la fin (décision
                                 // 2026-12-04-delai-prolonger-par-type).
                                 TextInput::make('offer_extend_days')

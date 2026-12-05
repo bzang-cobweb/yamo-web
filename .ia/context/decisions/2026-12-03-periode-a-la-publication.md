@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-05-sans-abonnement-gratuit.md
+
 # `2026-12-03` — La publication pose la période d'affichage ; une date vide la rend invalide ; plus de réglage du paiement
 
 - **Type** : décision

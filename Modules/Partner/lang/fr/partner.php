@@ -16,7 +16,7 @@ return [
     'statuses' => [
         'pending' => 'En validation',
         'awaiting_payment' => 'En attente de paiement',
-        'published' => 'En ligne',
+        'published' => 'Validé',
         'rejected' => 'Refusé',
     ],
     'fields' => [
@@ -46,6 +46,14 @@ return [
         'clicks_count' => 'Clics',
     ],
     // « Mes partenaires » dans l'app (décision 2026-11-24-partenaires-par-les-membres).
+    // La page d'un partenaire pour ses comptes rattachés (décision 2026-12-05-page-partenaire).
+    'space' => [
+        'information' => 'Informations',
+        'information_description' => 'Logo, présentation et contact',
+        'no_logo' => 'Aucun logo',
+        // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
+        'validation' => 'Validation',
+    ],
     'member' => [
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Devenir partenaire',
@@ -100,13 +108,13 @@ return [
         'remove_confirm' => 'Supprimer ce partenaire ? Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.',
         'removed' => 'Partenaire supprimé.',
         'status' => [
-            'shown' => 'En ligne',
-            'shown_until' => "En ligne jusqu'au :date",
-            'expires_today' => "En ligne, expire aujourd'hui",
-            'expires_tomorrow' => 'En ligne, expire demain',
-            'expires_in' => 'En ligne, expire dans :count jours',
+            'shown' => 'Affiché',
+            'shown_until' => "Affiché jusqu'au :date",
+            'expires_today' => "Affiché, expire aujourd'hui",
+            'expires_tomorrow' => 'Affiché, expire demain',
+            'expires_in' => 'Affiché, expire dans :count jours',
             'hidden' => 'Pas affiché',
-            'shown_from' => 'En ligne à partir du :date',
+            'shown_from' => 'Affiché à partir du :date',
             'expired_on' => 'Expiré le :date',
         ],
     ],

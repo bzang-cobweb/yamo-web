@@ -174,7 +174,7 @@ class PartnerApiTest extends TestCase
         $this->assertSame(10 + 6 * 3, (int) Partner::query()->sum('views_count'));
     }
 
-    public function test_the_expiry_date_hides_a_partner_and_no_date_has_no_limit(): void
+    public function test_the_expiry_date_hides_a_partner_and_so_does_no_date(): void
     {
         // Décisions 2026-11-23-paiement-partenaires et 2026-12-03-periode-affichage-toujours, comme les offres.
         $paid = Partner::factory()->for($this->cameroon)->create(['expires_at' => now()->addDay()]);
@@ -182,9 +182,12 @@ class PartnerApiTest extends TestCase
         $undated = Partner::factory()->for($this->cameroon)->create(['expires_at' => null]);
         $ids = fn (): array => array_column($this->partners()->json('data'), 'id');
 
-        // Jusqu'à la date ; sans date, sans limite (décision 2026-12-03-sans-paiement-partenaires).
-        $this->assertEqualsCanonicalizing(array_map('strval', [$paid->getKey(), $undated->getKey()]), $ids());
+        // Jusqu'à la date ; sans date, pas affiché : plus de période posée à sa validation, seul un abonnement validé
+        // l'affiche (décision 2026-12-05-sans-abonnement-gratuit).
+        $this->assertSame([null], [$undated->fresh()->expires_at]);
+        $this->assertSame([(string) $paid->getKey()], array_map('strval', $ids()));
         $this->withHeader('X-Country', 'CM')->postJson("/api/v1/partners/{$expired->getKey()}/click")->assertNotFound();
+        $this->withHeader('X-Country', 'CM')->postJson("/api/v1/partners/{$undated->getKey()}/click")->assertNotFound();
     }
 
     public function test_the_list_gives_every_visible_partner_in_back_office_order_and_the_detail_one(): void

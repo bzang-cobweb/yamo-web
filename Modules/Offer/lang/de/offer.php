@@ -90,14 +90,14 @@ return [
         'remove' => 'Entfernen',
         'removed' => 'Angebot entfernt.',
         // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-offres-periode-affichage).
-        'published_from' => 'Veröffentlicht ab :date',
+        'published_from' => 'Angezeigt ab :date',
         'not_shown' => 'Nicht angezeigt',
         'expired_on' => 'Abgelaufen am :date',
         // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au).
-        'published_until' => 'Veröffentlicht bis :date',
-        'expires_today' => 'Veröffentlicht, läuft heute ab',
-        'expires_tomorrow' => 'Veröffentlicht, läuft morgen ab',
-        'expires_in' => 'Veröffentlicht, läuft in :count Tagen ab',
+        'published_until' => 'Angezeigt bis :date',
+        'expires_today' => 'Angezeigt, läuft heute ab',
+        'expires_tomorrow' => 'Angezeigt, läuft morgen ab',
+        'expires_in' => 'Angezeigt, läuft in :count Tagen ab',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Veröffentlichen',
         'published' => 'Angebot veröffentlicht.',

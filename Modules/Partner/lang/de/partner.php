@@ -16,7 +16,7 @@ return [
     'statuses' => [
         'pending' => 'In Prüfung',
         'awaiting_payment' => 'Zahlung ausstehend',
-        'published' => 'Online',
+        'published' => 'Bestätigt',
         'rejected' => 'Abgelehnt',
     ],
     'fields' => [
@@ -46,6 +46,14 @@ return [
         'clicks_count' => 'Klicks',
     ],
     // « Mes partenaires » dans l'app (décision 2026-11-24-partenaires-par-les-membres).
+    // La page d'un partenaire pour ses comptes rattachés (décision 2026-12-05-page-partenaire).
+    'space' => [
+        'information' => 'Informationen',
+        'information_description' => 'Logo, Präsentation und Kontakt',
+        'no_logo' => 'Kein Logo',
+        // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
+        'validation' => 'Prüfung',
+    ],
     'member' => [
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Partner werden',
@@ -98,13 +106,13 @@ return [
         'remove_confirm' => 'Diesen Partner löschen? Seine Seite, Statistiken und Mitglieder verschwinden für alle. Nur der Support kann ihn wiederherstellen.',
         'removed' => 'Partner gelöscht.',
         'status' => [
-            'shown' => 'Online',
-            'shown_until' => 'Online bis :date',
-            'expires_today' => 'Online, läuft heute ab',
-            'expires_tomorrow' => 'Online, läuft morgen ab',
-            'expires_in' => 'Online, läuft in :count Tagen ab',
+            'shown' => 'Angezeigt',
+            'shown_until' => 'Angezeigt bis :date',
+            'expires_today' => 'Angezeigt, läuft heute ab',
+            'expires_tomorrow' => 'Angezeigt, läuft morgen ab',
+            'expires_in' => 'Angezeigt, läuft in :count Tagen ab',
             'hidden' => 'Nicht angezeigt',
-            'shown_from' => 'Online ab :date',
+            'shown_from' => 'Angezeigt ab :date',
             'expired_on' => 'Abgelaufen am :date',
         ],
     ],

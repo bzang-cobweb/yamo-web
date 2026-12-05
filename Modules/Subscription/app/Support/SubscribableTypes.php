@@ -63,14 +63,6 @@ final class SubscribableTypes
         return $found instanceof Subscribable ? $found : null;
     }
 
-    /** La période gratuite d'un nouveau du type `$type`, en jours (le réglage de la page Application) ; `null` : type inconnu. */
-    public function displayDays(string $type): ?int
-    {
-        $model = $this->types[$type]['model'] ?? null;
-
-        return $model === null ? null : $model::displayDays();
-    }
-
     /** @return array{route: string, parameter: string}|null */
     public function route(string $type): ?array
     {

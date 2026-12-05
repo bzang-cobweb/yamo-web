@@ -16,7 +16,7 @@ return [
     'statuses' => [
         'pending' => 'Under review',
         'awaiting_payment' => 'Awaiting payment',
-        'published' => 'Online',
+        'published' => 'Validated',
         'rejected' => 'Rejected',
     ],
     'fields' => [
@@ -46,6 +46,14 @@ return [
         'clicks_count' => 'Clicks',
     ],
     // « Mes partenaires » dans l'app (décision 2026-11-24-partenaires-par-les-membres).
+    // La page d'un partenaire pour ses comptes rattachés (décision 2026-12-05-page-partenaire).
+    'space' => [
+        'information' => 'Information',
+        'information_description' => 'Logo, presentation and contact',
+        'no_logo' => 'No logo',
+        // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
+        'validation' => 'Validation',
+    ],
     'member' => [
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Become a partner',
@@ -98,13 +106,13 @@ return [
         'remove_confirm' => 'Delete this partner? Its page, statistics and members will be gone for everyone. Only support can restore it.',
         'removed' => 'Partner deleted.',
         'status' => [
-            'shown' => 'Online',
-            'shown_until' => 'Online until :date',
-            'expires_today' => 'Online, expires today',
-            'expires_tomorrow' => 'Online, expires tomorrow',
-            'expires_in' => 'Online, expires in :count days',
+            'shown' => 'Displayed',
+            'shown_until' => 'Displayed until :date',
+            'expires_today' => 'Displayed, expires today',
+            'expires_tomorrow' => 'Displayed, expires tomorrow',
+            'expires_in' => 'Displayed, expires in :count days',
             'hidden' => 'Not shown',
-            'shown_from' => 'Online from :date',
+            'shown_from' => 'Displayed from :date',
             'expired_on' => 'Expired on :date',
         ],
     ],

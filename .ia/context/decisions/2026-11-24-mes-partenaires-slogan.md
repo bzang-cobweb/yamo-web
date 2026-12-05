@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-mes-partenaires-slogan-seul.md
+
 Remplace en partie : 2026-11-24-mes-partenaires-cartes.md (la ligne sous le nom).
 
 # `2026-11-24` — « Mes partenaires » : le slogan sous le nom

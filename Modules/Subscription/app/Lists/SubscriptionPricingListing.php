@@ -96,15 +96,15 @@ abstract class SubscriptionPricingListing extends Listing
             ->orderBy('months');
     }
 
-    /** En tête : « 90 jours gratuits à la publication, puis un abonnement pour rester en ligne. » */
+    /**
+     * En tête : « Un abonnement validé pour être affiché. » ; plus de période gratuite à la publication (décision
+     * 2026-12-05-sans-abonnement-gratuit).
+     */
     public function headingFor(array $filters, ?string $search = null): ?array
     {
-        $type = static::type();
-        $days = app(SubscribableTypes::class)->displayDays($type);
-
         return [
-            'title' => (string) __('subscription::subscription.pricing.types.'.$type),
-            'subtitle' => $days === null ? null : (string) trans_choice('subscription::subscription.pricing.free', $days, ['count' => $days]),
+            'title' => (string) __('subscription::subscription.pricing.types.'.static::type()),
+            'subtitle' => (string) __('subscription::subscription.pricing.intro'),
         ];
     }
 

@@ -29,16 +29,13 @@ interface Subscribable
     public function canExtendDisplay(): bool;
 
     /** Sa nouvelle date de fin, une fois prolongé de `$months` mois. */
-    public function extendedDisplayEnd(?int $months = null): Carbon;
+    public function extendedDisplayEnd(int $months): Carbon;
 
     /** Sa fin d'affichage avec sa date (« En ligne jusqu'au 4 déc. 2026 ») ; hors de sa période, `null`. */
     public function displayUntilDateLabel(?string $locale = null): ?string;
 
     /** Le prolonge de `$months` mois, et l'enregistre. */
-    public function extendDisplay(?int $months = null): void;
-
-    /** La période gratuite d'un nouveau, en jours (le réglage de la page Application). */
-    public static function displayDays(): int;
+    public function extendDisplay(int $months): void;
 
     /** Son nom, dans la langue `$locale` (« Studio meublé à Akwa »). */
     public function subscriptionTitle(string $locale): string;

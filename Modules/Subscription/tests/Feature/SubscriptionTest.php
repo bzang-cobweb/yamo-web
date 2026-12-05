@@ -120,7 +120,8 @@ class SubscriptionTest extends TestCase
         // Le titre composé d'une offre en sous-titre (décision 2026-12-04-page-abonnement-sous-titre).
         $this->assertSame(OfferCardTitle::of($offer, 'fr')[1], $form['subtitle']);
         // Dans les mots de son type (décision 2026-12-04-prolonger-note-par-type).
-        $this->assertSame("Publiée jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $form['notice']);
+        // « Affichée », celle de la seconde pastille (décision 2026-12-05-deux-pastilles).
+        $this->assertSame("Affichée jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $form['notice']);
         $this->assertStringStartsWith('Un abonnement payant se règle hors de', $form['description']);
         $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
         // Un seul à choisir, le plus court d'abord : la durée et le prix.
@@ -412,8 +413,9 @@ class SubscriptionTest extends TestCase
         // La fin d'affichage en note (décision 2026-12-04-note-en-tete-liste).
         // L'adresse d'une offre en sous-titre (décision 2026-12-04-page-abonnement-adresse), comme sur sa carte.
         $this->assertSame('Rue Njo-Njo 12, 00237 Douala', $page->json('data.heading.subtitle'));
-        // En note, la pastille de sa carte (décision 2026-12-04-page-abonnement-note-statut).
-        $this->assertSame($this->card($owner, $offer)['tag']['label'], $page->json('data.heading.note'));
+        // En note, la pastille d'affichage de sa carte (décisions 2026-12-04-page-abonnement-note-statut et
+        // 2026-12-05-deux-pastilles).
+        $this->assertSame($this->card($owner, $offer)['second_tag']['label'], $page->json('data.heading.note'));
         $this->assertStringContainsString('expire dans 3 jours', $page->json('data.heading.note'));
         // « Prolonger » en bas, les conditions réunies (décision 2026-12-04-page-abonnement-prolonger).
         $plan = $this->plan('offer', 6, 25000);
@@ -453,17 +455,19 @@ class SubscriptionTest extends TestCase
         $actions = fn (User $user): array => collect($this->api($user, 'GET', '/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.actions'))->keyBy('label')->all();
         $this->assertSame(['form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey()], $actions($admin)['Prolonger']['form']);
         $this->assertArrayNotHasKey('Prolonger', $actions($member));
-        // Sa page « Abonnement » : son nom, la pastille de sa carte en note (décision 2026-12-04-page-abonnement-note-statut).
+        // Sa page « Abonnement » : son nom, la pastille d'affichage de sa carte en note (décisions
+        // 2026-12-04-page-abonnement-note-statut et 2026-12-05-deux-pastilles).
         $heading = $this->api($admin, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'partner.'.$partner->getKey()]]))->assertOk()->json('data.heading');
         $this->assertSame([$partner->getTranslation('name', 'fr'), null], [$heading['title'], $heading['subtitle']]);
-        $this->assertStringContainsString('expire dans 2 jours', $heading['note']);
+        $this->assertSame('Affiché, expire dans 2 jours', $heading['note']);
+        $this->assertSame($heading['note'], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.second_tag.label'));
         $this->api($member, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         // Un abonnement d'offre ne prolonge pas un partenaire.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $offerPlan->getKey()])->assertUnprocessable();
 
         // La note du formulaire, dans les mots d'un partenaire (décision 2026-12-04-prolonger-note-par-type).
         $form = $this->api($admin, 'GET', '/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame("En ligne jusqu'au ".today()->addDays(2)->locale('fr')->isoFormat('ll'), $form['notice']);
+        $this->assertSame("Affiché jusqu'au ".today()->addDays(2)->locale('fr')->isoFormat('ll'), $form['notice']);
 
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
         $taken = UserSubscription::query()->sole();

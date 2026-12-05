@@ -137,13 +137,14 @@ class PartnerService
      * prévenus (décision 2026-11-24-partenaires-validation-notifications).
      *
      * @param  array{name: string, slogan?: string|null, description?: string|null, website?: string|null, cta_label?: string|null, contact_email?: string|null, contact_phone?: string|null}  $data
+     * @param  list<string>|null  $fields  les champs modifiés (une seule étape) ; `null` : tous
      */
-    public function change(Partner $partner, array $data, string $locale, User $actor): void
+    public function change(Partner $partner, array $data, string $locale, User $actor, ?array $fields = null): void
     {
         // Le statut ne change pas : affiché, il reste en ligne avec ses nouvelles données (décision
         // 2026-11-24-partenaire-modification-sans-validation).
         $before = $this->values($partner, $locale);
-        $this->fill($partner, $data, $locale);
+        $this->fill($partner, $data, $locale, $fields);
 
         // Seulement ce qui a changé, avant et après, gardé sur le partenaire (décisions 2026-11-26-partenaire-modifications
         // et 2026-11-26-partenaire-dernieres-modifications) ; rien de changé : personne n'est prévenu.
@@ -228,10 +229,16 @@ class PartnerService
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  list<string>|null  $fields
      */
-    private function fill(Partner $partner, array $data, string $locale): void
+    private function fill(Partner $partner, array $data, string $locale, ?array $fields = null): void
     {
+        // Une seule étape (décision 2026-12-05-page-partenaire) : les autres champs restent tels quels.
+        $edits = fn (string $key): bool => $fields === null || in_array($key, $fields, true);
         foreach (self::TEXT_FIELDS as $key) {
+            if (! $edits($key)) {
+                continue;
+            }
             $value = trim((string) ($data[$key] ?? ''));
             if ($value === '') {
                 $partner->forgetTranslation($key, $locale);
@@ -240,7 +247,12 @@ class PartnerService
             }
             $partner->setTranslation($key, $locale, $value);
         }
-        $partner->contact_email = filled($data['contact_email'] ?? null) ? trim((string) $data['contact_email']) : null;
+        if ($edits('contact_email')) {
+            $partner->contact_email = filled($data['contact_email'] ?? null) ? trim((string) $data['contact_email']) : null;
+        }
+        if (! $edits('contact_phone')) {
+            return;
+        }
         // Au format international, avec l'indicatif du pays du partenaire (décision 2026-11-24-partenaire-telephone-pays).
         $partner->contact_phone = null;
         if (filled($data['contact_phone'] ?? null)) {

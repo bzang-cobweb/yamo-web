@@ -27,7 +27,7 @@ class PartnerPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        if (! Filament::isServing() && in_array($ability, ['view', 'update', 'delete'], true)) {
+        if (! Filament::isServing() && in_array($ability, ['view', 'update', 'delete', 'space'], true)) {
             return null;
         }
 
@@ -120,6 +120,15 @@ class PartnerPolicy
      * seul membre (décision 2026-11-27-partenaire-message-seul).
      */
     public function message(User $user, Partner $partner): Response
+    {
+        return $this->attached($user, $partner);
+    }
+
+    /**
+     * Ouvrir sa page (décision 2026-12-05-page-partenaire) : un compte rattaché (`partner_user`), dans le pays courant ;
+     * 404 sinon.
+     */
+    public function space(User $user, Partner $partner): Response
     {
         return $this->attached($user, $partner);
     }

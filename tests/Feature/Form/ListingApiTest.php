@@ -63,6 +63,7 @@ class ListingApiTest extends TestCase
                     'edit' => null,
                     'actions' => [],
                     'tag' => null,
+                    'second_tag' => null,
                     'counter' => null,
                     'counters' => [],
                     'delete' => [

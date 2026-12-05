@@ -117,24 +117,26 @@ class ApplicationTest extends AuthFilamentTestCase
     public function test_settings_page_sets_the_display_periods(): void
     {
         $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
-        // Sans réglage, 90 jours (décision 2026-12-03-periode-a-la-publication).
-        $this->assertSame([90, 90], [Setting::offerDisplayDays(), Setting::partnerDisplayDays()]);
+        // Sans réglage, « Prolonger » 7 jours avant la fin (décision 2026-12-04-delai-prolonger-par-type).
+        $this->assertSame([Setting::EXTEND_DAYS_DEFAULT, Setting::EXTEND_DAYS_DEFAULT], [Setting::offerExtendDays(), Setting::partnerExtendDays()]);
 
         // Plus de réglage du paiement (décisions 2026-12-03-sans-paiement-partenaires et
-        // 2026-12-03-periode-a-la-publication).
+        // 2026-12-03-periode-a-la-publication) ; plus de durée d'affichage posée à la publication, seul un abonnement
+        // validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
         Livewire::test(EditSettings::class)
             ->assertDontSee('Appliquer le paiement pour les propriétaires')
             ->assertDontSee('Appliquer le paiement pour les partenaires')
-            ->assertSee("Durée d'affichage d'une offre")
-            ->fillForm(['offer_display_days' => 30, 'partner_display_days' => 365, 'offer_extend_days' => 10, 'partner_extend_days' => 3])
+            ->assertDontSee("Durée d'affichage d'une offre")
+            ->assertDontSee("Durée d'affichage d'un partenaire")
+            ->assertSee("« Prolonger » d'une offre")
+            ->fillForm(['offer_extend_days' => 10, 'partner_extend_days' => 3])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame([30, 365], [Setting::offerDisplayDays(), Setting::partnerDisplayDays()]);
         // « Prolonger », combien de jours avant la fin, par type (décision 2026-12-04-delai-prolonger-par-type).
         $this->assertSame([10, 3], [Setting::offerExtendDays(), Setting::partnerExtendDays()]);
         // Pas servi à l'app.
-        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.offer_display_days');
+        $this->getJson('/api/v1/app')->assertJsonMissingPath('data.offer_extend_days');
     }
 
     public function test_settings_page_sets_payment_instructions_by_country(): void

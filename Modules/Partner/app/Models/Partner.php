@@ -197,22 +197,29 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     }
 
     /**
-     * Sa pastille pour ses comptes : son statut, et publié, s'il est affiché maintenant ou pas (campagne, paiement)
-     * (décisions 2026-11-24-partenaires-statuts et 2026-11-24-partenaire-page-statut) ; « Mes partenaires » et sa page.
+     * Sa validation, la première pastille de sa carte (décision 2026-12-05-deux-pastilles) : « En validation »,
+     * « Validé », « Refusé » ; validé, son affichage (`displayTag()`).
      *
      * @return array{label: string, tone: string}
      */
     public function statusTag(): array
     {
-        // Avant la publication, la validation ; ensuite, la période d'affichage, comme une offre (décision
-        // 2026-12-04-partenaire-pastille-sans-paiement). Le paiement n'y est plus : il est dans l'abonnement.
-        if ($this->status !== PartnerStatusEnum::PUBLISHED) {
-            return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
-        }
-        if ($this->isShown()) {
-            return ['label' => __('partner::partner.member.status.shown'), 'tone' => 'success'];
-        }
+        return ['label' => $this->status->label(), 'tone' => $this->status->tone()];
+    }
+
+    /**
+     * Son affichage, que donne un abonnement validé (décisions 2026-12-05-deux-pastilles et
+     * 2026-12-05-sans-abonnement-gratuit) : « Affiché jusqu'au 23 févr. 2027 », le compte à rebours des derniers jours,
+     * « Affiché à partir du … », « Expiré le … », « Pas affiché » sans période.
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function displayTag(): array
+    {
         $locale = app()->getLocale();
+        if ($this->isInDisplayPeriod()) {
+            return ['label' => (string) $this->displayUntilLabel($locale), 'tone' => 'success'];
+        }
         if ($this->hasDisplayPeriod() && ! $this->isDisplayStarted()) {
             return ['label' => __('partner::partner.member.status.shown_from', ['date' => $this->starts_at->copy()->locale($locale)->isoFormat('ll')]), 'tone' => 'neutral'];
         }
@@ -223,22 +230,13 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];
     }
 
-    /**
-     * Sa pastille pour ses comptes : en ligne, avec sa fin d'affichage, « En ligne jusqu'au 23 févr. 2027 », et le compte
-     * à rebours des derniers jours, calculés par le trait `HasDisplayPeriod` ; les autres statuts, sans date (décisions
-     * 2026-12-03-statut-en-ligne-jusqu-au et 2026-12-03-statut-compte-a-rebours).
-     *
-     * @return array{label: string, tone: string}
-     */
+    /** Sa pastille sous le titre de son fil, pour ses comptes : validé, son affichage ; sinon sa validation. */
     public function statusTagUntil(): array
     {
-        $tag = $this->statusTag();
-        $until = $this->status === PartnerStatusEnum::PUBLISHED ? $this->displayUntilLabel() : null;
-
-        return $until === null ? $tag : [...$tag, 'label' => $until];
+        return $this->status === PartnerStatusEnum::PUBLISHED ? $this->displayTag() : $this->statusTag();
     }
 
-    /** Publié : sa période d'affichage est posée si elle manque ou est finie (décision 2026-12-03-periode-a-la-publication). */
+    /** Validé : il peut prendre un abonnement, qui l'affiche (décision 2026-12-05-sans-abonnement-gratuit). */
     public function isPublishedForDisplay(): bool
     {
         return $this->status === PartnerStatusEnum::PUBLISHED;
@@ -248,12 +246,6 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     public static function extendDays(): int
     {
         return Setting::partnerExtendDays();
-    }
-
-    /** La durée de la période posée à sa publication : le réglage de la page Application. */
-    public static function displayDays(): int
-    {
-        return Setting::partnerDisplayDays();
     }
 
     public function subscriptionTitle(string $locale): string
@@ -268,7 +260,7 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
         $previous = App::getLocale();
         App::setLocale($locale);
         try {
-            return $this->statusTagUntil()['label'];
+            return $this->displayTag()['label'];
         } finally {
             App::setLocale($previous);
         }
@@ -367,8 +359,19 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     }
 
     /**
-     * La ligne sous le nom d'une carte : le slogan, sinon la description ; `null` sans l'un ni l'autre (décision
-     * 2026-11-24-mes-partenaires-slogan), sur « Mes partenaires » comme sur la page « Partenaires ».
+     * Le slogan seul, `null` sans slogan : sous le nom d'une carte de « Mes partenaires » et de la page du partenaire
+     * (décisions 2026-12-05-page-partenaire-slogan-seul et 2026-12-05-mes-partenaires-slogan-seul).
+     */
+    public function slogan(string $locale): ?string
+    {
+        $slogan = (string) $this->getTranslation('slogan', $locale);
+
+        return $slogan === '' ? null : $slogan;
+    }
+
+    /**
+     * La ligne sous le nom d'une carte de la page « Partenaires » : le slogan, sinon la description ; `null` sans l'un
+     * ni l'autre (décision 2026-11-24-mes-partenaires-slogan). « Mes partenaires » n'a plus que le slogan (`slogan()`).
      */
     public function cardLine(string $locale): ?string
     {

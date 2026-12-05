@@ -295,7 +295,8 @@ class OfferListing extends Listing
 
         // Sa période d'affichage est dans la pastille, plus dans la ligne (décisions 2026-12-03-offre-publiee-jusqu-au et
         // 2026-12-03-mes-offres-periode-affichage).
-        ['label' => $status, 'tone' => $tone] = $record->statusTagUntil($locale);
+        // Deux pastilles : son statut sur la photo, et publiée, son affichage (décision 2026-12-05-deux-pastilles).
+        ['label' => $status, 'tone' => $tone] = $record->statusTag();
 
         // En gras, « Publiée · 80 000 FCFA / mois » (décision 2026-11-19-item-titre-saisi-details).
         // La note, tant qu'elle est publiée.
@@ -329,6 +330,9 @@ class OfferListing extends Listing
             // Ouvert sur le premier jour d'une demande en attente ; sinon aujourd'hui (décision
             // 2026-12-03-calendrier-prochain-jour-a-traiter).
             ->action(__('offer::booking.calendar.button'), link: $this->calendarLink($record));
+        if ($record->isPublishedForDisplay()) {
+            $item->secondTag(...$record->displayTag($locale));
+        }
         // Publier un brouillon, repasser en brouillon un logement publié sans demande en cours (décision
         // 2026-11-23-publier-depublier-menu) ; jamais pour une offre archivée.
         if ($this->user?->can('publish', $record)) {

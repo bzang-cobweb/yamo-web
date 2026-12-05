@@ -30,6 +30,10 @@ class OfferFactory extends Factory
             'price' => null,
             // Un type de location, obligatoire (décision 2026-11-20-contrat-type-de-location).
             'details' => ['rental_type' => 'long_term'],
+            // Une période d'affichage en cours, comme après un abonnement validé : plus de période posée à la publication
+            // (décision 2026-12-05-sans-abonnement-gratuit). Un test sans période passe des dates vides.
+            'starts_at' => today()->subMonth(),
+            'expires_at' => today()->addMonths(3),
         ];
     }
 
