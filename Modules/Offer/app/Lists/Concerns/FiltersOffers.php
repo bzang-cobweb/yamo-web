@@ -27,7 +27,7 @@ trait FiltersOffers
      * @param  bool  $withIdentified  le filtre « Membre identifié » ; pas pour ses propres offres
      * @return list<Field>
      */
-    protected function offerFilters(Builder $offers, bool $regionRequired = false, bool $withIdentified = true): array
+    protected function offerFilters(Builder $offers, bool $regionRequired = false, bool $withIdentified = true, bool $withCity = true): array
     {
         $regions = OfferRegions::options($offers);
         $domain = app(DomainRegistry::class)->require();
@@ -48,7 +48,8 @@ trait FiltersOffers
                 ->default($regionRequired && $regions !== [] ? (string) array_key_first($regions) : null)
                 ->countryScoped(),
             // En liste déroulante, dans le panneau de choix, comme le logement (décision 2026-11-27-ville-liste-deroulante).
-            ! $domain->hasAddress() ? null : Field::select('city')
+            // Pas dans la recherche (décision 2026-12-05-recherche-sans-ville).
+            ! $domain->hasAddress() || ! $withCity ? null : Field::select('city')
                 ->label(__('offer::offer.filters.city'))
                 ->searchable()
                 // Les villes des régions choisies (décision 2026-11-25-ville-selon-region).

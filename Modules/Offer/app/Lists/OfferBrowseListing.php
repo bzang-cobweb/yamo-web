@@ -139,8 +139,9 @@ class OfferBrowseListing extends Listing
      */
     public function filters(): array
     {
-        // La région obligatoire (décision 2026-11-25-region-obligatoire-recherche).
-        return $this->offerFilters(Offer::query()->visibleToOthers(), regionRequired: true);
+        // La région obligatoire (décision 2026-11-25-region-obligatoire-recherche) ; sans « Ville » (décision
+        // 2026-12-05-recherche-sans-ville).
+        return $this->offerFilters(Offer::query()->visibleToOthers(), regionRequired: true, withCity: false);
     }
 
     protected function applyFilters(Builder $query, array $filters): void

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-recherche-sans-ville.md (la recherche)
+
 # `2026-11-25` — Le filtre « Ville » suit la région
 
 - **Type** : décision

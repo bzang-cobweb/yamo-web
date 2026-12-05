@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-05-recherche-sans-ville.md (la recherche)
+
 # `2026-11-27` — Le filtre « Ville » en liste déroulante, partout
 
 Remplace en partie : 2026-11-26-region-ville-en-puces.md (la ville en puces)

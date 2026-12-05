@@ -80,16 +80,6 @@ class OfferVisibilityApiTest extends TestCase
         return array_column($this->api($user, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.items'), 'id');
     }
 
-    /**
-     * @return list<string>
-     */
-    private function cities(): array
-    {
-        $filters = array_column($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.filters'), null, 'name');
-
-        return array_column($filters['city']['options'], 'value');
-    }
-
     public function test_an_expired_offer_leaves_the_lists_but_its_page_opens_without_booking(): void
     {
         // Décisions 2026-12-03-periode-affichage-toujours et 2026-12-05-sans-abonnement-gratuit : la période d'affichage
@@ -151,10 +141,10 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertTrue($page['favorite']['active']);
         $this->assertNull($page['booking']);
 
-        // Accueil, villes, favoris : seulement celles dans leur période, ni expirée ni sans dates.
+        // Accueil, favoris : seulement celles dans leur période, ni expirée ni sans dates (plus de filtre « Ville » dans la
+        // recherche, décision 2026-12-05-recherche-sans-ville).
         $this->assertSame([(string) $paid->getKey()], $this->browse());
         $this->assertSame([(string) $paid->getKey()], $this->browse($owner));
-        $this->assertSame(['Douala'], $this->cities());
         // Ses favoris gardent l'offre expirée, « Plus disponible » en gris.
         $favorites = collect($this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey())->assertOk()->json('data.items'))->keyBy('id');
         $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $expired->getKey()], $favorites->keys()->all());

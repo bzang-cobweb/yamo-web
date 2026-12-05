@@ -554,6 +554,12 @@ class BookingApiTest extends TestCase
             $this->assertSame([(string) $visit->getKey()], $ids($user, $list, '?filter[booking_type]=visit'));
             $this->assertCount(2, $ids($user, $list, '?filter[booking_type]=any'));
         }
+        // « Type de location », en puces, dans « Demandes » et depuis la page d'une offre (décision
+        // 2026-12-05-reservations-filtre-type-location).
+        $this->assertSame([(string) $stay->getKey()], $ids($owner, 'offer.bookings.received', '?filter[rental_type][]=furnished'));
+        $this->assertSame([], $ids($owner, 'offer.bookings.received', "?filter[offer]={$furnished->getKey()}&filter[rental_type][]=long_term"));
+        $rental = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$furnished->getKey()}")->json('data.filters'))->firstWhere('name', 'rental_type');
+        $this->assertSame(['Type de location', 'chips', null], [$rental['label'], $rental['type'], $rental['visible_when'] ?? null]);
         // « Demandes » d'un logement : le filtre n'est montré que sans logement choisi.
         $field = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->firstWhere('name', 'booking_type');
         $this->assertSame(['offer', ['']], [$field['visible_when']['field'], $field['visible_when']['values']]);
@@ -605,7 +611,7 @@ class BookingApiTest extends TestCase
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
-        $this->assertSame(['status', 'period', 'booking_type', 'offer'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['status', 'period', 'booking_type', 'rental_type', 'offer'], array_column($requests['filters'], 'name'));
         // Le logement, choisi par « Demandes » de sa carte, en champ caché (décision 2026-11-21-demandes-filtre-logement-cache).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
         $this->assertCount(2, $requests['items']);
