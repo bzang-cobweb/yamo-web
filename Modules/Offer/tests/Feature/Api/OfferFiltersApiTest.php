@@ -114,7 +114,7 @@ class OfferFiltersApiTest extends TestCase
         $sale = $this->home('Douala', 45000000, ['rental_type' => 'sale', 'property_type' => 'land']);
         $filters = collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[rental_type][]=sale')->json('data.filters'))->keyBy('name');
         $this->assertArrayNotHasKey('transaction', $filters->all());
-        $this->assertSame("Type d'offre", $filters['rental_type']['label']);
+        $this->assertSame('Transaction', $filters['rental_type']['label']);
         $this->assertSame(['long_term', 'furnished', 'shared', 'sale'], array_column($filters['rental_type']['options'], 'value'));
         $this->assertNull($filters['rental_type']['visible_when']);
         $this->assertSame(45000000, $filters['price']['range']['max']);

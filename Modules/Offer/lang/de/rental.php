@@ -16,9 +16,9 @@ return [
     'land_title' => 'Grundbuchtitel',
     'yes' => 'Ja',
     'no' => 'Nein',
-    'property_type' => 'Art',
-    // Type d'offre (décisions 2026-11-20-contrat-type-de-location et 2026-12-06-vente-type-offre).
-    'rental_type' => 'Angebotsart',
+    'property_type' => 'Objekt',
+    // Transaction, ex-type de location (décisions 2026-11-20-contrat-type-de-location, 2026-12-06-vente-type-offre et 2026-12-06-libelle-transaction).
+    'rental_type' => 'Transaktion',
     'rental_types' => [
         'long_term' => 'Miete',
         'furnished' => 'Möblierte Vermietung',

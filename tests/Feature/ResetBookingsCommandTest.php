@@ -81,7 +81,8 @@ class ResetBookingsCommandTest extends TestCase
             }
         }
         // Le reste n'est pas touché.
-        $this->assertSame(20, Offer::query()->where('user_id', $member->getKey())->count());
+        // Ses 20 logements et ses quatre ventes (décision 2026-12-06-demo-ventes-du-membre).
+        $this->assertSame(24, Offer::query()->where('user_id', $member->getKey())->count());
     }
 
     public function test_without_confirmation_nothing_changes(): void

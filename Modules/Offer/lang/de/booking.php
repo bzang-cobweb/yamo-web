@@ -175,7 +175,7 @@ return [
             'refused' => ':Request abgelehnt',
             'cancelled' => ':Request storniert',
         ],
-        'filter_rental_type' => 'Angebotsart',
+        'filter_rental_type' => 'Transaktion',
         // Le nombre de personnes d'une demande, dans le texte de la carte.
         'days' => '{1} :count Tag|[2,*] :count Tage',
         'people' => '{1} :count Person|[2,*] :count Personen',

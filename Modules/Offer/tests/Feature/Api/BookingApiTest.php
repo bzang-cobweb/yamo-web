@@ -804,9 +804,9 @@ class BookingApiTest extends TestCase
         $late->delete();
         // Décision 2026-11-21-reservations-filtre-type : les types réels de l'offre, plus séjour / visite.
         // « Type » (décision 2026-11-25-libelle-type).
-        $this->assertSame(['Type', 'chips'], [$filters['property_type']['label'], $filters['property_type']['type']]);
+        $this->assertSame(['Bien', 'chips'], [$filters['property_type']['label'], $filters['property_type']['type']]);
         $this->assertSame(['apartment', 'house', 'studio', 'room', 'land'], array_column($filters['property_type']['options'], 'value'));
-        $this->assertSame(["Type d'offre", 'chips'], [$filters['rental_type']['label'], $filters['rental_type']['type']]);
+        $this->assertSame(['Transaction', 'chips'], [$filters['rental_type']['label'], $filters['rental_type']['type']]);
         $house = $this->home(true);
         $house->update(['details' => [...$house->details, 'property_type' => 'house']]);
         $inHouse = Booking::factory()->for($house, 'offer')->for($guest)->create();

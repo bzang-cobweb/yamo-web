@@ -38,14 +38,16 @@ class DemoSeederTest extends TestCase
 
         $member = User::query()->where('email', DemoSeeder::EMAIL)->sole();
         $this->assertSame(['member'], $member->getRoleNames()->all());
-        $this->assertSame(20, Offer::query()->where('user_id', $member->getKey())->count());
+        // Ses 20 logements et ses quatre ventes (décision 2026-12-06-demo-ventes-du-membre).
+        $this->assertSame(24, Offer::query()->where('user_id', $member->getKey())->count());
+        $this->assertSame(4, Offer::query()->where('user_id', $member->getKey())->where('details->rental_type', 'sale')->count());
         // 16 du membre, plus trois du premier visiteur : meublé, location, colocation, à la même adresse
         // (décisions 2026-11-21-demo-logement-autre-membre et 2026-11-21-demo-autre-membre-location-colocation),
         // plus quatre pour chacun des visiteurs 2 et 3 (décision 2026-12-01-demo-logements-des-visiteurs), plus trois ventes
         // et un terrain à louer du visiteur 3 (décision 2026-12-06-contrat-vente), plus quatre ventes du visiteur 2 (décision
-        // 2026-12-06-demo-ventes-yaounde).
-        $this->assertSame(35, Offer::query()->where('status', 'published')->count());
-        $this->assertSame(7, Offer::query()->where('details->rental_type', 'sale')->count());
+        // 2026-12-06-demo-ventes-yaounde), plus les quatre ventes du membre (décision 2026-12-06-demo-ventes-du-membre).
+        $this->assertSame(39, Offer::query()->where('status', 'published')->count());
+        $this->assertSame(11, Offer::query()->where('details->rental_type', 'sale')->count());
         $others = Offer::query()->whereRelation('user', 'email', 'demo-visiteur-1@example.test')->orderBy('id')->get();
         $this->assertSame(['demo-visiteur-1@example.test'], $others->map(fn (Offer $offer) => $offer->user->email)->unique()->values()->all());
         $this->assertSame(['furnished', 'long_term', 'shared'], $others->map(fn (Offer $offer) => $offer->detail('rental_type'))->all());
@@ -80,7 +82,7 @@ class DemoSeederTest extends TestCase
             $offers->each(fn (Offer $offer) => $this->assertCount(2, $offer->getMedia(Offer::PHOTOS)));
         }
         // Deux photos dessinées par logement, pas plus au second passage.
-        $this->assertSame(78, Media::query()->count());
+        $this->assertSame(86, Media::query()->count());
         // Optimisées comme depuis l'app : du WebP (décision 2026-11-24-avatar-photos-offre-conversions).
         $photo = (string) Storage::disk('public')->get(Media::query()->first()->getPathRelativeToRoot());
         $this->assertStringStartsWith('RIFF', $photo);

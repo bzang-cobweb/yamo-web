@@ -574,7 +574,7 @@ class OfferApiTest extends TestCase
         $this->assertStringNotContainsString('/', $detail['price']['value']);
         $facts = collect($detail['facts'])->pluck('value', 'label');
         $this->assertSame('Oui', $facts['Titre foncier']);
-        $this->assertArrayNotHasKey("Type d'offre", $facts->all());
+        $this->assertArrayNotHasKey('Transaction', $facts->all());
         $this->assertFalse(collect($detail['sections'])->contains('key', 'rules'));
     }
 

@@ -86,6 +86,7 @@ class DemoSeeder extends Seeder
         if (Offer::query()->where('user_id', $member->getKey())->count() < 20) {
             $this->offers($member, $cameroon);
         }
+        $this->memberSales($member, $cameroon);
 
         $this->photos($member);
         $this->reviews($member, $cameroon);
@@ -709,6 +710,55 @@ class DemoSeeder extends Seeder
             }
 
             $this->photos($owner);
+        }
+    }
+
+    /**
+     * Les ventes du membre (décision 2026-12-06-demo-ventes-du-membre) : titre fr et en, adresse (rang dans `ADDRESSES`),
+     * prix, détails.
+     *
+     * @var list<array{string, string, int, int, array<string, mixed>}>
+     */
+    private const MEMBER_SALES = [
+        ['Appartement à vendre à Bonapriso', 'Flat for sale in Bonapriso', 0, 65000000, [
+            'property_type' => 'apartment', 'negotiable' => true, 'surface' => 110, 'rooms' => 4, 'bedrooms' => 3,
+            'amenities' => ['parking', 'security', 'balcony'],
+        ]],
+        ['Chambre à vendre à Akwa', 'Room for sale in Akwa', 1, 5000000, [
+            'property_type' => 'room', 'negotiable' => false, 'surface' => 16, 'rooms' => 1, 'bedrooms' => 1,
+            'amenities' => ['hot_water'],
+        ]],
+        ['Maison à vendre à Bonamoussadi', 'House for sale in Bonamoussadi', 2, 95000000, [
+            'property_type' => 'house', 'negotiable' => true, 'surface' => 240, 'rooms' => 8, 'bedrooms' => 4,
+            'amenities' => ['parking', 'security', 'hot_water'],
+        ]],
+        ['Terrain à vendre à Bastos', 'Land for sale in Bastos', 4, 40000000, [
+            'property_type' => 'land', 'negotiable' => true, 'land_title' => 'yes', 'surface' => 800,
+            'amenities' => [],
+        ]],
+    ];
+
+    /** Les ventes du membre, publiées, ajoutées si elles manquent (rejouable, par titre). */
+    private function memberSales(User $member, Country $cameroon): void
+    {
+        $addresses = $this->addresses($member, $cameroon);
+        foreach (self::MEMBER_SALES as [$fr, $en, $address, $price, $details]) {
+            if (Offer::query()->where('user_id', $member->getKey())->where('title->fr', $fr)->exists()) {
+                continue;
+            }
+            $offer = Offer::query()->create([
+                'user_id' => $member->getKey(),
+                'country_id' => $cameroon->getKey(),
+                'title' => ['fr' => $fr, 'en' => $en],
+                'description' => [
+                    'fr' => 'Bien de démonstration à vendre, visite sur demande.',
+                    'en' => 'Demo property for sale, visits on request.',
+                ],
+                'status' => OfferStatusEnum::PUBLISHED,
+                'price' => $price,
+                'details' => ['rental_type' => 'sale', ...array_diff_key($details, ['amenities' => true]), 'feature_flags' => $this->equipment((array) $details['amenities'])],
+            ]);
+            $offer->offerAddress()->create(['address_id' => $addresses[$address]]);
         }
     }
 

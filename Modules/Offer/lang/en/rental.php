@@ -16,9 +16,9 @@ return [
     'land_title' => 'Land title',
     'yes' => 'Yes',
     'no' => 'No',
-    'property_type' => 'Type',
-    // Type d'offre (décisions 2026-11-20-contrat-type-de-location et 2026-12-06-vente-type-offre).
-    'rental_type' => 'Offer type',
+    'property_type' => 'Property',
+    // Transaction, ex-type de location (décisions 2026-11-20-contrat-type-de-location, 2026-12-06-vente-type-offre et 2026-12-06-libelle-transaction).
+    'rental_type' => 'Transaction',
     'rental_types' => [
         'long_term' => 'Rental',
         'furnished' => 'Furnished rental',
