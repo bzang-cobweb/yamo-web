@@ -17,6 +17,7 @@ use Modules\Offer\Domains\Domain;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferMessageForm;
+use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferInformation;
@@ -32,6 +33,11 @@ use Modules\Offer\Notifications\OfferMessageReceived;
  */
 class OfferDetailResource extends JsonResource
 {
+    /** Où l'app ouvre un lien servi : dans un panneau ou sur une page (décision 2026-12-06-ouverture-servie). */
+    public const OPENS_IN_SHEET = 'sheet';
+
+    public const OPENS_IN_PAGE = 'page';
+
     /**
      * Les sections ajoutées par `addSection()`, dans l'ordre de `offer.sections`.
      *
@@ -40,7 +46,7 @@ class OfferDetailResource extends JsonResource
     private array $sections = [];
 
     /**
-     * @return array{id: string, title: string, composed_title: string|null, price: array{label: string, value: string}|null, location: string|null, address: string|null, indication: string|null, photos: list<string>, description: string|null, facts: list<array{label: string, value: string}>, rules: list<array{label: string, value: string}>, informations: list<array{id: string, title: string, description: string}>, sections: list<array{key: string, open: bool}>, published_at: string|null, status: array{value: string, label: string, tone: string}|null, favorite: array{active: bool, endpoint: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null, reviews: array{average: float|null, count: int, latest: list<array{id: string, author: string, author_location: string|null, rating: float, comment: string, created_at: string|null}>, mine: array{rating: float, comment: string}|null, can_review: bool, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}|null}
+     * @return array{id: string, title: string, composed_title: string|null, price: array{label: string, value: string}|null, location: string|null, address: string|null, indication: string|null, photos: list<string>, description: string|null, facts: list<array{label: string, value: string}>, rules: list<array{label: string, value: string}>, informations: list<array{id: string, title: string, description: string}>, sections: list<array{key: string, open: bool}>, published_at: string|null, status: array{value: string, label: string, tone: string}|null, favorite: array{active: bool, endpoint: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null, reviews: array{average: float|null, count: int, latest: list<array{id: string, author: string, author_location: string|null, rating: float, comment: string, created_at: string|null}>, mine: array{rating: float, comment: string}|null, can_review: bool, write: array{link: string, opens_in: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}|null}
      */
     public function toArray(Request $request): array
     {
@@ -145,7 +151,7 @@ class OfferDetailResource extends JsonResource
     }
 
     /**
-     * @return array{average: float|null, count: int, latest: list<array{id: string, author: string, author_location: string|null, rating: float, comment: string, created_at: string|null}>, mine: array{rating: float, comment: string}|null, can_review: bool, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}|null
+     * @return array{average: float|null, count: int, latest: list<array{id: string, author: string, author_location: string|null, rating: float, comment: string, created_at: string|null}>, mine: array{rating: float, comment: string}|null, can_review: bool, write: array{link: string, opens_in: string}|null, delete: array{label: string, confirm: string, method: string, endpoint: string, destructive: bool, success: array{action: string, message: string}}|null}|null
      */
     private function reviews(Offer $offer, Request $request): ?array
     {
@@ -171,6 +177,11 @@ class OfferDetailResource extends JsonResource
             'latest' => $latest,
             'mine' => $mine === null ? null : ['rating' => $mine->rating, 'comment' => $mine->comment],
             'can_review' => $user !== null && Gate::forUser($user)->allows('review', $offer),
+            // Écrire ou modifier son avis : le formulaire et où il s'ouvre, décidés par le serveur (décision
+            // 2026-12-06-ouverture-servie) ; `null` quand il ne peut pas en donner.
+            'write' => $user !== null && Gate::forUser($user)->allows('review', $offer)
+                ? ['link' => '/profile/'.OfferReviewForm::name().'?record='.$offer->getKey(), 'opens_in' => self::OPENS_IN_SHEET]
+                : null,
             /**
              * « Voir tous les avis » ouvre ce panneau, à sa hauteur maximale, titré « Avis » (décision
              * 2026-12-02-avis-en-panneau-servi) ; absent : la page des avis, comme avant.
@@ -266,7 +277,16 @@ class OfferDetailResource extends JsonResource
             return null;
         }
 
-        return ['type' => $type->value, 'label' => $type->actionLabel(), 'form' => OfferBookingForm::name()];
+        // Le serveur décide où s'ouvre le formulaire : `link` et `opens_in` (`sheet` : un panneau ; `page` : une page) ;
+        // ici un panneau, à la hauteur de ses champs (décision 2026-12-06-ouverture-servie). `form` reste pour les apps
+        // plus anciennes, qui ouvrent une page.
+        return [
+            'type' => $type->value,
+            'label' => $type->actionLabel(),
+            'form' => OfferBookingForm::name(),
+            'link' => '/profile/'.OfferBookingForm::name().'?record='.$offer->getKey(),
+            'opens_in' => self::OPENS_IN_SHEET,
+        ];
     }
 
     /**
@@ -425,12 +445,10 @@ class OfferDetailResource extends JsonResource
                 ->value('id')
             : null;
 
-        return [
-            'label' => (string) __('offer::message.action'),
-            'link' => $conversation !== null
-                ? '/notifications/'.$conversation
-                : '/profile/'.OfferMessageForm::name().'?record='.$offer->getKey(),
-        ];
+        // La conversation déjà ouverte : sa page ; sinon le formulaire, dans un panneau (décision 2026-12-06-ouverture-servie).
+        return $conversation !== null
+            ? ['label' => (string) __('offer::message.action'), 'link' => '/notifications/'.$conversation, 'opens_in' => self::OPENS_IN_PAGE]
+            : ['label' => (string) __('offer::message.action'), 'link' => '/profile/'.OfferMessageForm::name().'?record='.$offer->getKey(), 'opens_in' => self::OPENS_IN_SHEET];
     }
 
     /**

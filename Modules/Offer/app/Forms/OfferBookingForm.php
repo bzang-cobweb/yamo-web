@@ -257,4 +257,10 @@ class OfferBookingForm extends Form
     {
         return __('offer::booking.form.submit_'.$this->type()->value);
     }
+
+    /** Le panneau à la hauteur de ses champs, plus à sa taille maximale (décision 2026-12-06-demande-hauteur-adaptee). */
+    public function fitsContent(): bool
+    {
+        return true;
+    }
 }

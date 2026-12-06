@@ -95,13 +95,14 @@ class BookingApiTest extends TestCase
 
         // Un visiteur le voit aussi : l'app le mène d'abord à la connexion.
         $this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson("/api/v1/offers/{$furnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking']);
+            // Le lien du formulaire et où il s'ouvre, décidés par le serveur : un panneau (décision 2026-12-06-ouverture-servie).
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet']);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$unfurnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Demander une visite', 'form' => 'offer.booking']);
+            ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Demander une visite', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$unfurnished->getKey(), 'opens_in' => 'sheet']);
         // Son auteur voit la même barre : « Réserver », ni « Modifier » ni « Retirer » (décision
         // 2026-12-04-barre-fiche-sans-proprietaire).
         $this->asUser($furnished->user)->getJson("/api/v1/offers/{$furnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking'])
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet'])
             ->assertJsonPath('data.edit', null)
             ->assertJsonPath('data.delete', null)
             ->assertJsonPath('data.status', null);
@@ -135,6 +136,8 @@ class BookingApiTest extends TestCase
         $offer = $this->home(true);
         $stay = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk();
         $this->assertSame(['check_in', 'check_out', 'guests', 'message'], array_column($stay->json('data.fields'), 'name'));
+        // Le panneau à la hauteur de ses champs (décision 2026-12-06-demande-hauteur-adaptee).
+        $this->assertTrue($stay->json('data.fit_content'));
         $stay->assertJsonPath('data.title', 'Réserver')
             // Le prix par jour, tel que la fiche l'affiche (espaces insécables compris).
             ->assertJsonPath('data.fields.1.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois la demande envoyée.');

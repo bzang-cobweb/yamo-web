@@ -82,7 +82,8 @@ class OfferMessageApiTest extends TestCase
 
     public function test_the_publisher_section_offers_to_send_a_message_except_to_the_publisher(): void
     {
-        $action = ['label' => 'Envoyer un message', 'link' => '/profile/offer.message?record='.$this->offer->getKey()];
+        // Le formulaire, dans un panneau, décidé par le serveur (décision 2026-12-06-ouverture-servie).
+        $action = ['label' => 'Envoyer un message', 'link' => '/profile/offer.message?record='.$this->offer->getKey(), 'opens_in' => 'sheet'];
 
         $this->assertSame($action, $this->publisherSection($this->member)['action']);
         // Sans connexion aussi : le formulaire demande la connexion.
@@ -101,6 +102,8 @@ class OfferMessageApiTest extends TestCase
 
         $latest = DatabaseNotification::query()->where('thread', $this->thread())->latest()->value('id');
         $this->assertSame('/notifications/'.$latest, $this->publisherSection($this->member)['action']['link']);
+        // La conversation déjà ouverte : sa page.
+        $this->assertSame('page', $this->publisherSection($this->member)['action']['opens_in']);
         // La page s'ouvre pour lui.
         $this->api($this->member, 'GET', '/api/v1/notifications/'.$latest)->assertOk();
         // Un autre membre, qui n'a rien écrit : le formulaire.
