@@ -8,25 +8,22 @@ return [
     'mine' => 'Mes offres',
     'add' => 'Ajouter une offre',
     'request' => 'Demande',
-    // Louer ou vendre (décision 2026-12-06-contrat-vente) : le choix de l'annonceur, et celui de qui cherche.
-    'transaction' => 'Louer ou vendre',
-    'transactions' => ['rent' => 'Louer', 'sale' => 'Vendre'],
-    'search_transaction' => 'Je cherche à',
-    'search_transactions' => ['rent' => 'Louer', 'sale' => 'Acheter'],
-    // À la place du type de location, sur les cartes et la fiche d'une offre à vendre.
-    'for_sale' => 'À vendre',
+    // Sous le type d'offre d'une offre déjà publiée (décision 2026-12-06-vente-type-offre).
+    'fixed_once_published' => 'Une vente publiée reste une vente.',
+    'rent_once_published' => 'Une location publiée ne devient pas une vente.',
     'sale_price' => 'Prix de vente',
     'negotiable' => 'Négociable',
     'land_title' => 'Titre foncier',
     'yes' => 'Oui',
     'no' => 'Non',
     'property_type' => 'Type',
-    // Type de location (décision 2026-11-20-contrat-type-de-location).
-    'rental_type' => 'Type de location',
+    // Type d'offre (décisions 2026-11-20-contrat-type-de-location et 2026-12-06-vente-type-offre).
+    'rental_type' => 'Type d\'offre',
     'rental_types' => [
         'long_term' => 'Location',
         'furnished' => 'Location meublée',
         'shared' => 'Colocation',
+        'sale' => 'Vente',
     ],
     'property_types' => [
         'apartment' => 'Appartement',

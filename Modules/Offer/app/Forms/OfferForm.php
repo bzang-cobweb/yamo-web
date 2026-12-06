@@ -95,8 +95,12 @@ class OfferForm extends Form
 
         // Dans l'ordre de l'étape, comme le formulaire entier les montre (« Prix de vente », « Négociable », « Statut »).
         $fields = collect($this->allFields())->keyBy(fn (Field $field): string => $field->name);
+        $present = array_values(array_intersect($names, $fields->keys()->all()));
+        // Les conditions sur un champ hors de l'étape (« Louer ou vendre », le type de location) tranchées avec les valeurs
+        // de l'offre : l'app ne les reçoit pas (décision 2026-12-06-etape-seule-conditions).
+        $values = $fields->map(fn (Field $field): mixed => $field->defaultValue())->all();
 
-        return array_values(array_filter(array_map(fn (string $name): ?Field => $fields->get($name), $names)));
+        return array_values(array_filter(array_map(fn (string $name): ?Field => $fields->get($name)?->settledFor($present, $values), $present)));
     }
 
     /**
@@ -262,9 +266,9 @@ class OfferForm extends Form
                     }
                 }]),
             // Les cases d'une catégorie : les ids enregistrés qui existent encore (décision 2026-11-25-categories-slug-traduit).
-            ...array_map(fn (Field $field): Field => $field->default(array_key_exists($field->name, $domain->flagGroups())
+            ...array_map(fn (Field $field): Field => $this->fixedIfPublished($field->default(array_key_exists($field->name, $domain->flagGroups())
                 ? $domain->checkedFlags($offer, $field->name)
-                : $offer?->detailIn($field->name, $this->locale())), $domain->inputAttributes(CurrentCountry::require()->currency)),
+                : $offer?->detailIn($field->name, $this->locale()))), $domain->inputAttributes(CurrentCountry::require()->currency)),
             // Les blocs d'informations, ajoutés et retirés par le propriétaire (décision 2026-11-19-contrat-offer-informations).
             Field::repeater('informations')
                 ->label(__('offer::offer.informations.label'))
@@ -341,6 +345,47 @@ class OfferForm extends Form
                 ->rules(['min:0', 'max:100000000000'])
                 ->visibleWhen($conditions['sale']['field'], $conditions['sale']['values']),
         ];
+    }
+
+    /**
+     * Un attribut limité une fois l'offre publiée (`Domain::valuesOncePublished`, décision 2026-12-06-vente-type-offre) :
+     * une seule valeur permise (une vente), en lecture seule et ce qui est envoyé est ignoré ; plusieurs (une location),
+     * seules elles sont proposées et acceptées. Une offre jamais publiée le garde libre.
+     */
+    private function fixedIfPublished(Field $field): Field
+    {
+        $allowed = $this->valuesOncePublished()[$field->name] ?? null;
+        if ($allowed === null) {
+            return $field;
+        }
+        if (count($allowed) === 1) {
+            return $field->default($allowed[0])->readonly()->help(__('offer::rental.fixed_once_published'));
+        }
+
+        return $field->onlyOptions($allowed)->help(__('offer::rental.rent_once_published'));
+    }
+
+    /**
+     * Les valeurs encore permises, par attribut, d'une offre déjà publiée une fois ; rien pour une offre jamais publiée.
+     *
+     * @return array<string, list<string>>
+     */
+    private function valuesOncePublished(): array
+    {
+        $offer = $this->offer;
+
+        return $offer?->published_at === null ? [] : $this->domain()->valuesOncePublished($offer);
+    }
+
+    /**
+     * Les valeurs figées (une seule permise, en lecture seule), par nom. Elles remplacent ce que l'app envoie, avant la
+     * validation (les conditions qui en dépendent) et à l'enregistrement (décision 2026-12-06-louer-vendre-lecture-seule).
+     *
+     * @return array<string, string>
+     */
+    public function fixedValues(): array
+    {
+        return collect($this->valuesOncePublished())->filter(fn (array $values): bool => count($values) === 1)->map(fn (array $values): string => $values[0])->all();
     }
 
     /** Un champ de location seulement, quand le domaine connaît la vente (« Montrer les dates prises »). */

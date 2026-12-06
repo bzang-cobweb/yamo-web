@@ -190,7 +190,7 @@ class BookingApiTest extends TestCase
         $owner = $this->member(['phone' => '+237690000999', 'phone_verified_at' => now()]);
         $offer = Offer::factory()->for($owner, 'user')->create([
             'status' => 'published', 'price' => '45000000',
-            'details' => ['transaction' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'bedrooms' => 3],
+            'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'bedrooms' => 3],
         ]);
         $guest = $this->member();
         $form = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data');
@@ -806,7 +806,7 @@ class BookingApiTest extends TestCase
         // « Type » (décision 2026-11-25-libelle-type).
         $this->assertSame(['Type', 'chips'], [$filters['property_type']['label'], $filters['property_type']['type']]);
         $this->assertSame(['apartment', 'house', 'studio', 'room', 'land'], array_column($filters['property_type']['options'], 'value'));
-        $this->assertSame(['Type de location', 'chips'], [$filters['rental_type']['label'], $filters['rental_type']['type']]);
+        $this->assertSame(["Type d'offre", 'chips'], [$filters['rental_type']['label'], $filters['rental_type']['type']]);
         $house = $this->home(true);
         $house->update(['details' => [...$house->details, 'property_type' => 'house']]);
         $inHouse = Booking::factory()->for($house, 'offer')->for($guest)->create();

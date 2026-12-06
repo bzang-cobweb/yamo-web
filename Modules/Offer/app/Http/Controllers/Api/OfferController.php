@@ -84,6 +84,8 @@ class OfferController
         $section = $request->route('section');
         $form = (new OfferForm($user))->forRecord($offer->getKey().(is_string($section) && $section !== '' ? '.'.$section : ''));
         $data = $form->isSection() ? array_replace($form->keptInput(), $request->validated()) : $request->validated();
+        // Une valeur figée, en lecture seule, n'est pas validée : celle de l'offre (décision 2026-12-06-louer-vendre-lecture-seule).
+        $data = array_replace($data, $form->fixedValues());
         DB::transaction(function () use ($request, $offer, $service, $photos, $domains, $user, $data, $form): void {
             // La langue choisie à l'étape « Langue », sinon celle du compte (décision 2026-11-19-contrat-langue-saisie-allemand).
             $service->update($offer, $domains->require(), $data, $request->validated(OfferForm::CONTENT_LOCALE) ?? $user->preferredLocale());

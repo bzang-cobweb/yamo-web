@@ -504,6 +504,24 @@ class DemoSeeder extends Seeder
                 'property_type' => 'room', 'rental_type' => 'shared', 'surface' => 12, 'rooms' => 1, 'bedrooms' => 1,
                 'charges' => 8000, 'deposit_months' => 1, 'advance_months' => 3, 'amenities' => ['wifi', 'washing_machine'],
             ]],
+            // À vendre à Yaoundé (décision 2026-12-06-demo-ventes-yaounde) : un appartement et un studio, une maison non
+            // négociable, un terrain sans titre foncier.
+            ['Appartement à vendre à Bastos', 'Flat for sale in Bastos', 55000000, [
+                'rental_type' => 'sale', 'property_type' => 'apartment', 'negotiable' => true, 'surface' => 120, 'rooms' => 5, 'bedrooms' => 3,
+                'amenities' => ['parking', 'security', 'balcony'],
+            ]],
+            ['Studio à vendre à Bastos', 'Studio for sale in Bastos', 15000000, [
+                'rental_type' => 'sale', 'property_type' => 'studio', 'negotiable' => true, 'surface' => 28, 'rooms' => 1, 'bedrooms' => 0,
+                'amenities' => ['hot_water'],
+            ]],
+            ['Villa à vendre à Bastos', 'Villa for sale in Bastos', 150000000, [
+                'rental_type' => 'sale', 'property_type' => 'house', 'negotiable' => false, 'surface' => 350, 'rooms' => 10, 'bedrooms' => 5,
+                'amenities' => ['parking', 'security', 'hot_water', 'air_conditioning'],
+            ]],
+            ['Terrain à vendre à Bastos', 'Land for sale in Bastos', 20000000, [
+                'rental_type' => 'sale', 'property_type' => 'land', 'negotiable' => true, 'land_title' => 'no', 'surface' => 500,
+                'amenities' => [],
+            ]],
         ]],
         3 => ['Bonapriso', 'Douala', [
             ['Appartement meublé à Bonapriso', 'Furnished flat in Bonapriso', 45000, [
@@ -525,19 +543,19 @@ class DemoSeeder extends Seeder
             // À vendre, et un terrain à louer (décision 2026-12-06-contrat-vente) : une maison négociable, une chambre, un
             // terrain avec titre foncier.
             ['Maison à vendre à Bonapriso', 'House for sale in Bonapriso', 85000000, [
-                'transaction' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'surface' => 220, 'rooms' => 8, 'bedrooms' => 4,
+                'rental_type' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'surface' => 220, 'rooms' => 8, 'bedrooms' => 4,
                 'amenities' => ['parking', 'security'],
             ]],
             ['Chambre à vendre à Bonapriso', 'Room for sale in Bonapriso', 6000000, [
-                'transaction' => 'sale', 'property_type' => 'room', 'negotiable' => false, 'surface' => 18, 'rooms' => 1, 'bedrooms' => 1,
+                'rental_type' => 'sale', 'property_type' => 'room', 'negotiable' => false, 'surface' => 18, 'rooms' => 1, 'bedrooms' => 1,
                 'amenities' => [],
             ]],
             ['Terrain à vendre à Bonapriso', 'Land for sale in Bonapriso', 30000000, [
-                'transaction' => 'sale', 'property_type' => 'land', 'negotiable' => true, 'land_title' => 'yes', 'surface' => 600,
+                'rental_type' => 'sale', 'property_type' => 'land', 'negotiable' => true, 'land_title' => 'yes', 'surface' => 600,
                 'amenities' => [],
             ]],
             ['Terrain à louer à Bonapriso', 'Land for rent in Bonapriso', 100000, [
-                'transaction' => 'rent', 'property_type' => 'land', 'rental_type' => 'long_term', 'surface' => 400, 'deposit_months' => 2,
+                'property_type' => 'land', 'rental_type' => 'long_term', 'surface' => 400, 'deposit_months' => 2,
                 'amenities' => [],
             ]],
         ]],

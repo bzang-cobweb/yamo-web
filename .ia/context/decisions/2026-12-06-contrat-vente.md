@@ -1,3 +1,6 @@
+Remplacée (en partie) par : 2026-12-06-vente-type-offre.md
+Remplacée (en partie) par : 2026-12-06-titre-compose-vente.md
+
 # `2026-12-06` — Contrat du chantier « Vente », validé
 
 - **Type** : décision

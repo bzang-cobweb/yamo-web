@@ -106,22 +106,22 @@ class OfferFiltersApiTest extends TestCase
         $this->assertSame(45000, $max('?filter[region]='.$this->regionOf($this->cameroon).'&filter[rental_type][]=furnished'));
     }
 
-    public function test_the_search_rents_or_buys_and_the_price_follows(): void
+    public function test_the_search_finds_sales_by_offer_type_and_the_price_follows(): void
     {
-        // Décision 2026-12-06-contrat-vente : « Louer » par défaut, « Acheter » les offres à vendre ; le maximum du prix
-        // suit ce choix ; le type de location, pour louer seulement.
+        // Décision 2026-12-06-vente-type-offre : « Vente » est un type d'offre parmi les autres ; le maximum du prix suit
+        // les types choisis.
         $rent = $this->home('Douala', 80000, ['rental_type' => 'long_term']);
-        $old = $this->home('Douala', 60000, []);
-        $sale = $this->home('Douala', 45000000, ['transaction' => 'sale', 'property_type' => 'land']);
-        $filters = collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[transaction]=sale')->json('data.filters'))->keyBy('name');
-        $this->assertSame(['segmented', 'rent', 'Je cherche à'], [$filters['transaction']['type'], $filters['transaction']['default'], $filters['transaction']['label']]);
-        $this->assertSame([['rent', 'Louer'], ['sale', 'Acheter']], array_map(fn (array $option): array => [$option['value'], $option['label']], $filters['transaction']['options']));
-        $this->assertSame(['rent', ''], $filters['rental_type']['visible_when']['values']);
+        $sale = $this->home('Douala', 45000000, ['rental_type' => 'sale', 'property_type' => 'land']);
+        $filters = collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[rental_type][]=sale')->json('data.filters'))->keyBy('name');
+        $this->assertArrayNotHasKey('transaction', $filters->all());
+        $this->assertSame("Type d'offre", $filters['rental_type']['label']);
+        $this->assertSame(['long_term', 'furnished', 'shared', 'sale'], array_column($filters['rental_type']['options'], 'value'));
+        $this->assertNull($filters['rental_type']['visible_when']);
         $this->assertSame(45000000, $filters['price']['range']['max']);
 
-        $this->assertSame([(string) $sale->getKey()], $this->ids('?filter[transaction]=sale'));
-        $this->assertEqualsCanonicalizing([(string) $rent->getKey(), (string) $old->getKey()], $this->ids('?filter[transaction]=rent'));
-        $this->assertSame(80000, collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[transaction]=rent')->json('data.filters'))->firstWhere('name', 'price')['range']['max']);
+        $this->assertSame([(string) $sale->getKey()], $this->ids('?filter[rental_type][]=sale'));
+        $this->assertSame([(string) $rent->getKey()], $this->ids('?filter[rental_type][]=long_term'));
+        $this->assertSame(80000, collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[rental_type][]=long_term')->json('data.filters'))->firstWhere('name', 'price')['range']['max']);
     }
 
     public function test_the_search_always_has_a_region_the_first_with_offers_by_default(): void
@@ -186,7 +186,7 @@ class OfferFiltersApiTest extends TestCase
         // Les équipements, puis les règles, en puces (décision 2026-11-26-filtres-en-puces) ; « Prix » après « Salles de
         // bain » (décision 2026-12-06-recherche-prix-apres-salles-de-bain).
         // « Je cherche à » louer ou acheter en tête (décision 2026-12-06-contrat-vente).
-        $this->assertSame(['transaction', 'region', 'property_type', 'rental_type', 'available_from', 'bedrooms', 'bathrooms', 'price', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
+        $this->assertSame(['region', 'property_type', 'rental_type', 'available_from', 'bedrooms', 'bathrooms', 'price', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
         // « Prix », quel que soit le domaine (décision 2026-11-26-filtre-prix-membre-identifie).
         $this->assertSame('Prix', $filters['price']['label']);
         // « Libre dès le » : sans type de location choisi ou pour un non meublé, pas pour la location meublée
@@ -199,9 +199,10 @@ class OfferFiltersApiTest extends TestCase
         $this->assertSame('chips', $filters['feature_flags']['type']);
         $this->assertSame('Équipements', $filters['feature_flags']['label']);
         $this->assertCount(15, $filters['feature_flags']['options']);
-        // Le type de location en puces, plusieurs à la fois (décision 2026-11-26-filtres-en-puces).
+        // Le type d'offre en puces, plusieurs à la fois, « Vente » comprise (décisions 2026-11-26-filtres-en-puces et
+        // 2026-12-06-vente-type-offre).
         $this->assertSame('chips', $filters['rental_type']['type']);
-        $this->assertSame(['long_term', 'furnished', 'shared'], array_column($filters['rental_type']['options'], 'value'));
+        $this->assertSame(['long_term', 'furnished', 'shared', 'sale'], array_column($filters['rental_type']['options'], 'value'));
     }
 
     public function test_rules_filter_keeps_offers_with_every_chosen_rule(): void

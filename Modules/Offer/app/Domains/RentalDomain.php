@@ -9,7 +9,6 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
-use Modules\Offer\Enums\TransactionEnum;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
 
@@ -21,9 +20,6 @@ use Modules\Offer\Models\OfferCategory;
 class RentalDomain extends Domain
 {
     public const PROPERTY_TYPES = ['apartment', 'house', 'studio', 'room', 'land'];
-
-    /** « Louer » dans une condition : la valeur, ou rien (une offre ou un envoi d'avant la vente, décision 2026-12-06-contrat-vente). */
-    public const RENT_VALUES = ['rent', ''];
 
     /** Un terrain (décision 2026-12-06-contrat-vente) : à louer (longue durée seulement) ou à vendre ; sa surface seule. */
     public const LAND = 'land';
@@ -77,9 +73,10 @@ class RentalDomain extends Domain
 
     public function priceConditions(): ?array
     {
+        // La vente, une valeur du type d'offre (décision 2026-12-06-vente-type-offre).
         return [
-            'rent' => ['field' => 'transaction', 'values' => self::RENT_VALUES],
-            'sale' => ['field' => 'transaction', 'values' => [TransactionEnum::SALE->value]],
+            'rent' => ['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()],
+            'sale' => ['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]],
         ];
     }
 
@@ -88,9 +85,16 @@ class RentalDomain extends Domain
         return (string) __('offer::rental.sale_price');
     }
 
+    public function valuesOncePublished(Offer $offer): array
+    {
+        // Le même nombre sert de loyer et de prix de vente : une offre publiée ne passe plus de la location à la vente
+        // ni l'inverse ; une location peut encore changer de type (décision 2026-12-06-vente-type-offre).
+        return ['rental_type' => $this->isSale($offer) ? [RentalTypeEnum::SALE->value] : RentalTypeEnum::rentValues()];
+    }
+
     public function isSale(Offer $offer): bool
     {
-        return TransactionEnum::of($offer) === TransactionEnum::SALE;
+        return RentalTypeEnum::of($offer)?->isSale() === true;
     }
 
     /**
@@ -120,19 +124,14 @@ class RentalDomain extends Domain
     public function itemTypeLine(Offer $offer, string $locale): ?string
     {
         $type = (string) $offer->detail('property_type');
+        // Une vente : « Vente », son type d'offre (décisions 2026-12-06-titre-compose-vente et 2026-12-06-vente-type-offre).
         $rental = RentalTypeEnum::of($offer);
 
-        if (! in_array($type, self::PROPERTY_TYPES, true) && $rental === null && ! $this->isSale($offer)) {
+        if (! in_array($type, self::PROPERTY_TYPES, true) && $rental === null) {
             return null;
         }
 
-        // Une vente : « À vendre » à la place du type de location (décision 2026-12-06-contrat-vente).
-        if ($this->isSale($offer)) {
-            $rental = null;
-        }
-
         return implode(' · ', array_filter([
-            $this->isSale($offer) ? __('offer::rental.for_sale', [], $locale) : null,
             $rental === null ? null : __('offer::rental.rental_types.'.$rental->value, [], $locale),
             in_array($type, self::PROPERTY_TYPES, true) ? __('offer::rental.property_types.'.$type, [], $locale) : null,
             $offer->address?->city,
@@ -244,28 +243,20 @@ class RentalDomain extends Domain
     public function attributes(): array
     {
         return [
-            // Louer ou vendre, en premier (décision 2026-12-06-contrat-vente) : tout ce qui suit en dépend.
-            Field::segmented('transaction')
-                ->label(__('offer::rental.transaction'))
-                ->options(TransactionEnum::options())
-                // Obligatoire, « Louer » d'office (décision 2026-12-06-louer-vendre-obligatoire) ; une offre d'avant la vente,
-                // sans valeur, se lit à louer.
-                ->default(TransactionEnum::RENT->value)
-                ->required(),
             Field::select('property_type')
                 ->label(__('offer::rental.property_type'))
                 ->options(collect(self::PROPERTY_TYPES)->mapWithKeys(fn (string $type): array => [$type => __('offer::rental.property_types.'.$type)])->all())
                 ->required(),
-            // Le type de location, obligatoire pour louer : il remplace « Meublé » (décision 2026-11-20-contrat-type-de-location) ;
-            // un terrain ne se loue qu'en longue durée (décision 2026-12-06-contrat-vente).
+            // Le type d'offre, obligatoire : il remplace « Meublé » (décision 2026-11-20-contrat-type-de-location) ; « Vente »
+            // en est une valeur, tout ce qui suit en dépend (décision 2026-12-06-vente-type-offre). Un terrain : longue durée
+            // ou vente (décision 2026-12-06-contrat-vente).
             Field::select('rental_type')
                 ->label(__('offer::rental.rental_type'))
                 ->dependsOn('property_type')
                 ->options(collect(RentalTypeEnum::cases())->mapWithKeys(fn (RentalTypeEnum $type): array => [$type->value => [
                     'label' => $type->label(),
-                    'parent' => $type === RentalTypeEnum::LONG_TERM ? self::PROPERTY_TYPES : self::buildingTypes(),
+                    'parent' => in_array($type, [RentalTypeEnum::LONG_TERM, RentalTypeEnum::SALE], true) ? self::PROPERTY_TYPES : self::buildingTypes(),
                 ]])->all())
-                ->visibleWhen('transaction', self::RENT_VALUES)
                 ->required(),
             // Facultatives (décision 2026-11-19-charges-meuble-surface-facultative).
             Field::number('surface')
@@ -299,17 +290,16 @@ class RentalDomain extends Domain
                 ->options(['yes' => __('offer::rental.yes'), 'no' => __('offer::rental.no')])
                 // Obligatoire (décision 2026-12-06-terrain-surface-titre-obligatoires) : seulement quand il est montré.
                 ->required()
-                ->visibleWhen('transaction', TransactionEnum::SALE->value)
+                ->visibleWhen('rental_type', RentalTypeEnum::SALE->value)
                 ->alsoVisibleWhen('property_type', self::LAND),
             // Une vente : son prix se discute-t-il ? (décision 2026-12-06-contrat-vente).
             Field::switch('negotiable')
                 ->label(__('offer::rental.negotiable'))
-                ->visibleWhen('transaction', TransactionEnum::SALE->value),
+                ->visibleWhen('rental_type', RentalTypeEnum::SALE->value),
             // Pas pour un meublé, qui se réserve par dates (décision 2026-11-20-disponibilite-sans-meuble).
             Field::date('available_from')
                 ->label(__('offer::rental.available_from'))
-                ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES),
+                ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues()),
             Field::number('charges')
                 ->label(__('offer::rental.charges'))
                 ->help(__('offer::rental.charges_help'))
@@ -317,7 +307,6 @@ class RentalDomain extends Domain
                 ->money(__('offer::rental.price_units.month'))
                 // Un meublé se loue charges comprises : pas de charges.
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES)
                 ->rules(['min:0', 'max:100000']),
             // La caution et l'avance de loyer, en mois, pour une location non meublée, facultatives
             // (décision 2026-11-20-caution-avance-loyer).
@@ -325,20 +314,17 @@ class RentalDomain extends Domain
                 ->label(__('offer::rental.deposit_months'))
                 ->suffix(__('offer::rental.months'))
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES)
                 ->rules(['integer', 'min:0', 'max:24']),
             Field::number('advance_months')
                 ->label(__('offer::rental.advance_months'))
                 ->suffix(__('offer::rental.months'))
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES)
                 ->rules(['integer', 'min:0', 'max:24']),
             // La caution d'un meublé : un montant, pas un nombre de mois (décision 2026-11-20-caution-meuble).
             Field::number('deposit')
                 ->label(__('offer::rental.deposit'))
                 ->money()
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES)
                 ->rules(['integer', 'min:0', 'max:100000000']),
             // Règles, toutes facultatives (décision 2026-11-19-contrat-regles-informations). Pas d'âge
             // minimum propre à l'offre : celui de l'application vaut pour toutes (décision
@@ -348,20 +334,18 @@ class RentalDomain extends Domain
             Field::select('check_in_from')
                 ->label(__('offer::rental.rules.check_in_from'))
                 ->options($this->hourOptions())
-                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES),
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value),
             Field::select('check_out_until')
                 ->label(__('offer::rental.rules.check_out_until'))
                 ->options($this->hourOptions())
-                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES),
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value),
             // Les cases de « Règles » : animaux, fumeurs, fêtes (décision 2026-11-25-cases-par-categories).
-            $this->flagField('rule_flags')->visibleWhen('transaction', self::RENT_VALUES),
+            $this->flagField('rule_flags')->visibleWhen('rental_type', RentalTypeEnum::rentValues()),
             // Les documents en dernier (décision 2026-11-19-documents-en-dernier), en cases dans un cadre comme
             // « Règles » (décision 2026-12-01-documents-en-cases).
             Field::checkboxGroup('documents')
                 ->label(__('offer::rental.rules.documents'))
-                ->visibleWhen('transaction', self::RENT_VALUES)
+                ->visibleWhen('rental_type', RentalTypeEnum::rentValues())
                 ->options(collect(self::DOCUMENTS)->mapWithKeys(fn (string $document): array => [$document => __('offer::rental.rules.document_options.'.$document)])->all()),
         ];
     }
@@ -416,8 +400,8 @@ class RentalDomain extends Domain
         // Le type de logement et le type de location sont dans le titre composé, sous le titre : plus dans les
         // caractéristiques (décision 2026-11-22-fiche-sections-ordre).
         unset($facts['property_type'], $facts['rental_type']);
-        // Louer ou vendre : « À vendre » est dans le titre composé ; « Négociable » suit le prix (décision 2026-12-06-contrat-vente).
-        unset($facts['transaction'], $facts['negotiable']);
+        // « Négociable » suit le prix (décision 2026-12-06-contrat-vente).
+        unset($facts['negotiable']);
 
         // La caution d'un meublé, elle, s'affiche toujours, 0 sans montant (décision 2026-11-20-caution-meuble-toujours).
         foreach (['charges', 'deposit_months', 'advance_months'] as $name) {
@@ -480,33 +464,20 @@ class RentalDomain extends Domain
     {
         return [
             // « Présentation » (décision 2026-11-19-etape-1-presentation).
-            ['title' => __('offer::rental.steps.presentation'), 'fields' => ['transaction', 'property_type', 'rental_type', 'category_id', 'title', 'description']],
+            ['title' => __('offer::rental.steps.presentation'), 'fields' => ['property_type', 'rental_type', 'category_id', 'title', 'description']],
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'transaction', 'values' => self::RENT_VALUES]]],
-            ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'transaction', 'values' => [TransactionEnum::SALE->value]]]],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).
-            ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'transaction', 'values' => self::RENT_VALUES]]],
+            ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
             // Les blocs d'informations, à part (décision 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.informations'), 'fields' => ['informations']],
             ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email']],
             // Les photos en dernier (décision 2026-11-19-contrat-champ-upload-photos).
             ['title' => __('offer::rental.steps.photos'), 'fields' => ['photos']],
-        ];
-    }
-
-    /**
-     * « Je cherche à » louer ou acheter, en tête de la recherche (décision 2026-12-06-contrat-vente) : louer par défaut.
-     */
-    public function leadingFilters(): array
-    {
-        return [
-            Field::segmented('transaction')
-                ->label(__('offer::rental.search_transaction'))
-                ->options(collect(TransactionEnum::cases())->mapWithKeys(fn (TransactionEnum $type): array => [$type->value => __('offer::rental.search_transactions.'.$type->value)])->all())
-                ->default(TransactionEnum::RENT->value),
         ];
     }
 
@@ -524,9 +495,8 @@ class RentalDomain extends Domain
             // Le type de location en puces aussi, plusieurs à la fois (décision 2026-11-26-filtres-en-puces).
             Field::chips('rental_type')
                 ->label(__('offer::rental.rental_type'))
-                ->options(RentalTypeEnum::options())
-                // Pour louer seulement (décision 2026-12-06-contrat-vente).
-                ->visibleWhen('transaction', self::RENT_VALUES),
+                // « Vente » parmi eux (décision 2026-12-06-vente-type-offre).
+                ->options(RentalTypeEnum::options()),
             // Juste sous le type de location, dont il dépend (décision 2026-11-27-filtre-des-le-sous-type). Pas pour la
             // location meublée, qui se réserve par dates : visible seulement une location ou une colocation
             // choisie, plus sans type de location (décision 2026-11-27-filtre-des-le-location) ; plusieurs types choisis,
@@ -534,8 +504,7 @@ class RentalDomain extends Domain
             Field::date('available_from')
                 ->label(__('offer::rental.filters.available_from'))
                 ->help(__('offer::rental.filters.available_from_help'))
-                ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->alsoVisibleWhen('transaction', self::RENT_VALUES),
+                ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues()),
             // Chambres et salles de bain en puces : les nombres choisis, le dernier « et plus » (décision
             // 2026-11-26-filtres-en-puces, remplace « au moins » de la décision 2026-11-21-salles-de-bain).
             Field::chips('bedrooms')
@@ -574,9 +543,7 @@ class RentalDomain extends Domain
                 ->options(collect(self::PROPERTY_TYPES)->mapWithKeys(fn (string $type): array => [$type => __('offer::rental.property_types.'.$type)])->all()),
             Field::chips('rental_type')
                 ->label(__('offer::rental.rental_type'))
-                ->options(RentalTypeEnum::options())
-                // Pour louer seulement (décision 2026-12-06-contrat-vente).
-                ->visibleWhen('transaction', self::RENT_VALUES),
+                ->options(RentalTypeEnum::options()),
         ];
     }
 
@@ -621,17 +588,10 @@ class RentalDomain extends Domain
 
     public function applyFilters(Builder $query, array $filters): void
     {
-        // Acheter : les offres à vendre ; louer : les autres, celles d'avant la vente comprises (décision 2026-12-06-contrat-vente).
-        $transaction = TransactionEnum::tryFrom((string) ($filters['transaction'] ?? ''));
-        if ($transaction === TransactionEnum::SALE) {
-            $query->where('details->transaction', TransactionEnum::SALE->value);
-        } elseif ($transaction === TransactionEnum::RENT) {
-            $query->where(fn (Builder $rent) => $rent->whereNull('details->transaction')->orWhere('details->transaction', '!=', TransactionEnum::SALE->value));
-        }
         if (isset($filters['property_type'])) {
             $query->whereIn('details->property_type', (array) $filters['property_type']);
         }
-        // Les types de location choisis (décision 2026-11-26-filtres-en-puces) ; aucun, ou une valeur inconnue, ne filtre rien.
+        // Les types d'offre choisis, « Vente » comprise (décisions 2026-11-26-filtres-en-puces et 2026-12-06-vente-type-offre) ; aucun, ou une valeur inconnue, ne filtre rien.
         $rentalTypes = array_values(array_filter(array_map('strval', (array) ($filters['rental_type'] ?? [])), fn (string $type): bool => RentalTypeEnum::tryFrom($type) !== null));
         if ($rentalTypes !== []) {
             $query->whereIn('details->rental_type', $rentalTypes);

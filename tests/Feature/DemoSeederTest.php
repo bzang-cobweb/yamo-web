@@ -42,9 +42,10 @@ class DemoSeederTest extends TestCase
         // 16 du membre, plus trois du premier visiteur : meublé, location, colocation, à la même adresse
         // (décisions 2026-11-21-demo-logement-autre-membre et 2026-11-21-demo-autre-membre-location-colocation),
         // plus quatre pour chacun des visiteurs 2 et 3 (décision 2026-12-01-demo-logements-des-visiteurs), plus trois ventes
-        // et un terrain à louer du visiteur 3 (décision 2026-12-06-contrat-vente).
-        $this->assertSame(31, Offer::query()->where('status', 'published')->count());
-        $this->assertSame(3, Offer::query()->where('details->transaction', 'sale')->count());
+        // et un terrain à louer du visiteur 3 (décision 2026-12-06-contrat-vente), plus quatre ventes du visiteur 2 (décision
+        // 2026-12-06-demo-ventes-yaounde).
+        $this->assertSame(35, Offer::query()->where('status', 'published')->count());
+        $this->assertSame(7, Offer::query()->where('details->rental_type', 'sale')->count());
         $others = Offer::query()->whereRelation('user', 'email', 'demo-visiteur-1@example.test')->orderBy('id')->get();
         $this->assertSame(['demo-visiteur-1@example.test'], $others->map(fn (Offer $offer) => $offer->user->email)->unique()->values()->all());
         $this->assertSame(['furnished', 'long_term', 'shared'], $others->map(fn (Offer $offer) => $offer->detail('rental_type'))->all());
@@ -64,21 +65,22 @@ class DemoSeederTest extends TestCase
         $this->assertEqualsCanonicalizing(['apartment', 'house', 'studio', 'room', 'land'], $notMember->map(fn (Offer $offer) => $offer->detail('property_type'))->unique()->values()->all());
         $this->assertEqualsCanonicalizing(
             // Plus les ventes (sans type de location) et le terrain à louer (décision 2026-12-06-contrat-vente).
-            ['apartment/furnished', 'apartment/long_term', 'house/furnished', 'house/long_term', 'room/shared', 'studio/furnished', 'studio/long_term', 'house/', 'room/', 'land/', 'land/long_term'],
+            ['apartment/furnished', 'apartment/long_term', 'house/furnished', 'house/long_term', 'room/shared', 'studio/furnished', 'studio/long_term', 'house/sale', 'room/sale', 'land/sale', 'land/long_term', 'apartment/sale', 'studio/sale'],
             $notMember->map(fn (Offer $offer) => $offer->detail('property_type').'/'.$offer->detail('rental_type'))->unique()->values()->all(),
         );
         foreach ([2, 3] as $number) {
             $visitor = User::query()->where('email', 'demo-visiteur-'.$number.'@example.test')->sole();
             $offers = Offer::query()->where('user_id', $visitor->getKey())->get();
-            // Le visiteur 3 : quatre logements, plus trois ventes et un terrain à louer (décision 2026-12-06-contrat-vente).
-            $this->assertCount($number === 3 ? 8 : 4, $offers);
+            // Quatre logements chacun ; le visiteur 3 : plus trois ventes et un terrain à louer (décision
+            // 2026-12-06-contrat-vente) ; le visiteur 2 : plus quatre ventes (décision 2026-12-06-demo-ventes-yaounde).
+            $this->assertCount(8, $offers);
             $this->assertNotNull($visitor->identified_at);
             $this->assertCount(1, $offers->map(fn (Offer $offer) => $offer->offerAddress?->address_id)->unique());
             $this->assertSame([[DemoSeeder::PHONES[$number], $visitor->email]], $offers->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
             $offers->each(fn (Offer $offer) => $this->assertCount(2, $offer->getMedia(Offer::PHOTOS)));
         }
         // Deux photos dessinées par logement, pas plus au second passage.
-        $this->assertSame(70, Media::query()->count());
+        $this->assertSame(78, Media::query()->count());
         // Optimisées comme depuis l'app : du WebP (décision 2026-11-24-avatar-photos-offre-conversions).
         $photo = (string) Storage::disk('public')->get(Media::query()->first()->getPathRelativeToRoot());
         $this->assertStringStartsWith('RIFF', $photo);

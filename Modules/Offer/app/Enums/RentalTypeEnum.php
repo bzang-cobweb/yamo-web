@@ -5,15 +5,17 @@ namespace Modules\Offer\Enums;
 use Modules\Offer\Models\Offer;
 
 /**
- * Le type de location d'un logement (décision 2026-11-20-contrat-type-de-location) :
- * il remplace le champ « Meublé » et décide ce qu'on demande (un séjour pour une
- * location meublée, une visite sinon), l'unité du prix et les charges.
+ * Le type d'offre (décision 2026-11-20-contrat-type-de-location, d'abord « type de location ») : il remplace le champ
+ * « Meublé » et décide ce qu'on demande (un séjour ou une visite pour une location meublée, une visite sinon), l'unité
+ * du prix et les charges. « Vente » en est une valeur (décision 2026-12-06-vente-type-offre) : un prix total, sans
+ * charges ni règles.
  */
 enum RentalTypeEnum: string
 {
     case LONG_TERM = 'long_term';
     case FURNISHED = 'furnished';
     case SHARED = 'shared';
+    case SALE = 'sale';
 
     public function label(): string
     {
@@ -26,7 +28,23 @@ enum RentalTypeEnum: string
         return $this === self::FURNISHED;
     }
 
-    /** Le type de location d'une offre (`details.rental_type`), ou `null`. */
+    /** Une vente : un prix total, des visites, pas d'avis. */
+    public function isSale(): bool
+    {
+        return $this === self::SALE;
+    }
+
+    /**
+     * Les valeurs d'une location (tout sauf la vente).
+     *
+     * @return list<string>
+     */
+    public static function rentValues(): array
+    {
+        return [self::LONG_TERM->value, self::FURNISHED->value, self::SHARED->value];
+    }
+
+    /** Le type d'offre d'une offre (`details.rental_type`), ou `null`. */
     public static function of(Offer $offer): ?self
     {
         $value = $offer->detail('rental_type');

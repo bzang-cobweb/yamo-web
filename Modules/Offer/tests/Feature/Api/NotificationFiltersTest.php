@@ -265,7 +265,7 @@ class NotificationFiltersTest extends TestCase
         }
         $this->assertSame(['booking', 'partner', 'offer_subscription', 'partner_subscription'], $filters['status']['visible_when']['values']);
         $this->assertSame(['pending', 'accepted', 'refused', 'cancelled', 'completed', 'expired'], array_column(array_filter($filters['status']['options'], fn (array $option): bool => $option['parent'] === 'booking'), 'value'));
-        $this->assertSame(['long_term' => 'Location', 'furnished' => 'Location meublée', 'shared' => 'Colocation'], array_column($filters['rental_type']['options'], 'label', 'value'));
+        $this->assertSame(['long_term' => 'Location', 'furnished' => 'Location meublée', 'shared' => 'Colocation', 'sale' => 'Vente'], array_column($filters['rental_type']['options'], 'label', 'value'));
         $this->assertTrue($filters['offer']['searchable']);
         $this->assertSame(['Appartement Akwa', 'Studio photos'], array_column($filters['offer']['options'], 'label'));
 

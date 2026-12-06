@@ -8,25 +8,22 @@ return [
     'mine' => 'Meine Angebote',
     'add' => 'Angebot hinzufügen',
     'request' => 'Anfrage',
-    // Louer ou vendre (décision 2026-12-06-contrat-vente) : le choix de l'annonceur, et celui de qui cherche.
-    'transaction' => 'Vermieten oder verkaufen',
-    'transactions' => ['rent' => 'Vermieten', 'sale' => 'Verkaufen'],
-    'search_transaction' => 'Ich möchte',
-    'search_transactions' => ['rent' => 'Mieten', 'sale' => 'Kaufen'],
-    // À la place du type de location, sur les cartes et la fiche d'une offre à vendre.
-    'for_sale' => 'Zu verkaufen',
+    // Sous le type d'offre d'une offre déjà publiée (décision 2026-12-06-vente-type-offre).
+    'fixed_once_published' => 'Ein veröffentlichter Verkauf bleibt ein Verkauf.',
+    'rent_once_published' => 'Eine veröffentlichte Vermietung wird kein Verkauf.',
     'sale_price' => 'Verkaufspreis',
     'negotiable' => 'Verhandelbar',
     'land_title' => 'Grundbuchtitel',
     'yes' => 'Ja',
     'no' => 'Nein',
     'property_type' => 'Art',
-    // Type de location (décision 2026-11-20-contrat-type-de-location).
-    'rental_type' => 'Art der Vermietung',
+    // Type d'offre (décisions 2026-11-20-contrat-type-de-location et 2026-12-06-vente-type-offre).
+    'rental_type' => 'Angebotsart',
     'rental_types' => [
         'long_term' => 'Miete',
         'furnished' => 'Möblierte Vermietung',
         'shared' => 'Wohngemeinschaft',
+        'sale' => 'Verkauf',
     ],
     'property_types' => [
         'apartment' => 'Wohnung',

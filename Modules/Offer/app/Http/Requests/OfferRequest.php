@@ -18,6 +18,15 @@ class OfferRequest extends FormBackedRequest
     }
 
     /**
+     * Les valeurs figées de l'offre (« Louer ou vendre » d'une offre publiée, en lecture seule) remplacent ce qui est
+     * envoyé : les conditions qui en dépendent (le prix de vente) les lisent (décision 2026-12-06-louer-vendre-lecture-seule).
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge($this->form()->fixedValues());
+    }
+
+    /**
      * Pour une modification, le formulaire de l'offre : ses photos enregistrées
      * sont acceptées dans la valeur du champ `photos`.
      */

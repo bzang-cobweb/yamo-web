@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-06-vente-type-offre.md
+
 # `2026-12-06` — « Louer ou vendre » obligatoire
 
 Complète : 2026-12-06-vente-mecanique.md

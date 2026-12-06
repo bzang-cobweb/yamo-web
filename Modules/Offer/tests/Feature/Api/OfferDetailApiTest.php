@@ -271,7 +271,7 @@ class OfferDetailApiTest extends TestCase
 
         // Aucune ouverte parmi celles servies : la première l'est.
         config(['offer.sections' => ['location' => true, 'facts' => false, 'rules' => false]]);
-        $withoutAddress = Offer::factory()->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'surface' => 30, 'rule_flags' => [$this->flag('Animaux acceptés')]]]);
+        $withoutAddress = Offer::factory()->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term', 'surface' => 30, 'rule_flags' => [$this->flag('Animaux acceptés')]]]);
         $this->assertSame([['facts', true], ['rules', false]], $this->keysAndOpen($this->show($withoutAddress)->json('data.sections')));
     }
 

@@ -666,6 +666,41 @@ final class Field
     }
 
     /**
+     * The field as served in a form that leaves out other fields (one step of a record opened alone): the app cannot read
+     * a field it does not receive, so every condition on an absent field is settled here with the record's values
+     * (decision 2026-12-06-etape-seule-conditions). A display condition met is dropped, one not met hides the field
+     * (`null`); a « required when » becomes required or optional; a unit that depends on it becomes the unit.
+     *
+     * @param  list<string>  $present  the names of the fields served
+     * @param  array<string, mixed>  $values  the record's values, by name
+     */
+    public function settledFor(array $present, array $values): ?static
+    {
+        $field = clone $this;
+        $outside = fn (?array $condition): bool => $condition !== null && ! in_array($condition['field'], $present, true);
+
+        foreach ($field->visibilityConditions() as $condition) {
+            if ($outside($condition) && ! self::conditionMet($condition, $values)) {
+                return null;
+            }
+        }
+        $field->visibleWhen = $outside($field->visibleWhen) ? null : $field->visibleWhen;
+        $field->alsoVisibleWhen = array_values(array_filter($field->alsoVisibleWhen, fn (array $condition): bool => ! $outside($condition)));
+
+        if ($outside($field->requiredWhen)) {
+            $field->required = self::conditionMet($field->requiredWhen, $values);
+            $field->requiredWhen = null;
+        }
+
+        if ($field->suffixWhen !== null && ! in_array($field->suffixWhen['field'], $present, true)) {
+            $field->suffix = $field->suffixWhen['suffixes'][self::conditionValue($values[$field->suffixWhen['field']] ?? null)] ?? $field->suffix;
+            $field->suffixWhen = null;
+        }
+
+        return $field;
+    }
+
+    /**
      * The display condition (`visibleWhen()`), or `null`.
      *
      * @return array{field: string, value: string, values: list<string>}|null
@@ -981,6 +1016,19 @@ final class Field
     public function options(array $options): self
     {
         $this->options = $options;
+
+        return $this;
+    }
+
+    /**
+     * Only these options (by value), offered and accepted; the others are removed (decision 2026-12-06-vente-type-offre:
+     * a published rental keeps only the rental types).
+     *
+     * @param  list<string>  $values
+     */
+    public function onlyOptions(array $values): self
+    {
+        $this->options = array_intersect_key($this->resolvedOptions(), array_flip($values));
 
         return $this;
     }

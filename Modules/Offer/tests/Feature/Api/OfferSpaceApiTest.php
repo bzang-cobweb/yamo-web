@@ -222,7 +222,7 @@ class OfferSpaceApiTest extends TestCase
         // Décision 2026-12-06-contrat-vente : une vente n'a ni « Prix et disponibilité » ni « Règles », mais « Prix » ;
         // chaque lien garde le rang de son étape dans le formulaire entier (« Langue » en premier).
         $owner = $this->member();
-        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'price' => '45000000', 'details' => ['transaction' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
+        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'price' => '45000000', 'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
         $steps = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json('data'));
         $this->assertSame(['Présentation', 'Caractéristiques', 'Prix', 'Informations', 'Localisation', 'Photos'], $steps->pluck('label')->all());
         $this->assertSame($offer->getKey().'.5', $steps->firstWhere('label', 'Prix')['record']);
@@ -231,6 +231,47 @@ class OfferSpaceApiTest extends TestCase
         $fields = collect($form['fields'])->keyBy('name');
         $this->assertSame(['sale_price', 'negotiable', 'status'], $fields->keys()->all());
         $this->assertEquals(45000000, $fields['sale_price']['default']);
+        // « Louer ou vendre » n'est pas dans l'étape : sa condition est tranchée par le serveur, sinon l'app, qui ne la
+        // lit pas, cacherait le prix et « Négociable » (décision 2026-12-06-etape-seule-conditions).
+        $this->assertNull($fields['sale_price']['visible_when']);
+        $this->assertNull($fields['negotiable']['visible_when']);
+
+        // Une location meublée : sa caution, pas les charges d'une longue durée ; le loyer au jour.
+        $furnished = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 1]]);
+        $rent = collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$furnished->getKey().'.4')->assertOk()->json('data.fields'))->keyBy('name');
+        $this->assertSame(['price', 'deposit', 'show_taken_dates', 'status'], $rent->keys()->all());
+        $this->assertSame([], array_filter($rent->pluck('visible_when')->all()));
+        $this->assertStringEndsWith('/ jour', (string) $rent['price']['suffix']);
+        $this->assertNull($rent['price']['suffix_when']);
+    }
+
+    public function test_a_published_offer_does_not_switch_between_rent_and_sale(): void
+    {
+        // Décision 2026-12-06-vente-type-offre : le même nombre sert de loyer et de prix de vente.
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'published_at' => now(), 'price' => '45000000', 'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
+        $type = fn (Offer $offer): array => collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey().'.2')->assertOk()->json('data.fields'))->firstWhere('name', 'rental_type');
+        // Une vente publiée : son type en lecture seule ; « Longue durée » envoyé, ou rien, elle reste une vente.
+        $this->assertSame([true, 'sale', 'Une vente publiée reste une vente.'], [$type($offer)['readonly'], $type($offer)['default'], $type($offer)['help']]);
+        foreach ([['rental_type' => 'long_term'], []] as $sent) {
+            $this->asUser($owner)->patchJson('/api/v1/offers/'.$offer->getKey().'/2', ['title' => 'Maison', 'property_type' => 'house', ...$sent])->assertNoContent();
+            $this->assertSame('sale', $offer->fresh()->detail('rental_type'));
+        }
+        // Son étape « Prix », sans le type d'offre : le prix de vente est enregistré.
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.$offer->getKey().'/5', ['sale_price' => 50000000, 'negotiable' => true, 'status' => 'published'])->assertNoContent();
+        $this->assertEquals(50000000, $offer->fresh()->price);
+
+        // Une location publiée : elle change encore de type, jamais pour une vente.
+        $rental = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'published_at' => now(), 'details' => ['rental_type' => 'long_term', 'property_type' => 'house', 'bedrooms' => 3]]);
+        $this->assertSame([false, ['long_term', 'furnished', 'shared'], 'Une location publiée ne devient pas une vente.'], [$type($rental)['readonly'], array_column($type($rental)['options'], 'value'), $type($rental)['help']]);
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.$rental->getKey().'/2', ['title' => 'Maison', 'property_type' => 'house', 'rental_type' => 'sale'])->assertJsonValidationErrors('rental_type');
+        $this->asUser($owner)->patchJson('/api/v1/offers/'.$rental->getKey().'/2', ['title' => 'Maison', 'property_type' => 'house', 'rental_type' => 'furnished'])->assertNoContent();
+
+        // Repassée en brouillon : toujours limitée, elle a été publiée. Jamais publiée : libre.
+        $offer->update(['status' => 'draft']);
+        $this->assertTrue($type($offer)['readonly']);
+        $draft = Offer::factory()->for($owner, 'user')->create(['status' => 'draft', 'published_at' => null, 'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
+        $this->assertSame([false, ['long_term', 'furnished', 'shared', 'sale']], [$type($draft)['readonly'], array_column($type($draft)['options'], 'value')]);
     }
 
     public function test_the_information_step_opens_its_form_with_the_language_first_and_blocks_in_a_panel(): void

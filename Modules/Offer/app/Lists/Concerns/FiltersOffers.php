@@ -20,7 +20,7 @@ use Modules\Offer\Models\OfferAddress;
 trait FiltersOffers
 {
     /** Les filtres choisis que suit le maximum du prix (décisions 2026-12-06-prix-max-selon-filtres et 2026-12-06-contrat-vente). */
-    private const PRICE_SCOPE_FILTERS = ['transaction', 'region', 'rental_type'];
+    private const PRICE_SCOPE_FILTERS = ['region', 'rental_type'];
 
     /**
      * La ville (parmi les offres de `$offers`), le prix, les filtres du domaine, puis l'éditeur identifié.

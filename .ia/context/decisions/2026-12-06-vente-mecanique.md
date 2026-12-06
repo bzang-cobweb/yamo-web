@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-06-vente-type-offre.md
+
 # `2026-12-06` — Vente : la mécanique retenue
 
 Complète : 2026-12-06-contrat-vente.md, 2026-12-06-vente-arbitrages-audit.md

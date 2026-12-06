@@ -107,6 +107,17 @@ abstract class Domain
         return null;
     }
 
+    /**
+     * Les valeurs encore permises, par attribut, une fois l'offre publiée (une location ne devient pas une vente,
+     * décision 2026-12-06-vente-type-offre) ; aucune limite par défaut.
+     *
+     * @return array<string, list<string>>
+     */
+    public function valuesOncePublished(Offer $offer): array
+    {
+        return [];
+    }
+
     /** L'offre est-elle à vendre ? Non par défaut. */
     public function isSale(Offer $offer): bool
     {
