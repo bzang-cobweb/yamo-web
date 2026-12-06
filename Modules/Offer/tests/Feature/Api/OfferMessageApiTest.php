@@ -188,6 +188,8 @@ class OfferMessageApiTest extends TestCase
         $domain = app(DomainRegistry::class)->require();
         $lines = $this->api($this->member, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->json('data.info_lines');
         $this->assertSame(['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => (string) $domain->formattedPrice($this->offer->fresh(), 'fr')], collect($lines)->firstWhere('key', 'price'));
+        // En tête, l'offre, en lien vers sa fiche (décisions 2026-12-06-info-message-lien-offre et 2026-12-06-info-lien-offre-partout).
+        $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => 'Studio Bonapriso', 'link' => '/offers/'.$this->offer->getKey()], $lines[0]);
 
         // L'éditeur répond : le membre reçoit la réponse dans le même fil, une seule carte.
         $this->travel(5)->minutes();

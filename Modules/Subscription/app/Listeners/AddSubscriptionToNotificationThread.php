@@ -54,7 +54,8 @@ final class AddSubscriptionToNotificationThread
         }
         $lines[] = ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
-        $event->data['info_lines'] = $lines;
+        // Après les lignes déjà posées par le module de la cible (« Offre » en tête, décision 2026-12-06-info-lien-offre-partout).
+        $event->data['info_lines'] = [...(array) ($event->data['info_lines'] ?? []), ...$lines];
         // Le texte de « Info » : toujours les indications de paiement du pays de l'offre ou du partenaire, à la place du
         // message de la notification (décision 2026-12-05-info-abonnement-indications-paiement) ; sans indications, le
         // message reste.

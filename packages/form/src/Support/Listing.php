@@ -133,6 +133,18 @@ abstract class Listing
     }
 
     /**
+     * The filters as served with the list, knowing the validated filters already chosen (a slider's bounds that follow
+     * them, decision 2026-12-06-prix-max-selon-filtres); `filters()` by default. Validation keeps using `filters()`.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     * @return list<Field>
+     */
+    public function filtersFor(array $filters): array
+    {
+        return $this->filters();
+    }
+
+    /**
      * Restricts `$query` to the filter values (already validated, never empty). No
      * effect by default.
      *

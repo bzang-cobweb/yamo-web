@@ -66,7 +66,7 @@ class ListingResource extends JsonResource
             /** Help text of the search field; `null`: list not searchable, `?search=` ignored. */
             'search' => $this->resource->searchPlaceholder(),
             /** Filters offered, as form fields (`?filter[name]=value`); empty: list without filters. */
-            'filters' => array_map(fn (Field $field): array => $field->asFilter()->toArray(), $this->resource->filters()),
+            'filters' => array_map(fn (Field $field): array => $field->asFilter()->toArray(), $this->resource->filtersFor($filters)),
             /** Cursor of the next page, to send back as `?cursor=`; `null`: nothing more after. */
             'next_cursor' => $page->nextCursor()?->encode(),
             /** Page items: `image` is the photo displayed above the title; `edit` opens the form bound to the record (`?record=`), `delete` describes the removal. */

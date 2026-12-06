@@ -215,14 +215,15 @@ class BookingThreadTest extends TestCase
         // 2026-11-24-adresse-masquee-sans-ville) ; le propriétaire voit l'adresse entière, après le titre composé et les
         // dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
         $this->assertNotContains('address', $keys($this->guest));
-        $this->assertSame(['arrival', 'departure', 'address'], array_slice($keys($this->owner), 0, 3));
+        // « Offre » en tête, vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
+        $this->assertSame(['offer', 'arrival', 'departure', 'address'], array_slice($keys($this->owner), 0, 4));
 
         $this->app['auth']->forgetGuards();
         $this->withToken($this->guest->createToken('iPhone')->plainTextToken)->postJson("/api/v1/bookings/{$booking->getKey()}/address/show")->assertNotFound();
         $this->app['auth']->forgetGuards();
         $this->withToken($this->owner->createToken('iPhone')->plainTextToken)->postJson("/api/v1/bookings/{$booking->getKey()}/address/show")->assertNoContent();
         $this->assertTrue($booking->fresh()->show_address);
-        $this->assertSame(['arrival', 'departure', 'address'], array_slice($keys($this->guest), 0, 3));
+        $this->assertSame(['offer', 'arrival', 'departure', 'address'], array_slice($keys($this->guest), 0, 4));
         $this->assertNotContains('host', $keys($this->guest));
 
         $this->app['auth']->forgetGuards();
@@ -280,7 +281,7 @@ class BookingThreadTest extends TestCase
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
         $lines = $this->api($this->guest, 'GET', '/'.$this->cards($this->guest)[0]['id'])->json('data.booking.lines');
-        $this->assertSame(['arrival', 'departure', 'phone', 'whatsapp', 'email', 'guests'], array_slice(array_column($lines, 'key'), 0, 6));
+        $this->assertSame(['offer', 'arrival', 'departure', 'phone', 'whatsapp', 'email', 'guests'], array_slice(array_column($lines, 'key'), 0, 7));
         // WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
         $this->assertSame(['key' => 'whatsapp', 'label' => 'WhatsApp', 'value' => 'Écrire', 'link' => 'https://wa.me/'.preg_replace('/\D/', '', '+237690000001')], collect($lines)->firstWhere('key', 'whatsapp'));
     }
@@ -336,7 +337,9 @@ class BookingThreadTest extends TestCase
                 // La caution du meublé, toujours (décision 2026-11-20-caution-meuble-toujours).
                 ['key' => 'deposit', 'label' => 'Caution', 'value' => Number::currency(0, 'XAF', 'fr')],
                 ['key' => 'total', 'label' => 'Total', 'value' => (string) $booking->formattedTotal('fr')],
-            ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['host', 'member', 'phone', 'email', 'contact'], true))));
+            ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['offer', 'host', 'member', 'phone', 'email', 'contact'], true))));
+            // En tête, l'offre, en lien vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
+            $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => $this->offer->getTranslation('title', 'fr'), 'link' => '/offers/'.$this->offer->getKey()], $page['booking']['lines'][0]);
         }
 
         // L'adresse du logement, avant les dates (décision 2026-11-21-detail-reservation-adresse).

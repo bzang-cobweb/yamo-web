@@ -435,6 +435,12 @@ class RentalDomain extends Domain
         ];
     }
 
+    /** « Prix » juste après « Salles de bain » (décision 2026-12-06-recherche-prix-apres-salles-de-bain). */
+    public function priceFilterAfter(): ?string
+    {
+        return 'bathrooms';
+    }
+
     public function offerTypeFilters(): array
     {
         return [

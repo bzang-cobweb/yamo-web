@@ -307,6 +307,15 @@ abstract class Domain
     }
 
     /**
+     * Le filtre du domaine après lequel vient « Prix » (décision 2026-12-06-recherche-prix-apres-salles-de-bain) ;
+     * `null` : « Prix » avant les filtres du domaine.
+     */
+    public function priceFilterAfter(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Restreint `$query` (des offres) aux valeurs de ces filtres, déjà validées.
      *
      * @param  Builder<Offer>  $query

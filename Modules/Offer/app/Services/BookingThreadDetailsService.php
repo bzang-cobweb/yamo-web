@@ -18,6 +18,7 @@ use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\OfferHeading;
+use Modules\Offer\Support\OfferInfoLine;
 
 /**
  * Sur la page d'une notification du fil d'une demande (`booking:12`), la demande en
@@ -183,6 +184,11 @@ class BookingThreadDetailsService
                     'value' => $rating.' ★',
                 ];
             }
+        }
+
+        // En tête de « Info », la ligne « Offre » vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
+        if ($booking !== null && isset($data['booking']['lines']) && is_array($data['booking']['lines'])) {
+            $data['booking']['lines'] = OfferInfoLine::prepend($data['booking']['lines'], $booking->offer, $reader);
         }
 
         // Après « Info » dans le menu ⋮.

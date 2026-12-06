@@ -144,6 +144,12 @@ class OfferBrowseListing extends Listing
         return $this->offerFilters(Offer::query()->visibleToOthers(), regionRequired: true, withCity: false);
     }
 
+    /** Servis avec la liste : le maximum du prix suit la région et le type de location choisis (décision 2026-12-06-prix-max-selon-filtres). */
+    public function filtersFor(array $filters): array
+    {
+        return $this->offerFilters(Offer::query()->visibleToOthers(), regionRequired: true, withCity: false, chosen: $filters);
+    }
+
     protected function applyFilters(Builder $query, array $filters): void
     {
         $this->applyOfferFilters($query, $filters);

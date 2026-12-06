@@ -258,4 +258,6 @@ return [
         'bookings_count' => '{0} Aucune réservation|{1} :count réservation|[2,*] :count réservations',
         'messages_count' => '{0} Aucun message|{1} :count message|[2,*] :count messages',
     ],
+    // La ligne en tête de « Info » d'une notification qui concerne une offre (décision 2026-12-06-info-lien-offre-partout).
+    'info_line' => 'Offre',
 ];

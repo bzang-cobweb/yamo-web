@@ -10,12 +10,13 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Support\OfferHeading;
+use Modules\Offer\Support\OfferInfoLine;
 
 /**
  * Sur la page d'une notification d'une discussion avec l'éditeur (`offer_message:12:37`, décision
  * 2026-11-26-messages-editeur), l'en-tête de l'offre, comme pour une demande (décision 2026-11-26-booking-summary) :
  * son titre vers sa fiche et son titre composé ; dans « Info », son prix, son adresse et sa disponibilité (décision
- * 2026-12-04-info-lignes-message). Une offre supprimée garde son en-tête ; une offre introuvable, aucun.
+ * 2026-12-04-info-lignes-message), en tête une ligne vers sa fiche (décision 2026-12-06-info-message-lien-offre). Une offre supprimée garde son en-tête ; une offre introuvable, aucun.
  */
 final class AddOfferToMessageThread
 {
@@ -35,7 +36,8 @@ final class AddOfferToMessageThread
         }
         // Dans « Info », sous l'en-tête, l'offre : son prix, son adresse, sa disponibilité (décision 2026-12-04-info-lignes-message).
         if ($offer !== null) {
-            $lines = $this->offerLines($offer, request()->user());
+            // En tête, la ligne « Offre » vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
+            $lines = OfferInfoLine::prepend($this->offerLines($offer, request()->user()), $offer, request()->user());
             $event->data['info_lines'] = $lines === [] ? null : $lines;
         }
 

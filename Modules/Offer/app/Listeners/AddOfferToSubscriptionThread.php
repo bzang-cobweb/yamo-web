@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Support\OfferHeading;
+use Modules\Offer\Support\OfferInfoLine;
 
 /**
  * Sur la page d'une notification d'abonnement d'une offre (`subscription:offer:12`, décision
@@ -30,5 +31,9 @@ final class AddOfferToSubscriptionThread
         if ($heading !== null) {
             $event->data['heading'] = $heading;
         }
+        // En tête de « Info », la ligne « Offre » vers sa fiche (décision 2026-12-06-info-lien-offre-partout) ; les lignes de
+        // l'abonnement s'ajoutent après, quel que soit l'ordre des écouteurs.
+        $lines = OfferInfoLine::prepend((array) ($event->data['info_lines'] ?? []), $offer, request()->user());
+        $event->data['info_lines'] = $lines === [] ? null : $lines;
     }
 }

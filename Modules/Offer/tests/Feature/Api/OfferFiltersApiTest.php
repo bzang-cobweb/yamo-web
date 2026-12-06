@@ -91,6 +91,21 @@ class OfferFiltersApiTest extends TestCase
         $this->assertCount(1, $this->ids('?filter[price][]=0&filter[price][]=100000'));
     }
 
+    public function test_the_highest_price_follows_the_chosen_region_and_rental_type(): void
+    {
+        // Décision 2026-12-06-prix-max-selon-filtres : le maximum, parmi les offres de la région et du type de location
+        // choisis ; aucune offre : celui de toutes.
+        $this->home('Douala', 45000, ['rental_type' => 'furnished']);
+        $this->home('Douala', 420000, ['rental_type' => 'long_term']);
+        $max = fn (string $query): mixed => collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse'.$query)->json('data.filters'))->firstWhere('name', 'price')['range']['max'];
+
+        $this->assertSame(420000, $max(''));
+        $this->assertSame(45000, $max('?filter[rental_type][]=furnished'));
+        $this->assertSame(420000, $max('?filter[rental_type][]=furnished&filter[rental_type][]=long_term'));
+        $this->assertSame(420000, $max('?filter[rental_type][]=shared'));
+        $this->assertSame(45000, $max('?filter[region]='.$this->regionOf($this->cameroon).'&filter[rental_type][]=furnished'));
+    }
+
     public function test_the_search_always_has_a_region_the_first_with_offers_by_default(): void
     {
         // Décision 2026-11-25-region-obligatoire-recherche : la première région qui a des offres, dans l'ordre du
@@ -150,8 +165,9 @@ class OfferFiltersApiTest extends TestCase
         $filters = array_column($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse')->json('data.filters'), null, 'name');
 
         // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
-        // Les équipements, puis les règles, en puces (décision 2026-11-26-filtres-en-puces).
-        $this->assertSame(['region', 'price', 'property_type', 'rental_type', 'available_from', 'bedrooms', 'bathrooms', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
+        // Les équipements, puis les règles, en puces (décision 2026-11-26-filtres-en-puces) ; « Prix » après « Salles de
+        // bain » (décision 2026-12-06-recherche-prix-apres-salles-de-bain).
+        $this->assertSame(['region', 'property_type', 'rental_type', 'available_from', 'bedrooms', 'bathrooms', 'price', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
         // « Prix », quel que soit le domaine (décision 2026-11-26-filtre-prix-membre-identifie).
         $this->assertSame('Prix', $filters['price']['label']);
         // « Libre dès le » : sans type de location choisi ou pour un non meublé, pas pour la location meublée

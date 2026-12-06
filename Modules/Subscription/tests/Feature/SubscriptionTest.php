@@ -213,7 +213,9 @@ class SubscriptionTest extends TestCase
         $this->assertSame('Orange Money : 6 99 00 00 00.', $this->api($owner, 'GET', '/api/v1/notifications/'.$refusedCard['id'])->json('data.summary'));
         // Dans « Info », dans cet ordre : l'abonnement, la référence (décision 2026-12-04-info-reference-abonnement) ; refusé,
         // pas de « Valable jusqu'au » (décision 2026-12-05-info-abonnement-sans-date-en-attente).
+        // En tête, l'offre, en lien vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
         $this->assertSame([
+            ['key' => 'offer', 'label' => 'Offre', 'value' => $first->getTranslation('title', 'fr'), 'link' => '/offers/'.$first->getKey()],
             ['key' => 'subscription', 'label' => 'Abonnement', 'value' => '3 mois · '.Number::currency(13500, 'XAF', 'fr')],
             ['key' => 'reference', 'label' => 'Référence', 'value' => UserSubscription::query()->where('status', SubscriptionStatusEnum::REFUSED)->sole()->reference],
         ], $page->json('data.info_lines'));
@@ -379,8 +381,8 @@ class SubscriptionTest extends TestCase
         $box = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.boxes.0');
         // Validé : « Valable jusqu'au » en premier.
         $lines = $this->api($owner, 'GET', '/api/v1/notifications/'.$titled('Abonnement validé')->getKey())->json('data.info_lines');
-        $this->assertSame(['valid_until', 'subscription', 'reference'], array_column($lines, 'key'));
-        $this->assertSame(["Valable jusqu'au", $end->locale('fr')->isoFormat('ll')], [$lines[0]['label'], $lines[0]['value']]);
+        $this->assertSame(['offer', 'valid_until', 'subscription', 'reference'], array_column($lines, 'key'));
+        $this->assertSame(["Valable jusqu'au", $end->locale('fr')->isoFormat('ll')], [$lines[1]['label'], $lines[1]['value']]);
         // Validé : en tête, la pastille d'affichage de sa carte, pas « Validé » (décision 2026-12-05-fil-abonnement-statut-carte).
         $this->assertSame([$offer->fresh()->displayTag('fr'), null], [$box['tag'], $box['text']]);
         $this->assertSame('success', $box['tag']['tone']);

@@ -19,15 +19,19 @@ use Modules\Offer\Models\OfferAddress;
  */
 trait FiltersOffers
 {
+    /** Les filtres choisis que suit le maximum du prix (décision 2026-12-06-prix-max-selon-filtres). */
+    private const PRICE_SCOPE_FILTERS = ['region', 'rental_type'];
+
     /**
      * La ville (parmi les offres de `$offers`), le prix, les filtres du domaine, puis l'éditeur identifié.
      *
      * @param  Builder<Offer>  $offers  les offres dont les villes sont proposées
      * @param  bool  $regionRequired  la région obligatoire, la première par défaut (la recherche)
      * @param  bool  $withIdentified  le filtre « Membre identifié » ; pas pour ses propres offres
+     * @param  array<string, mixed>  $chosen  les filtres déjà choisis : le maximum du prix suit leur région et leur type de location
      * @return list<Field>
      */
-    protected function offerFilters(Builder $offers, bool $regionRequired = false, bool $withIdentified = true, bool $withCity = true): array
+    protected function offerFilters(Builder $offers, bool $regionRequired = false, bool $withIdentified = true, bool $withCity = true, array $chosen = []): array
     {
         $regions = OfferRegions::options($offers);
         $domain = app(DomainRegistry::class)->require();
@@ -58,17 +62,18 @@ trait FiltersOffers
                 ->visibleWhen('region', array_map('strval', array_keys($regions)))
                 ->options($this->offerCities($offers))
                 ->countryScoped(),
-            // Un seul intervalle, min et max (décision 2026-11-19-contrat-multiselect-intervalle-equipements), en curseur à
-            // deux poignées de 0 au prix le plus haut des offres (décision 2026-11-27-intervalle-curseur).
-            ! $domain->hasPrice() ? null : $this->priceSlider(
+            // Les filtres du domaine, « Prix » à la place qu'il lui donne (décision 2026-12-06-recherche-prix-apres-salles-de-bain).
+            ...$this->withPriceFilter($domain->filters(), $domain->priceFilterAfter(), ! $domain->hasPrice() ? null : $this->priceSlider(
+                // Un seul intervalle, min et max (décision 2026-11-19-contrat-multiselect-intervalle-equipements), en curseur à
+                // deux poignées de 0 au prix le plus haut des offres (décision 2026-11-27-intervalle-curseur).
                 Field::range('price')
                     // « Prix » quel que soit le domaine (décision 2026-11-26-filtre-prix-membre-identifie).
                     ->label(__('offer::offer.filters.price'))
                     ->suffix($currency)
                     ->rules(['min:0']),
                 $offers,
-            ),
-            ...$domain->filters(),
+                $chosen,
+            )),
             // L'éditeur de l'offre identifié ou non (décision 2026-11-26-filtre-prix-membre-identifie).
             ! $withIdentified ? null : Field::segmented('identified')
                 ->label(__('offer::offer.filters.identified'))
@@ -78,15 +83,46 @@ trait FiltersOffers
     }
 
     /**
+     * `$filters` du domaine avec « Prix » juste après le filtre `$after` ; sans lui (ou introuvable), en tête.
+     *
+     * @param  list<Field>  $filters
+     * @return list<Field>
+     */
+    private function withPriceFilter(array $filters, ?string $after, ?Field $price): array
+    {
+        if ($price === null) {
+            return $filters;
+        }
+        $names = array_map(fn (Field $field): string => $field->name, $filters);
+        $position = $after === null ? false : array_search($after, $names, true);
+        if ($position === false) {
+            return [$price, ...$filters];
+        }
+        array_splice($filters, (int) $position + 1, 0, [$price]);
+
+        return $filters;
+    }
+
+    /**
      * Le prix en curseur, de 0 au prix le plus haut de `$offers`, arrondi au pas au-dessus ; le pas est un nombre rond
      * (1, 2 ou 5 fois une puissance de 10) qui découpe ce prix en une cinquantaine de crans. Sans offre ni prix : les
      * deux saisies (décision 2026-11-27-intervalle-curseur).
      *
      * @param  Builder<Offer>  $offers
+     * @param  array<string, mixed>  $chosen
      */
-    private function priceSlider(Field $field, Builder $offers): Field
+    private function priceSlider(Field $field, Builder $offers, array $chosen = []): Field
     {
-        $highest = (float) (clone $offers)->max('price');
+        // Le prix le plus haut parmi les offres de la région et du type de location choisis (décision
+        // 2026-12-06-prix-max-selon-filtres) ; aucune : celui de toutes.
+        $scope = array_intersect_key($chosen, array_flip(self::PRICE_SCOPE_FILTERS));
+        $highest = 0.0;
+        if ($scope !== []) {
+            $narrowed = clone $offers;
+            $this->applyOfferFilters($narrowed, $scope);
+            $highest = (float) $narrowed->max('price');
+        }
+        $highest = $highest > 0 ? $highest : (float) (clone $offers)->max('price');
         if ($highest <= 0) {
             return $field;
         }
