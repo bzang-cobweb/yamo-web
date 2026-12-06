@@ -14,6 +14,8 @@ return [
     'deleted' => 'Votre avis est supprimé.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'Vous pourrez donner votre avis après un séjour ou une visite terminé pour cette offre.',
+    // Décision 2026-12-06-vente-arbitrages-audit.
+    'not_for_sale' => 'On ne donne pas d\'avis sur une offre à vendre.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'Le délai pour modifier votre avis est passé.',
     'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre offre.',

@@ -333,7 +333,7 @@ class OfferListing extends Listing
             $item->counter(
                 trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]),
                 'notifications',
-                ['type' => OfferNotificationFilter::BOOKING, 'status' => BookingStatusEnum::PENDING->value, 'offer' => (string) $record->getKey()],
+                ['subject' => OfferNotificationFilter::SUBJECT, 'type' => OfferNotificationFilter::BOOKING, 'status' => BookingStatusEnum::PENDING->value, 'offer' => (string) $record->getKey()],
                 link: '/notifications/filtered',
                 // Une pastille orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la
                 // carte avec les notifications non lues : le statut reste sur la photo (décision
@@ -350,7 +350,7 @@ class OfferListing extends Listing
             $item->counter(
                 trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]),
                 'notifications',
-                ['type' => OfferNotificationFilter::BOOKING, 'offer' => (string) $record->getKey(), 'unread' => 'yes'],
+                ['subject' => OfferNotificationFilter::SUBJECT, 'type' => OfferNotificationFilter::BOOKING, 'offer' => (string) $record->getKey(), 'unread' => 'yes'],
                 link: '/notifications/filtered',
             );
         }

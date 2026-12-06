@@ -13,6 +13,14 @@ final class Step
     private ?string $subtitle = null;
 
     /**
+     * Display conditions, all to be met: a hidden step is skipped (decision 2026-12-06-vente-arbitrages-audit: no
+     * « Règles » for a sale); its fields are hidden by their own conditions too.
+     *
+     * @var list<array{field: string, value: string, values: list<string>}>
+     */
+    private array $visibleWhen = [];
+
+    /**
      * @param  list<string>  $fields  field names, in display order
      */
     private function __construct(
@@ -35,16 +43,45 @@ final class Step
         return $this;
     }
 
+    /**
+     * Only display the step if `$field` equals `$value` (or one of its values); several calls: all must be met.
+     *
+     * @param  string|list<string>  $value
+     */
+    public function visibleWhen(string $field, string|array $value): self
+    {
+        $values = array_values(array_map('strval', (array) $value));
+        $this->visibleWhen[] = ['field' => $field, 'value' => $values[0] ?? '', 'values' => $values];
+
+        return $this;
+    }
+
+    /**
+     * Is the step displayed with these values (by name)? All its conditions must be met.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function isVisibleFor(array $values): bool
+    {
+        foreach ($this->visibleWhen as $condition) {
+            if (! Field::conditionMet($condition, $values)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function getSubtitle(): ?string
     {
         return $this->subtitle;
     }
 
     /**
-     * @return array{title: string|null, subtitle: string|null, fields: list<string>}
+     * @return array{title: string|null, subtitle: string|null, fields: list<string>, visible_when: list<array{field: string, value: string, values: list<string>}>}
      */
     public function toArray(): array
     {
-        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields];
+        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields, 'visible_when' => $this->visibleWhen];
     }
 }

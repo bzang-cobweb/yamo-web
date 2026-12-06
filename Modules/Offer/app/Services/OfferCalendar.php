@@ -340,9 +340,9 @@ class OfferCalendar
             $accepted = $stayAccepted || $visits->contains(fn (Booking $booking): bool => in_array($booking->status, BookingStatusEnum::held(), true));
             $pending = $stayPending || $visitPending;
             // Chevauchement : un séjour en attente sur une nuit prise ou bloquée, ou deux séjours en attente sur la même nuit
-            // (décision 2026-11-22-calendrier-chevauchement-en-attente) ; une visite en attente sur un jour bloqué, ou deux
-            // visites en attente le même jour (décision 2026-11-22-calendrier-visites-chevauchement).
-            $conflict = ($stayPending && ($stayAccepted || $isBlocked || $stayPendingCount > 1)) || ($visitPending && ($isBlocked || $visitPendingCount > 1));
+            // (décision 2026-11-22-calendrier-chevauchement-en-attente) ; une visite en attente sur un jour bloqué. Plusieurs
+            // visites le même jour s'acceptent toutes : plus un chevauchement (décision 2026-12-06-contrat-vente).
+            $conflict = ($stayPending && ($stayAccepted || $isBlocked || $stayPendingCount > 1)) || ($visitPending && $isBlocked);
 
             $states[$date] = match (true) {
                 $conflict => 'conflict',

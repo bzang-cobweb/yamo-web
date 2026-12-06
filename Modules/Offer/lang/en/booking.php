@@ -6,7 +6,7 @@ return [
     // Les coordonnées d'une demande, une fois acceptée (décision 2026-11-29-consentements).
     'contact_after_acceptance' => 'Visible once the request is accepted',
     'types' => ['stay' => 'Stay', 'visit' => 'Visit'],
-    'actions' => ['stay' => 'Book', 'visit' => 'Request a visit'],
+    'actions' => ['stay' => 'Book', 'visit' => 'Request a visit', 'any' => 'Request'],
     'statuses' => ['pending' => 'Pending', 'accepted' => 'Accepted', 'refused' => 'Declined', 'cancelled' => 'Cancelled',
         // Enregistrées chaque nuit par booking:complete et booking:expire (décisions 2026-11-22-statut-termine-enregistre
         // et 2026-11-22-statut-expire-enregistre).
@@ -74,6 +74,12 @@ return [
     'form' => [
         'stay_title' => 'Book',
         'visit_title' => 'Request a visit',
+        // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).
+        'any_title' => 'Request',
+        'type' => 'I am asking for',
+        'types' => ['stay' => 'A stay', 'visit' => 'A visit'],
+        'sent_any' => 'Request sent. The owner will reply; find it in « My bookings ».',
+        'submit_any' => 'Send the request',
         'check_in' => 'Arrival date',
         'check_out' => 'Departure date',
         'visit_date' => 'Preferred date',

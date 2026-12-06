@@ -20,9 +20,24 @@ interface NotificationFilter
      * les valeurs de la colonne `type` (« booking » => « Réservation », une classe par action, décisions
      * 2026-11-22-notification-par-action et 2026-11-24-notifications-types-reservation-partenaire).
      *
-     * @return array<string, array{label: string, types: list<class-string>}>
+     * `subject` : ce que le type concerne, une clé de `subjects()` d'un module (« offer », « partner ») ; le filtre
+     * « Concerne » vient avant « Type », qui ne propose que les types du sujet choisi (décision
+     * 2026-12-06-filtre-offre-ou-partenaire). `threads` (facultatif) : des préfixes de fil dont les notifications entrent
+     * aussi dans ce type, quelle que soit leur classe (« Abonnement » d'un partenaire : `subscription:partner:`).
+     * `page_label` (facultatif) : le nom sous le titre de la page d'une notification, quand il diffère du libellé du filtre
+     * (« Partenaire » pour « Validation »).
+     *
+     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string}>
      */
     public function types(): array;
+
+    /**
+     * Les sujets du module pour le filtre « Concerne » : clé => libellé (« offer » => « Offre ») ; aucun par défaut
+     * (décision 2026-12-06-filtre-offre-ou-partenaire).
+     *
+     * @return array<string, string>
+     */
+    public function subjects(): array;
 
     /**
      * Les statuts du module, pour le filtre « Statut » commun : valeur => son libellé et le type dont il dépend

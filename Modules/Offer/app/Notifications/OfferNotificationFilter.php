@@ -34,6 +34,9 @@ class OfferNotificationFilter implements NotificationFilter
      * La clé du type « Réservation » dans le filtre « Type » : toutes les actions d'une demande ; aussi le préfixe du fil
      * d'une demande, `booking:{demande}` (décision 2026-11-26-prefixes-de-fil-des-filtres).
      */
+    /** Le sujet « Offre » du filtre « Concerne », la clé de l'offre parmi les types abonnables (décision 2026-12-06-filtre-offre-ou-partenaire). */
+    public const SUBJECT = 'offer';
+
     public const BOOKING = 'booking';
 
     /**
@@ -74,10 +77,16 @@ class OfferNotificationFilter implements NotificationFilter
     {
         return [
             // Ses étapes et ses messages (décision 2026-12-04-messages-demande).
-            self::BOOKING => ['label' => __('offer::booking.notify.filter_type'), 'types' => [...BookingStepEnum::notifications(), BookingMessageReceived::class]],
+            self::BOOKING => ['label' => __('offer::booking.notify.filter_type'), 'types' => [...BookingStepEnum::notifications(), BookingMessageReceived::class], 'subject' => self::SUBJECT],
             // Les messages à l'éditeur, sans statut (décision 2026-11-26-filtre-type-en-puces).
-            self::MESSAGE => ['label' => __('offer::message.notify.filter_type'), 'types' => [OfferMessageReceived::class]],
+            self::MESSAGE => ['label' => __('offer::message.notify.filter_type'), 'types' => [OfferMessageReceived::class], 'subject' => self::SUBJECT],
         ];
+    }
+
+    /** « Offre » dans le filtre « Concerne » (décision 2026-12-06-filtre-offre-ou-partenaire). */
+    public function subjects(): array
+    {
+        return [self::SUBJECT => (string) __('offer::offer.notify_subject')];
     }
 
     /**
@@ -237,7 +246,7 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public function scope(array $filters): ?array
     {
-        return self::scopesToMyOffers($filters) || self::fixedOffer($filters) !== null ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION] : null;
+        return self::scopesToMyOffers($filters) || self::fixedOffer($filters) !== null ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::typeKey(self::SUBJECT)] : null;
     }
 
     /** La page d'une offre fixe le type de chacun de ses liens : réservations, messages ou abonnement. */
@@ -248,7 +257,7 @@ class OfferNotificationFilter implements NotificationFilter
             return null;
         }
 
-        return in_array($type, [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::SUBSCRIPTION], true) ? $type : null;
+        return in_array($type, [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::typeKey(self::SUBJECT)], true) ? $type : null;
     }
 
     /** Le nom du lien de la page de l'offre qui l'a ouverte : « Réservations », « Messages », « Abonnement ». */
@@ -257,7 +266,7 @@ class OfferNotificationFilter implements NotificationFilter
         return match ($this->fixedType($filters)) {
             self::BOOKING => (string) __('offer::offer.space.bookings'),
             self::MESSAGE => (string) __('offer::offer.space.messages'),
-            SubscriptionNotificationFilter::SUBSCRIPTION => (string) __('subscription::subscription.label'),
+            SubscriptionNotificationFilter::typeKey(self::SUBJECT) => (string) __('subscription::subscription.label'),
             default => null,
         };
     }

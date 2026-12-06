@@ -14,6 +14,8 @@ return [
     'deleted' => 'Ihre Bewertung ist gelöscht.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'Sie können dieses Angebot nach einem abgeschlossenen Aufenthalt oder einer Besichtigung bewerten.',
+    // Décision 2026-12-06-vente-arbitrages-audit.
+    'not_for_sale' => 'Angebote zum Verkauf können nicht bewertet werden.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'Die Frist zum Ändern Ihrer Bewertung ist abgelaufen.',
     'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',

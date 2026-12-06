@@ -217,6 +217,22 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame('Blue gate', $offer->offerAddress->getTranslation('indication', 'en'));
     }
 
+    public function test_informations_of_an_offer_for_sale_lists_only_its_steps(): void
+    {
+        // Décision 2026-12-06-contrat-vente : une vente n'a ni « Prix et disponibilité » ni « Règles », mais « Prix » ;
+        // chaque lien garde le rang de son étape dans le formulaire entier (« Langue » en premier).
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'price' => '45000000', 'details' => ['transaction' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
+        $steps = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json('data'));
+        $this->assertSame(['Présentation', 'Caractéristiques', 'Prix', 'Informations', 'Localisation', 'Photos'], $steps->pluck('label')->all());
+        $this->assertSame($offer->getKey().'.5', $steps->firstWhere('label', 'Prix')['record']);
+        // Le formulaire de « Prix » : le prix de vente et « Négociable », la valeur actuelle.
+        $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey().'.5')->assertOk()->json('data');
+        $fields = collect($form['fields'])->keyBy('name');
+        $this->assertSame(['sale_price', 'negotiable', 'status'], $fields->keys()->all());
+        $this->assertEquals(45000000, $fields['sale_price']['default']);
+    }
+
     public function test_the_information_step_opens_its_form_with_the_language_first_and_blocks_in_a_panel(): void
     {
         // Décision 2026-12-05-informations-etape-langue.

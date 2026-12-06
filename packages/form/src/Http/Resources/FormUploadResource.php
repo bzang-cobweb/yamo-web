@@ -2,9 +2,9 @@
 
 namespace Bza\Form\Http\Resources;
 
+use Bza\Form\Models\FormUpload;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Bza\Form\Models\FormUpload;
 
 /**
  * A file sent for an `upload` field: the identifier to put in the field's value.

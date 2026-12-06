@@ -260,4 +260,6 @@ return [
     ],
     // La ligne en tête de « Info » d'une notification qui concerne une offre (décision 2026-12-06-info-lien-offre-partout).
     'info_line' => 'Offer',
+    // « Offre » dans le filtre « Concerne » des notifications (décision 2026-12-06-filtre-offre-ou-partenaire).
+    'notify_subject' => 'Offer',
 ];

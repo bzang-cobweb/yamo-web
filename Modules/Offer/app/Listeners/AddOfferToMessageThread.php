@@ -62,7 +62,7 @@ final class AddOfferToMessageThread
         $lines = [];
         $price = $domain->formattedPrice($offer, $locale);
         if ($price !== null) {
-            $lines[] = ['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => $price];
+            $lines[] = ['key' => 'price', 'label' => $domain->priceLabelFor($offer), 'value' => $price];
         }
         $address = $owner || $offer->showsAddressPublicly() ? $offer->fullAddress() : null;
         if ($address !== null) {

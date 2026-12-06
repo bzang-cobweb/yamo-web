@@ -19,8 +19,8 @@ use Modules\Offer\Models\OfferAddress;
  */
 trait FiltersOffers
 {
-    /** Les filtres choisis que suit le maximum du prix (décision 2026-12-06-prix-max-selon-filtres). */
-    private const PRICE_SCOPE_FILTERS = ['region', 'rental_type'];
+    /** Les filtres choisis que suit le maximum du prix (décisions 2026-12-06-prix-max-selon-filtres et 2026-12-06-contrat-vente). */
+    private const PRICE_SCOPE_FILTERS = ['transaction', 'region', 'rental_type'];
 
     /**
      * La ville (parmi les offres de `$offers`), le prix, les filtres du domaine, puis l'éditeur identifié.
@@ -38,6 +38,8 @@ trait FiltersOffers
         $currency = (string) Currency::symbol(CurrentCountry::require()->currency);
 
         return array_values(array_filter([
+            // En tête, ceux du domaine qui y vont (« Louer / Acheter », décision 2026-12-06-contrat-vente).
+            ...$domain->leadingFilters(),
             // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
             // Région et ville en puces, plusieurs à la fois (décision 2026-11-26-region-ville-en-puces) ; sauf la région
             // de la recherche, une seule, choisie dans la carte en tête de la page.

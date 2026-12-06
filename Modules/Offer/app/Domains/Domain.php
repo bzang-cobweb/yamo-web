@@ -19,7 +19,7 @@ use Modules\Offer\Models\OfferCategory;
 abstract class Domain
 {
     /** Champs communs à toutes les offres : un attribut ne peut pas porter ces noms. */
-    public const COMMON_FIELDS = ['title', 'description', 'category_id', 'price', 'currency', 'address_id', 'indication', 'informations', 'content_locale', 'street', 'zip', 'region', 'city', 'status'];
+    public const COMMON_FIELDS = ['title', 'description', 'category_id', 'price', 'sale_price', 'currency', 'address_id', 'indication', 'informations', 'content_locale', 'street', 'zip', 'region', 'city', 'status'];
 
     /**
      * Clé du domaine, celle de `config('offer.domain')`.
@@ -63,6 +63,54 @@ abstract class Domain
     public function priceLabel(): string
     {
         return __('offer::offer.price');
+    }
+
+    /**
+     * Les attributs d'une offre, chacun à sa valeur par défaut quand l'offre ne l'a pas (une offre d'avant la vente est à
+     * louer, décision 2026-12-06-contrat-vente) : ce que lisent les conditions d'affichage.
+     *
+     * @return array<string, mixed>
+     */
+    public function detailValues(Offer $offer): array
+    {
+        $defaults = collect($this->attributes())->mapWithKeys(fn (Field $field): array => [$field->name => $field->getDefault()])->filter(fn (mixed $value): bool => $value !== null)->all();
+
+        return [...$defaults, ...array_filter($offer->details ?? [], fn (mixed $value): bool => $value !== null)];
+    }
+
+    /** Le libellé du prix d'une offre (« Loyer », « Prix de vente », décision 2026-12-06-contrat-vente) ; `priceLabel()` par défaut. */
+    public function priceLabelFor(Offer $offer): string
+    {
+        return $this->priceLabel();
+    }
+
+    /** Une précision après le prix (« Négociable », décision 2026-12-06-contrat-vente) ; aucune par défaut. */
+    public function priceNote(Offer $offer): ?string
+    {
+        return null;
+    }
+
+    /**
+     * La condition du prix à l'unité (le loyer) et celle du prix de vente, `['field' => …, 'values' => […]]`, quand le
+     * domaine connaît la vente (décision 2026-12-06-contrat-vente) ; `null` : un seul prix, toujours affiché.
+     *
+     * @return array{rent: array{field: string, values: list<string>}, sale: array{field: string, values: list<string>}}|null
+     */
+    public function priceConditions(): ?array
+    {
+        return null;
+    }
+
+    /** Le libellé du prix de vente dans le formulaire ; `null` sans vente. */
+    public function salePriceLabel(): ?string
+    {
+        return null;
+    }
+
+    /** L'offre est-elle à vendre ? Non par défaut. */
+    public function isSale(Offer $offer): bool
+    {
+        return false;
     }
 
     /**
@@ -200,8 +248,9 @@ abstract class Domain
 
         $price = Number::currency((float) $offer->price, (string) $offer->currency, $locale);
         $unit = $this->priceUnit($offer);
+        $note = $this->priceNote($offer);
 
-        return $unit === null ? $price : $price.' / '.$unit;
+        return ($unit === null ? $price : $price.' / '.$unit).($note === null ? '' : ' · '.$note);
     }
 
     /**
@@ -211,6 +260,19 @@ abstract class Domain
     public function bookingType(Offer $offer): ?BookingTypeEnum
     {
         return null;
+    }
+
+    /**
+     * Tout ce qu'un membre peut demander sur l'offre, dans l'ordre du choix (décision 2026-12-06-contrat-vente : une
+     * visite pour toute offre, un séjour en plus pour une location meublée) ; vide : rien. Par défaut, `bookingType()`.
+     *
+     * @return list<BookingTypeEnum>
+     */
+    public function bookingTypes(Offer $offer): array
+    {
+        $type = $this->bookingType($offer);
+
+        return $type === null ? [] : [$type];
     }
 
     /**
@@ -288,7 +350,7 @@ abstract class Domain
      * des champs, attributs du domaine et champs communs (`COMMON_FIELDS`). Aucune
      * par défaut : un formulaire d'un seul tenant.
      *
-     * @return list<array{title: string|null, fields: list<string>}>
+     * @return list<array{title: string|null, fields: list<string>, visible_when?: list<array{field: string, values: list<string>}>}>
      */
     public function formSteps(): array
     {
@@ -302,6 +364,17 @@ abstract class Domain
      * @return list<Field>
      */
     public function filters(): array
+    {
+        return [];
+    }
+
+    /**
+     * Les filtres du domaine à placer en tête, avant la région (« Louer / Acheter », décision 2026-12-06-contrat-vente) ;
+     * aucun par défaut. Ils s'appliquent par `applyFilters()` comme les autres.
+     *
+     * @return list<Field>
+     */
+    public function leadingFilters(): array
     {
         return [];
     }

@@ -8,6 +8,18 @@ return [
     'mine' => 'Mes offres',
     'add' => 'Ajouter une offre',
     'request' => 'Demande',
+    // Louer ou vendre (décision 2026-12-06-contrat-vente) : le choix de l'annonceur, et celui de qui cherche.
+    'transaction' => 'Louer ou vendre',
+    'transactions' => ['rent' => 'Louer', 'sale' => 'Vendre'],
+    'search_transaction' => 'Je cherche à',
+    'search_transactions' => ['rent' => 'Louer', 'sale' => 'Acheter'],
+    // À la place du type de location, sur les cartes et la fiche d'une offre à vendre.
+    'for_sale' => 'À vendre',
+    'sale_price' => 'Prix de vente',
+    'negotiable' => 'Négociable',
+    'land_title' => 'Titre foncier',
+    'yes' => 'Oui',
+    'no' => 'Non',
     'property_type' => 'Type',
     // Type de location (décision 2026-11-20-contrat-type-de-location).
     'rental_type' => 'Type de location',
@@ -21,6 +33,7 @@ return [
         'house' => 'Maison',
         'studio' => 'Studio',
         'room' => 'Chambre',
+        'land' => 'Terrain',
     ],
     // Titre dans les listes : « meublé » accordé au type, entre le type et la ville.
     'furnished_words' => [
@@ -28,6 +41,7 @@ return [
         'house' => 'meublée',
         'studio' => 'meublé',
         'room' => 'meublée',
+        'land' => '',
     ],
     // Unité du loyer : par jour pour un meublé, par mois sinon.
     'price_units' => [
@@ -57,6 +71,7 @@ return [
     'price' => 'Loyer',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).
     'steps' => [
+        'sale_price' => 'Prix',
         'rules' => 'Règles',
         'informations' => 'Informations',
         'photos' => 'Photos',

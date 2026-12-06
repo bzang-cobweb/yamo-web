@@ -8,6 +8,8 @@ use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\NotificationFilter;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Support\SubscribableTypes;
+use Modules\Subscription\Support\SubscriptionThreads;
 
 /**
  * Les notifications d'abonnement dans la liste « Notifications » (décision 2026-12-04-filtre-type-abonnement) :
@@ -26,26 +28,50 @@ class SubscriptionNotificationFilter implements NotificationFilter
     /** @var array<int, SubscriptionStatusEnum|string|null> Le statut des abonnements déjà lus, par identifiant. */
     private array $statuses = [];
 
-    /** La clé du type « Abonnement » dans le filtre « Type ». */
-    public const SUBSCRIPTION = 'subscription';
+    /**
+     * Un type « Abonnement » par sujet abonnable : `offer_subscription`, `partner_subscription`, chacun sous son sujet
+     * (« Offre », « Partenaire ») et limité à son fil `subscription:{type}:` (décision 2026-12-06-filtre-offre-ou-partenaire).
+     */
+    public static function typeKey(string $subscribable): string
+    {
+        return $subscribable.'_subscription';
+    }
 
     public function types(): array
     {
         // Ses notifications et ses messages (décision 2026-12-04-messages-abonnement).
-        return [self::SUBSCRIPTION => ['label' => __('subscription::subscription.label'), 'types' => [SubscriptionNotification::class, SubscriptionMessageReceived::class]]];
+        $types = [];
+        foreach (app(SubscribableTypes::class)->keys() as $subscribable) {
+            $types[self::typeKey($subscribable)] = [
+                'label' => __('subscription::subscription.label'),
+                'types' => [SubscriptionNotification::class, SubscriptionMessageReceived::class],
+                'subject' => $subscribable,
+                'threads' => [SubscriptionThreads::PREFIX.$subscribable.':'],
+            ];
+        }
+
+        return $types;
     }
 
-    /** La clé d'un statut dans le filtre « Statut » (`subscription_validated`), unique entre les modules. */
-    public static function status(SubscriptionStatusEnum $status): string
+    /** Pas de sujet à lui : ses types vont sous l'offre ou le partenaire. */
+    public function subjects(): array
     {
-        return self::SUBSCRIPTION.'_'.$status->value;
+        return [];
+    }
+
+    /** La clé d'un statut dans le filtre « Statut » (`partner_subscription_validated`), unique entre les modules. */
+    public static function status(SubscriptionStatusEnum $status, string $subscribable): string
+    {
+        return self::typeKey($subscribable).'_'.$status->value;
     }
 
     public function statuses(): array
     {
         $statuses = [];
-        foreach (SubscriptionStatusEnum::cases() as $status) {
-            $statuses[self::status($status)] = ['label' => $status->label(), 'parent' => self::SUBSCRIPTION];
+        foreach (app(SubscribableTypes::class)->keys() as $subscribable) {
+            foreach (SubscriptionStatusEnum::cases() as $status) {
+                $statuses[self::status($status, $subscribable)] = ['label' => $status->label(), 'parent' => self::typeKey($subscribable)];
+            }
         }
 
         return $statuses;
@@ -112,9 +138,19 @@ class SubscriptionNotificationFilter implements NotificationFilter
         return implode(' · ', $parts);
     }
 
+    /**
+     * « Abonnement · Offre », « Abonnement · Partenaire » : la carte et la page disent ce que l'abonnement fait afficher,
+     * d'après son fil `subscription:{type}:{id}` (décision 2026-12-06-carte-abonnement-type) ; un fil inconnu : le titre
+     * enregistré.
+     */
     public function title(DatabaseNotification $notification, User $reader): ?string
     {
-        return null;
+        if (! in_array($notification->getAttribute('type'), [SubscriptionNotification::class, SubscriptionMessageReceived::class], true)) {
+            return null;
+        }
+        $thread = (string) $notification->getAttribute('thread');
+
+        return str_starts_with($thread, SubscriptionThreads::PREFIX) ? SubscriptionNotification::cardTitle($thread) : null;
     }
 
     public function forReader(DatabaseNotification $notification, User $reader): ?array
@@ -154,9 +190,11 @@ class SubscriptionNotificationFilter implements NotificationFilter
     {
         $chosen = array_filter((array) ($filters['status'] ?? []), 'is_string');
         $values = [];
-        foreach (SubscriptionStatusEnum::cases() as $status) {
-            if (in_array(self::status($status), $chosen, true)) {
-                $values[] = $status->value;
+        foreach (app(SubscribableTypes::class)->keys() as $subscribable) {
+            foreach (SubscriptionStatusEnum::cases() as $status) {
+                if (in_array(self::status($status, $subscribable), $chosen, true)) {
+                    $values[] = $status->value;
+                }
             }
         }
         if ($values !== []) {

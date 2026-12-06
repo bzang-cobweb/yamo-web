@@ -80,6 +80,7 @@ class OfferApiTest extends TestCase
             // Obligatoire (décision 2026-11-25-region-de-l-adresse).
             'region' => (string) $this->regionOf((int) Country::query()->where('code', 'CH')->value('id')),
             'status' => 'published',
+            'transaction' => 'rent',
             'property_type' => 'apartment',
             'rental_type' => 'furnished',
             'surface' => '64',
@@ -130,7 +131,8 @@ class OfferApiTest extends TestCase
         $fields = array_column($data, null, 'name');
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
-            ['title', 'description', 'price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'rule_flags', 'documents', 'informations', 'photos'],
+            // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'transaction', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -324,17 +326,21 @@ class OfferApiTest extends TestCase
         // L'étape 1 « Présentation » (décision 2026-11-19-etape-1-presentation), les photos en dernier
         // (décision 2026-11-19-contrat-champ-upload-photos).
         // « Règles » en 4e, puis « Informations » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations).
-        $this->assertSame(['Présentation', 'Caractéristiques', 'Prix et disponibilité', 'Règles', 'Informations', 'Localisation', 'Photos'], array_column($steps, 'title'));
+        // Louer : « Prix et disponibilité » et « Règles » ; vendre : « Prix » (décision 2026-12-06-contrat-vente).
+        $this->assertSame(['Présentation', 'Caractéristiques', 'Prix et disponibilité', 'Prix', 'Règles', 'Informations', 'Localisation', 'Photos'], array_column($steps, 'title'));
         $this->assertSame([
             // Sans catégorie créée, pas de champ « Catégorie ».
-            ['property_type', 'rental_type', 'title', 'description'],
-            ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags'],
+            ['transaction', 'property_type', 'rental_type', 'title', 'description'],
+            ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title'],
             ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status'],
+            ['sale_price', 'negotiable', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
             ['informations'],
             ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email'],
             ['photos'],
         ], array_column($steps, 'fields'));
+        $this->assertSame([['field' => 'transaction', 'value' => 'sale', 'values' => ['sale']]], $steps[3]['visible_when']);
+        $this->assertSame(['rent', ''], $steps[4]['visible_when'][0]['values']);
 
         // « Suivant » : seule l'étape est vérifiée.
         $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['property_type' => 'castle'])
@@ -342,13 +348,13 @@ class OfferApiTest extends TestCase
             ->assertJsonValidationErrors(['property_type', 'title'])
             ->assertJsonMissingValidationErrors(['surface', 'rooms', 'price', 'street']);
         // Surface et pièces facultatives (décision 2026-11-19-charges-meuble-surface-facultative).
-        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['property_type' => 'studio', 'rental_type' => 'long_term', 'title' => 'Studio'])->assertNoContent();
+        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['transaction' => 'rent', 'property_type' => 'studio', 'rental_type' => 'long_term', 'title' => 'Studio'])->assertNoContent();
         // Le titre : 50 caractères au plus (décision 2026-11-25-titre-offre-50).
         $this->assertSame(50, collect($form['fields'])->firstWhere('name', 'title')['max_length']);
-        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['property_type' => 'studio', 'rental_type' => 'long_term', 'title' => str_repeat('a', 51)])
+        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['transaction' => 'rent', 'property_type' => 'studio', 'rental_type' => 'long_term', 'title' => str_repeat('a', 51)])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['title']);
-        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['property_type' => 'studio', 'rental_type' => 'long_term', 'title' => str_repeat('a', 50)])->assertNoContent();
+        $this->asUser($user)->postJson('/api/v1/forms/offer.offer/steps/1', ['transaction' => 'rent', 'property_type' => 'studio', 'rental_type' => 'long_term', 'title' => str_repeat('a', 50)])->assertNoContent();
     }
 
     public function test_the_number_of_bedrooms_is_required(): void
@@ -534,6 +540,53 @@ class OfferApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['region' => (string) $vaud->getKey()]))->assertNoContent();
 
         $this->assertSame($vaud->getKey(), Offer::query()->sole()->address->region_id);
+    }
+
+    public function test_a_member_puts_a_home_or_a_land_up_for_sale(): void
+    {
+        // Décision 2026-12-06-contrat-vente : « Vendre », un prix de vente total, « Négociable » ; pas de type de location,
+        // ni charges, ni disponibilité, ni règles.
+        $user = $this->member();
+        $sale = ['transaction' => 'sale', 'price' => null, 'sale_price' => '45000000', 'negotiable' => true, 'rental_type' => null, 'charges' => null, 'available_from' => null];
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, $sale))->assertNoContent();
+        $flat = Offer::query()->latest('id')->first();
+        $this->assertSame(['45000000.00', 'sale', true, null, null], [$flat->price, $flat->detail('transaction'), $flat->detail('negotiable'), $flat->detail('rental_type'), $flat->detail('charges')]);
+
+        // Un terrain à vendre : sa surface et son titre foncier ; ni chambres, ni pièces.
+        $land = ['property_type' => 'land', 'bedrooms' => null, 'rooms' => null, 'land_title' => 'yes', 'surface' => '500'];
+        // La surface et le titre foncier d'un terrain sont obligatoires ; « Louer ou vendre » aussi (décisions
+        // 2026-12-06-terrain-surface-titre-obligatoires et 2026-12-06-louer-vendre-obligatoire).
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, [...$sale, ...$land, 'surface' => null, 'land_title' => null]))->assertJsonValidationErrors(['surface', 'land_title']);
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['transaction' => null]))->assertJsonValidationErrors('transaction');
+        $surface = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'surface');
+        $this->assertSame([false, ['land']], [$surface['required'], $surface['required_when']['values']]);
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, [...$sale, ...$land]))->assertNoContent();
+        $plot = Offer::query()->latest('id')->first();
+        $this->assertSame(['land', 'yes', null, 500], [$plot->detail('property_type'), $plot->detail('land_title'), $plot->detail('bedrooms'), $plot->detail('surface')]);
+
+        // La fiche : « À vendre » dans le titre composé, « Prix de vente » et « Négociable », le titre foncier.
+        $detail = $this->withHeader('Accept-Language', 'fr')->getJson("/api/v1/offers/{$plot->getKey()}")->assertOk()->json('data');
+        $this->assertStringStartsWith('À vendre · Terrain', (string) $detail['composed_title']);
+        $this->assertSame('Prix de vente', $detail['price']['label']);
+        $this->assertStringEndsWith(' · Négociable', $detail['price']['value']);
+        $this->assertStringNotContainsString('/', $detail['price']['value']);
+        $facts = collect($detail['facts'])->pluck('value', 'label');
+        $this->assertSame('Oui', $facts['Titre foncier']);
+        $this->assertArrayNotHasKey('Louer ou vendre', $facts->all());
+        $this->assertFalse(collect($detail['sections'])->contains('key', 'rules'));
+    }
+
+    public function test_a_land_is_rented_long_term_only(): void
+    {
+        // Décision 2026-12-06-contrat-vente : un terrain loué, en longue durée seulement ; sa surface seule.
+        $user = $this->member();
+        $land = ['property_type' => 'land', 'bedrooms' => null, 'rooms' => null, 'charges' => null];
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, [...$land, 'rental_type' => 'furnished']))->assertJsonValidationErrors('rental_type');
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, [...$land, 'rental_type' => 'long_term']))->assertNoContent();
+        $this->assertSame(['long_term', null], [Offer::query()->sole()->detail('rental_type'), Offer::query()->sole()->detail('bedrooms')]);
+
+        $options = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'rental_type')['options'];
+        $this->assertSame(['long_term' => true, 'furnished' => false, 'shared' => false], collect($options)->mapWithKeys(fn (array $option): array => [$option['value'] => in_array('land', $option['parents'], true)])->all());
     }
 
     public function test_a_member_adds_a_home_with_its_attributes(): void

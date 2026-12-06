@@ -103,8 +103,21 @@ class DemoSeeder extends Seeder
             $this->bathrooms($owner);
             $this->contacts($owner);
         }
+        $this->displayPeriods($member);
         $this->bookings($member);
         $this->completedForReview($member);
+    }
+
+    /**
+     * Une période d'affichage aux offres publiées de démonstration qui n'en ont pas (créées après la migration qui en
+     * posait une, comme les ventes, décision 2026-12-06-contrat-vente) : 90 jours à partir d'aujourd'hui ; sans elle,
+     * elles n'apparaissent dans aucune liste. Rejouable.
+     */
+    private function displayPeriods(User $member): void
+    {
+        $owners = User::query()->where('email', $member->email)->orWhere('email', 'like', 'demo-visiteur-%@example.test')->pluck('id');
+        Offer::query()->whereIn('user_id', $owners)->where('status', OfferStatusEnum::PUBLISHED)->whereNull('starts_at')
+            ->update(['starts_at' => today()->toDateString(), 'expires_at' => today()->addDays(89)->toDateString()]);
     }
 
     /**
@@ -280,6 +293,22 @@ class DemoSeeder extends Seeder
                 }
             }
 
+            // Des visites sur le studio meublé du membre, deux le même jour (décision 2026-12-06-contrat-vente) : une meublée
+            // reçoit aussi des visites, et plusieurs s'acceptent le même jour.
+            foreach (self::FURNISHED_VISITS as [$visitor, $offerIndex, $day, $message]) {
+                $tick();
+                $service->request(
+                    User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail(),
+                    $offers->get($offerIndex) ?? throw new LogicException("Logement {$offerIndex} absent."),
+                    ['type' => 'visit', 'visit_date' => $today->copy()->addDays($day)->toDateString(), 'message' => $message],
+                );
+            }
+            // Le membre demande à visiter une maison à vendre (décision 2026-12-06-contrat-vente).
+            $tick();
+            $service->request($member, Offer::query()->where('title->fr', 'Maison à vendre à Bonapriso')->firstOrFail(), [
+                'check_in' => $today->copy()->addDays(9)->toDateString(), 'message' => 'Le prix est-il discutable ?',
+            ]);
+
             // D'autres visiteurs demandent les mêmes dates, ou le même jour, que les demandes en attente du membre
             // (décision 2026-11-25-demo-chevauchements-du-membre) : chaque type de location a son chevauchement.
             foreach (self::MEMBER_OVERLAPS as [$visitor, $offerIndex, $from, $to, $guests, $message]) {
@@ -332,6 +361,17 @@ class DemoSeeder extends Seeder
         'shared_visit_pending' => [1, 12, 6, null, null, 'Je suis étudiante, la chambre est-elle encore libre ?'],
         'shared_visit_overlap' => [2, 12, 6, null, null, 'Je peux venir avec un ami qui cherche aussi.'],
         'shared_visit_overlap_late' => [3, 12, 6, null, null, null],
+    ];
+
+    /**
+     * Les visites du studio meublé du membre (rang 1) : visiteur, rang, jour depuis aujourd'hui, message ; deux le même jour
+     * (décision 2026-12-06-contrat-vente).
+     *
+     * @var list<array{int, int, int, string|null}>
+     */
+    private const FURNISHED_VISITS = [
+        [1, 1, 2, 'Je voudrais voir le studio avant de réserver.'],
+        [3, 1, 2, null],
     ];
 
     /**
@@ -481,6 +521,24 @@ class DemoSeeder extends Seeder
             ['Maison à Bonapriso', 'House in Bonapriso', 400000, [
                 'property_type' => 'house', 'rental_type' => 'long_term', 'surface' => 200, 'rooms' => 8, 'bedrooms' => 4,
                 'charges' => 30000, 'deposit_months' => 3, 'advance_months' => 12, 'amenities' => ['parking', 'security', 'hot_water'],
+            ]],
+            // À vendre, et un terrain à louer (décision 2026-12-06-contrat-vente) : une maison négociable, une chambre, un
+            // terrain avec titre foncier.
+            ['Maison à vendre à Bonapriso', 'House for sale in Bonapriso', 85000000, [
+                'transaction' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'surface' => 220, 'rooms' => 8, 'bedrooms' => 4,
+                'amenities' => ['parking', 'security'],
+            ]],
+            ['Chambre à vendre à Bonapriso', 'Room for sale in Bonapriso', 6000000, [
+                'transaction' => 'sale', 'property_type' => 'room', 'negotiable' => false, 'surface' => 18, 'rooms' => 1, 'bedrooms' => 1,
+                'amenities' => [],
+            ]],
+            ['Terrain à vendre à Bonapriso', 'Land for sale in Bonapriso', 30000000, [
+                'transaction' => 'sale', 'property_type' => 'land', 'negotiable' => true, 'land_title' => 'yes', 'surface' => 600,
+                'amenities' => [],
+            ]],
+            ['Terrain à louer à Bonapriso', 'Land for rent in Bonapriso', 100000, [
+                'transaction' => 'rent', 'property_type' => 'land', 'rental_type' => 'long_term', 'surface' => 400, 'deposit_months' => 2,
+                'amenities' => [],
             ]],
         ]],
     ];

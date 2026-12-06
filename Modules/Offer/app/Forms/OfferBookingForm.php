@@ -21,8 +21,8 @@ use Modules\Offer\Services\OfferAvailability;
 /**
  * Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations),
  * ouvert depuis la fiche : `?record=` est l'identifiant de l'offre. Un séjour
- * (meublé) : arrivée, départ, voyageurs, message ; une visite (non meublé) : la
- * date souhaitée, message. Une seule demande en attente par membre et par offre.
+ * (meublé) : arrivée, départ, voyageurs, message ; une visite : la date souhaitée, message ; une meublée propose les
+ * deux, au choix (décision 2026-12-06-contrat-vente). Une seule visite en attente par membre et par offre.
  * Envoyé à `POST /api/v1/offers/{offer}/bookings`.
  */
 class OfferBookingForm extends Form
@@ -51,10 +51,34 @@ class OfferBookingForm extends Form
         return $this;
     }
 
+    /** Le type de la demande : celui de la demande modifiée, sinon le premier que propose l'offre. */
     protected function type(): BookingTypeEnum
     {
-        return ($this->offer === null ? null : app(DomainRegistry::class)->require()->bookingType($this->offer)) ?? BookingTypeEnum::VISIT;
+        return $this->editing?->type ?? $this->types()[0] ?? BookingTypeEnum::VISIT;
     }
+
+    /**
+     * Ce que l'offre laisse demander (décision 2026-12-06-contrat-vente : une visite pour toutes, un séjour en plus pour
+     * une location meublée).
+     *
+     * @return list<BookingTypeEnum>
+     */
+    protected function types(): array
+    {
+        return $this->offer === null ? [] : app(DomainRegistry::class)->require()->bookingTypes($this->offer);
+    }
+
+    /** Une nouvelle demande sur une offre qui propose séjour et visite : le choix en tête du formulaire. */
+    protected function chooses(): bool
+    {
+        return $this->editing === null && count($this->types()) > 1;
+    }
+
+    /** Le champ « Je demande » : un séjour ou une visite. */
+    public const TYPE = 'type';
+
+    /** La date d'une visite quand on choisit entre séjour et visite (le séjour garde `check_in`). */
+    public const VISIT_DATE = 'visit_date';
 
     /**
      * « Aujourd'hui » chez l'offre : le jour de son pays, pas celui du serveur ni du voyageur (décision
@@ -79,23 +103,49 @@ class OfferBookingForm extends Form
         // Les jours déjà pris ou bloqués, grisés sur la grille (décision 2026-11-19-contrat-calendrier-offre) ; aucun si le
         // propriétaire ne montre pas ses dates occupées : une demande sur des dates prises reste refusée (décision
         // 2026-11-29-consentements).
-        $unavailable = $this->offer === null || ! $this->offer->show_taken_dates
+        $unavailable = fn (BookingTypeEnum $type): array => $this->offer === null || ! $this->offer->show_taken_dates
             ? []
-            : app(OfferAvailability::class)->unavailableDays($this->offer, $this->type(), $today, $today->copy()->addDays(Booking::MAX_DAYS + 1));
+            : app(OfferAvailability::class)->unavailableDays($this->offer, $type, $today, $today->copy()->addDays(Booking::MAX_DAYS + 1));
+        // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
+        $visit = fn (string $name): Field => Field::date($name)
+            ->label(__('offer::booking.form.visit_date'))
+            ->dateRange($today->toDateString(), $latest)
+            ->calendar($unavailable(BookingTypeEnum::VISIT))
+            ->required()
+            ->rules([...$dates, $this->onePending()]);
 
-        if ($this->type() === BookingTypeEnum::VISIT) {
+        // Une meublée : « Je demande » un séjour ou une visite, puis les champs du choix (décision 2026-12-06-contrat-vente).
+        if ($this->chooses()) {
             return [
-                Field::date('check_in')
-                    ->label(__('offer::booking.form.visit_date'))
-                    ->dateRange($today->toDateString(), $latest)
-                    ->calendar($unavailable)
-                    ->required()
-                    ->rules([...$dates, $this->onePending()]),
-                // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
+                Field::segmented(self::TYPE)
+                    ->label(__('offer::booking.form.type'))
+                    ->options(collect($this->types())->mapWithKeys(fn (BookingTypeEnum $type): array => [$type->value => __('offer::booking.form.types.'.$type->value)])->all())
+                    // Absent de l'envoi (une app plus ancienne) : un séjour.
+                    ->default(BookingTypeEnum::STAY->value),
+                // Sans choix envoyé (une app plus ancienne) : un séjour, comme avant.
+                ...array_map(fn (Field $field): Field => $field->visibleWhen(self::TYPE, [BookingTypeEnum::STAY->value, '']), $this->stayFields($unavailable(BookingTypeEnum::STAY), $dates, $latest, $tooFar)),
+                $visit(self::VISIT_DATE)->visibleWhen(self::TYPE, BookingTypeEnum::VISIT->value),
                 $message,
             ];
         }
 
+        if ($this->type() === BookingTypeEnum::VISIT) {
+            return [$visit('check_in'), $message];
+        }
+
+        return [...$this->stayFields($unavailable(BookingTypeEnum::STAY), $dates, $latest, $tooFar), $message];
+    }
+
+    /**
+     * Un séjour : l'arrivée, le départ (le prix par jour rappelé dessous), les voyageurs.
+     *
+     * @param  list<string>  $unavailable
+     * @param  list<string>  $dates
+     * @return list<Field>
+     */
+    private function stayFields(array $unavailable, array $dates, string $latest, string $tooFar): array
+    {
+        $today = $this->today();
         // Le prix par jour, rappelé sous le départ (« 45 000 FCFA / jour »).
         $price = $this->offer === null ? null : app(DomainRegistry::class)->require()->formattedPrice($this->offer, app()->getLocale());
 
@@ -116,7 +166,6 @@ class OfferBookingForm extends Form
                 ->required()
                 ->rules(['date', 'after:check_in', $this->withinMaxDays($tooFar)]),
             $this->guests(__('offer::booking.form.guests')),
-            $message,
         ];
     }
 
@@ -187,13 +236,15 @@ class OfferBookingForm extends Form
     }
 
     /**
-     * Une visite : pas plus d'une demande en attente sur l'offre.
+     * Une visite : pas plus d'une visite en attente sur l'offre.
      */
     private function onePending(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if ($this->offer !== null && $this->offer->bookings()
                 ->where('user_id', $this->user?->getAuthIdentifier())
+                // Ses visites seulement : un séjour en attente n'empêche pas une visite (décision 2026-12-06-vente-arbitrages-audit).
+                ->where('type', BookingTypeEnum::VISIT)
                 ->when($this->editing !== null, fn ($bookings) => $bookings->whereKeyNot($this->editing?->getKey()))
                 // Une demande expirée ne bloque plus (décision 2026-11-22-statuts-terminee-expiree).
                 ->awaitingAnswer()
@@ -224,7 +275,7 @@ class OfferBookingForm extends Form
 
     public function title(): ?string
     {
-        return __('offer::booking.form.'.$this->type()->value.'_title');
+        return __('offer::booking.form.'.($this->chooses() ? 'any' : $this->type()->value).'_title');
     }
 
     /**
@@ -248,14 +299,14 @@ class OfferBookingForm extends Form
         return $this->offer === null ? null : Submission::toRoute(
             'api.v1.offers.bookings.store',
             SuccessAction::BACK,
-            __('offer::booking.form.sent_'.$this->type()->value),
+            __('offer::booking.form.sent_'.($this->chooses() ? 'any' : $this->type()->value)),
             parameters: ['offer' => $this->offer->getKey()],
         );
     }
 
     public function submitLabel(): string
     {
-        return __('offer::booking.form.submit_'.$this->type()->value);
+        return __('offer::booking.form.submit_'.($this->chooses() ? 'any' : $this->type()->value));
     }
 
     /** Le panneau à la hauteur de ses champs, plus à sa taille maximale (décision 2026-12-06-demande-hauteur-adaptee). */

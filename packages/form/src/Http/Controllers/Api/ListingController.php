@@ -2,9 +2,9 @@
 
 namespace Bza\Form\Http\Controllers\Api;
 
-use Dedoc\Scramble\Attributes\QueryParameter;
 use Bza\Form\Http\Resources\ListingResource;
 use Bza\Form\Support\Listing;
+use Dedoc\Scramble\Attributes\QueryParameter;
 
 /**
  * Lists displayed by the mobile app (decision 2026-11-18-adresses-liste-generique).

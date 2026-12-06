@@ -16,7 +16,7 @@ final class OptionBelongsToParent implements DataAwareRule, ValidationRule
     private array $data = [];
 
     /**
-     * @param  array<string, string|null>  $parents  option value => parent value
+     * @param  array<string, string|list<string>|null>  $parents  option value => parent value, or its parent values
      */
     public function __construct(
         private readonly string $parentField,
@@ -37,7 +37,8 @@ final class OptionBelongsToParent implements DataAwareRule, ValidationRule
         $parents = array_map('strval', (array) data_get($this->data, $this->parentField));
 
         foreach ((array) $value as $option) {
-            if (! in_array($this->parents[(string) $option] ?? null, $parents, true)) {
+            $allowed = array_map('strval', (array) ($this->parents[(string) $option] ?? []));
+            if (array_intersect($allowed, $parents) === []) {
                 $fail('form::validation.option_parent')->translate();
 
                 return;

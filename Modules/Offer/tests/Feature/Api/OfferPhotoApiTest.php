@@ -70,6 +70,7 @@ class OfferPhotoApiTest extends TestCase
             // Obligatoire (décision 2026-11-25-region-de-l-adresse).
             'region' => (string) $this->regionOf((int) Country::query()->where('active', true)->value('id')),
             'status' => 'published',
+            'transaction' => 'rent',
             'property_type' => 'apartment',
             'rental_type' => 'long_term',
             'bedrooms' => '1',

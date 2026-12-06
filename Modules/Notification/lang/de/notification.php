@@ -8,6 +8,8 @@ return [
     // Qui agit, pour un compte du back-office (décision 2026-12-04-acteur-administrateur).
     'administrator' => 'Administrator',
     'filter_type' => 'Typ',
+    // Le premier filtre : ce que la notification concerne (décision 2026-12-06-filtre-offre-ou-partenaire).
+    'filter_subject' => 'Betrifft',
     'filter_unread' => 'Ungelesen',
     'filter_any' => 'Alle',
     'filter_yes' => 'Ja',

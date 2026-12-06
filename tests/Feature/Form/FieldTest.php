@@ -2,11 +2,12 @@
 
 namespace Tests\Feature\Form;
 
-use Illuminate\Support\Facades\Validator;
-use LogicException;
 use Bza\Form\Enums\FieldType;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\Step;
+use Illuminate\Support\Facades\Validator;
+use LogicException;
 use Tests\TestCase;
 
 /**
@@ -209,11 +210,13 @@ class FieldTest extends TestCase
             'help' => null,
             'notice' => null,
             'required' => true,
+            'required_when' => null,
             'readonly' => false,
             'searchable' => false,
             'locked' => false,
             'depends_on' => null,
             'visible_when' => null,
+            'visible_when_also' => [],
             'reloads' => false,
             'suggestions' => null,
             'max_length' => null,
@@ -375,5 +378,44 @@ class FieldTest extends TestCase
 
         $this->assertSame('2 autres visites ce jour-là.', $field->toArray()['notice']);
         $this->assertNull(Field::text('name')->toArray()['notice']);
+    }
+
+    public function test_a_field_can_have_several_display_conditions_all_to_be_met(): void
+    {
+        // Décision 2026-12-06-vente-arbitrages-audit : « Titre foncier », une vente et un terrain.
+        $field = Field::switch('land_title')->visibleWhen('transaction', 'sale')->alsoVisibleWhen('property_type', 'land');
+
+        $this->assertTrue($field->isVisibleFor(['transaction' => 'sale', 'property_type' => 'land']));
+        $this->assertFalse($field->isVisibleFor(['transaction' => 'rent', 'property_type' => 'land']));
+        $this->assertFalse($field->isVisibleFor(['transaction' => 'sale', 'property_type' => 'house']));
+        $this->assertSame([['field' => 'property_type', 'value' => 'land', 'values' => ['land']]], $field->toArray()['visible_when_also']);
+        // Caché par l'une des conditions : exclu de la validation.
+        $rules = Field::text('land_note')->required()->visibleWhen('transaction', 'sale')->alsoVisibleWhen('property_type', 'land')->validationRules();
+        $this->assertTrue(Validator::make(['transaction' => 'sale', 'property_type' => 'house'], $rules)->passes());
+        $this->assertFalse(Validator::make(['transaction' => 'sale', 'property_type' => 'land'], $rules)->passes());
+    }
+
+    public function test_an_option_can_belong_to_several_parents(): void
+    {
+        // Décision 2026-12-06-vente-arbitrages-audit : « Longue durée » pour tout type de bien, « Meublée » pas pour un terrain.
+        $field = Field::select('rental_type')->dependsOn('property_type')->options([
+            'long_term' => ['label' => 'Longue durée', 'parent' => ['house', 'land']],
+            'furnished' => ['label' => 'Meublée', 'parent' => ['house']],
+        ]);
+
+        $options = collect($field->toArray()['options'])->keyBy('value');
+        $this->assertSame(['house', ['house', 'land']], [$options['long_term']['parent'], $options['long_term']['parents']]);
+        $this->assertTrue(Validator::make(['property_type' => 'land', 'rental_type' => 'long_term'], $field->validationRules())->passes());
+        $this->assertFalse(Validator::make(['property_type' => 'land', 'rental_type' => 'furnished'], $field->validationRules())->passes());
+        $this->assertTrue(Validator::make(['property_type' => 'house', 'rental_type' => 'furnished'], $field->validationRules())->passes());
+    }
+
+    public function test_a_step_can_have_display_conditions(): void
+    {
+        // Décision 2026-12-06-vente-arbitrages-audit : pas d'étape « Règles » pour une vente.
+        $this->assertSame(
+            ['title' => 'Règles', 'subtitle' => null, 'fields' => ['rule_flags'], 'visible_when' => [['field' => 'transaction', 'value' => 'rent', 'values' => ['rent']]]],
+            Step::make('Règles', ['rule_flags'])->visibleWhen('transaction', 'rent')->toArray(),
+        );
     }
 }

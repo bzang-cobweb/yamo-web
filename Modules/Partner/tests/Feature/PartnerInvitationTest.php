@@ -268,7 +268,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $card = $this->api($inviter, 'GET', '/notifications')->json('data.items.0');
         $this->assertSame('Nouveau membre', $card['title']);
         foreach ([$inviter, $member, $invitee] as $reader) {
-            $id = $this->api($reader, 'GET', '/notifications?filter[type]=partner')->json('data.items.0.id');
+            // « Membres », sous « Partenaire » (décision 2026-12-06-filtre-offre-ou-partenaire).
+            $id = $this->api($reader, 'GET', '/notifications?filter[subject]=partner&filter[type]=partner_members')->json('data.items.0.id');
             $history = collect($this->api($reader, 'GET', '/notifications/'.$id)->json('data.history'));
             $joined = $history->firstWhere('label', 'Nouveau membre');
             $this->assertSame('Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.', $joined['message']);

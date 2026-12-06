@@ -78,9 +78,9 @@ class ReceivedBookingListing extends Listing
             // Statut et période en puces, comme dans « Mes réservations » (décision 2026-11-27-statuts-en-puces).
             BookingFilters::statuses(),
             BookingFilters::period(chips: true),
-            // Séjour ou visite, seulement sans logement choisi : un logement ne reçoit qu'un type de demande (décision
-            // 2026-12-05-filtre-sejour-visite).
-            BookingFilters::bookingType()->visibleWhen('offer', ['']),
+            // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
+            // 2026-12-06-contrat-vente).
+            BookingFilters::bookingType(),
             Field::hidden('offer'),
         ];
     }

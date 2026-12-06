@@ -2,8 +2,8 @@
 
 namespace Bza\Form\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Bza\Form\Support\Form;
+use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * FormRequest of a form served to the app: rules and labels come from the

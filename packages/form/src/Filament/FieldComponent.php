@@ -2,6 +2,9 @@
 
 namespace Bza\Form\Filament;
 
+use Bza\Form\Enums\FieldType;
+use Bza\Form\Rules\OptionBelongsToParent;
+use Bza\Form\Support\Field;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -16,8 +19,6 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\GridDirection;
 use LogicException;
-use Bza\Form\Enums\FieldType;
-use Bza\Form\Support\Field;
 
 /**
  * The Filament field of a `Field`: one schema describes the app's form,
@@ -95,10 +96,10 @@ final class FieldComponent
                 ->label($field->getLabel())
                 ->helperText($field->getHelp());
 
-            $condition = $field->getVisibleWhen();
-            if ($condition !== null) {
+            $conditions = $field->visibilityConditions();
+            if ($conditions !== []) {
                 $prefix = str_contains($name, '.') ? substr($name, 0, (int) strrpos($name, '.') + 1) : '';
-                $toggle->visible(fn (Get $get): bool => in_array(Field::conditionValue($get($prefix.$condition['field'])), $condition['values'], true));
+                $toggle->visible(fn (Get $get): bool => collect($conditions)->every(fn (array $condition): bool => in_array(Field::conditionValue($get($prefix.$condition['field'])), $condition['values'], true)));
             }
 
             return $toggle;
@@ -122,7 +123,9 @@ final class FieldComponent
         // No `exclude_unless`: it names the sibling field without the state prefix (`rental_type` and
         // not `details.rental_type`) and would always exclude the value; the visibility condition
         // below replaces it, since a hidden field is not saved.
-        $rules = array_values(array_filter($field->validationRules()[$field->name] ?? [], fn (mixed $rule): bool => ! is_string($rule) || ! str_starts_with($rule, 'exclude_unless:')));
+        // Nor the parent check of a dependent list: it reads the parent without the state prefix either; the back-office
+        // offers the options as they are (decision 2026-12-06-vente-arbitrages-audit).
+        $rules = array_values(array_filter($field->validationRules()[$field->name] ?? [], fn (mixed $rule): bool => ! ($rule instanceof OptionBelongsToParent) && (! is_string($rule) || ! str_starts_with($rule, 'exclude_unless:'))));
 
         // A checkbox changes the visibility of other fields: the form follows its value.
         if (in_array($field->type, [FieldType::CHECKBOX, FieldType::SWITCH], true)) {
@@ -130,10 +133,18 @@ final class FieldComponent
         }
 
         // Visibility condition: the sibling field (same state prefix) has the expected value.
-        $condition = $field->getVisibleWhen();
-        if ($condition !== null) {
+        // Every condition (`alsoVisibleWhen` too).
+        $conditions = $field->visibilityConditions();
+        if ($conditions !== []) {
             $prefix = str_contains($name, '.') ? substr($name, 0, (int) strrpos($name, '.') + 1) : '';
-            $component->visible(fn (Get $get): bool => in_array(Field::conditionValue($get($prefix.$condition['field'])), $condition['values'], true));
+            $component->visible(fn (Get $get): bool => collect($conditions)->every(fn (array $condition): bool => in_array(Field::conditionValue($get($prefix.$condition['field'])), $condition['values'], true)));
+        }
+
+        // A field with a default value (« Louer ») starts with it, and a saved record without the value (an offer from
+        // before the field existed) shows it too (decision 2026-12-06-louer-vendre-obligatoire).
+        $default = $field->getDefault();
+        if ($default !== null && in_array($field->type, [FieldType::SELECT, FieldType::SEGMENTED, FieldType::RADIO], true)) {
+            $component->default($default)->formatStateUsing(fn (mixed $state): mixed => $state ?? $default);
         }
 
         return $component

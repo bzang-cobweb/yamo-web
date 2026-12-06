@@ -11,8 +11,8 @@ use Modules\Notification\Contracts\NotificationFilter;
 
 /**
  * Les filtres de la liste des notifications (décision 2026-11-20-filtres-notifications) :
- * « Type » (parmi ceux qu'inscrivent les modules), puis ceux des modules (le logement) ; plus d'« Expéditeur »
- * (décision 2026-12-05-filtre-expediteur-retire).
+ * « Concerne » (Offre, Partenaire, décision 2026-12-06-filtre-offre-ou-partenaire), « Type » (parmi ceux qu'inscrivent les
+ * modules pour ce sujet), puis ceux des modules (le logement) ; plus d'« Expéditeur » (décision 2026-12-05-filtre-expediteur-retire).
  */
 class NotificationFilters
 {
@@ -44,14 +44,29 @@ class NotificationFilters
             $statuses = array_filter($statuses, fn (array $status): bool => in_array($status['parent'], $scope, true));
         }
 
+        $types = $this->typeOptions($user);
+        $subjects = $scope === null ? $this->subjectOptions($types) : [];
+        $fixed = $this->fixedType($chosen) !== null;
+        $type = $fixed ? Field::hidden('type') : Field::select('type')->label(__('notification::notification.filter_type'));
+        if ($fixed) {
+            // Fixé par l'écran qui l'ouvre : caché, sans options.
+        } elseif ($scope !== null) {
+            // Une vue restreinte par un module : ses types, sans « Concerne ».
+            $type->options(array_map(fn (array $option): string => $option['label'], array_intersect_key($types, array_flip($scope))));
+        } else {
+            // Les types du sujet choisi, visibles une fois le sujet choisi (décision 2026-12-06-filtre-offre-ou-partenaire).
+            $type->options(array_filter($types, fn (array $option): bool => isset($subjects[$option['parent']])))
+                ->dependsOn('subject')
+                ->visibleWhen('subject', array_keys($subjects));
+        }
+
         return [
-            // Le type, parmi ceux de ses notifications (« Réservation », « Message », « Partenaire »), en liste : un seul
-            // (décision 2026-11-26-filtre-type-select).
-            // Fixé par l'écran qui ouvre la liste (un lien de la page d'une offre) : caché (décision
-            // 2026-12-05-notifications-offre-trois-liens).
-            $this->fixedType($chosen) !== null ? Field::hidden('type') : Field::select('type')
-                ->label(__('notification::notification.filter_type'))
-                ->options($scope === null ? $this->typeOptions($user) : array_intersect_key($this->typeOptions($user), array_flip($scope))),
+            // D'abord ce que la notification concerne : « Offre » ou « Partenaire » (décision 2026-12-06-filtre-offre-ou-partenaire).
+            ...($scope === null && $subjects !== [] ? [Field::select('subject')->label(__('notification::notification.filter_subject'))->options($subjects)] : []),
+            // Le type, parmi ceux de ses notifications (« Réservation », « Message », « Abonnement »), en liste : un seul
+            // (décision 2026-11-26-filtre-type-select). Fixé par l'écran qui ouvre la liste (un lien de la page d'une
+            // offre) : caché (décision 2026-12-05-notifications-offre-trois-liens).
+            $type,
             // Le statut, ceux du type choisi, seulement quand ce type a des statuts (décisions
             // 2026-11-24-notifications-types-groupes-statut et 2026-11-24-notifications-types-reservation-partenaire).
             // En puces : un ou plusieurs statuts du type choisi (décision 2026-11-26-filtres-statut-location-en-puces).
@@ -156,7 +171,8 @@ class NotificationFilters
         $class = $notification->getAttribute('type');
         foreach ($this->types() as $type) {
             if (in_array($class, $type['types'], true)) {
-                return (string) $type['label'];
+                // Sous le titre, le nom du type tel qu'avant le filtre « Concerne » (« Partenaire »), s'il le donne.
+                return (string) ($type['page_label'] ?? $type['label']);
             }
         }
 
@@ -164,9 +180,9 @@ class NotificationFilters
     }
 
     /**
-     * Les types inscrits par les modules (clé => libellé et classes de notification).
+     * Les types inscrits par les modules (clé => libellé, classes de notification, sujet, fils).
      *
-     * @return array<string, array{label: string, types: list<class-string>}>
+     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string}>
      */
     private function types(): array
     {
@@ -259,15 +275,72 @@ class NotificationFilters
      */
     private function typeOptions(User $user): array
     {
-        $present = app(NotificationThreads::class)->visibleTo($user)->distinct()->pluck('type')->all();
+        $visible = app(NotificationThreads::class)->visibleTo($user);
+        $present = (clone $visible)->distinct()->pluck('type')->all();
         $options = [];
         foreach ($this->types() as $key => $type) {
-            if (array_intersect($type['types'], $present) !== []) {
-                $options[$key] = $type['label'];
+            // Un type à fils (« Abonnement » d'un partenaire) : présent si l'un de ses fils a une notification.
+            $found = isset($type['threads'])
+                ? (clone $visible)->whereIn('type', $type['types'])->where(fn (Builder $threads) => $this->whereThreads($threads, $type['threads']))->exists()
+                : array_intersect($type['types'], $present) !== [];
+            if ($found) {
+                $options[$key] = ['label' => (string) $type['label'], 'parent' => $type['subject'] ?? null];
             }
         }
 
         return $options;
+    }
+
+    /**
+     * Les sujets de ces types (clé => libellé), dans l'ordre des modules.
+     *
+     * @param  array<string, array{label: string, parent: string|null}>  $types
+     * @return array<string, string>
+     */
+    private function subjectOptions(array $types): array
+    {
+        $present = array_filter(array_column($types, 'parent'));
+        $subjects = [];
+        foreach ($this->filters as $filter) {
+            foreach (app($filter)->subjects() as $key => $label) {
+                if (in_array($key, $present, true)) {
+                    $subjects[$key] = $label;
+                }
+            }
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * `$query` aux notifications d'un de ces types : ses classes, ou, pour un type à fils, ses classes dans ses fils.
+     *
+     * @param  Builder<DatabaseNotification>  $query
+     * @param  array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string}>  $types
+     */
+    private function whereTypes(Builder $query, array $types): void
+    {
+        $query->where(function (Builder $any) use ($types): void {
+            foreach ($types as $type) {
+                $any->orWhere(function (Builder $one) use ($type): void {
+                    $one->whereIn('type', $type['types']);
+                    if (isset($type['threads'])) {
+                        $one->where(fn (Builder $threads) => $this->whereThreads($threads, $type['threads']));
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * @param  Builder<DatabaseNotification>  $query
+     * @param  list<string>  $prefixes  des préfixes du code, sans `%` ni `_`
+     */
+    private function whereThreads(Builder $query, array $prefixes): void
+    {
+        foreach ($prefixes as $prefix) {
+            $query->orWhere('thread', 'like', $prefix.'%');
+        }
     }
 
     /**
@@ -277,9 +350,15 @@ class NotificationFilters
     public function apply(Builder $query, array $filters, User $user): void
     {
         // Un type ; une liste de types est encore lue (décision 2026-11-26-filtre-type-select) ; un type inconnu est ignoré.
+        // Le sujet : les notifications de ses types (décision 2026-12-06-filtre-offre-ou-partenaire) ; un sujet inconnu est ignoré.
+        $subject = $filters['subject'] ?? null;
+        $ofSubject = is_string($subject) ? array_filter($this->types(), fn (array $type): bool => ($type['subject'] ?? null) === $subject) : [];
+        if ($ofSubject !== []) {
+            $this->whereTypes($query, $ofSubject);
+        }
         $types = array_intersect_key($this->types(), array_flip(array_filter((array) ($filters['type'] ?? []), 'is_string')));
         if ($types !== []) {
-            $query->whereIn('type', array_merge(...array_column($types, 'types')));
+            $this->whereTypes($query, $types);
         }
 
         // Non lue : une carte dont le lecteur a, dans son fil, une notification reçue et pas lue (décisions

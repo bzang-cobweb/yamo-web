@@ -179,8 +179,11 @@ final class OfferSpaceMenu
         $form = (new OfferForm($user))->forRecord((string) $offer->getKey());
         $labels = collect($form->fields())->mapWithKeys(fn ($field): array => [$field->name => (string) ($field->getLabel() ?? '')]);
         $links = [];
+        // Les étapes que l'offre affiche : pas « Règles » ni « Prix et disponibilité » pour une vente (décision
+        // 2026-12-06-contrat-vente) ; le rang reste celui du formulaire entier.
+        $values = app(DomainRegistry::class)->require()->detailValues($offer);
         foreach ($form->allSteps() as $index => $step) {
-            if ($step->fields === [OfferForm::CONTENT_LOCALE]) {
+            if ($step->fields === [OfferForm::CONTENT_LOCALE] || ! $step->isVisibleFor($values)) {
                 continue;
             }
             // En deuxième ligne : le nombre de photos ; la description des blocs d'informations ; sinon les champs de

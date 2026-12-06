@@ -93,7 +93,10 @@ class OfferForm extends Form
             $names = [self::CONTENT_LOCALE, ...$names];
         }
 
-        return array_values(array_filter($this->allFields(), fn (Field $field): bool => in_array($field->name, $names, true)));
+        // Dans l'ordre de l'étape, comme le formulaire entier les montre (« Prix de vente », « Négociable », « Statut »).
+        $fields = collect($this->allFields())->keyBy(fn (Field $field): string => $field->name);
+
+        return array_values(array_filter(array_map(fn (string $name): ?Field => $fields->get($name), $names)));
     }
 
     /**
@@ -178,10 +181,7 @@ class OfferForm extends Form
                 ->label(__('offer::offer.category'))
                 ->options($categories)
                 ->default($offer?->category_id === null ? null : (string) $offer->category_id),
-            ! $domain->hasPrice() ? null : $this->price($domain, (string) Currency::symbol(CurrentCountry::require()->currency))
-                ->default($offer?->price)
-                ->required($domain->requiresPrice())
-                ->rules(['min:0', 'max:100000000']),
+            ...(! $domain->hasPrice() ? [] : $this->priceFields($domain, (string) Currency::symbol(CurrentCountry::require()->currency), $offer)),
             // L'adresse saisie (décision 2026-11-19-contrat-adresse-offre-recherche) :
             // la rue propose les adresses existantes du pays ; à l'enregistrement, une
             // adresse identique est reprise, sinon créée. Jamais le carnet du compte.
@@ -230,10 +230,10 @@ class OfferForm extends Form
                 // Absent de l'envoi : gardé, ou « après une demande acceptée » pour une nouvelle offre.
                 ->default($offer?->address_visibility ?? Offer::ADDRESS_ACCEPTED),
             // Montrer les dates occupées sur le calendrier d'une demande (décision 2026-11-29-consentements).
-            Field::switch('show_taken_dates')
+            $this->forRent($domain, Field::switch('show_taken_dates')
                 ->label(__('offer::offer.show_taken_dates'))
                 ->help(__('offer::offer.show_taken_dates_help'))
-                ->default($offer?->show_taken_dates ?? true),
+                ->default($offer?->show_taken_dates ?? true)),
             // Le téléphone et l'e-mail de contact de l'offre, facultatifs : montrés au membre qui la demande ;
             // vides, ceux du compte (décision 2026-11-21-contact-offre).
             Field::phone('phone')
@@ -314,6 +314,43 @@ class OfferForm extends Form
      * autre champ (« FCFA / jour » si meublé, décisions 2026-11-18-unite-prix-chambres
      * et 2026-11-19-contrat-formulaire-etapes-symbole-devise).
      */
+    /**
+     * Le prix ; un domaine qui connaît la vente : le loyer pour louer, le prix de vente (sans unité) pour vendre, chacun
+     * avec la valeur actuelle de l'offre (décision 2026-12-06-contrat-vente).
+     *
+     * @return list<Field>
+     */
+    private function priceFields(Domain $domain, string $currency, ?Offer $offer): array
+    {
+        $price = $this->price($domain, $currency)
+            ->default($offer?->price)
+            ->required($domain->requiresPrice())
+            ->rules(['min:0', 'max:100000000']);
+        $conditions = $domain->priceConditions();
+        if ($conditions === null) {
+            return [$price];
+        }
+
+        return [
+            $price->alsoVisibleWhen($conditions['rent']['field'], $conditions['rent']['values']),
+            Field::number('sale_price')
+                ->label((string) $domain->salePriceLabel())
+                ->suffix($currency)
+                ->default($offer?->price)
+                ->required($domain->requiresPrice())
+                ->rules(['min:0', 'max:100000000000'])
+                ->visibleWhen($conditions['sale']['field'], $conditions['sale']['values']),
+        ];
+    }
+
+    /** Un champ de location seulement, quand le domaine connaît la vente (« Montrer les dates prises »). */
+    private function forRent(Domain $domain, Field $field): Field
+    {
+        $conditions = $domain->priceConditions();
+
+        return $conditions === null ? $field : $field->alsoVisibleWhen($conditions['rent']['field'], $conditions['rent']['values']);
+    }
+
     private function price(Domain $domain, string $currency): Field
     {
         $field = Field::number('price')->label($domain->priceLabel());
@@ -367,14 +404,15 @@ class OfferForm extends Form
         foreach ($declared as $step) {
             $names = array_values(array_intersect($step['fields'], $present));
             $placed = [...$placed, ...$names];
-            $steps[] = ['title' => $step['title'], 'fields' => $names];
+            $steps[] = ['title' => $step['title'], 'fields' => $names, 'visible_when' => $step['visible_when'] ?? []];
         }
 
         $last = count($steps) - 1;
         $steps[$last]['fields'] = [...$steps[$last]['fields'], ...array_values(array_diff($present, $placed))];
 
+        // Une étape conditionnelle (« Règles » pour louer seulement, décision 2026-12-06-contrat-vente) garde ses conditions.
         return array_values(array_map(
-            fn (array $step): Step => Step::make($step['title'], $step['fields']),
+            fn (array $step): Step => array_reduce($step['visible_when'], fn (Step $built, array $condition): Step => $built->visibleWhen($condition['field'], $condition['values']), Step::make($step['title'], $step['fields'])),
             array_filter($steps, fn (array $step): bool => $step['fields'] !== []),
         ));
     }

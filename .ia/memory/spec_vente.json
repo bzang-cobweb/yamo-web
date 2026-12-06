@@ -1,0 +1,385 @@
+{
+  "concept": "vente",
+  "chantier": "2026-12-06-vente",
+  "tache": "01 — audit avant implémentation",
+  "date": "2026-12-06",
+  "commit_audite": "fd867a1a0475a4e8746253c34a977de0e11dbd02 (+ modifications non commitées de l'arbre, voir sources.arbre_partage)",
+  "resume": "État du code existant pour les concepts que touche le contrat specs/2026-12-06-vente.md : offre et domaine `rental`, formulaire de l'offre, affichage (prix, titre composé, fiche, cartes), demandes (types, règles, acceptation, édition, avis), calendrier, recherche et filtres, notifications, données de démo, tests. Aujourd'hui une offre a UN type de demande, déduit de `details.rental_type` par `RentalDomain::bookingType()` (meublée = séjour, sinon visite), lu à 6 endroits serveur. Il n'existe ni notion de transaction, ni type de bien « terrain », ni heure de visite.",
+  "sources": {
+    "contrat": "specs/2026-12-06-vente.md",
+    "fichiers_lus_en_entier": [
+      "Modules/Offer/app/Models/Offer.php",
+      "Modules/Offer/app/Domains/Domain.php",
+      "Modules/Offer/app/Domains/RentalDomain.php",
+      "Modules/Offer/app/Enums/RentalTypeEnum.php",
+      "Modules/Offer/app/Enums/BookingTypeEnum.php",
+      "Modules/Offer/app/Forms/OfferForm.php",
+      "Modules/Offer/app/Http/Requests/OfferRequest.php",
+      "Modules/Offer/app/Services/OfferService.php",
+      "Modules/Offer/app/Lists/OfferCardTitle.php",
+      "Modules/Offer/app/Support/OfferHeading.php",
+      "Modules/Offer/app/Support/OfferInfoLine.php",
+      "Modules/Offer/app/Http/Resources/OfferDetailResource.php",
+      "Modules/Offer/app/Forms/OfferBookingForm.php",
+      "Modules/Offer/app/Http/Requests/OfferBookingRequest.php",
+      "Modules/Offer/app/Models/Booking.php",
+      "Modules/Offer/app/Services/BookingService.php",
+      "Modules/Offer/app/Services/OfferAvailability.php",
+      "Modules/Offer/app/Forms/BookingAcceptForm.php",
+      "Modules/Offer/app/Forms/BookingEditForm.php",
+      "Modules/Offer/app/Services/OfferCalendar.php",
+      "Modules/Offer/app/Lists/Concerns/FiltersOffers.php",
+      "Modules/Offer/app/Lists/OfferBrowseListing.php",
+      "Modules/Offer/app/Lists/BookingFilters.php",
+      "Modules/Offer/database/seeders/OfferDatabaseSeeder.php",
+      "app/Console/Commands/ResetBookingsCommand.php",
+      "packages/form/src/Support/Step.php"
+    ],
+    "fichiers_lus_en_partie": {
+      "Modules/Offer/app/Http/Controllers/Api/OfferController.php": "méthodes store/update (60-95)",
+      "Modules/Offer/app/Http/Controllers/Api/BookingController.php": "entier, lignes vides retirées à la lecture",
+      "Modules/Offer/app/Policies/OfferPolicy.php": "77-135 (review, book, message)",
+      "Modules/Offer/app/Models/OfferCategory.php": "options() et childrenOf() (170-225)",
+      "Modules/Offer/app/Lists/OfferListing.php": "80-100 et 150-360",
+      "Modules/Offer/app/Lists/ReceivedBookingListing.php": "60-110",
+      "Modules/Offer/app/Lists/Concerns/FiltersBookings.php": "30-132",
+      "Modules/Offer/app/Lists/BookingItem.php": "25-97",
+      "Modules/Offer/app/Http/Resources/BookingResource.php": "70-219",
+      "Modules/Offer/app/Services/BookingThreadDetailsService.php": "40-130",
+      "Modules/Offer/app/Notifications/OfferNotificationFilter.php": "280-453 + relevé grep des fonctions",
+      "Modules/Offer/app/Notifications/BookingNotification.php": "relevé grep (title, stepLabel, requestLabel, toArray)",
+      "Modules/Offer/app/Support/OfferSpaceMenu.php": "40-130 et 177-197",
+      "Modules/Offer/app/Console/InviteReviewsCommand.php": "15-51",
+      "Modules/Offer/app/Services/MemberProfile.php": "50-63",
+      "Modules/Offer/database/factories/OfferFactory.php": "20-79",
+      "Modules/Offer/database/migrations/2026_11_29_210000_create_bookings_table.php": "entier",
+      "Modules/Offer/database/migrations/2026_11_30_120000_move_furnished_and_categories_to_rental_type.php": "entier",
+      "database/seeders/DemoSeeder.php": "58-114, 223-400, 400-600",
+      "packages/form/src/Support/Field.php": "600-700, 940-1010 (visibleWhen, dependsOn, validationRules)",
+      "packages/form/src/Rules/OptionBelongsToParent.php": "relevé grep",
+      "mobile/src/features/form/components/DynamicForm.tsx": "90-140 (étapes, champs visibles)",
+      "mobile/src/features/form/utils/values.ts": "72-105 (isVisible, dependentOptions)",
+      "tests (Modules/Offer/tests/Feature/...)": "noms de tous les tests des fichiers cités + corps des tests cités dans `tests`"
+    },
+    "methode_de_releve": "Lecture des fichiers ci-dessus + grep sur `bookingType(`, `BookingTypeEnum::`, `isFurnished()`, `RentalTypeEnum::of`, `PROPERTY_TYPES`, `priceLabel()`, `formattedPrice(`, `priceUnit(`, `rental_type`, `property_type` dans Modules/, app/, database/, config/, packages/. Angle mort : un endroit qui supposerait « un type par offre » sans nommer l'un de ces symboles (ex. libellé traduit en dur) n'a pas pu être trouvé par ce relevé.",
+    "arbre_partage": "Modifications non commitées présentes à l'audit (d'une autre session) : Modules/Offer/app/Lists/OfferListing.php (ajout de 'subject' aux filtres des compteurs, l. 333-353), Modules/Offer/app/Notifications/OfferNotificationFilter.php (+19/-?), tests BookingApiTest et NotificationFiltersTest, et fichiers du module Notification/Partner/Subscription. Lus tels quels."
+  },
+  "concepts": {
+    "1_offre_et_domaine": {
+      "existe": {
+        "modele_offer": "Modules/Offer/app/Models/Offer.php. Fillable l.76 : user_id, country_id, locale, category_id, title, description, status, price, details, show_address, address_visibility, show_taken_dates, phone, email, published_at, featured_until, boosted_until, starts_at, expires_at. Casts l.170-187 : details => array, price => decimal:2. `detail(name)` l.700-703 lit `details[name] ?? null` ; `detailIn(name, locale)` l.711-721. Aucune colonne ni scope de transaction. Aucun scope sur `details`.",
+        "domaine_actif": "Domain (abstrait) Modules/Offer/app/Domains/Domain.php, implémenté par RentalDomain (clé 'rental', l.24-27). COMMON_FIELDS l.22 : title, description, category_id, price, currency, address_id, indication, informations, content_locale, street, zip, region, city, status — un attribut de domaine ne peut pas porter ces noms.",
+        "attributs_rental": "RentalDomain::attributes() l.196-279, rangés dans `details` : property_type (select, required, options PROPERTY_TYPES), rental_type (select, required, RentalTypeEnum::options()), surface (number, min 1 max 10000), rooms (number), bedrooms (number, REQUIRED, integer 0-50), bathrooms, feature_flags (checkboxGroup tiré de la catégorie racine « Équipements »), available_from (date, visibleWhen rental_type ∈ unfurnishedValues), charges (money / mois, visibleWhen unfurnished), deposit_months et advance_months (visibleWhen unfurnished), deposit (money, visibleWhen furnished), check_in_from et check_out_until (select heures, visibleWhen furnished), rule_flags (catégorie « Règles »), documents (checkboxGroup DOCUMENTS).",
+        "property_types": "RentalDomain::PROPERTY_TYPES l.22 = ['apartment', 'house', 'studio', 'room']. Libellés `offer::rental.property_types.*` et `offer::rental.furnished_words.*` (lang/fr/rental.php l.19, l.26). Utilisé aussi par BookingResource::propertyType() l.217.",
+        "rental_type_enum": "Modules/Offer/app/Enums/RentalTypeEnum.php : LONG_TERM 'long_term', FURNISHED 'furnished', SHARED 'shared' ; isFurnished() l.24 ; of(Offer) l.30-35 lit details.rental_type ; unfurnishedValues() l.50-53 = [long_term, shared].",
+        "booking_type": "Domain::bookingType(Offer): ?BookingTypeEnum l.211 (null par défaut = pas de bouton). RentalDomain::bookingType l.538-541 : furnished => STAY, sinon (y compris rental_type absent) => VISIT. Un seul type par offre.",
+        "prix": "Domain::priceLabel() l.63 SANS paramètre offre ; RentalDomain::priceLabel l.54-57 = __('offer::rental.price') = « Loyer » (lang/fr/rental.php l.57). Domain::formattedPrice(offer, locale) l.195-205 FINAL : Number::currency + ' / ' + priceUnit(offer) si non null. RentalDomain::priceUnit l.103-106 : jour si meublée, sinon mois (jamais null). priceUnitWhen l.111-122 : suffixe du champ prix selon rental_type, défaut « mois ».",
+        "priceAttributes": "RentalDomain::priceAttributes l.547-550 = [charges, deposit_months, advance_months, deposit] (onglet Prix du back-office). accessAttributes l.552 = [available_from]. ruleAttributes l.284-287 = [check_in_from, check_out_until, rule_flags, documents]. listingAttributes l.529-532 = [property_type, rental_type].",
+        "facts_fiche": "RentalDomain::adjustFacts l.316-364 : retire property_type et rental_type des caractéristiques (ils sont dans le titre composé) ; retire charges/deposit_months/advance_months nuls ; meublée : ajoute 'rent' (« Prix par jour ») puis 'deposit' toujours ; sinon 'rent' (« Loyer mensuel » ou « (sans charges) ») après les charges. leadingFacts l.370-373 = ['category_id'].",
+        "filters": "RentalDomain::filters l.396-436 : property_type (chips), rental_type (chips), available_from (date, visibleWhen rental_type unfurnished), bedrooms (chips 1..4+), bathrooms (chips 1..3+), feature_flags (chips), rule_flags (chips). priceFilterAfter l.439-442 = 'bathrooms'. applyFilters l.496-524 : whereIn details->property_type, whereIn details->rental_type (valeurs inconnues ignorées), filterCount bedrooms/bathrooms, available_from (meublée ou null ou <= date), whereJsonContains feature_flags / rule_flags. offerTypeFilters l.444-455 : property_type et rental_type (chips) pour les listes de demandes.",
+        "categories": "category_id est indépendant de property_type : OfferForm propose `OfferCategory::options(withoutRoots: flagRoots())` (OfferForm l.161, OfferCategory::options l.174-200), arbre libre géré au back-office, sans lien en code avec le type de bien ni le type de location. Historique : la migration 2026_11_30_120000 a transformé les catégories long-term/furnished/shared en details.rental_type et les a supprimées.",
+        "validation_attributs": "Une seule source : les Field du domaine, via OfferForm (allFields l.265-267 `$domain->inputAttributes(...)`) et OfferRequest (FormBackedRequest, l.24-33). Field::validationRules (packages/form/src/Support/Field.php l.947-962) préfixe `exclude_unless:<champ>,<valeurs>` quand visibleWhen est posé : un champ masqué est exclu de la validation ET des données validées.",
+        "enregistrement_details": "OfferService::columns l.225-254 : details = anciens details + pour CHAQUE attribut du domaine actif `$data[name] ?? null` (traduisible : par langue). Un attribut exclu par visibleWhen est donc réécrit à null à chaque enregistrement complet. typedDetails l.85-95 pour le back-office."
+      },
+      "points_d_intervention": [
+        "Attribut `transaction` (rent|sale, défaut rent) : soit attribut de domaine dans `details` (RentalDomain::attributes, hors COMMON_FIELDS), soit colonne (alors l'ajouter à Offer fillable l.76, casts, et Domain::COMMON_FIELDS l.22 si saisi par OfferForm). Les offres existantes n'ont pas la clé : une migration additive doit l'écrire, sinon tout filtre `details->transaction = 'rent'` les exclut (voir incertitudes).",
+        "PROPERTY_TYPES l.22 : ajouter 'land' + libellés rental.property_types.land et rental.furnished_words.land (itemTitle l.74 lit furnished_words.<type> quand meublée).",
+        "rental_type l.204-207 : `required` inconditionnel → visibleWhen('transaction','rent') ; terrain loué : seulement long_term (voir risque dependsOn).",
+        "bedrooms l.218-221 : required → doit être masqué pour un terrain (visibleWhen property_type ∈ non-terrain), comme rooms, bathrooms, feature_flags ; surface reste.",
+        "Nouveaux attributs : negotiable (visibleWhen transaction=sale), land_title (sale ET land : condition double, voir risques).",
+        "RentalDomain::priceLabel l.54 / Domain::priceLabel l.63 : signature sans offre → ajouter un paramètre (Offer|null) ou une méthode par offre pour « Prix de vente » ; appelants : OfferForm l.319, OfferDetailResource l.106, AddOfferToMessageThread l.65, Filament OfferForm l.92.",
+        "RentalDomain::priceUnit l.103-106 : retourner null pour une vente (formattedPrice affiche alors le total sans unité). priceUnitWhen l.111-122 : unité dépendant de rental_type seulement, défaut « mois » → pour une vente le suffixe resterait « FCFA / mois » (voir risques).",
+        "RentalDomain::bookingType l.538-541 → remplacer par une liste de types (visite pour toute offre, + séjour si meublée et location) ; Domain::bookingType l.211 idem. Appelants à migrer : OfferBookingForm l.56, BookingService l.44, OfferDetailResource l.273, OfferPolicy::book l.114.",
+        "adjustFacts l.316-364 : ajouter le prix de vente / « Négociable » / « Titre foncier » ; itemTitle l.64-77 et itemTypeLine l.83-97 : « À vendre » à la place du type de location.",
+        "filters l.396-436 / applyFilters l.496-524 : filtre transaction (« Louer / Acheter ») ; rental_type et available_from visibles seulement pour « Louer ». offerTypeFilters l.444-455 : filtres des listes de demandes (rental_type n'a pas de sens pour une vente).",
+        "priceAttributes / ruleAttributes / listingAttributes : back-office (Filament OfferForm::attributes l.55-62) — ajouter transaction, negotiable, land_title à un onglet."
+      ]
+    },
+    "2_formulaire_offre": {
+      "existe": {
+        "fichier": "Modules/Offer/app/Forms/OfferForm.php (nom 'offer.offer').",
+        "champs_communs": "allFields l.156-310 : content_locale (édition, plusieurs langues), title (required, max 50), description, category_id (si des catégories existent), price (required si requiresPrice, min 0 max 100000000, l.181-184), street/zip/region/city/indication/address_visibility (si hasAddress), show_taken_dates (switch), phone, email, status (verrouillé si demandes ouvertes l.258-263), attributs du domaine l.265-267, informations (repeater), photos (upload, required).",
+        "etapes": "RentalDomain::formSteps l.375-390 : 1 Présentation [property_type, rental_type, category_id, title, description] · 2 Caractéristiques [surface, rooms, bedrooms, bathrooms, feature_flags] · 3 Prix et disponibilité [price, charges, deposit_months, advance_months, deposit, available_from, show_taken_dates, status] · 4 Règles [ruleAttributes] · 5 Informations [informations] · 6 Localisation [street, zip, region, city, indication, address_visibility, phone, email] · 7 Photos [photos]. OfferForm::allSteps l.350-380 : réduit chaque étape aux champs PRÉSENTS (pas visibles), retire une étape vide, met les champs non cités dans la dernière ; étape « Langue » en tête à l'édition.",
+        "step_statique": "packages/form/src/Support/Step.php : titre, sous-titre, liste de champs ; aucune condition d'affichage.",
+        "app_mobile_etapes": "mobile/src/features/form/components/DynamicForm.tsx l.102-113 : l'étape courante affiche ses champs filtrés par isVisible ; une étape dont tous les champs sont masqués est quand même montrée (vide), aucun saut d'étape.",
+        "visibleWhen": "Field::visibleWhen(field, value|list) l.683-689 : UNE seule condition (un champ, une liste de valeurs). isVisibleFor l.654-663. Mobile isVisible (values.ts l.73-80) : même règle, une seule condition.",
+        "dependsOn": "Field::dependsOn l.615-620 + OptionBelongsToParent : chaque option a UN parent ; mobile dependentOptions (values.ts l.96-105) filtre les options dont `parent` est la valeur du champ parent.",
+        "section_unique": "OfferForm::forRecord('12.3') l.60-74 : une étape seule ; OfferController::update l.86 fusionne keptInput() (valeurs actuelles des champs hors étape, l.106-120) avec les données validées de l'étape. OfferRequest l.29-32 : seules les règles de l'étape s'appliquent.",
+        "page_informations": "OfferSpaceMenu::information l.177-197 : un lien par étape de allSteps(), record `id.(index+1)`, description = libellés des champs de l'étape (tous les champs présents, visibles ou non).",
+        "enregistrement": "OfferController::store l.60-75 → OfferService::create ; update l.77-95 → OfferService::update ; details réécrits par columns() (voir concept 1)."
+      },
+      "points_d_intervention": [
+        "formSteps l.375-390 : étape 1 commence par transaction ; étape 3 « Prix » pour la vente (price, negotiable, status) ; pas d'étape « Règles » pour la vente.",
+        "Étapes conditionnelles : Step n'a pas de condition et l'app n'escamote pas une étape vide. À la création, la transaction n'est connue qu'après l'étape 1 → soit la condition d'étape est ajoutée au package form + app (l'app : demander avant, mémoire « App servie par le serveur »), soit l'étape « Règles » reste et n'affiche rien pour une vente (contraire au contrat « Pas d'étape Règles »). À l'édition (record connu), allSteps() peut omettre l'étape selon details.transaction de l'offre.",
+        "Numérotation des sections : OfferForm::record/forRecord('id.n') et OfferSpaceMenu::information indexent allSteps() ; si les étapes diffèrent par transaction, les numéros diffèrent d'une offre à l'autre (cohérent tant que allSteps() lit l'offre).",
+        "price() l.317-329 : suffixe « devise / unité » par priceUnitWhen (rental_type) ; pour une vente il faut un suffixe sans unité (le suffixe ne peut suivre qu'UN champ : suffixWhen(field, suffixes)).",
+        "Libellé du prix l.319 : priceLabel() sans offre ; « Prix de vente » à la saisie ne peut pas suivre le champ transaction côté app (pas de labelWhen relevé) — voir incertitudes.",
+        "keptInput l.106-120 : en édition par étape, changer transaction à l'étape 1 garde les valeurs des autres étapes sans les revalider ; columns() réécrit ensuite les attributs exclus à null seulement s'ils sont exclus par la validation de la requête courante.",
+        "OfferSpaceMenu::information l.188-192 : la description d'une étape liste aussi les champs masqués (ex. « Charges » pour une vente) — à filtrer par isVisibleFor(details)."
+      ]
+    },
+    "3_affichage": {
+      "existe": {
+        "titre_compose": "OfferCardTitle::of l.19-27 : [titre saisi, itemTypeLine ?? itemTitle] ; composedFirst l.36-41 inverse (ligne du type en titre) pour accueil, Mes offres, Mes réservations. RentalDomain::itemTypeLine l.83-97 : « Location meublée · Studio · Douala » (rental_types.<value> · property_types.<type> · ville). itemTitle l.64-77 : « Studio · meublé · Douala ».",
+        "OfferHeading": "Modules/Offer/app/Support/OfferHeading.php l.21-37 : titre saisi + OfferCardTitle::of()[1] en sous-titre, pour l'en-tête des pages de notification (demande, discussion).",
+        "OfferInfoLine": "Modules/Offer/app/Support/OfferInfoLine.php : ligne « Offre » (titre en lien) en tête de « Info » ; indépendant du type.",
+        "fiche": "OfferDetailResource::toArray l.51-151 : composed_title l.103 ; price l.105-108 = {label: priceLabel(), value: formattedPrice()} ; facts l.247-266 (catégorie, attributs visibles hors règles via displayed() l.311-349 qui saute un attribut masqué par sa condition `isVisibleFor(details)` l.319, puis adjustFacts, puis leadingFacts) ; rules l.64 ; booking l.271-290 = {type, label: actionLabel(), form: 'offer.booking', link: '/profile/offer.booking?record=ID', opens_in: 'sheet'} ou null si bookingType null ou offre non visible ; publisherAction l.435-452 « Envoyer un message ».",
+        "libelle_bouton": "BookingTypeEnum::actionLabel l.23-26 → offer::booking.actions.<type> : stay = « Réserver », visit = « Demander une visite » (lang/fr/booking.php l.9).",
+        "carte_recherche": "OfferBrowseListing::item l.322-345 : composedFirst + highlight = itemDetails (vide pour rental) · formattedPrice.",
+        "carte_mes_offres": "OfferListing::item l.282-358 : composedFirst, statusTag, highlight itemDetails · formattedPrice (l.285, l.304), detail = addressLine, link OfferSpaceMenu ; compteurs demandes en attente / non lues.",
+        "autres_prix": "WishlistOffersListing l.162 (formattedPrice) ; AddOfferToMessageThread l.63-65 (priceLabel + formattedPrice) ; OfferBookingForm l.100 (aide sous le départ) ; BookingItem l.51-53."
+      },
+      "points_d_intervention": [
+        "itemTypeLine / itemTitle (RentalDomain l.64-97) : « À vendre » à la place du type de location — touche d'un coup OfferCardTitle (cartes, fiche composed_title, OfferHeading, sous-titre d'abonnement Offer::subscriptionSubtitle l.579-582, calendrier overviewDay l.181, options de BookingFilters).",
+        "OfferDetailResource l.105-108 : libellé « Prix de vente » (priceLabel par offre) et valeur « 45 000 000 FCFA · Négociable » ; formattedPrice est `final` dans Domain l.195 : « Négociable » soit dans formattedPrice (alors aussi dans l'aide du formulaire de demande, le fil de message, les favoris, BookingItem), soit seulement aux appelants fiche/cartes (OfferBrowseListing l.327, OfferListing l.285, WishlistOffersListing l.162).",
+        "OfferDetailResource::booking l.271-290 : un seul bouton ; label « Demander » pour une meublée, « Demander une visite » sinon ; `type` servi aujourd'hui = stay|visit (mobile features/offer/types/index.ts l.50 le type 'stay' | 'visit', non utilisé en logique d'après le relevé).",
+        "adjustFacts : titre foncier dans les caractéristiques d'un terrain à vendre ; displayed() saute les attributs masqués par condition unique."
+      ]
+    },
+    "4_demandes": {
+      "existe": {
+        "modele": "Modules/Offer/app/Models/Booking.php : table bookings (migration 2026_11_29_210000) ; type casté BookingTypeEnum l.97 ; check_in date, check_out date nullable (départ d'un séjour ; null pour une visite depuis la migration 2026_11_30_230000_keep_one_visit_date) ; guests, unit_price, total, currency nullables. AUCUNE colonne d'heure : une visite n'a qu'une date.",
+        "scopes": "awaitingAnswer l.237-240 (pending et pas expirée, EXPIRES_AFTER l.188 tient compte du type) ; expired l.196-202 ; completed l.210-216 ; open l.224-230 ; overlapping l.248-253 = type STAY seulement, nuits [from, to[ ; inPeriod, inStatusGroup.",
+        "methodes_par_type": "days() l.258-262, isExpired l.312-318, dateLines l.367-386 (visite : une ligne « Visite » ; séjour : arrivée/départ avec heures de l'offre), period l.392-402.",
+        "enum_type": "BookingTypeEnum : STAY 'stay', VISIT 'visit' ; label(), actionLabel(), options().",
+        "formulaire_demande": "OfferBookingForm (nom 'offer.booking') : type() l.54-57 = domaine->bookingType(offer) ?? VISIT. fields() l.68-121 : VISIT → [check_in (« Date souhaitée », calendrier des jours bloqués, règles dates + onePending), message] ; STAY → [check_in (+ noOwnOverlap), check_out (after:check_in, ≤ MAX_DAYS, aide prix), guests (required 1..20), message]. Les deux types utilisent le MÊME nom de champ `check_in`. Jours indisponibles l.82-84 = OfferAvailability::unavailableDays(offer, type, …) si show_taken_dates. title l.225-228, submission l.246-254, submitLabel l.256-259 par type.",
+        "regle_une_en_attente": "onePending l.192-204 : pour une VISITE seulement ; refuse si le membre a sur l'offre une demande awaitingAnswer de N'IMPORTE QUEL type (pas de filtre `type`). Message offer::booking.form.pending_exists (lang/fr/booking.php l.88).",
+        "regle_chevauchement_propre": "noOwnOverlap l.139-187 : pour un SÉJOUR seulement ; refuse si le membre a une demande pending ou accepted qui chevauche (scope overlapping = séjours). Plusieurs séjours en attente du même membre à des dates distinctes sont acceptés (décision 2026-11-21-meuble-plusieurs-reservations). Message own_overlap l.89.",
+        "requete_creation": "OfferBookingRequest l.20-26 → OfferBookingForm::forRecord (Gate 'book'). BookingController::store → BookingService::request l.42-79 : type = domaine->bookingType(offer) ?? VISIT (l.44) — le type n'est PAS lu dans la requête ; check_out, guests, unit_price, total seulement pour STAY ; verrou offre ; OfferAvailability::conflicts → 'check_in' unavailable.",
+        "policy_book": "OfferPolicy::book l.112-122 : 404 si non visible ou bookingType null ; 403 sur sa propre offre.",
+        "disponibilite": "OfferAvailability : conflicts l.25-43 (jour bloqué pour tous ; séjour accepté qui chevauche pour un SÉJOUR seulement ; une visite n'est jamais en conflit avec une autre visite ni avec un séjour) ; sameDayPendingVisits l.50-65 ; overlappingPending l.73-87 (séjours seulement) ; pendingOn l.95-106 ; unavailableDays l.114-135 (bloqués ; + nuits des séjours acceptés pour un SÉJOUR).",
+        "acceptation": "BookingService::answer l.163-191 : conflicts() puis settle ; acceptOtherVisits → accepte les visites en attente du même jour ; puis refuse les séjours en attente qui chevauchent (overlappingPending). BookingAcceptForm : case accept_other_visits si sameDayPendingVisits > 0 (l.46-59, libellés booking.profile.accept_same_day_visits / booking.answer.accept_other_visits) ; notice l.88-99 = nombre de séjours qui seront refusés (booking.profile.accept_overlaps). BookingController::accept (bouton de carte) : answer sans acceptOtherVisits.",
+        "plusieurs_visites_meme_jour": "Déjà possible côté règle : conflicts() n'oppose pas deux visites ; seules les dates bloquées empêchent une visite.",
+        "edition": "BookingEditForm étend OfferBookingForm (nom 'offer.booking.edit') : forRecord l.24-32 pose editing et offer ; NE redéfinit PAS type() → les champs suivent le type de l'OFFRE (domaine), pas booking->type. BookingService::update l.87-116 utilise bien booking->type.",
+        "annulation": "BookingService::cancel l.249-260, Booking::isCancellable l.267-270 : indépendants du type.",
+        "expiration_fin": "Commandes booking:expire / booking:complete (Console/ExpireBookingsCommand, CompleteBookingsCommand) sur les scopes expired/completed, qui tiennent compte du type.",
+        "avis": "InviteReviewsCommand l.24-50 : invite après TOUTE demande terminée, séjour ou visite (description l.19 « après un séjour ou une visite terminé ») ; BookingReviewInvitation l.79 a une variante '_visit'. Booking::canInviteReview l.333-336 et OfferPolicy::review l.93-96 (« Après un séjour ou une visite terminé ») : aucun filtre de type.",
+        "listes_demandes": "ReceivedBookingListing::filters l.75-86 : bookingType()->visibleWhen('offer', ['']) — commentaire l.81-82 « un logement ne reçoit qu'un type de demande » ; BookingFilters::bookingType l.37-43 (segmented Tous/Séjour/Visite), applyBookingType l.49-55. FiltersBookings::filters l.39-78 (Mes réservations) : bookingType toujours + offerTypeFilters.",
+        "member_profile": "MemberProfile::stays l.55-62 : compte les séjours acceptés/terminés du membre."
+      },
+      "points_d_intervention": [
+        "Type choisi par la requête : OfferBookingForm doit exposer un champ de type (segmented « Séjour / Visite », défaut Séjour) pour une meublée en location, et BookingService::request l.44 doit lire le type validé (restreint aux types que l'offre accepte) au lieu du domaine.",
+        "Champs dépendants : check_out et guests visibleWhen type=stay ; check_in commun mais son libellé (« Arrivée » / « Date souhaitée »), ses règles (noOwnOverlap vs onePending) et son calendrier (unavailableDays dépend du type) diffèrent — un champ ne peut pas avoir deux définitions sous le même nom (voir risques).",
+        "« Date et heure pour une visite » (contrat) : aucune colonne d'heure dans bookings ; migration + champ + dateLines/period/notifications à prévoir, ou écart à arbitrer.",
+        "onePending l.192-204 : ajouter `->where('type', VISIT)` (une demande de séjour en attente ne doit plus bloquer une visite) ; et pour le séjour, décider s'il faut aussi « une en attente par type » (contredit l'existant, voir contradictions).",
+        "BookingEditForm : redéfinir type() pour retourner editing->type (sinon une visite sur une meublée s'édite avec les champs du séjour) ; ne pas proposer de changer le type à l'édition.",
+        "OfferPolicy::book l.114 : « peut demander » = la liste de types non vide.",
+        "BookingAcceptForm / answer : déjà corrects pour plusieurs visites le même jour (rien à changer pour la règle) ; overlappingPending ne refuse que des séjours.",
+        "ReceivedBookingListing l.81-83 : retirer visibleWhen('offer', ['']) (ou le conditionner) pour proposer « Séjour ou visite » sur une offre qui reçoit les deux ; adapter le test qui fige ce visible_when (BookingApiTest l.562-564).",
+        "Avis : décider si une visite terminée invite encore (InviteReviewsCommand, canInviteReview, OfferPolicy::review) — le contrat suppose que non « comme aujourd'hui », ce qui est faux (voir contradictions)."
+      ]
+    },
+    "5_calendrier": {
+      "existe": {
+        "service": "Modules/Offer/app/Services/OfferCalendar.php. month l.37-66 (une offre), overview l.76-146 (onglet « Calendrier » de « Mes offres », toutes ses offres du pays), overviewDay l.154-205, day l.227-277, nextDayToHandle l.291-296.",
+        "qui_a_un_calendrier": "TOUTE offre du propriétaire : routes {offer}/calendar et {offer}/calendar/{date} avec ->can('update','offer') (routes/api.php l.60-61), onglet my-offers/calendar (l.32), lien « Calendrier » de OfferSpaceMenu::page l.95-96 / calendarLink l.51-56 sans condition de type. Aucune restriction « meublée seulement » trouvée.",
+        "affichage": "states l.321-357 : séjours = nuits [check_in, check_out[ (coversNight l.435-438), visites = leur jour (visitsOn l.429-433). États conflict > accepted > blocked > pending > free. Conflit = séjour en attente sur nuit acceptée/bloquée ou 2 séjours en attente même nuit, OU visite en attente sur jour bloqué ou 2 visites en attente le même jour (l.345, décision 2026-11-22-calendrier-visites-chevauchement). Une visite acceptée colore son jour « accepted ».",
+        "blocage": "Une visite ne bloque pas de nuit : unavailableDays ne prend les séjours acceptés que pour une demande de séjour ; day() l.233 : « Bloquer » refusé (note block_accepted) seulement si un SÉJOUR accepté couvre le jour ; BookingService::block l.198-218 refuse si séjour accepté chevauche, puis refuse les demandes en attente du jour (visites comprises, pendingOn).",
+        "bookings_lus": "bookings() l.399-412 : pending, expired, accepted/completed (held) ; séjours qui chevauchent ou visites du mois."
+      },
+      "points_d_intervention": [
+        "Rien à ouvrir côté accès : le calendrier existe déjà pour toute offre (le contrat « toute offre a son calendrier » est déjà vrai côté serveur).",
+        "states l.345 : deux visites en attente le même jour = « conflict » (rouge) ; avec « plusieurs visites acceptables le même jour », décider si ce rouge reste (test test_two_pending_visits_on_the_same_day_are_an_overlap le fige).",
+        "Une meublée recevant les deux types : states, overview, overviewDay, day traitent déjà chaque demande selon son propre type (pas selon l'offre) — fonctionne sans changement de règle ; vérifier seulement les libellés/légendes."
+      ]
+    },
+    "6_recherche_et_filtres": {
+      "existe": {
+        "trait": "Modules/Offer/app/Lists/Concerns/FiltersOffers.php : offerFilters l.34-83 = region (select requis dans la recherche, chips ailleurs) · city (pas dans la recherche) · filtres du domaine avec « Prix » inséré après priceFilterAfter (withPriceFilter l.91-104) · identified. Les filtres du domaine viennent APRÈS la région.",
+        "prix": "priceSlider l.114-135 : maximum = plus haut prix des offres restreintes par PRICE_SCOPE_FILTERS l.23 = ['region', 'rental_type'] (décision 2026-12-06-prix-max-selon-filtres), sinon de toutes ; pas = 1/2/5×10^n pour ~50 crans.",
+        "application": "applyOfferFilters l.155-182 : region, city, price min/max sur la colonne price, identified, puis Domain::applyFilters.",
+        "recherche": "OfferBrowseListing (nom 'offer.browse') : filters l.140-145 et filtersFor l.148-151 (offerFilters sur visibleToOthers, regionRequired, sans ville) ; applyFilters l.153-156 ; query = visibleToOthers, vedettes épinglées en tête. Carrousels de l'accueil par région l.175-197 et « À la une » l.245-268 sans filtre de type.",
+        "mes_offres": "OfferListing::filters l.163-185 : status (chips), booking_status (chips), puis parmi offerFilters seulement SEARCH_FILTERS_KEPT l.188 = ['region', 'property_type', 'rental_type'] ; applyFilters l.190-219.",
+        "listes_demandes": "FiltersBookings::filters l.39-78 : statuses, period, booking_type, offerTypeFilters (property_type, rental_type), region, city, offer ; applyFilters l.84-109 applique offerTypeFilters via Domain::applyFilters sur l'offre.",
+        "notifications": "OfferNotificationFilter::fields l.284-311 : offer + chips rental_type (visibleWhen type=booking) ; apply l.313-360 filtre details->rental_type (l.340-347)."
+      },
+      "points_d_intervention": [
+        "« Louer / Acheter » EN TÊTE de la recherche : offerFilters place la région avant les filtres du domaine ; il faut un emplacement avant la région (nouveau hook de Domain ou champ commun dans le trait).",
+        "PRICE_SCOPE_FILTERS l.23 : ajouter le filtre transaction (sinon le maximum du curseur mêle loyers et prix de vente) ; si aucun choix de transaction par défaut, le maximum « de toutes » serait celui d'une vente.",
+        "Domain::applyFilters / RentalDomain::applyFilters l.496-524 : filtre transaction ; offres existantes sans la clé (voir incertitudes MariaDB/SQLite sur details->…).",
+        "rental_type (filters l.404-406) et available_from (l.411-414) : visibleWhen transaction=rent (condition unique : available_from dépend déjà de rental_type).",
+        "OfferListing SEARCH_FILTERS_KEPT l.188 : ajouter le filtre transaction dans « Mes offres » si voulu.",
+        "OfferNotificationFilter l.303-306 et l.340-347 : filtre « Type de location » des notifications — une vente n'a pas de rental_type.",
+        "Accueil (carrousels par région, « À la une ») : mêle location et vente ; le contrat ne dit rien (voir incertitudes)."
+      ]
+    },
+    "7_notifications": {
+      "existe": {
+        "titres": "BookingNotification::title l.64-69 → offer::booking.notify.card_title.<type|any> ; stepLabel l.72-75 ; requestLabel l.81-84 → request_lower.<type|any>. toArray l.180+ stocke booking_type l.196. Tout est calculé depuis booking->type (par demande, pas par offre).",
+        "filtre_notifications": "OfferNotificationFilter::title l.116-129 et bookingType() l.136-143 : booking->type, sinon data.booking_type.",
+        "page_demande": "BookingThreadDetailsService::forThread : lines_title l.52, title l.62 (detail_title.<type>), type_label l.68 « Réservation · Séjour/Visite », heading OfferHeading l.73-76.",
+        "lignes_booking_resource": "BookingResource::lines l.70-90 : dateLines, available_from (VISITE seulement, l.99-108), adresse, guests, days, puis VISITE → monthly() l.150-180 (charges, « Loyer mensuel », caution et avance en mois, total) / SÉJOUR → price() (« Prix par jour ») + stay() (caution, total). price() l.117-136 : libellé « Loyer mensuel » pour toute VISITE. offer() l.200-210 : rental_type (libellé) et property_type.",
+        "cartes_demandes": "BookingItem::make l.26-75 : itemTitle, type label + period, prix unitaire figé ou formattedPrice."
+      },
+      "points_d_intervention": [
+        "BookingResource::lines l.87-89 et price() l.130 : une visite d'une meublée afficherait « Loyer mensuel » avec un prix par jour et des lignes de charges/caution en mois (monthly) ; une visite d'une vente afficherait « Loyer mensuel » sur un prix de vente → les lignes doivent dépendre de l'offre (transaction, rental_type) et plus seulement du type de demande.",
+        "BookingResource::availableFrom l.99-108 : pour une visite, lit details.available_from (absent pour une vente / meublée : la ligne disparaît d'elle-même).",
+        "BookingResource::offer l.206 : rental_type null pour une vente → « À vendre » à servir à la place.",
+        "Titres de notification : déjà par demande, rien à changer pour « plusieurs types par offre »."
+      ]
+    },
+    "8_seeders_et_reset": {
+      "existe": {
+        "OfferDatabaseSeeder": "Modules/Offer/database/seeders/OfferDatabaseSeeder.php : seulement les catégories du domaine (RentalDomain::categories : « Règles », « Équipements »).",
+        "DemoSeeder": "database/seeders/DemoSeeder.php : run l.58-113 ; offres du membre (OFFERS, 20, créées seulement si le membre en a < 20, l.86-88) ; OTHER_OFFERS l.410-440 (un meublé, une location, une colocation du visiteur 1, créées une fois par titre) ; VISITOR_OFFERS (visiteurs 2 et 3) ; bookings() l.223-292 via BookingService::request($user, $offer, ['check_in','check_out','guests','message']) — le type vient du domaine ; BOOKINGS l.315-335 (rangs 1,4,9,10,14 meublés = séjours ; 0,2,3,12 = visites), MEMBER_BOOKINGS, MEMBER_OVERLAPS, ANSWERS ; details écrits directement (property_type, rental_type, surface…).",
+        "reset": "app/Console/Commands/ResetBookingsCommand.php (booking:reset) : supprime toutes les demandes et leurs notifications (BookingStepEnum::notifications() + BookingReviewInvitation), puis relance DemoSeeder ; refusé en production. Les offres existantes ne sont pas recréées (gardes par compte/titre)."
+      },
+      "points_d_intervention": [
+        "Offres à vendre (dont un terrain et une chambre) et un terrain à louer : ajouter des entrées idempotentes (par titre) — la garde « < 20 offres » de offers() empêche d'ajouter au membre une 21e offre par OFFERS.",
+        "Visites sur une meublée : BookingService::request doit accepter un `type` dans $data ; les tableaux BOOKINGS/MEMBER_BOOKINGS déduisent aujourd'hui le type du rang de l'offre.",
+        "details des offres de démo existantes : sans transaction (couvert par la migration additive si elle remplit la clé)."
+      ]
+    },
+    "9_tests_qui_figent_l_existant": {
+      "un_type_par_offre_ou_meublee_sejour_seulement": [
+        "Modules/Offer/tests/Feature/Api/BookingApiTest.php::test_the_offer_page_serves_the_button_by_type_and_never_to_its_owner (l.91-114) : data.booking = {type: 'stay', label: 'Réserver', …} pour une meublée, {type: 'visit', label: 'Demander une visite'} sinon.",
+        "BookingApiTest::test_the_form_asks_dates_and_guests_for_a_stay_and_a_date_for_a_visit (l.133-153) : champs exacts ['check_in','check_out','guests','message'] pour une meublée, ['check_in','message'] sinon ; titres « Réserver » / « Demander une visite ».",
+        "BookingApiTest::test_today_is_the_day_of_the_offer_country (l.116-131) : data.fields.0 / data.fields.1 = check_in / check_out d'une meublée (indices positionnels).",
+        "BookingApiTest::test_invalid_requests_are_refused (l.178-204) : deux séjours en attente du même membre à des dates distinctes acceptés (2 demandes) — contredit « une en attente par type ».",
+        "BookingApiTest::test_a_visit_keeps_one_date_and_no_price (l.297-307) : POST sans type sur une non-meublée → visite.",
+        "BookingApiTest::test_requests_and_my_bookings_filter_stays_and_visits (l.540-565) : visible_when du filtre booking_type = ['offer', ['']] dans les demandes reçues (fige « un logement ne reçoit qu'un type »).",
+        "BookingApiTest::test_accepting_from_the_card_and_the_counter_of_each_home (l.613) et ::test_my_bookings_are_filtered_by_status_city_and_offer_types_with_a_search_button (l.703) : ordre exact des filtres (['status','period','booking_type','offer'] ; ['status','period','booking_type','property_type','rental_type','region','city','offer']).",
+        "Modules/Offer/tests/Feature/Api/OfferCalendarApiTest.php::test_two_pending_visits_on_the_same_day_are_an_overlap (l.266-278).",
+        "Modules/Offer/tests/Feature/Api/BookingAvailabilityTest.php::test_a_visit_is_only_stopped_by_a_blocked_day (l.107), ::test_accepting_a_visit_can_accept_the_other_visits_of_that_day (l.263-297) — cohérents avec le contrat.",
+        "Modules/Offer/tests/Feature/Api/OfferApiTest.php::test_the_app_form_comes_in_the_5_steps_of_the_domain (l.313-353) : titres et champs exacts des 7 étapes ; étape 1 validée avec ['property_type','rental_type','title'].",
+        "OfferApiTest::test_a_furnished_home_has_no_charges (l.244), ::test_an_unfurnished_home_has_a_deposit_and_rent_in_advance_in_months (l.268), ::test_a_furnished_home_has_a_deposit_amount (l.293), ::test_the_number_of_bedrooms_is_required (l.354), ::test_attributes_are_validated_by_the_domain_schema (l.600).",
+        "Modules/Offer/tests/Feature/Api/OfferFiltersApiTest.php::test_the_highest_price_follows_the_chosen_region_and_rental_type (l.94), ::test_the_list_describes_its_filters (l.159).",
+        "Modules/Offer/tests/Feature/Api/BookingThreadTest.php l.460-535 : lignes d'une visite (flat, monthly) et d'un séjour (studio).",
+        "Modules/Offer/tests/Feature/Api/OfferDetailApiTest.php::test_a_furnished_home_does_not_show_old_charges (l.113), ::test_the_features_show_the_deposit_and_the_rent_in_advance (l.121)."
+      ],
+      "avis_apres_visite": [
+        "Modules/Offer/tests/Feature/InviteReviewsCommandTest.php::test_members_of_recently_completed_bookings_are_invited_once (l.44-67) : une VISITE terminée est invitée (Notification::assertSentTo($visit->user, …)).",
+        "Modules/Offer/tests/Feature/Api/OfferReviewApiTest.php::test_the_api_refuses_what_the_app_hides (l.190-219, l.203-204) : une visite terminée donne can_review = true."
+      ],
+      "manque": "Aucun test relevé sur `pending_exists` (onePending) ni sur l'édition d'une visite d'une offre meublée."
+    }
+  },
+  "contradictions_et_risques": [
+    {
+      "id": "C1",
+      "nature": "contradiction contrat / code",
+      "constat": "Contrat (défaut 6) : « Après une visite : pas d'invitation à donner un avis (seul un séjour terminé y invite, comme aujourd'hui) ». Code : InviteReviewsCommand l.19 et l.28-49 invite après TOUTE demande terminée (visite comprise), BookingReviewInvitation l.79 a une variante visite, OfferPolicy::review l.93-96 autorise l'avis après une visite terminée ; tests InviteReviewsCommandTest l.47/l.57 et OfferReviewApiTest l.203-204 le figent (décision 2026-11-22-avis-apres-demande-terminee).",
+      "a_trancher": "Garder l'existant (visites invitées) ou appliquer le défaut 6 (changer commande, policy, canInviteReview et deux tests)."
+    },
+    {
+      "id": "C2",
+      "nature": "contradiction contrat / code",
+      "constat": "Contrat : « une demande en attente par offre, par membre et par type ». Code : pour un séjour, pas de limite d'attente — plusieurs séjours en attente du même membre à des dates distinctes (noOwnOverlap seulement, décision 2026-11-21-meuble-plusieurs-reservations, test test_invalid_requests_are_refused l.193-197). Pour une visite, la limite compte aujourd'hui TOUS les types (onePending sans filtre type).",
+      "a_trancher": "Le contrat vise-t-il seulement « une visite en attente n'empêche pas un séjour » (filtrer onePending par type, garder les séjours multiples), ou impose-t-il aussi un seul séjour en attente (défait la décision 2026-11-21) ?"
+    },
+    {
+      "id": "C3",
+      "nature": "écart contrat / modèle",
+      "constat": "Contrat : formulaire de visite « date et heure ». La table bookings n'a pas d'heure (check_in date) et une visite n'a qu'une date (décision 2026-11-22-visite-une-seule-date).",
+      "a_trancher": "Ajouter une heure (migration, champ, affichage partout) ou s'en tenir à la date."
+    },
+    {
+      "id": "R1",
+      "nature": "risque technique — package form",
+      "constat": "visibleWhen n'accepte qu'UNE condition (Field l.683-689 ; mobile values.ts l.73-80). « Titre foncier » = vente ET terrain ; « caractéristiques sauf surface » = terrain (louer ou vendre) ; « Négociable » = vente. La condition double n'est pas exprimable sans changer le package et l'app.",
+      "pistes_observees": "Aucune décision ; à arbitrer (le contrat dit « rien à changer dans l'app » seulement pour le bouton de la fiche)."
+    },
+    {
+      "id": "R2",
+      "nature": "risque technique — liste dépendante",
+      "constat": "« Terrain loué : seule la longue durée » : dependsOn donne UN parent par option (OptionBelongsToParent, mobile dependentOptions l.96-105) ; long_term devrait appartenir à tous les types de bien. Non exprimable tel quel ; une règle serveur seule refuserait sans que l'app masque les autres options.",
+      "pistes_observees": "aucune dans le code"
+    },
+    {
+      "id": "R3",
+      "nature": "risque technique — étapes",
+      "constat": "Step n'a pas de condition ; l'app montre une étape même si tous ses champs sont masqués (DynamicForm l.107-113). « Vendre : pas d'étape Règles » n'est pas réalisable à la création sans changer package + app ; à l'édition, allSteps() peut lire details.transaction.",
+      "pistes_observees": "aucune"
+    },
+    {
+      "id": "R4",
+      "nature": "risque technique — formulaire de demande",
+      "constat": "Séjour et visite partagent le nom `check_in` mais pas le libellé, les règles (noOwnOverlap / onePending) ni le calendrier (unavailableDays dépend du type). Un formulaire unique avec choix « Séjour / Visite » demande soit deux champs de date distincts (visibleWhen type) avec un nom différent pour la visite, soit un check_in générique dont les règles lisent le type validé.",
+      "pistes_observees": "aucune"
+    },
+    {
+      "id": "R5",
+      "nature": "risque — édition d'une demande",
+      "constat": "BookingEditForm hérite de OfferBookingForm::type() (type de l'offre) : avec deux types par offre, une visite d'une meublée s'éditerait avec les champs du séjour.",
+      "pistes_observees": "redéfinir type() sur editing->type"
+    },
+    {
+      "id": "R6",
+      "nature": "risque — affichage des lignes",
+      "constat": "BookingResource::lines suppose visite ⇒ location non meublée (« Loyer mensuel », charges, caution et avance en mois). Faux dès qu'une meublée ou une vente reçoit des visites.",
+      "pistes_observees": "lignes selon l'offre"
+    },
+    {
+      "id": "R7",
+      "nature": "risque — données existantes et SQL JSON",
+      "constat": "Si transaction est dans details, les offres existantes n'ont pas la clé ; un filtre `details->transaction = rent` les exclurait. Les filtres sur details->… et le maximum du prix doivent être vérifiés sur MariaDB (mémoire « Tests SQLite, local MariaDB »).",
+      "pistes_observees": "migration additive qui écrit la clé, ou filtre « rent ou absent »"
+    },
+    {
+      "id": "R8",
+      "nature": "risque — prix",
+      "constat": "priceLabel() n'a pas d'offre en paramètre ; formattedPrice est final ; priceUnit ne retourne jamais null pour rental ; le suffixe du champ prix ne suit qu'UN champ (rental_type). Le libellé « Prix de vente » à la saisie et le suffixe sans unité ne peuvent pas suivre « Vendre » avec les outils actuels du formulaire.",
+      "pistes_observees": "aucune"
+    },
+    {
+      "id": "R9",
+      "nature": "commentaire de code devenu faux",
+      "constat": "ReceivedBookingListing l.81-82 « un logement ne reçoit qu'un type de demande » ; RentalTypeEnum l.7-10 « décide ce qu'on demande » ; BookingTypeEnum l.6-8 « Le domaine dit lequel convient » ; OfferBookingForm l.21-27.",
+      "pistes_observees": "à réécrire avec le code"
+    }
+  ],
+  "decisions_concernees": [
+    "2026-11-19-contrat-reservations", "2026-11-20-contrat-type-de-location", "2026-11-21-meuble-plusieurs-reservations",
+    "2026-11-22-visite-une-seule-date", "2026-11-22-accepter-autres-visites", "2026-11-22-calendrier-visites-chevauchement",
+    "2026-11-22-avis-apres-demande-terminee", "2026-12-05-filtre-sejour-visite", "2026-12-06-prix-max-selon-filtres",
+    "2026-12-06-recherche-prix-apres-salles-de-bain", "2026-11-18-prix-par-nuit-ou-mois", "2026-11-20-disponibilite-sans-meuble"
+  ],
+  "incertitudes": [
+    "Le skill d'enveloppe `bza-dev:audit-source` n'a pas été trouvé sur la machine : l'enveloppe suit la forme des specs voisines de .ia/memory (concept, chantier, tache, date, resume, sources, …, incertitudes, stack).",
+    "Les décisions citées n'ont pas été relues dans .ia/context/decisions : leurs noms viennent des commentaires du code.",
+    "Le back-office (Filament OfferForm, BookingTable, BookingInfolist) n'a été que survolé (attributes() l.55-62, priceLabel l.92) : non audité en détail.",
+    "packages/form/src/Filament/FieldComponent.php l.98-133 traite visibleWhen côté back-office sans exclude_unless : comportement non audité.",
+    "Aucun mécanisme relevé pour changer le LIBELLÉ d'un champ selon un autre champ (labelWhen) ; recherche limitée à Field.php l.600-700/940-1010 et aux noms suffixWhen/dependsOn/reloads — un mécanisme existant ailleurs n'est pas exclu.",
+    "Le type `booking.type` servi par la fiche est déclaré côté mobile (features/offer/types/index.ts l.50, features/notification/types.ts l.90) ; aucun usage logique relevé par grep sur 'stay'/'visit' — un usage indirect n'est pas exclu.",
+    "Abonnement d'affichage (« mêmes formules qu'une location ») : aucun lien entre Subscription et rental_type trouvé par grep ; le module Subscription n'a pas été audité.",
+    "RemindBookingsCommand, BookingReminder, BookingAnswerForm, BookingRefuseForm, BookingCancelForm, BookingInviteReviewForm, BookingMessageForm, BookingPolicy : non lus en entier (variantes '_visit' relevées par grep dans BookingReminder l.81).",
+    "Mes réservations (BookingListing) : seulement via FiltersBookings et BookingItem."
+  ],
+  "stack": {
+    "tables": {
+      "offers": {
+        "colonnes_relevees": "user_id, country_id, locale, category_id (nullable), title (json traduit), url (slug traduit), description (json traduit, nullable), status (OfferStatusEnum), price (decimal:2, nullable), details (json, cast array, nullable), show_address (bool, défaut true), address_visibility (défaut 'accepted'), show_taken_dates (bool, défaut true), phone, email, published_at, featured_until (date), boosted_until (date), starts_at, expires_at, reviews_avg_rating, reviews_count, views_count, deleted_at (SoftDeletes)",
+        "source": "Offer.php fillable l.76, \\$attributes l.81, casts l.170-187 ; types SQL exacts non relus (migrations multiples non lues sauf create_bookings et move_furnished)",
+        "details_cles_rental": ["property_type", "rental_type", "surface", "rooms", "bedrooms", "bathrooms", "feature_flags", "available_from", "charges", "deposit_months", "advance_months", "deposit", "check_in_from", "check_out_until", "rule_flags", "documents"]
+      },
+      "bookings": {
+        "colonnes": [
+          {"nom": "id", "type": "bigint pk"},
+          {"nom": "offer_id", "type": "foreignId, cascadeOnDelete"},
+          {"nom": "user_id", "type": "foreignId, cascadeOnDelete"},
+          {"nom": "type", "type": "string(16)", "values": ["stay", "visit"], "nullable": false},
+          {"nom": "check_in", "type": "date", "nullable": false},
+          {"nom": "check_out", "type": "date", "nullable": true},
+          {"nom": "guests", "type": "unsignedTinyInteger", "nullable": true},
+          {"nom": "message", "type": "text", "nullable": true},
+          {"nom": "unit_price", "type": "decimal(12,2)", "nullable": true},
+          {"nom": "total", "type": "decimal(14,2)", "nullable": true},
+          {"nom": "currency", "type": "string(3)", "nullable": true},
+          {"nom": "status", "type": "string(16)", "default": "pending"},
+          {"nom": "refusal_message", "type": "text", "nullable": true},
+          {"nom": "answered_at", "type": "timestamp", "nullable": true},
+          {"nom": "cancelled_at", "type": "timestamp", "nullable": true}
+        ],
+        "colonnes_ajoutees_ensuite_non_relues_en_migration": ["cancel_message", "show_address", "review_invited_at", "acceptance_message", "reminded_at"],
+        "index": ["(user_id, status)", "(offer_id, status)"]
+      }
+    },
+    "routes": {
+      "offre": "POST /api/v1/offers (store), PATCH /api/v1/offers/{offer}[/{section}] (update) — OfferController ; GET /api/v1/offers/{offer} (show → OfferDetailResource)",
+      "demande": "POST /api/v1/offers/{offer}/bookings (api.v1.offers.bookings.store), PUT /api/v1/bookings/{booking} (update), POST /api/v1/bookings/{booking}/answer — BookingController",
+      "calendrier": "GET /api/v1/offers/{offer}/calendar, GET /api/v1/offers/{offer}/calendar/{date} (can update) ; /api/v1/my-offers/calendar… (routes/api.php l.32, l.60-61) ; blocked-dates save/destroy",
+      "formulaires_listes": "GET /api/v1/forms/offer.offer, offer.booking, offer.booking.edit, offer.booking.accept ; POST /api/v1/forms/{name}/steps/{n} ; GET /api/v1/lists/offer.browse, offer.mine (Mes offres, OfferListing l.41), offer.bookings, offer.bookings.received"
+    },
+    "dependances": ["packages/form (Field, Step, Form, Listing, OptionBelongsToParent)", "mobile/src/features/form (DynamicForm, values.ts)", "offer_categories", "offer_blocked_dates", "notifications (database)", "Modules/Location (Address, Region, CurrentCountry)"]
+  }
+}

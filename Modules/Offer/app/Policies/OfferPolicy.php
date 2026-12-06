@@ -84,6 +84,11 @@ class OfferPolicy
             return Response::deny(__('offer::review.own_offer'));
         }
 
+        // Une offre à vendre ne reçoit pas d'avis (décision 2026-12-06-vente-arbitrages-audit).
+        if (app(DomainRegistry::class)->require()->isSale($offer)) {
+            return Response::deny(__('offer::review.not_for_sale'));
+        }
+
         // Un avis déjà donné : modifiable pendant le délai réglé, puis figé (décision 2026-12-02-avis-modifiable-14-jours).
         $mine = $offer->reviews()->where('user_id', $user->getKey())->first();
         if ($mine !== null) {
@@ -111,7 +116,7 @@ class OfferPolicy
      */
     public function book(User $user, Offer $offer): Response
     {
-        if (! $offer->isVisibleToOthers() || app(DomainRegistry::class)->require()->bookingType($offer) === null) {
+        if (! $offer->isVisibleToOthers() || app(DomainRegistry::class)->require()->bookingTypes($offer) === []) {
             return Response::denyAsNotFound();
         }
 

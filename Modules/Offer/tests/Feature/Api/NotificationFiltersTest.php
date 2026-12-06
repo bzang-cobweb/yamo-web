@@ -14,7 +14,9 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestReceived;
 use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerPublished;
+use Modules\Subscription\Notifications\SubscriptionNotification;
 use Tests\TestCase;
 
 /**
@@ -111,9 +113,44 @@ class NotificationFiltersTest extends TestCase
         $this->app['auth']->forgetGuards();
         $scoped = $fields('?filter[my_offers]=1');
         $this->assertEqualsCanonicalizing(['booking', 'offer_message'], array_column($scoped['type']['options'], 'value'));
-        $this->assertSame(['booking', 'subscription'], array_values(array_unique(array_column($scoped['status']['options'], 'parent'))));
+        $this->assertSame(['booking', 'offer_subscription'], array_values(array_unique(array_column($scoped['status']['options'], 'parent'))));
+        // Une vue restreinte : pas de « Concerne » (décision 2026-12-06-filtre-offre-ou-partenaire).
+        $this->assertArrayNotHasKey('subject', $scoped);
         $this->assertNull($scoped['offer']['visible_when']);
         $this->assertSame(['Mon studio'], array_column($scoped['offer']['options'], 'label'));
+    }
+
+    public function test_first_the_subject_then_its_types_each_subscription_under_its_subject(): void
+    {
+        // Décision 2026-12-06-filtre-offre-ou-partenaire : « Concerne » (Offre, Partenaire), puis les types du sujet ;
+        // l'abonnement d'une offre sous « Offre », celui d'un partenaire sous « Partenaire » ; les invitations et arrivées
+        // dans « Membres ».
+        $user = User::factory()->create(['locale' => 'fr']);
+        $offer = Offer::factory()->for($user)->create(['status' => 'published']);
+        foreach ([
+            [BookingRequestReceived::class, 'booking:1', 'Réservation'],
+            [OfferMessageReceived::class, 'offer_message:'.$offer->getKey().':9', 'Message'],
+            [SubscriptionNotification::class, 'subscription:offer:'.$offer->getKey(), 'Abonnement offre'],
+            [SubscriptionNotification::class, 'subscription:partner:5', 'Abonnement partenaire'],
+            [PartnerPublished::class, 'partner:group:5', 'Validation'],
+            [PartnerMemberJoined::class, 'partner:group:6', 'Membre'],
+        ] as [$type, $thread, $title]) {
+            $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'thread' => $thread, 'data' => ['title' => $title, 'body' => 'Texte', 'offer_id' => $offer->getKey()]]);
+        }
+
+        $filters = collect($this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications')->assertOk()->json('data.filters'))->keyBy('name');
+        $this->assertSame(['offer' => 'Offre', 'partner' => 'Partenaire'], array_column($filters['subject']['options'], 'label', 'value'));
+        $this->assertSame([
+            'booking' => 'offer', 'offer_message' => 'offer', 'offer_subscription' => 'offer',
+            'partner' => 'partner', 'partner_members' => 'partner', 'partner_subscription' => 'partner',
+        ], collect($filters['type']['options'])->pluck('parent', 'value')->sortKeys()->all());
+
+        $this->assertEqualsCanonicalizing(['Réservation', 'Message', 'Abonnement offre'], $this->titles($user, '?filter[subject]=offer'));
+        $this->assertEqualsCanonicalizing(['Abonnement partenaire', 'Validation', 'Membre'], $this->titles($user, '?filter[subject]=partner'));
+        $this->assertSame(['Abonnement offre'], $this->titles($user, '?filter[subject]=offer&filter[type]=offer_subscription'));
+        $this->assertSame(['Abonnement partenaire'], $this->titles($user, '?filter[subject]=partner&filter[type]=partner_subscription'));
+        $this->assertSame(['Membre'], $this->titles($user, '?filter[subject]=partner&filter[type]=partner_members'));
     }
 
     public function test_the_offer_page_fixes_its_offer_in_a_hidden_filter(): void
@@ -204,7 +241,8 @@ class NotificationFiltersTest extends TestCase
             ->getJson('/api/v1/notifications')->json('data.filters'))->keyBy('name');
         // « Statut » : commun, juste après « Type », ses options selon le groupe du type (décision
         // 2026-11-24-notifications-types-groupes-statut).
-        $this->assertSame(['type', 'status', 'offer', 'rental_type', 'my_offers', 'for_offer', 'unread'], $filters->keys()->all());
+        // « Concerne » en tête (décision 2026-12-06-filtre-offre-ou-partenaire).
+        $this->assertSame(['subject', 'type', 'status', 'offer', 'rental_type', 'my_offers', 'for_offer', 'unread'], $filters->keys()->all());
         // « Ses offres », caché : la barre du bas de « Mes offres » le choisit (décision 2026-12-02-barre-mes-offres).
         $this->assertSame('hidden', $filters['my_offers']['type']);
         $this->assertSame('type', $filters['status']['depends_on']);
@@ -225,7 +263,7 @@ class NotificationFiltersTest extends TestCase
         foreach (['offer', 'rental_type'] as $name) {
             $this->assertSame(['booking'], $filters[$name]['visible_when']['values']);
         }
-        $this->assertSame(['booking', 'partner', 'subscription'], $filters['status']['visible_when']['values']);
+        $this->assertSame(['booking', 'partner', 'offer_subscription', 'partner_subscription'], $filters['status']['visible_when']['values']);
         $this->assertSame(['pending', 'accepted', 'refused', 'cancelled', 'completed', 'expired'], array_column(array_filter($filters['status']['options'], fn (array $option): bool => $option['parent'] === 'booking'), 'value'));
         $this->assertSame(['long_term' => 'Location', 'furnished' => 'Location meublée', 'shared' => 'Colocation'], array_column($filters['rental_type']['options'], 'label', 'value'));
         $this->assertTrue($filters['offer']['searchable']);

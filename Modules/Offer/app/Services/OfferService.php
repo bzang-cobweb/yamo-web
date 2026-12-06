@@ -224,7 +224,9 @@ class OfferService
      */
     private function columns(Domain $domain, array $data, ?Country $country, string $locale, ?Offer $offer = null): array
     {
-        $price = $domain->hasPrice() ? ($data['price'] ?? null) : null;
+        // Une vente : son prix de vente (décision 2026-12-06-contrat-vente).
+        $sale = $domain->priceConditions() !== null && in_array((string) ($data[$domain->priceConditions()['sale']['field']] ?? ''), $domain->priceConditions()['sale']['values'], true);
+        $price = $domain->hasPrice() ? ($sale ? ($data['sale_price'] ?? null) : ($data['price'] ?? null)) : null;
 
         return [
             // Textes saisis dans la langue `$locale` ; les autres langues sont gardées.

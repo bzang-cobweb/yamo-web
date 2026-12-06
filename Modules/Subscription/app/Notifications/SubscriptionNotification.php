@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Lang;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\HasNotificationThread;
 use Modules\Notification\Contracts\HasNotificationUser;
@@ -54,8 +55,9 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     public function toArray(object $notifiable): array
     {
         return [
-            // Sur la carte, le type seul ; la pastille dit le statut, le fil l'étape (décision 2026-12-04-carte-type-abonnement).
-            'title' => (string) __('subscription::subscription.label'),
+            // Sur la carte, le type et ce qu'il fait afficher, « Abonnement · Partenaire » ; la pastille dit le statut, le fil
+            // l'étape (décisions 2026-12-04-carte-type-abonnement et 2026-12-06-carte-abonnement-type).
+            'title' => self::cardTitle(self::threadOf($this->subscription)),
             'step' => $this->event,
             'body' => $this->body(),
             'subscription_id' => (int) $this->subscription->getKey(),
@@ -92,6 +94,22 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
     public function notificationThread(object $notifiable): ?string
     {
         return self::threadOf($this->subscription);
+    }
+
+    /**
+     * Le titre d'une carte du fil `$thread` (`subscription:partner:5`) : « Abonnement · Partenaire », « Abonnement ·
+     * Offre » (décision 2026-12-06-carte-abonnement-type) ; un fil inconnu : « Abonnement ».
+     */
+    public static function cardTitle(?string $thread, ?string $locale = null): string
+    {
+        $label = (string) __('subscription::subscription.label', [], $locale);
+        if ($thread === null || ! str_starts_with($thread, 'subscription:')) {
+            return $label;
+        }
+        $type = explode(':', substr($thread, strlen('subscription:')), 2)[0];
+        $key = 'subscription::subscription.types.'.$type;
+
+        return $type !== '' && Lang::has($key) ? $label.' · '.__($key, [], $locale) : $label;
     }
 
     /** Le fil des abonnements d'une offre ou d'un partenaire, `subscription:{type}:{id}` ; un type inconnu : `null`. */

@@ -2,10 +2,10 @@
 
 namespace Bza\Form\Support;
 
+use Bza\Form\Enums\SuccessAction;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use LogicException;
-use Bza\Form\Enums\SuccessAction;
 
 /**
  * Submission of a form, described by the server so that the app runs it without

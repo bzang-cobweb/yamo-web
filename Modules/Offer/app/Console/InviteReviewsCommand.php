@@ -30,7 +30,8 @@ class InviteReviewsCommand extends Command
             ->completed()
             ->whereRaw("{$last} >= ?", [today()->subDays(self::WINDOW_DAYS)->toDateString()])
             ->whereNull('review_invited_at')
-            ->whereHas('offer', fn (Builder $offer) => $offer->where('status', 'published'))
+            // Pas d'avis sur une offre à vendre (décision 2026-12-06-vente-arbitrages-audit).
+            ->whereHas('offer', fn (Builder $offer) => $offer->where('status', 'published')->where(fn (Builder $rent) => $rent->whereNull('details->transaction')->orWhere('details->transaction', '!=', 'sale')))
             ->whereDoesntHave('offer.reviews', fn (Builder $reviews) => $reviews->whereColumn('offer_reviews.user_id', 'bookings.user_id'))
             ->with(['offer', 'user'])
             ->orderBy('id')

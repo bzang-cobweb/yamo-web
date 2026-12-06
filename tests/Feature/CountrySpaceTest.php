@@ -100,7 +100,7 @@ class CountrySpaceTest extends TestCase
         $this->in($user, 'CM')->postJson('/api/v1/offers', [
             'title' => 'Studio à Bonanza', 'status' => 'published', 'price' => '85000', 'street' => 'Rue Njo-Njo', 'city' => 'Douala',
             'region' => (string) Region::factory()->create(['country_id' => $this->cameroon->getKey()])->getKey(),
-            'property_type' => 'studio', 'rental_type' => 'long_term', 'surface' => '25', 'rooms' => '1', 'bedrooms' => '0', 'pets' => 'no', 'smoking' => 'no', 'parties' => 'no', 'photos' => [$this->pendingUpload($user)],
+            'transaction' => 'rent', 'property_type' => 'studio', 'rental_type' => 'long_term', 'surface' => '25', 'rooms' => '1', 'bedrooms' => '0', 'pets' => 'no', 'smoking' => 'no', 'parties' => 'no', 'photos' => [$this->pendingUpload($user)],
         ])->assertNoContent();
 
         $offer = Offer::query()->sole();

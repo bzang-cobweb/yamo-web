@@ -90,10 +90,13 @@ class PartnerNotificationFilterTest extends TestCase
         // Par le nom du partenaire.
         $this->assertEqualsCanonicalizing(['En validation'], array_column(array_column($this->items($member, '?search=Akwa'), 'tag'), 'label'));
 
-        // « Partenaire » seulement ; ses statuts dans « Statut ».
+        // « Concerne » : « Partenaire » seulement ; sous lui, le type « Validation », ses statuts dans « Statut » (décision
+        // 2026-12-06-filtre-offre-ou-partenaire).
         $filters = collect($this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/notifications')->json('data.filters'))->keyBy('name');
-        $this->assertSame(['partner' => 'Partenaire'], array_column($filters['type']['options'], 'label', 'value'));
+        $this->assertSame(['partner' => 'Partenaire'], array_column($filters['subject']['options'], 'label', 'value'));
+        $this->assertSame([['value' => 'partner', 'label' => 'Validation', 'parent' => 'partner']], array_map(fn (array $option): array => array_intersect_key($option, array_flip(['value', 'label', 'parent'])), $filters['type']['options']));
+        $this->assertSame(['subject', ['partner']], [$filters['type']['depends_on'], $filters['type']['visible_when']['values']]);
         $statuses = collect($filters['status']['options'])->where('parent', 'partner');
         $this->assertSame(['En validation', 'Validé', 'Refusé'], $statuses->pluck('label')->all());
         $this->assertArrayNotHasKey('partner_status', $filters->all());

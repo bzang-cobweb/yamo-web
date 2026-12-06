@@ -2,11 +2,11 @@
 
 namespace Bza\Form\Http\Controllers\Api;
 
+use Bza\Form\Support\Form;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
-use Bza\Form\Support\Form;
 
 /**
  * Validation of one step of a multi-step form, before moving on to the next.

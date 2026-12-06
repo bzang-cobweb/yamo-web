@@ -16,6 +16,7 @@ use Modules\Offer\Events\BookingAnswered;
 use Modules\Offer\Events\BookingCancelled;
 use Modules\Offer\Events\BookingRequested;
 use Modules\Offer\Events\BookingUpdated;
+use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
@@ -41,8 +42,13 @@ class BookingService
      */
     public function request(User $user, Offer $offer, array $data): Booking
     {
-        $type = app(DomainRegistry::class)->require()->bookingType($offer) ?? BookingTypeEnum::VISIT;
-        $checkIn = Carbon::parse((string) $data['check_in'])->startOfDay();
+        // Le type choisi s'il est proposé (une meublée : séjour ou visite, décision 2026-12-06-contrat-vente), sinon le
+        // premier que propose l'offre.
+        $types = app(DomainRegistry::class)->require()->bookingTypes($offer);
+        $chosen = BookingTypeEnum::tryFrom((string) ($data[OfferBookingForm::TYPE] ?? ''));
+        $type = $chosen !== null && in_array($chosen, $types, true) ? $chosen : ($types[0] ?? BookingTypeEnum::VISIT);
+        // Une visite au choix porte sa date dans `visit_date` ; sinon `check_in`.
+        $checkIn = Carbon::parse((string) ($type === BookingTypeEnum::VISIT && filled($data[OfferBookingForm::VISIT_DATE] ?? null) ? $data[OfferBookingForm::VISIT_DATE] : $data['check_in']))->startOfDay();
         // Un séjour : le départ ; une visite : une seule date (décision 2026-11-22-visite-une-seule-date).
         $checkOut = $type === BookingTypeEnum::STAY && filled($data['check_out'] ?? null) ? Carbon::parse((string) $data['check_out'])->startOfDay() : null;
         $days = $type === BookingTypeEnum::STAY && $checkOut !== null ? (int) $checkIn->diffInDays($checkOut) : null;

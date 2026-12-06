@@ -14,6 +14,8 @@ return [
     'deleted' => 'Your review is deleted.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'You can review this offer after a completed stay or visit.',
+    // Décision 2026-12-06-vente-arbitrages-audit.
+    'not_for_sale' => 'Offers for sale cannot be reviewed.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'The period for editing your review has passed.',
     'own_offer' => 'You cannot review your own offer.',

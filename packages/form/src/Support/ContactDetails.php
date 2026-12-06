@@ -2,7 +2,6 @@
 
 namespace Bza\Form\Support;
 
-use Bza\Form\Support\Locales;
 use Illuminate\Support\Str;
 
 /**

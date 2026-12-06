@@ -26,6 +26,9 @@ class PartnerNotificationFilter implements NotificationFilter
     /** La clé du groupe « Partenaire » dans le filtre « Type » : tous les statuts. */
     public const PARTNER = 'partner';
 
+    /** Le type « Membres » : invitations et arrivées (décision 2026-12-06-filtre-offre-ou-partenaire). */
+    public const MEMBERS = 'partner_members';
+
     /**
      * Le préfixe du fil d'un partenaire, lu par tous ses comptes : `partner:group:` (`partner:group:5`, décisions
      * 2026-11-24-notifications-fil-de-groupe et 2026-11-26-prefixes-de-fil-des-filtres).
@@ -37,7 +40,18 @@ class PartnerNotificationFilter implements NotificationFilter
 
     public function types(): array
     {
-        return [self::PARTNER => ['label' => __('partner::partner.notify.filter_type'), 'types' => [...PartnerStatusEnum::notifications(), PartnerInvitationReceived::class, PartnerMemberJoined::class]]];
+        // Sous « Partenaire » (décision 2026-12-06-filtre-offre-ou-partenaire) : « Validation », ses statuts ; « Membres »,
+        // les invitations et les arrivées ; son « Abonnement » vient du module des abonnements.
+        return [
+            self::PARTNER => ['label' => __('partner::partner.space.validation'), 'types' => PartnerStatusEnum::notifications(), 'subject' => self::PARTNER, 'page_label' => (string) __('partner::partner.notify.filter_type')],
+            self::MEMBERS => ['label' => __('partner::partner.member.members'), 'types' => [PartnerInvitationReceived::class, PartnerMemberJoined::class], 'subject' => self::PARTNER, 'page_label' => (string) __('partner::partner.notify.filter_type')],
+        ];
+    }
+
+    /** « Partenaire » dans le filtre « Concerne » (décision 2026-12-06-filtre-offre-ou-partenaire). */
+    public function subjects(): array
+    {
+        return [self::PARTNER => (string) __('partner::partner.notify.filter_type')];
     }
 
     /** La clé d'un statut dans le filtre « Statut » (`partner_published`). */

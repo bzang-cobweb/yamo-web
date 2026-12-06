@@ -6,7 +6,7 @@ return [
     // Les coordonnées d'une demande, une fois acceptée (décision 2026-11-29-consentements).
     'contact_after_acceptance' => 'Sichtbar, sobald die Anfrage angenommen ist',
     'types' => ['stay' => 'Aufenthalt', 'visit' => 'Besichtigung'],
-    'actions' => ['stay' => 'Buchen', 'visit' => 'Besichtigung anfragen'],
+    'actions' => ['stay' => 'Buchen', 'visit' => 'Besichtigung anfragen', 'any' => 'Anfragen'],
     'statuses' => ['pending' => 'Ausstehend', 'accepted' => 'Angenommen', 'refused' => 'Abgelehnt', 'cancelled' => 'Storniert',
         // Enregistrées chaque nuit par booking:complete et booking:expire (décisions 2026-11-22-statut-termine-enregistre
         // et 2026-11-22-statut-expire-enregistre).
@@ -74,6 +74,12 @@ return [
     'form' => [
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung anfragen',
+        // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).
+        'any_title' => 'Anfragen',
+        'type' => 'Ich frage an',
+        'types' => ['stay' => 'Einen Aufenthalt', 'visit' => 'Eine Besichtigung'],
+        'sent_any' => 'Anfrage gesendet. Der Eigentümer antwortet Ihnen; Sie finden sie unter « Meine Buchungen ».',
+        'submit_any' => 'Anfrage senden',
         'check_in' => 'Anreisedatum',
         'check_out' => 'Abreisedatum',
         'visit_date' => 'Wunschdatum',

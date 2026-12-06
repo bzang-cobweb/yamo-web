@@ -96,13 +96,14 @@ class BookingApiTest extends TestCase
         // Un visiteur le voit aussi : l'app le mène d'abord à la connexion.
         $this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson("/api/v1/offers/{$furnished->getKey()}")
             // Le lien du formulaire et où il s'ouvre, décidés par le serveur : un panneau (décision 2026-12-06-ouverture-servie).
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet']);
+            // Une meublée : séjour ou visite au choix, « Demander » (décision 2026-12-06-contrat-vente).
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Demander', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet']);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$unfurnished->getKey()}")
             ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Demander une visite', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$unfurnished->getKey(), 'opens_in' => 'sheet']);
         // Son auteur voit la même barre : « Réserver », ni « Modifier » ni « Retirer » (décision
         // 2026-12-04-barre-fiche-sans-proprietaire).
         $this->asUser($furnished->user)->getJson("/api/v1/offers/{$furnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet'])
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Demander', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet'])
             ->assertJsonPath('data.edit', null)
             ->assertJsonPath('data.delete', null)
             ->assertJsonPath('data.status', null);
@@ -121,8 +122,8 @@ class BookingApiTest extends TestCase
         $offer = $this->home(true);
 
         $this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())
-            ->assertJsonPath('data.fields.0.range.min', '2026-07-12')
-            ->assertJsonPath('data.fields.1.range.min', '2026-07-13');
+            ->assertJsonPath('data.fields.1.range.min', '2026-07-12')
+            ->assertJsonPath('data.fields.2.range.min', '2026-07-13');
         // Le 11, déjà passé au Cameroun, est refusé.
         $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay(['check_in' => '2026-07-11', 'check_out' => '2026-07-14']))
             ->assertJsonValidationErrors('check_in');
@@ -135,21 +136,78 @@ class BookingApiTest extends TestCase
         $guest = $this->member();
         $offer = $this->home(true);
         $stay = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk();
-        $this->assertSame(['check_in', 'check_out', 'guests', 'message'], array_column($stay->json('data.fields'), 'name'));
+        // Une meublée : « Je demande » un séjour ou une visite, puis les champs du choix (décision 2026-12-06-contrat-vente).
+        $this->assertSame(['type', 'check_in', 'check_out', 'guests', 'visit_date', 'message'], array_column($stay->json('data.fields'), 'name'));
+        $fields = collect($stay->json('data.fields'))->keyBy('name');
+        $this->assertSame([['stay', 'Un séjour'], ['visit', 'Une visite']], array_map(fn (array $option): array => [$option['value'], $option['label']], $fields['type']['options']));
+        $this->assertSame(['segmented', 'stay'], [$fields['type']['type'], $fields['type']['default']]);
+        $this->assertSame(['stay', ''], $fields['check_in']['visible_when']['values']);
+        $this->assertSame(['visit'], $fields['visit_date']['visible_when']['values']);
         // Le panneau à la hauteur de ses champs (décision 2026-12-06-demande-hauteur-adaptee).
         $this->assertTrue($stay->json('data.fit_content'));
-        $stay->assertJsonPath('data.title', 'Réserver')
+        $stay->assertJsonPath('data.title', 'Demander')
             // Le prix par jour, tel que la fiche l'affiche (espaces insécables compris).
-            ->assertJsonPath('data.fields.1.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois la demande envoyée.');
+            ->assertJsonPath('data.fields.2.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois la demande envoyée.');
 
         // Le calendrier : à partir d'aujourd'hui (le départ, de demain), un an au plus (décision 2026-11-19-bornes-des-dates).
-        $stay->assertJsonPath('data.fields.0.range', ['min' => today()->toDateString(), 'max' => today()->addDays(365)->toDateString(), 'step' => null])
-            ->assertJsonPath('data.fields.1.range.min', today()->addDay()->toDateString());
+        $stay->assertJsonPath('data.fields.1.range', ['min' => today()->toDateString(), 'max' => today()->addDays(365)->toDateString(), 'step' => null])
+            ->assertJsonPath('data.fields.2.range.min', today()->addDay()->toDateString());
 
         $visit = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$this->home(false)->getKey())->assertOk();
         // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
         $this->assertSame(['check_in', 'message'], array_column($visit->json('data.fields'), 'name'));
         $visit->assertJsonPath('data.title', 'Demander une visite')->assertJsonPath('data.fields.0.label', 'Date souhaitée');
+    }
+
+    public function test_a_furnished_home_takes_a_visit_too_and_a_pending_stay_does_not_block_it(): void
+    {
+        // Décision 2026-12-06-contrat-vente et 2026-12-06-vente-arbitrages-audit : une meublée reçoit aussi des visites ;
+        // un séjour en attente n'empêche pas une visite ; une seule visite en attente ; plusieurs visites le même jour.
+        Notification::fake();
+        $offer = $this->home(true);
+        $guest = $this->member();
+        $url = "/api/v1/offers/{$offer->getKey()}/bookings";
+        $this->asUser($guest)->postJson($url, $this->stay())->assertNoContent();
+        $day = today()->addDays(4)->toDateString();
+        $this->asUser($guest)->postJson($url, ['type' => 'visit', 'visit_date' => $day, 'message' => 'Je passerai.'])->assertNoContent();
+        $visit = Booking::query()->where('type', 'visit')->sole();
+        $this->assertSame([$day, null, null, null], [$visit->check_in->toDateString(), $visit->check_out, $visit->guests, $visit->unit_price]);
+        // Une seconde visite en attente : refusée.
+        $this->asUser($guest)->postJson($url, ['type' => 'visit', 'visit_date' => today()->addDays(6)->toDateString()])->assertJsonValidationErrors('visit_date');
+        // Un autre membre, le même jour : acceptée aussi ; les deux visites s'acceptent.
+        $other = $this->member();
+        $this->asUser($other)->postJson($url, ['type' => 'visit', 'visit_date' => $day])->assertNoContent();
+        foreach (Booking::query()->where('type', 'visit')->get() as $booking) {
+            $this->asUser($offer->user)->postJson("/api/v1/bookings/{$booking->getKey()}/accept")->assertNoContent();
+        }
+        $this->assertSame(2, Booking::query()->where('type', 'visit')->where('status', BookingStatusEnum::ACCEPTED)->count());
+    }
+
+    public function test_an_offer_for_sale_takes_visits_shows_its_sale_price_and_no_review(): void
+    {
+        // Décisions 2026-12-06-contrat-vente et 2026-12-06-vente-arbitrages-audit : une vente reçoit des visites ; « Info »
+        // montre le prix de vente, pas un loyer ; pas d'avis, même après une visite terminée.
+        $owner = $this->member(['phone' => '+237690000999', 'phone_verified_at' => now()]);
+        $offer = Offer::factory()->for($owner, 'user')->create([
+            'status' => 'published', 'price' => '45000000',
+            'details' => ['transaction' => 'sale', 'property_type' => 'house', 'negotiable' => true, 'bedrooms' => 3],
+        ]);
+        $guest = $this->member();
+        $form = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data');
+        $this->assertSame(['Demander une visite', ['check_in', 'message']], [$form['title'], array_column($form['fields'], 'name')]);
+        $this->asUser($guest)->postJson("/api/v1/offers/{$offer->getKey()}/bookings", ['check_in' => today()->addDays(3)->toDateString()])->assertNoContent();
+        $booking = Booking::query()->sole();
+        $this->assertSame(BookingTypeEnum::VISIT, $booking->type);
+
+        // Les lignes de la demande, celles de « Info » de son fil.
+        $lines = collect((new BookingResource($booking->fresh('offer')))->resolve(request())['lines'])->keyBy('key');
+        $this->assertSame('Prix de vente', $lines['price']['label']);
+        $this->assertStringEndsWith(' · Négociable', $lines['price']['value']);
+        $this->assertFalse($lines->has('charges'));
+
+        $booking->update(['status' => BookingStatusEnum::COMPLETED]);
+        $this->asUser($guest)->putJson("/api/v1/offers/{$offer->getKey()}/review", ['rating' => 5, 'comment' => 'Très bien.'])->assertForbidden();
+        $this->assertNull($this->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.reviews'));
     }
 
     public function test_a_stay_request_freezes_the_price_and_tells_the_owner_by_mail_and_sms(): void
@@ -559,9 +617,9 @@ class BookingApiTest extends TestCase
         }
         // Pas de « Type de location » dans les réservations reçues (décision 2026-12-06-reservations-sans-type-location).
         $this->assertNull(collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$furnished->getKey()}")->json('data.filters'))->firstWhere('name', 'rental_type'));
-        // « Demandes » d'un logement : le filtre n'est montré que sans logement choisi.
+        // Toujours montré, logement choisi compris : une meublée reçoit séjours et visites (décision 2026-12-06-contrat-vente).
         $field = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->firstWhere('name', 'booking_type');
-        $this->assertSame(['offer', ['']], [$field['visible_when']['field'], $field['visible_when']['values']]);
+        $this->assertNull($field['visible_when']);
     }
 
     public function test_accepting_from_the_card_and_the_counter_of_each_home(): void
@@ -580,7 +638,7 @@ class BookingApiTest extends TestCase
         $this->assertSame([
             'label' => '2 réservations en attente',
             'list' => 'notifications',
-            'filter' => ['type' => 'booking', 'status' => 'pending', 'offer' => (string) $offer->getKey()],
+            'filter' => ['subject' => 'offer', 'type' => 'booking', 'status' => 'pending', 'offer' => (string) $offer->getKey()],
             'link' => '/notifications/filtered',
             // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la carte : le statut
             // reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte).
@@ -658,7 +716,7 @@ class BookingApiTest extends TestCase
             'label' => '3 notifications non lues',
             'list' => 'notifications',
             // Demandes de ce logement, non lues, sans filtre de statut.
-            'filter' => ['type' => 'booking', 'offer' => (string) $offer->getKey(), 'unread' => 'yes'],
+            'filter' => ['subject' => 'offer', 'type' => 'booking', 'offer' => (string) $offer->getKey(), 'unread' => 'yes'],
             'link' => '/notifications/filtered',
         ]], array_slice($items[(string) $offer->getKey()]['counters'], 1));
         $this->assertSame([], $items[(string) $other->getKey()]['counters']);
@@ -747,7 +805,7 @@ class BookingApiTest extends TestCase
         // Décision 2026-11-21-reservations-filtre-type : les types réels de l'offre, plus séjour / visite.
         // « Type » (décision 2026-11-25-libelle-type).
         $this->assertSame(['Type', 'chips'], [$filters['property_type']['label'], $filters['property_type']['type']]);
-        $this->assertSame(['apartment', 'house', 'studio', 'room'], array_column($filters['property_type']['options'], 'value'));
+        $this->assertSame(['apartment', 'house', 'studio', 'room', 'land'], array_column($filters['property_type']['options'], 'value'));
         $this->assertSame(['Type de location', 'chips'], [$filters['rental_type']['label'], $filters['rental_type']['type']]);
         $house = $this->home(true);
         $house->update(['details' => [...$house->details, 'property_type' => 'house']]);

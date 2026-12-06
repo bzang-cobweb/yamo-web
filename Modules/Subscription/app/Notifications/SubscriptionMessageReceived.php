@@ -60,7 +60,8 @@ class SubscriptionMessageReceived extends Notification implements HasNotificatio
 
         return [
             // Sur la carte, le type seul, comme les autres notifications d'abonnement (décision 2026-12-04-carte-type-abonnement).
-            'title' => (string) __('subscription::subscription.label'),
+            // « Abonnement · Partenaire » (décision 2026-12-06-carte-abonnement-type).
+            'title' => SubscriptionNotification::cardTitle(SubscriptionNotification::threadOf($this->subscription)),
             'body' => $text,
             'summary' => $text,
             'message' => $text,

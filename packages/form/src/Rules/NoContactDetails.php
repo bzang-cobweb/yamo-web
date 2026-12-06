@@ -2,9 +2,9 @@
 
 namespace Bza\Form\Rules;
 
+use Bza\Form\Support\ContactDetails;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Bza\Form\Support\ContactDetails;
 
 /**
  * No published text gives a way to reach its author outside the application

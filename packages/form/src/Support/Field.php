@@ -30,6 +30,14 @@ final class Field
 
     private bool $required = false;
 
+    /**
+     * Required only when another field has one of these values (« Surface » for land, decision
+     * 2026-12-06-terrain-surface-titre-obligatoires); `null`: `required` alone decides.
+     *
+     * @var array{field: string, value: string, values: list<string>}|null
+     */
+    private ?array $requiredWhen = null;
+
     /** Label not displayed by the app (`hideLabel()`); read by accessibility tools, it is used in messages. */
     private bool $labelHidden = false;
 
@@ -66,6 +74,14 @@ final class Field
      * @var array{field: string, value: string, values: list<string>}|null
      */
     private ?array $visibleWhen = null;
+
+    /**
+     * More display conditions, all to be met with `visibleWhen` (decision 2026-12-06-vente-arbitrages-audit: « titre
+     * foncier » for a sale of land).
+     *
+     * @var list<array{field: string, value: string, values: list<string>}>
+     */
+    private array $alsoVisibleWhen = [];
 
     /** Multi-line text: maximum number of characters. */
     public const TEXTAREA_MAX_LENGTH = 1000;
@@ -565,6 +581,20 @@ final class Field
         return $this;
     }
 
+    /**
+     * Required when `$field` equals `$value` (or one of its values), optional otherwise; the app marks it required as soon
+     * as the condition is met.
+     *
+     * @param  string|list<string>  $value
+     */
+    public function requiredWhen(string $field, string|array $value): self
+    {
+        $values = array_values(array_map('strval', (array) $value));
+        $this->requiredWhen = ['field' => $field, 'value' => $values[0] ?? '', 'values' => $values];
+
+        return $this;
+    }
+
     public function readonly(bool $readonly = true): self
     {
         $this->readonly = $readonly;
@@ -630,6 +660,7 @@ final class Field
     {
         $field = clone $this;
         $field->visibleWhen = null;
+        $field->alsoVisibleWhen = [];
 
         return $field;
     }
@@ -653,13 +684,38 @@ final class Field
      */
     public function isVisibleFor(array $values): bool
     {
-        if ($this->visibleWhen === null) {
-            return true;
+        foreach ($this->visibilityConditions() as $condition) {
+            if (! self::conditionMet($condition, $values)) {
+                return false;
+            }
         }
-        $current = $values[$this->visibleWhen['field']] ?? null;
+
+        return true;
+    }
+
+    /**
+     * All display conditions: `visibleWhen`, then each `alsoVisibleWhen`.
+     *
+     * @return list<array{field: string, value: string, values: list<string>}>
+     */
+    public function visibilityConditions(): array
+    {
+        return $this->visibleWhen === null ? $this->alsoVisibleWhen : [$this->visibleWhen, ...$this->alsoVisibleWhen];
+    }
+
+    /**
+     * Is this condition met by these values (by name)? A list (chips): each of its values must be allowed, an empty list
+     * counting as empty.
+     *
+     * @param  array{field: string, values: list<string>}  $condition
+     * @param  array<string, mixed>  $values
+     */
+    public static function conditionMet(array $condition, array $values): bool
+    {
+        $current = $values[$condition['field']] ?? null;
         $chosen = is_array($current) ? ($current === [] ? [''] : $current) : [$current];
 
-        return array_diff(array_map(self::conditionValue(...), $chosen), $this->visibleWhen['values']) === [];
+        return array_diff(array_map(self::conditionValue(...), $chosen), $condition['values']) === [];
     }
 
     /**
@@ -684,6 +740,19 @@ final class Field
     {
         $values = array_values(array_map('strval', (array) $value));
         $this->visibleWhen = ['field' => $field, 'value' => $values[0] ?? '', 'values' => $values];
+
+        return $this;
+    }
+
+    /**
+     * One more display condition, to be met as well as `visibleWhen()` (« titre foncier » : a sale, and land).
+     *
+     * @param  string|list<string>  $value
+     */
+    public function alsoVisibleWhen(string $field, string|array $value): self
+    {
+        $values = array_values(array_map('strval', (array) $value));
+        $this->alsoVisibleWhen[] = ['field' => $field, 'value' => $values[0] ?? '', 'values' => $values];
 
         return $this;
     }
@@ -858,6 +927,12 @@ final class Field
         return $this->readonly;
     }
 
+    /** The default value given by `default()`, or `null`. */
+    public function getDefault(): mixed
+    {
+        return $this->default;
+    }
+
     public function default(mixed $value): self
     {
         $this->default = $value;
@@ -951,15 +1026,17 @@ final class Field
             return [];
         }
 
-        if ($this->visibleWhen === null) {
+        $conditions = $this->visibilityConditions();
+        if ($conditions === []) {
             return $this->ownRules();
         }
 
-        // Hidden by its condition: excluded from validation and from validated data.
+        // Hidden by one of its conditions: excluded from validation and from validated data.
         // All allowed values (long term and shared housing), not only the first one.
-        $condition = 'exclude_unless:'.$this->visibleWhen['field'].','.implode(',', $this->visibleWhen['values']);
+        // « Empty » allowed (`''`): an absent field counts as empty too (`null`, read by Laravel as such).
+        $excludes = array_map(fn (array $condition): string => 'exclude_unless:'.$condition['field'].','.implode(',', in_array('', $condition['values'], true) ? [...$condition['values'], 'null'] : $condition['values']), $conditions);
 
-        return array_map(fn (array $rules): array => [$condition, ...$rules], $this->ownRules());
+        return array_map(fn (array $rules): array => [...$excludes, ...$rules], $this->ownRules());
     }
 
     /**
@@ -982,7 +1059,12 @@ final class Field
     private function ownRules(): array
     {
         $values = array_map('strval', array_keys($this->resolvedOptions()));
-        $presence = $this->required ? ['required'] : ['nullable'];
+        $presence = match (true) {
+            $this->required => ['required'],
+            // Required only under its condition (decision 2026-12-06-terrain-surface-titre-obligatoires).
+            $this->requiredWhen !== null => ['required_if:'.$this->requiredWhen['field'].','.implode(',', $this->requiredWhen['values']), 'nullable'],
+            default => ['nullable'],
+        };
 
         if ($this->type === FieldType::PHONE) {
             // The number is checked against the chosen country (`<name>_country`, ISO code).
@@ -993,8 +1075,9 @@ final class Field
         }
 
         if ($this->dependsOn !== null) {
+            // One parent or several (`parent` a list: « long term » for every property type, « furnished » not for land).
             $parents = collect($this->resolvedOptions())
-                ->map(fn (string|array $option): ?string => is_array($option) && isset($option['parent']) ? (string) $option['parent'] : null)
+                ->map(fn (string|array $option): string|array|null => is_array($option) && isset($option['parent']) ? (is_array($option['parent']) ? array_map('strval', $option['parent']) : (string) $option['parent']) : null)
                 ->all();
 
             return [$this->name => [...$presence, ...$this->type->rules($values), new OptionBelongsToParent($this->dependsOn, $parents), ...$this->rules]];
@@ -1264,6 +1347,8 @@ final class Field
             /** Radio buttons as cards; absent: plain buttons. */
             ...($this->display === null ? [] : ['display' => $this->display]),
             'required' => $this->required,
+            /** Required only when field `field` has one of `values` (decision 2026-12-06-terrain-surface-titre-obligatoires); `null`: `required` decides. */
+            'required_when' => $this->requiredWhen,
             'readonly' => $this->readonly,
             /** Dropdown list: a search box above the options, whatever their number. */
             'searchable' => $this->searchable,
@@ -1278,6 +1363,8 @@ final class Field
             'depends_on' => $this->dependsOn,
             /** Display only when field `field` equals `value`. */
             'visible_when' => $this->visibleWhen,
+            /** More conditions, all to be met as well (decision 2026-12-06-vente-arbitrages-audit); empty: none. */
+            'visible_when_also' => $this->alsoVisibleWhen,
             /** Changing the value reloads the form with `?<name>=<value>` (the other fields depend on it). */
             'reloads' => $this->reloads,
             'suggestions' => $this->suggestions,
@@ -1324,7 +1411,9 @@ final class Field
                     'value' => (string) $value,
                     'label' => is_array($option) ? $option['label'] : $option,
                     'hint' => is_array($option) ? ($option['hint'] ?? null) : null,
-                    'parent' => is_array($option) && isset($option['parent']) ? (string) $option['parent'] : null,
+                    // Several parents (a list): the first here, all in `parents` (decision 2026-12-06-vente-arbitrages-audit).
+                    'parent' => is_array($option) && isset($option['parent']) ? (string) (is_array($option['parent']) ? ($option['parent'][0] ?? '') : $option['parent']) : null,
+                    ...(is_array($option) && isset($option['parent']) && is_array($option['parent']) ? ['parents' => array_map('strval', array_values($option['parent']))] : []),
                     // An image before the label (an offer's photo, decision 2026-11-27-select-images); absent: none.
                     ...(is_array($option) && isset($option['image']) && is_string($option['image']) ? ['image' => $option['image']] : []),
                 ])

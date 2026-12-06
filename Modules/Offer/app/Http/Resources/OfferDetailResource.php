@@ -103,7 +103,7 @@ class OfferDetailResource extends JsonResource
             'composed_title' => OfferCardTitle::of($offer, $locale)[1],
             /** Prix formaté avec son unité (« 60 000 FCFA / jour ») et son libellé (« Loyer ») ; `null` sans prix. */
             'price' => $offer->price === null ? null : [
-                'label' => (string) $domain->priceLabel(),
+                'label' => $domain->priceLabelFor($offer),
                 'value' => (string) $domain->formattedPrice($offer, $locale),
             ],
             /** La ville ; jamais la rue. */
@@ -270,9 +270,10 @@ class OfferDetailResource extends JsonResource
      */
     private function booking(Offer $offer, Domain $domain): ?array
     {
-        $type = $domain->bookingType($offer);
+        $types = $domain->bookingTypes($offer);
+        $type = $types[0] ?? null;
 
-        // Son propriétaire aussi voit « Réserver » et le prix (décision 2026-12-04-barre-fiche-sans-proprietaire).
+        // Son propriétaire aussi voit le bouton et le prix (décision 2026-12-04-barre-fiche-sans-proprietaire).
         if ($type === null || ! $offer->isVisibleToOthers()) {
             return null;
         }
@@ -282,7 +283,9 @@ class OfferDetailResource extends JsonResource
         // plus anciennes, qui ouvrent une page.
         return [
             'type' => $type->value,
-            'label' => $type->actionLabel(),
+            // Séjour ou visite au choix (une meublée) : « Demander » ; une visite seule : « Demander une visite » (décision
+            // 2026-12-06-contrat-vente).
+            'label' => count($types) > 1 ? (string) __('offer::booking.actions.any') : $type->actionLabel(),
             'form' => OfferBookingForm::name(),
             'link' => '/profile/'.OfferBookingForm::name().'?record='.$offer->getKey(),
             'opens_in' => self::OPENS_IN_SHEET,
@@ -313,10 +316,11 @@ class OfferDetailResource extends JsonResource
         // Un montant prend le symbole de la devise de l'offre, sinon de son pays (« 5 000 FCFA / mois »).
         $symbol = Currency::symbol($offer->currency, $locale);
         $values = [];
+        $details = $domain->detailValues($offer);
 
         foreach ($domain->attributes() as $field) {
-            // Un attribut masqué par sa condition (les charges d'un meublé) n'est pas affiché.
-            if (! $keep($field->name) || ! $field->isVisibleFor($offer->details ?? [])) {
+            // Un attribut masqué par sa condition (les charges d'un meublé, ce qui n'est pas d'une vente) n'est pas affiché.
+            if (! $keep($field->name) || ! $field->isVisibleFor($details)) {
                 continue;
             }
             // Les cases d'une catégorie : une ligne « Oui » par case cochée, sous son nom (décision 2026-11-25-cases-par-categories).

@@ -26,6 +26,7 @@ use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
+use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -651,7 +652,8 @@ class Offer extends Model implements HasMedia, Subscribable
      */
     public function showsReviews(): bool
     {
-        return $this->status === OfferStatusEnum::PUBLISHED;
+        // Pas d'avis sur une offre à vendre (décision 2026-12-06-vente-arbitrages-audit).
+        return $this->status === OfferStatusEnum::PUBLISHED && app(DomainRegistry::class)->active()?->isSale($this) !== true;
     }
 
     /**

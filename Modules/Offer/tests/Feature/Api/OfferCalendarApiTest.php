@@ -263,9 +263,10 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame('pending', $days[$this->date(43)]['state']);
     }
 
-    public function test_two_pending_visits_on_the_same_day_are_an_overlap(): void
+    public function test_two_pending_visits_on_the_same_day_are_no_overlap(): void
     {
-        // Décision 2026-11-22-calendrier-visites-chevauchement.
+        // Décision 2026-12-06-contrat-vente (remplace 2026-11-22-calendrier-visites-chevauchement) : plusieurs visites le
+        // même jour s'acceptent toutes, le jour reste « en attente ».
         $this->travelTo('2026-11-05 10:00:00');
         $offer = $this->home(false);
         Booking::factory()->for($offer)->for($this->member())->visit()->create(['check_in' => today()->addDays(40)]);
@@ -273,7 +274,7 @@ class OfferCalendarApiTest extends TestCase
         Booking::factory()->for($offer)->for($this->member())->visit()->create(['check_in' => today()->addDays(41)]);
 
         $days = $this->days($offer, $this->monthOf(40));
-        $this->assertSame('conflict', $days[$this->date(40)]['state']);
+        $this->assertSame('pending', $days[$this->date(40)]['state']);
         $this->assertSame('pending', $days[$this->date(41)]['state']);
     }
 

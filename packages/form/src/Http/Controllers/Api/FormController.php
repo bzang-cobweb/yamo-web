@@ -2,9 +2,9 @@
 
 namespace Bza\Form\Http\Controllers\Api;
 
-use Illuminate\Http\Request;
 use Bza\Form\Http\Resources\FormResource;
 use Bza\Form\Support\Form;
+use Illuminate\Http\Request;
 
 /**
  * Definitions of the forms displayed by the mobile app.

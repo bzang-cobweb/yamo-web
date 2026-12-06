@@ -84,12 +84,35 @@ class BookingResource extends JsonResource
             // Une visite : charges, loyer (décision 2026-11-20-loyer-apres-charges), caution et avance,
             // puis le total ; un séjour : prix, caution, puis le total, toujours, même à 0
             // (décision 2026-11-20-caution-dans-le-total).
-            ...($booking->type === BookingTypeEnum::VISIT
-                ? $this->monthly($booking, $locale)
-                : [$this->price($booking, $locale), ...$this->stay($booking, $locale)]),
+            // Une visite d'une vente : le prix de vente ; d'une meublée : le prix par jour (décision 2026-12-06-contrat-vente).
+            ...match (true) {
+                $booking->type !== BookingTypeEnum::VISIT => [$this->price($booking, $locale), ...$this->stay($booking, $locale)],
+                $offer !== null && (app(DomainRegistry::class)->require()->isSale($offer) || app(DomainRegistry::class)->require()->bookingTypes($offer) !== [BookingTypeEnum::VISIT]) => [$this->offerPrice($offer, $locale)],
+                default => $this->monthly($booking, $locale),
+            },
         ];
 
         return array_values(array_filter($lines));
+    }
+
+    /**
+     * Le prix de l'offre tel que sa fiche le montre (« Prix de vente » et « 45 000 000 FCFA · Négociable », « Prix par
+     * jour ») : la visite d'une vente ou d'une meublée ; `null` sans prix.
+     *
+     * @return array{key: string, label: string, value: string}|null
+     */
+    private function offerPrice(Offer $offer, string $locale): ?array
+    {
+        if ($offer->price === null) {
+            return null;
+        }
+        $domain = app(DomainRegistry::class)->require();
+        $unit = $domain->priceUnit($offer);
+        if ($unit !== null) {
+            return ['key' => 'price', 'label' => (string) __('offer::booking.lines.price_per', ['unit' => $unit]), 'value' => Number::currency((float) $offer->price, (string) $offer->currency, $locale)];
+        }
+
+        return ['key' => 'price', 'label' => $domain->priceLabelFor($offer), 'value' => (string) $domain->formattedPrice($offer, $locale)];
     }
 
     /**
