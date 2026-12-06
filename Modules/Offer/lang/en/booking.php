@@ -47,7 +47,7 @@ return [
         'visit' => 'on :date',
         // Une visite avec une seconde date proposée.
     ],
-    'own_offer' => 'You cannot book your own offer.',
+    'own_offer' => 'You cannot send a request on your own offer.',
     // Le bouton d'une demande terminée, et de l'invitation à donner son avis (décision 2026-11-22-avis-apres-demande-terminee).
     // La sortie de booking:complete (décision 2026-11-22-statut-termine-enregistre).
     'completed_count' => ':count request(s) marked as completed.',

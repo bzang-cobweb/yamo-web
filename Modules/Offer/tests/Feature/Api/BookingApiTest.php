@@ -108,6 +108,12 @@ class BookingApiTest extends TestCase
             ->assertJsonPath('data.delete', null)
             ->assertJsonPath('data.status', null);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.edit', null);
+        // Son auteur ouvre le formulaire, comme les autres ; l'envoi lui est refusé, avec un message (décision
+        // 2026-12-06-demande-sur-sa-propre-offre).
+        $this->asUser($unfurnished->user)->getJson('/api/v1/forms/offer.booking?record='.$unfurnished->getKey())->assertOk();
+        $this->asUser($unfurnished->user)->postJson("/api/v1/offers/{$unfurnished->getKey()}/bookings", ['check_in' => now()->addDays(3)->toDateString()])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Vous ne pouvez pas faire de demande sur votre propre offre.');
         // Le titre composé, sous le titre (décision 2026-11-22-fiche-titres-centres).
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.composed_title', OfferCardTitle::of($furnished, 'fr')[1]);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.delete', null);

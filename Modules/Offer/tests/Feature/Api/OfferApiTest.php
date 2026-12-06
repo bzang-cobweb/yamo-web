@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Bza\Form\Models\FormUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -140,7 +141,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(['field' => 'rental_type', 'suffixes' => ['furnished' => 'CHF / jour', 'long_term' => 'CHF / mois', 'shared' => 'CHF / mois']], $fields['price']['suffix_when']);
         // Le type de location, obligatoire, avec ses trois valeurs.
         $this->assertTrue($fields['rental_type']['required']);
-        $this->assertSame(['Location', 'Location meublée', 'Colocation', 'Vente'], array_column($fields['rental_type']['options'], 'label'));
+        $this->assertSame(['Location', 'Location meublée', 'Vente', 'Colocation'], array_column($fields['rental_type']['options'], 'label'));
         $this->assertSame('Surface', $fields['surface']['label']);
         $this->assertSame('m²', $fields['surface']['suffix']);
         // La rue propose des adresses ; le code postal est facultatif (décision 2026-11-19-contrat-adresse-offre-recherche).
@@ -576,6 +577,11 @@ class OfferApiTest extends TestCase
         $this->assertSame('Oui', $facts['Titre foncier']);
         $this->assertArrayNotHasKey('Transaction', $facts->all());
         $this->assertFalse(collect($detail['sections'])->contains('key', 'rules'));
+        // Même avec un âge minimum réglé : pas de « Règles » pour une vente (décision 2026-12-06-vente-sans-regles).
+        Setting::current()->update(['minimum_age' => 18]);
+        $again = $this->withHeader('Accept-Language', 'fr')->getJson("/api/v1/offers/{$plot->getKey()}")->assertOk()->json('data');
+        $this->assertFalse(collect($again['sections'])->contains('key', 'rules'));
+        $this->assertSame([], $again['rules']);
     }
 
     public function test_a_land_is_rented_long_term_only(): void
@@ -588,7 +594,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(['long_term', null], [Offer::query()->sole()->detail('rental_type'), Offer::query()->sole()->detail('bedrooms')]);
 
         $options = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'rental_type')['options'];
-        $this->assertSame(['long_term' => true, 'furnished' => false, 'shared' => false, 'sale' => true], collect($options)->mapWithKeys(fn (array $option): array => [$option['value'] => in_array('land', $option['parents'], true)])->all());
+        $this->assertSame(['long_term' => true, 'furnished' => false, 'sale' => true, 'shared' => false], collect($options)->mapWithKeys(fn (array $option): array => [$option['value'] => in_array('land', $option['parents'], true)])->all());
     }
 
     public function test_a_member_adds_a_home_with_its_attributes(): void

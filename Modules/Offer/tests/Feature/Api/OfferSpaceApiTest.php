@@ -271,7 +271,7 @@ class OfferSpaceApiTest extends TestCase
         $offer->update(['status' => 'draft']);
         $this->assertTrue($type($offer)['readonly']);
         $draft = Offer::factory()->for($owner, 'user')->create(['status' => 'draft', 'published_at' => null, 'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
-        $this->assertSame([false, ['long_term', 'furnished', 'shared', 'sale']], [$type($draft)['readonly'], array_column($type($draft)['options'], 'value')]);
+        $this->assertSame([false, ['long_term', 'furnished', 'sale', 'shared']], [$type($draft)['readonly'], array_column($type($draft)['options'], 'value')]);
     }
 
     public function test_the_information_step_opens_its_form_with_the_language_first_and_blocks_in_a_panel(): void

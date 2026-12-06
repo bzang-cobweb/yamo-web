@@ -47,7 +47,7 @@ return [
         'visit' => 'am :date',
         // Une visite avec une seconde date proposée.
     ],
-    'own_offer' => 'Sie können Ihr eigenes Angebot nicht buchen.',
+    'own_offer' => 'Sie können keine Anfrage zu Ihrem eigenen Angebot senden.',
     // Le bouton d'une demande terminée, et de l'invitation à donner son avis (décision 2026-11-22-avis-apres-demande-terminee).
     // La sortie de booking:complete (décision 2026-11-22-statut-termine-enregistre).
     'completed_count' => ':count Anfrage(n) als abgeschlossen markiert.',

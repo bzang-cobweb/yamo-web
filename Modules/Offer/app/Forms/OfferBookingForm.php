@@ -45,7 +45,8 @@ class OfferBookingForm extends Form
     public function forRecord(string $key): static
     {
         $offer = Offer::query()->whereKey($key)->first() ?? abort(404);
-        Gate::forUser($this->user)->authorize('book', $offer);
+        // Son propriétaire aussi l'ouvre ; l'envoi lui est refusé (décision 2026-12-06-demande-sur-sa-propre-offre).
+        Gate::forUser($this->user)->authorize('openBookingForm', $offer);
         $this->offer = $offer;
 
         return $this;

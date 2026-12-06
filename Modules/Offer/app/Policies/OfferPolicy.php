@@ -116,12 +116,25 @@ class OfferPolicy
      */
     public function book(User $user, Offer $offer): Response
     {
-        if (! $offer->isVisibleToOthers() || app(DomainRegistry::class)->require()->bookingTypes($offer) === []) {
-            return Response::denyAsNotFound();
+        $form = $this->openBookingForm($user, $offer);
+        if ($form->denied()) {
+            return $form;
         }
 
         return (int) $offer->user_id === (int) $user->getKey()
             ? Response::deny(__('offer::booking.own_offer'))
+            : Response::allow();
+    }
+
+    /**
+     * Ouvrir le formulaire de demande : une offre visible des autres qui reçoit des demandes (sinon 404), son
+     * propriétaire compris, qui a le même bouton que les autres ; l'envoi, lui, lui est refusé (`book`, décision
+     * 2026-12-06-demande-sur-sa-propre-offre).
+     */
+    public function openBookingForm(User $user, Offer $offer): Response
+    {
+        return ! $offer->isVisibleToOthers() || app(DomainRegistry::class)->require()->bookingTypes($offer) === []
+            ? Response::denyAsNotFound()
             : Response::allow();
     }
 

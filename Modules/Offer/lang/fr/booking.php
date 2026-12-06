@@ -47,7 +47,7 @@ return [
         'visit' => 'le :date',
         // Une visite avec une seconde date proposée.
     ],
-    'own_offer' => 'Vous ne pouvez pas réserver votre propre offre.',
+    'own_offer' => 'Vous ne pouvez pas faire de demande sur votre propre offre.',
     // Le bouton d'une demande terminée, et de l'invitation à donner son avis (décision 2026-11-22-avis-apres-demande-terminee).
     // La sortie de booking:complete (décision 2026-11-22-statut-termine-enregistre).
     'completed_count' => ':count demande(s) passée(s) au statut « Terminée ».',

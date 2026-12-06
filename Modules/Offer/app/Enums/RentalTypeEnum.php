@@ -14,8 +14,9 @@ enum RentalTypeEnum: string
 {
     case LONG_TERM = 'long_term';
     case FURNISHED = 'furnished';
-    case SHARED = 'shared';
+    // « Vente » avant « Colocation » (décision 2026-12-06-transaction-ordre) : l'ordre des choix.
     case SALE = 'sale';
+    case SHARED = 'shared';
 
     public function label(): string
     {
