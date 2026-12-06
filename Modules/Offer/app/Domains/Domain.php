@@ -118,6 +118,12 @@ abstract class Domain
         return [];
     }
 
+    /** L'offre a-t-elle des règles (sa section « Règles », l'âge minimum) ? Oui par défaut. */
+    public function hasRules(Offer $offer): bool
+    {
+        return true;
+    }
+
     /** L'offre est-elle à vendre ? Non par défaut. */
     public function isSale(Offer $offer): bool
     {

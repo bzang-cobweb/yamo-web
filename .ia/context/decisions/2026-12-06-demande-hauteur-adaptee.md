@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-06-demande-meublee-hauteur-max.md
+
 # `2026-12-06` — Formulaire de demande : panneau à la hauteur de ses champs
 
 - **Type** : décision

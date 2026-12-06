@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-06-demande-sans-titre.md
+
 # Le titre de l'offre dans le formulaire de réservation
 
 - **Date** : 2026-11-21

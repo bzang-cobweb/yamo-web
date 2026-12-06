@@ -149,8 +149,8 @@ class BookingApiTest extends TestCase
         $this->assertSame(['segmented', 'stay'], [$fields['type']['type'], $fields['type']['default']]);
         $this->assertSame(['stay', ''], $fields['check_in']['visible_when']['values']);
         $this->assertSame(['visit'], $fields['visit_date']['visible_when']['values']);
-        // Le panneau à la hauteur de ses champs (décision 2026-12-06-demande-hauteur-adaptee).
-        $this->assertTrue($stay->json('data.fit_content'));
+        // Séjour ou visite au choix : le panneau à sa hauteur maximale (décision 2026-12-06-demande-meublee-hauteur-max).
+        $this->assertFalse($stay->json('data.fit_content'));
         $stay->assertJsonPath('data.title', 'Demander')
             // Le prix par jour, tel que la fiche l'affiche (espaces insécables compris).
             ->assertJsonPath('data.fields.2.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois la demande envoyée.');
@@ -163,6 +163,8 @@ class BookingApiTest extends TestCase
         // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
         $this->assertSame(['check_in', 'message'], array_column($visit->json('data.fields'), 'name'));
         $visit->assertJsonPath('data.title', 'Demander une visite')->assertJsonPath('data.fields.0.label', 'Date souhaitée');
+        // Une visite seule : le panneau à la hauteur de ses champs (décision 2026-12-06-demande-hauteur-adaptee).
+        $this->assertTrue($visit->json('data.fit_content'));
     }
 
     public function test_a_furnished_home_takes_a_visit_too_and_a_pending_stay_does_not_block_it(): void
@@ -267,14 +269,16 @@ class BookingApiTest extends TestCase
         $this->assertSame(2, Booking::query()->count());
     }
 
-    public function test_the_booking_form_shows_the_offer_title(): void
+    public function test_the_booking_form_has_its_panel_title_and_no_offer_title(): void
     {
-        // Décision 2026-11-21-titre-offre-reservation.
+        // Décision 2026-12-06-demande-sans-titre (remplace 2026-11-21-titre-offre-reservation) : le titre du panneau
+        // (« Demander ») reste, plus le titre de l'offre en tête du formulaire.
         $offer = $this->home(true);
         $offer->update(['title' => ['fr' => 'Studio meublé à Bonanjo', 'en' => 'Furnished studio in Bonanjo']]);
 
         $this->asUser($this->member())->getJson("/api/v1/forms/offer.booking?record={$offer->getKey()}")->assertOk()
-            ->assertJsonPath('data.subtitle', 'Studio meublé à Bonanjo');
+            ->assertJsonPath('data.title', 'Demander')
+            ->assertJsonPath('data.subtitle', null);
     }
 
     public function test_the_edit_and_cancel_forms_name_the_request_type(): void

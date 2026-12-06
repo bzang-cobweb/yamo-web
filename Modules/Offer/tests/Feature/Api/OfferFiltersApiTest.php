@@ -124,6 +124,29 @@ class OfferFiltersApiTest extends TestCase
         $this->assertSame(80000, collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse?filter[rental_type][]=long_term')->json('data.filters'))->firstWhere('name', 'price')['range']['max']);
     }
 
+    public function test_filters_follow_the_property_and_the_transaction(): void
+    {
+        // Décision 2026-12-06-filtres-selon-bien-transaction : ni chambres, ni salles de bain, ni équipements, ni règles
+        // pour un terrain seul ; pas de règles pour une vente seule ; visibles sans bien choisi.
+        $land = $this->home('Douala', 100000, ['property_type' => 'land', 'rental_type' => 'long_term', 'surface' => 400]);
+        $filters = collect($this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/offer.browse')->json('data.filters'))->keyBy('name');
+        foreach (['bedrooms', 'bathrooms', 'feature_flags', 'rule_flags'] as $name) {
+            $this->assertSame(['apartment', 'house', 'studio', 'room', ''], $filters[$name]['visible_when']['values'], $name);
+        }
+        $this->assertSame(['long_term', 'furnished', 'shared', ''], $filters['rule_flags']['visible_when_also'][0]['values']);
+
+        // Une valeur d'un filtre caché ne compte pas : « 3 chambres » avec « Terrain » trouve le terrain.
+        $this->assertSame([(string) $land->getKey()], $this->ids('?filter[property_type][]=land&filter[bedrooms][]=3'));
+        $this->assertSame([], $this->ids('?filter[property_type][]=house&filter[bedrooms][]=3'));
+
+        // « Transaction » suit les biens cochés, comme le formulaire de l'offre (décision
+        // 2026-12-06-filtres-comme-le-formulaire) : un terrain, location ou vente ; « Location meublée » pour un terrain ne
+        // compte pas.
+        $this->assertSame('property_type', $filters['rental_type']['depends_on']);
+        $this->assertSame(['long_term', 'sale'], array_column(array_filter($filters['rental_type']['options'], fn (array $option): bool => in_array('land', $option['parents'], true)), 'value'));
+        $this->assertSame([(string) $land->getKey()], $this->ids('?filter[property_type][]=land&filter[rental_type][]=furnished'));
+    }
+
     public function test_the_search_always_has_a_region_the_first_with_offers_by_default(): void
     {
         // Décision 2026-11-25-region-obligatoire-recherche : la première région qui a des offres, dans l'ordre du

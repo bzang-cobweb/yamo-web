@@ -97,6 +97,12 @@ class RentalDomain extends Domain
         return RentalTypeEnum::of($offer)?->isSale() === true;
     }
 
+    public function hasRules(Offer $offer): bool
+    {
+        // Ni une vente, ni un terrain (décisions 2026-12-06-vente-sans-regles et 2026-12-06-terrain-sans-regles).
+        return ! $this->isSale($offer) && $offer->detail('property_type') !== self::LAND;
+    }
+
     /**
      * « Studio · meublé · Douala » : le type, « meublé » accordé s'il l'est, la
      * ville s'il y en a une, séparés par « · », comme les détails (décisions
@@ -253,10 +259,7 @@ class RentalDomain extends Domain
             Field::select('rental_type')
                 ->label(__('offer::rental.rental_type'))
                 ->dependsOn('property_type')
-                ->options(collect(RentalTypeEnum::cases())->mapWithKeys(fn (RentalTypeEnum $type): array => [$type->value => [
-                    'label' => $type->label(),
-                    'parent' => in_array($type, [RentalTypeEnum::LONG_TERM, RentalTypeEnum::SALE], true) ? self::PROPERTY_TYPES : self::buildingTypes(),
-                ]])->all())
+                ->options(self::rentalTypeOptions())
                 ->required(),
             // Facultatives (décision 2026-11-19-charges-meuble-surface-facultative).
             Field::number('surface')
@@ -340,14 +343,30 @@ class RentalDomain extends Domain
                 ->options($this->hourOptions())
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value),
             // Les cases de « Règles » : animaux, fumeurs, fêtes (décision 2026-11-25-cases-par-categories).
-            $this->flagField('rule_flags')->visibleWhen('rental_type', RentalTypeEnum::rentValues()),
+            // Ni pour une vente, ni pour un terrain (décision 2026-12-06-terrain-sans-regles).
+            $this->flagField('rule_flags')->visibleWhen('rental_type', RentalTypeEnum::rentValues())->alsoVisibleWhen('property_type', self::buildingTypes()),
             // Les documents en dernier (décision 2026-11-19-documents-en-dernier), en cases dans un cadre comme
             // « Règles » (décision 2026-12-01-documents-en-cases).
             Field::checkboxGroup('documents')
                 ->label(__('offer::rental.rules.documents'))
                 ->visibleWhen('rental_type', RentalTypeEnum::rentValues())
+                ->alsoVisibleWhen('property_type', self::buildingTypes())
                 ->options(collect(self::DOCUMENTS)->mapWithKeys(fn (string $document): array => [$document => __('offer::rental.rules.document_options.'.$document)])->all()),
         ];
+    }
+
+    /**
+     * Les choix de « Transaction » et les biens de chacun : la location et la vente pour tout bien, la location meublée et
+     * la colocation pour un bien bâti (décision 2026-12-06-contrat-vente).
+     *
+     * @return array<string, array{label: string, parent: list<string>}>
+     */
+    private static function rentalTypeOptions(): array
+    {
+        return collect(RentalTypeEnum::cases())->mapWithKeys(fn (RentalTypeEnum $type): array => [$type->value => [
+            'label' => $type->label(),
+            'parent' => in_array($type, [RentalTypeEnum::LONG_TERM, RentalTypeEnum::SALE], true) ? self::PROPERTY_TYPES : self::buildingTypes(),
+        ]])->all();
     }
 
     /**
@@ -472,7 +491,8 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).
-            ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            // Ni pour un terrain (décision 2026-12-06-terrain-sans-regles).
+            ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()], ['field' => 'property_type', 'values' => self::buildingTypes()]]],
             // Les blocs d'informations, à part (décision 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.informations'), 'fields' => ['informations']],
             ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email']],
@@ -495,8 +515,11 @@ class RentalDomain extends Domain
             // Le type de location en puces aussi, plusieurs à la fois (décision 2026-11-26-filtres-en-puces).
             Field::chips('rental_type')
                 ->label(__('offer::rental.rental_type'))
-                // « Vente » parmi eux (décision 2026-12-06-vente-type-offre).
-                ->options(RentalTypeEnum::options()),
+                // « Vente » parmi eux (décision 2026-12-06-vente-type-offre) ; selon les biens cochés, comme le formulaire de
+                // l'offre : un terrain, location ou vente ; aucun bien coché, tous (décision
+                // 2026-12-06-filtres-comme-le-formulaire).
+                ->dependsOn('property_type')
+                ->options(self::rentalTypeOptions()),
             // Juste sous le type de location, dont il dépend (décision 2026-11-27-filtre-des-le-sous-type). Pas pour la
             // location meublée, qui se réserve par dates : visible seulement une location ou une colocation
             // choisie, plus sans type de location (décision 2026-11-27-filtre-des-le-location) ; plusieurs types choisis,
@@ -507,25 +530,44 @@ class RentalDomain extends Domain
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues()),
             // Chambres et salles de bain en puces : les nombres choisis, le dernier « et plus » (décision
             // 2026-11-26-filtres-en-puces, remplace « au moins » de la décision 2026-11-21-salles-de-bain).
+            // Pas pour un terrain seul : ni chambres, ni salles de bain, ni équipements, ni règles (décision
+            // 2026-12-06-filtres-selon-bien-transaction) ; visibles sans bien choisi.
             Field::chips('bedrooms')
                 ->label(__('offer::rental.filters.bedrooms'))
-                ->options(self::countOptions(self::BEDROOMS_FILTER_MAX)),
+                ->options(self::countOptions(self::BEDROOMS_FILTER_MAX))
+                ->visibleWhen('property_type', self::buildingFilterValues()),
             Field::chips('bathrooms')
                 ->label(__('offer::rental.filters.bathrooms'))
-                ->options(self::countOptions(self::BATHROOMS_FILTER_MAX)),
+                ->options(self::countOptions(self::BATHROOMS_FILTER_MAX))
+                ->visibleWhen('property_type', self::buildingFilterValues()),
             // Les « Équipements » cherchés, par id de case (décision 2026-11-25-equipements-en-categories), en puces (décision
             // 2026-11-26-filtres-en-puces).
             Field::chips('feature_flags')
                 ->label(__('offer::rental.amenities_label'))
                 ->help(__('offer::rental.filters.amenities_help'))
-                ->optionsUsing(fn (): array => OfferCategory::childrenOf($this->flagGroups()['feature_flags'])),
+                ->optionsUsing(fn (): array => OfferCategory::childrenOf($this->flagGroups()['feature_flags']))
+                ->visibleWhen('property_type', self::buildingFilterValues()),
             // Les « Règles » cherchées, en puces comme les équipements : chaque règle choisie doit être cochée (décision
             // 2026-11-26-filtres-en-puces, remplace un Oui / Non par règle). Une case ajoutée au back-office a sa puce.
             Field::chips('rule_flags')
                 ->label(__('offer::rental.flag_roots.rules'))
                 ->help(__('offer::rental.filters.rules_help'))
-                ->optionsUsing(fn (): array => OfferCategory::childrenOf($this->flagGroups()['rule_flags'])),
+                ->optionsUsing(fn (): array => OfferCategory::childrenOf($this->flagGroups()['rule_flags']))
+                // Ni pour un terrain seul, ni pour une vente seule (décision 2026-12-06-filtres-selon-bien-transaction).
+                ->visibleWhen('property_type', self::buildingFilterValues())
+                ->alsoVisibleWhen('rental_type', [...RentalTypeEnum::rentValues(), '']),
         ];
+    }
+
+    /**
+     * Les biens bâtis, plus « aucun choisi », pour un filtre qui ne sert pas à un terrain : des puces cochées, chacune
+     * doit en être.
+     *
+     * @return list<string>
+     */
+    private static function buildingFilterValues(): array
+    {
+        return [...self::buildingTypes(), ''];
     }
 
     /** « Prix » juste après « Salles de bain » (décision 2026-12-06-recherche-prix-apres-salles-de-bain). */

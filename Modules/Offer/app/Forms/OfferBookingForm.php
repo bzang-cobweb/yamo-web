@@ -280,16 +280,12 @@ class OfferBookingForm extends Form
     }
 
     /**
-     * Le titre de l'offre, tel que saisi (« Studio meublé à Bonanjo »), sous le titre du formulaire
-     * (décision 2026-11-21-titre-offre-reservation).
+     * Pas de titre de l'offre en tête du formulaire : le titre du panneau suffit (décision 2026-12-06-demande-sans-titre,
+     * remplace 2026-11-21-titre-offre-reservation).
      */
     public function subtitle(): ?string
     {
-        if ($this->offer === null) {
-            return null;
-        }
-
-        return (string) $this->offer->getTranslation('title', app()->getLocale()) ?: null;
+        return null;
     }
 
     /**
@@ -310,9 +306,12 @@ class OfferBookingForm extends Form
         return __('offer::booking.form.submit_'.($this->chooses() ? 'any' : $this->type()->value));
     }
 
-    /** Le panneau à la hauteur de ses champs, plus à sa taille maximale (décision 2026-12-06-demande-hauteur-adaptee). */
+    /**
+     * Le panneau à la hauteur de ses champs (décision 2026-12-06-demande-hauteur-adaptee) ; séjour ou visite au choix (une
+     * meublée) : à sa hauteur maximale, ses champs changeant avec le choix (décision 2026-12-06-demande-meublee-hauteur-max).
+     */
     public function fitsContent(): bool
     {
-        return true;
+        return ! $this->chooses();
     }
 }

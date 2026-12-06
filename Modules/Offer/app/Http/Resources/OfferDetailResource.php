@@ -61,9 +61,9 @@ class OfferDetailResource extends JsonResource
         $address = $located ? $this->address($offer) : null;
         $indication = $located ? $this->indication($offer, $locale) : null;
         $facts = $this->facts($offer, $domain, $locale);
-        // Une vente n'a pas de règles, ni l'âge minimum de l'application : pas de section « Règles » (décision
-        // 2026-12-06-vente-sans-regles).
-        $rules = $domain->isSale($offer) ? [] : [...$this->minimumAge(), ...array_values($this->displayed($offer, $domain, $locale, fn (string $name): bool => in_array($name, $domain->ruleAttributes(), true)))];
+        // Une vente ou un terrain n'a pas de règles, ni l'âge minimum de l'application : pas de section « Règles »
+        // (décisions 2026-12-06-vente-sans-regles et 2026-12-06-terrain-sans-regles).
+        $rules = ! $domain->hasRules($offer) ? [] : [...$this->minimumAge(), ...array_values($this->displayed($offer, $domain, $locale, fn (string $name): bool => in_array($name, $domain->ruleAttributes(), true)))];
         $informations = $this->informations($offer, $locale);
         $reviews = $this->reviews($offer, $request);
         $description = $offer->getTranslation('description', $locale) ?: null;

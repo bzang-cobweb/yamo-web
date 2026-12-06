@@ -595,6 +595,18 @@ class OfferApiTest extends TestCase
 
         $options = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.fields'))->firstWhere('name', 'rental_type')['options'];
         $this->assertSame(['long_term' => true, 'furnished' => false, 'sale' => true, 'shared' => false], collect($options)->mapWithKeys(fn (array $option): array => [$option['value'] => in_array('land', $option['parents'], true)])->all());
+
+        // Pas de « Règles » pour un terrain, même loué (décision 2026-12-06-terrain-sans-regles) : ni l'étape, ni ses liens
+        // dans « Informations », ni la section de la fiche, même avec un âge minimum réglé.
+        $rules = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer')->json('data.steps'))->firstWhere('title', 'Règles');
+        $this->assertSame(['apartment', 'house', 'studio', 'room'], collect($rules['visible_when'])->firstWhere('field', 'property_type')['values']);
+        $plot = Offer::query()->sole();
+        $plot->update(['status' => 'published', 'published_at' => now()]);
+        $steps = collect($this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$plot->getKey()}.info")->json('data'))->pluck('label');
+        $this->assertNotContains('Règles', $steps->all());
+        $this->assertContains('Prix et disponibilité', $steps->all());
+        Setting::current()->update(['minimum_age' => 18]);
+        $this->assertFalse(collect($this->withHeader('Accept-Language', 'fr')->getJson("/api/v1/offers/{$plot->getKey()}")->json('data.sections'))->contains('key', 'rules'));
     }
 
     public function test_a_member_adds_a_home_with_its_attributes(): void
