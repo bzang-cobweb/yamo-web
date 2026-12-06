@@ -27,7 +27,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -45,6 +45,7 @@ class Setting extends Model
             'country_payment_instructions' => 'array',
             'subscription_notify_user_id' => 'integer',
             'partner_extend_days' => 'integer',
+            'partner_invitation_days' => 'integer',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
             'max_wishlists' => 'integer',
@@ -113,6 +114,15 @@ class Setting extends Model
         $id = self::query()->oldest('id')->value('partner_notify_user_id');
 
         return $id === null ? null : User::query()->find($id);
+    }
+
+    /** Sans réglage, une invitation à rejoindre un partenaire reste valable 14 jours (décision 2026-12-06-invitation-partenaire-duree-reglage). */
+    public const PARTNER_INVITATION_DAYS_DEFAULT = 14;
+
+    /** Combien de jours une invitation à rejoindre un partenaire reste valable, réglé dans le back-office ; au moins 1. */
+    public static function partnerInvitationDays(): int
+    {
+        return max(1, (int) (self::query()->oldest('id')->value('partner_invitation_days') ?? self::PARTNER_INVITATION_DAYS_DEFAULT));
     }
 
     /**

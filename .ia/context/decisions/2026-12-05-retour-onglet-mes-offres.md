@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-06-retour-onglets-vers-mon-espace.md
+
 # `2026-12-05` — « Mes offres » : le retour d'un autre onglet revient à « Mes offres »
 
 Complète : 2026-12-02-barre-mes-offres.md

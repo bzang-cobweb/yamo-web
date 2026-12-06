@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Tests\Feature;
 
+use App\Models\Setting;
 use Filament\Facades\Filament;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -88,6 +89,23 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         // Un membre qui n'administre pas, ou un étranger, ne peut pas inviter.
         $this->invite($partner->users()->wherePivot('is_admin', false)->first(), $partner, 'x@example.test')->assertForbidden();
         $this->invite($this->member(), $partner, 'x@example.test')->assertNotFound();
+    }
+
+    public function test_the_invitation_lasts_the_days_set_in_the_back_office(): void
+    {
+        // 14 jours sans réglage ; le réglage du back-office sinon, aussi dans le texte du formulaire « Inviter » (décision
+        // 2026-12-06-invitation-partenaire-duree-reglage).
+        Notification::fake();
+        $admin = $this->member();
+        $partner = $this->partner($admin);
+        $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
+        $this->assertSame(today()->addDays(14)->toDateString(), PartnerInvitation::query()->sole()->expires_at->toDateString());
+
+        Setting::query()->firstOrCreate([])->update(['partner_invitation_days' => 30]);
+        $this->invite($admin, $partner, 'bea@example.test')->assertNoContent();
+        $this->assertSame(today()->addDays(30)->toDateString(), PartnerInvitation::query()->where('contact', 'like', '%bea%')->sole()->expires_at->toDateString());
+        $form = $this->api($admin, 'GET', '/forms/partner.invite?record='.$partner->getKey())->assertOk()->json('data');
+        $this->assertStringContainsString('30', (string) $form['description']);
     }
 
     public function test_an_unverified_email_is_not_matched_to_its_account(): void

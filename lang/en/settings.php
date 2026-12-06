@@ -20,6 +20,7 @@ return [
     'payment_instructions' => 'Payment instructions',
     'subscription_notify_user' => 'Account notified of subscriptions',
     'partner_notify_user' => 'Account notified of partner requests',
+    'partner_invitation_days' => 'Partner invitation validity',
     'minimum_age' => 'Minimum age',
     'default_role' => 'Role of new accounts',
     'years' => 'years',
@@ -34,6 +35,7 @@ return [
     'help' => [
         'subscription_notify_user' => "This back-office account receives the owners' messages about their subscriptions. Empty: the first super administrator.",
         'partner_notify_user' => 'This back-office account is notified each time a partner is added or edited from the app. Empty: nobody.',
+        'partner_invitation_days' => 'How many days an invitation to join a partner stays valid; after that, it expires. Inviting the same person again restarts it for the same length. Empty: 14.',
         'home_count' => 'Drawn at random each time the home is shown. Empty: 10.',
         'home_featured' => 'From 2 to 4, at the top of the home page. Featured offers first, drawn at random, then the best rated and most recent offers. Empty: 2.',
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',

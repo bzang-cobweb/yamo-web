@@ -79,7 +79,7 @@ class PartnerInvitationReceived extends Notification implements HasNotificationT
             ->subject(__('partner::partner.invitation.subject', ['partner' => $partner, 'app' => (string) config('app.name')]))
             ->greeting(__('partner::partner.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line(__('partner::partner.invitation.body', ['partner' => $partner]))
-            ->line(__('partner::partner.invitation.open_app', ['app' => (string) config('app.name'), 'days' => PartnerInvitation::DAYS]))
+            ->line(__('partner::partner.invitation.open_app', ['app' => (string) config('app.name'), 'days' => PartnerInvitation::days()]))
             ->salutation(__('partner::partner.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

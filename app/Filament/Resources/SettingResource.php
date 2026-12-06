@@ -120,6 +120,16 @@ class SettingResource extends AbstractResource
                                     ->helperText(__('settings.help.partner_notify_user'))
                                     ->options(fn (): array => self::backOfficeUsers())
                                     ->searchable(),
+                                // La validité d'une invitation à rejoindre un partenaire (décision
+                                // 2026-12-06-invitation-partenaire-duree-reglage).
+                                TextInput::make('partner_invitation_days')
+                                    ->label(__('settings.partner_invitation_days'))
+                                    ->helperText(__('settings.help.partner_invitation_days'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::PARTNER_INVITATION_DAYS_DEFAULT),
                             ]),
                         // Décision 2026-11-19-age-minimum.
                         Tab::make(__('settings.sections.users'))

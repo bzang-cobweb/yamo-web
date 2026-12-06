@@ -187,10 +187,14 @@ class PartnerForm extends Form
     public function steps(): array
     {
         $language = $this->hasContentLocale() ? Step::make(__('partner::partner.content_locale.step'), [self::CONTENT_LOCALE]) : null;
-        // Une seule étape, après la langue de saisie (décision 2026-12-05-page-partenaire).
+        // Une seule étape : la langue de saisie en tête de ses champs, plus d'étape « Langue » avant elle ; le formulaire
+        // est donc servi sans étapes (décisions 2026-12-05-page-partenaire et 2026-12-06-partenaire-langue-dans-le-formulaire).
+        // Le logo n'est pas traduit : sans langue.
         $step = $this->onlyStep();
         if ($step !== null) {
-            return array_values(array_filter([$step === 'logo' ? null : $language, Step::make(self::stepLabel($step), self::STEP_FIELDS[$step])]));
+            $fields = $step === 'logo' || $language === null ? self::STEP_FIELDS[$step] : [self::CONTENT_LOCALE, ...self::STEP_FIELDS[$step]];
+
+            return [Step::make(self::stepLabel($step), $fields)];
         }
 
         // Le logo, puis « Présentation » (décisions 2026-11-24-etape-presentation et 2026-12-05-etape-logo), puis le contact.

@@ -51,7 +51,7 @@ class PartnerInviteForm extends Form
     {
         return $this->partner === null ? null : (string) __('partner::partner.invitation.invite_description', [
             'partner' => (string) $this->partner->getTranslation('name', app()->getLocale()),
-            'days' => PartnerInvitation::DAYS,
+            'days' => PartnerInvitation::days(),
         ]);
     }
 

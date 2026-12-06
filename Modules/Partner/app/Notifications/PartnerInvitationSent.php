@@ -53,7 +53,7 @@ class PartnerInvitationSent extends Notification implements ShouldQueue
         return [
             'app' => (string) config('app.name'),
             'partner' => (string) $this->partner->getTranslation('name', app()->getLocale()),
-            'days' => PartnerInvitation::DAYS,
+            'days' => PartnerInvitation::days(),
         ];
     }
 }

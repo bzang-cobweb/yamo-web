@@ -49,7 +49,7 @@ final class PartnerInvitationService
 
         $open = PartnerInvitation::query()->open()->where('partner_id', $partner->getKey())->where('contact', $contact)->first();
         if ($open !== null) {
-            $open->forceFill(['expires_at' => now()->addDays(PartnerInvitation::DAYS)])->save();
+            $open->forceFill(['expires_at' => now()->addDays(PartnerInvitation::days())])->save();
 
             return;
         }
@@ -61,7 +61,7 @@ final class PartnerInvitationService
             'contact' => $contact,
             'user_id' => $user?->getKey(),
             'status' => PartnerInvitationStatusEnum::PENDING,
-            'expires_at' => now()->addDays(PartnerInvitation::DAYS),
+            'expires_at' => now()->addDays(PartnerInvitation::days()),
         ]);
 
         if ($user !== null) {

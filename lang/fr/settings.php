@@ -20,6 +20,7 @@ return [
     'payment_instructions' => 'Instructions de paiement',
     'subscription_notify_user' => 'Compte prévenu des abonnements',
     'partner_notify_user' => 'Compte prévenu des demandes de partenaire',
+    'partner_invitation_days' => "Validité d'une invitation de partenaire",
     'minimum_age' => 'Âge minimum',
     'default_role' => 'Rôle des nouveaux comptes',
     'years' => 'ans',
@@ -34,6 +35,7 @@ return [
     'help' => [
         'subscription_notify_user' => 'Ce compte du back-office reçoit les messages des propriétaires au sujet de leurs abonnements. Vide : le premier super administrateur.',
         'partner_notify_user' => "Ce compte du back-office reçoit une notification à chaque ajout ou modification d'un partenaire depuis l'app. Vide : personne.",
+        'partner_invitation_days' => 'Combien de jours une invitation à rejoindre un partenaire reste valable ; ensuite, elle expire. Réinviter la même personne la relance pour la même durée. Vide : 14.',
         'home_count' => "Tirés au hasard à chaque affichage de l'accueil. Vide : 10.",
         'home_featured' => "De 2 à 4, en haut de l'accueil. Les vedettes d'abord, tirées au hasard, complétées par les offres les mieux notées et les plus récentes. Vide : 2.",
         'max_wishlists' => "Le nombre maximal de listes de favoris qu'un membre peut créer ; « Récemment consultés » ne compte pas. Atteint, le bouton « Créer une liste » disparaît. Vide : 10.",

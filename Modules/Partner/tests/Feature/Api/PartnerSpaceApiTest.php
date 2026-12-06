@@ -170,6 +170,10 @@ class PartnerSpaceApiTest extends TestCase
         $presentation = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.presentation')->assertOk()->json('data');
         $this->assertSame(['name', 'slogan', 'description'], collect($presentation['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all());
         $this->assertSame(['Présentation', 'Chez Awa · Le goût du Wouri'], [$links['presentation']['label'], $links['presentation']['description']]);
+        // La langue de saisie en tête du formulaire, sans étape « Langue » avant lui : servi sans étapes (décision
+        // 2026-12-06-partenaire-langue-dans-le-formulaire).
+        $this->assertSame([], $presentation['steps']);
+        $this->assertSame('content_locale', $presentation['fields'][0]['name']);
         // Contact : l'e-mail ; sans e-mail, le lien (décision 2026-12-05-contact-ligne).
         $this->assertSame('awa@example.test', $links['contact']['description']);
         $partner->update(['contact_email' => null]);
@@ -182,10 +186,11 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame('Contact', $form['title']);
         $names = collect($form['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all();
         $this->assertSame(['contact_phone', 'contact_email', 'website', 'cta_label'], $names);
+        $this->assertSame([[], 'content_locale'], [$form['steps'], $form['fields'][0]['name']]);
         // Envoyé à `/v1/partners/{id}/contact` : une adresse sans requête, que l'app accepte.
         $this->assertSame('/v1/partners/'.$partner->getKey().'/contact', $form['submit']['endpoint']);
         // L'étape validée seule ne demande que ses champs.
-        $this->asUser($admin)->postJson('/api/v1/forms/partner.partner/steps/2?record='.$partner->getKey().'.contact', ['contact_email' => 'contact@awa.test'])->assertNoContent();
+        $this->asUser($admin)->postJson('/api/v1/forms/partner.partner/steps/1?record='.$partner->getKey().'.contact', ['contact_email' => 'contact@awa.test'])->assertNoContent();
         // Une étape inconnue : 404.
         $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.other')->assertNotFound();
 

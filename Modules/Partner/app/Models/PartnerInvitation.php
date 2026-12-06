@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Models;
 
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Modules\Partner\Notifications\PartnerInvitationReceived;
 /**
  * Une invitation à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire) : le contact saisi par un
  * administrateur (`channel` : `email` ou `phone`, `contact` normalisé), le compte rattaché (`user_id`) quand ce contact
- * est vérifié sur un compte, le statut, l'expiration (14 jours).
+ * est vérifié sur un compte, le statut, l'expiration (14 jours par défaut, réglable dans le back-office).
  *
  * @property int $id
  * @property int $partner_id
@@ -30,8 +31,11 @@ use Modules\Partner\Notifications\PartnerInvitationReceived;
  */
 class PartnerInvitation extends Model
 {
-    /** Les jours pendant lesquels une invitation attend une réponse. */
-    public const DAYS = 14;
+    /** Combien de jours une invitation reste valable : le réglage du back-office, 14 sans réglage (décision 2026-12-06-invitation-partenaire-duree-reglage). */
+    public static function days(): int
+    {
+        return Setting::partnerInvitationDays();
+    }
 
     public const EMAIL = 'email';
 
