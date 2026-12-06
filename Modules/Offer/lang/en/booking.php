@@ -294,7 +294,7 @@ return [
         'filter_offer' => 'Offer',
         'requests_all' => 'Requests',
         'requests_count' => '{0} No requests received|{1} :count request received|[2,*] :count requests received',
-        'pending_count' => '{1} :count pending request|[2,*] :count pending requests',
+        'pending_count' => '{1} :count pending booking|[2,*] :count pending bookings',
         'unread_count' => '{1} :count unread notification|[2,*] :count unread notifications',
         'show_address' => 'Show the address',
         'hide_address' => 'Hide the address',
@@ -312,7 +312,7 @@ return [
         'refuse_title' => 'Decline the request',
         'refuse_submit' => 'Decline the request',
         'offer_status' => 'Status',
-        'filter_booking_status' => 'Request',
+        'filter_booking_status' => 'Booking',
     ],
     // Le calendrier d'une offre (décision 2026-11-19-contrat-calendrier-offre).
     'calendar' => [

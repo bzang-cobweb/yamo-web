@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-06-reservations-sans-type-location.md
+
 # `2026-12-05` — « Type de location » dans les filtres des réservations reçues
 
 Complète : 2026-12-05-filtre-sejour-visite.md

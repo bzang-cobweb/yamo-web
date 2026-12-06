@@ -554,12 +554,8 @@ class BookingApiTest extends TestCase
             $this->assertSame([(string) $visit->getKey()], $ids($user, $list, '?filter[booking_type]=visit'));
             $this->assertCount(2, $ids($user, $list, '?filter[booking_type]=any'));
         }
-        // « Type de location », en puces, dans « Demandes » et depuis la page d'une offre (décision
-        // 2026-12-05-reservations-filtre-type-location).
-        $this->assertSame([(string) $stay->getKey()], $ids($owner, 'offer.bookings.received', '?filter[rental_type][]=furnished'));
-        $this->assertSame([], $ids($owner, 'offer.bookings.received', "?filter[offer]={$furnished->getKey()}&filter[rental_type][]=long_term"));
-        $rental = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$furnished->getKey()}")->json('data.filters'))->firstWhere('name', 'rental_type');
-        $this->assertSame(['Type de location', 'chips', null], [$rental['label'], $rental['type'], $rental['visible_when'] ?? null]);
+        // Pas de « Type de location » dans les réservations reçues (décision 2026-12-06-reservations-sans-type-location).
+        $this->assertNull(collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$furnished->getKey()}")->json('data.filters'))->firstWhere('name', 'rental_type'));
         // « Demandes » d'un logement : le filtre n'est montré que sans logement choisi.
         $field = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->firstWhere('name', 'booking_type');
         $this->assertSame(['offer', ['']], [$field['visible_when']['field'], $field['visible_when']['values']]);
@@ -579,7 +575,7 @@ class BookingApiTest extends TestCase
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         // Il ouvre les notifications : demandes en attente de ce logement.
         $this->assertSame([
-            'label' => '2 demandes en attente',
+            'label' => '2 réservations en attente',
             'list' => 'notifications',
             'filter' => ['type' => 'booking', 'status' => 'pending', 'offer' => (string) $offer->getKey()],
             'link' => '/notifications/filtered',
@@ -611,7 +607,7 @@ class BookingApiTest extends TestCase
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
-        $this->assertSame(['status', 'period', 'booking_type', 'rental_type', 'offer'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['status', 'period', 'booking_type', 'offer'], array_column($requests['filters'], 'name'));
         // Le logement, choisi par « Demandes » de sa carte, en champ caché (décision 2026-11-21-demandes-filtre-logement-cache).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
         $this->assertCount(2, $requests['items']);
@@ -625,7 +621,7 @@ class BookingApiTest extends TestCase
         $this->asUser($owner)->postJson("/api/v1/bookings/{$first->getKey()}/accept")->assertNoContent();
         $this->assertSame(BookingStatusEnum::ACCEPTED, $first->fresh()->status);
         Notification::assertSentTo($first->user, BookingRequestAccepted::class, fn (BookingRequestAccepted $notification): bool => $notification->step === BookingStepEnum::ACCEPTED);
-        $this->assertSame('1 demande en attente', collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id')[(string) $offer->getKey()]['counter']['label']);
+        $this->assertSame('1 réservation en attente', collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id')[(string) $offer->getKey()]['counter']['label']);
     }
 
     public function test_each_home_card_counts_its_unread_notifications_a_request_counting_as_one(): void
@@ -822,7 +818,7 @@ class BookingApiTest extends TestCase
 
         $filter = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.filters'))->firstWhere('name', 'booking_status');
         // En puces (décision 2026-11-27-statuts-en-puces).
-        $this->assertSame(['Demande', 'chips'], [$filter['label'], $filter['type']]);
+        $this->assertSame(['Réservation', 'chips'], [$filter['label'], $filter['type']]);
         $this->assertSame(['pending', 'accepted', 'refused', 'cancelled', 'expired', 'completed'], array_column($filter['options'], 'value'));
         $this->assertSame(['En attente', 'Acceptée', 'Refusée', 'Annulée', 'Expirée', 'Terminée'], array_column($filter['options'], 'label'));
 

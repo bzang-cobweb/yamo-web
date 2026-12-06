@@ -78,7 +78,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame("/profile/menu/offer.{$offer->getKey()}", $card['link']);
         $this->assertSame([], $card['actions']);
         // Ses compteurs restent : une demande en attente.
-        $this->assertSame('1 demande en attente', collect($card['counters'])->first()['label']);
+        $this->assertSame('1 réservation en attente', collect($card['counters'])->first()['label']);
 
         // Un autre compte : introuvable.
         $this->asUser($this->member())->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
@@ -117,7 +117,7 @@ class OfferSpaceApiTest extends TestCase
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
-        $this->assertSame('1 demande en attente', $links['calendar']['description']);
+        $this->assertSame('1 réservation en attente', $links['calendar']['description']);
         $this->assertStringStartsWith("/offers/{$offer->getKey()}/calendar?day=", $links['calendar']['link']);
         // « Statistiques » : ses vues et ses favoris, puis la sous-page.
         $this->assertSame('12 vues · Aucun favori', $links['statistics']['description']);

@@ -81,9 +81,6 @@ class ReceivedBookingListing extends Listing
             // Séjour ou visite, seulement sans logement choisi : un logement ne reçoit qu'un type de demande (décision
             // 2026-12-05-filtre-sejour-visite).
             BookingFilters::bookingType()->visibleWhen('offer', ['']),
-            // Le type de location du domaine, en puces, comme dans « Mes réservations », aussi depuis la page d'une offre
-            // (décision 2026-12-05-reservations-filtre-type-location).
-            ...$this->rentalTypeFilter(),
             Field::hidden('offer'),
         ];
     }
@@ -93,23 +90,9 @@ class ReceivedBookingListing extends Listing
         BookingFilters::applyStatuses($query, $filters);
         BookingFilters::applyPeriod($query, $filters);
         BookingFilters::applyBookingType($query, $filters);
-        $types = array_intersect_key($filters, array_flip(array_map(fn (Field $field): string => $field->name, $this->rentalTypeFilter())));
-        if ($types !== []) {
-            $query->whereHas('offer', fn (Builder $offer) => app(DomainRegistry::class)->require()->applyFilters($offer->withTrashed(), $types));
-        }
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
         }
-    }
-
-    /**
-     * « Type de location », pris aux types d'offre du domaine ; un domaine sans lui : aucun.
-     *
-     * @return list<Field>
-     */
-    private function rentalTypeFilter(): array
-    {
-        return array_values(array_filter(app(DomainRegistry::class)->require()->offerTypeFilters(), fn (Field $field): bool => $field->name === 'rental_type'));
     }
 
     /**
