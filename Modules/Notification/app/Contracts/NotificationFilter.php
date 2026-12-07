@@ -25,9 +25,11 @@ interface NotificationFilter
      * 2026-12-06-filtre-offre-ou-partenaire). `threads` (facultatif) : des préfixes de fil dont les notifications entrent
      * aussi dans ce type, quelle que soit leur classe (« Abonnement » d'un partenaire : `subscription:partner:`).
      * `page_label` (facultatif) : le nom sous le titre de la page d'une notification, quand il diffère du libellé du filtre
-     * (« Partenaire » pour « Validation »).
+     * (« Partenaire » pour « Validation ») ; `null` : aucun. `page_menu` (facultatif) : `false`, la page n'a pas de menu ⋮
+     * (« Avis », décision 2026-12-07-avis-sans-sous-titre-ni-menu). `page_text` (facultatif) : `true`, sa page reprend le
+     * texte de la carte dans un encadré (décision 2026-12-07-avis-texte-dans-le-detail).
      *
-     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string}>
+     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string|null, page_menu?: bool, page_text?: bool}>
      */
     public function types(): array;
 

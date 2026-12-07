@@ -12,11 +12,11 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\MemberRating;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\MemberRatingInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 use Tests\TestCase;
 
 /**
@@ -82,9 +82,9 @@ class ResetBookingsCommandTest extends TestCase
         // Ses invitations d'avis : donner son avis sur Bastos, noter le visiteur de son séjour récent ; et sa note de
         // voyageur.
         $this->assertSame(1, $member->notifications()->where('type', BookingReviewInvitation::class)->count());
-        $this->assertSame(1, $member->notifications()->where('type', MemberRatingInvitation::class)->count());
-        $this->assertSame(1, MemberRating::query()->where('user_id', $member->getKey())->count());
-        $this->assertSame(1, MemberRating::query()->where('author_id', $member->getKey())->count());
+        $this->assertSame(1, $member->notifications()->where('type', GuestReviewInvitation::class)->count());
+        $this->assertSame(1, GuestReview::query()->where('user_id', $member->getKey())->count());
+        $this->assertSame(1, GuestReview::query()->where('author_id', $member->getKey())->count());
         // Des dates dans l'ordre : l'arrivée avant le départ.
         Booking::query()->whereNotNull('check_out')->get()->each(fn (Booking $booking) => $this->assertTrue($booking->check_in->lt($booking->check_out)));
         // Chaque demande en attente du membre est chevauchée par deux autres, une par type de location.

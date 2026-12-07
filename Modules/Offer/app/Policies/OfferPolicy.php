@@ -90,16 +90,16 @@ class OfferPolicy
             return Response::deny(__('offer::review.not_for_sale'));
         }
 
-        // Un avis déjà donné : modifiable pendant le délai réglé, puis figé (décision 2026-12-02-avis-modifiable-14-jours).
-        $mine = $offer->reviews()->where('user_id', $user->getKey())->first();
-        if ($mine !== null) {
-            return $mine->isEditable() ? Response::allow() : Response::deny(__('offer::review.edit_expired'));
+        // Un séjour terminé à noter : son avis manque ou reste modifiable (décisions 2026-12-07-avis-sejours-seulement,
+        // 2026-12-02-avis-modifiable-14-jours et 2026-12-07-avis-par-sejour).
+        if ($offer->reviewableStay($user->getKey()) !== null) {
+            return Response::allow();
         }
 
-        // Après un séjour terminé dans ce logement, pas une visite (décision 2026-12-07-avis-sejours-seulement).
-        return Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->where('type', BookingTypeEnum::STAY)->completed()->exists()
-            ? Response::allow()
-            : Response::deny(__('offer::review.not_completed'));
+        // Des séjours, tous notés et figés : l'avis ne se modifie plus.
+        $stayed = Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->where('type', BookingTypeEnum::STAY)->completed()->exists();
+
+        return Response::deny(__($stayed ? 'offer::review.edit_expired' : 'offer::review.not_completed'));
     }
 
     /**

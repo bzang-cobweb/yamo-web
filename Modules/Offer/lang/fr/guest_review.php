@@ -2,9 +2,11 @@
 
 // La note d'un membre par le propriétaire, après une demande terminée (décision 2026-12-07-noter-le-membre).
 return [
-    'button' => 'Noter le membre',
-    'create_title' => 'Noter le membre',
-    'edit_title' => 'Modifier ma note',
+    'button' => 'Laisser votre avis',
+    'create_title' => 'Laisser votre avis',
+    'edit_title' => 'Modifier votre avis',
+    // Son avis donné, sur la page de la demande (décision 2026-12-07-avis-proprietaire-page-demande).
+    'mine' => 'Votre avis',
     'rating' => 'Note',
     'comment' => 'Commentaire',
     'comment_placeholder' => 'Ponctualité, respect des lieux, échanges… (facultatif)',
@@ -23,11 +25,14 @@ return [
     'invite' => [
         'title' => 'Noter le membre',
         'subject' => 'Noter :guest après « :offer »',
-        'body' => 'Le séjour de :guest à « :offer » (:period) est terminé. Donnez-lui une note.',
+        'body' => 'Le séjour de :guest :period à « :offer ».',
         'sms' => ':app : le séjour de :guest à « :offer » est terminé. Donnez-lui une note dans l\'app.',
         'open_app' => 'Ouvrez l\'app pour noter le membre.',
         'sent' => ':count invitation(s) à noter le membre envoyée(s).',
     ],
     // Le type « Avis » des notifications (décision 2026-12-07-invitations-avis-sejour).
     'filter_type' => 'Avis',
+    // « Avis » de la page d'une offre : ses séjours terminés (décision 2026-12-07-avis-proprietaire-page-demande).
+    'stays_count' => '{0} Aucun séjour terminé|{1} :count séjour terminé|[2,*] :count séjours terminés',
+    'to_review' => '{1} :count avis à donner|[2,*] :count avis à donner',
 ];

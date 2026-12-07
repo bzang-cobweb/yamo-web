@@ -161,14 +161,22 @@ class NotificationResource extends JsonResource
          * ouvre le panneau que nomme la clé (`info` : la pastille, l'en-tête et les lignes ; `partner` : la fiche du
          * partenaire `record`). Le module du fil peut en ajouter ou en remplacer.
          */
-        $item['menu'] = [
+        $item['menu'] = ! app(NotificationFilters::class)->hasPageMenu($notification) ? [] : [
             ['key' => 'info', 'label' => (string) __('notification::notification.menu.info'), 'link' => null, 'record' => null, 'empty' => null],
         ];
+        // Le texte de la carte, repris dans un encadré, pour un type qui le demande (« Avis », décision
+        // 2026-12-07-avis-texte-dans-le-detail) : sa page n'a ni fil ni en-tête.
+        if (app(NotificationFilters::class)->hasPageText($notification) && trim((string) ($data['body'] ?? '')) !== '') {
+            $item['boxes'] = [...($item['boxes'] ?? []), ['title' => '', 'text' => (string) $data['body']]];
+            // Sans l'heure d'envoi sous le texte (décision 2026-12-07-avis-sans-heure).
+            $item['stamp'] = null;
+        }
 
-        // Le module du fil complète la réponse (une demande : `booking`).
+        // Le module du fil complète la réponse (une demande : `booking`) ; sans fil aussi, son module la complète par son
+        // type (une invitation d'avis : les lignes de sa réservation, décision 2026-12-07-avis-info-reservation).
         $thread = $notification->getAttribute('thread');
-        if (is_string($thread)) {
-            $event = new NotificationThreadSerializing($notification, $thread, $item);
+        if (is_string($thread) || $thread === null) {
+            $event = new NotificationThreadSerializing($notification, (string) $thread, $item);
             event($event);
             $item = $event->data;
         }

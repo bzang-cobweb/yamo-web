@@ -87,7 +87,10 @@ class OfferNotificationFilter implements NotificationFilter
             // Les messages à l'éditeur, sans statut (décision 2026-11-26-filtre-type-en-puces).
             self::MESSAGE => ['label' => __('offer::message.notify.filter_type'), 'types' => [OfferMessageReceived::class], 'subject' => self::SUBJECT],
             // Les invitations d'avis, sans statut (décision 2026-12-07-invitations-avis-sejour).
-            self::REVIEW => ['label' => __('offer::member_rating.filter_type'), 'types' => [BookingReviewInvitation::class, MemberRatingInvitation::class], 'subject' => self::SUBJECT],
+            // Sur sa page, pas de sous-titre (décision 2026-12-07-avis-sans-sous-titre-ni-menu), le texte de la carte dans un
+            // encadré (décision 2026-12-07-avis-texte-dans-le-detail), « Info » avec sa réservation (décision
+            // 2026-12-07-avis-info-reservation).
+            self::REVIEW => ['label' => __('offer::guest_review.filter_type'), 'types' => [BookingReviewInvitation::class, GuestReviewInvitation::class], 'subject' => self::SUBJECT, 'page_label' => null, 'page_text' => true],
         ];
     }
 

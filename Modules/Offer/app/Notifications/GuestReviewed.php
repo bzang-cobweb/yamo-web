@@ -8,18 +8,18 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Models\MemberRating;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Support\BookingText;
 
 /**
  * Le membre a été noté par le propriétaire (décision 2026-12-07-noter-le-membre) : par e-mail et SMS seulement, selon
  * ses canaux, à la première note ; rien dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
  */
-final class MemberRated extends Notification implements ShouldQueue
+final class GuestReviewed extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly MemberRating $rating)
+    public function __construct(public readonly GuestReview $rating)
     {
         $this->afterCommit();
     }
@@ -36,7 +36,7 @@ final class MemberRated extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('offer::member_rating.notify.subject', $this->replacements()))
+            ->subject(__('offer::guest_review.notify.subject', $this->replacements()))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
@@ -44,12 +44,12 @@ final class MemberRated extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::member_rating.notify.sms'.$this->suffix(), $this->replacements());
+        return __('offer::guest_review.notify.sms'.$this->suffix(), $this->replacements());
     }
 
     private function body(): string
     {
-        return __('offer::member_rating.notify.body'.$this->suffix(), $this->replacements());
+        return __('offer::guest_review.notify.body'.$this->suffix(), $this->replacements());
     }
 
     /** @return array<string, string> */

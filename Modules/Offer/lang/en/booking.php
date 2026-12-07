@@ -251,7 +251,7 @@ return [
         'review' => [
             'title' => 'Your review',
             'subject' => 'Your review of “:offer”',
-            'body' => 'Your stay at “:offer” (:period) is over. Leave a review.',
+            'body' => 'Your stay :period at “:offer”.',
             'body_visit' => 'Your visit of “:offer” (:period) is over. Leave a review.',
             'sms' => ':app: your stay at “:offer” is over. Leave a review in the app.',
             'sms_visit' => ':app: your visit of “:offer” is over. Leave a review in the app.',

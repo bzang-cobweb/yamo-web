@@ -678,7 +678,7 @@ class BookingApiTest extends TestCase
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
-        $this->assertSame(['status', 'period', 'booking_type', 'offer'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['status', 'period', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
         // Le logement, choisi par « Demandes » de sa carte, en champ caché (décision 2026-11-21-demandes-filtre-logement-cache).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
         $this->assertCount(2, $requests['items']);

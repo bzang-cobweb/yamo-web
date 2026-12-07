@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Offer\Http\Requests\OfferReviewRequest;
 use Modules\Offer\Http\Resources\OfferReviewPageResource;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferReview;
 
 /**
  * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres) : publiée, du
@@ -49,9 +51,29 @@ class OfferReviewController
         /** @var array{rating: int|string, comment: string} $data */
         $data = $request->validated();
 
-        $offer->reviews()->updateOrCreate(
-            ['user_id' => $user->getKey()],
-            ['rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
+        // Le séjour à noter : son avis manque ou reste modifiable (décision 2026-12-07-avis-par-sejour), vérifié par `review`.
+        $stay = $offer->reviewableStay($user->getKey()) ?? abort(403);
+
+        return $this->saveFor($stay, $data);
+    }
+
+    /**
+     * Donner son avis sur le logement pour ce séjour, ou le remplacer (décision 2026-12-07-avis-par-sejour).
+     */
+    public function saveForBooking(OfferReviewRequest $request, Booking $booking): Response
+    {
+        /** @var array{rating: int|string, comment: string} $data */
+        $data = $request->validated();
+
+        return $this->saveFor($booking, $data);
+    }
+
+    /** @param  array{rating: int|string, comment: string}  $data */
+    private function saveFor(Booking $stay, array $data): Response
+    {
+        OfferReview::query()->updateOrCreate(
+            ['booking_id' => $stay->getKey()],
+            ['offer_id' => $stay->offer_id, 'user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
         );
 
         return response()->noContent();
@@ -63,7 +85,8 @@ class OfferReviewController
     public function destroy(Request $request, Offer $offer): Response
     {
         // Un par un, pour que l'offre mette sa note à jour (décision 2026-11-25-accueil-a-grande-echelle).
-        $offer->reviews()->where('user_id', $request->user()?->getAuthIdentifier())->get()->each->delete();
+        // Son avis montré sur la fiche, le plus récent (décision 2026-12-07-avis-par-sejour).
+        $offer->reviews()->where('user_id', $request->user()?->getAuthIdentifier())->latest('updated_at')->latest('id')->first()?->delete();
 
         return response()->noContent();
     }

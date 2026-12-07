@@ -13,7 +13,7 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestReceived;
-use Modules\Offer\Notifications\MemberRatingInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 use Modules\Offer\Notifications\OfferMessageReceived;
 use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerPublished;
@@ -184,7 +184,7 @@ class NotificationFiltersTest extends TestCase
         // Décision 2026-12-07-invitations-avis-sejour.
         $owner = User::factory()->create(['locale' => 'fr']);
         $mine = Offer::factory()->for($owner)->create(['status' => 'published']);
-        foreach ([[MemberRatingInvitation::class, 'Noter le membre'], [OfferMessageReceived::class, 'Message']] as [$type, $title]) {
+        foreach ([[GuestReviewInvitation::class, 'Noter le membre'], [OfferMessageReceived::class, 'Message']] as [$type, $title]) {
             $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => $title, 'body' => 'Texte', 'offer_id' => $mine->getKey()]]);
         }
         $get = function (string $query) use ($owner): array {
@@ -203,6 +203,22 @@ class NotificationFiltersTest extends TestCase
         // « Mes offres » : « Avis » parmi les types.
         $type = collect($get('?filter[my_offers]=1')['filters'])->firstWhere('name', 'type');
         $this->assertContains('Avis', array_column($type['options'], 'label'));
+
+        // Sa page : ni sous-titre ni menu ⋮ (décision 2026-12-07-avis-sans-sous-titre-ni-menu) ; un message les garde.
+        $this->app['auth']->forgetGuards();
+        $detail = fn (string $class): array => $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications/'.$owner->notifications()->where('type', $class)->value('id'))->assertOk()->json('data');
+        // Pas de sous-titre ; le menu ⋮ garde « Info » (décision 2026-12-07-avis-info-reservation).
+        $this->assertNull($detail(GuestReviewInvitation::class)['type_label']);
+        $this->assertSame(['info'], array_column($detail(GuestReviewInvitation::class)['menu'], 'key'));
+        // Le texte de la carte, dans un encadré (décision 2026-12-07-avis-texte-dans-le-detail) ; un message, non.
+        $this->assertSame([['title' => '', 'text' => 'Texte']], $detail(GuestReviewInvitation::class)['boxes']);
+        // Sans l'heure d'envoi (décision 2026-12-07-avis-sans-heure) ; un message la garde.
+        $this->assertNull($detail(GuestReviewInvitation::class)['stamp']);
+        $this->assertNotNull($detail(OfferMessageReceived::class)['stamp']);
+        $this->assertSame([], $detail(OfferMessageReceived::class)['boxes'] ?? []);
+        $this->assertSame('Message', $detail(OfferMessageReceived::class)['type_label']);
+        $this->assertNotSame([], $detail(OfferMessageReceived::class)['menu']);
     }
 
     public function test_a_link_of_the_offer_page_fixes_the_type_too(): void

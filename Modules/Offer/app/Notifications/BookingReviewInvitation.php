@@ -35,7 +35,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{title: string, body: string, offer_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, offer_id: int, review_booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
@@ -45,6 +45,8 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
             'title' => __('offer::booking.notify.review.title'),
             'body' => $body,
             'offer_id' => (int) $this->booking->offer_id,
+            // Sa réservation, pour « Info » de sa page ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
+            'review_booking_id' => (int) $this->booking->getKey(),
             'link' => $this->link(),
             'link_label' => __('offer::booking.review_cta'),
             // Le nom du logement, dans le texte, mène à l'annonce.
@@ -82,6 +84,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
     /** Le formulaire d'avis, ouvert dans un panneau à sa hauteur sur la page de la notification (décision 2026-12-02-avis-en-panneau-demande). */
     private function link(): string
     {
-        return '/profile/'.OfferReviewForm::name().'?record='.$this->booking->offer_id;
+        // Le séjour à noter (décision 2026-12-07-avis-par-sejour).
+        return '/profile/'.OfferReviewForm::name().'?record='.$this->booking->getKey();
     }
 }

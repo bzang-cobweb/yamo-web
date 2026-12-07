@@ -23,7 +23,7 @@ use Modules\Auth\Models\User;
  * @property-read User $user
  */
 #[Fillable(['booking_id', 'author_id', 'user_id', 'rating', 'comment'])]
-class MemberRating extends Model
+class GuestReview extends Model
 {
     public const COMMENT_MAX_LENGTH = 1000;
 

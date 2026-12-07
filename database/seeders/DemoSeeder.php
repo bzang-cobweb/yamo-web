@@ -24,7 +24,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\MemberRatingInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\WishlistService;
@@ -187,8 +187,11 @@ class DemoSeeder extends Seeder
         if ($older !== null) {
             $stay = $this->pastStay($member, $older, 60, 57, 'Trois nuits pour un rendez-vous à Douala.');
             if ($stay !== null) {
-                $stay->memberRating()->firstOrCreate([], ['author_id' => $older->user_id, 'user_id' => $member->getKey(), 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
-                OfferReview::query()->firstOrCreate(['offer_id' => $older->getKey(), 'user_id' => $member->getKey()], ['rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
+                // Un avis par séjour (décision 2026-12-07-avis-par-sejour) : l'avis d'un séjour d'avant le reset, sans
+                // réservation, est retiré.
+                $older->reviews()->where('user_id', $member->getKey())->whereNull('booking_id')->get()->each->delete();
+                $stay->guestReview()->firstOrCreate([], ['author_id' => $older->user_id, 'user_id' => $member->getKey(), 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
+                OfferReview::query()->firstOrCreate(['booking_id' => $stay->getKey()], ['offer_id' => $older->getKey(), 'user_id' => $member->getKey(), 'rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
             }
         }
 
@@ -202,7 +205,7 @@ class DemoSeeder extends Seeder
             $this->invite($recent);
         }
         $rated = $this->pastStay($visitor(2), $mine, 40, 36, 'Quatre nuits pour le travail.');
-        $rated?->memberRating()->firstOrCreate([], ['author_id' => $member->getKey(), 'user_id' => $rated->user_id, 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
+        $rated?->guestReview()->firstOrCreate([], ['author_id' => $member->getKey(), 'user_id' => $rated->user_id, 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
     }
 
     /**
@@ -247,16 +250,16 @@ class DemoSeeder extends Seeder
         $queue = config('queue.default');
         config(['queue.default' => 'sync']);
         try {
-            if ($booking->review_invited_at === null && ! $booking->offer->reviews()->where('user_id', $booking->user_id)->exists()) {
+            if ($booking->review_invited_at === null && $booking->offerReview === null) {
                 $booking->user->notify(new BookingReviewInvitation($booking));
             }
-            if ($booking->rating_invited_at === null && $booking->memberRating === null) {
-                $booking->offer->user->notify(new MemberRatingInvitation($booking));
+            if ($booking->guest_review_invited_at === null && $booking->guestReview === null) {
+                $booking->offer->user->notify(new GuestReviewInvitation($booking));
             }
         } finally {
             config(['queue.default' => $queue]);
         }
-        $booking->forceFill(['status' => BookingStatusEnum::COMPLETED, 'review_invited_at' => $booking->review_invited_at ?? now(), 'rating_invited_at' => $booking->rating_invited_at ?? now()])->save();
+        $booking->forceFill(['status' => BookingStatusEnum::COMPLETED, 'review_invited_at' => $booking->review_invited_at ?? now(), 'guest_review_invited_at' => $booking->guest_review_invited_at ?? now()])->save();
     }
 
     /**

@@ -12,14 +12,14 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\MemberRated;
+use Modules\Offer\Notifications\GuestReviewed;
 use Tests\TestCase;
 
 /**
  * Le propriétaire note le membre après un séjour ou une visite terminé ; le membre est prévenu ; sa page montre ses deux
  * notes (décision 2026-12-07-noter-le-membre).
  */
-class MemberRatingApiTest extends TestCase
+class GuestReviewApiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -58,49 +58,49 @@ class MemberRatingApiTest extends TestCase
         Notification::fake();
         $booking = $this->booking();
 
-        $form = $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.rate-member?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame('Noter le membre', $form['title']);
-        $this->assertSame('/v1/bookings/'.$booking->getKey().'/member-rating', $form['submit']['endpoint']);
+        $form = $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->assertOk()->json('data');
+        $this->assertSame('Laisser votre avis', $form['title']);
+        $this->assertSame('/v1/bookings/'.$booking->getKey().'/guest-review', $form['submit']['endpoint']);
 
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '4.5'])->assertNoContent();
-        $rating = $booking->memberRating()->sole();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
+        $rating = $booking->guestReview()->sole();
         $this->assertSame([4.5, null, $this->guest->getKey(), $this->owner->getKey()], [$rating->rating, $rating->comment, $rating->user_id, $rating->author_id]);
         // Par e-mail et SMS selon ses canaux, rien en base (décision 2026-12-07-note-par-mail-et-sms).
-        Notification::assertSentTo($this->guest, MemberRated::class, fn (MemberRated $sent, array $channels): bool => $channels === ['mail']);
+        Notification::assertSentTo($this->guest, GuestReviewed::class, fn (GuestReviewed $sent, array $channels): bool => $channels === ['mail']);
 
         // Changée : une seule note, pas de nouvelle notification.
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '5', 'comment' => 'Très soigneux.'])->assertNoContent();
-        $this->assertSame([5.0, 'Très soigneux.'], [$booking->memberRating()->sole()->rating, $booking->memberRating()->sole()->comment]);
-        Notification::assertSentToTimes($this->guest, MemberRated::class, 1);
-        $this->assertSame('Modifier ma note', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.rate-member?record='.$booking->getKey())->json('data.title'));
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '5', 'comment' => 'Très soigneux.'])->assertNoContent();
+        $this->assertSame([5.0, 'Très soigneux.'], [$booking->guestReview()->sole()->rating, $booking->guestReview()->sole()->comment]);
+        Notification::assertSentToTimes($this->guest, GuestReviewed::class, 1);
+        $this->assertSame('Modifier votre avis', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->json('data.title'));
     }
 
     public function test_a_visit_is_not_rated(): void
     {
         // Un séjour seulement (décision 2026-12-07-invitations-avis-sejour).
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$this->booking(visit: true)->getKey().'/member-rating', ['rating' => '3'])->assertForbidden();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$this->booking(visit: true)->getKey().'/guest-review', ['rating' => '3'])->assertForbidden();
     }
 
     public function test_only_the_owner_of_a_completed_request_rates(): void
     {
         $pending = $this->booking(BookingStatusEnum::PENDING);
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$pending->getKey().'/member-rating', ['rating' => '4'])->assertForbidden();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$pending->getKey().'/guest-review', ['rating' => '4'])->assertForbidden();
 
         $completed = $this->booking();
-        $this->api($this->guest, 'PUT', '/api/v1/bookings/'.$completed->getKey().'/member-rating', ['rating' => '4'])->assertNotFound();
-        $this->api(User::factory()->create(), 'GET', '/api/v1/forms/offer.booking.rate-member?record='.$completed->getKey())->assertNotFound();
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$completed->getKey().'/member-rating', ['rating' => '6'])->assertUnprocessable();
+        $this->api($this->guest, 'PUT', '/api/v1/bookings/'.$completed->getKey().'/guest-review', ['rating' => '4'])->assertNotFound();
+        $this->api(User::factory()->create(), 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$completed->getKey())->assertNotFound();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$completed->getKey().'/guest-review', ['rating' => '6'])->assertUnprocessable();
     }
 
     public function test_the_mail_names_the_owner_and_the_rating_and_nothing_is_stored(): void
     {
         $booking = $this->booking();
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '4.5'])->assertNoContent();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
 
         // Pas de carte dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
         $this->assertSame(0, $this->guest->notifications()->count());
         app()->setLocale('fr');
-        $mail = (new MemberRated($booking->memberRating()->sole()))->toMail($this->guest);
+        $mail = (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
         $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);
     }
 
@@ -113,12 +113,34 @@ class MemberRatingApiTest extends TestCase
         $this->assertNull($line($this->guest, 'Note comme voyageur'));
         $this->assertNull($line($this->owner, 'Note comme propriétaire'));
 
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '4.5'])->assertNoContent();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
         $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
 
         // Comme propriétaire : la moyenne des avis sur ses offres.
         OfferReview::factory()->for($booking->offer)->create(['rating' => 4]);
         OfferReview::factory()->for(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
         $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme propriétaire'));
+    }
+
+    public function test_the_reviews_link_of_the_offer_page_lists_its_completed_stays(): void
+    {
+        // Décision 2026-12-07-avis-proprietaire-page-demande.
+        $stay = $this->booking();
+        $offer = $stay->offer;
+        Booking::factory()->for($this->guest)->for($offer)->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(10), 'check_out' => today()->addDays(12)]);
+        Booking::factory()->for($this->guest)->for($offer)->visit()->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(4)]);
+
+        $link = collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
+        $this->assertSame(['Avis', '1 avis à donner', 'offer.bookings.received'], [$link['label'], $link['description'], $link['list']]);
+
+        $list = $this->api($this->owner, 'GET', '/api/v1/lists/offer.bookings.received?'.http_build_query(['filter' => $link['filter']]))->assertOk()->json('data');
+        $this->assertSame('Avis', $list['title']);
+        $this->assertSame('1 séjour terminé', $list['heading']['title']);
+        $this->assertSame([(string) $stay->getKey()], array_column($list['items'], 'id'));
+        $this->assertSame(['hidden', 'hidden'], array_column($list['filters'], 'type'));
+
+        // Son avis donné : plus rien à donner.
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$stay->getKey().'/guest-review', ['rating' => '4'])->assertNoContent();
+        $this->assertNull(collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'reviews')['description']);
     }
 }

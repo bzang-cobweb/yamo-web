@@ -9,7 +9,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\MemberRating;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 
@@ -48,7 +48,7 @@ class MemberProfile
         $facts[] = ['label' => __('offer::member.stays', [], $locale), 'value' => (string) $this->stays($member)];
         // Ses deux notes, chacune s'il en a (décision 2026-12-07-noter-le-membre) : comme voyageur, celles des
         // propriétaires ; comme propriétaire, la moyenne des avis sur ses offres.
-        $guest = MemberRating::query()->where('user_id', $member->getKey())->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $guest = GuestReview::query()->where('user_id', $member->getKey())->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
         if ((int) ($guest->total ?? 0) > 0) {
             $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => $this->rating((float) $guest->average, (int) $guest->total, $locale)];
         }

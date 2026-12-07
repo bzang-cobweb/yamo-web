@@ -11,7 +11,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\MemberRatingInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 use Tests\TestCase;
 
 /**
@@ -51,7 +51,7 @@ class InviteReviewsCommandTest extends TestCase
         $ongoing = $this->booking(-1);
         $pending = $this->booking(1, BookingStatusEnum::PENDING);
         $reviewed = $this->booking(1);
-        $reviewed->offer->reviews()->create(['user_id' => $reviewed->user_id, 'rating' => 4, 'comment' => 'Bien.']);
+        $reviewed->offer->reviews()->create(['user_id' => $reviewed->user_id, 'booking_id' => $reviewed->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $this->artisan('booking:invite-reviews')->assertSuccessful();
 
@@ -74,18 +74,34 @@ class InviteReviewsCommandTest extends TestCase
         $stay = $this->booking(1);
         $visit = $this->booking(1, type: 'visit');
         $rated = $this->booking(1);
-        $rated->memberRating()->create(['author_id' => $rated->offer->user_id, 'user_id' => $rated->user_id, 'rating' => 4]);
+        $rated->guestReview()->create(['author_id' => $rated->offer->user_id, 'user_id' => $rated->user_id, 'rating' => 4]);
         // Déjà noté sur le logement : le propriétaire est invité quand même.
-        $stay->offer->reviews()->create(['user_id' => $stay->user_id, 'rating' => 4, 'comment' => 'Bien.']);
+        $stay->offer->reviews()->create(['user_id' => $stay->user_id, 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $this->artisan('booking:invite-reviews')->assertSuccessful();
         $this->artisan('booking:invite-reviews')->assertSuccessful();
 
-        Notification::assertSentToTimes($stay->offer->user, MemberRatingInvitation::class, 1);
+        Notification::assertSentToTimes($stay->offer->user, GuestReviewInvitation::class, 1);
         Notification::assertNotSentTo($stay->user, BookingReviewInvitation::class);
-        Notification::assertNotSentTo($visit->offer->user, MemberRatingInvitation::class);
-        Notification::assertNotSentTo($rated->offer->user, MemberRatingInvitation::class);
-        $this->assertNotNull($stay->refresh()->rating_invited_at);
+        Notification::assertNotSentTo($visit->offer->user, GuestReviewInvitation::class);
+        Notification::assertNotSentTo($rated->offer->user, GuestReviewInvitation::class);
+        $this->assertNotNull($stay->refresh()->guest_review_invited_at);
+    }
+
+    public function test_the_invitation_page_shows_the_booking_in_info(): void
+    {
+        // Décision 2026-12-07-avis-info-reservation : « Info » donne les lignes de la réservation.
+        $booking = $this->booking(1);
+        $this->artisan('booking:invite-reviews')->assertSuccessful();
+        $owner = $booking->offer->user;
+        $owner->forceFill(['locale' => 'fr'])->save();
+        $id = $owner->notifications()->where('type', GuestReviewInvitation::class)->value('id');
+
+        $page = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/notifications/'.$id)->assertOk()->json('data');
+        $this->assertSame(['info'], array_column($page['menu'], 'key'));
+        $this->assertContains('arrival', array_column($page['info_lines'], 'key'));
+        $this->assertContains('departure', array_column($page['info_lines'], 'key'));
     }
 
     public function test_the_owner_invitation_opens_the_rating_form_and_names_the_member(): void
@@ -93,13 +109,15 @@ class InviteReviewsCommandTest extends TestCase
         $booking = $this->booking(1);
         app()->setLocale('fr');
 
-        $data = (new MemberRatingInvitation($booking))->toArray($booking->offer->user);
+        $data = (new GuestReviewInvitation($booking))->toArray($booking->offer->user);
         $title = (string) $booking->offer->getTranslation('title', 'fr');
         $this->assertSame('Noter le membre', $data['title']);
-        $this->assertStringStartsWith('Le séjour de '.$booking->user->display_name.' à « '.$title.' » (', $data['body']);
-        $this->assertSame(['/profile/offer.booking.rate-member?record='.$booking->getKey(), 'Noter le membre'], [$data['link'], $data['link_label']]);
+        $this->assertSame('Le séjour de '.$booking->user->display_name.' '.$booking->period('fr').' à « '.$title.' ».', $data['body']);
+        $this->assertSame(['/profile/offer.booking.review-guest?record='.$booking->getKey(), 'Laisser votre avis'], [$data['link'], $data['link_label']]);
         $this->assertSame($booking->offer_id, $data['offer_id']);
-        $this->assertSame((int) $booking->user_id, (new MemberRatingInvitation($booking))->notificationUserId($booking->offer->user));
+        // Sa réservation, pour « Info » ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
+        $this->assertSame([(int) $booking->getKey(), false], [$data['review_booking_id'], array_key_exists('booking_id', $data)]);
+        $this->assertSame((int) $booking->user_id, (new GuestReviewInvitation($booking))->notificationUserId($booking->offer->user));
     }
 
     public function test_the_invitation_opens_the_review_form_of_the_home(): void
@@ -111,12 +129,13 @@ class InviteReviewsCommandTest extends TestCase
         $data = (new BookingReviewInvitation($booking))->toArray($booking->user);
         $title = (string) $booking->offer->getTranslation('title', 'fr');
         $this->assertSame('Votre avis', $data['title']);
-        $this->assertStringStartsWith('Votre séjour à « '.$title.' » (', $data['body']);
-        $this->assertStringEndsWith(') est terminé. Laissez un avis.', $data['body']);
+        // « Votre séjour du … au … à « … ». », lu en entier sur la carte (décision 2026-12-07-texte-invitation-avis).
+        $this->assertSame('Votre séjour '.$booking->period('fr').' à « '.$title.' ».', $data['body']);
         // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande).
-        $this->assertSame(['/profile/offer.review?record='.$booking->offer_id, 'Laisser un avis'], [$data['link'], $data['link_label']]);
+        $this->assertSame(['/profile/offer.review?record='.$booking->getKey(), 'Laisser un avis'], [$data['link'], $data['link_label']]);
         $this->assertSame([['text' => $title, 'link' => '/offers/'.$booking->offer_id]], $data['text_links']);
         $this->assertArrayNotHasKey('booking_id', $data);
+        $this->assertSame((int) $booking->getKey(), $data['review_booking_id']);
         $this->assertStringStartsWith('Votre visite de « ', (new BookingReviewInvitation($visit))->toArray($visit->user)['body']);
         $this->assertStringContainsString('Laissez un avis dans l\'app.', (new BookingReviewInvitation($booking))->toSms($booking->user));
     }

@@ -99,7 +99,8 @@ class OfferSpaceApiTest extends TestCase
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         $this->assertSame(['Messages', '1 notification non lue', '/notifications/filtered', 'notifications', ['for_offer' => (string) $offer->getKey(), 'type' => 'offer_message']], [$links['messages']['label'], $links['messages']['description'], $links['messages']['link'], $links['messages']['list'], $links['messages']['filter']]);
         // « Avis » : ses invitations à noter le membre, l'offre et le type fixés (décision 2026-12-07-invitations-avis-sejour).
-        $this->assertSame(['Avis', null, '/notifications/filtered', ['for_offer' => (string) $offer->getKey(), 'type' => 'review']], [$links['reviews']['label'], $links['reviews']['description'], $links['reviews']['link'], $links['reviews']['filter']]);
+        // « Avis » : ses séjours terminés (décision 2026-12-07-avis-proprietaire-page-demande).
+        $this->assertSame(['Avis', 'offer.bookings.received', ['offer' => (string) $offer->getKey(), 'reviews' => '1']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification (décision
         // 2026-12-05-page-offre-reservations-abonnement).
         $this->assertSame(['Réservations', '1 notification non lue', 'offer.bookings.received', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);

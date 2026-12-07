@@ -164,7 +164,9 @@ class OfferDetailResource extends JsonResource
         $user = $request->user('sanctum');
         $count = $offer->reviews()->count();
         $average = $offer->reviews()->avg('rating');
-        $mine = $user === null ? null : $offer->reviews()->where('user_id', $user->getAuthIdentifier())->first();
+        // Son avis le plus récent ; le séjour à noter, s'il en a un (décision 2026-12-07-avis-par-sejour).
+        $mine = $user === null ? null : $offer->reviews()->where('user_id', $user->getAuthIdentifier())->latest('updated_at')->latest('id')->first();
+        $stay = $user !== null && Gate::forUser($user)->allows('review', $offer) ? $offer->reviewableStay($user->getAuthIdentifier()) : null;
         $latest = [];
 
         // Même forme que la liste complète (`OfferReviewResource`).
@@ -178,11 +180,11 @@ class OfferDetailResource extends JsonResource
             'count' => $count,
             'latest' => $latest,
             'mine' => $mine === null ? null : ['rating' => $mine->rating, 'comment' => $mine->comment],
-            'can_review' => $user !== null && Gate::forUser($user)->allows('review', $offer),
+            'can_review' => $stay !== null,
             // Écrire ou modifier son avis : le formulaire et où il s'ouvre, décidés par le serveur (décision
             // 2026-12-06-ouverture-servie) ; `null` quand il ne peut pas en donner.
-            'write' => $user !== null && Gate::forUser($user)->allows('review', $offer)
-                ? ['link' => '/profile/'.OfferReviewForm::name().'?record='.$offer->getKey(), 'opens_in' => self::OPENS_IN_SHEET]
+            'write' => $stay !== null
+                ? ['link' => '/profile/'.OfferReviewForm::name().'?record='.$stay->getKey(), 'opens_in' => self::OPENS_IN_SHEET]
                 : null,
             /**
              * « Voir tous les avis » ouvre ce panneau, à sa hauteur maximale, titré « Avis » (décision

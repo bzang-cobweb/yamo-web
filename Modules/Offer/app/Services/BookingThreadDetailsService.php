@@ -11,8 +11,8 @@ use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
-use Modules\Offer\Forms\BookingRateMemberForm;
 use Modules\Offer\Forms\BookingRefuseForm;
+use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Offer;
@@ -153,23 +153,39 @@ class BookingThreadDetailsService
             if ($hosting && ! $mine && $booking->canInviteReview()) {
                 $menu[] = ['key' => 'invite_review', 'label' => (string) __('offer::booking.invite_review.button'), 'link' => '/profile/'.BookingInviteReviewForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
             }
-            // Noter le membre, ou changer sa note tant qu'elle est modifiable (décision 2026-12-07-noter-le-membre).
-            $rating = $booking->memberRating;
+            // Un séjour terminé, chez le propriétaire : en bouton, « Laisser votre avis », puis « Modifier votre avis » tant
+            // qu'il est modifiable ; « Écrire » passe à côté (décision 2026-12-07-avis-proprietaire-page-demande).
+            $rating = $booking->guestReview;
             if ($hosting && ! $mine && $booking->type === BookingTypeEnum::STAY && $booking->isCompleted() && ($rating === null || $rating->isEditable())) {
-                $menu[] = ['key' => 'rate_member', 'label' => (string) __('offer::member_rating.'.($rating === null ? 'button' : 'edit_title')), 'link' => '/profile/'.BookingRateMemberForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
+                $data['secondary_link'] = $data['link'];
+                $data['secondary_link_label'] = $data['link_label'];
+                $data['link'] = '/profile/'.BookingReviewGuestForm::name().'?record='.$booking->getKey();
+                $data['link_label'] = (string) __('offer::guest_review.'.($rating === null ? 'button' : 'edit_title'));
+            }
+            // Son avis donné, sous la conversation, comme celui du membre (décision 2026-12-07-avis-proprietaire-page-demande).
+            if ($hosting && ! $mine && $rating !== null) {
+                $locale = app()->getLocale();
+                $data['boxes'][] = [
+                    'title' => (string) __('offer::guest_review.mine'),
+                    'rating' => (float) $rating->rating,
+                    'rating_text' => Number::format((float) $rating->rating, maxPrecision: 1, locale: $locale),
+                    'text' => trim((string) $rating->comment) ?: null,
+                    'stamp' => $rating->updated_at?->copy()->locale($locale)->isoFormat('ll'),
+                ];
             }
         }
 
         // Terminée : son avis (décisions 2026-11-22-avis-apres-demande-terminee, 2026-12-02-avis-en-panneau-demande et
         // 2026-12-02-mon-avis-sur-la-demande).
         if ($mine && $booking->isCompleted() && $booking->offer !== null) {
-            $review = $booking->offer->reviews()->where('user_id', $booking->user_id)->first();
+            // Son avis pour ce séjour (décision 2026-12-07-avis-par-sejour).
+            $review = $booking->offerReview;
             // Figé après le délai : plus de bouton, l'avis reste dans « Info » (décision 2026-12-02-avis-modifiable-14-jours).
             $editable = $review === null || $review->isEditable();
             // Dans le menu ⋮ : le fil n'attend plus de décision, « Écrire » est en bas (décision 2026-12-04-messages-demande).
             // Un séjour seulement (décision 2026-12-07-avis-sejours-seulement).
             if ($editable && $booking->type === BookingTypeEnum::STAY) {
-                $menu[] = ['key' => 'review', 'label' => (string) ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title')), 'link' => '/profile/'.OfferReviewForm::name().'?record='.$booking->offer_id, 'record' => null, 'empty' => null];
+                $menu[] = ['key' => 'review', 'label' => (string) ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title')), 'link' => '/profile/'.OfferReviewForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
             }
             // Sous la conversation, son avis dans un encadré : titre, étoiles et note, commentaire, date (décision
             // 2026-12-02-avis-encadre-demande).

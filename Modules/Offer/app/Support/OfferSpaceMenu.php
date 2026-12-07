@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -108,12 +109,12 @@ final class OfferSpaceMenu
             'list' => 'notifications',
             'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::MESSAGE],
         ]);
-        // « Avis » : ses invitations à noter le membre après un séjour, l'offre et le type fixés (décision
-        // 2026-12-07-invitations-avis-sejour).
-        $links[] = $this->entry('reviews', __('offer::offer.space.reviews_link'), ['ios' => 'star', 'android' => 'star'], $this->unreadLine($this->unreadCards($user, $offer, OfferNotificationFilter::REVIEW)), [
-            'link' => '/notifications/filtered',
-            'list' => 'notifications',
-            'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::REVIEW],
+        // « Avis » : ses séjours terminés, chacun ouvert sur sa page, où il laisse ou modifie son avis ; en deuxième ligne,
+        // le nombre de séjours sans son avis (décision 2026-12-07-avis-proprietaire-page-demande).
+        $toReview = $offer->bookings()->where('type', BookingTypeEnum::STAY)->completed()->whereDoesntHave('guestReview')->count();
+        $links[] = $this->entry('reviews', __('offer::offer.space.reviews_link'), ['ios' => 'star', 'android' => 'star'], $toReview === 0 ? null : trans_choice('offer::guest_review.to_review', $toReview, ['count' => $toReview]), [
+            'list' => ReceivedBookingListing::name(),
+            'filter' => ['offer' => (string) $offer->getKey(), ReceivedBookingListing::REVIEWS => '1'],
         ]);
         // « Abonnement », publiée, son affichage en deuxième ligne : le même lien que la page d'un partenaire
         // (`ExtendAction::pageTarget`) — le fil de son abonnement ouvert sur sa dernière notification, sinon le formulaire

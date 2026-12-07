@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -47,6 +48,10 @@ class ReceivedBookingListing extends Listing
      */
     public function titleFor(array $filters): string
     {
+        if ($this->chosenOffer($filters) !== null && self::forReviews($filters)) {
+            return (string) __('offer::offer.space.reviews_link', [], $this->locale());
+        }
+
         return $this->chosenOffer($filters) === null ? $this->title() : (string) __('offer::offer.space.bookings', [], $this->locale());
     }
 
@@ -62,7 +67,11 @@ class ReceivedBookingListing extends Listing
 
         // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre) ; depuis la page d'une offre, « 3 réservations »
         // (décision 2026-12-05-page-offre-reservations-abonnement).
-        $key = $this->chosenOffer($filters) === null ? 'offer::booking.profile.requests_count' : 'offer::offer.space.bookings_count';
+        $key = match (true) {
+            $this->chosenOffer($filters) === null => 'offer::booking.profile.requests_count',
+            self::forReviews($filters) => 'offer::guest_review.stays_count',
+            default => 'offer::offer.space.bookings_count',
+        };
 
         return ['title' => trans_choice($key, $count, ['count' => $count], $this->locale()), 'subtitle' => null];
     }
@@ -83,7 +92,24 @@ class ReceivedBookingListing extends Listing
             // 2026-12-06-contrat-vente).
             BookingFilters::bookingType(),
             Field::hidden('offer'),
+            // Caché : ses séjours terminés, « Avis » de la page de l'offre (décision 2026-12-07-avis-proprietaire-page-demande).
+            Field::hidden(self::REVIEWS),
         ];
+    }
+
+    /** Le filtre caché de « Avis » de la page d'une offre : ses séjours terminés. */
+    public const REVIEWS = 'reviews';
+
+    /** « Avis » de la page d'une offre : seulement le logement et ce filtre, cachés ; ni statut, ni période, ni type. */
+    public function filtersFor(array $filters): array
+    {
+        return self::forReviews($filters) ? [Field::hidden('offer'), Field::hidden(self::REVIEWS)] : $this->filters();
+    }
+
+    /** @param  array<array-key, mixed>  $filters */
+    private static function forReviews(array $filters): bool
+    {
+        return ($filters[self::REVIEWS] ?? null) === '1';
     }
 
     protected function applyFilters(Builder $query, array $filters): void
@@ -93,6 +119,10 @@ class ReceivedBookingListing extends Listing
         BookingFilters::applyBookingType($query, $filters);
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
+        }
+        // « Avis » : ses séjours terminés, dans l'ordre de la liste.
+        if (self::forReviews($filters)) {
+            $query->where('type', BookingTypeEnum::STAY)->completed();
         }
     }
 

@@ -9,22 +9,22 @@ use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\MemberRating;
+use Modules\Offer\Models\GuestReview;
 
 /**
  * Noter le membre, depuis la page d'une demande terminée sur une de ses offres (décision 2026-12-07-noter-le-membre) :
  * `?record=` est la demande. Une note de 1 à 5 au dixième, comme un avis, et un commentaire facultatif ; prérempli avec
- * sa note s'il en a donné une. Envoyé à `PUT /api/v1/bookings/{booking}/member-rating`.
+ * sa note s'il en a donné une. Envoyé à `PUT /api/v1/bookings/{booking}/guest-review`.
  */
-class BookingRateMemberForm extends Form
+class BookingReviewGuestForm extends Form
 {
     private ?Booking $booking = null;
 
-    private ?MemberRating $rating = null;
+    private ?GuestReview $rating = null;
 
     public static function name(): string
     {
-        return 'offer.booking.rate-member';
+        return 'offer.booking.review-guest';
     }
 
     public static function isAvailable(): bool
@@ -34,10 +34,10 @@ class BookingRateMemberForm extends Form
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer', 'user', 'memberRating'])->whereKey($key)->first() ?? abort(404);
-        Gate::forUser($this->user)->authorize('rateMember', $booking);
+        $booking = Booking::query()->with(['offer', 'user', 'guestReview'])->whereKey($key)->first() ?? abort(404);
+        Gate::forUser($this->user)->authorize('reviewGuest', $booking);
         $this->booking = $booking;
-        $this->rating = $booking->memberRating;
+        $this->rating = $booking->guestReview;
 
         return $this;
     }
@@ -47,22 +47,22 @@ class BookingRateMemberForm extends Form
         return [
             // Comme un avis : la note en grand et le curseur, sans étoiles (décision 2026-11-27-avis-sans-etoiles).
             Field::rating('rating')
-                ->label(__('offer::member_rating.rating'))
+                ->label(__('offer::guest_review.rating'))
                 ->ratingRange(1, 5, 0.1)
                 ->stars(false)
                 ->default($this->rating === null ? null : number_format($this->rating->rating, 1, '.', ''))
                 ->required(),
             Field::textarea('comment')
-                ->label(__('offer::member_rating.comment'))
-                ->placeholder(__('offer::member_rating.comment_placeholder'))
+                ->label(__('offer::guest_review.comment'))
+                ->placeholder(__('offer::guest_review.comment_placeholder'))
                 ->default($this->rating?->comment)
-                ->maxLength(MemberRating::COMMENT_MAX_LENGTH),
+                ->maxLength(GuestReview::COMMENT_MAX_LENGTH),
         ];
     }
 
     public function title(): string
     {
-        return __('offer::member_rating.'.($this->rating === null ? 'create_title' : 'edit_title'));
+        return __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
     }
 
     /** Le membre et les dates, comme « Inviter à donner son avis ». */
@@ -79,15 +79,15 @@ class BookingRateMemberForm extends Form
     public function submission(): ?Submission
     {
         return $this->booking === null ? null : Submission::toRoute(
-            'api.v1.bookings.member-rating.save',
+            'api.v1.bookings.guest-review.save',
             SuccessAction::BACK,
-            __('offer::member_rating.saved'),
+            __('offer::guest_review.saved'),
             parameters: ['booking' => $this->booking->getKey()],
         );
     }
 
     public function submitLabel(): string
     {
-        return __('offer::member_rating.save');
+        return __('offer::guest_review.save');
     }
 }

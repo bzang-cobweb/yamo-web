@@ -2,9 +2,11 @@
 
 // Die Bewertung eines Mitglieds durch den Eigentümer, nach einer abgeschlossenen Anfrage (Entscheidung 2026-12-07-noter-le-membre).
 return [
-    'button' => 'Mitglied bewerten',
-    'create_title' => 'Mitglied bewerten',
-    'edit_title' => 'Meine Bewertung ändern',
+    'button' => 'Ihre Bewertung abgeben',
+    'create_title' => 'Ihre Bewertung abgeben',
+    'edit_title' => 'Ihre Bewertung ändern',
+    // Son avis donné, sur la page de la demande (décision 2026-12-07-avis-proprietaire-page-demande).
+    'mine' => 'Ihre Bewertung',
     'rating' => 'Bewertung',
     'comment' => 'Kommentar',
     'comment_placeholder' => 'Pünktlichkeit, Umgang mit der Unterkunft, Kommunikation… (optional)',
@@ -23,11 +25,13 @@ return [
     'invite' => [
         'title' => 'Mitglied bewerten',
         'subject' => ':guest nach „:offer“ bewerten',
-        'body' => 'Der Aufenthalt von :guest in „:offer“ (:period) ist beendet. Geben Sie eine Bewertung ab.',
+        'body' => 'Der Aufenthalt von :guest :period in „:offer“.',
         'sms' => ':app: Der Aufenthalt von :guest in „:offer“ ist beendet. Bewerten Sie in der App.',
         'open_app' => 'Öffnen Sie die App, um das Mitglied zu bewerten.',
         'sent' => ':count invitation(s) à noter le membre envoyée(s).',
     ],
     // Le type « Avis » des notifications (décision 2026-12-07-invitations-avis-sejour).
     'filter_type' => 'Bewertungen',
+    'stays_count' => '{0} Kein abgeschlossener Aufenthalt|{1} :count abgeschlossener Aufenthalt|[2,*] :count abgeschlossene Aufenthalte',
+    'to_review' => '{1} :count Bewertung abzugeben|[2,*] :count Bewertungen abzugeben',
 ];

@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
+use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
@@ -94,23 +95,47 @@ class BookingPolicy
     }
 
     /**
+     * Donner ou modifier son avis sur le logement pour ce séjour (décision 2026-12-07-avis-par-sejour) : sa demande
+     * (sinon 404), le logement visible des autres (404) et pas à vendre (403), un séjour terminé (403), son avis encore
+     * modifiable s'il en a donné un (403).
+     */
+    public function review(User $user, Booking $booking): Response
+    {
+        if ((int) $booking->user_id !== (int) $user->getKey() || $booking->offer === null || ! $booking->offer->isVisibleToOthers()) {
+            return Response::denyAsNotFound();
+        }
+
+        if (app(DomainRegistry::class)->require()->isSale($booking->offer)) {
+            return Response::deny(__('offer::review.not_for_sale'));
+        }
+
+        if ($booking->type !== BookingTypeEnum::STAY || ! $booking->isCompleted()) {
+            return Response::deny(__('offer::review.not_completed'));
+        }
+
+        $review = $booking->offerReview;
+
+        return $review === null || $review->isEditable() ? Response::allow() : Response::deny(__('offer::review.edit_expired'));
+    }
+
+    /**
      * Noter le membre (décision 2026-12-07-noter-le-membre) : sur une de ses offres (sinon 404), pas sa propre demande,
      * un séjour terminé, pas une visite (décision 2026-12-07-invitations-avis-sejour), et sa note encore modifiable s'il
      * en a donné une (sinon 403).
      */
-    public function rateMember(User $user, Booking $booking): Response
+    public function reviewGuest(User $user, Booking $booking): Response
     {
         if ((int) $booking->offer->user_id !== (int) $user->getKey()) {
             return Response::denyAsNotFound();
         }
 
         if ((int) $booking->user_id === (int) $user->getKey() || $booking->type !== BookingTypeEnum::STAY || ! $booking->isCompleted()) {
-            return Response::deny(__('offer::member_rating.not_completed'));
+            return Response::deny(__('offer::guest_review.not_completed'));
         }
 
-        $rating = $booking->memberRating;
+        $rating = $booking->guestReview;
 
-        return $rating === null || $rating->isEditable() ? Response::allow() : Response::deny(__('offer::member_rating.edit_expired'));
+        return $rating === null || $rating->isEditable() ? Response::allow() : Response::deny(__('offer::guest_review.edit_expired'));
     }
 
     /**

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\MemberRatingInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 
 /**
  * Chaque jour, le lendemain de la fin d'un séjour (pas d'une visite), deux invitations (décision
@@ -35,28 +35,28 @@ class InviteReviewsCommand extends Command
             ->completed()
             ->where('type', BookingTypeEnum::STAY)
             ->whereRaw("{$last} >= ?", [today()->subDays(self::WINDOW_DAYS)->toDateString()])
-            ->where(fn (Builder $pending) => $pending->whereNull('review_invited_at')->orWhereNull('rating_invited_at'))
+            ->where(fn (Builder $pending) => $pending->whereNull('review_invited_at')->orWhereNull('guest_review_invited_at'))
             ->whereHas('offer', fn (Builder $offer) => $offer->where('status', 'published'))
-            ->with(['offer.user', 'user', 'memberRating'])
+            ->with(['offer.user', 'user', 'guestReview', 'offerReview'])
             ->orderBy('id')
             ->each(function (Booking $booking) use (&$reviews, &$ratings): void {
                 if ($booking->user === null) {
                     return;
                 }
 
-                if ($booking->review_invited_at === null && ! $booking->offer->reviews()->where('user_id', $booking->user_id)->exists()) {
+                if ($booking->review_invited_at === null && $booking->offerReview === null) {
                     $booking->user->notify(new BookingReviewInvitation($booking));
                     $reviews++;
                 }
-                if ($booking->rating_invited_at === null && $booking->memberRating === null && $booking->offer->user !== null) {
-                    $booking->offer->user->notify(new MemberRatingInvitation($booking));
+                if ($booking->guest_review_invited_at === null && $booking->guestReview === null && $booking->offer->user !== null) {
+                    $booking->offer->user->notify(new GuestReviewInvitation($booking));
                     $ratings++;
                 }
-                $booking->forceFill(['review_invited_at' => $booking->review_invited_at ?? now(), 'rating_invited_at' => $booking->rating_invited_at ?? now()])->save();
+                $booking->forceFill(['review_invited_at' => $booking->review_invited_at ?? now(), 'guest_review_invited_at' => $booking->guest_review_invited_at ?? now()])->save();
             });
 
         $this->info(__('offer::booking.notify.review.sent', ['count' => $reviews]));
-        $this->info(__('offer::member_rating.invite.sent', ['count' => $ratings]));
+        $this->info(__('offer::guest_review.invite.sent', ['count' => $ratings]));
 
         return self::SUCCESS;
     }

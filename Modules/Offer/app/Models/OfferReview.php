@@ -18,12 +18,13 @@ use Modules\Offer\Database\Factories\OfferReviewFactory;
  *
  * @property int $offer_id
  * @property int $user_id
+ * @property int|null $booking_id le séjour qu'il note (décision 2026-12-07-avis-par-sejour) ; vide pour un avis d'avant
  * @property float $rating note au dixième, de 1,0 à 5,0 (décision 2026-11-27-note-au-dixieme)
  * @property string $comment
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'rating', 'comment'])]
+#[Fillable(['offer_id', 'user_id', 'booking_id', 'rating', 'comment'])]
 #[UseFactory(OfferReviewFactory::class)]
 class OfferReview extends Model
 {
@@ -70,5 +71,15 @@ class OfferReview extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Le séjour qu'il note (décision 2026-12-07-avis-par-sejour) ; `null` pour un avis d'avant.
+     *
+     * @return BelongsTo<Booking, $this>
+     */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
     }
 }

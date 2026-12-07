@@ -23,8 +23,8 @@ use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
-use Modules\Offer\Forms\BookingRateMemberForm;
 use Modules\Offer\Forms\BookingRefuseForm;
+use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
@@ -152,7 +152,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(BookingRefuseForm::class);
         $this->app->make(FormRegistry::class)->register(BookingAcceptForm::class);
         $this->app->make(FormRegistry::class)->register(BookingInviteReviewForm::class);
-        $this->app->make(FormRegistry::class)->register(BookingRateMemberForm::class);
+        $this->app->make(FormRegistry::class)->register(BookingReviewGuestForm::class);
         $this->app->make(FormRegistry::class)->register(BookingSummaryForm::class);
         // Écrire dans le fil d'une demande (décision 2026-12-04-messages-demande).
         $this->app->make(FormRegistry::class)->register(BookingMessageForm::class);

@@ -8,12 +8,13 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 
 /**
- * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres), ouvert depuis
- * la fiche : `?record=` est l'identifiant de l'offre. Prérempli avec son avis s'il
+ * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres), pour un séjour (décision
+ * 2026-12-07-avis-par-sejour) : `?record=` est la réservation. Prérempli avec son avis s'il
  * en a un ; envoyé à `PUT /api/v1/offers/{offer}/review`, qui le crée ou le
  * remplace. Une offre qu'il ne peut pas noter répond 404, la sienne 403.
  */
@@ -33,13 +34,18 @@ class OfferReviewForm extends Form
         return app(DomainRegistry::class)->active() !== null;
     }
 
+    /** Le séjour noté (décision 2026-12-07-avis-par-sejour). */
+    private ?Booking $booking = null;
+
+    /** `?record=` est le séjour : son avis, un par séjour (décision 2026-12-07-avis-par-sejour). */
     public function forRecord(string $key): static
     {
-        $offer = Offer::query()->whereKey($key)->first() ?? abort(404);
-        Gate::forUser($this->user)->authorize('review', $offer);
+        $booking = Booking::query()->with(['offer', 'offerReview'])->whereKey($key)->first() ?? abort(404);
+        Gate::forUser($this->user)->authorize('review', $booking);
 
-        $this->offer = $offer;
-        $this->review = $offer->reviews()->where('user_id', $this->user?->getAuthIdentifier())->first();
+        $this->booking = $booking;
+        $this->offer = $booking->offer;
+        $this->review = $booking->offerReview;
 
         return $this;
     }
@@ -86,11 +92,11 @@ class OfferReviewForm extends Form
      */
     public function submission(): ?Submission
     {
-        return $this->offer === null ? null : Submission::toRoute(
-            'api.v1.offers.review.save',
+        return $this->booking === null ? null : Submission::toRoute(
+            'api.v1.bookings.review.save',
             SuccessAction::BACK,
             __('offer::review.saved'),
-            parameters: ['offer' => $this->offer->getKey()],
+            parameters: ['booking' => $this->booking->getKey()],
         );
     }
 

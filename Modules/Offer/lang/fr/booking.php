@@ -251,7 +251,7 @@ return [
         'review' => [
             'title' => 'Votre avis',
             'subject' => 'Votre avis sur « :offer »',
-            'body' => 'Votre séjour à « :offer » (:period) est terminé. Laissez un avis.',
+            'body' => 'Votre séjour :period à « :offer ».',
             'body_visit' => 'Votre visite de « :offer » (:period) est terminée. Laissez un avis.',
             'sms' => ':app : votre séjour à « :offer » est terminé. Laissez un avis dans l\'app.',
             'sms_visit' => ':app : votre visite de « :offer » est terminée. Laissez un avis dans l\'app.',

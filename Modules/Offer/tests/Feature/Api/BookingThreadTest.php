@@ -612,7 +612,7 @@ class BookingThreadTest extends TestCase
         // Terminée : « Laisser un avis », tant qu'il n'en a pas donné (décision 2026-11-22-avis-apres-demande-terminee).
         $this->travel(10)->days();
         // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande), depuis le menu.
-        $this->assertSame('/profile/offer.review?record='.$booking->offer_id, $menu($this->guest)['Laisser un avis']);
+        $this->assertSame('/profile/offer.review?record='.$booking->getKey(), $menu($this->guest)['Laisser un avis']);
         $this->assertSame($write, [$page($this->guest)['link'], $page($this->guest)['link_label']]);
         // Le propriétaire : « Inviter à donner un avis » ouvre son formulaire, qui envoie l'invitation (décision
         // 2026-11-22-inviter-avis-depuis-la-demande), depuis le menu.
@@ -632,18 +632,27 @@ class BookingThreadTest extends TestCase
         // Une carte à elle, en tête du membre : retirée pour relire la page de la demande.
         $invitation->delete();
         // Avec un avis du membre : plus d'invitation possible ; « Écrire » reste.
-        $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
+        $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
         $this->assertArrayNotHasKey('Inviter à donner un avis', $menu($this->owner));
-        $this->assertSame($write, [$page($this->owner)['link'], $page($this->owner)['link_label']]);
+        // Le propriétaire, séjour terminé : « Laisser votre avis » en bouton, « Écrire » à côté (décision
+        // 2026-12-07-avis-proprietaire-page-demande).
+        $this->assertSame(['/profile/offer.booking.review-guest?record='.$booking->getKey(), 'Laisser votre avis'], [$page($this->owner)['link'], $page($this->owner)['link_label']]);
+        $this->assertSame($write, [$page($this->owner)['secondary_link'], $page($this->owner)['secondary_link_label']]);
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertForbidden();
         // Le membre : « Modifier mon avis », le même formulaire, et son avis dans « Info » (décision
         // 2026-12-02-mon-avis-sur-la-demande).
-        $this->assertSame('/profile/offer.review?record='.$booking->offer_id, $menu($this->guest)['Modifier mon avis']);
+        $this->assertSame('/profile/offer.review?record='.$booking->getKey(), $menu($this->guest)['Modifier mon avis']);
         $this->assertSame(['key' => 'review', 'label' => 'Votre avis', 'value' => '5 ★'], collect($page($this->guest)['booking']['lines'])->firstWhere('key', 'review'));
         $this->assertNull(collect($page($this->owner)['booking']['lines'])->firstWhere('key', 'review'));
         // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
         $this->assertEquals(['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')], $page($this->guest)['boxes'][1]);
         $this->assertNotContains('Votre avis', array_column($page($this->owner)['boxes'], 'title'));
+        // Son avis à lui donné : « Modifier votre avis », et son avis dans un encadré (décision
+        // 2026-12-07-avis-proprietaire-page-demande).
+        $booking->guestReview()->create(['author_id' => $this->owner->getKey(), 'user_id' => $this->guest->getKey(), 'rating' => 4.5, 'comment' => 'Soigneuse.']);
+        $owner = $page($this->owner);
+        $this->assertSame('Modifier votre avis', $owner['link_label']);
+        $this->assertSame(['Votre avis', 4.5, 'Soigneuse.'], [collect($owner['boxes'])->last()['title'], collect($owner['boxes'])->last()['rating'], collect($owner['boxes'])->last()['text']]);
         // En tête, pour les deux, le statut seul (décision 2026-12-04-encadre-statut-seul), en note centrée sans cadre.
         foreach ([$this->guest, $this->owner] as $reader) {
             $top = $page($reader)['boxes'][0];

@@ -8,7 +8,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
 use Modules\Notification\Contracts\HasNotificationUser;
-use Modules\Offer\Forms\BookingRateMemberForm;
+use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingText;
 
@@ -17,7 +17,7 @@ use Modules\Offer\Support\BookingText;
  * 2026-12-07-invitations-avis-sejour) : dans l'onglet (type « Avis »), et par e-mail et SMS selon ses canaux ; elle
  * ouvre le formulaire « Noter le membre ». Qui agit : le membre. Une carte à elle, hors du fil de la demande.
  */
-final class MemberRatingInvitation extends Notification implements HasNotificationUser, ShouldQueue
+final class GuestReviewInvitation extends Notification implements HasNotificationUser, ShouldQueue
 {
     use Queueable;
 
@@ -41,19 +41,21 @@ final class MemberRatingInvitation extends Notification implements HasNotificati
     }
 
     /**
-     * @return array{title: string, body: string, offer_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, offer_id: int, review_booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
         $body = $this->body();
 
         return [
-            'title' => __('offer::member_rating.invite.title'),
+            'title' => __('offer::guest_review.invite.title'),
             'body' => $body,
             // Sans `booking_id` : la carte de la demande s'ouvre sur son fil, pas sur l'invitation.
             'offer_id' => (int) $this->booking->offer_id,
-            'link' => '/profile/'.BookingRateMemberForm::name().'?record='.$this->booking->getKey(),
-            'link_label' => __('offer::member_rating.button'),
+            // Sa réservation, pour « Info » de sa page ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
+            'review_booking_id' => (int) $this->booking->getKey(),
+            'link' => '/profile/'.BookingReviewGuestForm::name().'?record='.$this->booking->getKey(),
+            'link_label' => __('offer::guest_review.button'),
             // Le nom du logement, dans le texte, mène à l'annonce.
             'text_links' => BookingText::offerLink($this->booking, $body),
             'links' => [],
@@ -63,20 +65,20 @@ final class MemberRatingInvitation extends Notification implements HasNotificati
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('offer::member_rating.invite.subject', BookingText::replacements($this->booking)))
+            ->subject(__('offer::guest_review.invite.subject', BookingText::replacements($this->booking)))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
-            ->line(__('offer::member_rating.invite.open_app'))
+            ->line(__('offer::guest_review.invite.open_app'))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::member_rating.invite.sms', BookingText::replacements($this->booking));
+        return __('offer::guest_review.invite.sms', BookingText::replacements($this->booking));
     }
 
     private function body(): string
     {
-        return __('offer::member_rating.invite.body', BookingText::replacements($this->booking));
+        return __('offer::guest_review.invite.body', BookingText::replacements($this->booking));
     }
 }

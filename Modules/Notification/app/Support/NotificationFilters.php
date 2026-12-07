@@ -171,7 +171,12 @@ class NotificationFilters
         $class = $notification->getAttribute('type');
         foreach ($this->types() as $type) {
             if (in_array($class, $type['types'], true)) {
-                // Sous le titre, le nom du type tel qu'avant le filtre « Concerne » (« Partenaire »), s'il le donne.
+                // Sous le titre, le nom du type tel qu'avant le filtre « Concerne » (« Partenaire »), s'il le donne ;
+                // `page_label` à `null` : aucun (« Avis », décision 2026-12-07-avis-sans-sous-titre-ni-menu).
+                if (array_key_exists('page_label', $type) && $type['page_label'] === null) {
+                    return null;
+                }
+
                 return (string) ($type['page_label'] ?? $type['label']);
             }
         }
@@ -180,9 +185,41 @@ class NotificationFilters
     }
 
     /**
+     * Sa page reprend-elle le texte de sa carte dans un encadré ? Oui pour un type qui le demande (`page_text` à `true`,
+     * « Avis », décision 2026-12-07-avis-texte-dans-le-detail).
+     */
+    public function hasPageText(DatabaseNotification $notification): bool
+    {
+        $class = $notification->getAttribute('type');
+        foreach ($this->types() as $type) {
+            if (in_array($class, $type['types'], true)) {
+                return ($type['page_text'] ?? false) === true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * La page de cette notification a-t-elle son menu ⋮ ? Non pour un type qui le refuse (`page_menu` à `false`,
+     * « Avis », décision 2026-12-07-avis-sans-sous-titre-ni-menu).
+     */
+    public function hasPageMenu(DatabaseNotification $notification): bool
+    {
+        $class = $notification->getAttribute('type');
+        foreach ($this->types() as $type) {
+            if (in_array($class, $type['types'], true)) {
+                return ($type['page_menu'] ?? true) !== false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Les types inscrits par les modules (clé => libellé, classes de notification, sujet, fils).
      *
-     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string}>
+     * @return array<string, array{label: string, types: list<class-string>, subject?: string, threads?: list<string>, page_label?: string|null, page_menu?: bool, page_text?: bool}>
      */
     private function types(): array
     {
