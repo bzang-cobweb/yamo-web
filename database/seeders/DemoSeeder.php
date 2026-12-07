@@ -90,6 +90,7 @@ class DemoSeeder extends Seeder
 
         $this->photos($member);
         $this->reviews($member, $cameroon);
+        $this->residences($member, $cameroon);
         $this->otherOffer($cameroon);
         $this->visitorOffers($cameroon);
         $this->featuredAndFavorites($member);
@@ -206,6 +207,8 @@ class DemoSeeder extends Seeder
                 'first_name' => $firstName,
                 'last_name' => $lastName,
                 'gender' => GenderEnum::MALE,
+                // Sa présentation, lue sur sa page (décision 2026-12-07-page-membre-identifie-pays).
+                'description' => self::VISITOR_DESCRIPTIONS[$number] ?? null,
                 'country_id' => $cameroon->getKey(),
                 'phone' => self::PHONES[$number + 1],
                 'phone_country_id' => $cameroon->getKey(),
@@ -801,13 +804,34 @@ class DemoSeeder extends Seeder
             $existing = $member->addresses()->whereHas('address', fn ($query) => $query->where('street', $street))->first();
             $entry = $existing ?? $service->attach($member, [
                 'gender' => 'female', 'first_name' => 'Awa', 'last_name' => 'Ngono',
-                // La région donne le pays (décision 2026-11-25-adresse-sans-pays).
+                // La région donne le pays (décision 2026-12-07-adresse-pays-region-facultative).
                 'region_id' => $this->region($cameroon, $city), 'street' => $street, 'zip' => $zip, 'city' => $city,
             ]);
             $ids[] = (int) ($entry instanceof UserAddress ? $entry->address_id : 0);
         }
 
         return $ids;
+    }
+
+    /**
+     * Une adresse de résidence pour le membre et chaque visiteur : leur ville, leur région et leur pays se lisent
+     * dans elle (décision 2026-12-07-pays-region-de-la-residence). Rejouable : la résidence est modifiée.
+     */
+    private function residences(User $member, Country $cameroon): void
+    {
+        $service = app(UserAddressService::class);
+        $people = [
+            [$member, 'Rue Joss 12', 'Douala'],
+            [User::query()->where('email', 'demo-visiteur-1@example.test')->first(), 'Boulevard de la Liberté 45', 'Douala'],
+            [User::query()->where('email', 'demo-visiteur-2@example.test')->first(), 'Avenue Kennedy 8', 'Yaoundé'],
+            [User::query()->where('email', 'demo-visiteur-3@example.test')->first(), 'Rue Njo-Njo 3', 'Douala'],
+        ];
+
+        foreach ($people as [$person, $street, $city]) {
+            if ($person instanceof User) {
+                $service->saveResidence($person, ['country_id' => $cameroon->getKey(), 'region' => $this->region($cameroon, $city), 'street' => $street, 'city' => $city]);
+            }
+        }
     }
 
     /**
@@ -906,6 +930,11 @@ class DemoSeeder extends Seeder
         ['Jean', 'Mbarga'],
         ['Paul', 'Etoa'],
         ['Samuel', 'Fotso'],
+    ];
+
+    /** La présentation des visiteurs, par rang : le premier seulement (décision 2026-12-07-page-membre-identifie-pays). */
+    private const VISITOR_DESCRIPTIONS = [
+        "Ingénieur installé à Douala, je me rends souvent à Yaoundé, où je loue et vends aussi quelques biens. N'hésitez pas à m'écrire.",
     ];
 
     /**

@@ -59,7 +59,7 @@ class OfferBrowseListing extends Listing
         return __('offer::offer.browse.empty');
     }
 
-    public function searchPlaceholder(): string
+    public function searchPlaceholder(): ?string
     {
         // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
         return __('form::mobile.form.search');
@@ -110,7 +110,7 @@ class OfferBrowseListing extends Listing
      *
      * @return Builder<Offer>
      */
-    protected function pinned(): Builder
+    protected function pinned(): ?Builder
     {
         return $this->base()->whereIn('id', $this->pinnedIds())->orderByDesc('featured_until')->orderByDesc('id');
     }
@@ -120,7 +120,7 @@ class OfferBrowseListing extends Listing
      *
      * @return Builder<Offer>
      */
-    private function base(): Builder
+    protected function base(): Builder
     {
         return Offer::query()
             // Le pays : la devise du prix (décision 2026-11-25-devise-du-pays).
@@ -163,7 +163,7 @@ class OfferBrowseListing extends Listing
     }
 
     /** La conversion des photos : celle des listes, celle de l'accueil pour ses carrousels. */
-    private string $photoConversion = 'list';
+    protected string $photoConversion = 'list';
 
     /**
      * L'accueil de l'app : par région (décision 2026-11-25-region-de-l-adresse, à la place des villes de la décision

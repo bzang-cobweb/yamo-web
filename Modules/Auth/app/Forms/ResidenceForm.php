@@ -14,8 +14,9 @@ use Modules\Location\Support\CurrentCountry;
 /**
  * « Adresse de résidence », dans « Informations personnelles » (`PUT /api/v1/auth/me/residence`, décision
  * 2026-11-27-adresse-de-residence) : les champs d'une adresse du compte, sans le destinataire, avec le pays (décision
- * 2026-11-28-residence-avec-pays) : la région dépend du pays choisi et n'apparaît qu'avec lui ; le NPA est facultatif.
- * Le pays : tous les pays, même inactifs ; il sert à choisir la région et n'est jamais enregistré sur le compte
+ * 2026-11-28-residence-avec-pays) : la région dépend du pays choisi et n'apparaît qu'avec lui ; la région (décision
+ * 2026-12-07-adresse-pays-region-facultative) et le NPA sont facultatifs.
+ * Le pays : tous les pays, même inactifs ; il est celui de l'adresse, jamais enregistré sur le compte
  * (`users.country_id`, décision 2026-11-28-profil-pages).
  * Préremplis par l'adresse de résidence enregistrée, qui est créée ou modifiée.
  */
@@ -31,7 +32,7 @@ class ResidenceForm extends Form
         $residence = $this->residence();
         $address = $residence?->address;
         // Le pays de la résidence, sinon le pays courant (décision 2026-11-18-espace-pays).
-        $country = $address?->region?->country ?? CurrentCountry::get();
+        $country = $address?->country ?? CurrentCountry::get();
         $countries = Country::allOptions();
 
         return [
@@ -55,8 +56,8 @@ class ResidenceForm extends Form
                 ->dependsOn('country_id')
                 ->visibleWhen('country_id', array_map('strval', array_keys($countries)))
                 ->searchable()
-                ->default($address?->region_id === null ? null : (string) $address->region_id)
-                ->required(),
+                // Facultative (décision 2026-12-07-adresse-pays-region-facultative).
+                ->default($address?->region_id === null ? null : (string) $address->region_id),
             UserAddressForm::cityField($address),
             UserAddressForm::indicationField($residence),
         ];
@@ -91,6 +92,6 @@ class ResidenceForm extends Form
 
     private function residence(): ?UserAddress
     {
-        return $this->user instanceof User ? $this->user->residence()->with('address.region.country')->first() : null;
+        return $this->user instanceof User ? $this->user->residence()->with('address.country')->first() : null;
     }
 }

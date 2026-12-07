@@ -37,7 +37,8 @@ class ProfileFormsApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.title', 'Informations personnelles')
             // Plus de genre (demande du 2026-11-27).
-            ->assertJsonPath('data.fields.*.name', ['first_name', 'last_name', 'birth_date', 'country_id', 'region_id', 'description'])
+            // Plus de pays ni de région : ceux de la résidence (décision 2026-12-07-pays-region-de-la-residence).
+            ->assertJsonPath('data.fields.*.name', ['first_name', 'last_name', 'birth_date', 'description'])
             ->assertJsonPath('data.fields.0.default', 'Jeanne')
             ->assertJsonPath('data.fields.1.default', 'Dupont')
             // Date de naissance : type date, facultative.
@@ -77,9 +78,9 @@ class ProfileFormsApiTest extends TestCase
         $base = ['first_name' => 'Jeanne', 'last_name' => 'Dupont'];
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')
-            ->assertJsonPath('data.fields.5.type', 'textarea')
-            ->assertJsonPath('data.fields.5.required', false)
-            ->assertJsonPath('data.fields.5.max_length', 1000);
+            ->assertJsonPath('data.fields.3.type', 'textarea')
+            ->assertJsonPath('data.fields.3.required', false)
+            ->assertJsonPath('data.fields.3.max_length', 1000);
 
         $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'description' => "Ligne 1\nLigne 2"])
             ->assertOk()
@@ -152,28 +153,15 @@ class ProfileFormsApiTest extends TestCase
             ->assertJsonValidationErrors(['birth_date']);
     }
 
-    public function test_country_and_region_are_saved_and_the_region_must_belong_to_the_country(): void
+    public function test_country_and_region_are_no_longer_asked_nor_written(): void
     {
+        // Décision 2026-12-07-pays-region-de-la-residence.
         $user = $this->user();
         $switzerland = Country::factory()->create(['code' => 'CH']);
-        $france = Country::factory()->create(['code' => 'FR']);
-        $geneva = Region::factory()->for($switzerland)->create();
-        $brittany = Region::factory()->for($france)->create();
-        $base = ['first_name' => 'Jeanne', 'last_name' => 'Dupont'];
 
-        $form = $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')->assertOk();
-        $region = collect($form->json('data.fields'))->firstWhere('name', 'region_id');
-        $this->assertSame('country_id', $region['depends_on']);
-        $this->assertContains(['value' => (string) $geneva->getKey(), 'label' => (string) $geneva->name, 'hint' => null, 'parent' => (string) $switzerland->getKey()], $region['options']);
-
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'country_id' => (string) $switzerland->getKey(), 'region_id' => (string) $brittany->getKey()])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['region_id']);
-
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [...$base, 'country_id' => (string) $switzerland->getKey(), 'region_id' => (string) $geneva->getKey()])
-            ->assertOk()
-            ->assertJsonPath('data.country.code', 'CH')
-            ->assertJsonPath('data.region.id', $geneva->getKey());
+        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', ['first_name' => 'Jeanne', 'last_name' => 'Dupont', 'country_id' => (string) $switzerland->getKey()])
+            ->assertOk();
+        $this->assertNull($user->refresh()->country_id);
     }
 
     public function test_regions_are_offered_alphabetically_whatever_their_position(): void
@@ -183,8 +171,9 @@ class ProfileFormsApiTest extends TestCase
         $berne = Region::factory()->for($switzerland)->create(['name' => ['fr' => 'Berne', 'en' => 'Bern'], 'position' => 2]);
         $bale = Region::factory()->for($switzerland)->create(['name' => ['fr' => 'Bâle-Ville', 'en' => 'Basel-Stadt'], 'position' => 3]);
 
-        $form = $this->asUser($this->user())->getJson('/api/v1/forms/auth.profile.personal')->assertOk();
-        $region = collect($form->json('data.fields'))->firstWhere('name', 'region_id');
+        // Les régions de l'adresse de résidence (décision 2026-12-07-pays-region-de-la-residence).
+        $form = $this->asUser($this->user())->getJson('/api/v1/forms/auth.profile.residence')->assertOk();
+        $region = collect($form->json('data.fields'))->firstWhere('name', 'region');
 
         $this->assertSame(
             [(string) $bale->getKey(), (string) $berne->getKey(), (string) $zurich->getKey()],
@@ -193,21 +182,16 @@ class ProfileFormsApiTest extends TestCase
         $this->assertSame([$zurich->getKey(), $berne->getKey(), $bale->getKey()], $switzerland->regions()->pluck('id')->all());
     }
 
-    public function test_every_country_is_offered_and_accepted_even_inactive(): void
+    public function test_every_country_is_offered_even_inactive(): void
     {
-        $user = $this->user();
         $hidden = Country::factory()->create(['code' => 'XK', 'active' => false]);
 
-        // Décision 2026-11-30-pays-du-compte-tous-les-pays : le pays du membre ne dépend pas des pays ouverts.
-        $form = $this->asUser($user)->getJson('/api/v1/forms/auth.profile.personal')->assertOk();
+        // Décision 2026-11-30-pays-du-compte-tous-les-pays, pour le pays de la résidence (décision
+        // 2026-12-07-pays-region-de-la-residence).
+        $form = $this->asUser($this->user())->getJson('/api/v1/forms/auth.profile.residence')->assertOk();
         $country = collect($form->json('data.fields'))->firstWhere('name', 'country_id');
         $this->assertContains((string) $hidden->getKey(), array_column($country['options'], 'value'));
         $this->assertTrue($country['searchable']);
-
-        $this->asUser($user)->patchJson('/api/v1/auth/me/personal-info', [
-            'first_name' => 'Jeanne', 'last_name' => 'Dupont', 'country_id' => (string) $hidden->getKey(),
-        ])->assertOk();
-        $this->assertSame($hidden->getKey(), $user->refresh()->country_id);
     }
 
     // Mot de passe

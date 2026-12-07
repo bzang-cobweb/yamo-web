@@ -4,7 +4,16 @@
 
 return [
     'title' => 'Profile',
-    'since' => 'Member since :date',
+    // Une ligne des informations (décision 2026-12-07-page-membre-depuis).
+    'since_label' => 'Since',
     'city' => 'City',
+    'country' => 'Country',
     'stays' => 'Stays',
+    // Les deux notes du membre (décision 2026-12-07-noter-le-membre).
+    'guest_rating' => 'Rating as a guest',
+    'host_rating' => 'Rating as a host',
+    // Ses biens, en carrousel puis en liste (décision 2026-12-07-afficher-mes-biens).
+    'offers' => 'Properties',
+    'offers_of' => 'Properties of :name',
+    'offers_empty' => 'No published property.',
 ];

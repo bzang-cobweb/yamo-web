@@ -10,6 +10,7 @@ use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
+use Modules\Offer\Forms\BookingRateMemberForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Http\Resources\BookingResource;
@@ -150,6 +151,11 @@ class BookingThreadDetailsService
             }
             if ($hosting && ! $mine && $booking->canInviteReview()) {
                 $menu[] = ['key' => 'invite_review', 'label' => (string) __('offer::booking.invite_review.button'), 'link' => '/profile/'.BookingInviteReviewForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
+            }
+            // Noter le membre, ou changer sa note tant qu'elle est modifiable (décision 2026-12-07-noter-le-membre).
+            $rating = $booking->memberRating;
+            if ($hosting && ! $mine && $booking->isCompleted() && ($rating === null || $rating->isEditable())) {
+                $menu[] = ['key' => 'rate_member', 'label' => (string) __('offer::member_rating.'.($rating === null ? 'button' : 'edit_title')), 'link' => '/profile/'.BookingRateMemberForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
             }
         }
 

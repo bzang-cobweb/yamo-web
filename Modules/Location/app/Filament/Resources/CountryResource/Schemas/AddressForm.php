@@ -15,9 +15,9 @@ use Modules\Location\Models\Region;
 use Modules\Location\Services\AddressService;
 
 /**
- * Formulaire d'une adresse dans le back-office. Elle n'a pas de pays : sa région le donne (décision
- * 2026-11-25-adresse-sans-pays). Dans la fiche d'un pays, ses régions sont proposées ; dans celle d'un utilisateur,
- * celles de tous les pays actifs. Les bornes sont
+ * Formulaire d'une adresse dans le back-office. Son pays, et une région facultative (décision
+ * 2026-12-07-adresse-pays-region-facultative) : dans la fiche d'un pays, ce pays et ses régions ; dans celle d'un
+ * utilisateur, le pays choisi (`$before`) et les régions de tous les pays actifs. Les bornes sont
  * celles du formulaire `auth.address` de l'app ; latitude, longitude et
  * suggestions de rue n'existent qu'ici (décision 2026-11-18-adresse-app-simplifiee).
  */
@@ -47,8 +47,8 @@ abstract class AddressForm
                     ->label(__('location::address.zip'))
                     ->required()
                     ->maxLength(20),
-                // La région, avant la ville (décision 2026-11-25-region-avant-ville), à la place du pays : elle le donne (décisions 2026-11-25-region-de-l-adresse et
-                // 2026-11-25-adresse-sans-pays).
+                // La région, avant la ville (décision 2026-11-25-region-avant-ville), facultative ; choisie, elle donne le pays
+                // (décision 2026-12-07-adresse-pays-region-facultative).
                 self::region($country),
                 TextInput::make('city')
                     ->label(__('location::address.city'))
@@ -96,7 +96,8 @@ abstract class AddressForm
                     return;
                 }
 
-                $set('region_id', (string) $address->region_id);
+                $set('region_id', $address->region_id === null ? null : (string) $address->region_id);
+                $set('country_id', (string) $address->country_id);
                 $set('street', $address->street);
                 $set('zip', $address->zip);
                 $set('city', $address->city);
@@ -106,8 +107,8 @@ abstract class AddressForm
     }
 
     /**
-     * La région, cherchable, obligatoire : celles du pays, ou de tous les pays actifs avec le nom du pays (« Littoral
-     * (Cameroun) ») (décision 2026-11-25-adresse-sans-pays).
+     * La région, cherchable, facultative : celles du pays, ou de tous les pays actifs avec le nom du pays (« Littoral
+     * (Cameroun) ») (décision 2026-12-07-adresse-pays-region-facultative).
      */
     public static function region(?int $country = null): Select
     {
@@ -115,7 +116,6 @@ abstract class AddressForm
             // Dans la fiche d'un pays, le nom de ses régions (« Canton »…, décision 2026-11-25-regions-par-pays).
             ->label(fn (): string => $country === null ? (string) __('location::address.region') : (Country::query()->find($country)?->regionLabel() ?? (string) __('location::address.region')))
             ->options(fn (): array => $country === null ? Region::optionsWithCountry() : Region::optionsIn($country))
-            ->searchable()
-            ->required();
+            ->searchable();
     }
 }

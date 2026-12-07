@@ -93,6 +93,25 @@ class BookingPolicy
     }
 
     /**
+     * Noter le membre (décision 2026-12-07-noter-le-membre) : sur une de ses offres (sinon 404), pas sa propre demande,
+     * la demande terminée (séjour ou visite), et sa note encore modifiable s'il en a donné une (sinon 403).
+     */
+    public function rateMember(User $user, Booking $booking): Response
+    {
+        if ((int) $booking->offer->user_id !== (int) $user->getKey()) {
+            return Response::denyAsNotFound();
+        }
+
+        if ((int) $booking->user_id === (int) $user->getKey() || ! $booking->isCompleted()) {
+            return Response::deny(__('offer::member_rating.not_completed'));
+        }
+
+        $rating = $booking->memberRating;
+
+        return $rating === null || $rating->isEditable() ? Response::allow() : Response::deny(__('offer::member_rating.edit_expired'));
+    }
+
+    /**
      * Inviter le membre à donner son avis (décision 2026-11-22-inviter-avis-depuis-la-demande) : sur une de ses offres
      * (sinon 404), la demande terminée et le membre sans avis sur le logement (sinon 403).
      */

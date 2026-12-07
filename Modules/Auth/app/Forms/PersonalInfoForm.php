@@ -13,7 +13,6 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Rules\MinimumAge;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
-use Modules\Location\Support\CurrentCountry;
 
 /**
  * Informations personnelles, depuis le profil de l'app mobile
@@ -71,22 +70,7 @@ class PersonalInfoForm extends Form
                 ->required()
                 ->rules(['max:255']),
             self::birthDateField()->default($user?->birth_date?->format('Y-m-d')),
-            // Tous les pays, même inactifs, avec la recherche : le pays du membre ne dépend pas des pays ouverts (décision
-            // 2026-11-30-pays-du-compte-tous-les-pays).
-            Field::select('country_id')
-                ->label(__('auth::user.country'))
-                ->options(self::countryOptions())
-                ->searchable()
-                ->default($user?->country_id === null ? null : (string) $user->country_id),
-            // Région : seulement celles du pays choisi (liste dépendante).
-            Field::select('region_id')
-                // Le nom des régions du pays du compte, sinon du pays courant (décision 2026-11-25-region-label-partout) :
-                // l'app ne change pas le libellé quand le pays choisi change.
-                // Sans charger la relation du compte : l'enregistrement qui suit la changerait.
-                ->label(Country::query()->find($user?->country_id)?->regionLabel() ?? CurrentCountry::get()?->regionLabel() ?? __('auth::user.region'))
-                ->dependsOn('country_id')
-                ->options(self::regionOptions(allCountries: true))
-                ->default($user?->region_id === null ? null : (string) $user->region_id),
+            // Plus de pays ni de région : ceux de l'adresse de résidence (décision 2026-12-07-pays-region-de-la-residence).
             Field::textarea('description')
                 ->label(__('auth::user.description'))
                 ->default($user?->description),

@@ -5,15 +5,17 @@ return [
     'visibility' => [
         'title' => 'Visibility',
         'label' => 'Who can see my profile',
-        'help' => 'Identified members: those whose identity document was checked by the team. Owners: members who offer at least one offer. My contacts: members with whom you have a request or an exchange of messages about an offer.',
+        'help' => 'Identified members: those whose identity document was checked by the team. Only my exchanges: members you wrote to or sent a request to, and those you replied to or whose request you accepted. They always see your profile.',
         'show_photo' => 'Show my profile photo',
         'show_photo_help' => 'To members who can see your profile, and next to your name in their notifications.',
+        'show_description' => 'Show my description',
+        'show_description_help' => 'On your profile, to members who can see it.',
+        'show_offers' => 'Show my properties',
+        'show_offers_help' => 'Your published properties, on your profile.',
         'options' => [
             'anyone' => 'Anyone on :app',
             'identified' => 'Identified members',
-            'owners' => 'Owners',
-            'connections' => 'My connections',
-            'owners_and_connections' => 'Owners and my connections',
+            'connections' => 'Only my exchanges',
         ],
     ],
     'reviews' => [

@@ -8,7 +8,7 @@ use Modules\Location\Models\Address;
 use Modules\Location\Services\AddressService;
 
 /**
- * Posée sur la rue : refuse une adresse qui existe déjà dans la région (même rue,
+ * Posée sur la rue : refuse une adresse qui existe déjà dans le pays et la région, ou sans région (même rue,
  * NPA et ville, sans casse ni espaces en trop), car une adresse n'existe qu'une
  * fois. `$ignore` est l'adresse modifiée, qui peut garder ses valeurs.
  */
@@ -19,16 +19,18 @@ class UniqueAddress implements ValidationRule
         private readonly ?string $zip,
         private readonly ?string $city,
         private readonly ?Address $ignore = null,
+        private readonly int|string|null $countryId = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        // Sans région, la règle « obligatoire » de la région répond.
-        if (blank($this->regionId)) {
+        // Ni région ni pays : la règle « obligatoire » répond.
+        if (blank($this->regionId) && blank($this->countryId)) {
             return;
         }
 
         $existing = app(AddressService::class)->find([
+            'country_id' => $this->countryId,
             'region_id' => $this->regionId,
             'street' => (string) $value,
             'zip' => (string) $this->zip,

@@ -29,7 +29,7 @@ class NotificationApiTest extends TestCase
         $notification = $user->notifications()->create([
             'id' => (string) Str::uuid(),
             'type' => 'Test',
-            'data' => ['title' => $title, 'tag' => ['label' => 'En attente', 'tone' => 'warning'], 'body' => "Texte de {$title}", 'message' => $title === 'Récente' ? 'Bonjour !' : null, 'link' => '/lists/offer.bookings', 'links' => [['label' => "Voir l'annonce", 'link' => '/offers/7'], ['label' => 'Incomplet']], 'text_links' => [['text' => 'Paul', 'link' => '/members/3'], ['text' => 'Sans lien']], 'link_label' => 'Mes réservations'],
+            'data' => ['title' => $title, 'tag' => ['label' => 'En attente', 'tone' => 'warning'], 'body' => "Texte de {$title}", 'message' => $title === 'Récente' ? 'Bonjour !' : null, 'link' => '/lists/offer.bookings', 'links' => [['label' => "Voir l'annonce", 'link' => '/offers/7'], ['label' => 'Incomplet']], 'text_links' => [['text' => 'Studio', 'link' => '/offers/3'], ['text' => 'Sans lien']], 'link_label' => 'Mes réservations'],
             'read_at' => $readAt,
         ]);
         if ($createdAt !== null) {
@@ -58,7 +58,7 @@ class NotificationApiTest extends TestCase
         $this->assertSame('/lists/offer.bookings', $items[0]['link']);
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $items[0]['tag']);
         $this->assertSame('Bonjour !', $items[0]['message']);
-        $this->assertSame([['text' => 'Paul', 'link' => '/members/3']], $items[0]['text_links']);
+        $this->assertSame([['text' => 'Studio', 'link' => '/offers/3']], $items[0]['text_links']);
         $this->assertNull($items[1]['message']);
         $this->assertSame([['label' => "Voir l'annonce", 'link' => '/offers/7']], $items[0]['links']);
     }
@@ -129,7 +129,7 @@ class NotificationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.title', 'La mienne')
             ->assertJsonPath('data.link_label', 'Mes réservations')
-            ->assertJsonPath('data.text_links', [['text' => 'Paul', 'link' => '/members/3']])
+            ->assertJsonPath('data.text_links', [['text' => 'Studio', 'link' => '/offers/3']])
             ->assertJsonPath('data.read', false)
             // Le menu ⋮ de la page, servi avec elle : « Info » ouvre le panneau de l'app (décision 2026-11-27-menu-notification-serveur).
             ->assertJsonPath('data.menu', [['key' => 'info', 'label' => 'Info', 'link' => null, 'record' => null, 'empty' => null]]);

@@ -155,6 +155,9 @@ class CountrySpaceTest extends TestCase
         // Le pays revient aussi dans `addresses` (décision 2026-11-25-adresse-sans-pays), lu par la migration rejouée.
         $user = User::factory()->create();
         $address = Address::factory()->for($this->senegal)->create();
+        // Le pays revenu dans l'adresse (décision 2026-12-07-adresse-pays-region-facultative) : défait d'abord.
+        $countryBack = require module_path('Location', 'database/migrations/2026_12_17_110000_add_country_back_to_addresses.php');
+        $countryBack->down();
         $noCountry = require module_path('Location', 'database/migrations/2026_12_07_150000_remove_country_from_addresses.php');
         // Son index porte sur `offers.country_id`, que la migration rejouée retire (décision 2026-11-25-accueil-a-grande-echelle).
         $reviewSummary = require module_path('Offer', 'database/migrations/2026_12_07_180000_store_review_summary_on_offers.php');

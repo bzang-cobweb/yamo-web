@@ -5,15 +5,17 @@ return [
     'visibility' => [
         'title' => 'Sichtbarkeit',
         'label' => 'Wer mein Profil sehen kann',
-        'help' => 'Identifizierte Mitglieder: deren Ausweis vom Team geprüft wurde. Eigentümer: Mitglieder mit mindestens einem Angebot. Meine Kontakte: Mitglieder, mit denen Sie eine Anfrage oder einen Nachrichtenaustausch zu einem Angebot haben.',
+        'help' => 'Identifizierte Mitglieder: deren Ausweis vom Team geprüft wurde. Nur meine Kontakte: Mitglieder, denen Sie geschrieben oder eine Anfrage gesendet haben, und die, denen Sie geantwortet oder deren Anfrage Sie angenommen haben. Diese sehen Ihr Profil immer.',
         'show_photo' => 'Mein Profilbild anzeigen',
         'show_photo_help' => 'Mitgliedern, die Ihr Profil sehen können, und neben Ihrem Namen in deren Benachrichtigungen.',
+        'show_description' => 'Meine Beschreibung anzeigen',
+        'show_description_help' => 'In Ihrem Profil, für Mitglieder, die es sehen können.',
+        'show_offers' => 'Meine Objekte anzeigen',
+        'show_offers_help' => 'Ihre veröffentlichten Objekte, in Ihrem Profil.',
         'options' => [
             'anyone' => 'Alle auf :app',
             'identified' => 'Identifizierte Mitglieder',
-            'owners' => 'Eigentümer',
-            'connections' => 'Meine Kontakte',
-            'owners_and_connections' => 'Eigentümer und meine Kontakte',
+            'connections' => 'Nur meine Kontakte',
         ],
     ],
     'reviews' => [

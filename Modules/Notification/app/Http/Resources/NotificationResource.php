@@ -102,7 +102,7 @@ class NotificationResource extends JsonResource
             /** Liens en plus, sous le texte (« Voir l'annonce » → `/offers/12`). */
             'links' => $this->links($data),
             /** Passages du texte qui ouvrent un écran (« Paul Etoa » → `/members/37`). */
-            'text_links' => $this->textLinks($data),
+            'text_links' => $this->textLinks($data, $reader),
             /** Libellé du bouton qui ouvre `link` (« Réservations reçues »), ou `null`. */
             'link_label' => $this->linkLabel($data),
             /** Du fil d'un groupe, lu par tous ses membres (un partenaire) ; faux : d'un destinataire seul (décision 2026-11-27-notification-group). */
@@ -225,7 +225,7 @@ class NotificationResource extends JsonResource
             return [
                 'id' => (string) $step->getKey(),
                 'label' => $filters->step($step, $reader),
-                'actor' => $actor === null ? null : ActorData::forNotification($actor),
+                'actor' => $actor === null ? null : ActorData::forNotification($actor, $reader),
                 'message' => $this->message((array) $step->data),
                 'created_at' => $this->date($step),
                 /** Le moment de l'étape, formaté (« 10:30 », « 18 nov. 2026 10:30 »). */
@@ -294,7 +294,7 @@ class NotificationResource extends JsonResource
             return null;
         }
 
-        return ActorData::forNotification($actor);
+        return ActorData::forNotification($actor, $reader);
     }
 
     /**
@@ -390,14 +390,24 @@ class NotificationResource extends JsonResource
      * @param  array<mixed>  $data
      * @return list<array{text: string, link: string}>
      */
-    private function textLinks(array $data): array
+    private function textLinks(array $data, User $reader): array
     {
         $links = [];
 
         foreach (is_array($data['text_links'] ?? null) ? $data['text_links'] : [] as $link) {
-            if (is_array($link) && is_string($link['text'] ?? null) && is_string($link['link'] ?? null)) {
-                $links[] = ['text' => (string) $link['text'], 'link' => (string) $link['link']];
+            if (! is_array($link) || ! is_string($link['text'] ?? null) || ! is_string($link['link'] ?? null)) {
+                continue;
             }
+
+            // Le nom d'un membre ne mène à sa page que si le lecteur peut la voir (décision 2026-12-07-visibilite-du-profil).
+            if (preg_match('#^/members/(\d+)$#', $link['link'], $match) === 1) {
+                $member = $this->user((int) $match[1]);
+                if ($member === null || ActorData::link($member, $reader) === '') {
+                    continue;
+                }
+            }
+
+            $links[] = ['text' => (string) $link['text'], 'link' => (string) $link['link']];
         }
 
         return $links;

@@ -27,7 +27,7 @@ class UserPhoneForm extends Form
     {
         $user = $this->user instanceof User ? $this->user : null;
         // Le pays courant d'office (décision 2026-11-18-espace-pays).
-        $defaultCountry = CurrentCountry::get()?->code ?? $user?->phoneCountry?->code ?? $user?->country?->code;
+        $defaultCountry = CurrentCountry::get()?->code ?? $user?->phoneCountry?->code ?? $user?->residenceAddress()?->country?->code;
 
         return [
             Field::phone('phone')

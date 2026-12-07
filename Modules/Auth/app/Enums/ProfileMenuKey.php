@@ -288,13 +288,13 @@ enum ProfileMenuKey: string
      */
     private static function residence(User $user): string
     {
-        $address = $user->residence()->with('address.region.country')->first()?->address;
+        $address = $user->residence()->with('address.country')->first()?->address;
 
         if ($address === null) {
             return '';
         }
 
-        return implode(', ', array_filter([trim((string) $address->city), $address->region?->country?->label()]));
+        return implode(', ', array_filter([trim((string) $address->city), $address->country?->label()]));
     }
 
     /**

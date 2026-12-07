@@ -6,29 +6,33 @@ use Bza\Form\Support\ContainsSearch;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Modules\Location\Models\Address;
+use Modules\Location\Models\Region;
 
 /**
- * L'adresse partagée, unique par région (décision 2026-11-25-adresse-sans-pays) : la retrouver, la créer, la suggérer
+ * L'adresse partagée, unique par pays et région (décision 2026-12-07-adresse-pays-region-facultative) : la retrouver, la créer, la suggérer
  * (back-office). Les adresses d'un compte sont gérées par le module Auth, qui
  * s'appuie sur ce service (décision 2026-11-18-useraddress-dans-auth).
  */
 class AddressService
 {
     /** Champs de l'adresse partagée. */
-    public const ADDRESS_FIELDS = ['region_id', 'street', 'zip', 'city', 'latitude', 'longitude'];
+    public const ADDRESS_FIELDS = ['country_id', 'region_id', 'street', 'zip', 'city', 'latitude', 'longitude'];
 
     /** Longueur minimale de la rue avant de proposer des adresses existantes (back-office). */
     public const SUGGESTION_MIN_LENGTH = 3;
 
     /**
-     * L'adresse identique à la saisie (même région, même empreinte), ou `null`.
+     * L'adresse identique à la saisie (même pays, même région ou aucune, même empreinte), ou `null`.
      *
      * @param  array<string, mixed>  $data
      */
     public function find(array $data): ?Address
     {
+        $region = blank($data['region_id'] ?? null) ? null : (int) $data['region_id'];
+
         return Address::query()
-            ->where('region_id', $data['region_id'])
+            ->where('country_id', $this->countryOf($data))
+            ->when($region === null, fn ($query) => $query->whereNull('region_id'), fn ($query) => $query->where('region_id', $region))
             ->where('fingerprint', Address::fingerprint((string) $data['street'], (string) $data['zip'], (string) $data['city']))
             ->first();
     }
@@ -42,7 +46,8 @@ class AddressService
     public function findOrCreate(array $data): Address
     {
         return $this->find($data) ?? Address::query()->create([
-            'region_id' => $data['region_id'],
+            'country_id' => $this->countryOf($data),
+            'region_id' => blank($data['region_id'] ?? null) ? null : (int) $data['region_id'],
             'street' => $data['street'],
             'zip' => $data['zip'],
             'city' => $data['city'],
@@ -79,5 +84,19 @@ class AddressService
     {
         return $this->suggest(Str::before($label, ' — '), $countryId, 50)
             ->first(fn (Address $address): bool => $address->suggestionLabel() === $label);
+    }
+
+    /**
+     * Le pays de la saisie : celui de sa région s'il y en a une, sinon `country_id`.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function countryOf(array $data): ?int
+    {
+        if (filled($data['region_id'] ?? null)) {
+            return (int) Region::query()->whereKey((int) $data['region_id'])->value('country_id') ?: null;
+        }
+
+        return filled($data['country_id'] ?? null) ? (int) $data['country_id'] : null;
     }
 }

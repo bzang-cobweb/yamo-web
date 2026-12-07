@@ -31,10 +31,11 @@ class AddressesRelationManager extends RelationManager
         /** @var Country $country */
         $country = $this->getOwnerRecord();
 
-        // Ses régions ; l'unicité dans la région choisie (décision 2026-11-25-adresse-sans-pays).
+        // Ses régions ; l'unicité dans ce pays et la région choisie, ou sans région (décision
+        // 2026-12-07-adresse-pays-region-facultative).
         return AddressForm::configure(
             $schema,
-            streetRule: fn (?Address $record, Get $get): UniqueAddress => new UniqueAddress($get('region_id'), $get('zip'), $get('city'), $record),
+            streetRule: fn (?Address $record, Get $get): UniqueAddress => new UniqueAddress($get('region_id'), $get('zip'), $get('city'), $record, $country->getKey()),
             country: (int) $country->getKey(),
         );
     }
@@ -69,9 +70,9 @@ class AddressesRelationManager extends RelationManager
                     ->toggleable(),
             ])
             ->headerActions([
-                // Les adresses du pays passent par ses régions : la création vise la région choisie.
+                // Dans ce pays ; la région choisie, s'il y en a une, est de ce pays.
                 CreateAction::make()
-                    ->using(fn (array $data): Address => Address::query()->create($data)),
+                    ->using(fn (array $data): Address => Address::query()->create([...$data, 'country_id' => $this->getOwnerRecord()->getKey()])),
             ])
             ->recordActions(AbstractResource::getActions())
             ->toolbarActions(AbstractResource::getBulkActions());

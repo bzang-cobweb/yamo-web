@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
@@ -106,6 +107,16 @@ class Booking extends Model
             'review_invited_at' => 'datetime',
             'show_address' => 'boolean',
         ];
+    }
+
+    /**
+     * La note que le propriétaire a donnée au membre, une fois la demande terminée (décision 2026-12-07-noter-le-membre).
+     *
+     * @return HasOne<MemberRating, $this>
+     */
+    public function memberRating(): HasOne
+    {
+        return $this->hasOne(MemberRating::class);
     }
 
     /**

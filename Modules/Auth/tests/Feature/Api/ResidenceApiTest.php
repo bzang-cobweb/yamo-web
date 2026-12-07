@@ -154,6 +154,24 @@ class ResidenceApiTest extends TestCase
         $this->assertNull($user->residence()->first());
     }
 
+    public function test_the_region_is_optional_and_the_country_is_kept(): void
+    {
+        // Décision 2026-12-07-adresse-pays-region-facultative.
+        $user = User::factory()->create(['locale' => 'fr']);
+        $region = collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.residence')->json('data.fields'))->firstWhere('name', 'region');
+        $this->assertFalse((bool) ($region['required'] ?? false));
+
+        $this->asUser($user)->putJson('/api/v1/auth/me/residence', $this->input(['region' => null]))->assertSuccessful();
+
+        $address = $user->residence()->sole()->address;
+        $this->assertNull($address->region_id);
+        $this->assertSame($this->country->getKey(), $address->country_id);
+        // Le pays revient dans le formulaire, sans région.
+        $fields = collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.residence')->json('data.fields'));
+        $this->assertSame((string) $this->country->getKey(), $fields->firstWhere('name', 'country_id')['default']);
+        $this->assertNull($fields->firstWhere('name', 'region')['default']);
+    }
+
     public function test_requires_authentication(): void
     {
         $this->putJson('/api/v1/auth/me/residence', $this->input())->assertUnauthorized();

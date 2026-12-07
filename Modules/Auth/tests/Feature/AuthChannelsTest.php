@@ -198,10 +198,11 @@ class AuthChannelsTest extends AuthFilamentTestCase
         $this->assertSame(['country' => 'CH', 'number' => null], $phone['default']);
 
         $user = User::factory()->create(['country_id' => null]);
-        $personal = $this->fieldsOf($this->withToken($user->createToken('t')->plainTextToken)->getJson('/api/v1/forms/auth.profile.personal')->json('data'));
-        $this->assertTrue($personal['country_id']['locked']);
-        $this->assertSame((string) Country::query()->value('id'), $personal['country_id']['default']);
-        $this->assertFalse($personal['region_id']['locked']);
+        // Le pays de la résidence (décision 2026-12-07-pays-region-de-la-residence).
+        $residence = $this->fieldsOf($this->withToken($user->createToken('t')->plainTextToken)->getJson('/api/v1/forms/auth.profile.residence')->json('data'));
+        $this->assertTrue($residence['country_id']['locked']);
+        $this->assertSame((string) Country::query()->value('id'), $residence['country_id']['default']);
+        $this->assertFalse($residence['region']['locked']);
 
         // Un second pays actif : plus rien n'est verrouillé.
         Country::factory()->create(['code' => 'FR', 'dial_code' => '+33']);
@@ -215,17 +216,17 @@ class AuthChannelsTest extends AuthFilamentTestCase
 
         // Verrouillée sans être désactivée (décision 2026-11-19-pays-obligatoire-visible) : pré-remplie avec le seul pays
         // actif. Le pays du compte peut être n'importe lequel (décision 2026-11-30-pays-du-compte-tous-les-pays).
+        // Plus de pays du compte : celui de la résidence (décision 2026-12-07-pays-region-de-la-residence).
         Livewire::test(CreateUser::class)
-            ->assertFormFieldEnabled('country_id');
+            ->assertFormFieldEnabled('phone_country_id');
 
         Livewire::test(CreateUser::class)
-            ->assertSchemaStateSet(['country_id' => $switzerland, 'phone_country_id' => $switzerland])
+            ->assertSchemaStateSet(['phone_country_id' => $switzerland])
             ->fillForm(['name' => 'marie', 'first_name' => 'Marie', 'last_name' => 'Curie', 'email' => 'marie@example.com', 'phone' => '079 123 45 67', 'password' => 'Secret-password-1'])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $marie = User::query()->where('name', 'marie')->sole();
-        $this->assertSame($switzerland, $marie->country_id);
         $this->assertSame($switzerland, $marie->phone_country_id);
         $this->assertSame('+41791234567', $marie->phone);
     }

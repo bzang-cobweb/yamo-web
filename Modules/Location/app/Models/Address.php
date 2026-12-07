@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Support\Str;
 use Modules\Location\Database\Factories\AddressFactory;
 
@@ -21,19 +20,19 @@ use Modules\Location\Database\Factories\AddressFactory;
  * 2026-11-18-useraddress-dans-auth). Deux adresses sont la même si région,
  * rue, NPA et ville sont identiques, sans tenir compte de la casse ni des
  * espaces : c'est ce que dit l'empreinte `fingerprint`, calculée à chaque
- * enregistrement. Les espaces en trop sont retirés. Son pays est celui de sa
- * région : l'adresse n'a pas de pays à elle (décision 2026-11-25-adresse-sans-pays).
+ * enregistrement. Les espaces en trop sont retirés. Elle a son pays, et une région facultative ; avec une région, son
+ * pays est celui de la région (décision 2026-12-07-adresse-pays-region-facultative).
  *
  * @property string $street
  * @property string $zip
  * @property string $city
- * @property int $region_id sa région, qui donne son pays (décisions 2026-11-25-region-de-l-adresse et
- *                          2026-11-25-adresse-sans-pays)
+ * @property int $country_id son pays
+ * @property int|null $region_id sa région, facultative sauf pour une offre (décision 2026-12-07-adresse-pays-region-facultative)
  * @property string|null $latitude
  * @property string|null $longitude
  * @property string $fingerprint
  */
-#[Fillable(['region_id', 'street', 'zip', 'city', 'latitude', 'longitude'])]
+#[Fillable(['country_id', 'region_id', 'street', 'zip', 'city', 'latitude', 'longitude'])]
 #[Hidden(['fingerprint'])]
 #[UseFactory(AddressFactory::class)]
 class Address extends Model
@@ -59,6 +58,10 @@ class Address extends Model
             $address->zip = Str::squish($address->zip);
             $address->city = Str::squish($address->city);
             $address->fingerprint = self::fingerprint($address->street, $address->zip, $address->city);
+            // Avec une région, son pays est celui de la région.
+            if ($address->region_id !== null) {
+                $address->country_id = (int) Region::query()->whereKey($address->region_id)->value('country_id');
+            }
         });
     }
 
@@ -74,24 +77,24 @@ class Address extends Model
     }
 
     /**
-     * Son pays : celui de sa région (décision 2026-11-25-adresse-sans-pays).
+     * Son pays (décision 2026-12-07-adresse-pays-region-facultative).
      *
-     * @return HasOneThrough<Country, Region, $this>
+     * @return BelongsTo<Country, $this>
      */
-    public function country(): HasOneThrough
+    public function country(): BelongsTo
     {
-        return $this->hasOneThrough(Country::class, Region::class, 'id', 'id', 'region_id', 'country_id');
+        return $this->belongsTo(Country::class);
     }
 
     /**
-     * Les adresses d'un pays : celles de ses régions.
+     * Les adresses d'un pays.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function inCountry(Builder $query, int|string $country): void
     {
-        $query->whereIn($query->qualifyColumn('region_id'), Region::query()->select('id')->where('country_id', $country));
+        $query->where($query->qualifyColumn('country_id'), $country);
     }
 
     /**

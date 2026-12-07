@@ -60,7 +60,9 @@ class DemoSeederTest extends TestCase
         // Le téléphone et l'e-mail de démonstration de leur propriétaire (décision 2026-11-21-contact-offre).
         $this->assertSame([[DemoSeeder::PHONES[0], DemoSeeder::EMAIL]], Offer::query()->where('user_id', $member->getKey())->get()->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
         $this->assertSame([[DemoSeeder::PHONES[1], 'demo-visiteur-1@example.test']], $others->map(fn (Offer $offer): array => [$offer->phone, $offer->email])->unique()->values()->all());
-        $this->assertSame(5, $member->addresses()->count());
+        // Ses cinq adresses, plus sa résidence, comme chaque visiteur (décision 2026-12-07-pays-region-de-la-residence).
+        $this->assertSame(6, $member->addresses()->count());
+        $this->assertSame('Douala', $member->residenceAddress()?->city);
         // Hors du compte de démonstration, chaque type de bien et de location : publiés, identifiés, une adresse
         // par visiteur, leurs coordonnées (décision 2026-12-01-demo-logements-des-visiteurs).
         $notMember = Offer::query()->where('user_id', '!=', $member->getKey())->where('status', 'published')->get();

@@ -54,6 +54,20 @@ class UserAddressApiTest extends TestCase
         ];
     }
 
+    public function test_an_address_without_region_is_in_the_current_country(): void
+    {
+        // Décision 2026-12-07-adresse-pays-region-facultative.
+        $user = User::factory()->create();
+        $this->asUser($user)->postJson('/api/v1/auth/me/addresses', $this->input($this->switzerland(), ['region' => null]))->assertSuccessful();
+
+        $address = $user->addresses()->sole()->address;
+        $this->assertNull($address->region_id);
+        $this->assertSame($this->switzerland()->getKey(), $address->country_id);
+        // Saisie à nouveau, la même adresse.
+        $this->asUser($user)->postJson('/api/v1/auth/me/addresses', $this->input($this->switzerland(), ['region' => null]))->assertSuccessful();
+        $this->assertSame(1, $user->addresses()->distinct()->count('address_id'));
+    }
+
     public function test_the_list_requires_authentication_and_unknown_lists_are_404(): void
     {
         $this->getJson('/api/v1/lists/auth.addresses')->assertUnauthorized();

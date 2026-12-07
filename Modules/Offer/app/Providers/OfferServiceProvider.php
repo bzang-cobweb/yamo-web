@@ -22,6 +22,7 @@ use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
+use Modules\Offer\Forms\BookingRateMemberForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
@@ -30,6 +31,7 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingListing;
+use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\OfferReviewListing;
@@ -128,6 +130,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         // 2026-11-27-listes-de-favoris).
         $this->app->make(ListingRegistry::class)->register(WishlistListing::class);
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
+        $this->app->make(ListingRegistry::class)->register(MemberOffersListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
         // « Enregistrer dans une liste », le panneau du cœur vide, et « Créer une liste » (décision
         // 2026-12-01-panneau-favoris-servi).
@@ -143,6 +146,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(BookingRefuseForm::class);
         $this->app->make(FormRegistry::class)->register(BookingAcceptForm::class);
         $this->app->make(FormRegistry::class)->register(BookingInviteReviewForm::class);
+        $this->app->make(FormRegistry::class)->register(BookingRateMemberForm::class);
         // Écrire dans le fil d'une demande (décision 2026-12-04-messages-demande).
         $this->app->make(FormRegistry::class)->register(BookingMessageForm::class);
         $this->app->make(ListingRegistry::class)->register(BookingListing::class);

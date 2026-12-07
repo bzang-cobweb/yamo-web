@@ -5,15 +5,17 @@ return [
     'visibility' => [
         'title' => 'Visibilité',
         'label' => 'Qui peut voir mon profil',
-        'help' => "Membres identifiés : ceux dont l'équipe a vérifié la pièce d'identité. Propriétaires : les membres qui proposent au moins une offre. Mes contacts : les membres avec qui vous avez une demande ou un échange de messages au sujet d'une offre.",
+        'help' => "Membres identifiés : ceux dont l'équipe a vérifié la pièce d'identité. Seulement mes échanges : les membres à qui vous avez écrit ou envoyé une demande, et ceux à qui vous avez répondu ou dont vous avez accepté la demande. Ceux-là voient toujours votre profil.",
         'show_photo' => 'Afficher ma photo de profil',
         'show_photo_help' => 'Aux membres qui peuvent voir votre profil, et à côté de votre nom dans leurs notifications.',
+        'show_description' => 'Afficher ma description',
+        'show_description_help' => 'Sur votre profil, aux membres qui peuvent le voir.',
+        'show_offers' => 'Afficher mes biens',
+        'show_offers_help' => 'Vos biens publiés, sur votre profil.',
         'options' => [
             'anyone' => 'Tout le monde sur :app',
             'identified' => 'Les membres identifiés',
-            'owners' => 'Les propriétaires',
-            'connections' => 'Mes contacts',
-            'owners_and_connections' => 'Les propriétaires et mes contacts',
+            'connections' => 'Seulement mes échanges',
         ],
     ],
     'reviews' => [

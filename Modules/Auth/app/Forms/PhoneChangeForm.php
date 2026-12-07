@@ -33,7 +33,7 @@ class PhoneChangeForm extends Form
         $user = $this->user instanceof User ? $this->user : null;
         $options = PhoneNumbers::countryOptions();
         // Le pays courant d'office (décision 2026-11-18-espace-pays).
-        $defaultCountry = CurrentCountry::get()?->code ?? $user?->phoneCountry?->code ?? $user?->country?->code;
+        $defaultCountry = CurrentCountry::get()?->code ?? $user?->phoneCountry?->code ?? $user?->residenceAddress()?->country?->code;
         // Le champ toujours vide : le numéro actuel n'y est jamais montré (décision 2026-11-29-numero-champ-vide).
         $default = ['country' => $defaultCountry, 'number' => null];
 

@@ -96,6 +96,8 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/booki
     Route::post('{booking}/messages', [BookingController::class, 'message'])->can('message', 'booking')->middleware('throttle:20,1')->name('messages.store');
     // Inviter le membre à donner son avis, une fois la demande terminée (décision 2026-11-22-inviter-avis-depuis-la-demande).
     Route::post('{booking}/invite-review', [BookingController::class, 'inviteReview'])->can('inviteReview', 'booking')->middleware('throttle:10,1')->name('invite-review');
+    // Noter le membre, une fois la demande terminée (décision 2026-12-07-noter-le-membre).
+    Route::put('{booking}/member-rating', [BookingController::class, 'rateMember'])->can('rateMember', 'booking')->middleware('throttle:20,1')->name('member-rating.save');
     // Afficher ou masquer l'adresse du logement au demandeur (décision 2026-11-21-afficher-adresse).
     Route::post('{booking}/address/show', [BookingController::class, 'showAddress'])->can('manageAddress', 'booking')->name('address.show');
     Route::post('{booking}/address/hide', [BookingController::class, 'hideAddress'])->can('manageAddress', 'booking')->name('address.hide');

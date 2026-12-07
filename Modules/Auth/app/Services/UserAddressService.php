@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Location\Services\AddressService;
+use Modules\Location\Support\CurrentCountry;
 
 /**
  * La règle des adresses d'un compte, servie à l'API comme au back-office
@@ -83,15 +84,20 @@ class UserAddressService
     }
 
     /**
-     * L'adresse saisie : la région du formulaire de l'app (`region`) ou du back-office (`region_id`), qui donne le pays
-     * (décision 2026-11-25-adresse-sans-pays).
+     * L'adresse saisie : la région du formulaire de l'app (`region`) ou du back-office (`region_id`), facultative ; le
+     * pays saisi, sinon le pays courant (décision 2026-12-07-adresse-pays-region-facultative). Avec une région, son pays
+     * l'emporte.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function address(array $data): array
     {
-        return [...$data, 'region_id' => $data['region_id'] ?? $data['region'] ?? null];
+        return [
+            ...$data,
+            'region_id' => $data['region_id'] ?? $data['region'] ?? null,
+            'country_id' => $data['country_id'] ?? CurrentCountry::get()?->getKey(),
+        ];
     }
 
     /**

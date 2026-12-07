@@ -10,11 +10,13 @@ use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Requests\BookingAnswerRequest;
 use Modules\Offer\Http\Requests\BookingCancelRequest;
 use Modules\Offer\Http\Requests\BookingUpdateRequest;
+use Modules\Offer\Http\Requests\MemberRatingRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingReviewInvitation;
+use Modules\Offer\Notifications\MemberRated;
 use Modules\Offer\Services\BookingService;
 
 /**
@@ -85,6 +87,28 @@ class BookingController
     {
         $booking->user->notify(new BookingReviewInvitation($booking));
         $booking->forceFill(['review_invited_at' => now()])->save();
+
+        return response()->noContent();
+    }
+
+    /**
+     * Noter le membre, ou changer sa note (décision 2026-12-07-noter-le-membre). La première note le prévient.
+     */
+    public function rateMember(MemberRatingRequest $request, Booking $booking): Response
+    {
+        /** @var array{rating: int|string, comment?: string|null} $data */
+        $data = $request->validated();
+        $comment = trim((string) ($data['comment'] ?? ''));
+
+        $rating = $booking->memberRating()->updateOrCreate([], [
+            'author_id' => (int) $booking->offer->user_id,
+            'user_id' => (int) $booking->user_id,
+            'rating' => round((float) $data['rating'], 1),
+            'comment' => $comment === '' ? null : $comment,
+        ]);
+        if ($rating->wasRecentlyCreated) {
+            $booking->user->notify(new MemberRated($rating));
+        }
 
         return response()->noContent();
     }

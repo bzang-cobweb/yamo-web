@@ -3,6 +3,7 @@
 namespace Modules\Notification\Support;
 
 use App\Support\MediaUrl;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 
@@ -17,7 +18,7 @@ final class ActorData
     /**
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
-    public static function from(User $user): array
+    public static function from(User $user, ?User $viewer = null): array
     {
         return [
             'id' => (string) $user->getKey(),
@@ -26,8 +27,17 @@ final class ActorData
             'initials' => (string) $user->initials,
             'photo' => MediaUrl::onRequestHost($user->publicAvatarUrl('list')),
             'online' => (bool) $user->is_online,
-            'link' => '/members/'.$user->getKey(),
+            'link' => $viewer === null ? '/members/'.$user->getKey() : self::link($user, $viewer),
         ];
+    }
+
+    /**
+     * Le lien vers la page de `$member`, si `$viewer` a le droit de la voir (la garde `viewMember`, décision
+     * 2026-12-07-visibilite-du-profil) ; sinon vide : le nom s'affiche sans lien.
+     */
+    public static function link(User $member, User $viewer): string
+    {
+        return Gate::forUser($viewer)->allows('viewMember', $member) ? '/members/'.$member->getKey() : '';
     }
 
     /**
@@ -36,10 +46,10 @@ final class ActorData
      *
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
-    public static function forNotification(User $user): array
+    public static function forNotification(User $user, ?User $viewer = null): array
     {
         if (! $user->isSuperAdmin() && ! $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value)) {
-            return self::from($user);
+            return self::from($user, $viewer);
         }
 
         return self::administrator((string) $user->getKey());

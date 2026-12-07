@@ -38,7 +38,7 @@ class PrivacyApiTest extends TestCase
         $this->assertSame('profile_visibility', $field['name']);
         $this->assertSame('anyone', $field['default']);
         // « Les membres identifiés » (décision 2026-11-29-identifies-et-photo-de-profil).
-        $this->assertSame(['anyone', 'identified', 'owners', 'connections', 'owners_and_connections'], array_column($field['options'], 'value'));
+        $this->assertSame(['anyone', 'identified', 'connections'], array_column($field['options'], 'value'));
         $this->assertSame('Tout le monde sur '.config('app.name'), $field['options'][0]['label']);
     }
 
@@ -51,6 +51,15 @@ class PrivacyApiTest extends TestCase
         $this->assertSame(['switch', 'Afficher ma photo de profil', true], [$photo()['type'], $photo()['label'], $photo()['default']]);
         $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_photo' => false])->assertOk();
         $this->assertFalse($user->fresh()->privacySettings()['show_photo']);
+        // Sa description : oui par défaut, enregistrée comme la photo (décision 2026-12-07-afficher-ma-description).
+        $this->assertTrue($user->fresh()->privacySettings()['show_description']);
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_description' => false])->assertOk();
+        $this->assertFalse($user->fresh()->privacySettings()['show_description']);
+        // Ses biens : oui par défaut (décision 2026-12-07-afficher-mes-biens).
+        $this->assertTrue($user->fresh()->privacySettings()['show_offers']);
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_offers' => false])->assertOk();
+        $this->assertFalse($user->fresh()->privacySettings()['show_offers']);
+        $this->assertSame('Afficher ma description', collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->json('data.fields'))->firstWhere('name', 'show_description')['label']);
         $this->assertFalse($photo()['default']);
     }
 
@@ -63,6 +72,9 @@ class PrivacyApiTest extends TestCase
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->assertJsonPath('data.fields.0.default', 'connections');
 
         $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'nobody'])
+            ->assertUnprocessable()->assertJsonValidationErrors('profile_visibility');
+        // Plus de choix « propriétaires » (décision 2026-12-07-visibilite-du-profil).
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'owners'])
             ->assertUnprocessable()->assertJsonValidationErrors('profile_visibility');
         // Le lieu sous les avis ne bouge pas.
         $this->assertFalse($user->fresh()->privacySettings()['review_location']);

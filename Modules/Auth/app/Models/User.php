@@ -32,6 +32,7 @@ use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\NotificationSettings;
 use Modules\Auth\Support\PrivacySettings;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
 use Spatie\Image\Enums\Fit;
@@ -128,6 +129,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function residence(): HasOne
     {
         return $this->hasOne(UserAddress::class)->where('is_residence', true);
+    }
+
+    /**
+     * L'adresse de sa résidence, avec sa région et son pays, ou `null` : là où on lit sa ville, sa région et son pays
+     * (décision 2026-12-07-pays-region-de-la-residence).
+     */
+    public function residenceAddress(): ?Address
+    {
+        return $this->residence()->with(['address.region', 'address.country'])->first()?->address;
     }
 
     /**
@@ -338,10 +348,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             return null;
         }
 
+        // Ceux de sa résidence (décision 2026-12-07-pays-region-de-la-residence).
+        $address = $this->residenceAddress();
         $parts = array_filter([
-            trim((string) $this->addresses()->with('address')->first()?->address?->city),
-            trim((string) $this->region?->getTranslation('name', $locale ?? app()->getLocale())),
-            trim((string) $this->country?->getTranslation('name', $locale ?? app()->getLocale())),
+            trim((string) $address?->city),
+            trim((string) $address?->region?->getTranslation('name', $locale ?? app()->getLocale())),
+            trim((string) $address?->country?->getTranslation('name', $locale ?? app()->getLocale())),
         ], fn (string $part): bool => $part !== '');
 
         return $parts === [] ? null : implode(', ', array_unique($parts));

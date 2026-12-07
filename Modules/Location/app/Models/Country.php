@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Modules\Location\Database\Factories\CountryFactory;
@@ -60,14 +59,13 @@ class Country extends Model
     }
 
     /**
-     * Ses adresses (décision 2026-11-18-adresses-liste-generique) : celles de ses régions (décision
-     * 2026-11-25-adresse-sans-pays).
+     * Ses adresses (décisions 2026-11-18-adresses-liste-generique et 2026-12-07-adresse-pays-region-facultative).
      *
-     * @return HasManyThrough<Address, Region, $this>
+     * @return HasMany<Address, $this>
      */
-    public function addresses(): HasManyThrough
+    public function addresses(): HasMany
     {
-        return $this->hasManyThrough(Address::class, Region::class);
+        return $this->hasMany(Address::class);
     }
 
     /**

@@ -8,10 +8,12 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -20,6 +22,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Auth\Services\UserAddressService;
 use Modules\Location\Filament\Resources\CountryResource\Schemas\AddressForm;
+use Modules\Location\Models\Country;
 use Modules\Location\Services\AddressService;
 
 /**
@@ -44,6 +47,13 @@ class AddressesRelationManager extends RelationManager
             $schema,
             before: [
                 ...self::recipient($user),
+                // Le pays de l'adresse ; une région choisie l'emporte (décision 2026-12-07-adresse-pays-region-facultative).
+                Select::make('country_id')
+                    ->label(__('location::address.country'))
+                    ->options(Country::allOptions())
+                    ->searchable()
+                    // Sans région seulement : une région donne son pays.
+                    ->required(fn (Get $get): bool => blank($get('region_id'))),
             ],
             suggestions: true,
             after: [
@@ -61,7 +71,7 @@ class AddressesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('first_name')
-            ->modifyQueryUsing(fn ($query) => $query->with('address.region.country'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['address.region', 'address.country']))
             ->columns([
                 TextColumn::make('recipient')
                     ->label(__('auth::address.recipient'))
@@ -78,7 +88,7 @@ class AddressesRelationManager extends RelationManager
                 // La région et son pays (décision 2026-11-25-adresse-sans-pays).
                 TextColumn::make('address.region.name')
                     ->label(__('location::address.region'))
-                    ->state(fn (UserAddress $record): string => trim((string) $record->address->region?->getTranslation('name', app()->getLocale())).' ('.$record->address->region?->country?->label().')'),
+                    ->state(fn (UserAddress $record): string => trim(trim((string) $record->address->region?->getTranslation('name', app()->getLocale())).' ('.$record->address->country?->label().')')),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -91,7 +101,8 @@ class AddressesRelationManager extends RelationManager
                         'last_name' => $record->last_name,
                         'indication' => $record->indication,
                         ...$record->address->only(AddressService::ADDRESS_FIELDS),
-                        'region_id' => (string) $record->address->region_id,
+                        'region_id' => $record->address->region_id === null ? null : (string) $record->address->region_id,
+                        'country_id' => (string) $record->address->country_id,
                     ])
                     ->using(fn (UserAddress $record, array $data): UserAddress => app(UserAddressService::class)->update($record, $data)),
                 DeleteAction::make()

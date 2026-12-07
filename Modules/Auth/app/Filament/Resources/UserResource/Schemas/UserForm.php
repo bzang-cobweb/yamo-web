@@ -15,7 +15,6 @@ use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -78,21 +77,7 @@ abstract class UserForm
                     ->displayFormat('d.m.Y')
                     ->minDate(PersonalInfoForm::BIRTH_DATE_MIN)
                     ->maxDate(now()),
-                SingleCountry::lock(Select::make('country_id')
-                    ->label(__('auth::user.country'))
-                    ->options(fn (): array => PersonalInfoForm::countryOptions())
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('region_id', null))),
-                // Région : seulement celles du pays choisi, comme dans l'app.
-                Select::make('region_id')
-                    // Le nom des régions du pays choisi (décision 2026-11-25-region-label-partout).
-                    ->label(fn (Get $get): string => Country::query()->find($get('country_id'))?->regionLabel() ?? (string) __('auth::user.region'))
-                    ->options(fn (Get $get): array => collect(PersonalInfoForm::regionOptions(allCountries: true))
-                        ->filter(fn (array $region): bool => $region['parent'] === (string) $get('country_id'))
-                        ->map(fn (array $region): string => $region['label'])
-                        ->all())
-                    ->disabled(fn (Get $get): bool => blank($get('country_id'))),
+                // Plus de pays ni de région : ceux de l'adresse de résidence (décision 2026-12-07-pays-region-de-la-residence).
                 Textarea::make('description')
                     ->label(__('auth::user.description'))
                     ->maxLength(Field::TEXTAREA_MAX_LENGTH)

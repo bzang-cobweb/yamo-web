@@ -38,6 +38,16 @@ class ProfileVisibilityForm extends Form
                 ->label(__('auth::privacy.visibility.show_photo'))
                 ->help(__('auth::privacy.visibility.show_photo_help'))
                 ->default($settings[PrivacySettings::SHOW_PHOTO]),
+            // Sa description sur sa page publique (décision 2026-12-07-afficher-ma-description).
+            Field::switch(PrivacySettings::SHOW_DESCRIPTION)
+                ->label(__('auth::privacy.visibility.show_description'))
+                ->help(__('auth::privacy.visibility.show_description_help'))
+                ->default($settings[PrivacySettings::SHOW_DESCRIPTION]),
+            // Ses biens publiés sur sa page publique (décision 2026-12-07-afficher-mes-biens).
+            Field::switch(PrivacySettings::SHOW_OFFERS)
+                ->label(__('auth::privacy.visibility.show_offers'))
+                ->help(__('auth::privacy.visibility.show_offers_help'))
+                ->default($settings[PrivacySettings::SHOW_OFFERS]),
             // Son lieu sous ses avis, venu de l'ancienne page « Avis » (décision 2026-11-30-avis-dans-visibilite).
             Field::switch(PrivacySettings::REVIEW_LOCATION)
                 ->label(__('auth::privacy.reviews.label'))

@@ -117,8 +117,11 @@ class PartnerResource extends JsonResource
             ->sortBy(fn (User $user): array => [$user->pivot->getAttribute('is_admin') ? 0 : 1, mb_strtolower((string) $user->full_name)])
             ->values();
 
+        $reader = $readerId === null ? null : User::query()->find($readerId);
+
         return $users->map(fn (User $user): array => [
-            ...ActorData::from($user),
+            // Le lien vers sa page, si le lecteur peut la voir (décision 2026-12-07-visibilite-du-profil).
+            ...ActorData::from($user, $reader),
             // Entre membres d'un partenaire : « Prénom Nom » (décision 2026-12-07-nom-affiche-membre).
             'name' => (string) $user->full_name,
             // Ses coordonnées, pour le panneau d'un membre : entre comptes d'un même partenaire (décision

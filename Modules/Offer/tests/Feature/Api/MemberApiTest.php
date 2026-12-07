@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\UserAddressService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -23,7 +24,7 @@ class MemberApiTest extends TestCase
         parent::setUp();
 
         config(['offer.domain' => 'rental']);
-        Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
+        Country::factory()->create(['code' => 'CM', 'currency' => 'XAF', 'name' => ['fr' => 'Cameroun', 'en' => 'Cameroon']]);
         $this->seed(OfferDatabaseSeeder::class);
     }
 
@@ -32,7 +33,10 @@ class MemberApiTest extends TestCase
         $member = User::factory()->create([
             'name' => 'paul.etoa', 'first_name' => 'Paul', 'last_name' => 'Etoa', 'description' => 'Réalisateur de clips.',
             'email' => 'paul@example.test', 'phone' => '+237690000099', 'created_at' => '2026-03-10 10:00:00',
+            'identified_at' => null,
         ]);
+        // Sa ville et son pays : ceux de sa résidence (décision 2026-12-07-pays-region-de-la-residence).
+        app(UserAddressService::class)->saveResidence($member, ['country_id' => Country::query()->where('code', 'CM')->value('id'), 'street' => 'Rue 1', 'city' => 'Douala']);
         Booking::factory()->for($member)->status(BookingStatusEnum::ACCEPTED)->count(2)->create();
         Booking::factory()->for($member)->create();
         $viewer = User::factory()->create(['locale' => 'fr']);
@@ -45,9 +49,13 @@ class MemberApiTest extends TestCase
 
         $response->assertJsonPath('data.title', 'Profil')
             ->assertJsonPath('data.name', 'paul.etoa')
-            ->assertJsonPath('data.since', 'Membre depuis mars 2026')
+            ->assertJsonPath('data.since', null)
             ->assertJsonPath('data.description', 'Réalisateur de clips.')
-            ->assertJsonPath('data.facts', [['label' => 'Séjours', 'value' => '2']]);
+            // Son pays et s'il est identifié (décision 2026-12-07-page-membre-identifie-pays).
+            ->assertJsonPath('data.facts', [['label' => 'Depuis', 'value' => 'mars 2026'], ['label' => 'Ville', 'value' => 'Douala'], ['label' => 'Pays', 'value' => 'Cameroun'], ['label' => 'Séjours', 'value' => '2'], ['label' => 'Identifié', 'value' => 'Non']]);
+        $member->forceFill(['identified_at' => now()])->save();
+        $this->assertSame('Oui', $this->withToken($viewer->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM'])
+            ->getJson("/api/v1/members/{$member->getKey()}")->json('data.facts.4.value'));
         $this->assertStringNotContainsString('paul@example.test', (string) $response->getContent());
         $this->assertStringNotContainsString('690000099', (string) $response->getContent());
 

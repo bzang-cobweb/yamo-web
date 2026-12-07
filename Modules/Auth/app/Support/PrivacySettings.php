@@ -8,7 +8,10 @@ namespace Modules\Auth\Support;
  * - `profile_visibility` : qui voit sa page publique, parmi `VISIBILITIES` (tout le monde par défaut) ;
  * - `review_location` : montrer son pays, sa région et sa ville sous ses avis (non par défaut) ;
  * - `show_photo` : montrer sa photo de profil aux autres membres (oui par défaut, décision
- *   2026-11-29-identifies-et-photo-de-profil).
+ *   2026-11-29-identifies-et-photo-de-profil) ;
+ * - `show_description` : montrer sa description sur sa page publique (oui par défaut, décision
+ *   2026-12-07-afficher-ma-description) ;
+ * - `show_offers` : montrer ses biens publiés sur sa page publique (oui par défaut, décision 2026-12-07-afficher-mes-biens).
  * Enregistrés dans `users.privacy_settings` ; une clé absente (ou la colonne vide) vaut son défaut.
  */
 final class PrivacySettings
@@ -21,23 +24,25 @@ final class PrivacySettings
     /** Les membres identifiés (décision 2026-11-29-identifies-et-photo-de-profil). */
     public const IDENTIFIED = 'identified';
 
-    /** Les membres qui ont au moins une offre. */
-    public const OWNERS = 'owners';
-
-    /** Les membres avec qui il a une demande en commun (l'un a demandé une offre de l'autre). */
+    /**
+     * Personne d'autre que ceux avec qui il a un échange : qu'il a contactés, ou à qui il a répondu (décision
+     * 2026-12-07-visibilite-du-profil). Ceux-là le voient aussi avec les autres choix.
+     */
     public const CONNECTIONS = 'connections';
 
-    public const OWNERS_AND_CONNECTIONS = 'owners_and_connections';
-
     /** @var list<string> */
-    public const VISIBILITIES = [self::ANYONE, self::IDENTIFIED, self::OWNERS, self::CONNECTIONS, self::OWNERS_AND_CONNECTIONS];
+    public const VISIBILITIES = [self::ANYONE, self::IDENTIFIED, self::CONNECTIONS];
 
     public const REVIEW_LOCATION = 'review_location';
 
     public const SHOW_PHOTO = 'show_photo';
 
+    public const SHOW_DESCRIPTION = 'show_description';
+
+    public const SHOW_OFFERS = 'show_offers';
+
     /**
-     * @return array{profile_visibility: string, review_location: bool, show_photo: bool}
+     * @return array{profile_visibility: string, review_location: bool, show_photo: bool, show_description: bool, show_offers: bool}
      */
     public static function defaults(): array
     {
@@ -45,6 +50,8 @@ final class PrivacySettings
             self::VISIBILITY => self::ANYONE,
             self::REVIEW_LOCATION => false,
             self::SHOW_PHOTO => true,
+            self::SHOW_DESCRIPTION => true,
+            self::SHOW_OFFERS => true,
         ];
     }
 
@@ -52,7 +59,7 @@ final class PrivacySettings
      * Les réglages enregistrés, complétés par les défauts ; une valeur inconnue est ignorée.
      *
      * @param  array<string, mixed>|null  $stored
-     * @return array{profile_visibility: string, review_location: bool, show_photo: bool}
+     * @return array{profile_visibility: string, review_location: bool, show_photo: bool, show_description: bool, show_offers: bool}
      */
     public static function resolve(?array $stored): array
     {
@@ -70,6 +77,14 @@ final class PrivacySettings
             $settings[self::SHOW_PHOTO] = (bool) $stored[self::SHOW_PHOTO];
         }
 
+        if (isset($stored[self::SHOW_DESCRIPTION])) {
+            $settings[self::SHOW_DESCRIPTION] = (bool) $stored[self::SHOW_DESCRIPTION];
+        }
+
+        if (isset($stored[self::SHOW_OFFERS])) {
+            $settings[self::SHOW_OFFERS] = (bool) $stored[self::SHOW_OFFERS];
+        }
+
         return $settings;
     }
 
@@ -78,7 +93,7 @@ final class PrivacySettings
      *
      * @param  array<string, mixed>|null  $stored
      * @param  array<string, mixed>  $input  données validées
-     * @return array{profile_visibility: string, review_location: bool, show_photo: bool}
+     * @return array{profile_visibility: string, review_location: bool, show_photo: bool, show_description: bool, show_offers: bool}
      */
     public static function merge(?array $stored, array $input): array
     {

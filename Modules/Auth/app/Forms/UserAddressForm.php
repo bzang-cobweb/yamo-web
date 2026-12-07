@@ -87,15 +87,14 @@ class UserAddressForm extends Form
                 ->default($address?->zip)
                 ->required()
                 ->maxLength(20),
-            // La région, avant la ville (décision 2026-11-25-region-avant-ville), une liste cherchable des régions actives du pays courant : elle donne le pays
-            // de l'adresse, qui n'est plus saisi (décisions 2026-11-25-region-de-l-adresse et 2026-11-25-adresse-sans-pays).
+            // La région, avant la ville (décision 2026-11-25-region-avant-ville), une liste cherchable des régions actives du pays
+            // courant, facultative ; le pays de l'adresse est le pays courant (décision 2026-12-07-adresse-pays-region-facultative).
             Field::select('region')
                 // Son nom dans le pays : « Canton », « District »… (décision 2026-11-25-regions-par-pays).
                 ->label($country->regionLabel())
                 ->options(Region::optionsIn($country->getKey()))
                 ->searchable()
-                ->default($address?->region_id === null ? null : (string) $address->region_id)
-                ->required(),
+                ->default($address?->region_id === null ? null : (string) $address->region_id),
             self::cityField($address),
             self::indicationField($userAddress),
         ];

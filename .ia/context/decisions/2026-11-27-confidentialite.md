@@ -1,5 +1,7 @@
 # `2026-11-27` — « Confidentialité » : visibilité du profil, avis, données, suppression du compte
 
+Remplacée (en partie) par : 2026-12-07-visibilite-du-profil.md (les choix de « Visibilité du profil » et la définition des contacts)
+
 - **Type** : décision
 - **Question posée** : « Menu profile ajouter un lien privacy : Profile visibility — choose who can see your profile
   (switch comme quand on edit un partner_user is_admin) : anyone on yamo / propriétaires / connections / propriétaires

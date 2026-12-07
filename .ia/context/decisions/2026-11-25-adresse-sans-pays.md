@@ -1,5 +1,7 @@
 # `2026-11-25` — Une adresse n'a plus de pays : sa région le donne
 
+Remplacée par : 2026-12-07-adresse-pays-region-facultative.md
+
 - **Type** : décision
 - **Questions posées** :
   - « vu que une région est dans un pays, enlever le pays dans une adresse » ;
