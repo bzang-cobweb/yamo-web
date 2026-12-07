@@ -11,6 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -95,8 +96,8 @@ class OfferPolicy
             return $mine->isEditable() ? Response::allow() : Response::deny(__('offer::review.edit_expired'));
         }
 
-        // Après un séjour ou une visite terminé dans ce logement (décision 2026-11-22-avis-apres-demande-terminee).
-        return Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->completed()->exists()
+        // Après un séjour terminé dans ce logement, pas une visite (décision 2026-12-07-avis-sejours-seulement).
+        return Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->where('type', BookingTypeEnum::STAY)->completed()->exists()
             ? Response::allow()
             : Response::deny(__('offer::review.not_completed'));
     }

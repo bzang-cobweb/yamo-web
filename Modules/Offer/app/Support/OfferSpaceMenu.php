@@ -108,6 +108,13 @@ final class OfferSpaceMenu
             'list' => 'notifications',
             'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::MESSAGE],
         ]);
+        // « Avis » : ses invitations à noter le membre après un séjour, l'offre et le type fixés (décision
+        // 2026-12-07-invitations-avis-sejour).
+        $links[] = $this->entry('reviews', __('offer::offer.space.reviews_link'), ['ios' => 'star', 'android' => 'star'], $this->unreadLine($this->unreadCards($user, $offer, OfferNotificationFilter::REVIEW)), [
+            'link' => '/notifications/filtered',
+            'list' => 'notifications',
+            'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::REVIEW],
+        ]);
         // « Abonnement », publiée, son affichage en deuxième ligne : le même lien que la page d'un partenaire
         // (`ExtendAction::pageTarget`) — le fil de son abonnement ouvert sur sa dernière notification, sinon le formulaire
         // pour en choisir un (le premier, à tout moment), sinon son historique (décision 2026-12-05-page-offre-abonnement-fil).

@@ -255,6 +255,8 @@ return [
         'choose' => 'Abonnement wählen',
         'bookings' => 'Buchungen',
         'messages' => 'Nachrichten',
+        // Ses notifications d'avis (décision 2026-12-07-invitations-avis-sejour).
+        'reviews_link' => 'Bewertungen',
         'bookings_count' => '{0} Keine Buchungen|{1} :count Buchung|[2,*] :count Buchungen',
         'messages_count' => '{0} Keine Nachrichten|{1} :count Nachricht|[2,*] :count Nachrichten',
     ],

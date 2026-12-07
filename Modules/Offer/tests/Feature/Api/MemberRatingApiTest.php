@@ -35,7 +35,7 @@ class MemberRatingApiTest extends TestCase
         Country::factory()->create(['code' => 'CM', 'currency' => 'XAF', 'name' => ['fr' => 'Cameroun', 'en' => 'Cameroon']]);
         $this->seed(OfferDatabaseSeeder::class);
         $this->owner = User::factory()->create(['locale' => 'fr']);
-        $this->guest = User::factory()->create(['locale' => 'fr']);
+        $this->guest = User::factory()->create(['locale' => 'fr', 'email_verified_at' => now()]);
     }
 
     private function api(User $user, string $method, string $uri, array $data = []): TestResponse
@@ -65,7 +65,8 @@ class MemberRatingApiTest extends TestCase
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '4.5'])->assertNoContent();
         $rating = $booking->memberRating()->sole();
         $this->assertSame([4.5, null, $this->guest->getKey(), $this->owner->getKey()], [$rating->rating, $rating->comment, $rating->user_id, $rating->author_id]);
-        Notification::assertSentTo($this->guest, MemberRated::class);
+        // Par e-mail et SMS selon ses canaux, rien en base (décision 2026-12-07-note-par-mail-et-sms).
+        Notification::assertSentTo($this->guest, MemberRated::class, fn (MemberRated $sent, array $channels): bool => $channels === ['mail']);
 
         // Changée : une seule note, pas de nouvelle notification.
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '5', 'comment' => 'Très soigneux.'])->assertNoContent();
@@ -74,9 +75,10 @@ class MemberRatingApiTest extends TestCase
         $this->assertSame('Modifier ma note', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.rate-member?record='.$booking->getKey())->json('data.title'));
     }
 
-    public function test_a_visit_can_be_rated_too(): void
+    public function test_a_visit_is_not_rated(): void
     {
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$this->booking(visit: true)->getKey().'/member-rating', ['rating' => '3'])->assertNoContent();
+        // Un séjour seulement (décision 2026-12-07-invitations-avis-sejour).
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$this->booking(visit: true)->getKey().'/member-rating', ['rating' => '3'])->assertForbidden();
     }
 
     public function test_only_the_owner_of_a_completed_request_rates(): void
@@ -90,15 +92,16 @@ class MemberRatingApiTest extends TestCase
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$completed->getKey().'/member-rating', ['rating' => '6'])->assertUnprocessable();
     }
 
-    public function test_the_notification_names_the_owner_and_the_rating(): void
+    public function test_the_mail_names_the_owner_and_the_rating_and_nothing_is_stored(): void
     {
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/member-rating', ['rating' => '4.5'])->assertNoContent();
 
-        $data = $this->guest->notifications()->sole()->data;
-        $this->assertSame('Vous avez été noté', $data['title']);
-        $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $data['body']);
-        $this->assertSame('/members/'.$this->guest->getKey(), $data['link']);
+        // Pas de carte dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
+        $this->assertSame(0, $this->guest->notifications()->count());
+        app()->setLocale('fr');
+        $mail = (new MemberRated($booking->memberRating()->sole()))->toMail($this->guest);
+        $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);
     }
 
     public function test_the_member_page_shows_both_ratings_when_there_are_some(): void

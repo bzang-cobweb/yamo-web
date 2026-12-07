@@ -193,14 +193,16 @@ class OfferReviewApiTest extends TestCase
         $offer = Offer::factory()->for($owner)->create(['status' => 'published']);
         $visitor = $this->member('Paul');
 
-        // Sans séjour ni visite terminé : 403, et pas de bouton (décision 2026-11-22-avis-apres-demande-terminee).
+        // Sans séjour terminé : 403, et pas de bouton (décision 2026-12-07-avis-sejours-seulement).
         $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden()
-            ->assertJsonPath('message', 'Vous pourrez donner votre avis après un séjour ou une visite terminé pour cette offre.');
+            ->assertJsonPath('message', 'Vous pourrez donner votre avis après un séjour terminé dans ce logement.');
         $this->assertFalse($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
-        // Une demande acceptée pas encore terminée ne suffit pas ; une visite terminée, si.
+        // Une demande acceptée pas encore terminée ne suffit pas, une visite terminée non plus ; un séjour terminé, si.
         Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDay()]);
         $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden();
         Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['type' => 'visit', 'check_in' => today()->subDays(3), 'check_out' => null, 'guests' => null]);
+        $this->assertFalse($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
+        Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDays(5), 'check_out' => today()->subDays(2)]);
         $this->assertTrue($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
 
         // Le propriétaire : 403, même par le formulaire.

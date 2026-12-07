@@ -45,6 +45,12 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public const MESSAGE = 'offer_message';
 
+    /**
+     * La clé du type « Avis » : les invitations à donner son avis (au membre) et à noter le membre (au propriétaire), après
+     * un séjour terminé (décision 2026-12-07-invitations-avis-sejour). Des cartes à elles, sans fil ni statut.
+     */
+    public const REVIEW = 'review';
+
     /** Le filtre caché « ses propres offres » (`?filter[my_offers]=1`, décision 2026-12-02-barre-mes-offres). */
     public const MY_OFFERS = 'my_offers';
 
@@ -80,6 +86,8 @@ class OfferNotificationFilter implements NotificationFilter
             self::BOOKING => ['label' => __('offer::booking.notify.filter_type'), 'types' => [...BookingStepEnum::notifications(), BookingMessageReceived::class], 'subject' => self::SUBJECT],
             // Les messages à l'éditeur, sans statut (décision 2026-11-26-filtre-type-en-puces).
             self::MESSAGE => ['label' => __('offer::message.notify.filter_type'), 'types' => [OfferMessageReceived::class], 'subject' => self::SUBJECT],
+            // Les invitations d'avis, sans statut (décision 2026-12-07-invitations-avis-sejour).
+            self::REVIEW => ['label' => __('offer::member_rating.filter_type'), 'types' => [BookingReviewInvitation::class, MemberRatingInvitation::class], 'subject' => self::SUBJECT],
         ];
     }
 

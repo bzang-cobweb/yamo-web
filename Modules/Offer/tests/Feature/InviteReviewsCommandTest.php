@@ -11,6 +11,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingReviewInvitation;
+use Modules\Offer\Notifications\MemberRatingInvitation;
 use Tests\TestCase;
 
 /**
@@ -55,8 +56,8 @@ class InviteReviewsCommandTest extends TestCase
         $this->artisan('booking:invite-reviews')->assertSuccessful();
 
         Notification::assertSentTo($yesterday->user, BookingReviewInvitation::class, fn (BookingReviewInvitation $invitation): bool => $invitation->booking->is($yesterday));
-        Notification::assertSentTo($visit->user, BookingReviewInvitation::class);
-        foreach ([$old, $ongoing, $pending, $reviewed] as $booking) {
+        // Plus de visite (décision 2026-12-07-invitations-avis-sejour).
+        foreach ([$visit, $old, $ongoing, $pending, $reviewed] as $booking) {
             Notification::assertNotSentTo($booking->user, BookingReviewInvitation::class);
         }
         $this->assertNotNull($yesterday->refresh()->review_invited_at);
@@ -64,6 +65,41 @@ class InviteReviewsCommandTest extends TestCase
         // Une seule fois.
         $this->artisan('booking:invite-reviews')->assertSuccessful();
         Notification::assertSentToTimes($yesterday->user, BookingReviewInvitation::class, 1);
+    }
+
+    public function test_the_owner_is_invited_once_to_rate_the_member_after_a_stay(): void
+    {
+        // Décision 2026-12-07-invitations-avis-sejour.
+        Notification::fake();
+        $stay = $this->booking(1);
+        $visit = $this->booking(1, type: 'visit');
+        $rated = $this->booking(1);
+        $rated->memberRating()->create(['author_id' => $rated->offer->user_id, 'user_id' => $rated->user_id, 'rating' => 4]);
+        // Déjà noté sur le logement : le propriétaire est invité quand même.
+        $stay->offer->reviews()->create(['user_id' => $stay->user_id, 'rating' => 4, 'comment' => 'Bien.']);
+
+        $this->artisan('booking:invite-reviews')->assertSuccessful();
+        $this->artisan('booking:invite-reviews')->assertSuccessful();
+
+        Notification::assertSentToTimes($stay->offer->user, MemberRatingInvitation::class, 1);
+        Notification::assertNotSentTo($stay->user, BookingReviewInvitation::class);
+        Notification::assertNotSentTo($visit->offer->user, MemberRatingInvitation::class);
+        Notification::assertNotSentTo($rated->offer->user, MemberRatingInvitation::class);
+        $this->assertNotNull($stay->refresh()->rating_invited_at);
+    }
+
+    public function test_the_owner_invitation_opens_the_rating_form_and_names_the_member(): void
+    {
+        $booking = $this->booking(1);
+        app()->setLocale('fr');
+
+        $data = (new MemberRatingInvitation($booking))->toArray($booking->offer->user);
+        $title = (string) $booking->offer->getTranslation('title', 'fr');
+        $this->assertSame('Noter le membre', $data['title']);
+        $this->assertStringStartsWith('Le séjour de '.$booking->user->display_name.' à « '.$title.' » (', $data['body']);
+        $this->assertSame(['/profile/offer.booking.rate-member?record='.$booking->getKey(), 'Noter le membre'], [$data['link'], $data['link_label']]);
+        $this->assertSame($booking->offer_id, $data['offer_id']);
+        $this->assertSame((int) $booking->user_id, (new MemberRatingInvitation($booking))->notificationUserId($booking->offer->user));
     }
 
     public function test_the_invitation_opens_the_review_form_of_the_home(): void

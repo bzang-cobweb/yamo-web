@@ -7,16 +7,15 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationUser;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\MemberRating;
 use Modules\Offer\Support\BookingText;
 
 /**
- * Le membre a été noté par le propriétaire (décision 2026-12-07-noter-le-membre) : dans l'onglet, et par e-mail et SMS
- * selon ses canaux, à la première note seulement. Elle ouvre sa propre page, où se lit sa note de voyageur.
+ * Le membre a été noté par le propriétaire (décision 2026-12-07-noter-le-membre) : par e-mail et SMS seulement, selon
+ * ses canaux, à la première note ; rien dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
  */
-final class MemberRated extends Notification implements HasNotificationUser, ShouldQueue
+final class MemberRated extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -30,32 +29,8 @@ final class MemberRated extends Notification implements HasNotificationUser, Sho
      */
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof User ? ['database', ...$notifiable->notificationChannels()] : [];
-    }
-
-    /** Qui agit : le propriétaire qui a noté. */
-    public function notificationUserId(object $notifiable): ?int
-    {
-        return (int) $this->rating->author_id;
-    }
-
-    /**
-     * @return array{title: string, body: string, offer_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        $body = $this->body();
-        $booking = $this->rating->booking;
-
-        return [
-            'title' => __('offer::member_rating.notify.title'),
-            'body' => $body,
-            'offer_id' => (int) $booking->offer_id,
-            'link' => '/members/'.$this->rating->user_id,
-            'link_label' => __('offer::member_rating.notify.link'),
-            'text_links' => BookingText::offerLink($booking, $body),
-            'links' => [],
-        ];
+        // Pas de `database` : ni carte ni pastille dans l'app.
+        return $notifiable instanceof User ? $notifiable->notificationChannels() : [];
     }
 
     public function toMail(object $notifiable): MailMessage

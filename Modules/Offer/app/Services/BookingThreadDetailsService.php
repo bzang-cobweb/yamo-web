@@ -6,6 +6,7 @@ use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
 use Modules\Notification\Support\StatusBox;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
@@ -154,7 +155,7 @@ class BookingThreadDetailsService
             }
             // Noter le membre, ou changer sa note tant qu'elle est modifiable (décision 2026-12-07-noter-le-membre).
             $rating = $booking->memberRating;
-            if ($hosting && ! $mine && $booking->isCompleted() && ($rating === null || $rating->isEditable())) {
+            if ($hosting && ! $mine && $booking->type === BookingTypeEnum::STAY && $booking->isCompleted() && ($rating === null || $rating->isEditable())) {
                 $menu[] = ['key' => 'rate_member', 'label' => (string) __('offer::member_rating.'.($rating === null ? 'button' : 'edit_title')), 'link' => '/profile/'.BookingRateMemberForm::name().'?record='.$booking->getKey(), 'record' => null, 'empty' => null];
             }
         }
@@ -166,7 +167,8 @@ class BookingThreadDetailsService
             // Figé après le délai : plus de bouton, l'avis reste dans « Info » (décision 2026-12-02-avis-modifiable-14-jours).
             $editable = $review === null || $review->isEditable();
             // Dans le menu ⋮ : le fil n'attend plus de décision, « Écrire » est en bas (décision 2026-12-04-messages-demande).
-            if ($editable) {
+            // Un séjour seulement (décision 2026-12-07-avis-sejours-seulement).
+            if ($editable && $booking->type === BookingTypeEnum::STAY) {
                 $menu[] = ['key' => 'review', 'label' => (string) ($review === null ? __('offer::booking.review_cta') : __('offer::review.edit_title')), 'link' => '/profile/'.OfferReviewForm::name().'?record='.$booking->offer_id, 'record' => null, 'empty' => null];
             }
             // Sous la conversation, son avis dans un encadré : titre, étoiles et note, commentaire, date (décision

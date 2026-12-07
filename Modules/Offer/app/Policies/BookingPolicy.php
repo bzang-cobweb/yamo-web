@@ -9,6 +9,7 @@ use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -94,7 +95,8 @@ class BookingPolicy
 
     /**
      * Noter le membre (décision 2026-12-07-noter-le-membre) : sur une de ses offres (sinon 404), pas sa propre demande,
-     * la demande terminée (séjour ou visite), et sa note encore modifiable s'il en a donné une (sinon 403).
+     * un séjour terminé, pas une visite (décision 2026-12-07-invitations-avis-sejour), et sa note encore modifiable s'il
+     * en a donné une (sinon 403).
      */
     public function rateMember(User $user, Booking $booking): Response
     {
@@ -102,7 +104,7 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        if ((int) $booking->user_id === (int) $user->getKey() || ! $booking->isCompleted()) {
+        if ((int) $booking->user_id === (int) $user->getKey() || $booking->type !== BookingTypeEnum::STAY || ! $booking->isCompleted()) {
             return Response::deny(__('offer::member_rating.not_completed'));
         }
 
