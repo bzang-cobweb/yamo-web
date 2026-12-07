@@ -13,6 +13,7 @@ use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
+use Modules\Offer\Console\PruneBookingThreadsCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
@@ -24,6 +25,7 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Forms\BookingRateMemberForm;
 use Modules\Offer\Forms\BookingRefuseForm;
+use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
@@ -89,11 +91,15 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RemindBookingsCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, PruneBookingThreadsCommand::class, RemindBookingsCommand::class];
 
     public function boot(): void
     {
         parent::boot();
+
+        // Le fil d'une demande échappe à la suppression des notifications au bout de 90 jours : `booking:prune-threads`
+        // le supprime en entier, une fois la demande close (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+        config(['notification.kept_thread_prefixes' => [...(array) config('notification.kept_thread_prefixes', []), OfferNotificationFilter::bookingThreadPrefix()]]);
 
         // Filtrer ses notifications par logement et statut du logement (décision 2026-11-20-filtres-notifications).
         $this->app->make(NotificationFilters::class)->register(OfferNotificationFilter::class);
@@ -147,6 +153,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(BookingAcceptForm::class);
         $this->app->make(FormRegistry::class)->register(BookingInviteReviewForm::class);
         $this->app->make(FormRegistry::class)->register(BookingRateMemberForm::class);
+        $this->app->make(FormRegistry::class)->register(BookingSummaryForm::class);
         // Écrire dans le fil d'une demande (décision 2026-12-04-messages-demande).
         $this->app->make(FormRegistry::class)->register(BookingMessageForm::class);
         $this->app->make(ListingRegistry::class)->register(BookingListing::class);

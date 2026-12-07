@@ -13,6 +13,7 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestReceived;
+use Modules\Offer\Notifications\MemberRatingInvitation;
 use Modules\Offer\Notifications\OfferMessageReceived;
 use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerPublished;
@@ -176,6 +177,32 @@ class NotificationFiltersTest extends TestCase
 
         $this->assertCount(2, $this->titles($owner, "?filter[for_offer]={$mine->getKey()}"));
         $this->assertSame(['Demande'], $this->titles($owner, "?filter[for_offer]={$mine->getKey()}&filter[type]=booking"));
+    }
+
+    public function test_the_reviews_link_of_the_offer_page_keeps_its_type_and_reviews_are_a_type_of_my_offers(): void
+    {
+        // Décision 2026-12-07-invitations-avis-sejour.
+        $owner = User::factory()->create(['locale' => 'fr']);
+        $mine = Offer::factory()->for($owner)->create(['status' => 'published']);
+        foreach ([[MemberRatingInvitation::class, 'Noter le membre'], [OfferMessageReceived::class, 'Message']] as [$type, $title]) {
+            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => $title, 'body' => 'Texte', 'offer_id' => $mine->getKey()]]);
+        }
+        $get = function (string $query) use ($owner): array {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->getJson('/api/v1/notifications'.$query)->assertOk()->json('data');
+        };
+
+        // « Avis » de la page de l'offre : le type caché, le titre « Avis », seulement l'invitation.
+        $page = $get("?filter[for_offer]={$mine->getKey()}&filter[type]=review");
+        $this->assertSame('hidden', collect($page['filters'])->firstWhere('name', 'type')['type']);
+        $this->assertSame('Avis', $page['title']);
+        $this->assertSame(['Noter le membre'], array_column($page['items'], 'title'));
+
+        // « Mes offres » : « Avis » parmi les types.
+        $type = collect($get('?filter[my_offers]=1')['filters'])->firstWhere('name', 'type');
+        $this->assertContains('Avis', array_column($type['options'], 'label'));
     }
 
     public function test_a_link_of_the_offer_page_fixes_the_type_too(): void

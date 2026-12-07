@@ -42,11 +42,12 @@ use Modules\Offer\Notifications\OfferNotificationFilter;
  * @property Carbon|null $answered_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
+ * @property Carbon|null $thread_pruned_at son fil supprimé, une fois close et son délai passé (décision 2026-12-07-fil-demande-supprime-apres-cloture)
  * @property Carbon|null $rating_invited_at l'invitation du propriétaire à noter le membre (décision 2026-12-07-invitations-avis-sejour)
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'rating_invited_at', 'reminded_at'])]
+#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'rating_invited_at', 'thread_pruned_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model
 {
@@ -106,6 +107,8 @@ class Booking extends Model
             'answered_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'review_invited_at' => 'datetime',
+            'rating_invited_at' => 'datetime',
+            'thread_pruned_at' => 'datetime',
             'show_address' => 'boolean',
         ];
     }
@@ -197,7 +200,10 @@ class Booking extends Model
      * Le jour à partir duquel une demande en attente expire, en SQL : l'arrivée d'un séjour ; la dernière date
      * proposée d'une visite (décision 2026-11-22-statuts-terminee-expiree).
      */
-    private const EXPIRES_AFTER = "date(case when type = 'visit' and check_out is not null and check_out > check_in then check_out else check_in end)";
+    public const EXPIRES_AFTER = "date(case when type = 'visit' and check_out is not null and check_out > check_in then check_out else check_in end)";
+
+    /** Son dernier jour en SQL, comme `lastDay()` : le départ d'un séjour, la dernière date proposée d'une visite. */
+    public const LAST_DAY = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
     /**
      * Les demandes en attente dont la date est passée : plus de réponse possible (décision

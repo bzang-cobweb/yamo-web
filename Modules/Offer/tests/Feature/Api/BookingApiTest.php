@@ -523,8 +523,8 @@ class BookingApiTest extends TestCase
         $this->assertSame([], $items[(string) $pending->getKey()]['actions']);
         $this->assertNull($items[(string) $pending->getKey()]['favorite']);
         $this->assertNull($items[(string) $pending->getKey()]['delete']);
-        // Sans notification dans son fil : la fiche du logement.
-        $this->assertSame('/offers/'.$pending->offer_id, $items[(string) $pending->getKey()]['link']);
+        // Sans notification dans son fil : sa page réduite (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+        $this->assertSame('/profile/offer.booking.summary?record='.$pending->getKey(), $items[(string) $pending->getKey()]['link']);
         // Ni œil vers la fiche ni panneau des avis ; le titre de l'offre n'est pas un lien (décision
         // 2026-12-02-reservations-carte-recentree).
         $card = $items[(string) $pending->getKey()];

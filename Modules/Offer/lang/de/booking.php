@@ -347,4 +347,14 @@ return [
             'blocked' => 'Nicht verfügbar',
         ],
     ],
+    // `booking:prune-threads` (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+    'threads_pruned' => ':count Verlauf/Verläufe geschlossener Anfragen gelöscht.',
+    // La page réduite d'une demande sans fil (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+    'summary' => [
+        'offer' => 'Unterkunft',
+        'guests' => 'Personen',
+        'total' => 'Gesamt',
+        'status' => 'Status',
+        'subtitle' => 'Verlauf und Unterhaltung dieser Anfrage werden nicht mehr aufbewahrt.',
+    ],
 ];

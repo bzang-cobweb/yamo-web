@@ -12,6 +12,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Lists\Concerns\FiltersBookings;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -130,7 +131,7 @@ class BookingListing extends Listing
         // (décision 2026-11-21-reservation-comme-notification).
         $notification = $record->getAttribute('thread_notification_id');
         $item = BookingItem::make($record, $locale, mine: true)
-            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/offers/'.$record->offer_id);
+            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/profile/'.BookingSummaryForm::name().'?record='.$record->getKey());
         // Ni note des avis ni œil vers la fiche : la carte suit une réservation, elle ne sert pas à choisir une offre
         // (décision 2026-12-02-reservations-carte-recentree).
         // Le statut sur la photo, en haut à gauche (décision 2026-11-21-reservations-statut-coeur).

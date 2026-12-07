@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schedule;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
+use Modules\Offer\Console\PruneBookingThreadsCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 
 Artisan::command('inspire', function () {
@@ -32,3 +33,6 @@ Schedule::command(InviteReviewsCommand::class)->dailyAt('10:00');
 // Chaque matin, le rappel de la veille d'un séjour ou d'une visite accepté, au membre et à l'hôte
 // (décision 2026-12-02-rappel-la-veille).
 Schedule::command(RemindBookingsCommand::class)->dailyAt('10:00');
+
+// Le fil d'une demande close, supprimé une fois son délai passé (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+Schedule::command(PruneBookingThreadsCommand::class)->dailyAt('03:00');

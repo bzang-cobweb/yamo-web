@@ -27,6 +27,11 @@ Remplace (en partie) :
     - pas d'invitation après une visite ;
     - « Noter le membre » est refusé (403) et absent du menu pour une visite ;
     - « Inviter à donner un avis » est réservé aux séjours.
+- **Corrigé ensuite** (remarques de l'humain : « quand j'effaces toutes les filtres j'ai toute les notifications »,
+  « le type notification avis n'apparaît pas dans les filtres ») :
+  - « Avis » fait maintenant partie des types qu'une page d'offre fixe (`fixedType`) : « Effacer » le garde, et
+    l'écran s'intitule « Avis » ;
+  - « Avis » s'ajoute aussi aux types proposés dans « Mes offres » et sur la page d'une offre (`scope`).
 - **Motif** : la demande.
 - **Décidé seul** :
   - Les deux invitations sont indépendantes. Un membre qui a déjà donné son avis n'est pas invité, mais le

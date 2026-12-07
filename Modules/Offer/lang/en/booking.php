@@ -347,4 +347,14 @@ return [
             'blocked' => 'Unavailable',
         ],
     ],
+    // `booking:prune-threads` (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+    'threads_pruned' => ':count closed request thread(s) deleted.',
+    // La page réduite d'une demande sans fil (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+    'summary' => [
+        'offer' => 'Place',
+        'guests' => 'Guests',
+        'total' => 'Total',
+        'status' => 'Status',
+        'subtitle' => 'The history and conversation of this request are no longer kept.',
+    ],
 ];

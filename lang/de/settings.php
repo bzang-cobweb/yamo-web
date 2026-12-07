@@ -32,6 +32,8 @@ return [
     'review_edit_days' => 'Änderungsfrist einer Bewertung',
     'hours' => 'Stunden',
     'cancel_notice_hours' => 'Stornierungsfrist einer Buchung',
+    'closed_thread_days' => 'Aufbewahrung des Verlaufs einer geschlossenen Anfrage',
+    'completed_thread_days' => 'Aufbewahrung des Verlaufs einer abgeschlossenen Anfrage',
     'help' => [
         'subscription_notify_user' => 'Dieses Backoffice-Konto erhält die Nachrichten der Eigentümer zu ihren Abonnements. Leer: der erste Superadministrator.',
         'partner_notify_user' => 'Dieses Backoffice-Konto wird bei jedem Hinzufügen oder Ändern eines Partners in der App benachrichtigt. Leer: niemand.',
@@ -41,6 +43,8 @@ return [
         'max_wishlists' => 'Die maximale Anzahl an Favoritenlisten, die ein Mitglied anlegen kann; „Zuletzt angesehen“ zählt nicht. Ist sie erreicht, verschwindet die Schaltfläche „Liste erstellen“. Leer: 10.',
         'review_edit_days' => 'Die Anzahl der Tage, in denen ein Mitglied seine Bewertung nach der Veröffentlichung ändern kann; danach ist sie fest. Leer: 14.',
         'cancel_notice_hours' => 'Eine angenommene Anfrage kann vom Mitglied weniger als diese Anzahl Stunden vor der Ankunft (oder Besichtigung) nicht mehr storniert werden. 0: bis zum Vortag. Leer: 48.',
+        'closed_thread_days' => 'Anzahl Tage, nach denen der Verlauf (Schritte und Nachrichten) einer abgelehnten, stornierten oder abgelaufenen Anfrage gelöscht wird. Die Anfrage bleibt. Leer: 30.',
+        'completed_thread_days' => 'Anzahl Tage nach dem letzten Tag einer abgeschlossenen Anfrage, nach denen ihr Verlauf (Schritte und Nachrichten) gelöscht wird. Die Anfrage bleibt. Leer: 90.',
         'description' => 'Vorstellung der Anwendung auf der Startseite, eine pro Sprache.',
         'extend_days' => 'Wie viele Tage vor Ende der Anzeige « Verlängern » erscheint und der Countdown der Plakette beginnt (« läuft in 5 Tagen ab »). Es bleibt nach dem Ende. Leer: 7.',
         'country_payment_instructions' => 'Für Angebote und Partner dieses Landes, mit der Referenz als Verwendungszweck gesendet: Orange-Money- und MTN-MoMo-Nummern, Empfänger, Bearbeitungszeit. Ein Land ohne Eintrag hat keine Anweisungen.',

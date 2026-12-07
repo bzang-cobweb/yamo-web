@@ -16,12 +16,15 @@ use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
+use Modules\Offer\Notifications\BookingReviewInvitation;
+use Modules\Offer\Notifications\MemberRatingInvitation;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\WishlistService;
@@ -108,6 +111,7 @@ class DemoSeeder extends Seeder
         $this->displayPeriods($member);
         $this->bookings($member);
         $this->completedForReview($member);
+        $this->reviewInvitations($member);
     }
 
     /**
@@ -152,6 +156,104 @@ class DemoSeeder extends Seeder
             Carbon::setTestNow();
             config(['queue.default' => $queue]);
         }
+    }
+
+    /**
+     * Les avis et les notes autour de séjours terminés, pour le membre comme voyageur et comme propriétaire (décision
+     * 2026-12-07-demo-avis-et-notes) :
+     * - son séjour à Bastos (`completedForReview()`) : il est invité à donner son avis, le visiteur à le noter ;
+     * - un séjour plus ancien chez un autre visiteur : noté 4,8 par le visiteur, et son avis donné ;
+     * - chez lui, un séjour récent du troisième visiteur : invité à le noter (« Avis » de la page de l'offre), le
+     *   visiteur à donner son avis ;
+     * - chez lui, un séjour plus ancien du deuxième visiteur : noté 4,5 par le membre.
+     * Rejouable : un séjour qui existe déjà n'est pas recréé.
+     */
+    private function reviewInvitations(User $member): void
+    {
+        $visitor = fn (int $number): User => User::query()->where('email', 'demo-visiteur-'.$number.'@example.test')->firstOrFail();
+        $furnished = fn (int|string $owner, array $except = []) => Offer::query()->where('user_id', $owner)->where('status', OfferStatusEnum::PUBLISHED)
+            ->where('details->rental_type', RentalTypeEnum::FURNISHED->value)->whereNotIn('title->fr', $except)->orderBy('id')->first();
+
+        // Comme voyageur : le séjour à Bastos, ses deux invitations.
+        $bastos = Booking::query()->where('user_id', $member->getKey())->whereHas('offer', fn ($offer) => $offer->where('title->fr', 'Maison meublée à Bastos'))->where('type', 'stay')->first();
+        if ($bastos !== null) {
+            $this->invite($bastos);
+        }
+        // Comme voyageur : un séjour plus ancien, noté par le visiteur, et son avis donné.
+        $older = $furnished($visitor(1)->getKey(), ['Maison meublée à Bastos']);
+        if ($older !== null) {
+            $stay = $this->pastStay($member, $older, 60, 57, 'Trois nuits pour un rendez-vous à Douala.');
+            if ($stay !== null) {
+                $stay->memberRating()->firstOrCreate([], ['author_id' => $older->user_id, 'user_id' => $member->getKey(), 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
+                OfferReview::query()->firstOrCreate(['offer_id' => $older->getKey(), 'user_id' => $member->getKey()], ['rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
+            }
+        }
+
+        // Comme propriétaire.
+        $mine = $furnished($member->getKey());
+        if ($mine === null) {
+            return;
+        }
+        $recent = $this->pastStay($visitor(3), $mine, 6, 3, 'Un week-end en famille.');
+        if ($recent !== null) {
+            $this->invite($recent);
+        }
+        $rated = $this->pastStay($visitor(2), $mine, 40, 36, 'Quatre nuits pour le travail.');
+        $rated?->memberRating()->firstOrCreate([], ['author_id' => $member->getKey(), 'user_id' => $rated->user_id, 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
+    }
+
+    /**
+     * Un séjour terminé de `$guest` sur `$offer`, du jour -`$from` au jour -`$to`, demandé et accepté avant ; `null` s'il
+     * existe déjà (rejouable).
+     */
+    private function pastStay(User $guest, Offer $offer, int $from, int $to, string $message): ?Booking
+    {
+        // Les dates d'abord : l'horloge recule ensuite au jour de la demande.
+        $checkIn = today()->subDays($from);
+        $checkOut = today()->subDays($to);
+        if (Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $guest->getKey())->whereDate('check_in', $checkIn->toDateString())->exists()) {
+            return null;
+        }
+
+        $service = app(BookingService::class);
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
+        try {
+            Carbon::setTestNow(now()->subDays($from + 3)->setTime(10, 0));
+            $booking = $service->request($guest, $offer, [
+                'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests' => 2, 'message' => $message,
+            ]);
+            Carbon::setTestNow(now()->addHours(2));
+            $service->answer($booking->refresh(), true);
+        } finally {
+            Carbon::setTestNow();
+            config(['queue.default' => $queue]);
+        }
+
+        $booking->refresh()->forceFill(['status' => BookingStatusEnum::COMPLETED])->save();
+
+        return $booking;
+    }
+
+    /**
+     * Les deux invitations d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour) : au membre, son avis, s'il
+     * ne l'a pas donné ; au propriétaire, sa note, s'il ne l'a pas donnée. Une seule fois.
+     */
+    private function invite(Booking $booking): void
+    {
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
+        try {
+            if ($booking->review_invited_at === null && ! $booking->offer->reviews()->where('user_id', $booking->user_id)->exists()) {
+                $booking->user->notify(new BookingReviewInvitation($booking));
+            }
+            if ($booking->rating_invited_at === null && $booking->memberRating === null) {
+                $booking->offer->user->notify(new MemberRatingInvitation($booking));
+            }
+        } finally {
+            config(['queue.default' => $queue]);
+        }
+        $booking->forceFill(['status' => BookingStatusEnum::COMPLETED, 'review_invited_at' => $booking->review_invited_at ?? now(), 'rating_invited_at' => $booking->rating_invited_at ?? now()])->save();
     }
 
     /**

@@ -41,7 +41,7 @@ final class MemberRatingInvitation extends Notification implements HasNotificati
     }
 
     /**
-     * @return array{title: string, body: string, offer_id: int, booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, offer_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
@@ -50,8 +50,8 @@ final class MemberRatingInvitation extends Notification implements HasNotificati
         return [
             'title' => __('offer::member_rating.invite.title'),
             'body' => $body,
+            // Sans `booking_id` : la carte de la demande s'ouvre sur son fil, pas sur l'invitation.
             'offer_id' => (int) $this->booking->offer_id,
-            'booking_id' => (int) $this->booking->getKey(),
             'link' => '/profile/'.BookingRateMemberForm::name().'?record='.$this->booking->getKey(),
             'link_label' => __('offer::member_rating.button'),
             // Le nom du logement, dans le texte, mène à l'annonce.

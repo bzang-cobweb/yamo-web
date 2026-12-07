@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingReviewInvitation;
+use Modules\Offer\Notifications\MemberRatingInvitation;
 
 use function Laravel\Prompts\confirm;
 
@@ -71,6 +72,6 @@ class ResetBookingsCommand extends Command
      */
     private function bookingNotifications(): Builder
     {
-        return DatabaseNotification::query()->whereIn('type', [...BookingStepEnum::notifications(), BookingReviewInvitation::class]);
+        return DatabaseNotification::query()->whereIn('type', [...BookingStepEnum::notifications(), BookingReviewInvitation::class, MemberRatingInvitation::class]);
     }
 }

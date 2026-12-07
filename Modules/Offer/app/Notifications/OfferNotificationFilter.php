@@ -254,10 +254,11 @@ class OfferNotificationFilter implements NotificationFilter
      */
     public function scope(array $filters): ?array
     {
-        return self::scopesToMyOffers($filters) || self::fixedOffer($filters) !== null ? [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::typeKey(self::SUBJECT)] : null;
+        // « Avis » compris (décision 2026-12-07-invitations-avis-sejour).
+        return self::scopesToMyOffers($filters) || self::fixedOffer($filters) !== null ? [self::BOOKING, self::MESSAGE, self::REVIEW, SubscriptionNotificationFilter::typeKey(self::SUBJECT)] : null;
     }
 
-    /** La page d'une offre fixe le type de chacun de ses liens : réservations, messages ou abonnement. */
+    /** La page d'une offre fixe le type de chacun de ses liens : réservations, messages, avis ou abonnement. */
     public function fixedType(array $filters): ?string
     {
         $type = $filters['type'] ?? null;
@@ -265,7 +266,8 @@ class OfferNotificationFilter implements NotificationFilter
             return null;
         }
 
-        return in_array($type, [self::BOOKING, self::MESSAGE, SubscriptionNotificationFilter::typeKey(self::SUBJECT)], true) ? $type : null;
+        // « Avis » aussi (décision 2026-12-07-invitations-avis-sejour) : « Effacer » ne le retire pas.
+        return in_array($type, [self::BOOKING, self::MESSAGE, self::REVIEW, SubscriptionNotificationFilter::typeKey(self::SUBJECT)], true) ? $type : null;
     }
 
     /** Le nom du lien de la page de l'offre qui l'a ouverte : « Réservations », « Messages », « Abonnement ». */
@@ -274,6 +276,7 @@ class OfferNotificationFilter implements NotificationFilter
         return match ($this->fixedType($filters)) {
             self::BOOKING => (string) __('offer::offer.space.bookings'),
             self::MESSAGE => (string) __('offer::offer.space.messages'),
+            self::REVIEW => (string) __('offer::offer.space.reviews_link'),
             SubscriptionNotificationFilter::typeKey(self::SUBJECT) => (string) __('subscription::subscription.label'),
             default => null,
         };

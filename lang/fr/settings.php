@@ -32,6 +32,8 @@ return [
     'review_edit_days' => "Délai de modification d'un avis",
     'hours' => 'heures',
     'cancel_notice_hours' => "Délai d'annulation d'une réservation",
+    'closed_thread_days' => "Conservation du fil d'une demande close",
+    'completed_thread_days' => "Conservation du fil d'une demande terminée",
     'help' => [
         'subscription_notify_user' => 'Ce compte du back-office reçoit les messages des propriétaires au sujet de leurs abonnements. Vide : le premier super administrateur.',
         'partner_notify_user' => "Ce compte du back-office reçoit une notification à chaque ajout ou modification d'un partenaire depuis l'app. Vide : personne.",
@@ -41,6 +43,8 @@ return [
         'max_wishlists' => "Le nombre maximal de listes de favoris qu'un membre peut créer ; « Récemment consultés » ne compte pas. Atteint, le bouton « Créer une liste » disparaît. Vide : 10.",
         'review_edit_days' => "Le nombre de jours pendant lesquels un membre peut modifier son avis après l'avoir publié ; ensuite, il est figé. Vide : 14.",
         'cancel_notice_hours' => "Une demande acceptée ne peut plus être annulée par le membre à moins de ce nombre d'heures avant l'arrivée (ou la visite). 0 : jusqu'à la veille. Vide : 48.",
+        'closed_thread_days' => "Le nombre de jours après lesquels le fil d'une demande refusée, annulée ou expirée (ses étapes et ses messages) est supprimé. La demande reste. Vide : 30.",
+        'completed_thread_days' => "Le nombre de jours après le dernier jour d'une demande terminée au bout desquels son fil (ses étapes et ses messages) est supprimé. La demande reste. Vide : 90.",
         'description' => "Présentation de l'application sur la page d'accueil, une par langue.",
         'extend_days' => "Combien de jours avant la fin d'affichage « Prolonger » apparaît, et le compte à rebours de la pastille commence (« expire dans 5 jours »). Il reste après la fin. Vide : 7.",
         'country_payment_instructions' => "Pour les offres et partenaires de ce pays, envoyées avec la référence à mettre en motif : numéros Orange Money et MTN MoMo, nom du bénéficiaire, délai de validation. Un pays sans ligne n'a pas d'instructions.",

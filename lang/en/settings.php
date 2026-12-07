@@ -32,6 +32,8 @@ return [
     'review_edit_days' => 'Review editing period',
     'hours' => 'hours',
     'cancel_notice_hours' => 'Booking cancellation notice',
+    'closed_thread_days' => "Retention of a closed request's thread",
+    'completed_thread_days' => "Retention of a completed request's thread",
     'help' => [
         'subscription_notify_user' => "This back-office account receives the owners' messages about their subscriptions. Empty: the first super administrator.",
         'partner_notify_user' => 'This back-office account is notified each time a partner is added or edited from the app. Empty: nobody.',
@@ -41,6 +43,8 @@ return [
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',
         'review_edit_days' => 'The number of days during which a member can edit their review after publishing it; after that, it is frozen. Empty: 14.',
         'cancel_notice_hours' => 'An accepted request can no longer be cancelled by the member less than this number of hours before arrival (or the visit). 0: until the day before. Empty: 48.',
+        'closed_thread_days' => 'Number of days after which the thread (steps and messages) of a refused, cancelled or expired request is deleted. The request remains. Empty: 30.',
+        'completed_thread_days' => 'Number of days after the last day of a completed request after which its thread (steps and messages) is deleted. The request remains. Empty: 90.',
         'description' => 'Introduction to the application on the home page, one per language.',
         'extend_days' => 'How many days before the end of display « Extend » appears, and the countdown of the tag starts (« expires in 5 days »). It stays after the end. Empty: 7.',
         'country_payment_instructions' => 'For offers and partners of this country, sent with the reference to use as payment reason: Orange Money and MTN MoMo numbers, payee name, validation delay. A country without a line has no instructions.',

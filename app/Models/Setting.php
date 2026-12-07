@@ -27,7 +27,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'closed_thread_days', 'completed_thread_days', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -181,6 +181,24 @@ class Setting extends Model
     public static function reviewEditDays(): int
     {
         return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_EDIT_DAYS_DEFAULT);
+    }
+
+    /** Sans réglage, le fil d'une demande refusée, annulée ou expirée est supprimé 30 jours après (décision 2026-12-07-fil-demande-supprime-apres-cloture). */
+    public const CLOSED_THREAD_DAYS_DEFAULT = 30;
+
+    /** Sans réglage, le fil d'une demande terminée est supprimé 90 jours après son dernier jour. */
+    public const COMPLETED_THREAD_DAYS_DEFAULT = 90;
+
+    /** Les jours après lesquels le fil d'une demande refusée, annulée ou expirée est supprimé, réglés dans le back-office. */
+    public static function closedThreadDays(): int
+    {
+        return (int) (self::query()->oldest('id')->value('closed_thread_days') ?? self::CLOSED_THREAD_DAYS_DEFAULT);
+    }
+
+    /** Les jours après le dernier jour d'une demande terminée au bout desquels son fil est supprimé. */
+    public static function completedThreadDays(): int
+    {
+        return (int) (self::query()->oldest('id')->value('completed_thread_days') ?? self::COMPLETED_THREAD_DAYS_DEFAULT);
     }
 
     /** Sans réglage, une demande acceptée s'annule jusqu'à 48 heures avant l'arrivée (décision 2026-12-02-annulation-48-heures). */
