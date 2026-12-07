@@ -4,7 +4,6 @@
 return [
     'visibility' => [
         'title' => 'Visibility',
-        'subtitle' => 'Choose who can see your profile.',
         'label' => 'Who can see my profile',
         'help' => 'Identified members: those whose identity document was checked by the team. Owners: members who offer at least one offer. My contacts: members with whom you have a request or an exchange of messages about an offer.',
         'show_photo' => 'Show my profile photo',

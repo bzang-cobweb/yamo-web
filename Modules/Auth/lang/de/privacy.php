@@ -4,7 +4,6 @@
 return [
     'visibility' => [
         'title' => 'Sichtbarkeit',
-        'subtitle' => 'Wählen Sie, wer Ihr Profil sehen kann.',
         'label' => 'Wer mein Profil sehen kann',
         'help' => 'Identifizierte Mitglieder: deren Ausweis vom Team geprüft wurde. Eigentümer: Mitglieder mit mindestens einem Angebot. Meine Kontakte: Mitglieder, mit denen Sie eine Anfrage oder einen Nachrichtenaustausch zu einem Angebot haben.',
         'show_photo' => 'Mein Profilbild anzeigen',

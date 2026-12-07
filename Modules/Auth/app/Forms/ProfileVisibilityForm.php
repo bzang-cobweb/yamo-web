@@ -51,9 +51,10 @@ class ProfileVisibilityForm extends Form
         return __('auth::privacy.visibility.title');
     }
 
-    public function subtitle(): string
+    /** Pas de sous-titre : le titre « Visibilité » et les champs suffisent (décision 2026-12-06-visibilite-sans-sous-titre). */
+    public function subtitle(): ?string
     {
-        return __('auth::privacy.visibility.subtitle');
+        return null;
     }
 
     public function submission(): Submission
