@@ -211,7 +211,7 @@ class BookingThreadDetailsService
             : ['key' => $key, 'label' => __('offer::booking.lines.'.$key), 'value' => $value, ...($link === null ? [] : ['link' => $link])];
 
         return array_values(array_filter([
-            $role === null || $person === null ? null : $line($role, (string) $person->full_name, '/members/'.$person->getKey()),
+            $role === null || $person === null ? null : $line($role, (string) $person->display_name, '/members/'.$person->getKey()),
             $phone === null || $phone === '' ? null : $line('phone', Masks::phone($phone), 'tel:'.$phone),
             // Écrire sur WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
             $phone === null || $phone === '' || preg_replace('/\D/', '', $phone) === '' ? null : $line('whatsapp', __('offer::booking.lines.whatsapp_write'), 'https://wa.me/'.preg_replace('/\D/', '', $phone)),

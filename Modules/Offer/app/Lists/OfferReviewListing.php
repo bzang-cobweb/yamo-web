@@ -95,7 +95,7 @@ class OfferReviewListing extends Listing
     protected function search(Builder $query, string $term): void
     {
         $this->orWhereContains($query, ['comment'], $term);
-        $query->orWhereHas('user', fn (Builder $user) => $user->where(fn (Builder $columns) => $this->orWhereContains($columns, ['first_name'], $term)));
+        $query->orWhereHas('user', fn (Builder $user) => $user->where(fn (Builder $columns) => $this->orWhereContains($columns, ['first_name', 'name'], $term)));
     }
 
     public function emptyText(): string
@@ -117,7 +117,7 @@ class OfferReviewListing extends Listing
     {
         /** @var OfferReview $record */
         // La date formatée par le serveur, comme sur la fiche (décision 2026-11-25-dates-formatees-serveur).
-        return ListItem::make($record->getKey(), (string) ($record->user?->first_name ?: $record->user?->name ?? ''), $record->comment)
+        return ListItem::make($record->getKey(), (string) $record->user?->display_name, $record->comment)
             // Le lieu de l'auteur, s'il l'autorise, avant la date (décision 2026-11-27-confidentialite).
             ->detail(implode(' · ', array_filter([$record->user?->reviewLocation($this->locale()), DisplayTime::date($record->created_at, 'll', $this->locale())])))
             ->rating($record->rating, 1)

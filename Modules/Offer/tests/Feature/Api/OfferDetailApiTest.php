@@ -293,7 +293,7 @@ class OfferDetailApiTest extends TestCase
     {
         // Décision 2026-11-25-fiche-publiee-par : le prénom seul, le mois d'inscription, identifié ou non.
         $offer = $this->home(['details' => ['property_type' => 'studio']]);
-        $offer->user->forceFill(['first_name' => 'Awa', 'last_name' => 'Nkoulou', 'created_at' => '2025-03-14 09:00:00'])->save();
+        $offer->user->forceFill(['name' => '', 'first_name' => 'Awa', 'last_name' => 'Nkoulou', 'created_at' => '2025-03-14 09:00:00'])->save();
         $rows = fn (): array => collect($this->show($offer)->json('data.sections'))->firstWhere('key', 'publisher')['rows'];
 
         // Seules les offres des membres identifiés sont visibles des autres (décision

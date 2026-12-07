@@ -143,7 +143,7 @@ class OfferMessageReceived extends Notification implements HasNotificationThread
     {
         return [
             'app' => (string) config('app.name'),
-            'name' => (string) $this->sender->first_name,
+            'name' => (string) $this->sender->display_name,
             'offer' => (string) $this->offer->getTranslation('title', app()->getLocale()),
         ];
     }

@@ -77,7 +77,7 @@ class BookingAcceptForm extends Form
     /** « Marie Curie · du 3 déc. 2026 au 6 déc. 2026 », en sous-titre (décision 2026-11-22-formulaire-logement-en-titre). */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : $this->booking->user->full_name.' · '.$this->booking->period(app()->getLocale());
+        return $this->booking === null ? null : $this->booking->user->display_name.' · '.$this->booking->period(app()->getLocale());
     }
 
     /**

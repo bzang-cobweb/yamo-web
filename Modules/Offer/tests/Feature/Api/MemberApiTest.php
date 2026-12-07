@@ -30,7 +30,7 @@ class MemberApiTest extends TestCase
     public function test_a_signed_in_account_sees_the_public_page_of_a_member_without_contact_details(): void
     {
         $member = User::factory()->create([
-            'first_name' => 'Paul', 'last_name' => 'Etoa', 'description' => 'Réalisateur de clips.',
+            'name' => 'paul.etoa', 'first_name' => 'Paul', 'last_name' => 'Etoa', 'description' => 'Réalisateur de clips.',
             'email' => 'paul@example.test', 'phone' => '+237690000099', 'created_at' => '2026-03-10 10:00:00',
         ]);
         Booking::factory()->for($member)->status(BookingStatusEnum::ACCEPTED)->count(2)->create();
@@ -44,7 +44,7 @@ class MemberApiTest extends TestCase
             ->assertOk();
 
         $response->assertJsonPath('data.title', 'Profil')
-            ->assertJsonPath('data.name', 'Paul Etoa')
+            ->assertJsonPath('data.name', 'paul.etoa')
             ->assertJsonPath('data.since', 'Membre depuis mars 2026')
             ->assertJsonPath('data.description', 'Réalisateur de clips.')
             ->assertJsonPath('data.facts', [['label' => 'Séjours', 'value' => '2']]);

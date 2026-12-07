@@ -34,7 +34,7 @@ class MemberProfile
 
         return [
             'title' => __('offer::member.title', [], $locale),
-            'name' => (string) $member->full_name,
+            'name' => (string) $member->display_name,
             'initials' => (string) $member->initials,
             'photo' => MediaUrl::onRequestHost($member->publicAvatarUrl('detail')),
             'since' => __('offer::member.since', ['date' => $member->created_at?->copy()->locale($locale)->isoFormat('MMMM YYYY') ?? ''], $locale),

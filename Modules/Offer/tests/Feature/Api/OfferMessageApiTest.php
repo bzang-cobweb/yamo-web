@@ -38,8 +38,8 @@ class OfferMessageApiTest extends TestCase
         Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
         $this->seed(OfferDatabaseSeeder::class);
         $this->app->instance(SmsSender::class, new FakeSmsSender);
-        $this->publisher = User::factory()->create(['first_name' => 'Paul', 'locale' => 'fr']);
-        $this->member = User::factory()->create(['first_name' => 'Awa', 'locale' => 'fr']);
+        $this->publisher = User::factory()->create(['name' => 'Paul', 'first_name' => 'Paul', 'locale' => 'fr']);
+        $this->member = User::factory()->create(['name' => 'Awa', 'first_name' => 'Awa', 'locale' => 'fr']);
         $this->offer = Offer::factory()->for($this->publisher, 'user')->create([
             'status' => 'published', 'title' => ['fr' => 'Studio Bonapriso'],
             'details' => ['property_type' => 'studio', 'rental_type' => 'furnished'],

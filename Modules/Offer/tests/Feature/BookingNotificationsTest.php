@@ -58,7 +58,11 @@ class BookingNotificationsTest extends TestCase
             'details' => ['property_type' => 'studio', 'rental_type' => 'furnished'],
         ]);
 
-        return Booking::factory()->for($offer)->for(User::factory()->create(['first_name' => 'Marie', 'last_name' => 'Curie', 'locale' => 'fr', 'email_verified_at' => now(), ...$guest]))
+        // Son nom d'utilisateur s'affiche, pas « Marie Curie » (décision 2026-12-07-nom-affiche-membre) ; unique : le
+        // second membre d'un test garde un nom tiré au hasard.
+        $name = User::query()->where('name', 'marie.c')->exists() ? fake()->unique()->userName() : 'marie.c';
+
+        return Booking::factory()->for($offer)->for(User::factory()->create(['name' => $name, 'first_name' => 'Marie', 'last_name' => 'Curie', 'locale' => 'fr', 'email_verified_at' => now(), ...$guest]))
             ->create(['check_in' => '2027-03-03', 'check_out' => '2027-03-06', 'message' => 'Bonjour !']);
     }
 
@@ -72,7 +76,7 @@ class BookingNotificationsTest extends TestCase
 
         foreach (['séjour' => $stay, 'visite' => $visit] as $kind => $booking) {
             $owner = $booking->offer->user;
-            $guest = (string) $booking->user->full_name;
+            $guest = (string) $booking->user->display_name;
             $sent = BookingNotification::for($booking, BookingStepEnum::CANCELLED);
 
             $this->assertStringStartsWith("La demande de {$kind} pour « ", $sent->toArray($owner)['summary']);
@@ -93,7 +97,7 @@ class BookingNotificationsTest extends TestCase
         foreach (['séjour' => $stay, 'visite' => $visit] as $kind => $booking) {
             foreach ([BookingStepEnum::ACCEPTED->value => 'acceptée', BookingStepEnum::REFUSED->value => 'refusée'] as $step => $done) {
                 $owner = $booking->offer->user;
-                $guest = (string) $booking->user->full_name;
+                $guest = (string) $booking->user->display_name;
                 $sent = BookingNotification::for($booking, BookingStepEnum::from($step));
                 $verb = mb_substr($done, 0, -1);
 
@@ -150,7 +154,7 @@ class BookingNotificationsTest extends TestCase
         app()->setLocale('fr');
         $mail = BookingNotification::for($booking, BookingStepEnum::RECEIVED)->toMail($booking->offer->user);
         $this->assertSame('Demande de séjour reçue : '.$booking->offer->getTranslation('title', 'fr'), $mail->subject);
-        $this->assertStringContainsString('Marie Curie a envoyé une demande de séjour pour « ', $mail->introLines[0]);
+        $this->assertStringContainsString('marie.c a envoyé une demande de séjour pour « ', $mail->introLines[0]);
         $this->assertSame('Message : Bonjour !', $mail->introLines[1]);
         $this->assertStringContainsString('« Réservations reçues »', $mail->introLines[2]);
 
@@ -167,7 +171,7 @@ class BookingNotificationsTest extends TestCase
 
         $this->assertCount(1, $this->sms->messages);
         $this->assertSame('+237690000009', $this->sms->messages[0]['to']);
-        $this->assertStringContainsString('Marie Curie sent a stay request for', $this->sms->messages[0]['message']);
+        $this->assertStringContainsString('marie.c sent a stay request for', $this->sms->messages[0]['message']);
     }
 
     public function test_the_notification_keeps_the_status_at_send_time(): void
@@ -277,7 +281,7 @@ class BookingNotificationsTest extends TestCase
         $this->assertSame(0, $booking->offer->user->notifications()->count());
         $sent = $booking->user->notifications()->sole();
         $this->assertSame($booking->offer->user->getKey(), $sent->user_id);
-        $this->assertStringStartsWith('Vous avez refusé la demande de séjour de '.$booking->user->full_name, BookingNotification::for($booking, BookingStepEnum::REFUSED)->toArray($booking->offer->user)['body']);
+        $this->assertStringStartsWith('Vous avez refusé la demande de séjour de '.$booking->user->display_name, BookingNotification::for($booking, BookingStepEnum::REFUSED)->toArray($booking->offer->user)['body']);
     }
 
     public function test_a_request_lands_in_the_owner_notifications_tab_in_their_language(): void
@@ -291,7 +295,7 @@ class BookingNotificationsTest extends TestCase
         $notification = $owner->notifications()->sole();
         // Le type de l'action (décision 2026-11-22-notification-par-action).
         $this->assertSame('Stay request', $notification->data['title']);
-        $this->assertStringContainsString('Marie Curie sent a stay request for', $notification->data['body']);
+        $this->assertStringContainsString('marie.c sent a stay request for', $notification->data['body']);
         // Plus de « Traiter la demande » vers le calendrier : il répond sur la page de la demande (décision
         // 2026-12-02-repondre-sur-la-demande).
         $this->assertSame([null, null], [$notification->data['link'], $notification->data['link_label']]);
@@ -308,7 +312,7 @@ class BookingNotificationsTest extends TestCase
         $this->assertSame($booking->offer->bookings()->latest('id')->first()->formattedTotal('en'), $notification->data['total']);
         $this->assertSame($booking->offer_id, $notification->data['offer_id']);
         $this->assertSame([
-            ['text' => 'Marie Curie', 'link' => '/members/'.$booking->user_id],
+            ['text' => 'marie.c', 'link' => '/members/'.$booking->user_id],
             ['text' => $booking->offer->getTranslation('title', 'en'), 'link' => '/offers/'.$booking->offer_id],
         ], $notification->data['text_links']);
         $this->assertSame('Bonjour, je viens pour le travail.', $notification->data['message']);

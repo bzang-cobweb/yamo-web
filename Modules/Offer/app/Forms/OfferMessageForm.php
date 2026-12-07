@@ -76,7 +76,8 @@ class OfferMessageForm extends Form
     public function title(): string
     {
         $recipient = $this->member ?? $this->offer?->user;
-        $name = $recipient === null ? '' : trim((string) $recipient->first_name);
+        // Le nom d'utilisateur, à défaut le prénom (décision 2026-12-07-nom-affiche-membre).
+        $name = $recipient === null ? '' : (string) $recipient->display_name;
 
         return $name !== '' ? $name : (string) __('offer::message.title');
     }

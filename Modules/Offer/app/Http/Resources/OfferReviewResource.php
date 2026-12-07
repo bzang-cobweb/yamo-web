@@ -26,7 +26,7 @@ class OfferReviewResource extends JsonResource
         return [
             'id' => (string) $review->getKey(),
             /** Le prénom de l'auteur seulement. */
-            'author' => (string) ($review->user->first_name ?: $review->user->name),
+            'author' => (string) $review->user->display_name,
             /** Son pays, sa région et sa ville (« Douala, Littoral, Cameroun »), s'il l'autorise ; `null` sinon (décision 2026-11-27-confidentialite). */
             'author_location' => $review->user->reviewLocation(),
             'rating' => $review->rating,

@@ -53,7 +53,7 @@ class BookingAnswerForm extends Form
             // La demande, à lire (non envoyée).
             $booking === null ? null : Field::text('guest')
                 ->label(__('offer::booking.answer.guest'))
-                ->default((string) $booking->user->full_name)
+                ->default((string) $booking->user->display_name)
                 ->readonly(),
             $booking === null ? null : Field::text('dates')
                 ->label(__('offer::booking.answer.dates'))

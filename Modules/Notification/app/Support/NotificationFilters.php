@@ -387,10 +387,10 @@ class NotificationFilters
         }
 
         $query->where(function (Builder $group) use ($words, $term): void {
-            // Qui agit : chaque mot dans son prénom ou son nom (« Paul Etoa »).
+            // Qui agit : chaque mot dans son prénom, son nom ou son nom d'utilisateur (« Paul Etoa »).
             $group->whereIn('user_id', User::query()->select('id')->where(function (Builder $users) use ($words): void {
                 foreach ($words as $word) {
-                    $users->where(fn (Builder $name) => ContainsSearch::orWhere($name, ['first_name', 'last_name'], $word));
+                    $users->where(fn (Builder $name) => ContainsSearch::orWhere($name, ['first_name', 'last_name', 'name'], $word));
                 }
             }));
             foreach ($this->filters as $filter) {

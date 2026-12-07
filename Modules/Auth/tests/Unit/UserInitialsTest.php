@@ -28,4 +28,11 @@ class UserInitialsTest extends TestCase
     {
         $this->assertSame('Élodie Ängel', $this->user(['first_name' => 'Élodie', 'last_name' => 'Ängel'])->full_name);
     }
+
+    public function test_display_name_is_the_username_otherwise_the_first_name(): void
+    {
+        // Décision 2026-12-07-nom-affiche-membre.
+        $this->assertSame('etoile', $this->user(['name' => 'etoile', 'first_name' => 'Élodie', 'last_name' => 'Ängel'])->display_name);
+        $this->assertSame('Élodie', $this->user(['name' => ' ', 'first_name' => 'Élodie', 'last_name' => 'Ängel'])->display_name);
+    }
 }

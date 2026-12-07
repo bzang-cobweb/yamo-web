@@ -35,7 +35,7 @@ class OfferReviewListingApiTest extends TestCase
         $country = Country::query()->where('code', 'CM')->first() ?? Country::factory()->create(['code' => 'CM']);
         $offer = Offer::factory()->for($country)->create(['status' => 'published']);
         foreach ([['Awa', 5, 'Accueil chaleureux.'], ['Paul', 4, 'Bon rapport qualité-prix.'], ['Jean', 5, 'Très propre.']] as [$name, $rating, $comment]) {
-            OfferReview::factory()->for($offer)->for(User::factory()->create(['first_name' => $name]))->create(['rating' => $rating, 'comment' => $comment]);
+            OfferReview::factory()->for($offer)->for(User::factory()->create(['name' => $name, 'first_name' => $name]))->create(['rating' => $rating, 'comment' => $comment]);
         }
 
         return $offer;

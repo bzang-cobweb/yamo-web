@@ -49,7 +49,7 @@ class BookingInviteReviewForm extends Form
 
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : $this->booking->user->full_name.' · '.$this->booking->period(app()->getLocale());
+        return $this->booking === null ? null : $this->booking->user->display_name.' · '.$this->booking->period(app()->getLocale());
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

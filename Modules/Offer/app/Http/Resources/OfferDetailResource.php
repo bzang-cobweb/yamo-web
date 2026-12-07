@@ -423,7 +423,7 @@ class OfferDetailResource extends JsonResource
         }
 
         return array_values(array_filter([
-            filled($author->first_name) ? ['label' => __('offer::offer.publisher.name', [], $locale), 'value' => (string) $author->first_name] : null,
+            filled($author->display_name) ? ['label' => __('offer::offer.publisher.name', [], $locale), 'value' => (string) $author->display_name] : null,
             $author->created_at === null ? null : ['label' => __('offer::offer.publisher.since', [], $locale), 'value' => (string) DisplayTime::date($author->created_at, 'll', $locale)],
             ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($author->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)],
         ]));

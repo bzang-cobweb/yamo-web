@@ -21,7 +21,8 @@ final class ActorData
     {
         return [
             'id' => (string) $user->getKey(),
-            'name' => (string) $user->full_name,
+            // Le nom d'utilisateur, à défaut le prénom (décision 2026-12-07-nom-affiche-membre).
+            'name' => (string) $user->display_name,
             'initials' => (string) $user->initials,
             'photo' => MediaUrl::onRequestHost($user->publicAvatarUrl('list')),
             'online' => (bool) $user->is_online,

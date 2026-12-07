@@ -17,7 +17,7 @@ final class OfferRequestItem
     public static function make(Booking $booking, string $locale): ListItem
     {
         $when = implode(' · ', array_filter([$booking->type->label(), $booking->period($locale)]));
-        $member = trim((string) $booking->user?->full_name);
+        $member = (string) $booking->user?->display_name;
 
         return ListItem::make($booking->getKey(), $member !== '' ? $member : $when, $member !== '' ? $when : null)
             ->titleLink($member !== '' && $booking->user !== null ? '/members/'.$booking->user->getKey() : null)

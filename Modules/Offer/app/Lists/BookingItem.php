@@ -28,7 +28,7 @@ final class BookingItem
         $offer = $booking->offer;
         $built = app(DomainRegistry::class)->require()->itemTitle($offer) ?? (string) $offer->getTranslation('title', $locale);
         $subtitle = implode(' · ', array_filter([
-            $withGuest ? (string) $booking->user->full_name : null,
+            $withGuest ? (string) $booking->user->display_name : null,
             $booking->type->label(),
             $booking->period($locale),
             $mine || $booking->guests === null ? null : __('offer::booking.list.guests', ['count' => $booking->guests], $locale),

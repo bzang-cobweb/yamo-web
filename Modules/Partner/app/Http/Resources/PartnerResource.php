@@ -119,6 +119,8 @@ class PartnerResource extends JsonResource
 
         return $users->map(fn (User $user): array => [
             ...ActorData::from($user),
+            // Entre membres d'un partenaire : « Prénom Nom » (décision 2026-12-07-nom-affiche-membre).
+            'name' => (string) $user->full_name,
             // Ses coordonnées, pour le panneau d'un membre : entre comptes d'un même partenaire (décision
             // 2026-11-27-partenaire-membre-panneau).
             'email' => $user->email,

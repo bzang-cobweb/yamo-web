@@ -38,7 +38,7 @@ class OfferReviewApiTest extends TestCase
 
     private function member(string $firstName = 'Awa'): User
     {
-        $user = User::factory()->create(['first_name' => $firstName, 'locale' => 'fr']);
+        $user = User::factory()->create(['name' => $firstName, 'first_name' => $firstName, 'locale' => 'fr']);
         $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
 
         return $user;
@@ -278,7 +278,7 @@ class OfferReviewApiTest extends TestCase
         // Décision 2026-11-19-nuit-tous-les-avis.
         $offer = Offer::factory()->create(['status' => 'published']);
         foreach (range(1, 23) as $index) {
-            OfferReview::factory()->for($offer)->for(User::factory()->create(['first_name' => "Auteur {$index}"]))
+            OfferReview::factory()->for($offer)->for(User::factory()->create(['name' => "Auteur {$index}", 'first_name' => "Auteur {$index}"]))
                 ->create(['rating' => 4, 'comment' => "Avis {$index}", 'updated_at' => now()->subMinutes(100 - $index)]);
         }
 

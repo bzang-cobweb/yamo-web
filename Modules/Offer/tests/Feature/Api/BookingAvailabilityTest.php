@@ -277,7 +277,7 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame('Accepter la demande', $data['navigation_title']);
         // Titre : le logement ; sous-titre : le membre et la date (décision 2026-11-22-formulaire-logement-en-titre).
         $this->assertSame($offer->getTranslation('title', 'fr'), $data['title']);
-        $this->assertStringStartsWith($chosen->user->full_name.' · ', $data['subtitle']);
+        $this->assertStringStartsWith($chosen->user->display_name.' · ', $data['subtitle']);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);
         $box = collect($data['fields'])->firstWhere('name', 'accept_other_visits');

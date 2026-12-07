@@ -170,7 +170,7 @@ class BookingThreadTest extends TestCase
         // Sa réponse remonte la première demande en tête, dans ses mots, sans qui agit.
         $cards = $this->cards($this->owner);
         $this->assertCount(2, $cards);
-        $this->assertStringStartsWith('Vous avez accepté la demande de séjour de '.$this->guest->full_name, $cards[0]['body']);
+        $this->assertStringStartsWith('Vous avez accepté la demande de séjour de '.$this->guest->display_name, $cards[0]['body']);
         $this->assertNull($cards[0]['actor']);
         $this->assertNull($cards[0]['summary']);
         $this->assertSame(['label' => 'Acceptée', 'tone' => 'success'], $cards[0]['tag']);
@@ -250,7 +250,7 @@ class BookingThreadTest extends TestCase
     {
         // Décision 2026-11-21-detail-reservation-contact ; seulement une fois acceptée (décision 2026-11-29-consentements).
         $this->owner->forceFill(['first_name' => 'Paul', 'last_name' => 'Hôte', 'email' => 'hote@example.test', 'phone' => '+237690000001'])->save();
-        $this->guest->forceFill(['first_name' => 'Léa', 'last_name' => 'Membre', 'email' => 'membre@example.test', 'phone' => null])->save();
+        $this->guest->forceFill(['name' => 'lea.m', 'first_name' => 'Léa', 'last_name' => 'Membre', 'email' => 'membre@example.test', 'phone' => null])->save();
         $booking = $this->request(3);
         $contact = fn (User $reader): array => array_values(array_filter(
             $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data.booking.lines'),
@@ -261,7 +261,7 @@ class BookingThreadTest extends TestCase
         $waiting = ['key' => 'contact', 'label' => 'Coordonnées', 'value' => 'Visibles une fois la demande acceptée'];
         $this->assertSame([$waiting], $contact($this->guest));
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Membre', 'value' => 'Léa Membre', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Membre', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
             $waiting,
         ], $contact($this->owner));
 
@@ -276,7 +276,7 @@ class BookingThreadTest extends TestCase
         ], $host);
         // Sans téléphone : pas de ligne.
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Membre', 'value' => 'Léa Membre', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Membre', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
             ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).

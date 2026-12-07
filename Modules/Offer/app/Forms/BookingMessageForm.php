@@ -52,12 +52,12 @@ class BookingMessageForm extends Form
         ];
     }
 
-    /** Le prénom de celui à qui l'on écrit ; à défaut, « Écrire ». */
+    /** Le nom affiché de celui à qui l'on écrit (décision 2026-12-07-nom-affiche-membre) ; à défaut, « Écrire ». */
     public function title(): string
     {
         $booking = $this->booking;
         $recipient = $booking === null ? null : ((int) $booking->user_id === (int) $this->user?->getAuthIdentifier() ? $booking->offer?->user : $booking->user);
-        $name = trim((string) $recipient?->first_name);
+        $name = (string) $recipient?->display_name;
 
         return $name !== '' ? $name : (string) __('offer::booking.message.write');
     }

@@ -79,7 +79,7 @@ class RemindBookingsCommandTest extends TestCase
         $this->assertSame(['/lists/offer.bookings', 'Mes réservations'], [$guest['link'], $guest['link_label']]);
 
         $host = (new BookingReminder($stay, host: true))->toArray($stay->offer->user);
-        $this->assertSame($stay->user->full_name.' arrive demain à « '.$title.' » ('.$stay->period('fr').').', $host['body']);
+        $this->assertSame($stay->user->display_name.' arrive demain à « '.$title.' » ('.$stay->period('fr').').', $host['body']);
         $this->assertSame(['/offers/'.$stay->offer_id.'/calendar?day='.$stay->check_in->toDateString(), 'Calendrier'], [$host['link'], $host['link_label']]);
 
         $this->assertStringStartsWith('Votre visite de « ', (new BookingReminder($visit))->toArray($visit->user)['body']);

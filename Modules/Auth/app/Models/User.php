@@ -168,6 +168,19 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     }
 
     /**
+     * Le nom montré aux autres membres : le nom d'utilisateur, à défaut le prénom (décision
+     * 2026-12-07-nom-affiche-membre). Les membres d'un partenaire gardent « Prénom Nom » (`full_name`).
+     */
+    protected function displayName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $name = trim((string) $this->name);
+
+            return $name !== '' ? $name : trim((string) $this->first_name);
+        });
+    }
+
+    /**
      * Photo de profil : un seul fichier (une nouvelle photo remplace l'ancienne),
      * déjà optimisé en WebP par `AvatarService`. Supprimer le compte la supprime.
      */
