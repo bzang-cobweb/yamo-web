@@ -210,8 +210,8 @@ class OfferCalendarApiTest extends TestCase
         $this->assertCount(2, $panel['items']);
         $this->assertEqualsCanonicalizing([$studio->getTranslation('title', 'fr'), 'Maison Bonapriso'], array_column($panel['items'], 'detail'));
         $this->assertNull($panel['action']);
-        // Sans boutons : on répond sur la page de la demande (décision 2026-12-02-repondre-sur-la-demande).
-        $this->assertSame([], collect($panel['items'])->firstWhere('detail', 'Maison Bonapriso')['actions']);
+        // Les boutons de la demande sur sa carte (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
+        $this->assertNotSame([], collect($panel['items'])->firstWhere('detail', 'Maison Bonapriso')['actions']);
         // Une ligne par offre (décision 2026-12-02-calendrier-offres-du-jour) : d'abord celle qui attend une réponse ; ses
         // pastilles ; elle ouvre son calendrier sur ce jour.
         $this->assertSame([(string) $house->getKey(), (string) $studio->getKey()], array_column($panel['offers'], 'id'));
@@ -301,6 +301,29 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame(['Acceptée', 'En attente', 'En conflit', 'Indisponible'], array_column($data['legend'], 'label'));
     }
 
+    public function test_a_request_of_the_day_opens_its_short_page(): void
+    {
+        // Décision 2026-12-07-calendrier-page-courte : une page, pas un formulaire ; le membre, les dates, le statut, les
+        // boutons.
+        $offer = $this->home();
+        $pending = $this->stay($offer, 40, 43);
+
+        $day = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->assertOk()->json('data');
+        $this->assertSame('/profile/menu/booking.'.$pending->getKey().'.calendar', $day['items'][0]['link']);
+
+        $page = $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$pending->getKey().'.calendar')->assertOk()->json();
+        $this->assertSame([(string) $pending->user->display_name, 'En attente', []], [$page['header']['title'], $page['header']['tags'][0]['label'], $page['data']]);
+        $this->assertStringStartsWith('du ', $page['header']['subtitle']);
+        $this->assertSame(['Accepter', 'Refuser'], [$page['footer']['label'], $page['footer']['secondary']['label']]);
+        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), $page['menu'][0]['link']);
+
+        // Séjour terminé : « Laisser votre avis ».
+        $done = $this->stay($offer, -6, -3, BookingStatusEnum::COMPLETED);
+        $this->assertSame('Laisser votre avis', $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$done->getKey().'.calendar')->json('footer.label'));
+        // Une autre page que `calendar` : 404.
+        $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$pending->getKey().'.autre')->assertNotFound();
+    }
+
     public function test_the_day_panel_lists_its_requests_with_their_buttons_and_blocks_or_unblocks(): void
     {
         $offer = $this->home();
@@ -310,19 +333,27 @@ class OfferCalendarApiTest extends TestCase
         $day = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->assertOk()->json('data');
         $this->assertSame([(string) $pending->getKey()], array_column($day['items'], 'id'));
         // Sans afficher ou masquer l'adresse (décision 2026-11-22-calendrier-sans-adresse).
-        // Sans boutons : la carte ouvre la page de la demande, où l'on répond (décision 2026-12-02-repondre-sur-la-demande).
-        $this->assertSame([], $day['items'][0]['actions']);
-        // En lignes d'agenda : le nom, le type et les dates, le statut ; la ligne ouvre la page de la demande (décision
-        // 2026-12-02-calendrier-lignes-agenda).
-        $this->assertSame([
-            'id' => $day['items'][0]['id'], 'title' => $day['items'][0]['title'], 'subtitle' => $day['items'][0]['subtitle'],
-            'status' => ['label' => 'En attente', 'tone' => 'warning'], 'link' => $day['items'][0]['link'],
-        ], $day['entries'][0]);
+        // Sur la carte, ses boutons : « Accepter » et « Refuser », chacun son formulaire (décision
+        // 2026-12-07-calendrier-boutons-sur-les-cartes) ; plus de lignes d'agenda.
+        $this->assertSame([['Accepter', 'primary', 'offer.booking.accept'], ['Refuser', 'destructive', 'offer.booking.refuse']], array_map(fn (array $action): array => [$action['label'], $action['style'], $action['form']['form']], $day['items'][0]['actions']));
+        $this->assertArrayNotHasKey('entries', $day);
+        // Ouverts dans un panneau (décision 2026-12-07-calendrier-boutons-en-panneau).
+        $this->assertSame(['sheet', 'sheet'], array_column($day['items'][0]['actions'], 'opens_in'));
+        // « Accepter » et « Refuser » : le membre dans la barre, la demande en titre, les dates dessous (décision
+        // 2026-12-07-panneau-membre-titre-type).
+        foreach (['offer.booking.accept', 'offer.booking.refuse'] as $name) {
+            $form = $this->asUser($offer->user)->getJson("/api/v1/forms/{$name}?record={$pending->getKey()}")->assertOk()->json('data');
+            $this->assertSame([(string) $pending->user->display_name, 'Demande de séjour', $pending->period('fr')], [$form['navigation_title'], $form['title'], $form['subtitle']]);
+        }
+        // Sans la date de la dernière notification ; le statut à droite (décision 2026-12-07-calendrier-statut-a-droite).
+        $this->assertNull($day['items'][0]['date'] ?? null);
+        $this->assertSame('right', $day['items'][0]['tag']['position']);
         // La carte de « Demandes reçues », la même que dans la liste (décision 2026-11-22-calendrier-carte-demandes-recues) :
         // le statut, le nom du membre, le type et les dates.
         $card = $day['items'][0];
         $received = collect($this->asUser($offer->user)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->firstWhere('id', (string) $pending->getKey());
-        $this->assertSame([$received['title'], $received['subtitle'], $received['tag']], [$card['title'], $card['subtitle'], $card['tag']]);
+        // Le même statut, placé à droite dans le calendrier (décision 2026-12-07-calendrier-statut-a-droite).
+        $this->assertSame([$received['title'], $received['subtitle'], [...$received['tag'], 'position' => 'right']], [$card['title'], $card['subtitle'], $card['tag']]);
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).
@@ -333,7 +364,7 @@ class OfferCalendarApiTest extends TestCase
         // Sans le message (décision 2026-11-22-calendrier-sans-message).
         $pending->update(['message' => 'J’arrive tard.']);
         $this->assertNull($this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->json('data.items.0.quote'));
-        $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $card['tag']);
+        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'position' => 'right'], $card['tag']);
         // Le jour en toutes lettres (décision 2026-12-02-calendrier-sans-erreur).
         $long = today()->addDays(41)->locale('fr')->isoFormat('dddd D MMMM');
         // « Indisponible » plutôt que « bloquer » (décision 2026-12-02-jour-indisponible).

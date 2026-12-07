@@ -93,24 +93,23 @@ class PruneBookingThreadsCommandTest extends TestCase
         $this->assertNull(DatabaseNotification::query()->find($other->getKey()));
     }
 
-    public function test_a_request_without_thread_opens_its_short_page(): void
+    public function test_a_request_without_thread_keeps_its_page_with_a_line_instead_of_the_discussion(): void
     {
         $booking = $this->booking(BookingStatusEnum::REFUSED, ['answered_at' => now()->subDays(40)]);
         $this->artisan('booking:prune-threads')->assertSuccessful();
         $owner = $booking->offer->user;
         $owner->forceFill(['locale' => 'fr'])->save();
 
-        $form = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
-            ->getJson('/api/v1/forms/offer.booking.summary?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame('Demande de séjour', $form['title']);
-        $this->assertSame(['offer', 'guest', 'dates', 'guests', 'total', 'status'], array_column($form['fields'], 'name'));
-        // Pas de bouton ni d'envoi.
-        $this->assertTrue($form['submit']['hidden']);
-        $this->assertArrayNotHasKey('endpoint', $form['submit']);
+        // La page de la demande (décision 2026-12-07-page-demande) : « Discussion » le dit, sans lien.
+        $page = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json();
+        $discussion = collect($page['data'])->firstWhere('key', 'discussion');
+        $this->assertSame([true, "L'historique et la conversation de cette demande ne sont plus conservés."], [$discussion['info'], $discussion['description']]);
+        $this->assertArrayNotHasKey('link', $discussion);
 
         // Un autre compte : 404.
         $this->app['auth']->forgetGuards();
         $this->withToken(User::factory()->create()->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM'])
-            ->getJson('/api/v1/forms/offer.booking.summary?record='.$booking->getKey())->assertNotFound();
+            ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertNotFound();
     }
 }

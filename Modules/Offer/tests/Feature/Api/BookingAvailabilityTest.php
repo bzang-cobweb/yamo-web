@@ -274,10 +274,10 @@ class BookingAvailabilityTest extends TestCase
         $this->assertNull($data['notice']);
         // Barre du haut : « Accepter la demande » ; titre : le membre et la date ; sous-titre : le logement ; pas de
         // description ; centrés (décision 2026-11-22-formulaire-titre-navigation).
-        $this->assertSame('Accepter la demande', $data['navigation_title']);
-        // Titre : le logement ; sous-titre : le membre et la date (décision 2026-11-22-formulaire-logement-en-titre).
-        $this->assertSame($offer->getTranslation('title', 'fr'), $data['title']);
-        $this->assertStringStartsWith($chosen->user->display_name.' · ', $data['subtitle']);
+        // Le membre dans la barre ; la demande en titre, les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
+        $this->assertSame((string) $chosen->user->display_name, $data['navigation_title']);
+        $this->assertSame('Demande de '.($chosen->type->value === 'visit' ? 'visite' : 'séjour'), $data['title']);
+        $this->assertSame($chosen->period('fr'), $data['subtitle']);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);
         $box = collect($data['fields'])->firstWhere('name', 'accept_other_visits');

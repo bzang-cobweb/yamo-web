@@ -59,7 +59,10 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
 
         $form = $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame('Laisser votre avis', $form['title']);
+        // Le membre en titre, les dates dessous (décision 2026-12-07-formulaires-demande-membre-dates).
+        // Le membre dans la barre ; « Demande de séjour » en titre, les dates dessous (décision
+        // 2026-12-07-panneau-membre-titre-type).
+        $this->assertSame([(string) $this->guest->display_name, 'Demande de séjour', $booking->period('fr')], [$form['navigation_title'], $form['title'], $form['subtitle']]);
         $this->assertSame('/v1/bookings/'.$booking->getKey().'/guest-review', $form['submit']['endpoint']);
 
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
@@ -72,7 +75,7 @@ class GuestReviewApiTest extends TestCase
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '5', 'comment' => 'Très soigneux.'])->assertNoContent();
         $this->assertSame([5.0, 'Très soigneux.'], [$booking->guestReview()->sole()->rating, $booking->guestReview()->sole()->comment]);
         Notification::assertSentToTimes($this->guest, GuestReviewed::class, 1);
-        $this->assertSame('Modifier votre avis', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->json('data.title'));
+        $this->assertSame((string) $this->guest->display_name, $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->json('data.navigation_title'));
     }
 
     public function test_a_visit_is_not_rated(): void

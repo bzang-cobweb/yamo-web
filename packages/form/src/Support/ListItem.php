@@ -403,9 +403,11 @@ final class ListItem
      *
      * @param  array<string, string>|null  $filter
      */
-    public function action(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null): self
+    public function action(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null): self
     {
-        $this->actions[] = $this->describeAction($label, $style, $confirm, $submission, $form, $record, $link, $filter, $list, $panel);
+        // `$opensIn` with `$form`: `sheet`, the form opens in a panel at the height it serves (the calendar's cards,
+        // decision 2026-12-07-calendrier-boutons-en-panneau).
+        $this->actions[] = [...$this->describeAction($label, $style, $confirm, $submission, $form, $record, $link, $filter, $list, $panel), ...($opensIn === null ? [] : ['opens_in' => $opensIn])];
 
         return $this;
     }
@@ -462,6 +464,7 @@ final class ListItem
             // The already chosen filters of the opened screen, if it has any (decision 2026-11-21-lien-notifications).
             ...(isset($action['filter']) ? ['list' => $action['list'], 'filter' => $action['filter']] : []),
             ...(isset($action['panel']) ? ['panel' => $action['panel']] : []),
+            ...(isset($action['opens_in']) ? ['opens_in' => $action['opens_in']] : []),
         ];
     }
 
@@ -486,6 +489,20 @@ final class ListItem
         // `$onImage`: on the photo, top right, in place of the favorite heart (decision
         // 2026-11-21-statut-a-la-place-du-coeur).
         $this->tag = ['label' => $label, 'tone' => $tone, ...($onImage ? ['on_image' => true] : [])];
+
+        return $this;
+    }
+
+    /**
+     * The status badge set by `tag()`, on the right of the title and subtitle, vertically centred on them, rather than
+     * on its own line above the title (the calendar's cards, decision 2026-12-07-calendrier-statut-a-droite). No effect
+     * without a badge.
+     */
+    public function tagRight(): self
+    {
+        if ($this->tag !== null) {
+            $this->tag['position'] = 'right';
+        }
 
         return $this;
     }

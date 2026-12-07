@@ -581,92 +581,78 @@ class BookingThreadTest extends TestCase
         $this->assertTrue($this->api($this->guest, 'GET', '/'.$own->getKey())->json('data.read'));
     }
 
-    public function test_the_requester_button_edits_the_request_while_it_is_pending(): void
+    public function test_the_request_page_holds_the_decisions_and_the_discussion_only_writes(): void
     {
+        // Décision 2026-12-07-page-demande.
         $booking = $this->request(3);
-        $page = fn (User $reader): array => $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data');
-
-        // Le membre, demande en attente : « Modifier » ouvre le formulaire prérempli.
-        $this->assertSame('/profile/offer.booking.edit?record='.$booking->getKey(), $page($this->guest)['link']);
-        $this->assertSame('Modifier', $page($this->guest)['link_label']);
-        // Le propriétaire répond ici : « Accepter », et « Refuser » en second bouton, ouvrent leur formulaire (décision
-        // 2026-12-02-repondre-sur-la-demande).
-        $this->assertSame(
-            ['/profile/offer.booking.accept?record='.$booking->getKey(), 'Accepter', '/profile/offer.booking.refuse?record='.$booking->getKey(), 'Refuser'],
-            [$page($this->owner)['link'], $page($this->owner)['link_label'], $page($this->owner)['secondary_link'], $page($this->owner)['secondary_link_label']],
-        );
-
-        // « Annuler », second bouton, ouvre le formulaire d'annulation (décision 2026-11-21-annuler-depuis-le-detail).
-        $this->assertSame(['/profile/offer.booking.cancel?record='.$booking->getKey(), 'Annuler'], [$page($this->guest)['secondary_link'], $page($this->guest)['secondary_link_label']]);
-
-        // Une fois répondue : « Écrire » en bas, pour les deux ; le reste dans le menu ⋮ (décision 2026-12-04-messages-demande).
-        app(BookingService::class)->answer($booking, true);
-        $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
-        $this->assertSame($write, [$page($this->owner)['link'], $page($this->owner)['link_label']]);
-        // Acceptée, pas encore commencée : toujours annulable, « Annuler » dans le menu.
-        $this->assertSame($write, [$page($this->guest)['link'], $page($this->guest)['link_label']]);
-        $this->assertArrayNotHasKey('secondary_link', $page($this->guest));
-        $menu = fn (User $reader): array => collect($page($reader)['menu'])->mapWithKeys(fn (array $entry): array => [$entry['label'] => $entry['link']])->all();
-        $this->assertSame('/profile/offer.booking.cancel?record='.$booking->getKey(), $menu($this->guest)['Annuler']);
-
-        // Terminée : « Laisser un avis », tant qu'il n'en a pas donné (décision 2026-11-22-avis-apres-demande-terminee).
-        $this->travel(10)->days();
-        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande), depuis le menu.
-        $this->assertSame('/profile/offer.review?record='.$booking->getKey(), $menu($this->guest)['Laisser un avis']);
-        $this->assertSame($write, [$page($this->guest)['link'], $page($this->guest)['link_label']]);
-        // Le propriétaire : « Inviter à donner un avis » ouvre son formulaire, qui envoie l'invitation (décision
-        // 2026-11-22-inviter-avis-depuis-la-demande), depuis le menu.
-        $this->assertSame('/profile/offer.booking.invite-review?record='.$booking->getKey(), $menu($this->owner)['Inviter à donner un avis']);
         $call = function (User $user, string $method, string $uri): TestResponse {
             $this->app['auth']->forgetGuards();
 
             return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->json($method, '/api/v1'.$uri);
         };
-        $form = $call($this->owner, 'GET', '/forms/offer.booking.invite-review?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame(['Inviter à donner un avis', [], 'POST', "/v1/bookings/{$booking->getKey()}/invite-review"], [$form['title'], $form['fields'], $form['submit']['method'], $form['submit']['endpoint']]);
-        $call($this->guest, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertNotFound();
+        $space = fn (User $reader): array => $call($reader, 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json();
+        $footer = fn (User $reader): ?array => $space($reader)['footer'];
+        $menu = fn (User $reader): array => collect($space($reader)['menu'])->keyBy('key')->all();
+        $thread = fn (User $reader): array => $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data');
+        $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
+
+        // La discussion : « Écrire » seulement, et « Voir la demande » dans son menu ⋮.
+        foreach ([$this->guest, $this->owner] as $reader) {
+            $this->assertSame($write, [$thread($reader)['link'], $thread($reader)['link_label']]);
+            $this->assertArrayNotHasKey('secondary_link', $thread($reader));
+            $this->assertSame('/profile/menu/booking.'.$booking->getKey(), collect($thread($reader)['menu'])->firstWhere('key', 'booking')['link']);
+        }
+
+        // En attente : « Modifier » et « Annuler » pour le membre, « Accepter » et « Refuser » pour le propriétaire.
+        $this->assertSame(['Modifier', 'offer.booking.edit', 'Annuler', 'offer.booking.cancel'], [$footer($this->guest)['label'], $footer($this->guest)['form'], $footer($this->guest)['secondary']['label'], $footer($this->guest)['secondary']['form']]);
+        $this->assertSame(['Accepter', 'offer.booking.accept', 'Refuser', 'offer.booking.refuse', (string) $booking->getKey()], [$footer($this->owner)['label'], $footer($this->owner)['form'], $footer($this->owner)['secondary']['label'], $footer($this->owner)['secondary']['form'], $footer($this->owner)['record']]);
+        // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
+        $page = $space($this->owner);
+        $this->assertSame(['Demande de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
+        $this->assertStringStartsWith('Séjour · du ', $page['header']['subtitle']);
+        $this->assertStringStartsWith('/notifications/', collect($page['data'])->firstWhere('key', 'discussion')['link']);
+        // Ses lignes en quatre blocs (décision 2026-12-07-page-demande-regroupee) : « Membre » vers sa page chez le
+        // propriétaire, « Contact » chez le membre.
+        // Sans adresse dans l'offre de ce test, pas de bloc d'adresse.
+        $this->assertSame(['discussion', 'group-dates', 'group-contact', 'group-price'], array_column($page['data'], 'key'));
+        $groups = collect($page['data'])->keyBy('key');
+        $this->assertSame(['Dates', 'Membre', 'Prix'], [$groups['group-dates']['label'], $groups['group-contact']['label'], $groups['group-price']['label']]);
+        $this->assertSame('/members/'.$this->guest->getKey(), $groups['group-contact']['link']);
+        $this->assertStringContainsString("\n", $groups['group-dates']['description']);
+        $this->assertSame('Contact', collect($space($this->guest)['data'])->firstWhere('key', 'group-contact')['label']);
+        $this->assertSame('/offers/'.$booking->offer_id, $menu($this->owner)['public']['link']);
+
+        // Acceptée, pas encore commencée : « Annuler » pour le membre ; rien pour le propriétaire.
+        app(BookingService::class)->answer($booking, true);
+        $this->assertSame(['Annuler', 'offer.booking.cancel'], [$footer($this->guest)['label'], $footer($this->guest)['form']]);
+        $this->assertArrayNotHasKey('secondary', $footer($this->guest));
+        $this->assertNull($footer($this->owner));
+
+        // Terminée : « Laisser un avis » pour le membre, « Laisser votre avis » pour le propriétaire, « Inviter à donner
+        // un avis » dans son menu ⋮.
+        $this->travel(10)->days();
+        $this->assertSame(['Laisser un avis', 'offer.review', (string) $booking->getKey()], [$footer($this->guest)['label'], $footer($this->guest)['form'], $footer($this->guest)['record']]);
+        $this->assertSame(['Laisser votre avis', 'offer.booking.review-guest'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
+        $this->assertSame('offer.booking.invite-review', $menu($this->owner)['invite_review']['form']);
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertNoContent();
         $this->assertNotNull($booking->refresh()->review_invited_at);
-        $invitation = DatabaseNotification::query()->where('notifiable_id', $this->guest->getKey())->where('type', BookingReviewInvitation::class)->sole();
-        $this->assertSame('Votre avis', $invitation->data['title']);
-        // Une carte à elle, en tête du membre : retirée pour relire la page de la demande.
-        $invitation->delete();
-        // Avec un avis du membre : plus d'invitation possible ; « Écrire » reste.
+        DatabaseNotification::query()->where('notifiable_id', $this->guest->getKey())->where('type', BookingReviewInvitation::class)->sole()->delete();
+
+        // Les avis donnés : « Modifier … », et leurs lignes sur la page ; plus d'invitation possible.
         $booking->offer->reviews()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
-        $this->assertArrayNotHasKey('Inviter à donner un avis', $menu($this->owner));
-        // Le propriétaire, séjour terminé : « Laisser votre avis » en bouton, « Écrire » à côté (décision
-        // 2026-12-07-avis-proprietaire-page-demande).
-        $this->assertSame(['/profile/offer.booking.review-guest?record='.$booking->getKey(), 'Laisser votre avis'], [$page($this->owner)['link'], $page($this->owner)['link_label']]);
-        $this->assertSame($write, [$page($this->owner)['secondary_link'], $page($this->owner)['secondary_link_label']]);
-        $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review")->assertForbidden();
-        // Le membre : « Modifier mon avis », le même formulaire, et son avis dans « Info » (décision
-        // 2026-12-02-mon-avis-sur-la-demande).
-        $this->assertSame('/profile/offer.review?record='.$booking->getKey(), $menu($this->guest)['Modifier mon avis']);
-        $this->assertSame(['key' => 'review', 'label' => 'Votre avis', 'value' => '5 ★'], collect($page($this->guest)['booking']['lines'])->firstWhere('key', 'review'));
-        $this->assertNull(collect($page($this->owner)['booking']['lines'])->firstWhere('key', 'review'));
-        // Et dans un encadré sous la conversation (décision 2026-12-02-avis-encadre-demande) ; pas pour le propriétaire.
-        $this->assertEquals(['title' => 'Votre avis', 'rating' => 5, 'rating_text' => '5', 'text' => 'Parfait.', 'stamp' => now()->locale('fr')->isoFormat('ll')], $page($this->guest)['boxes'][1]);
-        $this->assertNotContains('Votre avis', array_column($page($this->owner)['boxes'], 'title'));
-        // Son avis à lui donné : « Modifier votre avis », et son avis dans un encadré (décision
-        // 2026-12-07-avis-proprietaire-page-demande).
         $booking->guestReview()->create(['author_id' => $this->owner->getKey(), 'user_id' => $this->guest->getKey(), 'rating' => 4.5, 'comment' => 'Soigneuse.']);
-        $owner = $page($this->owner);
-        $this->assertSame('Modifier votre avis', $owner['link_label']);
-        $this->assertSame(['Votre avis', 4.5, 'Soigneuse.'], [collect($owner['boxes'])->last()['title'], collect($owner['boxes'])->last()['rating'], collect($owner['boxes'])->last()['text']]);
-        // En tête, pour les deux, le statut seul (décision 2026-12-04-encadre-statut-seul), en note centrée sans cadre.
-        foreach ([$this->guest, $this->owner] as $reader) {
-            $top = $page($reader)['boxes'][0];
-            $this->assertSame(['top', '', ['label' => 'Terminée', 'tone' => 'neutral'], null], [$top['position'], $top['title'], $top['tag'], $top['text']]);
-            $this->assertSame([true, false, true, true, true], [$top['centered'], $top['bordered'], $top['attached'], $top['fit'], $top['filled']]);
-            $this->assertArrayNotHasKey('layout', $top);
-        }
+        $this->assertSame('Modifier mon avis', $footer($this->guest)['label']);
+        $this->assertSame('Modifier votre avis', $footer($this->owner)['label']);
+        $this->assertArrayNotHasKey('invite_review', $menu($this->owner));
+        $this->assertSame('5 ★ · Parfait.', collect($space($this->guest)['data'])->firstWhere('label', 'Votre avis')['description']);
+        $this->assertSame('4,5 ★ · Soigneuse.', collect($space($this->owner)['data'])->firstWhere('label', 'Votre avis')['description']);
+        // Dans la discussion, les avis restent dans leur encadré.
+        $this->assertContains('Votre avis', array_column($thread($this->guest)['boxes'], 'title'));
+        $this->assertContains('Votre avis', array_column($thread($this->owner)['boxes'], 'title'));
         $this->travelBack();
 
-        // Annulée avec un message : plus de bouton, le message dans le suivi du propriétaire.
-        $this->travel(5)->minutes();
-        app(BookingService::class)->cancel($booking->refresh(), 'Empêchement.');
-        $this->assertArrayNotHasKey('secondary_link', $page($this->guest));
-        $this->assertSame('Empêchement.', collect($page($this->owner)['history'])->last()['message']);
+        // Un autre compte : 404.
+        $call(User::factory()->create(), 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertNotFound();
     }
 
     public function test_an_edited_request_replaces_its_step_by_a_new_unread_one_for_the_owner(): void

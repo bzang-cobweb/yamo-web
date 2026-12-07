@@ -12,10 +12,10 @@ use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
-use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Lists\Concerns\FiltersBookings;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Support\BookingSpaceMenu;
 
 /**
  * « Mes réservations » (décision 2026-11-19-contrat-reservations) : les demandes du
@@ -131,7 +131,8 @@ class BookingListing extends Listing
         // (décision 2026-11-21-reservation-comme-notification).
         $notification = $record->getAttribute('thread_notification_id');
         $item = BookingItem::make($record, $locale, mine: true)
-            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/profile/'.BookingSummaryForm::name().'?record='.$record->getKey());
+            // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
+            ->link(BookingSpaceMenu::link($record));
         // Ni note des avis ni œil vers la fiche : la carte suit une réservation, elle ne sert pas à choisir une offre
         // (décision 2026-12-02-reservations-carte-recentree).
         // Le statut sur la photo, en haut à gauche (décision 2026-11-21-reservations-statut-coeur).

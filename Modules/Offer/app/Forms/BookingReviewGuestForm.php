@@ -62,13 +62,22 @@ class BookingReviewGuestForm extends Form
 
     public function title(): string
     {
-        return __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
+        // « Demande de séjour » ; les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
+        return $this->booking === null ? __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title')) : __('offer::booking.notify.card_title.'.$this->booking->type->value);
+    }
+
+    /** Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type). */
+    public function navigationTitle(): ?string
+    {
+        $name = (string) $this->booking?->user?->display_name;
+
+        return $name !== '' ? $name : __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
     }
 
     /** Le membre et les dates, comme « Inviter à donner son avis ». */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : $this->booking->user->display_name.' · '.$this->booking->period(app()->getLocale());
+        return $this->booking?->period(app()->getLocale());
     }
 
     public function fitsContent(): bool

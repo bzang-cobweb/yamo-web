@@ -25,7 +25,6 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
-use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
@@ -53,6 +52,7 @@ use Modules\Offer\Policies\OfferPolicy;
 use Modules\Offer\Policies\OfferReviewPolicy;
 use Modules\Offer\Policies\WishlistPolicy;
 use Modules\Offer\Support\BookingCache;
+use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\MemberVisibility;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -153,7 +153,6 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(BookingAcceptForm::class);
         $this->app->make(FormRegistry::class)->register(BookingInviteReviewForm::class);
         $this->app->make(FormRegistry::class)->register(BookingReviewGuestForm::class);
-        $this->app->make(FormRegistry::class)->register(BookingSummaryForm::class);
         // Écrire dans le fil d'une demande (décision 2026-12-04-messages-demande).
         $this->app->make(FormRegistry::class)->register(BookingMessageForm::class);
         $this->app->make(ListingRegistry::class)->register(BookingListing::class);
@@ -167,6 +166,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         // reçues ne sont plus un lien du menu : elles s'ouvrent depuis chaque logement.
         // La page d'une offre, un sous-menu du profil, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
         $this->app->make(ProfileSubMenus::class)->add(OfferSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(OfferSpaceMenu::class)->resolve($user, $rest));
+        // La page d'une demande (décision 2026-12-07-page-demande).
+        $this->app->make(ProfileSubMenus::class)->add(BookingSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(BookingSpaceMenu::class)->resolve($user, $rest));
 
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('traveler', fn (): string => __('offer::offer.profile_groups.traveler'), 20);

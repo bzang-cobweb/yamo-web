@@ -349,12 +349,16 @@ return [
     ],
     // `booking:prune-threads` (décision 2026-12-07-fil-demande-supprime-apres-cloture).
     'threads_pruned' => ':count fil(s) de demandes closes supprimé(s).',
-    // La page réduite d'une demande sans fil (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+    // Une demande sans fil, sur sa page (décisions 2026-12-07-fil-demande-supprime-apres-cloture et 2026-12-07-page-demande).
     'summary' => [
-        'offer' => 'Logement',
-        'guests' => 'Personnes',
-        'total' => 'Total',
-        'status' => 'Statut',
         'subtitle' => 'L\'historique et la conversation de cette demande ne sont plus conservés.',
+    ],
+    // La page d'une demande (décision 2026-12-07-page-demande).
+    'space' => [
+        'discussion' => 'Discussion',
+        'dates' => 'Dates',
+        'contact' => 'Contact',
+        'price' => 'Prix',
+        'open' => 'Voir la demande',
     ],
 ];

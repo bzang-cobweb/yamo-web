@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -16,6 +17,7 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Support\BookingSpaceMenu;
 
 /**
  * Le calendrier d'une offre, vu par son propriétaire (décision
@@ -222,7 +224,7 @@ class OfferCalendar
      * Accepter / Refuser ; « Bloquer ce jour » (libre, à venir, sans séjour accepté)
      * ou « Débloquer ».
      *
-     * @return array{title: string, items: list<array<string, mixed>>, entries: list<array{id: mixed, title: mixed, subtitle: mixed, status: mixed, link: mixed}>, empty: string, action: array{label: string, style: string, confirm: string|null, submission: array<string, mixed>}|null, note: string|null}
+     * @return array{title: string, items: list<array<string, mixed>>, empty: string, action: array{label: string, style: string, confirm: string|null, submission: array<string, mixed>}|null, note: string|null}
      */
     public function day(Offer $offer, Carbon $day, Authenticatable $owner, string $locale): array
     {
@@ -259,17 +261,8 @@ class OfferCalendar
             'title' => ucfirst($day->copy()->locale($locale)->isoFormat('dddd LL')).($isBlocked ? ' · '.__('offer::booking.calendar.legend.blocked', [], $locale) : ''),
             /** Les demandes en cartes : pour une app qui ne connaît pas `entries`. */
             'items' => $cards,
-            /**
-             * Les demandes du jour en lignes d'agenda (décision 2026-12-02-calendrier-lignes-agenda) : le nom, le type et
-             * les dates, le statut et sa couleur ; la ligne ouvre la page de la demande. Ni message ni date de message.
-             */
-            'entries' => array_map(fn (array $card): array => [
-                'id' => $card['id'],
-                'title' => $card['title'],
-                'subtitle' => $card['subtitle'],
-                'status' => $card['tag'],
-                'link' => $card['link'],
-            ], $cards),
+            // Plus de lignes d'agenda (`entries`) : l'app montre les cartes, qui portent leurs boutons (décision
+            // 2026-12-07-calendrier-boutons-sur-les-cartes).
             'empty' => __('offer::booking.calendar.empty_day', [], $locale),
             'action' => $action,
             'note' => $note,
@@ -377,13 +370,23 @@ class OfferCalendar
             $row = $rows->get((int) $booking->getKey()) ?? $booking;
             // Sans la pastille des non lues, ni le message, ni le lien du membre (décisions 2026-11-22-calendrier-sans-non-lues,
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
-            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null);
+            // Ni la date de sa dernière notification (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
+            // Le statut à droite, centré en hauteur (décision 2026-12-07-calendrier-statut-a-droite).
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagRight();
             // Toutes ses offres : le titre de l'offre de la demande, en ligne grise (décision 2026-12-02-calendrier-mes-offres).
             if ($withOffer && $booking->offer !== null) {
                 $item->detail((string) $booking->offer->getTranslation('title', $locale));
             }
-            // Sans Accepter ni Refuser : la carte ouvre la page de la demande, où l'on répond (décision
-            // 2026-12-02-repondre-sur-la-demande).
+            // La carte ouvre la page courte de la demande (décision 2026-12-07-calendrier-page-courte) et porte ses boutons,
+            // ceux de sa page (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
+            $item->link(BookingSpaceMenu::calendarLink($booking));
+            $reader = request()->user();
+            if ($reader instanceof User) {
+                foreach (app(BookingSpaceMenu::class)->buttons($booking, $reader) as $button) {
+                    // Dans un panneau à sa hauteur (décision 2026-12-07-calendrier-boutons-en-panneau).
+                    $item->action($button['label'], ($button['destructive'] ?? false) ? 'destructive' : 'primary', form: $button['form'], record: $button['record'], opensIn: 'sheet');
+                }
+            }
             $cards[] = $item->toArray();
         }
         app()->setLocale($current);

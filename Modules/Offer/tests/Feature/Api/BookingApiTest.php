@@ -404,11 +404,12 @@ class BookingApiTest extends TestCase
         $this->assertFalse($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.menu'));
         $this->assertSame([], $item['actions']);
         $day = fn (): array => $this->asUser($owner)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$booking->check_in->toDateString()}")->assertOk()->json('data.items.0.actions');
-        // Plus de boutons dans le calendrier non plus : la carte ouvre la page de la demande.
-        $this->assertSame([], $day());
+        // Dans le calendrier, la carte porte les boutons de sa page (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
+        $this->assertSame(['Accepter', 'Refuser'], array_column($day(), 'label'));
         // « Accepter » ouvre son formulaire, comme « Refuser » (décision 2026-11-22-accepter-avec-message).
         $accepting = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame('Accepter la demande', $accepting['navigation_title']);
+        // Le membre dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type).
+        $this->assertSame((string) $booking->user->display_name, $accepting['navigation_title']);
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 
@@ -523,8 +524,8 @@ class BookingApiTest extends TestCase
         $this->assertSame([], $items[(string) $pending->getKey()]['actions']);
         $this->assertNull($items[(string) $pending->getKey()]['favorite']);
         $this->assertNull($items[(string) $pending->getKey()]['delete']);
-        // Sans notification dans son fil : sa page réduite (décision 2026-12-07-fil-demande-supprime-apres-cloture).
-        $this->assertSame('/profile/offer.booking.summary?record='.$pending->getKey(), $items[(string) $pending->getKey()]['link']);
+        // La page de la demande (décision 2026-12-07-page-demande).
+        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), $items[(string) $pending->getKey()]['link']);
         // Ni œil vers la fiche ni panneau des avis ; le titre de l'offre n'est pas un lien (décision
         // 2026-12-02-reservations-carte-recentree).
         $card = $items[(string) $pending->getKey()];
@@ -533,11 +534,12 @@ class BookingApiTest extends TestCase
         $this->assertSame((string) $pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
         $this->assertArrayNotHasKey('subtitle_link', $card);
         $this->assertArrayNotHasKey('title_link', $card);
-        // Sa demande, reçue par le propriétaire et pas encore répondue : la page de la demande, par cette notification
-        // dont il est l'auteur (décision 2026-11-24-reservations-lien-demande-envoyee).
+        // Sa demande, reçue par le propriétaire et pas encore répondue : toujours la page de la demande (décision
+        // 2026-12-07-page-demande), sa discussion s'ouvrant de là.
         $sent = $pending->offer->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $pending->thread(), 'user_id' => $guest->getKey(),
             'data' => ['title' => 'Nouvelle demande', 'body' => 'Texte', 'offer_id' => $pending->offer_id, 'booking_id' => $pending->getKey()]]);
-        $this->assertSame('/notifications/'.$sent->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
+        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
+        $this->assertNotNull($sent);
         // Pas lue par le propriétaire, elle ne compte pas parmi les siennes non lues.
         $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
         $this->travel(1)->minutes();
@@ -545,7 +547,8 @@ class BookingApiTest extends TestCase
         // 2026-11-21-reservation-comme-notification).
         $copy = $guest->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $pending->thread(), 'read_at' => now(),
             'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $pending->offer_id, 'booking_id' => $pending->getKey()]]);
-        $this->assertSame('/notifications/'.$copy->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
+        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
+        $this->assertNotNull($copy);
         // Lue : pas de compteur ; non lue : « 1 notification non lue », vers la page de la demande (décision
         // 2026-11-22-reservations-non-lues).
         $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
@@ -739,7 +742,8 @@ class BookingApiTest extends TestCase
         $this->assertSame(2, $firstCard['unread_count']);
         $this->assertSame(1, $cards[(string) $second->getKey()]['unread_count']);
         $this->assertArrayNotHasKey('unread_count', $cards[(string) $read->getKey()]);
-        $this->assertStringStartsWith('/notifications/', $firstCard['link']);
+        // La page de la demande (décision 2026-12-07-page-demande).
+        $this->assertSame('/profile/menu/booking.'.$first->getKey(), $firstCard['link']);
 
         // Le dernier message du fil, d'un côté ou de l'autre, sa première ligne (décision 2026-11-22-demandes-dernier-message).
         $this->member()->notifications()->create([

@@ -14,9 +14,9 @@ use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Forms\BookingSummaryForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Support\BookingSpaceMenu;
 
 /**
  * « Demandes » d'une offre (décision 2026-11-21-demandes-d-une-offre) : les demandes reçues sur un logement
@@ -232,7 +232,8 @@ class ReceivedBookingListing extends Listing
         $message = $record->getAttribute('last_message');
         $message = is_string($message) && trim($message) !== '' ? $message : $record->message;
         $item = OfferRequestItem::make($record, $locale)
-            ->link(is_string($notification) && $notification !== '' ? '/notifications/'.$notification : '/profile/'.BookingSummaryForm::name().'?record='.$record->getKey())
+            // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
+            ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);
         // La date de sa dernière notification, à droite du nom (décisions 2026-11-22-demandes-date-derniere-notification et 2026-11-22-demandes-date-chiffres).
         $last = $record->getAttribute('last_notification_at');

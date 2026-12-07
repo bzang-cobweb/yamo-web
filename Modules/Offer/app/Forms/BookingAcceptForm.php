@@ -63,21 +63,23 @@ class BookingAcceptForm extends Form
     /** Le titre saisi du logement, en gras en tête du contenu (décision 2026-11-22-formulaire-logement-en-titre). */
     public function title(): string
     {
-        $title = $this->booking === null ? '' : (string) $this->booking->offer->getTranslation('title', app()->getLocale());
-
-        return $title !== '' ? $title : __('offer::booking.profile.accept_title');
+        // « Demande de séjour » ou « Demande de visite » ; les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
+        return $this->booking === null ? __('offer::booking.profile.accept_title') : __('offer::booking.notify.card_title.'.$this->booking->type->value);
     }
 
     /** « Accepter la demande », dans la barre du haut (décision 2026-11-22-formulaire-titre-navigation). */
     public function navigationTitle(): ?string
     {
-        return __('offer::booking.profile.accept_title');
+        // Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type).
+        $name = (string) $this->booking?->user?->display_name;
+
+        return $name !== '' ? $name : __('offer::booking.profile.accept_title');
     }
 
     /** « Marie Curie · du 3 déc. 2026 au 6 déc. 2026 », en sous-titre (décision 2026-11-22-formulaire-logement-en-titre). */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : $this->booking->user->display_name.' · '.$this->booking->period(app()->getLocale());
+        return $this->booking?->period(app()->getLocale());
     }
 
     /**
