@@ -135,6 +135,9 @@ class DemoSeeder extends Seeder
     {
         // Une offre meublée d'un visiteur, que le membre n'a pas notée.
         $offer = Offer::query()->where('user_id', '!=', $member->getKey())->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
+        // Sans son avis, même donné en essayant la démo : il est à nouveau invité (décision 2026-12-07-demo-avis-et-notes).
+        // Un par un, pour que l'offre mette sa note à jour.
+        $offer->reviews()->where('user_id', $member->getKey())->get()->each->delete();
         $checkIn = today()->subDays(8);
         $checkOut = today()->subDays(5);
         if (Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())->whereDate('check_in', $checkIn->toDateString())->exists()) {

@@ -19,7 +19,8 @@
 - **Décidé seul** :
   - Trois séjours de plus : la démo passe à 33 demandes.
   - Les séjours terminés sont posés au statut « Terminée ».
-  - **En base locale**, Awa avait déjà un avis sur Bastos, donné avant ce changement. Son invitation sur Bastos n'est
-    donc pas envoyée là, comme le veut la règle ; sur une base neuve, elle l'est.
+  - **Son avis sur Bastos**, s'il en a donné un en essayant la démo, est retiré à chaque `booking:reset`. Il est donc de
+    nouveau invité à donner son avis : remarque de l'humain, « awa ngono ne voit aucune notification pour noter son
+    séjour ».
 - **Portée** : web (`DemoSeeder`, `ResetBookingsCommand`, `ResetBookingsCommandTest`). Rien dans l'app.
 - **Tranché par** : l'humain (demande) ; session (détails ci-dessus)

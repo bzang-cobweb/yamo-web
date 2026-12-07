@@ -14,6 +14,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\MemberRating;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\MemberRatingInvitation;
 use Tests\TestCase;
@@ -53,6 +54,10 @@ class ResetBookingsCommandTest extends TestCase
         // (décision 2026-11-26-reset-booking-notifications-des-demandes).
         $other = Booking::factory()->for(Offer::factory()->create())->create();
         $member->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Autre', 'data' => ['title' => 'Autre', 'body' => 'Texte']]);
+
+        // Son avis sur Bastos, donné en essayant la démo : retiré, pour qu'il soit de nouveau invité.
+        $bastos = Offer::query()->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
+        OfferReview::query()->create(['offer_id' => $bastos->getKey(), 'user_id' => $member->getKey(), 'rating' => 4, 'comment' => 'Essai.']);
 
         $this->artisan('booking:reset', ['--force' => true])->assertSuccessful();
 
