@@ -124,6 +124,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertStringStartsWith("/offers/{$offer->getKey()}/calendar?day=", $links['calendar']['link']);
         // « Statistiques » : ses vues et ses favoris, puis la sous-page.
         $this->assertSame('12 vues · Aucun favori', $links['statistics']['description']);
+        // Dans un panneau (décision 2026-12-07-statistiques-en-panneau).
+        $this->assertSame('sheet', $links['statistics']['opens_in']);
         $stats = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
         $this->assertSame(['12', '3', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
         $this->assertTrue($stats['views']['info']);

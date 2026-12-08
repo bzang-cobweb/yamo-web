@@ -101,7 +101,7 @@ final class PartnerSpaceMenu
         $links[] = $this->entry('history', __('partner::partner.notify.changes.menu'), ['ios' => 'clock.arrow.circlepath', 'android' => 'history'], PartnerChangeLines::for($partner) === [] ? __('partner::partner.notify.changes.none') : $this->changedAt($partner), ['menu' => self::name($partner).'.history']);
         $views = (int) $partner->views_count;
         $clicks = (int) $partner->clicks_count;
-        $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), ['menu' => self::name($partner).'.stats']);
+        $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), ['menu' => self::name($partner).'.stats', 'opens_in' => 'sheet']);
 
         return [
             'title' => $name,

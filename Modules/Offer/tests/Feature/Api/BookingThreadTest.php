@@ -246,6 +246,27 @@ class BookingThreadTest extends TestCase
         $this->assertContains('address', $keys($this->guest));
     }
 
+    public function test_the_request_page_shows_the_indications_under_the_address_once_shown(): void
+    {
+        // Décision 2026-12-08-page-demande-indications.
+        $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey(), 'indication' => ['fr' => 'Portail vert, 2e étage']]);
+        $this->offer->update(['address_visibility' => 'accepted']);
+        $booking = $this->request(3);
+        $address = function (User $reader) use ($booking): ?array {
+            $this->app['auth']->forgetGuards();
+            $page = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json();
+
+            return collect($page['data'])->firstWhere('key', 'group-address');
+        };
+
+        // Le propriétaire : l'adresse, puis ses indications ; le membre, rien avant l'acceptation.
+        $this->assertStringEndsWith("\nPortail vert, 2e étage", $address($this->owner)['description']);
+        $this->assertNull($address($this->guest));
+        app(BookingService::class)->answer($booking, true);
+        $this->assertStringEndsWith("\nPortail vert, 2e étage", $address($this->guest)['description']);
+    }
+
     public function test_each_side_sees_the_other_ones_phone_and_email_once_the_request_is_accepted(): void
     {
         // Décision 2026-11-21-detail-reservation-contact ; seulement une fois acceptée (décision 2026-11-29-consentements).
@@ -614,12 +635,18 @@ class BookingThreadTest extends TestCase
         // Ses lignes en quatre blocs (décision 2026-12-07-page-demande-regroupee) : « Membre » vers sa page chez le
         // propriétaire, « Contact » chez le membre.
         // Sans adresse dans l'offre de ce test, pas de bloc d'adresse.
+        // « Membre » chez le propriétaire, vers sa page (décision 2026-12-08-page-demande-membre-hote).
         $this->assertSame(['discussion', 'group-dates', 'group-contact', 'group-price'], array_column($page['data'], 'key'));
+        // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
+        $this->assertSame(["Voir l'offre", '/offers/'.$booking->offer_id], [$page['header']['link']['label'], $page['header']['link']['link']]);
         $groups = collect($page['data'])->keyBy('key');
         $this->assertSame(['Dates', 'Membre', 'Prix'], [$groups['group-dates']['label'], $groups['group-contact']['label'], $groups['group-price']['label']]);
         $this->assertSame('/members/'.$this->guest->getKey(), $groups['group-contact']['link']);
         $this->assertStringContainsString("\n", $groups['group-dates']['description']);
-        $this->assertSame('Contact', collect($space($this->guest)['data'])->firstWhere('key', 'group-contact')['label']);
+        // Chez le membre, « Hôte » à la place du contact : le nom du propriétaire, vers sa page.
+        $guestPage = collect($space($this->guest)['data'])->keyBy('key');
+        $this->assertNull($guestPage->get('group-contact'));
+        $this->assertSame(['Hôte', (string) $this->owner->display_name, '/members/'.$this->owner->getKey()], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
         $this->assertSame('/offers/'.$booking->offer_id, $menu($this->owner)['public']['link']);
 
         // Acceptée, pas encore commencée : « Annuler » pour le membre ; rien pour le propriétaire.

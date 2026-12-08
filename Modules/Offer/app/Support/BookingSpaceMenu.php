@@ -4,6 +4,7 @@ namespace Modules\Offer\Support;
 
 use App\Support\MediaUrl;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
@@ -65,7 +66,7 @@ final class BookingSpaceMenu
         if (! ctype_digit((string) $key) || ! in_array($page, [null, 'calendar'], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
-        $booking = Booking::query()->with(['offer.media', 'offer.user', 'user', 'guestReview', 'offerReview'])->find((int) $key);
+        $booking = Booking::query()->with(['offer.media', 'offer.user', 'offer.offerAddress', 'user', 'guestReview', 'offerReview'])->find((int) $key);
         $mine = $booking !== null && (int) $booking->user_id === (int) $user->getKey();
         $owner = $booking !== null && (int) $booking->offer?->user_id === (int) $user->getKey();
         if ($booking === null || $booking->offer === null || (! $mine && ! $owner)) {
@@ -89,8 +90,10 @@ final class BookingSpaceMenu
                 'subtitle' => $booking->type->label().' · '.$booking->period($locale),
                 'subtitle_lines' => 1,
                 'tags' => [$booking->statusTag()],
+                // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
+                'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
-            'data' => [...$this->discussion($booking, $user), ...$this->lines($booking, $full, $owner), ...$this->review($booking, $mine, $locale)],
+            'data' => [...$this->discussion($booking, $user), ...$this->lines($booking, $full, $user, $owner), ...$this->review($booking, $mine, $locale)],
             'footer' => $footer,
             'menu' => $menu,
         ];
@@ -163,14 +166,15 @@ final class BookingSpaceMenu
     private const SKIPPED = [OfferInfoLine::KEY, 'whatsapp', 'review'];
 
     /**
-     * Ses lignes à lire, regroupées en quatre blocs, une ligne « libellé : valeur » par information (décision
-     * 2026-12-07-page-demande-regroupee) : « Dates » (dates, durée, personnes), l'adresse, « Contact » ou « Membre »
-     * (vers sa page), « Prix ». Le message de la demande est dans la discussion.
+     * Ses lignes à lire, regroupées en blocs, une ligne « libellé : valeur » par information (décision
+     * 2026-12-07-page-demande-regroupee) : « Dates » (dates, durée, personnes), l'adresse et ses indications, « Membre »
+     * (chez le propriétaire, vers sa page) ou « Hôte » (chez le membre, vers la page du propriétaire), « Prix ». Le message
+     * de la demande est dans la discussion.
      *
      * @param  array<string, mixed>  $full
      * @return list<array<string, mixed>>
      */
-    private function lines(Booking $booking, array $full, bool $owner): array
+    private function lines(Booking $booking, array $full, User $user, bool $owner): array
     {
         $groups = ['dates' => [], 'address' => [], 'contact' => [], 'price' => []];
         $memberLink = null;
@@ -185,6 +189,11 @@ final class BookingSpaceMenu
                 in_array($key, self::PRICE, true) => 'price',
                 default => 'dates',
             };
+            // Le membre (nom, coordonnées), chez le propriétaire seulement ; chez le membre, l'hôte à la place
+            // (décision 2026-12-08-page-demande-membre-hote).
+            if ($group === 'contact' && ! $owner) {
+                continue;
+            }
             if ($key === 'member' && is_string($line['link'] ?? null)) {
                 $memberLink = $line['link'];
             }
@@ -192,14 +201,26 @@ final class BookingSpaceMenu
             $groups[$group][] = in_array($key, ['address', 'member'], true) ? (string) $line['value'] : $line['label'].' : '.$line['value'];
         }
 
+        // Sous l'adresse, quand elle est montrée, ses indications (décision 2026-12-08-page-demande-indications).
+        $indication = trim((string) $booking->offer?->indication(app()->getLocale()));
+        if ($groups['address'] !== [] && $indication !== '') {
+            $groups['address'][] = $indication;
+        }
+
         $labels = [
             'dates' => (string) __('offer::booking.space.dates'),
             'address' => (string) __('offer::booking.lines.address'),
-            'contact' => (string) __($owner ? 'offer::booking.lines.member' : 'offer::booking.space.contact'),
+            'contact' => (string) __('offer::booking.lines.member'),
             'price' => (string) __('offer::booking.space.price'),
         ];
         $entries = [];
         foreach ($groups as $group => $values) {
+            // Chez le membre, à la place du contact, l'hôte vers son profil.
+            if ($group === 'contact' && ! $owner) {
+                $entries = [...$entries, ...$this->host($booking, $user)];
+
+                continue;
+            }
             if ($values === []) {
                 continue;
             }
@@ -208,6 +229,23 @@ final class BookingSpaceMenu
         }
 
         return $entries;
+    }
+
+    /**
+     * « Hôte », chez le membre : le nom affiché du propriétaire, vers sa page s'il peut la voir (décisions
+     * 2026-12-08-page-demande-membre-hote et 2026-12-07-visibilite-du-profil).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function host(Booking $booking, User $user): array
+    {
+        $host = $booking->offer?->user;
+        if ($host === null) {
+            return [];
+        }
+        $visible = Gate::forUser($user)->allows('viewMember', $host);
+
+        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey()] : ['info' => true])]];
     }
 
     /**

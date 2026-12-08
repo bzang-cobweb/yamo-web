@@ -357,8 +357,9 @@ return [
     'space' => [
         'discussion' => 'Unterhaltung',
         'dates' => 'Daten',
-        'contact' => 'Kontakt',
         'price' => 'Preis',
+        'host' => 'Gastgeber',
+        'view_offer' => 'Angebot ansehen',
         'open' => 'Anfrage ansehen',
     ],
 ];

@@ -126,7 +126,7 @@ final class OfferSpaceMenu
         // « Statistiques » : ses vues, ses clics, ses favoris et sa note.
         $views = (int) $offer->views_count;
         $saves = $this->saves($offer);
-        $links[] = $this->entry('statistics', __('offer::offer.space.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('offer::offer.list.views', $views, ['count' => $views], $locale).' · '.trans_choice('offer::offer.list.saves', $saves, ['count' => $saves], $locale), ['menu' => self::name($offer).'.stats']);
+        $links[] = $this->entry('statistics', __('offer::offer.space.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('offer::offer.list.views', $views, ['count' => $views], $locale).' · '.trans_choice('offer::offer.list.saves', $saves, ['count' => $saves], $locale), ['menu' => self::name($offer).'.stats', 'opens_in' => 'sheet']);
 
         $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
 
