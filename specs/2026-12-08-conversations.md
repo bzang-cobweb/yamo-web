@@ -17,7 +17,7 @@ Aujourd'hui, le fil d'une demande, d'un partenaire, d'un abonnement et d'un mess
 
 On sépare :
 
-- **la conversation** (l'historique, à garder) : deux tables à elle, `conversations` et `messages`, plus
+- **la conversation** (l'historique, à garder) : deux tables à elle, `conversations` et `conversation_messages`, plus
   `conversation_participants` ;
 - **la notification** (l'alerte, éphémère) : `notifications` ne garde que les alertes qui n'ont pas d'autre place (une
   demande acceptée, une invitation à donner son avis, un événement d'abonnement ou de partenaire) ; un nouveau message
@@ -26,65 +26,87 @@ On sépare :
 ### Structure
 
 ```
+offer_messages
+  id, offer_id → offers (cascade), user_id → users (cascade : le visiteur), timestamps ;
+  unique (offer_id, user_id)
+  (l'échange d'un visiteur avec le propriétaire d'une offre, « Envoyer un message » : le sujet de sa conversation)
+
 conversations
-  id, subject_type (alias du morph map : booking, offer, partner, subscription), subject_id,
-  with_user_id (non signé, défaut 0 : le visiteur d'une conversation sur une offre ; 0 pour les autres sujets),
+  id, uuid (unique), topic (booking, offer_message, subscription, validation), subject_type (la classe du sujet),
+  subject_id,
   last_message_at (nullable), timestamps ;
-  unique (subject_type, subject_id, with_user_id)
+  unique (topic, subject_type, subject_id)
 
 conversation_participants
   conversation_id → conversations (cascade), user_id → users (cascade), role (member, owner, admin…),
   last_read_at (nullable), unread_count (défaut 0) ; clé primaire (conversation_id, user_id) ; index (user_id)
 
-messages
-  id, conversation_id → conversations (cascade), user_id → users (null on delete : « Compte supprimé »), body (text),
+conversation_messages
+  id, conversation_id → conversations (cascade), user_id → users (null on delete : « Compte supprimé »),
+  type (message | event), event (nullable), body (text, nullable), data (json, nullable),
   timestamps ; index (conversation_id, created_at, id)
 ```
 
 - **Les étapes ne sont pas stockées** : « Demande envoyée », « Acceptée », « Refusée », « Annulée », « Modifiée »,
   « Terminée » se déduisent de la demande (`created_at`, `answered_at`, `cancelled_at`, `status`, messages
   d'acceptation, de refus, d'annulation) ; de même pour un abonnement ou un partenaire.
-- **L'identité d'une conversation** : son sujet, et pour une offre son visiteur ; l'index unique garantit une seule
-  conversation par sujet (et par visiteur), deux premiers messages simultanés compris. `with_user_id` vaut 0, pas
-  `NULL`, sans quoi MariaDB laisserait passer deux conversations pour un même sujet ; pour la même raison, pas de clé
-  étrangère sur `with_user_id` (le compte supprimé, ses lignes de participant partent, la conversation reste).
-- **Les sujets implémentent `Conversable`** (`conversationWith(?User)` : l'id du visiteur pour une offre, 0 sinon ; `conversationParticipants`, `acceptsMessages`,
-  `conversationSteps`) ; un seul trait `Concerns/HasConversation`, partagé par les quatre sujets, porte ce qui est
-  commun (la relation `conversations()` en `morphMany`, `conversationFor(?User)`, `conversationWith()` à 0 par défaut,
-  le lien de l'app) ; chaque modèle écrit lui-même ses participants, `acceptsMessages()` et ses étapes ; l'offre
-  redéfinit `conversationWith()`. Pas de trait par sujet ; si les étapes d'une demande alourdissent `Booking`, elles
+- **L'identité d'une conversation** : son sujet seul ; l'index unique garantit une seule conversation par sujet, deux
+  premiers messages simultanés compris. Le message d'un visiteur sur une offre a pour sujet son `OfferMessage` (l'offre
+  et le visiteur, une ligne par couple, créée au premier message) : plus besoin de distinguer les visiteurs dans
+  `conversations` (demande de l'humain du 2026-12-08, à la place de `with_user_id`).
+- **Les sujets implémentent `Conversable`** (`conversations`, `conversationParticipants`, `acceptsMessages`) ; un
+  seul trait `Concerns/HasConversation`, partagé par les quatre sujets, porte ce qui est commun (la relation
+  `conversation()` en `morphOne`, le lien de l'app) ; chaque modèle écrit lui-même ses participants, `acceptsMessages()`
+  et ses étapes. Pas de trait par sujet ; si les étapes d'une demande alourdissent `Booking`, elles
   vont dans une classe (`BookingSteps`), pas dans un trait.
-- **Deux services concrets** : `ConversationService::for(Conversable $subject, ?User $with)` (créer ou retrouver par
-  (`subject_type`, `subject_id`, `with_user_id`), `createOrFirst` ; ajouter les participants sans écraser leur lecture) et `MessageService::send()` (un
+- **Deux services concrets** : `ConversationService::for(Conversable $subject)` (créer ou retrouver par
+  (`subject_type`, `subject_id`), `createOrFirst` ; ajouter les participants sans écraser leur lecture) et `MessageService::send()` (un
   message, `last_message_at`, `unread_count + 1` atomique pour les autres, l'auteur lu ; l'alerte `MessageReceived`
   après la transaction) et `markRead()`.
-- **Morph map** (`Relation::morphMap`, sans `enforce`) pour les nouvelles tables seulement ; les morphs existants
-  (`notifiable_type`, rôles, médias) ne changent pas dans ce chantier.
-
-### Ce que voit l'utilisateur
-
-Presque rien ne change à l'écran : la page d'une discussion garde sa forme servie (en-tête, encadrés, messages,
-étapes, « Écrire ») ; l'icône « Discussion » de la page d'une demande ouvre la conversation ; l'onglet
-« Notifications » montre comme aujourd'hui une carte par conversation (sujet, dernier message, non lues), lue dans
-`conversations` (option A), plus les alertes sans conversation.
+- **Pas de morph map** (changé à l'étape 1, décision 2026-12-08-conversations-sans-morph-map) : `subject_type` garde la
+  classe du sujet, comme les médias et les abonnements, qui stockent déjà `Modules\Offer\Models\Offer` ; un morph map
+  global (même sans `enforce`) changerait `getMorphClass()` d'`Offer` et de `Partner` et casserait ces lignes. Les
+  alias pour tout le projet restent une tâche à part.
+- **Interface** (ajustée à l'étape 1) : `Conversable::conversations()`, `conversationParticipants(string $topic)`,
+  `acceptsMessages(string $topic)` ; plus de `conversationSteps()`, les étapes étant enregistrées (amendement A) ; le
+  `topic` est donné à chaque appel, un partenaire ayant deux conversations.
+- **« Messages »** (nouvel onglet en bas, icône des bulles, badge = somme des `unread_count`) : une carte par
+  conversation du lecteur, la plus active en tête (`last_message_at`), avec son sujet, son dernier message ou sa
+  dernière étape et ses non lues ; elle ouvre `/conversations/[uuid]`. Requête : `conversation_participants (user_id)`
+  joint à `conversations`, sans `notifications`.
+- **« Notifications »** : les alertes seules (lignes de `notifications`), la plus récente en tête ; une alerte ouvre
+  `/notifications/[id]`. Plus aucune carte de conversation, plus aucune ligne par message.
+- **Ce qui écrit où** :
+  - un message : une ligne dans `conversation_messages`, `unread_count + 1`, e-mail et/ou SMS (`MessageReceived` sans
+    le canal `database`) ; rien dans `notifications` ;
+  - une étape (« Demande acceptée », « Partenaire validé »…) : une ligne `event` dans la conversation, une alerte dans
+    `notifications` pour son destinataire, e-mail et/ou SMS ;
+  - une alerte sans conversation (« Laissez votre avis », rappels, invitation d'un partenaire) : une ligne dans
+    `notifications`, e-mail et/ou SMS.
+- La page d'une discussion garde sa forme servie (en-tête, encadrés, étapes, messages, « Écrire ») ; l'icône
+  « Discussion » de la page d'une demande ouvre la conversation.
+- **Modification de l'app**, accordée : l'onglet « Messages », son badge, l'écran `/conversations/[uuid]`.
 
 ## Découpage
 
-1. **Schéma et modèles** : migrations des trois tables, modèles `Conversation`, `Message`, pivot ; morph map ;
+1. **Schéma et modèles** : migrations des trois tables, modèles `Conversation`, `ConversationMessage` (table `conversation_messages`, préfixée comme `conversation_participants`), pivot ;
    interface `Conversable` et trait ; usines de test.
 2. **Services** : `ConversationService`, `MessageService`, `ConversationPolicy` (lire : participant ; écrire :
    participant et `acceptsMessages()`), notification `MessageReceived` (sans `database`).
-3. **Sujets** : `Booking`, `Offer` (par visiteur), `Partner`, `UserSubscription` implémentent `Conversable`, étapes
+3. **Sujets** : `Booking`, `OfferMessage` (nouveau, table `offer_messages`), `Partner`, `UserSubscription`
+   implémentent `Conversable`, étapes
    déduites comprises ; la demande crée sa conversation avec elle, son message de demande en premier message ; les
    autres au premier message.
 4. **Envoi** : les contrôleurs d'envoi (demande, offre, partenaire, abonnement) passent par `MessageService` ; les
    notifications d'étapes gardent `database` et pointent la conversation.
-5. **Lecture** : la page d'une discussion servie depuis la conversation (messages et étapes intercalés, lus, coches
-   « lu » depuis `last_read_at` de l'autre) ; l'onglet « Notifications » et ses filtres, les cartes « Mes
-   réservations » et « Demandes reçues » (dernier message, non lues) depuis `conversations` et `unread_count`.
+5. **Lecture** : la page d'une conversation servie depuis la conversation (messages et étapes intercalés, lue, coches
+   « lu » depuis `last_read_at` de l'autre) ; la liste de l'onglet « Messages » (et ses filtres par sujet : demandes,
+   messages sur une offre, abonnements, validation) ; l'onglet « Notifications » réduit aux alertes ; les cartes « Mes
+   réservations » et « Demandes reçues » (dernier message, non lues) depuis `conversations` et `unread_count` ; app :
+   l'onglet « Messages », son badge, l'écran `/conversations/[uuid]`.
 6. **Reprise de l'existant** : une migration de données transforme chaque fil en conversation : `booking:631` →
-   (`booking`, 631, 0), `partner:7` → (`partner`, 7, 0), `subscription:3` → (`subscription`, 3, 0), un fil de message sur
-   une offre → (`offer`, son offre, son visiteur) ; ses notifications de message en `messages`
+   (`booking`, 631), un fil de partenaire → (`validation`, `partner`, son id), un fil d'abonnement → (`subscription`, …), un fil de
+   message sur une offre → une ligne `offer_messages` (son offre, son visiteur), puis (`offer_message`, son id) ; ses notifications de message en `conversation_messages`
    (dédoublonnés entre destinataires), les lectures en `last_read_at` / `unread_count` ; les notifications d'étapes ne
    sont pas reprises.
 7. **Nettoyage** : `booking:prune-threads` devient le nettoyage des alertes (`notifications` lues depuis plus de
@@ -94,19 +116,22 @@ Presque rien ne change à l'écran : la page d'une discussion garde sa forme ser
 ## Critères de succès (état observable)
 
 - Envoyer un message dans une demande, sur une offre, à un partenaire ou pour un abonnement l'ajoute à sa conversation
-  (une ligne dans `messages`, aucune dans `notifications`) et alerte les autres participants selon leurs canaux.
+  (une ligne dans `conversation_messages`, aucune dans `notifications`) et alerte les autres participants selon leurs canaux.
 - Une page de discussion montre, dans l'ordre, les étapes déduites et les messages, comme aujourd'hui ; l'ouvrir remet
   ses non lues à zéro ; les coches « lu » sont justes.
-- Les non lues d'une carte, de l'onglet « Notifications » et le badge total sont justes après envois simultanés (test
+- Un message n'écrit aucune ligne dans `notifications` ; l'onglet « Notifications » ne montre que des alertes ;
+  l'onglet « Messages » montre une carte par conversation du lecteur, la plus active en tête.
+- Les non lues d'une carte, le badge de l'onglet « Messages » et celui de « Notifications » sont justes après envois simultanés (test
   de concurrence) et se recalculent par `conversations:recount`.
 - Supprimer toutes les lignes de `notifications` ne fait perdre aucun message ni aucune étape.
 - Après la reprise, chaque fil existant a sa conversation avec tous ses messages, une fois chacun, dans l'ordre ; chaque
-  ancien `thread` correspond à un seul (`subject_type`, `subject_id`, `with_user_id`).
+  ancien `thread` correspond à un seul (`subject_type`, `subject_id`).
 - Deux premiers messages simultanés sur un même sujet ne créent qu'une conversation (test de concurrence).
 - Les listes et la page d'une discussion ne lisent plus `notifications.data` pour retrouver un fil ; ouvrir une
   conversation lit une page de messages par l'index, quel que soit le nombre total de messages.
 - Écrire dans une demande close est refusé par la politique quand `acceptsMessages()` est faux.
-- L'app mobile s'affiche sans changement, ou seulement ceux listés et acceptés au cours du chantier.
+- L'app mobile ouvre une discussion par `/conversations/[uuid]` ; aucun autre changement de l'app que ceux listés et
+  acceptés au cours du chantier.
 - Toute la suite de tests web et app passe ; vérifié sur MariaDB (migration et reprise, aller et retour).
 
 ## Questions tranchées (2026-12-08)
@@ -115,12 +140,50 @@ Presque rien ne change à l'écran : la page d'une discussion garde sa forme ser
    (`Booking::acceptsMessages()`).
 2. **Conservation des conversations** : tant que leur sujet existe.
 3. **Durée de vie des alertes** : les notifications lues depuis 30 jours sont supprimées.
-4. **Onglet « Notifications »** : option A, une carte par conversation comme aujourd'hui, sans modification de l'app.
+4. **Onglets** : ~~option A, une carte par conversation dans « Notifications »~~ remplacé le 2026-12-08 par deux
+   onglets, « Messages » (les conversations) et « Notifications » (les alertes) — modification de l'app accordée.
 5. **Dépendances** : aucune.
+
+## Amendements après l'audit (validés par l'humain le 2026-12-08 : B, C, puis « Oui, valide A, D et E »)
+
+Audit : `.ia/runs/2026-12-08-conversations/01-auditor-fils.md` (fils de 93 notifications locales en 58 fils).
+
+- **A. Les étapes enregistrées une fois** : `conversation_messages` reçoit `type` (`message` | `event`), `event` et
+  `data` (JSON) ; une étape porte son message dans `body`, comme un message (« Acceptée » et « À bientôt ! », « Refusée »
+  et sa raison, « Annulée » et son mot), `body` devient nullable ;
+  `data` garde les détails de l'étape tels qu'ils étaient à son moment, en valeurs brutes, écrits dans la langue du
+  lecteur à l'affichage (ex. `updated` : les champs changés, avant et après) — gardé par l'humain le 2026-12-08
+  (« garde data »), même si l'affichage d'aujourd'hui (une seule « Demande modifiée », réécrite) n'en a pas besoin ; une étape (« Acceptée », « Modifiée », un statut de partenaire) devient une ligne par conversation, pas
+  une par destinataire. Remplace « les étapes ne sont pas stockées » : chaque « Modifiée » et l'historique d'un
+  partenaire (lu par `PartnerNotifierService::author()`) ne se déduisent pas du modèle ; un abonnement gratuit validé
+  sans notification ferait apparaître une étape qui n'existe pas aujourd'hui.
+- **B. Une colonne `topic`** sur `conversations` (`booking`, `offer_message`, `subscription`, `validation`), unique
+  (`topic`, `subject_type`, `subject_id`) : un fil d'abonnement regroupe tous les abonnements d'une offre ou d'un
+  partenaire (`subscription:{offer|partner}:{cible}`) ; son sujet est la cible, et un partenaire a alors deux
+  conversations : `validation` (son fil : statuts, échanges sur sa validation ; nom choisi par l'humain le 2026-12-08)
+  et `subscription`. **Retenu** par l'humain le 2026-12-08 : « une discussion pour tous les
+  abonnements » (pas une par abonnement) ; les participants côté membre viennent des `user_id` des abonnements de la
+  cible, côté administration de `processed_by`.
+- **C. Un `uuid` sur `conversations` et un écran `/conversations/[uuid]` dans l'app** — **retenu** par l'humain le
+  2026-12-08 (« je souhaite /conversations/[uuid] ») : le serveur sert la page d'une conversation à
+  `GET /api/v1/conversations/{uuid}` (et ses envois à `POST …/{uuid}/messages`) ; tous les liens qui ouvraient une
+  discussion par `/notifications/{uuid}` (7 endroits : icône « Discussion », cartes de l'onglet « Notifications », des
+  listes et leurs compteurs, « Envoyer un message », e-mails et SMS) servent `/conversations/{uuid}`. L'app reçoit cet
+  écran, qui reprend le rendu de la page d'une notification (en-tête, encadrés, étapes, messages, « Écrire ») ;
+  `/notifications/[id]` reste pour une alerte seule. **Modification de l'app**, accordée ; l'app n'étant pas déployée,
+  aucune compatibilité avec les anciens liens.
+- **D. Des non lues pour ceux qui sont notifiés aujourd'hui seulement** (l'auteur choisi par `PartnerNotifierService`,
+  pas tous les membres d'un partenaire ni tous les administrateurs).
+- **E. Au découpage** : réécrire `OfferPolicy::message`, `MemberVisibility::wrote` et `PartnerNotifierService`, qui
+  lisent les notifications ; le back-office des abonnements (`SubscriptionMessages`, `UserSubscriptionTable`) ;
+  `booking:reset` et `partner:reset` vident aussi les nouvelles tables ; `BookingPolicy::message` vérifie
+  `acceptsMessages()` ; `MessageReceived` part par e-mail et SMS (pas de canal push) ; « Terminée » reste une pastille,
+  pas une étape ; le fil d'un partenaire : clé `partner:group:{id}`, l'invitation reste une alerte.
 
 ## Risques
 
 - La reprise touche toutes les discussions existantes : elle se joue d'abord sur une copie de la base, se vérifie par
   comptage (messages avant, messages après), et garde un retour arrière.
-- L'onglet « Notifications » et ses filtres reposent aujourd'hui sur `notifications` : c'est la partie la plus large à
+- L'onglet « Notifications » et ses filtres reposent aujourd'hui sur `notifications` (et l'onglet « Messages » est à
+  créer) : c'est la partie la plus large à
   réécrire.

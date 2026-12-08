@@ -1,0 +1,128 @@
+<?php
+
+namespace Modules\Conversation\Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Notifications\MessageReceived;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
+use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferMessage;
+use Tests\TestCase;
+
+/** Créer, écrire, lire une conversation (chantier 2026-12-08-conversations, étape 2). */
+class MessageServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function exchange(): OfferMessage
+    {
+        $offer = Offer::factory()->create(['status' => 'published']);
+
+        return OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
+    }
+
+    private function unread(Conversation $conversation, User $user): int
+    {
+        return (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+    }
+
+    public function test_a_subject_gets_one_conversation_per_topic_with_its_participants(): void
+    {
+        $exchange = $this->exchange();
+        $service = app(ConversationService::class);
+
+        $first = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $again = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+
+        $this->assertTrue($first->is($again));
+        $this->assertSame(1, Conversation::query()->count());
+        $this->assertEqualsCanonicalizing(['member', 'owner'], $first->participants()->pluck('role')->all());
+        $this->assertTrue($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->is($first));
+    }
+
+    public function test_sending_writes_one_row_counts_unread_for_the_others_and_alerts_them_without_a_notification_row(): void
+    {
+        Notification::fake();
+        $exchange = $this->exchange();
+        $visitor = $exchange->user;
+        $owner = $exchange->offer->user;
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $messages = app(MessageService::class);
+
+        $messages->send($conversation, $visitor, '  Bonjour, encore libre ?  ');
+        $messages->send($conversation, $visitor, 'Pour trois nuits.');
+
+        $this->assertSame(['Bonjour, encore libre ?', 'Pour trois nuits.'], $conversation->messages()->pluck('body')->all());
+        $this->assertSame([2, 0], [$this->unread($conversation, $owner), $this->unread($conversation, $visitor)]);
+        $this->assertNotNull($conversation->fresh()->last_message_at);
+        Notification::assertSentTo($owner, MessageReceived::class);
+        Notification::assertNotSentTo($visitor, MessageReceived::class);
+        // E-mail ou SMS seulement : jamais de ligne dans `notifications`.
+        $this->assertNotContains('database', (new MessageReceived($conversation->messages()->first()))->via($owner));
+        $this->assertDatabaseCount('notifications', 0);
+
+        // Il répond : ses non lues à zéro, celles du visiteur à un.
+        $messages->send($conversation, $owner, 'Oui.');
+        $this->assertSame([0, 1], [$this->unread($conversation, $owner), $this->unread($conversation, $visitor)]);
+
+        // Ouvrir : tout est lu.
+        $messages->markRead($conversation, $visitor);
+        $this->assertSame(0, $this->unread($conversation, $visitor));
+    }
+
+    public function test_finding_the_conversation_again_keeps_each_participants_reading(): void
+    {
+        $exchange = $this->exchange();
+        $service = app(ConversationService::class);
+        $conversation = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour.');
+
+        $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+
+        $this->assertSame(1, $this->unread($conversation, $exchange->offer->user));
+        $this->assertNotNull($conversation->participants()->newPivotQuery()->where('user_id', $exchange->user_id)->value('last_read_at'));
+    }
+
+    public function test_an_event_is_written_once_with_its_word_and_details(): void
+    {
+        $exchange = $this->exchange();
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+
+        $event = app(MessageService::class)->record($conversation, $exchange->offer->user, 'accepted', 'À bientôt !', ['guests' => 2]);
+
+        $this->assertSame([true, 'accepted', 'À bientôt !', ['guests' => 2]], [$event->isEvent(), $event->event, $event->body, $event->data]);
+        $this->assertSame(1, $this->unread($conversation, $exchange->user));
+    }
+
+    public function test_an_empty_message_is_refused(): void
+    {
+        $exchange = $this->exchange();
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+
+        $this->expectException(ValidationException::class);
+        app(MessageService::class)->send($conversation, $exchange->user, '   ');
+    }
+
+    public function test_only_participants_read_and_write_while_the_subject_accepts_messages(): void
+    {
+        $exchange = $this->exchange();
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $stranger = User::factory()->create();
+
+        $this->assertTrue(Gate::forUser($exchange->user)->allows('view', $conversation));
+        $this->assertTrue(Gate::forUser($exchange->user)->allows('write', $conversation));
+        $this->assertTrue(Gate::forUser($stranger)->inspect('view', $conversation)->status() === 404);
+
+        // L'offre retirée : on la lit encore, on n'y écrit plus.
+        $exchange->offer->update(['status' => 'draft']);
+        $conversation->refresh();
+        $this->assertTrue(Gate::forUser($exchange->user)->allows('view', $conversation));
+        $this->assertFalse(Gate::forUser($exchange->user)->allows('write', $conversation));
+    }
+}

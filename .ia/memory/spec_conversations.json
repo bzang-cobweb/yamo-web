@@ -1,0 +1,419 @@
+{
+  "concept": "conversations",
+  "chantier": "2026-12-08-conversations",
+  "tache": "01 — audit avant implémentation : les fils construits sur `notifications`",
+  "date": "2026-12-08",
+  "commit_audite": "98174f081eefe9d2cc0e56934c53346edd7a570c (+ modifications non commitées de l'arbre au moment de l'audit, dont Modules/Offer/app/Services/BookingThreadDetailsService.php, BookingService.php, BookingListing.php, ReceivedBookingListing.php, BookingSpaceMenu.php : lus tels quels sur le disque)",
+  "resume": "Un « fil » est aujourd'hui la colonne `notifications.thread` (string 64, indexée), remplie par le canal `database` surchargé (`Modules/Notification/app/Channels/DatabaseChannel.php:22-30`) pour toute notification qui implémente `HasNotificationThread`. Quatre familles de fils : `booking:{demande}`, `offer_message:{offre}:{membre}`, `partner:group:{partenaire}` (et non `partner:{id}`), `subscription:{offer|partner}:{cible}` (par CIBLE, pas par abonnement : un fil regroupe plusieurs abonnements). Une seule ligne par action ou message, adressée à UN destinataire ; l'auteur la voit par `user_id` ; les fils de groupe (partenaire, abonnements) sont lus par tous les membres du groupe. Étapes et messages sont mêlés dans le même fil ; la page d'une discussion est la page d'une notification (`GET /api/v1/notifications/{uuid}`), complétée par l'événement `NotificationThreadSerializing` et 7 écouteurs. Les cartes, compteurs et liens de 9 écrans lisent `notifications` par `thread`, `data->booking_id`, `data->offer_id`, `data->partner_id`, `data->subscription_id` ; deux règles métier en dépendent (`PartnerNotifierService::author()`, `OfferPolicy::message()`). Étapes non déductibles du modèle : « Modifiée » d'une demande, tout l'historique d'un partenaire.",
+  "sources": {
+    "contrat": "specs/2026-12-08-conversations.md",
+    "methode_de_recherche": [
+      "grep des écritures : `BookingNotification::for`, `new *MessageReceived`, `new PartnerMemberJoined|PartnerInvitationReceived|SubscriptionNotification`, `PartnerNotification::for`, `->notify(`, `Notification::send|sendNow` dans app/, Modules/, packages/, database/ (hors tests)",
+      "grep des lectures : `DatabaseNotification`, `notifications'`, `->notifications()`, `unreadNotifications`, `'thread'`, `->thread()`, `groupThread`, `threadOf`, `SubscriptionThreads`, `data->booking_id|offer_id|partner_id|subscription_id|member_id`",
+      "grep de `NotificationThreadSerializing` (écouteurs), `kept_thread_prefixes`, `registerGroup`, `registerRecipientOnly`, `NotificationFilters::register`",
+      "app mobile : grep de `notifications`, `history`, `delivery`, `unread` dans /Users/bertrandzang/home/private/yamo/mobile/src",
+      "base locale : `ddev artisan tinker --execute` en lecture seule (comptages, aucune écriture)"
+    ],
+    "angles_morts_de_la_methode": [
+      "un accès à `notifications` par SQL brut sans les mots cherchés (aucun trouvé, mais non prouvé absent)",
+      "les vues Blade / Filament qui liraient `notifications` indirectement par une relation non nommée `notifications`",
+      "les 34 fichiers de tests qui citent `notifications|DatabaseNotification|thread` : comptés, non lus",
+      "les migrations historiques des modules (réécritures de `data`/`thread`) : repérées par grep, non lues en entier"
+    ],
+    "fichiers_lus_en_entier": [
+      "specs/2026-12-08-conversations.md",
+      "Modules/Notification/database/migrations/2026_11_29_230000_create_notifications_table.php",
+      "Modules/Notification/database/migrations/2026_11_30_110000_add_user_id_to_notifications_table.php",
+      "Modules/Notification/database/migrations/2026_11_30_140000_add_thread_to_notifications_table.php",
+      "Modules/Notification/app/Contracts/HasNotificationThread.php",
+      "Modules/Notification/app/Contracts/HasNotificationUser.php",
+      "Modules/Notification/app/Contracts/NotifiableGroup.php",
+      "Modules/Notification/app/Contracts/NotificationFilter.php",
+      "Modules/Notification/app/Contracts/SentAsRead.php",
+      "Modules/Notification/app/Channels/DatabaseChannel.php",
+      "Modules/Notification/app/Concerns/HasNotifiableGroup.php",
+      "Modules/Notification/app/Support/NotificationThreads.php",
+      "Modules/Notification/app/Support/NotificationFilters.php",
+      "Modules/Notification/app/Support/ActorData.php",
+      "Modules/Notification/app/Support/StatusBox.php",
+      "Modules/Notification/app/Http/Controllers/Api/NotificationController.php",
+      "Modules/Notification/app/Http/Resources/NotificationResource.php",
+      "Modules/Notification/app/Http/Resources/NotificationPageResource.php",
+      "Modules/Notification/app/Events/NotificationThreadSerializing.php",
+      "Modules/Notification/app/Console/PruneNotificationsCommand.php",
+      "Modules/Notification/app/Providers/NotificationServiceProvider.php",
+      "Modules/Notification/app/Providers/EventServiceProvider.php",
+      "Modules/Notification/config/config.php",
+      "Modules/Notification/routes/api.php",
+      "Modules/Offer/app/Notifications/BookingNotification.php",
+      "Modules/Offer/app/Notifications/BookingMessageReceived.php",
+      "Modules/Offer/app/Notifications/BookingRequestAccepted.php",
+      "Modules/Offer/app/Notifications/BookingRequestUpdated.php",
+      "Modules/Offer/app/Notifications/OfferMessageReceived.php",
+      "Modules/Offer/app/Notifications/OfferNotificationFilter.php",
+      "Modules/Offer/app/Enums/BookingStepEnum.php",
+      "Modules/Offer/app/Services/BookingNotifierService.php",
+      "Modules/Offer/app/Services/BookingService.php",
+      "Modules/Offer/app/Services/BookingThreadDetailsService.php",
+      "Modules/Offer/app/Listeners/AddBookingToNotificationThread.php",
+      "Modules/Offer/app/Listeners/AddOfferToMessageThread.php",
+      "Modules/Offer/app/Listeners/AddOfferToSubscriptionThread.php",
+      "Modules/Offer/app/Listeners/AddBookingToReviewNotification.php",
+      "Modules/Offer/app/Listeners/NotifyGuestOfBookingAnswer.php",
+      "Modules/Offer/app/Listeners/NotifyOwnerOfBookingCancellation.php",
+      "Modules/Offer/app/Listeners/NotifyOwnerOfBookingRequest.php",
+      "Modules/Offer/app/Http/Controllers/Api/OfferMessageController.php",
+      "Modules/Offer/app/Console/PruneBookingThreadsCommand.php",
+      "Modules/Partner/app/Notifications/PartnerNotification.php",
+      "Modules/Partner/app/Notifications/PartnerMessageReceived.php",
+      "Modules/Partner/app/Notifications/PartnerMemberJoined.php",
+      "Modules/Partner/app/Notifications/PartnerInvitationReceived.php",
+      "Modules/Partner/app/Notifications/PartnerPending.php",
+      "Modules/Partner/app/Notifications/PartnerNotificationFilter.php",
+      "Modules/Partner/app/Services/PartnerNotifierService.php",
+      "Modules/Partner/app/Listeners/AddPartnerToNotificationThread.php",
+      "Modules/Partner/app/Listeners/AddPartnerToSubscriptionThread.php",
+      "Modules/Partner/app/Console/StartPartnerThreadsCommand.php",
+      "Modules/Subscription/app/Notifications/SubscriptionNotification.php",
+      "Modules/Subscription/app/Notifications/SubscriptionMessageReceived.php",
+      "Modules/Subscription/app/Notifications/SubscriptionNotificationFilter.php",
+      "Modules/Subscription/app/Support/SubscriptionThreads.php",
+      "Modules/Subscription/app/Support/SubscriptionMessages.php",
+      "Modules/Subscription/app/Listeners/AddSubscriptionToNotificationThread.php",
+      "Modules/Subscription/routes/api.php",
+      "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/types.ts",
+      "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/services/NotificationService.ts"
+    ],
+    "fichiers_lus_en_partie": {
+      "Modules/Offer/app/Models/Booking.php": "1-200 (propriétés, thread(), latestVisibleNotification(), casts) ; 200-400 par grep (scopes, isCompleted, isExpired, statusTag)",
+      "Modules/Offer/database/migrations/2026_11_29_210000_create_bookings_table.php": "10-45",
+      "Modules/Offer/app/Lists/BookingListing.php": "80-154",
+      "Modules/Offer/app/Lists/ReceivedBookingListing.php": "180-265",
+      "Modules/Offer/app/Lists/OfferListing.php": "105-125, 240-360",
+      "Modules/Offer/app/Support/OfferSpaceMenu.php": "90-130, 255-284",
+      "Modules/Offer/app/Support/BookingSpaceMenu.php": "120-185",
+      "Modules/Offer/app/Support/MemberVisibility.php": "55-91",
+      "Modules/Offer/app/Policies/OfferPolicy.php": "150-180",
+      "Modules/Offer/app/Policies/BookingPolicy.php": "190-196",
+      "Modules/Offer/app/Http/Resources/OfferDetailResource.php": "430-462",
+      "Modules/Offer/app/Http/Controllers/Api/BookingController.php": "80-171 (+ signatures par grep)",
+      "Modules/Offer/app/Notifications/BookingReminder.php": "1-56",
+      "Modules/Offer/app/Notifications/BookingReviewInvitation.php": "toArray/via par grep",
+      "Modules/Offer/app/Providers/EventServiceProvider.php": "1-48",
+      "Modules/Offer/app/Providers/OfferServiceProvider.php": "95-110",
+      "Modules/Offer/app/Console/CompleteBookingsCommand.php": "grep update/status",
+      "Modules/Offer/app/Console/ExpireBookingsCommand.php": "grep update/status",
+      "Modules/Partner/app/Models/Partner.php": "85-175, 275-310",
+      "Modules/Partner/app/Models/PartnerInvitation.php": "85-105",
+      "Modules/Partner/app/Lists/MyPartnerListing.php": "150-233",
+      "Modules/Partner/app/Support/PartnerSpaceMenu.php": "60-100",
+      "Modules/Partner/app/Policies/PartnerPolicy.php": "122-147",
+      "Modules/Partner/app/Console/ResetPartnersCommand.php": "30-75",
+      "Modules/Partner/app/Http/Controllers/Api/PartnerMessageController.php": "10-28",
+      "Modules/Partner/app/Listeners/Notify*.php": "handle() par grep",
+      "Modules/Partner/app/Providers/EventServiceProvider.php": "grep `::class =>`",
+      "Modules/Partner/app/Notifications/PartnerInvitationSent.php": "15-59",
+      "Modules/Subscription/app/Services/SubscriptionService.php": "60-203",
+      "Modules/Subscription/app/Support/ExtendAction.php": "25-77",
+      "Modules/Subscription/app/Filament/Resources/UserSubscriptionResource/Tables/UserSubscriptionTable.php": "150-204 (+ grep 91-127)",
+      "Modules/Subscription/app/Http/Controllers/Api/SubscriptionMessageController.php": "15-30",
+      "Modules/Subscription/app/Models/UserSubscription.php": "@property par grep",
+      "Modules/Offer/app/Models/Offer.php": "584-617 (abonnements)",
+      "Modules/Auth/app/Models/User.php": "305-326 (notificationChannels)",
+      "app/Console/Commands/ResetBookingsCommand.php": "30-80",
+      "database/seeders/DemoSeeder.php": "540-568 (+ grep des appels BookingService)",
+      "routes/console.php": "grep PruneBookingThreadsCommand",
+      "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/components/NotificationConversation.tsx": "grep step./delivery/edited",
+      "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/screens/NotificationDetailScreen.tsx": "grep read/history/link",
+      "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/screens/NotificationsScreen.tsx": "grep open/markRead"
+    }
+  },
+  "concepts": {
+    "socle_notifications": {
+      "table": {
+        "creation": "Modules/Notification/database/migrations/2026_11_29_230000_create_notifications_table.php:15-24 — id uuid, type, morphs notifiable, data text (JSON non indexé), read_at, timestamps, index(created_at)",
+        "user_id": "2026_11_30_110000_add_user_id_to_notifications_table.php:19 — qui agit, FK users, nullOnDelete",
+        "thread": "2026_11_30_140000_add_thread_to_notifications_table.php:17 — string(64) nullable, index"
+      },
+      "ecriture_du_fil": "Modules/Notification/app/Channels/DatabaseChannel.php:22-30 : `user_id` ← HasNotificationUser::notificationUserId, `thread` ← HasNotificationThread::notificationThread, `read_at` = now() si SentAsRead (aucune classe n'implémente SentAsRead aujourd'hui) ; lié à la place du canal Laravel : NotificationServiceProvider.php:49",
+      "visibilite": "NotificationThreads::visibleTo/whereVisible (Modules/Notification/app/Support/NotificationThreads.php:117-146) : reçues (notifiable = compte) OU `user_id` = compte OU `thread` dans un fil de groupe du compte (sauf types `registerRecipientOnly`). Groupes inscrits : Partner (PartnerServiceProvider.php:50), SubscriptionThreads (SubscriptionServiceProvider.php:76). Destinataire seul : PartnerInvitationReceived (PartnerServiceProvider.php:52).",
+      "non_lues": {
+        "badge": "NotificationThreads::unreadCount :171-176 — count(distinct thread) + sans fil, sur `unreadNotifications()` du compte (seulement ce qu'il a REÇU) ; route GET v1/notifications/unread-count (routes/api.php:12, NotificationController::unreadCount :68-71)",
+        "carte": "unreadThreads :208-216 (liste et page) ; filtre « Non lues » unreadCard :186-200 (NotificationFilters::apply :403-407)",
+        "lire": "markRead :221-233 — marque lues toutes les notifications REÇUES du fil ; POST v1/notifications/{uuid}/read (NotificationController::read :96-102) ; readAll :107-112 (POST v1/notifications/read)",
+        "regle": "les membres d'un groupe qui n'ont pas reçu la ligne n'ont jamais de non lue pour elle (NotificationThreads.php:25, NotificationResource::isRead :188-195)"
+      },
+      "liste": "NotificationController::index :32-63 — visibleTo + latestOnly (:153-164, sous-requête NOT EXISTS plus récente visible) + filtres + recherche + count + cursorPaginate(20) ; NotificationPageResource::toArray :80-109 (items, next_cursor, title, count, filters)",
+      "page": "NotificationController::show :76-91 — visibleTo()->whereKey(uuid) ; NotificationResource->withThread() ; `read` = aucune non lue reçue dans le fil (:84-86)",
+      "page_resource": {
+        "fichier": "Modules/Notification/app/Http/Resources/NotificationResource.php",
+        "champs_carte": ":87-118 — id, title (:351-359), tag (:365-378, par le module puis data.tag), body, actor (:291-306, null pour sa propre action), summary, message, link, links, text_links (:401-422), link_label, group (isGroup), read, created_at, date, stamp",
+        "champs_page": ":124-182 — history (:222-246), heading, lines, lines_title, info_text, info_lines, type_label (:155), menu (:164-166), boxes (« Avis » :169-173) puis l'événement NotificationThreadSerializing (:177-182, aussi pour une notification SANS fil : thread '')",
+        "history": ":222-246 — par étape : id (uuid de la notification), label (NotificationFilters::step), actor (ActorData::forNotification), message (data.message), created_at, stamp, edited (data.edited), delivery",
+        "coches_lu": ":231 et :249-258 — seulement pour SA propre action reçue par un autre : `read` si read_at du destinataire, sinon `delivered` si recipient.last_seen_at > created_at, sinon `sent`. Calculé par ligne de notification (destinataire unique). Les messages d'un fil de groupe lus par d'autres membres que le destinataire ne changent pas la coche.",
+        "etapes_du_fil": "NotificationThreads::steps :241-249 — toutes les notifications visibles du fil, triées created_at, id"
+      },
+      "evenement_et_ecouteurs": {
+        "evenement": "Modules/Notification/app/Events/NotificationThreadSerializing.php:13-23 (notification, thread, data modifiable)",
+        "ecouteurs": [
+          "Offer EventServiceProvider.php:34 → AddBookingToNotificationThread :21-33 (préfixe booking:) → BookingThreadDetailsService::forThread :39-161",
+          "AddOfferToMessageThread :23-49 (offer_message:) — heading, info_lines, link_label « Écrire »",
+          "AddOfferToSubscriptionThread :21-38 (subscription:offer:) — heading, ligne « Offre »",
+          "AddBookingToReviewNotification :22-37 (par type d'invitation d'avis, data.review_booking_id)",
+          "Partner EventServiceProvider.php:30 → AddPartnerToNotificationThread :29-95 (partner:group:) et AddPartnerToSubscriptionThread :19-33 (subscription:partner:)",
+          "Subscription EventServiceProvider.php:19 → AddSubscriptionToNotificationThread :33-101 (par type SubscriptionNotification / SubscriptionMessageReceived)"
+        ]
+      },
+      "bouton_ecrire": {
+        "booking": "BookingThreadDetailsService.php:118-131 — link/link_label remis à null puis « Écrire » (BookingMessageReceived::writeLink = /profile/{BookingMessageForm}?record={id}) si lecteur = membre ou hôte ET ! isCompleted() ; menu [] si la demande existe (:158)",
+        "offer_message": "AddOfferToMessageThread.php:44-48 — garde data.link (replyLink, OfferMessageReceived.php:48-51 : éditeur `{offre}.{membre}`, membre `{offre}`), libellé « Écrire » relu dans la langue du lecteur",
+        "partner": "AddPartnerToNotificationThread.php:50-56 — « Écrire » si Gate message (PartnerPolicy::message :122-125 : rattaché) ; invitation : Accepter / Refuser à la place (:112-117)",
+        "subscription": "AddSubscriptionToNotificationThread.php:72-79 — « Écrire » si Gate message sur l'abonnement, sinon link null"
+      },
+      "filtres": {
+        "registre": "NotificationFilters (Modules/Notification/app/Support/NotificationFilters.php) — fields :39-86, apply :387-411 (sujet, type par classes et préfixes `thread like` :376-381, non lues, puis chaque module), search :419-437 (user_id par nom + orSearch des modules), step :152-162, typeLabel :169-185, typeOptions :313-329",
+        "modules": [
+          "OfferNotificationFilter (Modules/Offer/app/Notifications/OfferNotificationFilter.php) — types :82-95 (booking = 5 étapes + BookingMessageReceived ; offer_message ; review), apply :328-378 (`data->booking_id` :350, `data->offer_id` :360/:365/:370/:376), orSearch :380-391 (`data->offer_id`), bookingIds :398-406 et offerIds :413-421 (chargent TOUTES les notifications visibles en PHP)",
+          "PartnerNotificationFilter (Modules/Partner/app/Notifications/PartnerNotificationFilter.php) — types :41-49 (partner = 4 statuts ; partner_members = invitation + nouveau membre ; PartnerMessageReceived dans AUCUN type), apply :211-225 (par classe), orSearch :227-238 (`data->partner_id`)",
+          "SubscriptionNotificationFilter (Modules/Subscription/app/Notifications/SubscriptionNotificationFilter.php) — types :40-54 (offer_subscription, partner_subscription : classes + `threads` subscription:{type}:), apply :189-203 (`data->subscription_status`)"
+        ]
+      },
+      "nettoyage": {
+        "notification_prune": "Modules/Notification/app/Console/PruneNotificationsCommand.php:19-35 — supprime created_at < now - retention_days (config.php:11, 90 j par défaut) sauf préfixes `kept_thread_prefixes` (config.php:17 ; Offer y ajoute `booking:`, OfferServiceProvider.php:103) ; planifiée daily (NotificationServiceProvider.php:60-63). Ne regarde PAS read_at : les fils partner:, offer_message:, subscription: perdent leurs messages après 90 jours.",
+        "booking_prune_threads": "Modules/Offer/app/Console/PruneBookingThreadsCommand.php:27-50 — demandes refusées/annulées/expirées après Setting::closedThreadDays() (30 j), terminées après Setting::completedThreadDays() (90 j) après le dernier jour ; supprime toutes les notifications `thread in booking:{id}` (:42) et pose `thread_pruned_at` (:43) ; planifiée dailyAt 03:00 (routes/console.php:39)",
+        "autres_suppressions": [
+          "BookingService::replaceRequestStep :148-150 — efface les anciennes étapes received/updated du fil à chaque modification",
+          "app/Console/Commands/ResetBookingsCommand.php:51-54, :76-79 — supprime les étapes et invitations d'avis (PAS BookingMessageReceived, qui reste orpheline) ; refusé en production",
+          "Modules/Partner/app/Console/ResetPartnersCommand.php:49-52, :71-74 — supprime `thread like 'partner:%'` et les invitations, puis startThread ; refusé en production",
+          "migrations historiques : Modules/Offer/database/migrations/2026_12_05_120000_drop_own_booking_notification_copies.php:16-29 (suppression des copies de l'auteur)"
+        ]
+      }
+    },
+    "fil_booking": {
+      "cle": "`booking:{demande}` — Booking::thread() Modules/Offer/app/Models/Booking.php:67-72 ; préfixe OfferNotificationFilter::bookingThreadPrefix :64-67",
+      "ecritures": [
+        {
+          "classe": "BookingRequestReceived (étape `received`)",
+          "appel": "BookingNotifierService::ownerOfRequest Modules/Offer/app/Services/BookingNotifierService.php:17-20, via NotifyOwnerOfBookingRequest :20-29 sur BookingRequested (BookingService::request :81)",
+          "appelants": "BookingController::store :35 ; DemoSeeder (database/seeders/DemoSeeder.php:155, :229, :386, :415, :428, :436, :444)",
+          "destinataire": "le propriétaire de l'offre (offer.user), une ligne ; auteur user_id = le membre (BookingNotification::actor :241-244)"
+        },
+        {
+          "classe": "BookingRequestUpdated (étape `updated`)",
+          "appel": "BookingService::update :93-122 → replaceRequestStep :136-163 : la dernière ligne received/updated du propriétaire est RÉÉCRITE SUR PLACE (type, data, read_at null, created_at now, :160), les autres effacées (:150) ; puis BookingUpdated → ownerOfUpdate :26-29 (onglet seulement si rien n'a été réécrit)",
+          "appelants": "BookingController::update :47-49",
+          "destinataire": "le propriétaire ; auteur le membre"
+        },
+        {
+          "classe": "BookingRequestAccepted / BookingRequestRefused",
+          "appel": "BookingService::settle :241-253 (answered_at, acceptance_message|refusal_message) → BookingAnswered → NotifyGuestOfBookingAnswer → guestOfAnswer :38-41",
+          "appelants": "BookingService::answer :175-209 (BookingController::answer :57-67, ::accept :82-87 ; refus automatiques des chevauchements :200-205 et acceptations des autres visites :192-199) ; BookingService::block :216-236 (OfferCalendarController.php:81)",
+          "destinataire": "le membre ; auteur le propriétaire"
+        },
+        {
+          "classe": "BookingRequestCancelled",
+          "appel": "BookingService::cancel :267-278 (cancelled_at, cancel_message) → ownerOfCancellation :32-35",
+          "appelants": "BookingController::cancel :147-153 ; DemoSeeder.php:399",
+          "destinataire": "le propriétaire ; auteur le membre"
+        },
+        {
+          "classe": "BookingMessageReceived (message)",
+          "appel": "BookingController::message :159-170 ; route Modules/Offer/routes/api.php:96 (`can:message,booking`, throttle 20/1)",
+          "politique": "BookingPolicy::message :190-195 — membre ou propriétaire, QUEL QUE SOIT le statut",
+          "destinataire": "l'autre partie, une ligne ; auteur l'expéditeur"
+        }
+      ],
+      "data_etapes": "BookingNotification::toArray :186-216 — title, step, booking_id, booking_status, booking_type, body, summary, total, message (booking.message | refusal_message | acceptance_message | cancel_message, :132-143), edited, link, link_label, offer_id, text_links, links",
+      "data_message": "BookingMessageReceived::toArray :61-73 — title, body, summary, message, booking_id, booking_type, offer_id, link, link_label, text_links, links",
+      "canaux": "étapes : database (file sync) + notificationChannels() ; messages : database (sync) + notificationChannels(MESSAGES) ; aucun canal push (User::notificationChannels Modules/Auth/app/Models/User.php:305-316 : mail, SMS)",
+      "hors_fil_meme_sujet": "BookingReminder (pas de thread, data.offer_id ; RemindBookingsCommand :35-36), BookingReviewInvitation (data.review_booking_id ; BookingController::inviteReview :97, InviteReviewsCommand :48, DemoSeeder :254), GuestReviewInvitation (InviteReviewsCommand :52, DemoSeeder :257), GuestReviewed (BookingController::reviewGuest :118) : des alertes sans fil",
+      "lectures": [
+        "Booking::latestVisibleNotification Booking.php:81-92 (`data->booking_id`, reçue ou user_id) — BookingListing.php:93, ReceivedBookingListing.php:205",
+        "BookingListing.php:95-100 non lues `data->booking_id` reçues ; :147-150 compteur → `/notifications/{uuid}`",
+        "ReceivedBookingListing.php:207-214 date de la dernière reçue ; :217-224 dernier `data->message` (toutes lignes, sans filtre de visibilité) ; :226-231 non lues ; :244-259",
+        "BookingSpaceMenu::discussion Modules/Offer/app/Support/BookingSpaceMenu.php:144-163 — icône « Discussion » : dernière ligne visible du fil → `/notifications/{uuid}`, badge = reçues non lues ; plus de fil → ligne d'info (:151-152)",
+        "OfferListing.php:112-120 pastille « Mes offres » (toute non lue avec `data->offer_id` d'une de ses offres) ; :253-259 compteur count(distinct thread) par `data->offer_id` (inclut aussi offer_message: et subscription:offer:)",
+        "OfferSpaceMenu.php:100 et :269-278 unreadCards (`data->offer_id` + classes du type, count distinct coalesce(thread,id))",
+        "BookingService::replaceRequestStep :138-143 (`thread` + `data->step`)",
+        "OfferNotificationFilter prepare :109-120, title :127-140, bookingType :147-154, forReader :161-180, tag :202-221, step :224-235",
+        "AddBookingToNotificationThread / BookingThreadDetailsService (page)",
+        "DemoSeeder::readByVisitor database/seeders/DemoSeeder.php:559-568",
+        "PruneBookingThreadsCommand.php:42, ResetBookingsCommand.php:76-79"
+      ]
+    },
+    "fil_offer_message": {
+      "cle": "`offer_message:{offre}:{membre}` — OfferMessageReceived::thread Modules/Offer/app/Notifications/OfferMessageReceived.php:38-42 ; le membre est toujours celui qui n'est pas l'éditeur (OfferMessageController.php:30-33)",
+      "ecritures": [
+        {
+          "classe": "OfferMessageReceived",
+          "appel": "OfferMessageController::store Modules/Offer/app/Http/Controllers/Api/OfferMessageController.php:23-39 ; route Modules/Offer/routes/api.php:57 (throttle 20/1)",
+          "politique": "OfferPolicy::message Modules/Offer/app/Policies/OfferPolicy.php:154-179 — l'éditeur ne répond que si le membre a déjà écrit : LIT `notifications` (:173-176, thread + user_id = membre)",
+          "destinataire": "l'autre partie (éditeur ou membre), une ligne ; auteur l'expéditeur ; canaux database (sync) + MESSAGES",
+          "data": "OfferMessageReceived::data :60-75 — title, body, summary, message, offer_id, member_id, link (replyLink), link_label, text_links, links"
+        }
+      ],
+      "lectures": [
+        "OfferDetailResource::publisherAction Modules/Offer/app/Http/Resources/OfferDetailResource.php:445-462 — « Envoyer un message » ouvre `/notifications/{uuid}` de la conversation existante (:451-456), sinon le formulaire",
+        "MemberVisibility::wrote Modules/Offer/app/Support/MemberVisibility.php:73-90 — voir le profil d'un membre qui vous a écrit (thread + user_id + notifiable)",
+        "OfferPolicy::message :173-176",
+        "OfferSpaceMenu.php:107-111 « Messages » (liste notifications filtrée for_offer + type offer_message) + unreadCards",
+        "OfferNotificationFilter messageForReader :189-200, step :228-230",
+        "AddOfferToMessageThread :23-49"
+      ]
+    },
+    "fil_partner": {
+      "cle": "`partner:group:{partenaire}` (pas `partner:{id}`) — HasNotifiableGroup::groupThread Modules/Notification/app/Concerns/HasNotifiableGroup.php:21-24 + Partner::groupThreadPrefix Modules/Partner/app/Models/Partner.php:139-143 → PartnerNotificationFilter::partnerThreadPrefix :36-39",
+      "lecteurs": "tous les comptes rattachés (partner_user, Partner::groupKeysOf :150-153), admins ou non ; le compte du back-office `Setting::partnerNotifyUser()` ne le voit que par les lignes qu'il a reçues",
+      "ecritures": [
+        {
+          "classe": "PartnerPending / PartnerAwaitingPayment / PartnerPublished / PartnerRejected (PartnerNotification)",
+          "data": "PartnerNotification::toArray Modules/Partner/app/Notifications/PartnerNotification.php:107-122 — title, body, action (created|updated|null), partner_id, partner_status, link, link_label, text_links, links ; user_id = actorId, null pour l'équipe (:134-141)",
+          "appels": [
+            "PartnerNotifierService::statusChanged :31-39 ← NotifyPartnerUsersOfStatus ← PartnerStatusChanged (Partner::booted :99-104, tout changement de status) ; destinataire author() ; marque lues les demandes chez le compte prévenu et l'acteur (:46-60)",
+            "edited :66-70 ← NotifyPartnerAdminsOfEdit ← PartnerEdited (EditPartner.php:37, CreatePartner.php:19, back-office)",
+            "submitted :78-87 ← NotifyPartnerUsersOfSubmission ← PartnerSubmitted (PartnerService.php:129, :163) ; destinataire Setting::partnerNotifyUser() (compte du back-office)",
+            "startThread :145-161 (sendNow database seul) ← UsersRelationManager.php:51, StartPartnerThreadsCommand :19-30, ResetPartnersCommand :55-59"
+          ],
+          "copies": "send :170-180 : une ligne dans l'onglet au destinataire ; chaque administrateur (sauf acteur et destinataire) par e-mail/SMS seulement (inTab false)"
+        },
+        {
+          "classe": "PartnerMessageReceived",
+          "appel": "PartnerNotifierService::message :96-114 ← PartnerMessageController::store :17-27 ; route Modules/Partner/routes/api.php:39 (`can:message`)",
+          "destinataire": "UN membre : author() s'il est membre et n'écrit pas, sinon le premier (admins d'abord) ; seul membre : copie à l'expéditeur (ownCopy, database seul) marquée lue (:103-108)",
+          "data": "PartnerMessageReceived::data :50-63 — title, body, summary, message, partner_id, link, link_label, text_links, links"
+        },
+        {
+          "classe": "PartnerMemberJoined",
+          "appel": "PartnerNotifierService::memberJoined :121-135 ← PartnerInvitationService.php:130",
+          "destinataire": "l'admin qui a invité, sinon le premier admin ; autres admins e-mail/SMS ; auteur user_id = le nouveau membre",
+          "data": "PartnerMemberJoined::data :40-56 — title, body, summary, message (le texte en bulle), partner_id, inviter_id, link null, …"
+        },
+        {
+          "classe": "PartnerInvitationReceived (alerte, destinataire seul)",
+          "appel": "PartnerInvitationService.php:68, :96",
+          "data": "PartnerInvitationReceived::data :35-51 — title, body, summary, message, partner_id, invitation_id ; pas de user_id",
+          "remarque": "rangée dans le fil du groupe mais filtrée des membres (registerRecipientOnly) ; sa page porte Accepter / Refuser (AddPartnerToNotificationThread :98-118)"
+        }
+      ],
+      "lectures": [
+        "PartnerNotifierService::author :199-208 — RÈGLE MÉTIER : le destinataire des statuts et des messages = user_id de la dernière ligne du fil qui en a un",
+        "PartnerNotifierService::startThread :147 (existence du fil = existence d'une notification)",
+        "MyPartnerListing.php:188-207 (dernière ligne visible par fil → lien), :215-232 (non lues par fil), :161, :168-170 (compteur → `/notifications/{uuid}`)",
+        "PartnerSpaceMenu.php:78-87 « Validation » → `/notifications/{uuid}` + non lues",
+        "AddPartnerToNotificationThread :29-95, teamAsAdministrator :124-140 (lit `notifications` pour les étapes sans auteur)",
+        "PartnerInvitation::notificationLink Modules/Partner/app/Models/PartnerInvitation.php:95-100 (`data->invitation_id`)",
+        "PartnerNotificationFilter title/step/detailedTitle/forReader :80-162, orSearch :236 (`data->partner_id`)",
+        "ResetPartnersCommand.php:71-74"
+      ]
+    },
+    "fil_subscription": {
+      "cle": "`subscription:{offer|partner}:{cible}` — SubscriptionNotification::threadOf Modules/Subscription/app/Notifications/SubscriptionNotification.php:116-122 : PAR CIBLE ; un fil regroupe tous les abonnements de l'offre ou du partenaire (base locale : subscription:offer:3 → abonnements 12 et 13 ; subscription:partner:11 → 17 et 18)",
+      "lecteurs": "fil de groupe SubscriptionThreads Modules/Subscription/app/Support/SubscriptionThreads.php:32-42 : propriétaire de l'offre (Offer::subscriptionKeysOf Offer.php:584-587, offres supprimées comprises), administrateurs du partenaire (Partner::subscriptionKeysOf Partner.php:275-278)",
+      "ecritures": [
+        {
+          "classe": "SubscriptionNotification (requested | validated | refused)",
+          "appel": "SubscriptionService::notify :199-202 ← request :63-92 (une formule gratuite est validée SANS notification, :85-87), validateLocked :108-131, refuseLocked :144-162",
+          "destinataire": "ownerRecipient :187-192 : celui qui a pris l'abonnement s'il gère encore, sinon le premier propriétaire ; auteur user_id = demandeur (requested) ou processed_by (:78-87)",
+          "data": "toArray :55-72 — title, step, body, subscription_id, subscription_status, offer_id|partner_id, link, link_label, text_links, links"
+        },
+        {
+          "classe": "SubscriptionMessageReceived",
+          "appel": "SubscriptionService::message :170-176 ← SubscriptionMessageController::store :19-29 (route Modules/Subscription/routes/api.php:9-12, Gate message) et UserSubscriptionTable.php:127 (réponse de l'équipe au back-office)",
+          "destinataire": "du propriétaire : teamRecipient :179-184 (Setting::subscriptionNotifyUser, sinon le premier super administrateur) ; de l'équipe : ownerRecipient",
+          "data": "toArray :57-77 — title, body, summary, message, subscription_id, from_team, offer_id|partner_id, link, link_label, text_links, links"
+        }
+      ],
+      "lectures": [
+        "SubscriptionMessages::of Modules/Subscription/app/Support/SubscriptionMessages.php:22-29 (`data->subscription_id`), awaitingReplyIds :36-50 (charge TOUS les messages), isAwaitingReply :53-58",
+        "back-office : UserSubscriptionResource.php:49, :58 (badge) ; UserSubscriptionTable.php:91, :101-106, :178-194 (historique HTML)",
+        "ExtendAction::threadPage Modules/Subscription/app/Support/ExtendAction.php:47-57 → `/notifications/{uuid}` ; utilisé par pageTarget :29-44 (OfferSpaceMenu.php:122, PartnerSpaceMenu.php:92)",
+        "AddSubscriptionToNotificationThread :33-101 (abonnement de la LIGNE servie, data.subscription_id :40)",
+        "SubscriptionNotificationFilter tag :84-100, step :106-139, title :146-154, apply :189-203"
+      ]
+    },
+    "etapes_et_deductibilite": {
+      "booking": {
+        "demande_envoyee": "déductible : bookings.created_at, user_id, message — mais `message` est la valeur ACTUELLE (le message d'origine est perdu après une modification, aujourd'hui déjà réécrit)",
+        "modifiee": "NON déductible. Aucun champ ne la date : updated_at bouge à chaque écriture (status, show_address, review_invited_at, CompleteBookingsCommand :25, ExpireBookingsCommand :24) ; le drapeau `edited` (message changé, BookingService.php:146) n'est stocké que dans data. Aujourd'hui une seule étape « Modifiée » subsiste et elle REMPLACE l'étape « reçue » chez le propriétaire (replaceRequestStep :148-160). Plusieurs modifications : non représentées aujourd'hui (une seule), et non déductibles. À stocker.",
+        "acceptee_refusee": "déductible : answered_at + status + acceptance_message / refusal_message (BookingService::settle :244-249) ; auteur = offer.user_id",
+        "annulee": "déductible : cancelled_at + cancel_message ; peut suivre une acceptation (deux dates)",
+        "terminee_expiree": "aucune étape aujourd'hui (BookingStepEnum n'a que received/accepted/refused/cancelled/updated, BookingStepEnum.php:21-25) ; seulement la pastille (Booking::statusTag). Complete/Expire posent status sans date propre (updated_at seulement) ; date déductible par calcul (lastDay, EXPIRES_AFTER).",
+        "lectures_et_coches": "read_at par ligne (destinataire unique) et last_seen_at du destinataire : à remplacer par last_read_at de l'autre participant"
+      },
+      "partner": {
+        "deductible": "statut ACTUEL (status), dernière modification seule (last_changes : changes, by, at — Partner.php:115-117), created_at ; arrivées des membres par partner_invitations (status, responded_at, invited_by) tant qu'elles existent",
+        "non_deductible": "tout l'historique : chaque changement de statut et sa date, chaque ajout/modification (app ou équipe), leur auteur, l'action created/updated. Aucune table d'historique. À stocker si les étapes doivent survivre à la suppression des notifications.",
+        "regle_dependante": "PartnerNotifierService::author :199-208 (destinataire des statuts et des messages) dérive de l'historique des notifications : à remplacer par un champ ou par les participants"
+      },
+      "subscription": {
+        "deductible": "par abonnement : created_at + user_id (demande), processed_at + processed_by + status + refusal_reason + expires_at (validé/refusé) — UserSubscription @property :25-41",
+        "ecart": "une formule gratuite est validée sans notification (SubscriptionService.php:85-87) : des étapes déduites en feraient apparaître qui n'existent pas aujourd'hui ; un fil couvre plusieurs abonnements de la même cible"
+      }
+    },
+    "app_mobile_lit": {
+      "types": "/Users/bertrandzang/home/private/yamo/mobile/src/features/notification/types.ts:8-80 (AppNotification), :109-121 (NotificationStep : id, label, actor, message, created_at, stamp, edited, delivery), :124-131 (NotificationActor), :134-142 (NotificationPage : items, next_cursor, count, title, filters), :163-188 (NotificationBox), :87-106 (NotificationBooking)",
+      "appels": "NotificationService.ts:16-43 — GET /v1/notifications, GET /v1/notifications/{id}, GET /v1/notifications/unread-count, POST /v1/notifications/{id}/read, POST /v1/notifications/read ; l'id est une chaîne opaque (encodeURIComponent), le serveur exige un UUID (routes/api.php:14-15 whereUuid)",
+      "comportements": [
+        "NotificationDetailScreen.tsx:70-71 : ouvre → POST read si `read` faux",
+        "NotificationsScreen.tsx:76-78 : une carte ouvre `/notifications/{id}` et la marque lue",
+        "NotificationConversation.tsx:37 : bulle « à moi » si step.actor.id === compte ; :59 texte = step.message ?? step.label ; :66 « Modifié » si step.edited ; :69 coches si à moi et delivery",
+        "les liens servis `/notifications/{uuid}` (cartes, compteurs, « Discussion », « Validation », « Abonnement », « Envoyer un message ») sont ouverts tels quels"
+      ],
+      "a_garder_identique": "forme AppNotification et NotificationStep (dont `delivery`, `edited`, `actor.id`), `read`, `group`, NotificationPage, les cinq routes ; tout lien `/notifications/{x}` servi doit rester résolu par GET /v1/notifications/{x}"
+    },
+    "volume_local": {
+      "commande": "ddev artisan tinker --execute (lecture seule) le 2026-12-08",
+      "total": 93,
+      "sans_fil": "8 (BookingReminder 4, BookingReviewInvitation 2, GuestReviewInvitation 2)",
+      "booking": "49 lignes / 33 fils — Received 33, Accepted 8, Refused 3, Cancelled 2, Updated 0, BookingMessageReceived 3",
+      "offer_message": "3 lignes / 3 fils (offer_message:23:35, :28:35, :3:36)",
+      "partner_group": "11 lignes / 11 fils — Pending 2, Published 9 ; aucun message, aucun nouveau membre, aucune invitation",
+      "subscription": "22 lignes / 8 fils — offer : SubscriptionNotification 9, SubscriptionMessageReceived 5 ; partner : SubscriptionNotification 8",
+      "fils_distincts": 58,
+      "copies_de_messages_entre_destinataires": 0,
+      "incoherences": "0 ligne booking: dont data.booking_id diffère du fil ; 12 lignes à fil sans user_id (étapes d'équipe)",
+      "periode": "2026-10-06 10:00:00 → 2026-12-08 17:08:12",
+      "modeles": "bookings 48 (thread_pruned_at posé : 0), partners 11, user_subscriptions 10",
+      "notifiable_type": "uniquement Modules\\Auth\\Models\\User"
+    }
+  },
+  "contradictions_et_risques": [
+    "CONTRAT vs CODE — abonnements : le contrat reprend `subscription:3` → (subscription, 3, 0) ; le code range par CIBLE (`subscription:offer:3`, `subscription:partner:5`), un fil = plusieurs abonnements (local : 2 fils à 2 abonnements). Soit la conversation reste par cible (sujet offer/partner, deux conversations par offre), soit le fil est éclaté par `data.subscription_id` (changement visible : une carte par abonnement). À trancher avant la reprise.",
+    "CONTRAT vs CODE — partenaire : le fil est `partner:group:{id}`, pas `partner:{id}` ; et `partner:` couvre aussi l'invitation (alerte au seul invité).",
+    "CONTRAT vs CODE — « Écrire » : aujourd'hui masqué seulement quand la demande est terminée (BookingThreadDetailsService.php:127) et BookingPolicy::message :190-195 accepte tout statut ; la question tranchée 1 (refusée, annulée, expirée, terminée) change le comportement côté serveur et page.",
+    "CONTRAT vs CODE — « push » : aucun canal push n'existe (User::notificationChannels : mail, SMS) ; `MessageReceived` ne pourra alerter que par e-mail et SMS sans nouveau canal.",
+    "CONTRAT vs CODE — « Terminée » comme étape : n'existe pas aujourd'hui dans le fil (pastille seulement).",
+    "Non déductible, à stocker : « Modifiée » d'une demande (date, drapeau edited, éventuellement plusieurs) ; l'historique complet d'un partenaire (statuts, ajouts/modifications, auteurs) ; le destinataire `author()` d'un partenaire.",
+    "Ids des pages : tout l'écosystème sert `/notifications/{uuid}` (7 endroits : BookingListing.php:149, BookingSpaceMenu.php:160, MyPartnerListing.php:169, PartnerSpaceMenu.php:86, ExtendAction.php:56, OfferDetailResource.php:460, PartnerInvitation.php:99) et la route exige un UUID ; une conversation à id entier demande soit une nouvelle route/forme de lien, soit une résolution d'id côté `show` — sinon l'app casse (contrat : app sans changement).",
+    "Lecture par groupe : aujourd'hui seuls les destinataires ont des non lues ; avec `conversation_participants` + `unread_count + 1 pour les autres`, tous les membres d'un partenaire et tous les admins d'abonnement verront des non lues qu'ils n'ont jamais eues (changement de badge).",
+    "Coches « lu » : calculées par ligne (read_at du destinataire unique, last_seen_at). Reprise : read_at → last_read_at seulement pour le destinataire ; l'auteur et les autres membres n'ont aucune lecture enregistrée — choisir last_read_at = dernier message de l'auteur pour l'auteur, et une valeur pour les membres non destinataires, sinon fausses non lues.",
+    "Reprise — fils déjà supprimés : booking:prune-threads et notification:prune (90 j, sans condition de lecture, hors booking:) ont pu effacer des messages ; en local `thread_pruned_at` = 0 et la plus vieille ligne a 63 jours, rien de perdu localement ; en production (non déployée selon la mémoire projet) à vérifier.",
+    "Reprise — données dupliquées : aucune copie locale (0), mais la copie `ownCopy` d'un message de partenaire (notifiable = expéditeur) et les anciennes copies d'auteur (migration 2026_12_05_120000) sont des cas où notifiable = auteur.",
+    "Reprise — messages : `body` à prendre dans data.message (BookingMessageReceived, OfferMessageReceived, PartnerMessageReceived, SubscriptionMessageReceived) ; PartnerMemberJoined porte aussi un `message` (texte généré, en bulle) : message ou étape ? ; le message de la demande vit dans bookings.message et dans data.message de l'étape received/updated.",
+    "Reprise — auteur supprimé : user_id null (nullOnDelete) → messages.user_id null, conforme au contrat ; 12 lignes à fil sans user_id sont des étapes d'équipe (non reprises selon le contrat).",
+    "Reprise — offer_message : membre = 2e segment ; offres supprimées (withTrashed) restent des sujets ; `with_user_id` = membre.",
+    "Lecteurs hors app : le back-office des abonnements (SubscriptionMessages, UserSubscriptionTable, badge de la ressource) lit les messages dans `notifications` par `data->subscription_id` — à migrer aussi, absent du découpage du contrat.",
+    "Règles métier qui lisent `notifications` : OfferPolicy::message (droit de réponse de l'éditeur), MemberVisibility::wrote (droit de voir un profil), PartnerNotifierService::author/startThread — à réécrire sur les conversations, sinon elles cassent quand les notifications sont purgées.",
+    "Compteurs mixtes : OfferListing.php:253-259 compte les fils non lus de toute nature par `data->offer_id` (demandes, messages, abonnements) et OfferListing.php:112-120 toute non lue ; à recomposer depuis conversations + alertes.",
+    "Requêtes lourdes existantes : OfferNotificationFilter::bookingIds/offerIds et SubscriptionMessages::awaitingReplyIds chargent toutes les lignes en PHP.",
+    "ResetBookingsCommand ne supprime pas BookingMessageReceived (orphelines après reset) ; ResetPartnersCommand rouvre un fil par startThread : ces deux commandes (mémoire projet « reset booking / partenaire ») devront vider les nouvelles tables.",
+    "Tests : 34 fichiers de tests citent notifications/thread (non lus) ; règle mémoire projet : vérifier sur MariaDB (agrégats, `reorder()`)."
+  ],
+  "decisions_concernees": [
+    "2026-11-19-contrat-centre-notifications", "2026-11-20-suivi-demande", "2026-11-20-notification-generique", "2026-11-20-coches-lecture",
+    "2026-11-21-demande-modifiee-notification", "2026-11-21-etape-modifiee-date", "2026-11-24-notifications-fil-de-groupe",
+    "2026-11-26-prefixes-de-fil-des-filtres", "2026-11-26-messages-editeur", "2026-11-27-partenaire-messages", "2026-11-27-partenaire-message-seul",
+    "2026-12-03-partenaire-fil-des-le-depart", "2026-12-04-messages-demande", "2026-12-04-messages-abonnement", "2026-12-04-fil-des-abonnements",
+    "2026-12-04-fil-abonnement-partenaire-a-part", "2026-12-05-invitations-partenaire", "2026-12-07-fil-demande-supprime-apres-cloture",
+    "2026-12-07-page-demande", "2026-12-08-notification-terminee-sans-ecrire"
+  ],
+  "incertitudes": [
+    "Décisions citées par les commentaires du code : non relues (.ia/context/decisions non ouvert pour cette tâche).",
+    "Les 34 tests qui touchent notifications/thread n'ont pas été lus : leur liste exacte et ce qu'ils figent restent à établir.",
+    "Le volume et l'ancienneté en production sont inconnus (mesure locale seulement) ; la mémoire projet dit l'app pas encore déployée.",
+    "BookingReviewInvitation, GuestReviewInvitation, BookingReminder, GuestReviewed : lus en partie ; considérés hors fil car sans HasNotificationThread (vérifié par la liste des `implements`).",
+    "Filament : seules les ressources trouvées par grep (UserSubscriptionResource, UsersRelationManager, EditPartner, CreatePartner) ; d'autres pages du back-office pourraient lire les notifications par un autre chemin.",
+    "Profondeur : pas de skill d'audit Laravel appliqué explicitement ; enveloppe remplie selon le modèle des specs existantes (.ia/memory/spec_vente.json)."
+  ],
+  "stack": "Laravel (nwidart/laravel-modules), MariaDB en local via ddev, tests SQLite ; app mobile React Native (Expo) servie par l'API"
+}

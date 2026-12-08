@@ -4,5 +4,6 @@
     "Offer": true,
     "Notification": true,
     "Partner": true,
-    "Subscription": true
+    "Subscription": true,
+    "Conversation": true
 }
