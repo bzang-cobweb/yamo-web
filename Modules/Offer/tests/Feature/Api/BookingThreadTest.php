@@ -134,7 +134,7 @@ class BookingThreadTest extends TestCase
 
         // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
         // Avec le type de la demande, séjour ou visite.
-        $this->assertSame('Réservation · Séjour', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
+        $this->assertSame('Demande · Séjour', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
         $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->assertOk()->json('data.history');
 
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour refusée'], array_column($history, 'label'));
@@ -619,11 +619,11 @@ class BookingThreadTest extends TestCase
         $thread = fn (User $reader): array => $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data');
         $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
 
-        // La discussion : « Écrire » seulement, et « Voir la demande » dans son menu ⋮.
+        // La discussion : « Écrire » seulement ; pas de menu ⋮ (décision 2026-12-08-notification-demande-sans-menu).
         foreach ([$this->guest, $this->owner] as $reader) {
             $this->assertSame($write, [$thread($reader)['link'], $thread($reader)['link_label']]);
             $this->assertArrayNotHasKey('secondary_link', $thread($reader));
-            $this->assertSame('/profile/menu/booking.'.$booking->getKey(), collect($thread($reader)['menu'])->firstWhere('key', 'booking')['link']);
+            $this->assertSame([], $thread($reader)['menu']);
         }
 
         // En attente : « Annuler » pour le membre, « Accepter » et « Refuser » pour le propriétaire.
@@ -635,7 +635,12 @@ class BookingThreadTest extends TestCase
         $page = $space($this->owner);
         $this->assertSame(['Demande de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
         $this->assertStringStartsWith('Séjour · du ', $page['header']['subtitle']);
-        $this->assertStringStartsWith('/notifications/', collect($page['data'])->firstWhere('key', 'discussion')['link']);
+        // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
+        // 2026-12-08-discussion-dans-la-barre).
+        $this->assertSame(['discussion', 'Discussion', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum']], [$page['bar_action']['key'], $page['bar_action']['label'], $page['bar_action']['icon']]);
+        $this->assertStringStartsWith('/notifications/', $page['bar_action']['link']);
+        $this->assertNull(collect($page['data'])->firstWhere('key', 'discussion'));
+        $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
         // Ses lignes en quatre blocs (décision 2026-12-07-page-demande-regroupee) : « Membre » vers sa page chez le
         // propriétaire, « Contact » chez le membre.
         // Sans adresse dans l'offre de ce test, pas de bloc d'adresse.
@@ -643,7 +648,8 @@ class BookingThreadTest extends TestCase
         // « Discussion » en dernier (décision 2026-12-08-discussion-en-dernier).
         // Adresse, membre ou hôte, dates, prix, discussion (décision 2026-12-08-page-demande-ordre-blocs) ; sans adresse
         // dans l'offre de ce test, pas de bloc d'adresse.
-        $this->assertSame(['group-contact', 'group-dates', 'group-price', 'discussion'], array_column($page['data'], 'key'));
+        // Le membre ou l'hôte après le prix (décision 2026-12-08-membre-apres-prix).
+        $this->assertSame(['group-dates', 'group-price', 'group-contact'], array_column($page['data'], 'key'));
         // Les boutons s'ouvrent en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
         $this->assertSame(['sheet', 'sheet'], [$footer($this->owner)['opens_in'], $footer($this->owner)['secondary']['opens_in']]);
         // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
@@ -656,7 +662,8 @@ class BookingThreadTest extends TestCase
         $guestPage = collect($space($this->guest)['data'])->keyBy('key');
         $this->assertNull($guestPage->get('group-contact'));
         $this->assertSame(['Hôte', (string) $this->owner->display_name, '/members/'.$this->owner->getKey()], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
-        $this->assertSame('/offers/'.$booking->offer_id, $menu($this->owner)['public']['link']);
+        // Pas de menu ⋮, propriétaire compris (décision 2026-12-08-page-demande-sans-menu).
+        $this->assertSame([], $space($this->owner)['menu']);
         // En attente : le bloc des dates ouvre « Modifier » chez le membre ; une simple ligne chez le propriétaire.
         $dates = fn (User $reader): array => collect($space($reader)['data'])->firstWhere('key', 'group-dates');
         $this->assertSame(['offer.booking.edit', (string) $booking->getKey(), 'sheet'], [$dates($this->guest)['form'], $dates($this->guest)['record'], $dates($this->guest)['opens_in']]);
@@ -678,6 +685,9 @@ class BookingThreadTest extends TestCase
         // votre avis » ensuite (décisions 2026-12-08-inviter-avis-prioritaire et 2026-12-08-laisser-avis-apres-le-membre).
         $this->assertSame(['Inviter à donner un avis', 'offer.booking.invite-review'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
         $this->assertArrayNotHasKey('secondary', $footer($this->owner));
+        // Terminée : plus d'« Écrire » sur la page d'une notification (décision 2026-12-08-notification-terminee-sans-ecrire).
+        $this->assertSame([null, null], [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
+        $this->assertSame([null, null], [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);
         // Le membre n'a pas de menu ⋮ (décision 2026-12-08-page-demande-membre-sans-menu).
         $this->assertSame([], $space($this->guest)['menu']);
         $guestBlock = collect($space($this->guest)['data'])->firstWhere('key', 'review');
@@ -722,7 +732,7 @@ class BookingThreadTest extends TestCase
         // L'avis de l'autre, à lire, après le sien et avant « Discussion ».
         $this->assertSame(['Avis du membre (5)', 'Parfait.', true], [$other($this->owner)['label'], $other($this->owner)['description'], $other($this->owner)['info']]);
         $this->assertSame(['Avis du propriétaire (4,5)', 'Soigneuse.', true], [$other($this->guest)['label'], $other($this->guest)['description'], $other($this->guest)['info']]);
-        $this->assertSame(['review', 'other_review', 'discussion'], array_slice(array_column($space($this->owner)['data'], 'key'), -3));
+        $this->assertSame(['review', 'other_review'], array_slice(array_column($space($this->owner)['data'], 'key'), -2));
         $guestBlock = collect($space($this->guest)['data'])->firstWhere('label', 'Votre avis (5)');
         $ownerBlock = collect($space($this->owner)['data'])->firstWhere('label', 'Votre avis (4,5)');
         // Les deux donnés : figés, de simples lignes ; plus de formulaire (décision
@@ -733,9 +743,9 @@ class BookingThreadTest extends TestCase
         $this->assertArrayNotHasKey('form', $ownerBlock);
         $call($this->guest, 'GET', '/forms/offer.review?record='.$booking->getKey())->assertForbidden();
         $call($this->owner, 'GET', '/forms/offer.booking.review-guest?record='.$booking->getKey())->assertForbidden();
-        // Dans la discussion, les avis restent dans leur encadré.
-        $this->assertContains('Votre avis', array_column($thread($this->guest)['boxes'], 'title'));
-        $this->assertContains('Votre avis', array_column($thread($this->owner)['boxes'], 'title'));
+        // Dans le fil, plus d'encadré « Votre avis » (décision 2026-12-08-fil-sans-avis).
+        $this->assertNotContains('Votre avis', array_column($thread($this->guest)['boxes'], 'title'));
+        $this->assertNotContains('Votre avis', array_column($thread($this->owner)['boxes'], 'title'));
         $this->travelBack();
 
         // Un autre compte : 404.

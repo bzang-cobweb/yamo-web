@@ -57,10 +57,10 @@ class BookingThreadDetailsService
             $data['title'] = $mine ? __('offer::booking.detail.mine') : ($owner ? __('offer::booking.detail.received', ['request' => BookingNotification::requestLabel($booking->type)]) : __('offer::booking.detail_title.'.$booking->type->value));
         }
 
-        // Sous le titre de la barre, le type du fil et celui de la demande : « Réservation · Séjour », « Réservation ·
-        // Visite » (décision 2026-12-04-type-sous-le-titre).
+        // Sous le titre de la barre : « Demande · Séjour », « Demande · Visite » (décisions 2026-12-04-type-sous-le-titre et
+        // 2026-12-08-notification-demande-sans-menu).
         if ($booking !== null) {
-            $data['type_label'] = trim(((string) ($data['type_label'] ?? '')).' · '.$booking->type->label(), ' ·');
+            $data['type_label'] = __('offer::booking.thread_type').' · '.$booking->type->label();
         }
 
         // L'en-tête de la page : le nom du logement, en lien vers sa fiche, et son titre composé (« Location meublée ·
@@ -123,23 +123,14 @@ class BookingThreadDetailsService
 
         // La discussion ne garde que « Écrire » : les décisions se prennent sur la page de la demande, ouverte par
         // « Voir la demande » du menu ⋮ (décision 2026-12-07-page-demande).
-        if ($booking !== null && ($mine || $hosting)) {
+        // Terminée : plus d'« Écrire » (décision 2026-12-08-notification-terminee-sans-ecrire).
+        if ($booking !== null && ($mine || $hosting) && ! $booking->isCompleted()) {
             $data['link'] = BookingMessageReceived::writeLink($booking);
             $data['link_label'] = __('offer::booking.message.write');
             $menu[] = ['key' => 'booking', 'label' => (string) __('offer::booking.space.open'), 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null];
         }
-        // Son avis donné au membre, sous la conversation (décision 2026-12-07-avis-proprietaire-page-demande).
-        $rating = $booking?->guestReview;
-        if ($hosting && ! $mine && $rating !== null) {
-            $locale = app()->getLocale();
-            $data['boxes'][] = [
-                'title' => (string) __('offer::guest_review.mine'),
-                'rating' => (float) $rating->rating,
-                'rating_text' => Number::format((float) $rating->rating, maxPrecision: 1, locale: $locale),
-                'text' => trim((string) $rating->comment) ?: null,
-                'stamp' => $rating->updated_at?->copy()->locale($locale)->isoFormat('ll'),
-            ];
-        }
+        // Plus d'encadré « Votre avis » dans le fil, ni chez le propriétaire ni chez le membre : les avis sont sur la page de
+        // la demande (décision 2026-12-08-fil-sans-avis).
 
         // Terminée : son avis (décisions 2026-11-22-avis-apres-demande-terminee, 2026-12-02-avis-en-panneau-demande et
         // 2026-12-02-mon-avis-sur-la-demande).
@@ -147,18 +138,6 @@ class BookingThreadDetailsService
             // Son avis pour ce séjour (décision 2026-12-07-avis-par-sejour).
             $review = $booking->offerReview;
             // « Laisser un avis » est sur la page de la demande (décision 2026-12-07-page-demande).
-            // Sous la conversation, son avis dans un encadré : titre, étoiles et note, commentaire, date (décision
-            // 2026-12-02-avis-encadre-demande).
-            if ($review !== null) {
-                $locale = app()->getLocale();
-                $data['boxes'][] = [
-                    'title' => __('offer::booking.lines.review'),
-                    'rating' => (float) $review->rating,
-                    'rating_text' => Number::format((float) $review->rating, maxPrecision: 1, locale: $locale),
-                    'text' => trim((string) $review->comment) ?: null,
-                    'stamp' => $review->updated_at?->copy()->locale($locale)->isoFormat('ll'),
-                ];
-            }
             if ($review !== null && isset($data['booking']['lines']) && is_array($data['booking']['lines'])) {
                 $rating = Number::format((float) $review->rating, maxPrecision: 1, locale: app()->getLocale());
                 $data['booking']['lines'][] = [
@@ -175,8 +154,8 @@ class BookingThreadDetailsService
             $data['booking']['lines'] = OfferInfoLine::prepend($data['booking']['lines'], $booking->offer, $reader);
         }
 
-        // Après « Info » dans le menu ⋮.
-        $data['menu'] = [...($data['menu'] ?? []), ...$menu];
+        // Pas de menu ⋮ sur la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
+        $data['menu'] = $booking !== null ? [] : [...($data['menu'] ?? []), ...$menu];
 
         return $data;
     }

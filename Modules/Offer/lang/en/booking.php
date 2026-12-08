@@ -72,7 +72,9 @@ return [
     'not_editable' => 'This request already has an answer: it can no longer be edited.',
     'unavailable' => 'These dates are not available: please choose other days.',
     'accept_unavailable' => 'These dates are already taken by an accepted stay or a blocked day: the request cannot be accepted.',
-    'overlap_refusal' => 'These dates are no longer available.',
+    'overlap_refusal' => 'These dates are already taken.',
+    // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
+    'thread_type' => 'Request',
     'form' => [
         'stay_title' => 'Book',
         'visit_title' => 'Request a visit',
@@ -108,9 +110,9 @@ return [
         'answer' => 'Your reply',
         'accept' => 'Accept',
         'refuse' => 'Decline',
-        'refusal_message' => 'Message (optional)',
+        'refusal_message' => 'Message',
         // Le message d'une acceptation (décision 2026-11-22-accepter-avec-message).
-        'acceptance_message' => 'Message (optional)',
+        'acceptance_message' => 'Message',
         'accept_other_visits' => '{1} Also accept the other visit that day|[2,*] Also accept the :count other visits that day',
         'accept_other_visits_short' => 'Also accept the other visits that day',
         'submit' => 'Send reply',
@@ -312,7 +314,13 @@ return [
         'address_hidden' => 'Address hidden from the guest.',
         'accept' => 'Accept',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
-        'accept_overlaps' => '{1} :count other request is for these dates and will be declined.|[2,*] :count other requests are for these dates and will be declined.',
+        // La note de la liste des demandes en conflit ; son libellé, `accept_conflicts` (décision 2026-12-08-conflits-en-cases).
+        'accept_overlaps' => 'The selected requests will be declined.',
+        'accept_conflicts' => '{1} :count conflicting stay request for these dates|[2,*] :count conflicting stay requests for these dates',
+        // L'aide de la liste des autres visites du jour (décision 2026-12-08-visites-a-cocher).
+        'accept_visits_help' => 'The selected requests will also be accepted.',
+        // La note de la liste des autres visites du jour (décision 2026-12-08-visites-meme-jour-note).
+        'accept_visits' => '{1} :count other visit request on the same day|[2,*] :count other visit requests on the same day',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count other visit is requested that day.|[2,*] :count other visits are requested that day.',
         'accepted_notice' => ':Request accepted.',
@@ -370,9 +378,5 @@ return [
         'host_review' => "Owner's review",
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Already given: it will show once you have given yours.',
-        // Le panneau des conflits avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
-        'conflicts' => '{1} :count conflicting request|[2,*] :count conflicting requests',
-        'conflicts_note' => 'By accepting, these overlapping requests will be refused.',
-        'confirm' => 'Confirm',
     ],
 ];

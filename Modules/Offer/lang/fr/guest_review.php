@@ -9,7 +9,7 @@ return [
     'mine' => 'Votre avis',
     'rating' => 'Note',
     'comment' => 'Commentaire',
-    'comment_placeholder' => 'Ponctualité, respect des lieux, échanges… (facultatif)',
+    'comment_placeholder' => 'Ponctualité, respect des lieux, échanges…',
     'save' => 'Enregistrer',
     'saved' => 'Note enregistrée.',
     'not_completed' => 'Vous pourrez noter le membre une fois la demande terminée.',

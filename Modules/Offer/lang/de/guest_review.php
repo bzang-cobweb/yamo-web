@@ -9,7 +9,7 @@ return [
     'mine' => 'Ihre Bewertung',
     'rating' => 'Bewertung',
     'comment' => 'Kommentar',
-    'comment_placeholder' => 'Pünktlichkeit, Umgang mit der Unterkunft, Kommunikation… (optional)',
+    'comment_placeholder' => 'Pünktlichkeit, Umgang mit der Unterkunft, Kommunikation…',
     'save' => 'Speichern',
     'saved' => 'Bewertung gespeichert.',
     'not_completed' => 'Sie können das Mitglied bewerten, sobald die Anfrage abgeschlossen ist.',

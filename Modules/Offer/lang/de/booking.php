@@ -72,7 +72,9 @@ return [
     'not_editable' => 'Diese Anfrage wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
     'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Anfrage kann nicht angenommen werden.',
-    'overlap_refusal' => 'Diese Daten sind nicht mehr verfügbar.',
+    'overlap_refusal' => 'Diese Daten sind bereits vergeben.',
+    // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
+    'thread_type' => 'Anfrage',
     'form' => [
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung anfragen',
@@ -108,9 +110,9 @@ return [
         'answer' => 'Ihre Antwort',
         'accept' => 'Annehmen',
         'refuse' => 'Ablehnen',
-        'refusal_message' => 'Nachricht (optional)',
+        'refusal_message' => 'Nachricht',
         // Le message d'une acceptation (décision 2026-11-22-accepter-avec-message).
-        'acceptance_message' => 'Nachricht (optional)',
+        'acceptance_message' => 'Nachricht',
         'accept_other_visits' => '{1} Auch die andere Besichtigung an diesem Tag annehmen|[2,*] Auch die :count anderen Besichtigungen an diesem Tag annehmen',
         'accept_other_visits_short' => 'Auch die anderen Besichtigungen an diesem Tag annehmen',
         'submit' => 'Antwort senden',
@@ -312,7 +314,13 @@ return [
         'address_hidden' => 'Adresse für den Gast ausgeblendet.',
         'accept' => 'Annehmen',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
-        'accept_overlaps' => '{1} :count weitere Anfrage betrifft diese Daten und wird abgelehnt.|[2,*] :count weitere Anfragen betreffen diese Daten und werden abgelehnt.',
+        // La note de la liste des demandes en conflit ; son libellé, `accept_conflicts` (décision 2026-12-08-conflits-en-cases).
+        'accept_overlaps' => 'Die ausgewählten Anfragen werden abgelehnt.',
+        'accept_conflicts' => '{1} :count überschneidende Aufenthaltsanfrage für diese Daten|[2,*] :count überschneidende Aufenthaltsanfragen für diese Daten',
+        // L'aide de la liste des autres visites du jour (décision 2026-12-08-visites-a-cocher).
+        'accept_visits_help' => 'Die ausgewählten Anfragen werden ebenfalls angenommen.',
+        // La note de la liste des autres visites du jour (décision 2026-12-08-visites-meme-jour-note).
+        'accept_visits' => '{1} :count weitere Besichtigungsanfrage am selben Tag|[2,*] :count weitere Besichtigungsanfragen am selben Tag',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count weitere Besichtigung ist an diesem Tag angefragt.|[2,*] :count weitere Besichtigungen sind an diesem Tag angefragt.',
         'accepted_notice' => ':Request angenommen.',
@@ -370,9 +378,5 @@ return [
         'host_review' => 'Bewertung des Eigentümers',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Bereits abgegeben: sie erscheint, sobald Sie Ihre abgegeben haben.',
-        // Le panneau des conflits avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
-        'conflicts' => '{1} :count überschneidende Anfrage|[2,*] :count überschneidende Anfragen',
-        'conflicts_note' => 'Mit der Annahme werden diese überschneidenden Anfragen abgelehnt.',
-        'confirm' => 'Bestätigen',
     ],
 ];

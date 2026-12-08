@@ -121,11 +121,13 @@ class BookingAvailabilityTest extends TestCase
         $overlapping = $this->stay($offer, 6, 8, guest: ['locale' => 'en']);
         $after = $this->stay($offer, 8, 10);
 
-        // Le formulaire d'acceptation avertit, sous le titre, du nombre de demandes qui seront refusées, sans leurs noms
-        // (décisions 2026-11-22-accepter-avec-message et 2026-11-22-accepter-nombre-chevauchements).
-        // Une note à part, sous le titre (décision 2026-11-22-formulaire-note).
+        // Le formulaire d'acceptation avertit, sous le titre, des demandes qui seront refusées, chacune nommée (décisions
+        // 2026-11-22-accepter-avec-message et 2026-12-08-conflits-en-cases).
         $notice = fn (Booking $booking): ?string => $this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.notice');
-        $this->assertSame('1 autre demande porte sur ces dates et sera refusée.', $notice($chosen));
+        $this->assertNull($notice($chosen));
+        // En cases cochées, grisées (décision 2026-12-08-conflits-en-cases).
+        $boxes = collect($this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$chosen->getKey())->json('data.fields'))->firstWhere('name', 'conflicts');
+        $this->assertSame([(string) $overlapping->getKey()], $boxes['default']);
         $this->assertNull($notice($after));
 
         // Accepter avec un message : gardé, et joint à la notification du membre.
@@ -135,7 +137,7 @@ class BookingAvailabilityTest extends TestCase
 
         $this->assertSame(BookingStatusEnum::ACCEPTED, $chosen->fresh()->status);
         $this->assertSame(BookingStatusEnum::REFUSED, $overlapping->fresh()->status);
-        $this->assertSame('These dates are no longer available.', $overlapping->fresh()->refusal_message);
+        $this->assertSame('These dates are already taken.', $overlapping->fresh()->refusal_message);
         $this->assertSame(BookingStatusEnum::PENDING, $after->fresh()->status);
         Notification::assertSentTo($chosen->user, BookingRequestAccepted::class, fn (BookingRequestAccepted $notification): bool => $notification->step === BookingStepEnum::ACCEPTED);
         Notification::assertSentTo($overlapping->user, BookingRequestRefused::class, fn (BookingRequestRefused $notification): bool => $notification->step === BookingStepEnum::REFUSED);
@@ -280,17 +282,25 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame($chosen->period('fr'), $data['subtitle']);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);
-        $box = collect($data['fields'])->firstWhere('name', 'accept_other_visits');
-        $this->assertSame(['checkbox', 'Accepter aussi les 2 autres visites de ce jour', false, '2 autres visites sont demandées ce jour-là.'], [$box['type'], $box['label'], $box['default'], $box['notice']]);
-        // Seule ce jour-là : ni avertissement, ni case.
-        $this->assertNull(collect($form($other)['fields'])->firstWhere('name', 'accept_other_visits'));
+        // Les autres visites du jour, comme les conflits : une liste, toutes sélectionnées, les sélectionnées acceptées aussi
+        // (décision 2026-12-08-visites-a-cocher).
+        $box = collect($data['fields'])->firstWhere('name', 'other_visits');
+        $this->assertSame(['checkbox_group', '2 autres demandes de visite le même jour', 'Les demandes sélectionnées seront aussi acceptées.'], [$box['type'], $box['label'], $box['help']]);
+        $this->assertNull($box['notice'] ?? null);
+        // Celle des visites reste grise (décision 2026-12-08-aide-en-rouge).
+        $this->assertArrayNotHasKey('help_tone', $box);
+        // Avant le message, qui part aussi à ces visites (décision 2026-12-08-ordre-champs-accepter).
+        $this->assertSame(['answer', 'other_visits', 'acceptance_message'], array_column($data['fields'], 'name'));
+        $this->assertEqualsCanonicalizing([(string) $second->getKey(), (string) $third->getKey()], $box['default']);
+        // Seule ce jour-là : pas de liste.
+        $this->assertNull(collect($form($other)['fields'])->firstWhere('name', 'other_visits'));
 
         // Sans cocher : les autres restent en attente.
         $this->asUser($offer->user)->postJson("/api/v1/bookings/{$second->getKey()}/answer", ['answer' => 'accept'])->assertNoContent();
         $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::PENDING, BookingStatusEnum::PENDING], [$second->refresh()->status, $chosen->refresh()->status, $third->refresh()->status]);
 
-        // En cochant : acceptées aussi, avec le même message, chacune notifiée ; pas celle d'un autre jour.
-        $this->asUser($offer->user)->postJson("/api/v1/bookings/{$chosen->getKey()}/answer", ['answer' => 'accept', 'acceptance_message' => 'À bientôt !', 'accept_other_visits' => true])->assertNoContent();
+        // Sélectionnée : acceptée aussi, avec le même message, notifiée ; pas celle d'un autre jour.
+        $this->asUser($offer->user)->postJson("/api/v1/bookings/{$chosen->getKey()}/answer", ['answer' => 'accept', 'acceptance_message' => 'À bientôt !', 'other_visits' => [(string) $third->getKey()]])->assertNoContent();
         $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::ACCEPTED, BookingStatusEnum::PENDING], [$chosen->refresh()->status, $third->refresh()->status, $other->refresh()->status]);
         $this->assertSame('À bientôt !', $third->acceptance_message);
         Notification::assertSentTo($third->user, BookingRequestAccepted::class);

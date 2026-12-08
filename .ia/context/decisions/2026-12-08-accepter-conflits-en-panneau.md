@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-08-conflits-dans-la-note.md
+
 # `2026-12-08` — « Accepter » une demande en conflit montre d'abord les conflits dans un panneau
 
 - **Type** : décision

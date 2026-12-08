@@ -375,8 +375,7 @@ class OfferCalendar
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
             // Ni la date de sa dernière notification (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
             // Le statut à droite, centré en hauteur (décision 2026-12-07-calendrier-statut-a-droite).
-            // Le statut seul, à droite : « Séjour · du … » dit déjà le type (décision 2026-12-08-cartes-type-avant-statut).
-            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagText(null)->tagRight();
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagRight();
             // Toutes ses offres : le titre de l'offre de la demande, en ligne grise (décision 2026-12-02-calendrier-mes-offres).
             if ($withOffer && $booking->offer !== null) {
                 $item->detail((string) $booking->offer->getTranslation('title', $locale));

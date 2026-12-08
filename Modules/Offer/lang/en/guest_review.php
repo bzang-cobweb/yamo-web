@@ -9,7 +9,7 @@ return [
     'mine' => 'Your review',
     'rating' => 'Rating',
     'comment' => 'Comment',
-    'comment_placeholder' => 'Punctuality, care for the place, communication… (optional)',
+    'comment_placeholder' => 'Punctuality, care for the place, communication…',
     'save' => 'Save',
     'saved' => 'Rating saved.',
     'not_completed' => 'You can rate the member once the request is completed.',

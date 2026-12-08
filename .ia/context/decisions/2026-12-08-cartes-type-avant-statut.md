@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-08-cartes-sans-texte-avant-statut.md
+
 # `2026-12-08` — Cartes « Demandes » et « Mes réservations » : « Demande de séjour / de visite » en texte avant le statut
 
 Remplace (en partie) : 2026-11-21-reservations-statut-coeur.md (le statut sur la photo dans « Mes réservations »)

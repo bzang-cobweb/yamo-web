@@ -329,34 +329,37 @@ class OfferCalendarApiTest extends TestCase
         $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$pending->getKey().'.autre')->assertNotFound();
     }
 
-    public function test_accepting_a_conflicting_request_first_lists_the_conflicts_in_a_panel(): void
+    public function test_the_accept_form_lists_the_conflicting_requests_as_read_only_boxes(): void
     {
-        // Décision 2026-12-08-accepter-conflits-en-panneau.
+        // Décision 2026-12-08-conflits-en-cases.
         $offer = $this->home();
         $chosen = $this->stay($offer, 40, 43);
         $other = $this->stay($offer, 41, 44);
         $alone = $this->stay($offer, 50, 52);
-        $page = fn (string $rest): array => $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$rest)->assertOk()->json();
 
-        // En conflit : « Accepter » ouvre le panneau des conflits ; « Refuser » à côté, inchangé.
-        $footer = $page((string) $chosen->getKey())['footer'];
-        $this->assertSame(['Accepter', 'booking.'.$chosen->getKey().'.conflicts', 'sheet', 'offer.booking.refuse'], [$footer['label'], $footer['menu'], $footer['opens_in'], $footer['secondary']['form']]);
-        $this->assertArrayNotHasKey('form', $footer);
-        // Le panneau : une ligne qui le dit, puis chaque demande vers sa page ; « Confirmer » ouvre le formulaire.
-        $panel = $page($chosen->getKey().'.conflicts');
-        $this->assertSame('1 demande en conflit', $panel['title']);
-        $this->assertTrue($panel['fit_content']);
-        $this->assertSame([(string) $other->user->display_name, '/profile/menu/booking.'.$other->getKey()], [$panel['data'][1]['label'], $panel['data'][1]['link']]);
-        $this->assertStringStartsWith('Séjour · du ', $panel['data'][1]['description']);
-        $this->assertSame(['Confirmer', 'offer.booking.accept', (string) $chosen->getKey(), 'sheet'], [$panel['footer']['label'], $panel['footer']['form'], $panel['footer']['record'], $panel['footer']['opens_in']]);
-
-        // Sans conflit : le formulaire directement ; pas de panneau.
-        $this->assertSame('offer.booking.accept', $page((string) $alone->getKey())['footer']['form']);
-        // Sur une carte du calendrier : le formulaire directement, les chevauchements se voient.
-        $card = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->json('data.items');
-        $this->assertSame('offer.booking.accept', collect($card)->firstWhere('id', (string) $chosen->getKey())['actions'][0]['form']['form']);
-        // Le membre, ou une demande qui n'attend plus : 404.
-        $this->asUser($chosen->user)->getJson('/api/v1/auth/me/menu/booking.'.$chosen->getKey().'.conflicts')->assertNotFound();
+        // « Accepter » ouvre le formulaire directement, conflit ou pas.
+        $footer = $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$chosen->getKey())->assertOk()->json('footer');
+        $this->assertSame(['offer.booking.accept', 'sheet'], [$footer['form'], $footer['opens_in']]);
+        // Des cases cochées, grisées : une par demande (le membre, son type et ses dates) ; plus de note (décision
+        // 2026-12-08-conflits-en-cases).
+        $form = $this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$chosen->getKey())->assertOk()->json('data');
+        $this->assertNull($form['notice']);
+        $box = collect($form['fields'])->firstWhere('name', 'conflicts');
+        $this->assertSame(['checkbox_group', '1 demande de séjour en conflit sur ces dates', 'Les demandes sélectionnées seront refusées.', false, [(string) $other->getKey()]], [$box['type'], $box['label'], $box['help'], (bool) ($box['readonly'] ?? false), $box['default']]);
+        // L'aide en rouge (décision 2026-12-08-aide-en-rouge).
+        $this->assertSame('danger', $box['help_tone']);
+        // En libellé, plus en note (décision 2026-12-08-conflits-libelle).
+        $this->assertNull($box['notice'] ?? null);
+        $this->assertSame([['value' => (string) $other->getKey(), 'label' => $other->user->display_name."\nSéjour · ".$other->period('fr')]], array_map(fn (array $option): array => array_intersect_key($option, ['value' => 1, 'label' => 1]), $box['options']));
+        // Cochée : refusée avec « Ces dates sont déjà prises. » ; décochée : reste en attente (décision 2026-12-08-conflits-a-cocher).
+        $third = $this->stay($offer, 42, 45);
+        $this->asUser($offer->user)->postJson("/api/v1/bookings/{$chosen->getKey()}/answer", ['answer' => 'accept', 'conflicts' => [(string) $other->getKey()]])->assertNoContent();
+        $this->assertSame(['refused', 'Ces dates sont déjà prises.'], [$other->refresh()->status->value, $other->refusal_message]);
+        $this->assertSame('pending', $third->refresh()->status->value);
+        // Sans conflit : pas de cases.
+        $this->assertNull(collect($this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$alone->getKey())->json('data.fields'))->firstWhere('name', 'conflicts'));
+        // Plus de panneau des conflits.
+        $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$chosen->getKey().'.conflicts')->assertNotFound();
     }
 
     public function test_the_day_panel_lists_its_requests_with_their_buttons_and_blocks_or_unblocks(): void
@@ -389,9 +392,6 @@ class OfferCalendarApiTest extends TestCase
         $received = collect($this->asUser($offer->user)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->firstWhere('id', (string) $pending->getKey());
         // Le même statut, placé à droite dans le calendrier (décision 2026-12-07-calendrier-statut-a-droite).
         $this->assertSame([$received['title'], $received['subtitle'], [...$received['tag'], 'position' => 'right']], [$card['title'], $card['subtitle'], $card['tag']]);
-        // Sans « Demande de … » : le type est dans « Séjour · du … » (décision 2026-12-08-cartes-type-avant-statut).
-        $this->assertArrayHasKey('tag_text', $received);
-        $this->assertArrayNotHasKey('tag_text', $card);
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).
@@ -437,7 +437,7 @@ class OfferCalendarApiTest extends TestCase
         // disponibles. », et son membre prévenu ; une demande en attente un autre jour ne bouge pas.
         $other = $this->stay($offer, 60, 61);
         $this->asUser($offer->user)->putJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(41)}")->assertNoContent();
-        $this->assertSame([BookingStatusEnum::REFUSED, 'Ces dates ne sont plus disponibles.'], [$pending->fresh()->status, $pending->fresh()->refusal_message]);
+        $this->assertSame([BookingStatusEnum::REFUSED, 'Ces dates sont déjà prises.'], [$pending->fresh()->status, $pending->fresh()->refusal_message]);
         Notification::assertSentTo($pending->user, BookingRequestRefused::class);
         $this->assertSame(BookingStatusEnum::PENDING, $other->fresh()->status);
     }

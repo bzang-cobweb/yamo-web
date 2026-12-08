@@ -59,11 +59,18 @@ class BookingController
         /** @var array{answer: string, refusal_message?: string|null, acceptance_message?: string|null, accept_other_visits?: bool|string|null} $data */
         $data = $request->validated();
         $accept = $data['answer'] === BookingAnswerForm::ACCEPT;
+        // Les demandes en conflit cochées, à refuser ; sans le champ, toutes (décision 2026-12-08-conflits-a-cocher).
+        $listed = fn (string $name): ?array => $request->has($name) ? array_values(array_map('strval', (array) ($request->validate([$name => ['nullable', 'array'], $name.'.*' => ['string']])[$name] ?? []))) : null;
+        $refuse = $listed('conflicts');
+        // Les autres visites du jour sélectionnées, acceptées aussi (décision 2026-12-08-visites-a-cocher).
+        $otherVisits = $listed('other_visits');
         $this->bookings->answer(
             $booking,
             $accept,
             $accept ? ($data['acceptance_message'] ?? null) : ($data['refusal_message'] ?? null),
             $accept && filter_var($data['accept_other_visits'] ?? false, FILTER_VALIDATE_BOOL),
+            $refuse,
+            $accept ? $otherVisits : null,
         );
 
         return response()->noContent();

@@ -19,7 +19,6 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingThreadDetailsService;
-use Modules\Offer\Services\OfferAvailability;
 
 /**
  * La page d'une demande (décision 2026-12-07-page-demande), servie comme un sous-menu du profil (`booking.12`), ouverte
@@ -57,15 +56,14 @@ final class BookingSpaceMenu
     }
 
     /**
-     * `12` : la page de la demande ; `12.calendar` : sa page courte, depuis le calendrier ; `12.conflicts` : les demandes en
-     * attente qui la chevauchent, avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
+     * `12` : la page de la demande ; `12.calendar` : sa page courte, depuis le calendrier.
      *
      * @return array<string, mixed>|null
      */
     public function resolve(User $user, string $rest): ?array
     {
         [$key, $page] = array_pad(explode('.', $rest, 2), 2, null);
-        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'calendar', 'conflicts'], true) || app(DomainRegistry::class)->active() === null) {
+        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'calendar'], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
         $booking = Booking::query()->with(['offer.media', 'offer.user', 'offer.offerAddress', 'user', 'guestReview', 'offerReview'])->find((int) $key);
@@ -79,12 +77,12 @@ final class BookingSpaceMenu
         if ($page === 'calendar') {
             return $this->calendar($booking, $mine, $owner, $locale);
         }
-        if ($page === 'conflicts') {
-            return $owner && $booking->isAwaitingAnswer() ? $this->conflicts($booking, $locale) : null;
-        }
         [$title] = OfferCardTitle::of($booking->offer, $locale);
         $full = $this->details->forThread((int) $booking->getKey(), [], $user);
         [$footer, $menu] = $this->actions($booking, $mine, $owner);
+        // La discussion : une icône dans la barre du haut, ses non lues en pastille ; son fil supprimé, une ligne le dit
+        // (décision 2026-12-08-discussion-dans-la-barre).
+        [$discussionLines, $discussion] = $this->discussion($booking, $user);
 
         return [
             'title' => (string) __('offer::booking.notify.card_title.'.$booking->type->value),
@@ -99,9 +97,10 @@ final class BookingSpaceMenu
                 'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
-            'data' => [...$this->lines($booking, $full, $user, $owner), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale), ...$this->discussion($booking, $user)],
+            'data' => [...$this->lines($booking, $full, $user, $owner), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale), ...$discussionLines],
             'footer' => $footer,
             'menu' => $menu,
+            'bar_action' => $discussion,
         ];
     }
 
@@ -137,39 +136,10 @@ final class BookingSpaceMenu
     }
 
     /**
-     * Le panneau ouvert par « Accepter » quand d'autres demandes en attente la chevauchent (décision
-     * 2026-12-08-accepter-conflits-en-panneau) : une ligne par demande (le membre, son type et ses dates), qui ouvre sa page ;
-     * en bas, « Confirmer », le formulaire d'acceptation dans un panneau.
-     *
-     * @return array<string, mixed>
-     */
-    private function conflicts(Booking $booking, string $locale): array
-    {
-        $rows = app(OfferAvailability::class)->overlappingPending($booking)->load('user')->map(fn (Booking $other): array => [
-            'key' => 'conflict-'.$other->getKey(),
-            'label' => (string) $other->user?->display_name,
-            'description' => $other->type->label().' · '.$other->period($locale),
-            'link' => self::link($other),
-        ])->values()->all();
-
-        return [
-            'title' => trans_choice('offer::booking.space.conflicts', count($rows), ['count' => count($rows)]),
-            'data' => [
-                // Ce qui arrive en acceptant : les autres sont refusées.
-                ['key' => 'conflicts-note', 'label' => (string) __('offer::booking.space.conflicts_note'), 'info' => true],
-                ...$rows,
-            ],
-            'footer' => ['label' => (string) __('offer::booking.space.confirm'), 'form' => BookingAcceptForm::name(), 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet'],
-            // Un panneau à la hauteur de ses lignes.
-            'fit_content' => true,
-        ];
-    }
-
-    /**
      * « Discussion » : la page de sa dernière notification visible du lecteur, ses non lues en deuxième ligne ; rien si
      * son fil a été supprimé (décision 2026-12-07-fil-demande-supprime-apres-cloture).
      *
-     * @return list<array<string, mixed>>
+     * @return array{0: list<array<string, mixed>>, 1: array{key: string, label: string, icon: array{ios: string, android: string}, link: string, badge: int|null}|null}
      */
     private function discussion(Booking $booking, User $user): array
     {
@@ -179,16 +149,16 @@ final class BookingSpaceMenu
         $last = $visible()->latest('created_at')->latest('id')->value('id');
         // Plus de fil : une ligne le dit.
         if ($last === null) {
-            return [['key' => 'discussion', 'label' => (string) __('offer::booking.space.discussion'), 'description' => (string) __('offer::booking.summary.subtitle'), 'info' => true]];
+            return [[['key' => 'discussion', 'label' => (string) __('offer::booking.space.discussion'), 'description' => (string) __('offer::booking.summary.subtitle'), 'info' => true]], null];
         }
         $unread = $visible()->where('notifiable_id', $user->getKey())->whereNull('read_at')->count();
 
-        return [[
+        return [[], [
             'key' => 'discussion',
             'label' => (string) __('offer::booking.space.discussion'),
             'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
-            'description' => $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]),
             'link' => '/notifications/'.$last,
+            'badge' => $unread === 0 ? null : $unread,
         ]];
     }
 
@@ -212,8 +182,8 @@ final class BookingSpaceMenu
      */
     private function lines(Booking $booking, array $full, User $user, bool $owner): array
     {
-        // Dans cet ordre : l'adresse, le membre ou l'hôte, les dates, le prix (décision 2026-12-08-page-demande-ordre-blocs).
-        $groups = ['address' => [], 'contact' => [], 'dates' => [], 'price' => []];
+        // Dans cet ordre : l'adresse, les dates, le prix, puis le membre ou l'hôte (décision 2026-12-08-membre-apres-prix).
+        $groups = ['address' => [], 'dates' => [], 'price' => [], 'contact' => []];
         $memberLink = null;
         foreach ((array) ($full['booking']['lines'] ?? []) as $line) {
             if (! is_array($line) || ! isset($line['label'], $line['value']) || in_array($line['key'] ?? null, self::SKIPPED, true)) {
@@ -386,8 +356,7 @@ final class BookingSpaceMenu
     {
         $mine = (int) $booking->user_id === (int) $user->getKey();
         $owner = (int) $booking->offer?->user_id === (int) $user->getKey();
-        // Sur une carte du calendrier, les chevauchements se voient : « Accepter » ouvre son formulaire directement.
-        [$footer] = $this->actions($booking, $mine, $owner, conflictsPanel: false);
+        [$footer] = $this->actions($booking, $mine, $owner);
         if ($footer === null) {
             return [];
         }
@@ -402,7 +371,7 @@ final class BookingSpaceMenu
      *
      * @return array{0: array<string, mixed>|null, 1: list<array<string, mixed>>}
      */
-    private function actions(Booking $booking, bool $mine, bool $owner, bool $conflictsPanel = true): array
+    private function actions(Booking $booking, bool $mine, bool $owner): array
     {
         $record = (string) $booking->getKey();
         // Chaque bouton ouvre son formulaire dans un panneau à sa hauteur (décision 2026-12-08-page-demande-boutons-en-panneau).
@@ -411,12 +380,8 @@ final class BookingSpaceMenu
         $footer = null;
 
         if ($owner && $awaiting) {
-            // Des demandes en attente la chevauchent : « Accepter » les montre d'abord dans un panneau, « Confirmer » ouvre
-            // ensuite le formulaire ; sinon, le formulaire directement (décision 2026-12-08-accepter-conflits-en-panneau).
-            $accept = $conflictsPanel && app(OfferAvailability::class)->overlappingPending($booking)->isNotEmpty()
-                ? ['label' => (string) __('offer::booking.profile.accept'), 'menu' => self::name($booking).'.conflicts', 'opens_in' => 'sheet']
-                : $form((string) __('offer::booking.profile.accept'), BookingAcceptForm::name());
-            $footer = [...$accept, 'secondary' => $form((string) __('offer::booking.profile.refuse'), BookingRefuseForm::name(), true)];
+            // Les demandes en conflit sont nommées dans la note du formulaire (décision 2026-12-08-conflits-dans-la-note).
+            $footer = [...$form((string) __('offer::booking.profile.accept'), BookingAcceptForm::name()), 'secondary' => $form((string) __('offer::booking.profile.refuse'), BookingRefuseForm::name(), true)];
         } elseif ($mine && $booking->isCancellable()) {
             // « Modifier » n'est plus en bas : le bloc « Dates » l'ouvre (décision 2026-12-08-modifier-par-le-bloc-dates).
             $footer = $form((string) __('offer::booking.cancel.button'), BookingCancelForm::name(), true);
@@ -436,13 +401,9 @@ final class BookingSpaceMenu
             $footer = $invite === null ? $leave : [...$invite, ...($leave === null ? [] : ['secondary' => $leave])];
         }
 
-        // Le membre n'a pas de menu ⋮ : « Voir l'offre » est déjà dans l'en-tête (décision 2026-12-08-page-demande-membre-sans-menu).
-        if (! $owner) {
-            return [$footer, []];
-        }
-        // « Inviter à donner un avis » est dans le bloc « Avis du membre » (décision 2026-12-08-avis-de-l-autre-partie).
-        $menu = [['key' => 'public', 'label' => (string) __('offer::offer.space.public'), 'link' => '/offers/'.$booking->offer_id]];
-
-        return [$footer, $menu];
+        // Pas de menu ⋮, ni chez le membre ni chez le propriétaire : « Voir l'offre » est dans l'en-tête, « Inviter à donner
+        // un avis » dans le bloc « Avis du membre » (décisions 2026-12-08-page-demande-membre-sans-menu et
+        // 2026-12-08-page-demande-sans-menu).
+        return [$footer, []];
     }
 }

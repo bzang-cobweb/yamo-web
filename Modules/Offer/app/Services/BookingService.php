@@ -166,9 +166,15 @@ class BookingService
      * La réponse du propriétaire ; un refus comme une acceptation peut porter un message (décision
      * 2026-11-22-accepter-avec-message).
      */
-    public function answer(Booking $booking, bool $accept, ?string $message = null, bool $acceptOtherVisits = false): Booking
+    /**
+     * @param  list<string>|null  $refuse  les demandes en conflit à refuser, cochées dans le formulaire ; les autres restent
+     *                                     en attente ; `null` : toutes (décision 2026-12-08-conflits-a-cocher)
+     * @param  list<string>|null  $otherVisits  les autres visites du jour à accepter aussi, sélectionnées ; `null` : selon
+     *                                          `$acceptOtherVisits` (décision 2026-12-08-visites-a-cocher)
+     */
+    public function answer(Booking $booking, bool $accept, ?string $message = null, bool $acceptOtherVisits = false, ?array $refuse = null, ?array $otherVisits = null): Booking
     {
-        return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits): Booking {
+        return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits): Booking {
             if (! $accept) {
                 return $this->settle($booking, false, $message);
             }
@@ -183,12 +189,18 @@ class BookingService
             $this->settle($booking, true, $message);
             // Une visite : les autres visites en attente du même jour, acceptées aussi si on le demande, avec le même
             // message (décision 2026-11-22-accepter-autres-visites).
-            if ($acceptOtherVisits) {
+            if ($acceptOtherVisits || $otherVisits !== null) {
                 foreach ($this->availability->sameDayPendingVisits($booking) as $visit) {
+                    if ($otherVisits !== null && ! in_array((string) $visit->getKey(), $otherVisits, true)) {
+                        continue;
+                    }
                     $this->settle($visit, true, $message);
                 }
             }
             foreach ($this->availability->overlappingPending($booking) as $other) {
+                if ($refuse !== null && ! in_array((string) $other->getKey(), $refuse, true)) {
+                    continue;
+                }
                 $this->settle($other, false, __('offer::booking.overlap_refusal', [], $other->user->preferredLocale()));
             }
 

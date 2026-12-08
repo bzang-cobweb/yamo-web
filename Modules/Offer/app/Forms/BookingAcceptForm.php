@@ -6,6 +6,7 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
@@ -43,20 +44,16 @@ class BookingAcceptForm extends Form
 
     public function fields(): array
     {
-        $visits = $this->booking === null ? 0 : app(OfferAvailability::class)->sameDayPendingVisits($this->booking)->count();
-
         return array_values(array_filter([
             Field::hidden('answer')->default(BookingAnswerForm::ACCEPT),
+            // D'abord les demandes refusées en l'acceptant (décision 2026-12-08-conflits-en-cases), ou, pour une visite, les
+            // autres visites du jour acceptées aussi (décision 2026-12-08-visites-a-cocher) ; puis le message, qui part à
+            // toutes les demandes acceptées (décision 2026-12-08-ordre-champs-accepter).
+            $this->conflictsField(),
+            $this->otherVisitsField(),
             Field::textarea('acceptance_message')
                 ->label(__('offer::booking.answer.acceptance_message'))
                 ->maxLength(Booking::MESSAGE_MAX_LENGTH),
-            // D'autres visites en attente le même jour : les accepter aussi, décoché par défaut (décision 2026-11-22-accepter-autres-visites).
-            $visits === 0 ? null : Field::checkbox('accept_other_visits')
-                // L'avertissement des autres visites, en note de la case, avant son libellé (décision
-                // 2026-11-22-accepter-visites-note-case).
-                ->notice(trans_choice('offer::booking.profile.accept_same_day_visits', $visits, ['count' => $visits]))
-                ->label(trans_choice('offer::booking.answer.accept_other_visits', $visits, ['count' => $visits]))
-                ->default(false),
         ]));
     }
 
@@ -83,21 +80,64 @@ class BookingAcceptForm extends Form
     }
 
     /**
-     * L'avertissement, à part, sous le titre : « 2 autres demandes chevauchent ces dates et seront refusées. », « 2 autres
-     * visites sont demandées ce jour-là. » (décisions 2026-11-22-accepter-nombre-chevauchements,
-     * 2026-11-22-accepter-autres-visites et 2026-11-22-formulaire-note).
+     * Plus de note : les demandes qui seront refusées sont une liste de cases (décision
+     * 2026-12-08-conflits-en-cases) ; les autres visites du jour, en note de leur case (décision
+     * 2026-11-22-accepter-visites-note-case).
      */
     public function notice(): ?string
     {
-        if ($this->booking === null) {
+        return null;
+    }
+
+    /**
+     * Les demandes en attente qui chevauchent ses dates : des cases, toutes cochées ; les cochées sont refusées en
+     * l'acceptant (décisions 2026-12-08-conflits-en-cases et 2026-12-08-conflits-a-cocher) ; le membre, puis le type et
+     * les dates dessous.
+     */
+    private function conflictsField(): ?Field
+    {
+        $others = $this->booking === null ? collect() : app(OfferAvailability::class)->overlappingPending($this->booking);
+
+        // L'aide en rouge : les sélectionnées seront refusées (décision 2026-12-08-aide-en-rouge).
+        return $this->bookingsField('conflicts', $others, 'offer::booking.profile.accept_conflicts', 'offer::booking.profile.accept_overlaps')?->helpDanger();
+    }
+
+    /**
+     * Les autres visites en attente le même jour, comme les conflits : toutes sélectionnées ; les sélectionnées sont
+     * acceptées aussi (décision 2026-12-08-visites-a-cocher).
+     */
+    private function otherVisitsField(): ?Field
+    {
+        $others = $this->booking === null ? collect() : app(OfferAvailability::class)->sameDayPendingVisits($this->booking);
+
+        // « 2 demandes de visite le même jour » (décision 2026-12-08-visites-meme-jour-note).
+        return $this->bookingsField('other_visits', $others, 'offer::booking.profile.accept_visits', 'offer::booking.profile.accept_visits_help');
+    }
+
+    /**
+     * Une liste de demandes à sélectionner, toutes sélectionnées : la note `$notice` (« N demandes en conflit »), l'aide
+     * `$help` ; chacune,
+     * le membre puis son type et ses dates.
+     *
+     * @param  Collection<int, Booking>  $others
+     */
+    private function bookingsField(string $name, Collection $others, string $notice, string $help): ?Field
+    {
+        if ($others->isEmpty()) {
             return null;
         }
+        $others->load('user');
+        $locale = app()->getLocale();
 
-        // Les séjours qui seront refusés ; les autres visites du jour sont en note de leur case (décision
-        // 2026-11-22-accepter-visites-note-case).
-        $others = app(OfferAvailability::class)->overlappingPending($this->booking)->count();
-
-        return $others === 0 ? null : trans_choice('offer::booking.profile.accept_overlaps', $others, ['count' => $others]);
+        return Field::checkboxGroup($name)
+            // « 2 demandes en conflit » en libellé (décision 2026-12-08-conflits-libelle) ; dessous, en aide : « Les demandes
+            // sélectionnées seront refusées / aussi acceptées. »
+            ->label(trans_choice($notice, $others->count(), ['count' => $others->count()]))
+            ->help(__($help))
+            // Le membre sur une ligne, le type et les dates dessous (décision 2026-12-08-conflits-en-cases).
+            ->options($others->mapWithKeys(fn (Booking $other): array => [(string) $other->getKey() => $other->user?->display_name."\n".$other->type->label().' · '.$other->period($locale)])->all())
+            // Toutes cochées ; décochée, une demande reste en attente (décision 2026-12-08-conflits-a-cocher).
+            ->default($others->map(fn (Booking $other): string => (string) $other->getKey())->values()->all());
     }
 
     /** Le titre, le sous-titre et la description centrés (décision 2026-11-22-formulaire-logement-en-sous-titre). */

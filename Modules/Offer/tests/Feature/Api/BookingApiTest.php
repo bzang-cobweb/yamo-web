@@ -389,10 +389,9 @@ class BookingApiTest extends TestCase
         $item = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
         // Sa carte à elle (décision 2026-11-21-demandes-d-une-offre) : le statut en pastille orange sur la photo ;
         // sans le logement ; le total en gras ; les actions en menu.
-        // Sans photo, le statut au-dessus du titre (décision 2026-11-21-demandes-sans-photo), « Demande de … » en texte avant
-        // (décision 2026-12-08-cartes-type-avant-statut).
+        // Sans photo, le statut au-dessus du titre (décision 2026-11-21-demandes-sans-photo), sans texte avant.
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $item['tag']);
-        $this->assertStringStartsWith('Demande de ', $item['tag_text']);
+        $this->assertArrayNotHasKey('tag_text', $item);
         $this->assertNull($item['image']);
         // Après le statut, le nom du membre ; dessous, le type de demande et les dates (décision 2026-11-21-demandes-nom-membre).
         $this->assertSame((string) $guest->display_name, $item['title']);
@@ -586,8 +585,10 @@ class BookingApiTest extends TestCase
         $card = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
         $this->assertSame('Location meublée · Studio · Douala', $card['title']);
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
-        // « Demande de séjour », en texte, puis le statut, au-dessus du titre (décision 2026-12-08-cartes-type-avant-statut).
-        $this->assertSame([['label' => 'En attente', 'tone' => 'warning'], 'Demande de séjour'], [$items[(string) $pending->getKey()]['tag'], $items[(string) $pending->getKey()]['tag_text']]);
+        // Le statut sur la photo, sans texte avant (décisions 2026-11-21-reservations-statut-coeur et
+        // 2026-12-08-cartes-sans-texte-avant-statut).
+        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'on_image' => true], $items[(string) $pending->getKey()]['tag']);
+        $this->assertArrayNotHasKey('tag_text', $items[(string) $pending->getKey()]);
         // Le nombre, sous les filtres, filtres compris (décision 2026-11-22-listes-nombre-en-tete).
         $this->assertSame('2 réservations', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.heading.title'));
         $this->assertSame('1 réservation', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[status][]=pending')->json('data.heading.title'));

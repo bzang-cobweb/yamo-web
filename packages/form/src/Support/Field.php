@@ -25,6 +25,9 @@ final class Field
 
     private ?string $help = null;
 
+    /** The help in red, as a warning (decision 2026-12-08-aide-en-rouge). */
+    private bool $helpDanger = false;
+
     /** A note before the label: a warning (decision 2026-11-22-champ-note). */
     private ?string $notice = null;
 
@@ -559,6 +562,14 @@ final class Field
     public function help(?string $help): self
     {
         $this->help = $help;
+
+        return $this;
+    }
+
+    /** Shows the help in red, as a warning, without an error (decision 2026-12-08-aide-en-rouge). */
+    public function helpDanger(bool $danger = true): self
+    {
+        $this->helpDanger = $danger;
 
         return $this;
     }
@@ -1390,6 +1401,8 @@ final class Field
             'label_hidden' => $this->labelHidden,
             'placeholder' => $this->placeholder,
             'help' => $this->help,
+            /** The help in red, as a warning; absent: grey. */
+            ...($this->helpDanger ? ['help_tone' => 'danger'] : []),
             /** A note before the label (a warning); `null`: none. */
             'notice' => $this->notice,
             /** Radio buttons as cards; absent: plain buttons. */

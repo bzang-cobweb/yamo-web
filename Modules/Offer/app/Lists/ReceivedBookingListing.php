@@ -258,9 +258,6 @@ class ReceivedBookingListing extends Listing
         // 2026-11-22-demandes-pastille-nombre-message).
         $item->unreadCount((int) ($record->getAttribute('unread_notifications_count') ?? 0));
 
-        // « Demande de séjour / de visite », en texte, avant le statut (décision 2026-12-08-cartes-type-avant-statut).
-        $item->tagText((string) __('offer::booking.notify.card_title.'.$record->type->value, [], $locale));
-
         // Pas de bouton sur la carte : la toucher ouvre le détail de la demande, où l'on répond (décision
         // 2026-11-22-demandes-carte-seule).
         return $item;
