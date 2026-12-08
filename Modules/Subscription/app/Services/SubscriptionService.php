@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -169,18 +172,24 @@ class SubscriptionService
      */
     public function message(UserSubscription $subscription, User $sender, string $text, bool $fromTeam): void
     {
-        $recipient = $fromTeam ? $this->ownerRecipient($subscription) : $this->teamRecipient();
-        if ($recipient !== null) {
-            $recipient->notify(new SubscriptionMessageReceived($subscription, $sender, trim($text), $fromTeam));
+        $recipient = $fromTeam ? $this->ownerRecipient($subscription) : self::team();
+        // Dans la conversation d'abonnement de sa cible, avec l'abonnement dont il parle et son côté (chantier
+        // 2026-12-08-conversations) ; le destinataire prévenu par e-mail ou SMS.
+        $conversation = $this->conversation($subscription);
+        if ($conversation !== null) {
+            app(MessageService::class)->send($conversation, $sender, $text, $recipient === null ? [] : [$recipient], data: ['subscription_id' => (int) $subscription->getKey(), 'from_team' => $fromTeam]);
         }
     }
 
-    /** Le compte du back-office qui reçoit les messages des propriétaires. */
-    private function teamRecipient(): ?User
+    /** Le compte du back-office qui reçoit les messages des propriétaires ; aussi participant de leur conversation. */
+    public static function team(): ?User
     {
         // Le compte réglé pour les abonnements (décision 2026-12-04-compte-des-abonnements), à défaut le premier super
         // administrateur.
-        return Setting::subscriptionNotifyUser() ?? User::role(RoleEnum::SUPER_ADMIN->value)->oldest('id')->first();
+        // Sans que le rôle existe encore (base neuve), personne, plutôt qu'une erreur : appelé aussi pour les participants de
+        // chaque conversation d'abonnement (chantier 2026-12-08-conversations).
+        return Setting::subscriptionNotifyUser()
+            ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
     }
 
     /** Le propriétaire qui reçoit les réponses de l'équipe. */
@@ -198,6 +207,29 @@ class SubscriptionService
      */
     private function notify(UserSubscription $subscription, Subscribable $target, string $event): void
     {
-        $this->ownerRecipient($subscription)?->notify(new SubscriptionNotification($subscription, $event));
+        $recipient = $this->ownerRecipient($subscription);
+        // L'étape, une fois, dans la conversation d'abonnement de la cible : demandée par celui qui l'a prise, validée ou
+        // refusée par l'équipe ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
+        $conversation = $this->conversation($subscription);
+        if ($conversation !== null) {
+            $requested = $event === SubscriptionNotification::REQUESTED;
+            app(MessageService::class)->record(
+                $conversation,
+                User::query()->find($requested ? $subscription->user_id : $subscription->processed_by),
+                $event,
+                $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
+                ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],
+                $requested ? array_filter([self::team()]) : array_filter([$recipient]),
+            );
+        }
+        $recipient?->notify(new SubscriptionNotification($subscription, $event));
+    }
+
+    /** La conversation d'abonnement de sa cible (offre ou partenaire), créée au besoin. */
+    private function conversation(UserSubscription $subscription): ?Conversation
+    {
+        $target = $subscription->target();
+
+        return $target instanceof Conversable && $target instanceof Model ? app(ConversationService::class)->for($target, Conversation::TOPIC_SUBSCRIPTION) : null;
     }
 }

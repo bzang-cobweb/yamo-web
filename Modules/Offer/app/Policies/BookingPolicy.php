@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -190,7 +191,12 @@ class BookingPolicy
     public function message(User $user, Booking $booking): Response
     {
         $participant = (int) $booking->user_id === (int) $user->getKey() || (int) $booking->offer?->user_id === (int) $user->getKey();
+        if (! $participant) {
+            return Response::denyAsNotFound();
+        }
 
-        return $participant ? Response::allow() : Response::denyAsNotFound();
+        // Plus d'écriture dans une demande close : refusée, annulée, expirée, terminée (décision
+        // 2026-12-08-contrat-conversations, question 1 ; amendement E).
+        return $booking->acceptsMessages(Conversation::TOPIC_BOOKING) ? Response::allow() : Response::deny(__('conversation::message.closed'));
     }
 }

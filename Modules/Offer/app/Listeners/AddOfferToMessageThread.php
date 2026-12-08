@@ -37,7 +37,7 @@ final class AddOfferToMessageThread
         // Dans « Info », sous l'en-tête, l'offre : son prix, son adresse, sa disponibilité (décision 2026-12-04-info-lignes-message).
         if ($offer !== null) {
             // En tête, la ligne « Offre » vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
-            $lines = OfferInfoLine::prepend($this->offerLines($offer, request()->user()), $offer, request()->user());
+            $lines = OfferInfoLine::prepend(self::offerLines($offer, request()->user()), $offer, request()->user());
             $event->data['info_lines'] = $lines === [] ? null : $lines;
         }
 
@@ -54,7 +54,7 @@ final class AddOfferToMessageThread
      *
      * @return list<array{key: string, label: string, value: string}>
      */
-    private function offerLines(Offer $offer, mixed $reader): array
+    public static function offerLines(Offer $offer, mixed $reader): array
     {
         $locale = app()->getLocale();
         $domain = app(DomainRegistry::class)->require();

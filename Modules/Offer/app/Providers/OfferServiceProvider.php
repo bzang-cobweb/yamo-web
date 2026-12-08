@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
+use Modules\Conversation\Lists\ConversationListing;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Support\ConversationThreads;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
@@ -44,6 +47,7 @@ use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Notifications\OfferNotificationFilter;
@@ -169,6 +173,20 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ProfileSubMenus::class)->add(OfferSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(OfferSpaceMenu::class)->resolve($user, $rest));
         // La page d'une demande (décision 2026-12-07-page-demande).
         $this->app->make(ProfileSubMenus::class)->add(BookingSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(BookingSpaceMenu::class)->resolve($user, $rest));
+
+        // Ses fils et leurs conversations (chantier 2026-12-08-conversations) : `booking:12`, `offer_message:3:45`,
+        // `subscription:offer:3`.
+        $threads = $this->app->make(ConversationThreads::class);
+        $threads->register(OfferNotificationFilter::bookingThreadPrefix(), fn (string $id): ?array => ctype_digit($id) ? [Booking::class, (int) $id, Conversation::TOPIC_BOOKING] : null);
+        $threads->register(OfferNotificationFilter::messageThreadPrefix(), function (string $rest): ?array {
+            [$offer, $member] = array_pad(explode(':', $rest, 2), 2, '');
+            $exchange = ctype_digit($offer) && ctype_digit($member) ? OfferMessage::query()->where('offer_id', (int) $offer)->where('user_id', (int) $member)->value('id') : null;
+
+            return $exchange === null ? null : [OfferMessage::class, (int) $exchange, Conversation::TOPIC_OFFER_MESSAGE];
+        });
+        $threads->register('subscription:offer:', fn (string $id): ?array => ctype_digit($id) ? [Offer::class, (int) $id, Conversation::TOPIC_SUBSCRIPTION] : null);
+        // « Messages » d'une offre : les conversations de ses demandes et de ses échanges (chantier 2026-12-08-conversations).
+        ConversationListing::filterUsing('offer', fn ($query, string $offer) => Offer::aboutOffer($query, $offer));
 
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('traveler', fn (): string => __('offer::offer.profile_groups.traveler'), 20);

@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
@@ -78,6 +81,9 @@ class BookingService
                 // la changer ensuite (décision 2026-11-21-afficher-adresse).
                 'show_address' => $offer->show_address,
             ]);
+            // Sa conversation, créée avec elle ; « Demande envoyée » en première étape, son message dedans (chantier
+            // 2026-12-08-conversations).
+            $this->step($booking, $user, 'requested', $booking->message, $booking->stepData());
             BookingRequested::dispatch($booking);
 
             return $booking;
@@ -101,6 +107,8 @@ class BookingService
 
         return DB::transaction(function () use ($booking, $stay, $checkIn, $checkOut, $days, $message, $data): Booking {
             $offer = $booking->offer;
+            $before = $booking->stepData();
+            $previousMessage = $booking->message;
             $this->lock($offer);
             if ($this->availability->conflicts($offer, $booking->type, $checkIn, $checkOut, (int) $booking->getKey())) {
                 throw ValidationException::withMessages(['check_in' => __('offer::booking.unavailable')]);
@@ -114,6 +122,15 @@ class BookingService
                 'total' => $booking->unit_price === null || $days === null ? null : number_format((float) $booking->unit_price * $days, 2, '.', ''),
             ])->save();
 
+            // « Demande modifiée » : ce qui a changé, avant et après ; le message, s'il a changé (amendement A).
+            $after = $booking->stepData();
+            $changes = [];
+            foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $key) {
+                if (($before[$key] ?? null) !== ($after[$key] ?? null)) {
+                    $changes[$key] = [$before[$key] ?? null, $after[$key] ?? null];
+                }
+            }
+            $this->step($booking, $booking->user, 'updated', $booking->message !== $previousMessage ? $booking->message : null, $changes === [] ? null : $changes);
             [$edited, $rewritten] = $this->replaceRequestStep($booking);
             BookingUpdated::dispatch($booking, $edited, $rewritten);
 
@@ -176,7 +193,7 @@ class BookingService
     {
         return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits): Booking {
             if (! $accept) {
-                return $this->settle($booking, false, $message);
+                return $this->settle($booking, false, $message, $booking->offer?->user);
             }
 
             // Accepter : jamais sur un jour bloqué ni sur un séjour déjà accepté ; les
@@ -186,7 +203,7 @@ class BookingService
             if ($this->availability->conflicts($booking->offer, $booking->type, $booking->check_in, $booking->check_out, $booking->getKey())) {
                 throw ValidationException::withMessages(['answer' => __('offer::booking.accept_unavailable')]);
             }
-            $this->settle($booking, true, $message);
+            $this->settle($booking, true, $message, $booking->offer->user);
             // Une visite : les autres visites en attente du même jour, acceptées aussi si on le demande, avec le même
             // message (décision 2026-11-22-accepter-autres-visites).
             if ($acceptOtherVisits || $otherVisits !== null) {
@@ -194,7 +211,7 @@ class BookingService
                     if ($otherVisits !== null && ! in_array((string) $visit->getKey(), $otherVisits, true)) {
                         continue;
                     }
-                    $this->settle($visit, true, $message);
+                    $this->settle($visit, true, $message, $booking->offer->user);
                 }
             }
             foreach ($this->availability->overlappingPending($booking) as $other) {
@@ -238,7 +255,7 @@ class BookingService
     /**
      * Enregistre la réponse et la notifie ; un refus peut porter un message.
      */
-    private function settle(Booking $booking, bool $accept, ?string $note = null): Booking
+    private function settle(Booking $booking, bool $accept, ?string $note = null, ?User $actor = null): Booking
     {
         $message = trim((string) $note);
         $booking->fill([
@@ -247,6 +264,8 @@ class BookingService
             'acceptance_message' => ! $accept || $message === '' ? null : $message,
             'answered_at' => now(),
         ])->save();
+        // « Acceptée » ou « Refusée », son mot ; sans auteur, un refus d'office (dates prises, jour bloqué).
+        $this->step($booking, $actor, $accept ? 'accepted' : 'refused', $message === '' ? null : $message);
         BookingAnswered::dispatch($booking);
 
         return $booking;
@@ -271,10 +290,23 @@ class BookingService
         return DB::transaction(function () use ($booking, $message): Booking {
             // Le message joint, pour le propriétaire (décision 2026-11-21-annuler-depuis-le-detail).
             $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message === '' ? null : $message])->save();
+            $this->step($booking, $booking->user, 'cancelled', $message === '' ? null : $message);
             BookingCancelled::dispatch($booking);
 
             return $booking;
         });
+    }
+
+    /**
+     * Une étape de la demande, une seule fois, dans sa conversation (créée au besoin) : `requested`, `updated`,
+     * `accepted`, `refused`, `cancelled` (chantier 2026-12-08-conversations, amendement A).
+     *
+     * @param  array<string, mixed>|null  $data
+     */
+    private function step(Booking $booking, ?User $actor, string $event, ?string $body = null, ?array $data = null): void
+    {
+        $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($conversation, $actor, $event, $body, $data);
     }
 
     /**

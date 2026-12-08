@@ -7,11 +7,10 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\NotificationThreads;
+use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
 
@@ -76,14 +75,14 @@ final class PartnerSpaceMenu
         $members = $partner->users()->count();
         $links[] = $this->entry('members', __('partner::partner.member.members'), ['ios' => 'person.2', 'android' => 'group'], trans_choice('partner::partner.member.members_count', $members, ['count' => $members]), ['list' => PartnerMembersListing::name(), 'filter' => PartnerMembersListing::filterFor($partner)]);
         // « Validation » : la dernière notification de son fil (décision 2026-12-03-mes-partenaires-carte-vers-messages).
-        $thread = PartnerNotificationFilter::partnerThreadPrefix().$partner->getKey();
-        $last = app(NotificationThreads::class)->visibleTo($user)->where('thread', $thread)->latest('created_at')->latest('id')->value('id');
+        // Sa conversation de validation (chantier 2026-12-08-conversations).
+        $last = $partner->conversationLinkFor(Conversation::TOPIC_VALIDATION, $user);
         if ($last !== null) {
-            $unread = $user->unreadNotifications()->where('thread', $thread)->count();
+            $unread = $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $user);
             // « Validation », comme « Abonnement » : le fil nommé d'après ce qu'il suit, son statut en deuxième ligne, puis
             // ses non-lus (décision 2026-12-05-lien-validation).
             $line = implode(' · ', array_filter([$partner->statusTag()['label'], $unread > 0 ? trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]) : null]));
-            $links[] = $this->entry('validation', __('partner::partner.space.validation'), ['ios' => 'checkmark.seal', 'android' => 'verified'], $line, ['link' => '/notifications/'.$last]);
+            $links[] = $this->entry('validation', __('partner::partner.space.validation'), ['ios' => 'checkmark.seal', 'android' => 'verified'], $line, ['link' => $last]);
         }
         // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
         // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil

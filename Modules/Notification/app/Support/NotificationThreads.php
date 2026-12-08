@@ -37,6 +37,21 @@ class NotificationThreads
 
     private ?Request $request = null;
 
+    /** @var Closure(string, User): ?string|null Le lien de la conversation d'un fil, pour le lecteur (chantier 2026-12-08-conversations). */
+    private ?Closure $conversationLink = null;
+
+    /** @param  Closure(string, User): ?string  $resolver  le lien `/conversations/{uuid}` d'un fil, ou `null` */
+    public function conversationLinksUsing(Closure $resolver): void
+    {
+        $this->conversationLink = $resolver;
+    }
+
+    /** La conversation d'un fil (`booking:12`) que `$reader` peut ouvrir, ou `null`. */
+    public function conversationLink(?string $thread, User $reader): ?string
+    {
+        return $thread === null || $thread === '' || $this->conversationLink === null ? null : ($this->conversationLink)($thread, $reader);
+    }
+
     /**
      * Inscrit un modèle de groupe, dont le fil se lit par tous ses membres.
      *

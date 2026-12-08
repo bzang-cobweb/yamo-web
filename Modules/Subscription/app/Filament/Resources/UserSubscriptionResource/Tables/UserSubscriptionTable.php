@@ -13,9 +13,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Auth;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
@@ -182,14 +182,14 @@ abstract class UserSubscriptionTable
             return e(__('subscription::subscription.message.none'));
         }
 
-        return $messages->map(function (DatabaseNotification $message): string {
+        return $messages->map(function (ConversationMessage $message): string {
             $data = (array) $message->data;
             $author = ($data['from_team'] ?? false) === true
                 ? (string) __('notification::notification.administrator')
-                : (string) (User::query()->find($message->getAttribute('user_id'))?->full_name ?? '');
+                : (string) (User::query()->find($message->user_id)?->full_name ?? '');
             $when = $message->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
 
-            return '<p><strong>'.e(trim($when.' · '.$author, ' ·')).'</strong><br>'.nl2br(e((string) ($data['message'] ?? ''))).'</p>';
+            return '<p><strong>'.e(trim($when.' · '.$author, ' ·')).'</strong><br>'.nl2br(e((string) $message->body)).'</p>';
         })->implode('');
     }
 

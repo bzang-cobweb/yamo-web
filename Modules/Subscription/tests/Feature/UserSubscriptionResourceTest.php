@@ -8,6 +8,7 @@ use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
@@ -21,7 +22,6 @@ use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscriptionMessages;
@@ -126,9 +126,12 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->callAction(TestAction::make('messages')->table($subscription), ['reply' => 'Paiement bien reçu.'])
             ->assertHasNoFormErrors();
 
-        // Une seule notification, à son administrateur, dans le fil d'abonnement du partenaire.
-        $reply = $admin->notifications()->where('type', SubscriptionMessageReceived::class)->where('data->subscription_id', $subscription->getKey())->sole();
-        $this->assertSame(['Paiement bien reçu.', true, 'subscription:partner:'.$partner->getKey()], [$reply->data['message'], $reply->data['from_team'], $reply->thread]);
+        // Une ligne dans la conversation d'abonnement du partenaire, de l'équipe ; une non lue chez son administrateur
+        // (chantier 2026-12-08-conversations).
+        $reply = $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->where('type', 'message')->get()->last();
+        $this->assertSame(['Paiement bien reçu.', true, (int) $subscription->getKey()], [$reply->body, $reply->data['from_team'], $reply->data['subscription_id']]);
+        // Deux non lues : la validation de l'abonnement, puis la réponse.
+        $this->assertSame(2, $partner->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $admin));
     }
 
     public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void

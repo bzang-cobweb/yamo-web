@@ -11,6 +11,7 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerInvitationStatusEnum;
 use Modules\Partner\Enums\PartnerStatusEnum;
@@ -168,8 +169,9 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertTrue($partner->isAdministeredBy($invitee->getKey()));
         $this->assertFalse($partner->hasAdmin($invitee->getKey()));
         $this->assertSame(PartnerInvitationStatusEnum::ACCEPTED, $invitation->fresh()->status);
-        $id = $this->api($invitee, 'GET', '/notifications')->json('data.items.0.id');
-        $this->assertContains('Réunion demain', array_column($this->api($invitee, 'GET', '/notifications/'.$id)->json('data.history'), 'message'));
+        // Toute la conversation de validation (chantier 2026-12-08-conversations).
+        $uuid = $partner->conversation(Conversation::TOPIC_VALIDATION)->uuid;
+        $this->assertContains('Réunion demain', array_column($this->api($invitee, 'GET', '/conversations/'.$uuid)->json('data.history'), 'message'));
 
         // Traitée : plus de réponse possible.
         $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'decline'])->assertUnprocessable();
@@ -250,8 +252,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->travel(1)->seconds();
         $this->api($invitee, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Bonjour tout le monde'])->assertNoContent();
 
-        $id = $this->api($inviter, 'GET', '/notifications')->json('data.items.0.id');
-        $history = $this->api($inviter, 'GET', '/notifications/'.$id)->json('data.history');
+        // Dans la conversation de validation (chantier 2026-12-08-conversations).
+        $history = $this->api($inviter, 'GET', '/conversations/'.$partner->conversation(Conversation::TOPIC_VALIDATION)->uuid)->json('data.history');
         $this->assertSame(['Nouveau membre', 'Partenaire message'], array_slice(array_column($history, 'label'), -2));
     }
 

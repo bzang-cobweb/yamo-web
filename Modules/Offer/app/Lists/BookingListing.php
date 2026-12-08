@@ -7,7 +7,6 @@ use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\DatabaseNotification;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
@@ -90,14 +89,10 @@ class BookingListing extends Listing
             // Sa dernière notification du fil de la demande, reçue ou de lui : la carte ouvre sa page, même tant que le
             // propriétaire n'a pas répondu (décisions 2026-11-21-reservation-comme-notification et
             // 2026-11-24-reservations-lien-demande-envoyee).
-            ->addSelect(['bookings.*', 'thread_notification_id' => Booking::latestVisibleNotification($this->user?->getAuthIdentifier())])
-            // Ses notifications non lues, pour le compteur de la carte (décision 2026-11-22-reservations-non-lues).
-            ->addSelect(['unread_notifications_count' => DatabaseNotification::query()
-                ->selectRaw('count(*)')
-                ->where('notifiable_type', (new User)->getMorphClass())
-                ->where('notifiable_id', $this->user?->getAuthIdentifier())
-                ->whereNull('read_at')
-                ->whereColumn('data->booking_id', 'bookings.id')])
+            ->addSelect(['bookings.*'])
+            // Sa conversation : ses non lues, pour le compteur de la carte (décision 2026-11-22-reservations-non-lues ;
+            // chantier 2026-12-08-conversations).
+            ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
             ->where('user_id', $this->user?->getAuthIdentifier())
             ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('country_id', CurrentCountry::require()->getKey()))
             // D'abord celles encore en cours (en attente ou acceptées, pas passées), la plus proche arrivée en premier ;
@@ -129,7 +124,6 @@ class BookingListing extends Listing
         // La page de sa demande, comme celle d'une notification : suivi, lignes, conversation ; sans
         // notification dans son fil (une demande d'avant), la fiche du logement
         // (décision 2026-11-21-reservation-comme-notification).
-        $notification = $record->getAttribute('thread_notification_id');
         $item = BookingItem::make($record, $locale, mine: true)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record));
@@ -144,9 +138,10 @@ class BookingListing extends Listing
 
         // Ses notifications non lues : un compteur en bas de la carte, qui ouvre la page de la demande, comme dans
         // « Mes logements » (décision 2026-11-22-reservations-non-lues).
-        $unread = (int) ($record->getAttribute('unread_notifications_count') ?? 0);
-        if ($unread > 0 && is_string($notification) && $notification !== '') {
-            $item->counter(trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread], $locale), 'notifications', link: '/notifications/'.$notification);
+        $unread = (int) ($record->getAttribute('conversation_unread') ?? 0);
+        $uuid = $record->getAttribute('conversation_uuid');
+        if ($unread > 0 && is_string($uuid) && $uuid !== '') {
+            $item->counter(trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread], $locale), 'notifications', link: '/conversations/'.$uuid);
         }
 
         return $item;

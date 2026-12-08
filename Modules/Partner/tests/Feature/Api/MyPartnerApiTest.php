@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
@@ -228,7 +229,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $card['link']);
         $page = collect($this->asUser($user)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
         // « Validation » (décision 2026-12-05-lien-validation) : son statut en deuxième ligne.
-        $this->assertSame(['Validation', '/notifications/'.$latest->getKey()], [$page['validation']['label'], $page['validation']['link']]);
+        // Sa conversation de validation (chantier 2026-12-08-conversations).
+        $this->assertSame(['Validation', $partner->conversation(Conversation::TOPIC_VALIDATION)->appLink()], [$page['validation']['label'], $page['validation']['link']]);
         $this->assertStringStartsWith($partner->refresh()->statusTag()['label'], $page['validation']['description']);
         $this->assertSame([], $card['actions']);
         // Sa page publique : dans le menu ⋮ de la page du partenaire, plus dans la liste (décision 2026-12-05-page-partenaire-menu).

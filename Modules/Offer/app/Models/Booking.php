@@ -3,6 +3,7 @@
 namespace Modules\Offer\Models;
 
 use App\Models\Setting;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,9 +15,16 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Concerns\HasConversation;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Notifications\BookingMessageReceived;
+use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 
 /**
@@ -49,12 +57,14 @@ use Modules\Offer\Notifications\OfferNotificationFilter;
  */
 #[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'thread_pruned_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
-class Booking extends Model
+class Booking extends Model implements Conversable
 {
     /** L'adresse affichée par défaut, comme la colonne (décision 2026-11-21-afficher-adresse). */
     protected $attributes = ['show_address' => true];
 
     /** @use HasFactory<BookingFactory> */
+    use HasConversation;
+
     use HasFactory;
 
     public const MAX_DAYS = 365;
@@ -78,6 +88,45 @@ class Booking extends Model
      *
      * @return Builder<DatabaseNotification>
      */
+    /**
+     * Pour une liste de demandes : sa conversation vue par `$userId` (chantier 2026-12-08-conversations) — son uuid
+     * (`conversation_uuid`), ses non lues (`conversation_unread`), sa dernière activité (`conversation_at`), son dernier
+     * message ou mot d'étape (`conversation_text`).
+     *
+     * @param  Builder<self>  $query
+     */
+    public static function withConversationOf(Builder $query, int|string|null $userId): void
+    {
+        $conversation = fn (string $column) => Conversation::query()->select($column)
+            ->where('topic', Conversation::TOPIC_BOOKING)
+            ->where('subject_type', (new self)->getMorphClass())
+            ->whereColumn('subject_id', 'bookings.id')
+            ->limit(1);
+        $query->addSelect([
+            'conversation_uuid' => $conversation('uuid'),
+            'conversation_at' => $conversation('last_message_at'),
+            'conversation_unread' => Conversation::query()
+                ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
+                ->select('reader.unread_count')
+                ->where('reader.user_id', (int) $userId)
+                ->where('conversations.topic', Conversation::TOPIC_BOOKING)
+                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->whereColumn('conversations.subject_id', 'bookings.id')
+                ->limit(1),
+            'conversation_text' => ConversationMessage::query()
+                ->join('conversations', 'conversations.id', '=', 'conversation_messages.conversation_id')
+                ->select('conversation_messages.body')
+                ->where('conversations.topic', Conversation::TOPIC_BOOKING)
+                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->whereColumn('conversations.subject_id', 'bookings.id')
+                ->whereNotNull('conversation_messages.body')
+                ->where('conversation_messages.body', '!=', '')
+                ->orderByDesc('conversation_messages.created_at')
+                ->orderByDesc('conversation_messages.id')
+                ->limit(1),
+        ]);
+    }
+
     public static function latestVisibleNotification(int|string|null $userId): Builder
     {
         return DatabaseNotification::query()
@@ -436,5 +485,79 @@ class Booking extends Model
     public function formattedTotal(string $locale): ?string
     {
         return $this->total === null ? null : Number::currency((float) $this->total, (string) $this->currency, $locale);
+    }
+
+    /** Le membre qui demande et le propriétaire (chantier 2026-12-08-conversations). */
+    public function conversationParticipants(string $topic): array
+    {
+        if ($topic !== Conversation::TOPIC_BOOKING) {
+            return [];
+        }
+        $participants = [(int) $this->user_id => 'member'];
+        if ($this->offer?->user_id !== null) {
+            $participants[(int) $this->offer->user_id] = 'owner';
+        }
+
+        return $participants;
+    }
+
+    /**
+     * On écrit tant qu'elle attend une réponse ou qu'elle est acceptée et pas encore terminée ; refusée, annulée,
+     * expirée ou terminée, plus (décision 2026-12-08-contrat-conversations, question 1).
+     */
+    public function acceptsMessages(string $topic): bool
+    {
+        if ($topic !== Conversation::TOPIC_BOOKING) {
+            return false;
+        }
+
+        return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
+    }
+
+    /** L'autre partie ; dessous « Demande de séjour · le logement » ; la photo du logement. */
+    public function conversationCard(string $topic, User $reader): array
+    {
+        $other = (int) $reader->getKey() === (int) $this->user_id ? $this->offer?->user : $this->user;
+
+        return [
+            'title' => (string) $other?->display_name,
+            'subtitle' => implode(' · ', array_filter([(string) __('offer::booking.notify.card_title.'.$this->type->value), (string) $this->offer?->getTranslation('title', app()->getLocale())])),
+            'image' => MediaUrl::onRequestHost($this->offer?->photoUrl('list')),
+        ];
+    }
+
+    public function conversationThread(string $topic, User $reader): array
+    {
+        return ['thread' => $this->thread(), 'type' => BookingMessageReceived::class, 'data' => [
+            'title' => BookingNotification::title(BookingStepEnum::RECEIVED, false, $this->type),
+            'booking_id' => (int) $this->getKey(),
+        ]];
+    }
+
+    /** « Message », ou l'étape : « Demande de séjour envoyée », « … acceptée »… (comme le suivi d'aujourd'hui). */
+    public function conversationStepLabel(ConversationMessage $step): string
+    {
+        if (! $step->isEvent()) {
+            return (string) __('offer::message.notify.title');
+        }
+        $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
+
+        return $enum === null ? (string) $step->event : BookingNotification::stepLabel($enum, $this->type);
+    }
+
+    /**
+     * Ses valeurs à enregistrer dans une étape : type, dates, voyageurs (chantier 2026-12-08-conversations,
+     * amendement A).
+     *
+     * @return array<string, mixed>
+     */
+    public function stepData(): array
+    {
+        return array_filter([
+            'type' => $this->type->value,
+            'check_in' => $this->check_in?->toDateString(),
+            'check_out' => $this->check_out?->toDateString(),
+            'guests' => $this->guests,
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

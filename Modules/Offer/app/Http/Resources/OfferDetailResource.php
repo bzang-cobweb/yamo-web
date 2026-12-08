@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\NotificationThreads;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\Domain;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Forms\OfferBookingForm;
@@ -21,8 +21,8 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferInformation;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\OfferMessageReceived;
 
 /**
  * La fiche d'une offre, telle que l'app l'affiche sans connaître le domaine
@@ -448,16 +448,14 @@ class OfferDetailResource extends JsonResource
             return null;
         }
 
+        // Son échange sur cette offre, s'il en a un (chantier 2026-12-08-conversations).
         $conversation = $reader instanceof User
-            ? app(NotificationThreads::class)->visibleTo($reader)
-                ->where('thread', OfferMessageReceived::thread((int) $offer->getKey(), (int) $reader->getKey()))
-                ->latest()
-                ->value('id')
+            ? OfferMessage::query()->where('offer_id', $offer->getKey())->where('user_id', $reader->getKey())->first()?->conversationLinkFor(Conversation::TOPIC_OFFER_MESSAGE, $reader)
             : null;
 
         // La conversation déjà ouverte : sa page ; sinon le formulaire, dans un panneau (décision 2026-12-06-ouverture-servie).
         return $conversation !== null
-            ? ['label' => (string) __('offer::message.action'), 'link' => '/notifications/'.$conversation, 'opens_in' => self::OPENS_IN_PAGE]
+            ? ['label' => (string) __('offer::message.action'), 'link' => $conversation, 'opens_in' => self::OPENS_IN_PAGE]
             : ['label' => (string) __('offer::message.action'), 'link' => '/profile/'.OfferMessageForm::name().'?record='.$offer->getKey(), 'opens_in' => self::OPENS_IN_SHEET];
     }
 

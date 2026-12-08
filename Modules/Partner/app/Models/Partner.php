@@ -5,6 +5,7 @@ namespace Modules\Partner\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,12 +18,18 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\App;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Concerns\HasConversation;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Notification\Concerns\HasNotifiableGroup;
 use Modules\Notification\Contracts\NotifiableGroup;
 use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
 use Modules\Partner\Lists\MyPartnerListing;
+use Modules\Partner\Notifications\PartnerMessageReceived;
+use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Subscription\Concerns\HasSubscriptions;
@@ -52,14 +59,14 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'featured_until', 'position', 'contact_email', 'contact_phone'])]
 #[UseFactory(PartnerFactory::class)]
-class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
+class Partner extends Model implements Conversable, HasMedia, NotifiableGroup, Subscribable
 {
     /** La table des comptes rattachés, avec `is_admin` (décision 2026-12-05-table-partner-users). */
     public const MEMBERS_TABLE = 'partner_users';
 
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
-    use HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';
@@ -299,6 +306,82 @@ class Partner extends Model implements HasMedia, NotifiableGroup, Subscribable
     public function subscriptionOwners(): SupportCollection
     {
         return $this->users()->wherePivot('is_admin', true)->get()->toBase();
+    }
+
+    /**
+     * Ses deux conversations (chantier 2026-12-08-conversations) : `validation` (ses comptes, administrateurs ou non, et le
+     * compte de l'équipe réglé pour les partenaires) ; `subscription` (ses administrateurs et le compte des abonnements).
+     */
+    public function conversationParticipants(string $topic): array
+    {
+        if ($topic === Conversation::TOPIC_SUBSCRIPTION) {
+            return $this->subscriptionParticipants();
+        }
+        if ($topic !== Conversation::TOPIC_VALIDATION) {
+            return [];
+        }
+        $participants = [];
+        foreach ($this->users()->get() as $user) {
+            $participants[(int) $user->getKey()] = $user->pivot->is_admin ? 'admin' : 'member';
+        }
+        $team = Setting::partnerNotifyUser();
+        if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
+            $participants[(int) $team->getKey()] = 'team';
+        }
+
+        return $participants;
+    }
+
+    /**
+     * Une ligne de l'une de ses conversations : l'abonnement comme une offre ; sa validation : « Message », son statut
+     * (« Partenaire validé »), une modification de l'équipe ou depuis l'app, un membre qui rejoint.
+     */
+    public function conversationStepLabel(ConversationMessage $step): string
+    {
+        if ($step->conversation?->topic === Conversation::TOPIC_SUBSCRIPTION) {
+            return $this->subscriptionStepLabel($step);
+        }
+        if (! $step->isEvent()) {
+            return (string) __('partner::partner.message.title');
+        }
+        if ($step->event === 'member_joined') {
+            return (string) __('partner::partner.invitation.joined_title');
+        }
+        $status = PartnerStatusEnum::tryFrom((string) $step->event);
+        if ($status !== null) {
+            return PartnerNotification::title($status, null);
+        }
+        $action = str_ends_with((string) $step->event, '_created') ? PartnerNotification::CREATED : PartnerNotification::UPDATED;
+
+        return PartnerNotification::title($this->status, $action);
+    }
+
+    /** Son nom ; dessous « Validation » ou « Abonnement » ; son logo. */
+    public function conversationCard(string $topic, User $reader): array
+    {
+        return [
+            'title' => (string) $this->getTranslation('name', app()->getLocale()),
+            'subtitle' => (string) ($topic === Conversation::TOPIC_SUBSCRIPTION ? __('subscription::subscription.label') : __('partner::partner.space.validation')),
+            'image' => MediaUrl::onRequestHost($this->logoUrl('list')),
+        ];
+    }
+
+    public function conversationThread(string $topic, User $reader): array
+    {
+        if ($topic === Conversation::TOPIC_SUBSCRIPTION) {
+            return $this->subscriptionThread();
+        }
+
+        return ['thread' => $this->groupThread(), 'type' => PartnerMessageReceived::class, 'data' => [
+            'title' => (string) __('partner::partner.message.title'),
+            'partner_id' => (int) $this->getKey(),
+        ]];
+    }
+
+    /** Tant qu'il existe. */
+    public function acceptsMessages(string $topic): bool
+    {
+        return in_array($topic, [Conversation::TOPIC_VALIDATION, Conversation::TOPIC_SUBSCRIPTION], true) && ! $this->trashed();
     }
 
     /** « Mes partenaires ». */

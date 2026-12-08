@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Support\ConversationThreads;
 use Modules\Notification\Support\NotificationFilters;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\ResetPartnersCommand;
@@ -48,6 +50,10 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(NotificationFilters::class)->register(PartnerNotificationFilter::class);
         // Son fil, lu par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe).
         $this->app->make(NotificationThreads::class)->registerGroup(Partner::class);
+        // Ses fils et leurs conversations (chantier 2026-12-08-conversations) : `partner:group:7`, `subscription:partner:7`.
+        $threads = $this->app->make(ConversationThreads::class);
+        $threads->register(PartnerNotificationFilter::partnerThreadPrefix(), fn (string $id): ?array => ctype_digit($id) ? [Partner::class, (int) $id, Conversation::TOPIC_VALIDATION] : null);
+        $threads->register('subscription:partner:', fn (string $id): ?array => ctype_digit($id) ? [Partner::class, (int) $id, Conversation::TOPIC_SUBSCRIPTION] : null);
         // L'invitation à rejoindre un partenaire : lue par son seul destinataire (décision 2026-12-05-invitations-partenaire).
         $this->app->make(NotificationThreads::class)->registerRecipientOnly(PartnerInvitationReceived::class);
 

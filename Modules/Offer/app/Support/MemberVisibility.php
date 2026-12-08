@@ -3,13 +3,12 @@
 namespace Modules\Offer\Support;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\DatabaseNotification;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\PrivacySettings;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\OfferMessageReceived;
 
 /**
  * Qui voit la page publique d'un membre (décision 2026-12-07-visibilite-du-profil) :
@@ -69,23 +68,14 @@ final class MemberVisibility
         return self::wrote($member, $viewer);
     }
 
-    /** Un message de `$member` à `$viewer`, dans un fil sur une offre de l'un d'eux. */
+    /** Un message de `$member` à `$viewer`, dans un échange sur une offre de l'un d'eux (chantier 2026-12-08-conversations). */
     private static function wrote(User $member, User $viewer): bool
     {
-        // Les fils de messages : `<préfixe><offre>:<membre>` (décision 2026-11-26-messages-editeur).
-        $threads = fn (User $writer, User $publisher): array => Offer::query()->where('user_id', $publisher->getKey())->pluck('id')
-            ->map(fn (mixed $offerId): string => OfferMessageReceived::thread((int) $offerId, (int) $writer->getKey()))
-            ->all();
-        $all = [...$threads($member, $viewer), ...$threads($viewer, $member)];
-        if ($all === []) {
-            return false;
-        }
-
-        return DatabaseNotification::query()
-            ->whereIn('thread', $all)
+        return ConversationMessage::query()
             ->where('user_id', $member->getKey())
-            ->where('notifiable_type', $viewer->getMorphClass())
-            ->where('notifiable_id', $viewer->getKey())
+            ->where('type', ConversationMessage::TYPE_MESSAGE)
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_OFFER_MESSAGE)
+                ->whereHas('participants', fn ($participants) => $participants->whereKey($viewer->getKey())))
             ->exists();
     }
 }

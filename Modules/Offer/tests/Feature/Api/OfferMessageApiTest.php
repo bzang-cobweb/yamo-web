@@ -8,12 +8,14 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Offer\Models\OfferMessage;
 use Tests\TestCase;
 
 /**
@@ -100,12 +102,13 @@ class OfferMessageApiTest extends TestCase
         $this->travel(1)->seconds();
         $this->send($this->member, 'Encore une question')->assertNoContent();
 
-        $latest = DatabaseNotification::query()->where('thread', $this->thread())->latest()->value('id');
-        $this->assertSame('/notifications/'.$latest, $this->publisherSection($this->member)['action']['link']);
+        // Sa conversation (chantier 2026-12-08-conversations).
+        $exchange = OfferMessage::query()->where('offer_id', $this->offer->getKey())->where('user_id', $this->member->getKey())->sole();
+        $this->assertSame($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->appLink(), $this->publisherSection($this->member)['action']['link']);
         // La conversation déjà ouverte : sa page.
         $this->assertSame('page', $this->publisherSection($this->member)['action']['opens_in']);
         // La page s'ouvre pour lui.
-        $this->api($this->member, 'GET', '/api/v1/notifications/'.$latest)->assertOk();
+        $this->api($this->member, 'GET', '/api/v1/conversations/'.$exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->uuid)->assertOk();
         // Un autre membre, qui n'a rien écrit : le formulaire.
         $other = User::factory()->create();
         $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $this->publisherSection($other)['action']['link']);
@@ -148,31 +151,21 @@ class OfferMessageApiTest extends TestCase
 
     public function test_a_member_writes_to_the_publisher_who_replies_in_the_same_thread(): void
     {
+        // Chantier 2026-12-08-conversations : les messages vont dans la conversation de l'échange du membre sur l'offre, sans
+        // notification dans l'onglet ; l'autre est prévenu par e-mail ou SMS.
         $this->travelTo(now()->setTime(9, 0));
         $this->send($this->member, '  Le studio est-il libre en décembre ?  ')->assertNoContent();
 
-        $received = $this->publisher->notifications()->sole();
-        $this->assertSame(OfferMessageReceived::class, $received->type);
-        $this->assertSame($this->thread(), $received->getAttribute('thread'));
-        $this->assertSame((int) $this->member->getKey(), (int) $received->getAttribute('user_id'));
-        $this->assertSame('Le studio est-il libre en décembre ?', $received->data['body']);
-        $this->assertSame('Le studio est-il libre en décembre ?', $received->data['message']);
-        $this->assertSame('Message', $received->data['title']);
-        $this->assertSame('Écrire', $received->data['link_label']);
-        // Un message reçu avant le renommage (« Répondre ») : « Écrire » sur sa page (décision 2026-11-27-bouton-ecrire).
-        $received->forceFill(['data' => [...$received->data, 'link_label' => 'Répondre']])->save();
-        $this->assertSame('Écrire', $this->api($this->publisher, 'GET', '/api/v1/notifications/'.$received->getKey())->assertOk()->json('data.link_label'));
-        // L'éditeur répond à ce membre.
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey().'.'.$this->member->getKey(), $received->data['link']);
-        // La carte montre le message lui-même (décision 2026-11-26-carte-message-texte) ; l'offre est l'en-tête de la page.
-        $this->assertSame('Le studio est-il libre en décembre ?', $received->data['summary']);
-        $this->assertSame([], $received->data['text_links']);
+        $this->assertSame(0, DatabaseNotification::query()->count());
+        $exchange = OfferMessage::query()->sole();
+        $conversation = $exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE);
+        $first = $conversation->messages()->sole();
+        $this->assertSame([(int) $this->member->getKey(), 'Le studio est-il libre en décembre ?'], [(int) $first->user_id, $first->body]);
 
-        // Le membre voit le fil : son message, de lui, et « Répondre » écrit à l'éditeur.
-        $cards = $this->api($this->member, 'GET', '/api/v1/notifications')->assertOk()->json('data.items');
-        $this->assertCount(1, $cards);
-        $page = $this->api($this->member, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->assertOk()->json('data');
+        // Le membre voit la conversation : son message, et « Écrire » à l'éditeur.
+        $page = $this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
         $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $page['link']);
+        $this->assertSame('Écrire', $page['link_label']);
         $this->assertSame(['Le studio est-il libre en décembre ?'], array_column($page['history'], 'message'));
         // L'en-tête de l'offre, comme pour une demande (décision 2026-11-26-booking-summary) : son titre vers sa fiche,
         // son titre composé.
@@ -186,33 +179,25 @@ class OfferMessageApiTest extends TestCase
         $this->assertNull(collect($page['info_lines'] ?? [])->firstWhere('key', 'price'));
         $this->offer->update(['price' => 60000]);
         $domain = app(DomainRegistry::class)->require();
-        $lines = $this->api($this->member, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->json('data.info_lines');
+        $lines = $this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines');
         $this->assertSame(['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => (string) $domain->formattedPrice($this->offer->fresh(), 'fr')], collect($lines)->firstWhere('key', 'price'));
         // En tête, l'offre, en lien vers sa fiche (décisions 2026-12-06-info-message-lien-offre et 2026-12-06-info-lien-offre-partout).
         $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => 'Studio Bonapriso', 'link' => '/offers/'.$this->offer->getKey()], $lines[0]);
 
-        // L'éditeur répond : le membre reçoit la réponse dans le même fil, une seule carte.
+        // L'éditeur répond : dans la même conversation.
         $this->travel(5)->minutes();
         $this->send($this->publisher, 'Oui, à partir du 3.', ['member' => (string) $this->member->getKey()])->assertNoContent();
-
-        $reply = $this->member->notifications()->sole();
-        $this->assertSame($this->thread(), $reply->getAttribute('thread'));
-        $this->assertSame((int) $this->publisher->getKey(), (int) $reply->getAttribute('user_id'));
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $reply->data['link']);
+        $this->assertSame(1, OfferMessage::query()->count());
 
         foreach ([$this->member, $this->publisher] as $reader) {
-            $cards = $this->api($reader, 'GET', '/api/v1/notifications')->assertOk()->json('data.items');
-            $this->assertCount(1, $cards);
-            $history = $this->api($reader, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->assertOk()->json('data.history');
+            $history = $this->api($reader, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
             $this->assertSame(['Le studio est-il libre en décembre ?', 'Oui, à partir du 3.'], array_column($history, 'message'));
             $this->assertSame(['Message', 'Message'], array_column($history, 'label'));
             $this->assertSame([(string) $this->member->getKey(), (string) $this->publisher->getKey()], array_column(array_column($history, 'actor'), 'id'));
         }
 
-        // La carte de l'éditeur, sa propre réponse : « Répondre » rouvre la réponse à ce membre.
-        $cards = $this->api($this->publisher, 'GET', '/api/v1/notifications')->json('data.items');
-        $page = $this->api($this->publisher, 'GET', '/api/v1/notifications/'.$cards[0]['id'])->assertOk()->json('data');
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey().'.'.$this->member->getKey(), $page['link']);
+        // Pour l'éditeur, « Écrire » répond à ce membre.
+        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey().'.'.$this->member->getKey(), $this->api($this->publisher, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.link'));
     }
 
     public function test_who_may_write(): void
@@ -243,6 +228,8 @@ class OfferMessageApiTest extends TestCase
         $this->offer->update(['status' => 'draft']);
         $this->send($stranger, 'Bonjour')->assertNotFound();
 
-        $this->assertSame(1, DatabaseNotification::query()->count());
+        // Un seul message écrit, dans la conversation ; aucune notification dans l'onglet (chantier 2026-12-08-conversations).
+        $this->assertSame(1, ConversationMessage::query()->count());
+        $this->assertSame(0, DatabaseNotification::query()->count());
     }
 }

@@ -4,7 +4,8 @@ namespace Modules\Subscription\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\NotificationThreads;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
@@ -46,14 +47,8 @@ final class ExtendAction
     /** La page de la dernière notification du fil d'abonnement de `$target` que `$user` voit, ou `null`. */
     public static function threadPage(Subscribable&Model $target, User $user): ?string
     {
-        $type = app(SubscribableTypes::class)->typeOf($target);
-        $id = $type === null ? null : app(NotificationThreads::class)->visibleTo($user)
-            ->where('thread', SubscriptionThreads::PREFIX.$type.':'.$target->getKey())
-            ->latest('created_at')
-            ->latest('id')
-            ->value('id');
-
-        return $id === null ? null : '/notifications/'.$id;
+        // Sa conversation d'abonnement, s'il y participe (chantier 2026-12-08-conversations).
+        return $target instanceof Conversable ? $target->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user) : null;
     }
 
     /**

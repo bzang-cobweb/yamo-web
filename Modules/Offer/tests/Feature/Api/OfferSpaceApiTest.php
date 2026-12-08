@@ -5,10 +5,12 @@ namespace Modules\Offer\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -16,13 +18,10 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingRequestReceived;
-use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Notifications\SubscriptionNotification;
-use Modules\Subscription\Support\SubscriptionThreads;
 use Tests\TestCase;
 
 /**
@@ -84,10 +83,14 @@ class OfferSpaceApiTest extends TestCase
         $this->asUser($this->member())->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
         $this->asUser($owner)->getJson('/api/v1/auth/me/menu/offer.999999')->assertNotFound();
 
-        // Non lu : deux étapes d'un même fil de demande (une carte), un message.
-        foreach ([[BookingRequestReceived::class, 'booking:1'], [BookingRequestReceived::class, 'booking:1'], [OfferMessageReceived::class, 'offer:1']] as [$type, $thread]) {
-            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'thread' => $thread, 'data' => ['title' => 'T', 'body' => 'Texte', 'offer_id' => $offer->getKey()]]);
-        }
+        // Non lu : deux étapes d'une même demande (une conversation), un message d'un visiteur (chantier
+        // 2026-12-08-conversations).
+        $booking = Booking::factory()->for($offer)->create(['status' => 'refused']);
+        $bookingConversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($bookingConversation, null, 'updated', null, null, [$owner]);
+        app(MessageService::class)->record($bookingConversation, null, 'updated', null, null, [$owner]);
+        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE), $exchange->user, 'Bonjour', [$owner], alert: false);
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json();
         [$title, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
@@ -97,7 +100,10 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
-        $this->assertSame(['Messages', '1 notification non lue', '/notifications/filtered', 'notifications', ['for_offer' => (string) $offer->getKey(), 'type' => 'offer_message']], [$links['messages']['label'], $links['messages']['description'], $links['messages']['link'], $links['messages']['list'], $links['messages']['filter']]);
+        // « Messages » : ses échanges dans la liste des conversations, l'offre et le sujet choisis (chantier 2026-12-08-conversations).
+        $this->assertSame(['Messages', '1 notification non lue', 'conversations', ['offer' => (string) $offer->getKey(), 'topic' => ['offer_message']]], [$links['messages']['label'], $links['messages']['description'], $links['messages']['list'], $links['messages']['filter']]);
+        $listed = $this->asUser($owner)->getJson('/api/v1/lists/conversations?'.http_build_query(['filter' => $links['messages']['filter']]))->assertOk()->json('data.items');
+        $this->assertSame([$exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->appLink()], array_column($listed, 'link'));
         // « Avis » : ses invitations à noter le membre, l'offre et le type fixés (décision 2026-12-07-invitations-avis-sejour).
         // « Avis » : ses séjours terminés (décision 2026-12-07-avis-proprietaire-page-demande).
         $this->assertSame(['Avis', 'offer.bookings.received', ['offer' => (string) $offer->getKey(), 'reviews' => '1']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
@@ -114,9 +120,9 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame('Choisir un abonnement', $pageOf()['footer']['label']);
         // Un abonnement pris : le fil de son abonnement, ouvert sur sa dernière notification.
         UserSubscription::factory()->for($offer, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
-        $last = (string) Str::uuid();
-        $owner->notifications()->create(['id' => $last, 'type' => SubscriptionNotification::class, 'thread' => SubscriptionThreads::PREFIX.'offer:'.$offer->getKey(), 'data' => ['title' => 'T', 'body' => 'Texte', 'offer_id' => $offer->getKey()]]);
-        $this->assertSame("/notifications/{$last}", collect($pageOf()['data'])->firstWhere('key', 'subscription')['link']);
+        // Sa conversation d'abonnement (chantier 2026-12-08-conversations).
+        $conversation = app(ConversationService::class)->for($offer, Conversation::TOPIC_SUBSCRIPTION);
+        $this->assertSame($conversation->appLink(), collect($pageOf()['data'])->firstWhere('key', 'subscription')['link']);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.

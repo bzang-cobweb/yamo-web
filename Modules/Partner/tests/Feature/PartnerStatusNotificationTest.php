@@ -12,6 +12,9 @@ use Mockery\MockInterface;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
@@ -81,6 +84,8 @@ class PartnerStatusNotificationTest extends TestCase
             'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $author->getMorphClass(), 'notifiable_id' => $this->member()->getKey(),
             'user_id' => $author->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire modifié', 'body' => 'Texte'],
         ]);
+        // L'auteur se lit dans la conversation de validation (chantier 2026-12-08-conversations).
+        app(MessageService::class)->record(app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION), $author, 'submitted_updated');
     }
 
     public function test_a_status_change_by_the_team_notifies_the_author_of_the_request(): void

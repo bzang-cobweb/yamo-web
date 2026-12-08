@@ -4,18 +4,19 @@ namespace Modules\Offer\Policies;
 
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\Response;
-use Illuminate\Notifications\DatabaseNotification;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Offer\Models\OfferMessage;
 
 /**
  * Offres (décision 2026-11-18-offres-et-domaines). Back-office : permissions
@@ -170,8 +171,11 @@ class OfferPolicy
             return Response::deny(__('offer::message.own_offer'));
         }
 
-        $started = DatabaseNotification::query()
-            ->where('thread', OfferMessageReceived::thread((int) $offer->getKey(), (int) $member->getKey()))
+        // Le membre a écrit le premier, dans son échange sur cette offre (chantier 2026-12-08-conversations).
+        $started = ConversationMessage::query()
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_OFFER_MESSAGE)
+                ->where('subject_type', (new OfferMessage)->getMorphClass())
+                ->whereIn('subject_id', OfferMessage::query()->select('id')->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())))
             ->where('user_id', $member->getKey())
             ->exists();
 

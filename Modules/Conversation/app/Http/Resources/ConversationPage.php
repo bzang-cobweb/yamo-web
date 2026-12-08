@@ -1,0 +1,134 @@
+<?php
+
+namespace Modules\Conversation\Http\Resources;
+
+use Bza\Form\Support\DisplayTime;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Modules\Auth\Models\User;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Events\ConversationSerializing;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
+use Modules\Notification\Events\NotificationThreadSerializing;
+use Modules\Notification\Support\ActorData;
+
+/**
+ * La page d'une conversation, de la même forme que la page d'une notification d'un fil, que l'app sait déjà montrer
+ * (chantier 2026-12-08-conversations) : ses étapes et ses messages dans l'ordre (`history`), puis ce que le module de son
+ * sujet y ajoute (`ConversationSerializing`).
+ */
+final class ConversationPage
+{
+    /** @var array<int, User|null> */
+    private array $users = [];
+
+    /** @return array<string, mixed> */
+    public function for(Conversation $conversation, User $reader): array
+    {
+        $rows = $conversation->messages()->get();
+        $participants = $conversation->participants()->get();
+        foreach ([...$rows->pluck('user_id')->all(), ...$participants->modelKeys()] as $id) {
+            $this->users[(int) $id] ??= null;
+        }
+        User::query()->whereKey(array_keys($this->users))->get()->each(function (User $user): void {
+            $this->users[(int) $user->getKey()] = $user;
+        });
+        $others = $participants->reject(fn (User $user): bool => $user->is($reader));
+        $last = $rows->last();
+
+        $data = [
+            'id' => (string) $conversation->uuid,
+            'title' => '',
+            'tag' => null,
+            'body' => '',
+            // L'autre partie, pour l'en-tête de la barre ; plusieurs : la première.
+            'actor' => ($other = $others->first()) === null ? null : ActorData::forNotification($other, $reader),
+            'summary' => null,
+            'message' => null,
+            'link' => null,
+            'links' => [],
+            'text_links' => [],
+            'link_label' => null,
+            'group' => $participants->count() > 2,
+            'read' => true,
+            'created_at' => $conversation->created_at?->toIso8601String(),
+            'date' => DisplayTime::relative($last?->created_at ?? $conversation->created_at),
+            'stamp' => DisplayTime::stamp($last?->created_at ?? $conversation->created_at, full: true),
+            'history' => $this->history($conversation, $rows, $others, $reader),
+            'heading' => null,
+            'lines' => null,
+            'lines_title' => null,
+            'info_text' => false,
+            'info_lines' => null,
+            'menu' => [],
+            'boxes' => [],
+            'type_label' => null,
+        ];
+
+        $subject = $conversation->subject;
+        if ($subject instanceof Conversable) {
+            // Transition : les écouteurs des fils d'aujourd'hui remplissent l'en-tête, les lignes, « Info » et « Écrire »
+            // à partir de l'ancienne clé du fil, une notification non enregistrée tenant lieu de ligne du fil.
+            $thread = $subject->conversationThread($conversation->topic, $reader);
+            $data['title'] = (string) ($thread['data']['title'] ?? '');
+            $data['link'] = $thread['data']['link'] ?? null;
+            $data['link_label'] = $thread['data']['link_label'] ?? null;
+            $data['menu'] = [['key' => 'info', 'label' => (string) __('notification::notification.menu.info'), 'link' => null, 'record' => null, 'empty' => null]];
+            $legacy = (new DatabaseNotification)->forceFill(['id' => (string) $conversation->uuid, 'type' => $thread['type'], 'data' => $thread['data'], 'thread' => $thread['thread']]);
+            $legacyEvent = new NotificationThreadSerializing($legacy, $thread['thread'], $data);
+            event($legacyEvent);
+            $data = $legacyEvent->data;
+            // On n'écrit plus dans une conversation close (une demande refusée, annulée, expirée, terminée).
+            if (! $subject->acceptsMessages($conversation->topic)) {
+                $data['link'] = null;
+                $data['link_label'] = null;
+            }
+        }
+
+        $event = new ConversationSerializing($conversation, $reader, $data);
+        event($event);
+
+        return $event->data;
+    }
+
+    /**
+     * @param  Collection<int, ConversationMessage>  $rows
+     * @param  Collection<int, User>  $others
+     * @return list<array<string, mixed>>
+     */
+    private function history(Conversation $conversation, Collection $rows, Collection $others, User $reader): array
+    {
+        $subject = $conversation->subject;
+        $readUntil = $others->map(fn (User $user): ?Carbon => $user->pivot?->last_read_at === null ? null : Carbon::parse($user->pivot->last_read_at))->filter()->max();
+
+        return $rows->map(function (ConversationMessage $row) use ($subject, $reader, $others, $readUntil): array {
+            $actor = $row->user_id === null ? null : ($this->users[(int) $row->user_id] ?? null);
+            $mine = $row->user_id !== null && (int) $row->user_id === (int) $reader->getKey();
+
+            return [
+                'id' => (string) $row->getKey(),
+                'label' => $subject instanceof Conversable ? $subject->conversationStepLabel($row) : (string) $row->event,
+                'actor' => $actor === null ? null : ActorData::forNotification($actor, $reader),
+                'message' => $row->body,
+                'created_at' => $row->created_at?->toIso8601String(),
+                'stamp' => DisplayTime::stamp($row->created_at),
+                'edited' => false,
+                // Ses propres lignes : lues si un autre l'a ouverte depuis ; remises s'il s'est connecté depuis ; envoyées.
+                'delivery' => $mine ? $this->delivery($row, $others, $readUntil) : null,
+            ];
+        })->values()->all();
+    }
+
+    /** @param  Collection<int, User>  $others */
+    private function delivery(ConversationMessage $row, Collection $others, mixed $readUntil): string
+    {
+        if ($readUntil !== null && $row->created_at !== null && $row->created_at->lte($readUntil)) {
+            return 'read';
+        }
+        $seen = $others->map(fn (User $user): mixed => $user->last_seen_at)->filter()->max();
+
+        return $seen !== null && $row->created_at !== null && $seen->gt($row->created_at) ? 'delivered' : 'sent';
+    }
+}

@@ -7,7 +7,8 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\NotificationFilters;
+use Modules\Conversation\Lists\ConversationListing;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
@@ -16,7 +17,6 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
-use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
@@ -97,17 +97,19 @@ final class OfferSpaceMenu
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification ; ses non lues en
         // deuxième ligne (décision 2026-12-05-page-offre-reservations-abonnement).
-        $unread = $this->unreadCards($user, $offer, OfferNotificationFilter::BOOKING);
+        // Ses conversations non lues (chantier 2026-12-08-conversations).
+        $unread = $offer->unreadConversations($user, Conversation::TOPIC_BOOKING);
         $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $this->unreadLine($unread), [
             'list' => ReceivedBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],
         ]);
         // « Messages » : ses notifications de messages, l'offre et le type fixés (cachés) dans les filtres (décision
         // 2026-12-05-notifications-offre-trois-liens).
-        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($this->unreadCards($user, $offer, OfferNotificationFilter::MESSAGE)), [
-            'link' => '/notifications/filtered',
-            'list' => 'notifications',
-            'filter' => [OfferNotificationFilter::FOR_OFFER => (string) $offer->getKey(), 'type' => OfferNotificationFilter::MESSAGE],
+        // « Messages » : ses échanges avec des visiteurs, dans la liste des conversations, l'offre et le sujet choisis
+        // (chantier 2026-12-08-conversations).
+        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($offer->unreadConversations($user, Conversation::TOPIC_OFFER_MESSAGE)), [
+            'list' => ConversationListing::name(),
+            'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::TOPIC => [Conversation::TOPIC_OFFER_MESSAGE]],
         ]);
         // « Avis » : ses séjours terminés, chacun ouvert sur sa page, où il laisse ou modifie son avis ; en deuxième ligne,
         // le nombre de séjours sans son avis (décision 2026-12-07-avis-proprietaire-page-demande).
@@ -263,18 +265,6 @@ final class OfferSpaceMenu
     private function unreadLine(int $unread): ?string
     {
         return $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]);
-    }
-
-    /** Ses cartes non lues de ce type sur l'offre : un fil compte pour une, une notification sans fil aussi. */
-    private function unreadCards(User $user, Offer $offer, string $type): int
-    {
-        return (int) $user->unreadNotifications()
-            ->where('data->offer_id', $offer->getKey())
-            ->whereIn('type', app(NotificationFilters::class)->classesOf($type))
-            // Sans le tri de la relation (`created_at`) : MariaDB refuse un tri avec un agrégat sans GROUP BY.
-            ->reorder()
-            ->selectRaw('count(distinct coalesce(thread, id)) as cards')
-            ->value('cards');
     }
 
     private function entry(string $key, string $label, array $icon, ?string $description, array $target): array

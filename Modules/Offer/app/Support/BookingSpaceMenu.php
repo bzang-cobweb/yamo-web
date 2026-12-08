@@ -3,10 +3,10 @@
 namespace Modules\Offer\Support;
 
 use App\Support\MediaUrl;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingAcceptForm;
@@ -143,21 +143,18 @@ final class BookingSpaceMenu
      */
     private function discussion(Booking $booking, User $user): array
     {
-        $visible = fn () => DatabaseNotification::query()->where('thread', $booking->thread())
-            ->where(fn ($reader) => $reader->where(fn ($received) => $received->where('notifiable_type', $user->getMorphClass())->where('notifiable_id', $user->getKey()))
-                ->orWhere('user_id', $user->getKey()));
-        $last = $visible()->latest('created_at')->latest('id')->value('id');
-        // Plus de fil : une ligne le dit.
-        if ($last === null) {
+        // Sa conversation (chantier 2026-12-08-conversations) ; sans conversation, une ligne le dit.
+        $link = $booking->conversationLinkFor(Conversation::TOPIC_BOOKING, $user);
+        if ($link === null) {
             return [[['key' => 'discussion', 'label' => (string) __('offer::booking.space.discussion'), 'description' => (string) __('offer::booking.summary.subtitle'), 'info' => true]], null];
         }
-        $unread = $visible()->where('notifiable_id', $user->getKey())->whereNull('read_at')->count();
+        $unread = $booking->conversationUnreadFor(Conversation::TOPIC_BOOKING, $user);
 
         return [[], [
             'key' => 'discussion',
             'label' => (string) __('offer::booking.space.discussion'),
             'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
-            'link' => '/notifications/'.$last,
+            'link' => $link,
             'badge' => $unread === 0 ? null : $unread,
         ]];
     }

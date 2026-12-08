@@ -12,6 +12,7 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -23,7 +24,6 @@ use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
@@ -272,24 +272,22 @@ class SubscriptionTest extends TestCase
         $this->api($stranger, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertForbidden();
         $this->api($stranger, 'POST', '/api/v1/subscriptions/'.$taken->getKey().'/messages', ['message' => 'Bonjour'])->assertForbidden();
 
-        // Il écrit : une seule notification, au compte prévenu, dans le fil de l'abonnement, de lui.
+        // Il écrit : une ligne dans la conversation d'abonnement de l'offre, de lui ; une non lue chez le compte prévenu ; aucune
+        // notification dans l'onglet (chantier 2026-12-08-conversations).
+        $before = DatabaseNotification::query()->count();
         $this->api($owner, 'POST', '/api/v1/subscriptions/'.$taken->getKey().'/messages', ['message' => "J'ai payé par MTN MoMo."])->assertNoContent();
-        $sent = DatabaseNotification::query()->where('type', SubscriptionMessageReceived::class)->sole();
-        $this->assertSame([(int) $team->getKey(), (int) $owner->getKey(), 'subscription:offer:'.$offer->getKey(), "J'ai payé par MTN MoMo.", false], [(int) $sent->notifiable_id, (int) $sent->getAttribute('user_id'), $sent->thread, $sent->data['message'], $sent->data['from_team']]);
+        $conversation = $offer->conversation(Conversation::TOPIC_SUBSCRIPTION);
+        $sent = $conversation->messages()->where('type', 'message')->sole();
+        $this->assertSame([(int) $owner->getKey(), "J'ai payé par MTN MoMo.", false], [(int) $sent->user_id, $sent->body, $sent->data['from_team']]);
+        // Deux non lues : la demande d'abonnement, puis le message.
+        $this->assertSame([2, $before], [$offer->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $team), DatabaseNotification::query()->count()]);
 
-        // L'équipe répond : à lui, « Administrateur » ; les deux messages dans son fil.
+        // L'équipe répond : à lui, « Administrateur » ; les deux messages dans la conversation.
         $this->travel(1)->minutes();
         app(SubscriptionService::class)->message($taken, $team, 'Bien reçu, merci.', fromTeam: true);
-        $reply = $owner->notifications()->where('type', SubscriptionMessageReceived::class)->sole();
-        $replyPage = $this->api($owner, 'GET', '/api/v1/notifications/'.$reply->getKey())->assertOk();
-        // Sa carte : « Abonnement » et le statut réel de l'abonnement, en attente (décision 2026-12-04-message-statut-reel).
-        $card = collect($this->api($owner, 'GET', '/api/v1/notifications')->json('data.items'))->firstWhere('id', (string) $reply->getKey());
-        $this->assertSame(['Abonnement · Offre', 'En attente de paiement'], [$card['title'], $card['tag']['label']]);
-        // Un message est du type « Abonnement » : sous le titre, et dans le filtre « Type ».
-        $this->assertSame('Abonnement · 3 mois', $replyPage->json('data.type_label'));
-        $this->assertContains((string) $reply->getKey(), array_column($this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => ['type' => 'offer_subscription']]))->json('data.items'), 'id'));
-        $history = $replyPage->json('data.history');
-        $messages = array_values(array_filter($history, fn (array $step): bool => $step['message'] !== null));
+        $page = $this->api($owner, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk();
+        $this->assertSame('/profile/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
+        $messages = array_values(array_filter($page->json('data.history'), fn (array $step): bool => $step['label'] === 'Message'));
         $this->assertSame(["J'ai payé par MTN MoMo.", 'Bien reçu, merci.'], array_column($messages, 'message'));
         $this->assertSame('Administrateur', $messages[1]['actor']['name']);
     }
@@ -458,13 +456,14 @@ class SubscriptionTest extends TestCase
         // Une notification dans son fil : « Abonnement » ouvre le fil (décisions 2026-12-04-abonnement-ouvre-le-fil et
         // 2026-12-05-page-offre-abonnement-fil).
         $menu = $this->subscriptionEntry($owner, $offer);
-        $this->assertSame('/notifications/'.$owner->notifications()->where('type', SubscriptionNotification::class)->value('id'), $menu['link']);
+        // Sa conversation d'abonnement (chantier 2026-12-08-conversations).
+        $this->assertSame($offer->conversation(Conversation::TOPIC_SUBSCRIPTION)->appLink(), $menu['link']);
         $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
         $this->assertStringContainsString($taken->reference, $item['subtitle']);
         $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $item['subtitle']);
         $this->assertStringStartsWith('Référence '.$taken->reference, $item['detail']);
         // Toucher l'abonnement ouvre le fil (décision 2026-12-04-page-abonnement-vers-le-fil).
-        $this->assertSame('/notifications/'.$owner->notifications()->where('type', SubscriptionNotification::class)->value('id'), $item['link']);
+        $this->assertSame($offer->conversation(Conversation::TOPIC_SUBSCRIPTION)->appLink(), $item['link']);
 
         // Un autre compte : rien.
         $this->assertSame([], $this->api($this->member(), 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => $filter]))->json('data.items'));

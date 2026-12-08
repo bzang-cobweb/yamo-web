@@ -7,7 +7,6 @@ use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
@@ -201,34 +200,11 @@ class ReceivedBookingListing extends Listing
     {
         return Booking::query()
             ->with(['offer.country', 'user'])
-            // Sa dernière notification du fil de la demande : la carte ouvre sa page.
-            ->addSelect(['bookings.*', 'thread_notification_id' => Booking::latestVisibleNotification($this->user?->getAuthIdentifier())])
-            // La date de sa dernière notification, pour la carte (décision 2026-11-22-demandes-date-derniere-notification).
-            ->addSelect(['last_notification_at' => DatabaseNotification::query()
-                ->select('created_at')
-                ->where('notifiable_type', (new User)->getMorphClass())
-                ->where('notifiable_id', $this->user?->getAuthIdentifier())
-                ->whereColumn('data->booking_id', 'bookings.id')
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->limit(1)])
-            // Le dernier message du fil (le membre ou le propriétaire), pour la carte (décision
-            // 2026-11-22-demandes-dernier-message).
-            ->addSelect(['last_message' => DatabaseNotification::query()
-                ->select('data->message')
-                ->whereColumn('data->booking_id', 'bookings.id')
-                ->whereNotNull('data->message')
-                ->where('data->message', '!=', '')
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->limit(1)])
-            // Ses notifications non lues, pour le compteur de la carte (décision 2026-11-21-demandes-non-lues).
-            ->addSelect(['unread_notifications_count' => DatabaseNotification::query()
-                ->selectRaw('count(*)')
-                ->where('notifiable_type', (new User)->getMorphClass())
-                ->where('notifiable_id', $this->user?->getAuthIdentifier())
-                ->whereNull('read_at')
-                ->whereColumn('data->booking_id', 'bookings.id')])
+            ->addSelect(['bookings.*'])
+            // Sa conversation : sa dernière activité, son dernier message, ses non lues, pour la carte (décisions
+            // 2026-11-22-demandes-date-derniere-notification, 2026-11-22-demandes-dernier-message,
+            // 2026-11-21-demandes-non-lues ; chantier 2026-12-08-conversations).
+            ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
             ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()
                 ->where('user_id', $this->user?->getAuthIdentifier())
                 ->where('country_id', CurrentCountry::require()->getKey()))
@@ -241,22 +217,21 @@ class ReceivedBookingListing extends Listing
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
         // Sa carte à elle, sans le logement, déjà nommé sous les filtres ; elle ouvre la page de la demande, où se
         // lit son message ; sans notification dans son fil, la fiche du logement (décision 2026-11-21-demandes-d-une-offre).
-        $notification = $record->getAttribute('thread_notification_id');
         // Le dernier message du fil, sa première ligne, cité sur la carte (décision 2026-11-22-demandes-dernier-message) ;
         // à défaut, celui de la demande.
-        $message = $record->getAttribute('last_message');
+        $message = $record->getAttribute('conversation_text');
         $message = is_string($message) && trim($message) !== '' ? $message : $record->message;
         $item = OfferRequestItem::make($record, $locale)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);
         // La date de sa dernière notification, à droite du nom (décisions 2026-11-22-demandes-date-derniere-notification et 2026-11-22-demandes-date-chiffres).
-        $last = $record->getAttribute('last_notification_at');
+        $last = $record->getAttribute('conversation_at');
         $item->date($last === null ? null : Carbon::parse((string) $last)->toIso8601String());
 
         // Ses notifications non lues : le nombre, en pastille à droite du message (décision
         // 2026-11-22-demandes-pastille-nombre-message).
-        $item->unreadCount((int) ($record->getAttribute('unread_notifications_count') ?? 0));
+        $item->unreadCount((int) ($record->getAttribute('conversation_unread') ?? 0));
 
         // Pas de bouton sur la carte : la toucher ouvre le détail de la demande, où l'on répond (décision
         // 2026-11-22-demandes-carte-seule).

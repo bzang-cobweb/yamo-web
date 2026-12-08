@@ -107,6 +107,11 @@ class NotificationResource extends JsonResource
             'link_label' => $this->linkLabel($data),
             /** Du fil d'un groupe, lu par tous ses membres (un partenaire) ; faux : d'un destinataire seul (décision 2026-11-27-notification-group). */
             'group' => $threads->isGroup($notification),
+            /**
+             * La carte ouvre la conversation de son fil, plutôt que sa page (chantier 2026-12-08-conversations,
+             * décision 2026-12-08-onglets-messages-notifications) ; `null` : sa page.
+             */
+            'open_link' => $threads->conversationLink($notification->getAttribute('thread'), $reader),
             /** Lue : pour la carte d'une demande, toutes ses étapes le sont. */
             'read' => $this->read ?? $this->isRead($notification, $reader),
             /** Date ISO 8601. */

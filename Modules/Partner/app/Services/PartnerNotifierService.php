@@ -6,6 +6,10 @@ use App\Models\Setting;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMemberJoined;
@@ -34,7 +38,9 @@ class PartnerNotifierService
             return;
         }
 
-        $this->send($partner, $this->author($partner), $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, inTab: $inTab));
+        $author = $this->author($partner);
+        $this->step($partner, $actorId, $partner->status->value, null, [$author]);
+        $this->send($partner, $author, $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, inTab: $inTab));
         $this->markRequestsRead($partner, $actorId);
     }
 
@@ -66,7 +72,9 @@ class PartnerNotifierService
     public function edited(Partner $partner, int|string|null $actorId, bool $created): void
     {
         $action = $created ? PartnerNotification::CREATED : PartnerNotification::UPDATED;
-        $this->send($partner, $this->author($partner), $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, inTab: $inTab));
+        $author = $this->author($partner);
+        $this->step($partner, $actorId, 'team_'.$action, null, [$author]);
+        $this->send($partner, $author, $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, inTab: $inTab));
     }
 
     /**
@@ -81,6 +89,7 @@ class PartnerNotifierService
         $actorName = (string) $actor?->full_name;
         $action = $created ? PartnerNotification::CREATED : PartnerNotification::UPDATED;
 
+        $this->step($partner, $actorId, 'submitted_'.$action, null, [Setting::partnerNotifyUser()], $changes === [] ? null : ['changes' => $changes]);
         // La notification de son statut : en validation pour un ajout, l'actuel pour une modification (décision
         // 2026-11-24-partenaire-modification-sans-validation).
         $this->send($partner, Setting::partnerNotifyUser(), $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, $actorId, $actorName, $inTab, $changes));
@@ -100,17 +109,11 @@ class PartnerNotifierService
         $recipient = $author !== null && $members->contains(fn (User $member): bool => (string) $member->getKey() === (string) $author->getKey())
             ? $author
             : $members->first();
-        if ($recipient === null) {
-            $sender->notify(new PartnerMessageReceived($partner, $sender, $text, ownCopy: true));
-            // Sa propre bulle : déjà lue, pas de pastille.
-            $sender->notifications()->where('type', PartnerMessageReceived::class)->where('thread', $partner->groupThread())->whereNull('read_at')->update(['read_at' => now()]);
-
-            return;
-        }
-
-        // Au destinataire seulement : ni e-mail ni SMS aux autres membres (décision 2026-11-27-partenaire-message-sans-relais) ;
-        // ils le lisent dans le fil.
-        $recipient->notify(new PartnerMessageReceived($partner, $sender, $text));
+        // Dans sa conversation de validation, une seule ligne ; le destinataire prévenu par e-mail ou SMS (chantier
+        // 2026-12-08-conversations).
+        // Au destinataire seulement, ni e-mail ni SMS aux autres membres (décision 2026-11-27-partenaire-message-sans-relais) ;
+        // seul membre, rien à prévenir : son message reste dans la conversation (décision 2026-11-27-partenaire-message-seul).
+        app(MessageService::class)->send($this->conversation($partner), $sender, $text, $recipient === null ? [] : [$recipient]);
     }
 
     /**
@@ -127,6 +130,7 @@ class PartnerNotifierService
         }
 
         $inviter = $inviterId === null ? null : User::query()->find($inviterId);
+        $this->step($partner, $member->getKey(), 'member_joined', null, [$recipient], ['member_id' => (int) $member->getKey(), 'inviter_id' => $inviterId === null ? null : (int) $inviterId]);
         $recipient->notify(new PartnerMemberJoined($partner, $member, $inviter));
         $others = $admins->reject(fn (User $admin): bool => $admin->is($recipient));
         if ($others->isNotEmpty()) {
@@ -153,11 +157,36 @@ class PartnerNotifierService
         }
 
         Notification::sendNow($member, PartnerNotification::for($partner, $partner->status), ['database']);
+        // Sa conversation de validation, ouverte par son statut, non lue pour ce compte (chantier 2026-12-08-conversations).
+        $this->step($partner, null, $partner->status->value, null, [$member]);
         if ($read) {
             $member->notifications()->where('thread', $partner->groupThread())->whereNull('read_at')->update(['read_at' => now()]);
+            app(MessageService::class)->markRead($this->conversation($partner), $member);
         }
 
         return true;
+    }
+
+    /** Sa conversation de validation, créée au besoin, ses comptes à jour. */
+    private function conversation(Partner $partner): Conversation
+    {
+        return app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION);
+    }
+
+    /**
+     * Une étape du partenaire, une fois, dans sa conversation de validation (chantier 2026-12-08-conversations,
+     * amendement A) : son statut (`pending`, `published`, `rejected`…), une modification ou un ajout de l'équipe
+     * (`team_created`, `team_updated`), depuis l'app (`submitted_created`, `submitted_updated`, ses changements), un
+     * membre qui rejoint (`member_joined`). Une non lue pour le destinataire d'aujourd'hui seulement.
+     *
+     * @param  list<User|null>  $recipients
+     * @param  array<string, mixed>|null  $data
+     */
+    private function step(Partner $partner, int|string|null $actorId, string $event, ?string $body, array $recipients, ?array $data = null): void
+    {
+        $actor = $actorId === null ? null : User::query()->find($actorId);
+        $recipients = array_values(array_filter($recipients, fn (?User $recipient): bool => $recipient !== null && (string) $recipient->getKey() !== (string) $actorId));
+        app(MessageService::class)->record($this->conversation($partner), $actor, $event, $body, $data, $recipients);
     }
 
     /**
@@ -198,10 +227,14 @@ class PartnerNotifierService
      */
     private function author(Partner $partner): ?User
     {
-        $authorId = DatabaseNotification::query()
-            ->where('thread', $partner->groupThread())
-            ->whereNotNull('user_id')
-            ->latest()
+        // La dernière ligne de sa conversation de validation écrite par l'un de ses comptes (chantier 2026-12-08-conversations).
+        $authorId = $partner->conversation(Conversation::TOPIC_VALIDATION)?->messages()
+            ->reorder()
+            ->whereIn('user_id', $partner->users()->select('users.id'))
+            // Une action depuis l'app : un message ou une demande ; pas un statut ni une modification de l'équipe.
+            ->where(fn ($fromApp) => $fromApp->where('type', ConversationMessage::TYPE_MESSAGE)->orWhere('event', 'like', 'submitted_%'))
+            ->latest('created_at')
+            ->latest('id')
             ->value('user_id');
 
         return $authorId === null ? null : User::query()->find($authorId);

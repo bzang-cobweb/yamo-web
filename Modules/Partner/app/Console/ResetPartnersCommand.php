@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerNotificationFilter;
@@ -48,6 +49,9 @@ class ResetPartnersCommand extends Command
 
         DB::transaction(function (): void {
             $this->partnerNotifications()->delete();
+            // Leurs conversations de validation, comme leurs fils (chantier 2026-12-08-conversations, amendement E) ; pas
+            // celles de leurs abonnements.
+            Conversation::query()->where('topic', Conversation::TOPIC_VALIDATION)->delete();
             PartnerInvitation::query()->delete();
         });
 

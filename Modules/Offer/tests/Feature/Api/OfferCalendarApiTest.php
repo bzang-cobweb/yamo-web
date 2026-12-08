@@ -4,18 +4,19 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingRequestReceived;
 use Modules\Offer\Notifications\BookingRequestRefused;
 use Tests\TestCase;
 
@@ -395,8 +396,8 @@ class OfferCalendarApiTest extends TestCase
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).
-        $offer->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $pending->thread(),
-            'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $offer->getKey(), 'booking_id' => $pending->getKey()]]);
+        // Une non lue dans sa conversation (chantier 2026-12-08-conversations).
+        app(MessageService::class)->record(app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING), null, 'updated', null, null, [$offer->user]);
         $this->assertSame(1, collect($this->asUser($offer->user)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->firstWhere('id', (string) $pending->getKey())['unread_count'] ?? 0);
         $this->assertArrayNotHasKey('unread_count', $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->json('data.items.0'));
         // Sans le message (décision 2026-11-22-calendrier-sans-message).

@@ -8,6 +8,7 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
@@ -133,7 +134,8 @@ class MyPartnerListing extends Listing
         ['label' => $status, 'tone' => $tone] = $record->statusTag();
         $locale = app()->getLocale();
         // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
-        $history = $this->histories()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? null;
+        // Sa conversation de validation (chantier 2026-12-08-conversations).
+        $history = $this->user instanceof User ? $record->conversationLinkFor(Conversation::TOPIC_VALIDATION, $this->user) : null;
 
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
         // description) ; la carte ouvre la page du partenaire, « Modifier » et « Retirer » sont dans le menu (décisions
@@ -158,7 +160,7 @@ class MyPartnerListing extends Listing
         // Plus de « Messages » dans le menu : toucher la carte les ouvre (décision 2026-12-03-mes-partenaires-carte-vers-messages).
         // Ses messages non lus par ce compte, en pastille en bas de la carte, comme les notifications non lues de « Mes
         // offres » (décision 2026-12-03-mes-partenaires-non-lus).
-        $unread = $this->unread()[PartnerNotificationFilter::partnerThreadPrefix().$record->getKey()] ?? 0;
+        $unread = $this->user instanceof User ? $record->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $this->user) : 0;
         // Ses vues, un œil et le nombre, comme « Mes offres » (décision 2026-12-03-mes-partenaires-vues-expiration).
         $views = (int) $record->views_count;
         $item->views($views, trans_choice('partner::partner.member.views', $views, ['count' => $views]), besideRating: true);
@@ -166,7 +168,7 @@ class MyPartnerListing extends Listing
         $clicks = (int) $record->clicks_count;
         $item->clicks($clicks, trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), besideRating: true);
         if ($unread > 0 && $history !== null) {
-            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), 'notifications', link: '/notifications/'.$history);
+            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), 'notifications', link: $history);
         }
         // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
         // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).

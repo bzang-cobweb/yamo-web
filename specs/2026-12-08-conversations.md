@@ -97,7 +97,11 @@ conversation_messages
    implémentent `Conversable`, étapes
    déduites comprises ; la demande crée sa conversation avec elle, son message de demande en premier message ; les
    autres au premier message.
-4. **Envoi** : les contrôleurs d'envoi (demande, offre, partenaire, abonnement) passent par `MessageService` ; les
+4. **Envoi** (fait le 2026-12-08, en double écriture : les anciennes notifications sont encore écrites et préviennent,
+   `MessageService::send(..., alert: false)` jusqu'à l'étape 5 ; non lues seulement pour les destinataires d'aujourd'hui,
+   paramètre `$recipients` ; `partner:reset` vide les conversations `validation` ; le passage d'un partenaire en
+   validation (`pending`) n'est pas une étape à part : il vient d'une action depuis l'app, enregistrée comme
+   `submitted_created` / `submitted_updated`, comme les notifications d'aujourd'hui) : les contrôleurs d'envoi (demande, offre, partenaire, abonnement) passent par `MessageService` ; les
    notifications d'étapes gardent `database` et pointent la conversation.
 5. **Lecture** : la page d'une conversation servie depuis la conversation (messages et étapes intercalés, lue, coches
    « lu » depuis `last_read_at` de l'autre) ; la liste de l'onglet « Messages » (et ses filtres par sujet : demandes,

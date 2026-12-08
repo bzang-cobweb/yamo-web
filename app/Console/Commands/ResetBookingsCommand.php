@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -50,6 +51,9 @@ class ResetBookingsCommand extends Command
 
         DB::transaction(function (): void {
             $this->bookingNotifications()->delete();
+            // Leurs conversations, supprimées par la requête sans les événements des modèles (chantier
+            // 2026-12-08-conversations).
+            Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->delete();
             Booking::query()->delete();
         });
 

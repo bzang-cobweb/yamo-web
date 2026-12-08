@@ -5,6 +5,7 @@ namespace Modules\Offer\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
+use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
@@ -25,6 +26,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Concerns\HasConversation;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Domains\DomainRegistry;
@@ -78,13 +83,13 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
-class Offer extends Model implements HasMedia, Subscribable
+class Offer extends Model implements Conversable, HasMedia, Subscribable
 {
     /** L'adresse affichée par défaut, comme la colonne (décision 2026-11-21-afficher-adresse). */
     protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
-    use HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
 
     use HasTranslations { normalizeLocale as translatableLocale; }
 
@@ -608,6 +613,68 @@ class Offer extends Model implements HasMedia, Subscribable
     public function subscriptionOwners(): SupportCollection
     {
         return collect([$this->user])->filter()->values();
+    }
+
+    /**
+     * Les conversations de ses demandes et de ses échanges avec des visiteurs (chantier 2026-12-08-conversations).
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    public static function aboutOffer(Builder $query, int|string $offerId): void
+    {
+        $query->where(fn (Builder $about) => $about
+            ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
+                ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                ->whereIn('conversations.subject_id', Booking::query()->select('id')->where('offer_id', $offerId)))
+            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
+                ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
+                ->whereIn('conversations.subject_id', OfferMessage::query()->select('id')->where('offer_id', $offerId))));
+    }
+
+    /** Ses conversations `$topic` (demandes, messages) non lues par `$user` : une conversation compte pour une. */
+    public function unreadConversations(User $user, ?string $topic = null): int
+    {
+        $query = Conversation::query()
+            ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
+            ->where('reader.user_id', $user->getKey())
+            ->where('reader.unread_count', '>', 0);
+        self::aboutOffer($query, $this->getKey());
+        if ($topic !== null) {
+            $query->where('conversations.topic', $topic);
+        }
+
+        return $query->count();
+    }
+
+    /** Sa conversation d'abonnement, pour tous ses abonnements (chantier 2026-12-08-conversations). */
+    public function conversationParticipants(string $topic): array
+    {
+        return $topic === Conversation::TOPIC_SUBSCRIPTION ? $this->subscriptionParticipants() : [];
+    }
+
+    public function acceptsMessages(string $topic): bool
+    {
+        return $topic === Conversation::TOPIC_SUBSCRIPTION;
+    }
+
+    public function conversationStepLabel(ConversationMessage $step): string
+    {
+        return $this->subscriptionStepLabel($step);
+    }
+
+    public function conversationThread(string $topic, User $reader): array
+    {
+        return $this->subscriptionThread();
+    }
+
+    /** « Abonnement » ; dessous le titre de l'offre ; sa photo. */
+    public function conversationCard(string $topic, User $reader): array
+    {
+        return [
+            'title' => (string) __('subscription::subscription.label'),
+            'subtitle' => (string) $this->getTranslation('title', app()->getLocale()) ?: null,
+            'image' => MediaUrl::onRequestHost($this->photoUrl('list')),
+        ];
     }
 
     /** « Mes offres ». */

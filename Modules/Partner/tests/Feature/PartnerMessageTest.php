@@ -10,6 +10,8 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Location\Models\Country;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMessageReceived;
@@ -82,17 +84,18 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         $this->api($author, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => '  On repeint jeudi ?  '])->assertNoContent();
 
-        // Une seule dans l'onglet, au premier autre membre (administrateurs d'abord), de l'auteur, dans le fil.
-        $sent = DatabaseNotification::query()->where('type', PartnerMessageReceived::class)->get();
-        $this->assertCount(1, $sent);
-        $this->assertSame([(int) $other->getKey(), (int) $author->getKey(), $partner->groupThread(), 'On repeint jeudi ?'], [(int) $sent[0]->notifiable_id, (int) $sent[0]->getAttribute('user_id'), $sent[0]->getAttribute('thread'), $sent[0]->data['message']]);
+        // Dans sa conversation de validation, une seule ligne, de l'auteur ; aucune notification dans l'onglet ; une non lue chez
+        // le premier autre membre (administrateurs d'abord) seulement (chantier 2026-12-08-conversations).
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $sent = $conversation->messages()->sole();
+        $this->assertSame([(int) $author->getKey(), 'On repeint jeudi ?'], [(int) $sent->user_id, $sent->body]);
+        $this->assertSame(0, DatabaseNotification::query()->where('type', PartnerMessageReceived::class)->count());
+        $this->assertSame([1, 0], [$partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $other), $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $third)]);
 
-        // Un autre membre, qui ne l'a pas reçu, le lit dans le fil : « Partenaire message », le texte ; « Écrire » à la place de
-        // « Mes partenaires ».
-        $page = $this->api($third, 'GET', '/notifications/'.$sent[0]->getKey())->assertOk()->json('data');
+        // Un autre membre le lit dans la conversation : « Partenaire message », le texte ; « Écrire ».
+        $page = $this->api($third, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data');
         $this->assertSame(['Écrire', '/profile/partner.message?record='.$partner->getKey()], [$page['link_label'], $page['link']]);
-        $step = collect($page['history'])->firstWhere('id', (string) $sent[0]->getKey());
-        $this->assertSame(['Partenaire message', 'On repeint jeudi ?'], [$step['label'], $step['message']]);
+        $this->assertSame(['Partenaire message', 'On repeint jeudi ?'], [$page['history'][0]['label'], $page['history'][0]['message']]);
         // Le menu ⋮ : « Info » seul ; plus de lignes (décision 2026-12-05-fil-partenaire-menu-info).
         $this->assertNull($page['lines']);
         $this->assertSame(['partner'], array_column($page['menu'], 'key'));
@@ -109,8 +112,9 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         $this->api($author, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Bonjour'])->assertNoContent();
 
-        Notification::assertSentTo($other, PartnerMessageReceived::class);
-        Notification::assertNotSentTo([$author, $third], PartnerMessageReceived::class);
+        // L'alerte de la conversation, au destinataire seul (chantier 2026-12-08-conversations).
+        Notification::assertSentTo($other, MessageReceived::class);
+        Notification::assertNotSentTo([$author, $third], MessageReceived::class);
         Notification::assertCount(1);
     }
 
@@ -121,14 +125,14 @@ class PartnerMessageTest extends AuthFilamentTestCase
         $partner = $this->partner([$alone]);
 
         $this->api($alone, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Note pour plus tard'])->assertNoContent();
-        $kept = DatabaseNotification::query()->where('type', PartnerMessageReceived::class)->sole();
-        $this->assertSame([(int) $alone->getKey(), (int) $alone->getKey(), $partner->groupThread()], [(int) $kept->notifiable_id, (int) $kept->getAttribute('user_id'), $kept->getAttribute('thread')]);
-        $this->assertNotNull($kept->read_at);
-        // Un membre ajouté plus tard le lit dans le fil.
+        // Gardé dans la conversation, sans non lue pour personne (chantier 2026-12-08-conversations).
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $this->assertSame('Note pour plus tard', $conversation->messages()->sole()->body);
+        $this->assertSame(0, $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $alone));
+        // Un membre ajouté plus tard le lit dans la conversation.
         $later = $this->member();
         $partner->users()->attach($later, ['is_admin' => false]);
-        $step = collect($this->api($later, 'GET', '/notifications/'.$kept->getKey())->assertOk()->json('data.history'))->firstWhere('id', (string) $kept->getKey());
-        $this->assertSame('Note pour plus tard', $step['message']);
+        $this->assertSame('Note pour plus tard', $this->api($later, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data.history.0.message'));
     }
 
     public function test_only_an_attached_account_may_write_and_a_message_is_required(): void

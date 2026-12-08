@@ -14,6 +14,9 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\Channels\SmsChannel;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -547,17 +550,15 @@ class BookingApiTest extends TestCase
         $this->travel(1)->minutes();
         // Avec une notification reçue, plus récente : la page de sa dernière notification du fil (décision
         // 2026-11-21-reservation-comme-notification).
-        $copy = $guest->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $pending->thread(), 'read_at' => now(),
-            'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $pending->offer_id, 'booking_id' => $pending->getKey()]]);
         $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
-        $this->assertNotNull($copy);
-        // Lue : pas de compteur ; non lue : « 1 notification non lue », vers la page de la demande (décision
-        // 2026-11-22-reservations-non-lues).
-        $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
-        $copy->update(['read_at' => null]);
+        // Une étape non lue de sa conversation : « 1 notification non lue », vers la conversation (décision
+        // 2026-11-22-reservations-non-lues ; chantier 2026-12-08-conversations) ; lue : pas de compteur.
+        $conversation = app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($conversation, $pending->offer->user, 'accepted', null, null, [$guest]);
         $card = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
-        $this->assertSame([['label' => '1 notification non lue', 'list' => 'notifications', 'filter' => [], 'link' => '/notifications/'.$copy->getKey()]], $card['counters']);
-        $copy->update(['read_at' => now()]);
+        $this->assertSame([['label' => '1 notification non lue', 'list' => 'notifications', 'filter' => [], 'link' => $conversation->appLink()]], $card['counters']);
+        app(MessageService::class)->markRead($conversation, $guest);
+        $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
         // Acceptée et commencée : plus annulable, plus de « Annuler ».
         $this->assertNotContains('Annuler', array_column($items[(string) $started->getKey()]['actions'], 'label'));
         // En titre, la ligne du type ; dessous, le titre saisi puis la demande (décision 2026-11-21-cartes-titre-compose-en-tete).
@@ -716,10 +717,18 @@ class BookingApiTest extends TestCase
         $offer = $this->home(true);
         $owner = $offer->user;
         $other = $this->home(true, $owner);
-        $notify = fn (Booking $booking, bool $read, ?User $to = null) => ($to ?? $owner)->notifications()->create([
-            'id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $booking->thread(),
-            'read_at' => $read ? now() : null, 'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $booking->offer_id, 'booking_id' => $booking->getKey()],
-        ]);
+        $notify = function (Booking $booking, bool $read, ?User $to = null) use ($owner): void {
+            ($to ?? $owner)->notifications()->create([
+                'id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $booking->thread(),
+                'read_at' => $read ? now() : null, 'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $booking->offer_id, 'booking_id' => $booking->getKey()],
+            ]);
+            // Et dans sa conversation, une étape non lue pour lui (chantier 2026-12-08-conversations).
+            $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
+            app(MessageService::class)->record($conversation, null, 'updated', null, null, [$to ?? $owner]);
+            if ($read) {
+                app(MessageService::class)->markRead($conversation, $to ?? $owner);
+            }
+        };
         $first = Booking::factory()->for($offer)->create();
         $second = Booking::factory()->for($offer)->create(['check_in' => today()->addDays(20), 'check_out' => today()->addDays(22)]);
         $read = Booking::factory()->for($offer)->create(['check_in' => today()->addDays(30), 'check_out' => today()->addDays(32)]);
@@ -758,10 +767,7 @@ class BookingApiTest extends TestCase
         $this->assertSame('/profile/menu/booking.'.$first->getKey(), $firstCard['link']);
 
         // Le dernier message du fil, d'un côté ou de l'autre, sa première ligne (décision 2026-11-22-demandes-dernier-message).
-        $this->member()->notifications()->create([
-            'id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $second->thread(), 'read_at' => now(),
-            'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $second->offer_id, 'booking_id' => $second->getKey(), 'message' => "Arrivée vers 18 h.\nMerci !"],
-        ]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($second, Conversation::TOPIC_BOOKING), $second->user, "Arrivée vers 18 h.\nMerci !", [], alert: false);
         $cards = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->keyBy('id');
         $this->assertSame('Arrivée vers 18 h.', $cards[(string) $second->getKey()]['quote']);
         // La date de sa dernière notification (décision 2026-11-22-demandes-date-derniere-notification) ; sans, rien.

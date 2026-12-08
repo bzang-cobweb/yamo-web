@@ -4,9 +4,12 @@ namespace Modules\Offer\Http\Controllers\Api;
 
 use Illuminate\Http\Response;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Http\Requests\OfferMessageRequest;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\OfferMessageReceived;
+use Modules\Offer\Models\OfferMessage;
 
 /**
  * Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur) : chaque message est une
@@ -33,7 +36,10 @@ class OfferMessageController
         $recipient = (int) $sender->getKey() === (int) $offer->user_id ? $member : $publisher;
         abort_if($recipient === null, 404);
 
-        $recipient->notify(new OfferMessageReceived($offer, $sender, $member, trim($data['message'])));
+        // Dans la conversation de l'échange du membre sur cette offre, créé au premier message ; l'autre prévenu par e-mail ou
+        // SMS (chantier 2026-12-08-conversations).
+        $exchange = OfferMessage::query()->firstOrCreate(['offer_id' => $offer->getKey(), 'user_id' => $member->getKey()]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE), $sender, $data['message'], [$recipient]);
 
         return response()->noContent();
     }

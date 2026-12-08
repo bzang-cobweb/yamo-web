@@ -5,6 +5,9 @@ namespace Modules\Offer\Http\Controllers\Api;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Forms\BookingAnswerForm;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Requests\BookingAnswerRequest;
@@ -14,7 +17,6 @@ use Modules\Offer\Http\Requests\GuestReviewRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewed;
 use Modules\Offer\Services\BookingService;
@@ -164,7 +166,9 @@ class BookingController
         $data = $request->validate(['message' => ['required', 'string', 'max:'.BookingMessageForm::MAX_LENGTH]]);
         $recipient = (int) $booking->user_id === (int) $sender->getKey() ? $booking->offer?->user : $booking->user;
         abort_if($recipient === null, 404);
-        $recipient->notify(new BookingMessageReceived($booking, $sender, trim($data['message'])));
+        // Dans sa conversation, une seule ligne ; l'autre partie prévenue par e-mail ou SMS, sans notification dans l'onglet
+        // (chantier 2026-12-08-conversations).
+        app(MessageService::class)->send(app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING), $sender, $data['message'], [$recipient]);
 
         return response()->noContent();
     }

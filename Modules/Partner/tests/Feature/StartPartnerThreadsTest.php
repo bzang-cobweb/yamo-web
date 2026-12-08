@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Mail;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
@@ -68,7 +70,8 @@ class StartPartnerThreadsTest extends TestCase
             $link = $client->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.link');
             $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $link);
             $links = collect($client->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
-            $this->assertSame('/notifications/'.$thread->getKey(), $links['validation']['link']);
+            // Sa conversation de validation (chantier 2026-12-08-conversations).
+            $this->assertSame($partner->conversation(Conversation::TOPIC_VALIDATION)->appLink(), $links['validation']['link']);
         }
     }
 
@@ -91,7 +94,8 @@ class StartPartnerThreadsTest extends TestCase
         // Reçue par l'administrateur, non lue : sa pastille ; l'autre compte n'a rien reçu, rien.
         $this->assertSame(['1 message non lu'], array_column($card($admin)['counters'] ?? [$card($admin)['counter']], 'label'));
         $this->assertNull($card($helper)['counter'] ?? null);
-        $admin->unreadNotifications()->update(['read_at' => now()]);
+        // Ouverte : lue.
+        app(MessageService::class)->markRead($partner->conversation(Conversation::TOPIC_VALIDATION), $admin);
         $this->assertNull($card($admin)['counter'] ?? null);
     }
 }

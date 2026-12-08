@@ -13,6 +13,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -20,7 +21,6 @@ use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Support\BookingText;
@@ -638,7 +638,8 @@ class BookingThreadTest extends TestCase
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).
         $this->assertSame(['discussion', 'Discussion', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum']], [$page['bar_action']['key'], $page['bar_action']['label'], $page['bar_action']['icon']]);
-        $this->assertStringStartsWith('/notifications/', $page['bar_action']['link']);
+        // Sa conversation (chantier 2026-12-08-conversations).
+        $this->assertSame($booking->conversation(Conversation::TOPIC_BOOKING)->appLink(), $page['bar_action']['link']);
         $this->assertNull(collect($page['data'])->firstWhere('key', 'discussion'));
         $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
         // Ses lignes en quatre blocs (décision 2026-12-07-page-demande-regroupee) : « Membre » vers sa page chez le
@@ -845,18 +846,24 @@ class BookingThreadTest extends TestCase
                 ->postJson('/api/v1/bookings/'.$booking->getKey().'/messages', ['message' => $text]);
         };
 
-        // Un autre membre : 404 ; le membre : une seule notification, au propriétaire, dans le fil de la demande.
+        // Un autre membre : 404 ; le membre : une ligne dans la conversation de la demande, aucune notification dans l'onglet,
+        // une alerte au propriétaire (chantier 2026-12-08-conversations).
         $post(User::factory()->create(), 'Bonjour')->assertNotFound();
+        $before = $this->owner->notifications()->count();
         $post($this->guest, "J'arrive vers 20 h.")->assertNoContent();
-        $sent = $this->owner->notifications()->where('type', BookingMessageReceived::class)->sole();
-        $this->assertSame([$booking->thread(), (int) $this->guest->getKey(), "J'arrive vers 20 h."], [$sent->thread, (int) $sent->getAttribute('user_id'), $sent->data['message']]);
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $sent = $conversation->messages()->where('type', 'message')->sole();
+        $this->assertSame([(int) $this->guest->getKey(), "J'arrive vers 20 h."], [(int) $sent->user_id, $sent->body]);
+        $this->assertSame($before, $this->owner->notifications()->count());
 
-        // Le propriétaire répond ; une carte par demande, « Demande de séjour » et son statut réel ; les bulles du fil.
+        // Le propriétaire répond ; les bulles de la conversation, dans l'ordre.
         $this->travel(1)->minutes();
         $post($this->owner, 'Parfait, à ce soir.')->assertNoContent();
-        $card = collect($this->cards($this->guest))->firstWhere('id', (string) $this->guest->notifications()->where('type', BookingMessageReceived::class)->value('id'));
-        $this->assertSame(['Demande de séjour', 'Acceptée'], [$card['title'], $card['tag']['label']]);
-        $history = $this->api($this->guest, 'GET', '/'.$card['id'])->assertOk()->json('data.history');
+        $this->app['auth']->forgetGuards();
+        $history = $this->withToken($this->guest->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
         $this->assertSame(["J'arrive vers 20 h.", 'Parfait, à ce soir.'], array_values(array_filter(array_column($history, 'message'), fn (?string $message): bool => in_array($message, ["J'arrive vers 20 h.", 'Parfait, à ce soir.'], true))));
+        // Dans « Notifications », la carte de la demande (ses étapes) ouvre sa conversation.
+        $this->assertSame($conversation->appLink(), $this->cards($this->owner)[0]['open_link']);
     }
 }

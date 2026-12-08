@@ -17,21 +17,33 @@ use Modules\Conversation\Notifications\MessageReceived;
  */
 final class MessageService
 {
-    public function send(Conversation $conversation, User $author, string $body): ConversationMessage
+    /**
+     * @param  iterable<User>|null  $recipients  ceux qui ont une non lue et l'alerte : les destinataires d'aujourd'hui
+     *                                           (amendement D) ; `null` : tous les autres participants
+     * @param  bool  $alert  `false` : pas d'alerte (une démonstration, une reprise)
+     * @param  array<string, mixed>|null  $data  des détails gardés avec le message (l'abonnement dont il parle)
+     */
+    public function send(Conversation $conversation, User $author, string $body, ?iterable $recipients = null, bool $alert = true, ?array $data = null): ConversationMessage
     {
         $body = trim($body);
         if ($body === '') {
             throw ValidationException::withMessages(['body' => __('conversation::message.empty')]);
         }
 
+        $ids = $this->ids($recipients);
         $message = $this->write($conversation, $author, [
             'type' => ConversationMessage::TYPE_MESSAGE,
             'body' => $body,
-        ]);
+            'data' => $data,
+        ], $ids);
 
         // Après la transaction : jamais d'alerte pour un message annulé.
-        $conversation->participants()->whereKeyNot($author->getKey())->get()
-            ->each(fn (User $recipient) => $recipient->notify(new MessageReceived($message)));
+        if ($alert) {
+            $conversation->participants()->whereKeyNot($author->getKey())
+                ->when($ids !== null, fn ($query) => $query->whereKey($ids))
+                ->get()
+                ->each(fn (User $recipient) => $recipient->notify(new MessageReceived($message)));
+        }
 
         return $message;
     }
@@ -40,8 +52,9 @@ final class MessageService
      * Une étape (« Acceptée », « Modifiée », un statut de partenaire…), avec son mot et ses détails à son moment.
      *
      * @param  array<string, mixed>|null  $data
+     * @param  iterable<User>|null  $recipients  ceux qui ont une non lue ; `null` : tous les autres participants
      */
-    public function record(Conversation $conversation, ?User $actor, string $event, ?string $body = null, ?array $data = null): ConversationMessage
+    public function record(Conversation $conversation, ?User $actor, string $event, ?string $body = null, ?array $data = null, ?iterable $recipients = null): ConversationMessage
     {
         $body = $body === null ? null : (trim($body) === '' ? null : trim($body));
 
@@ -50,7 +63,7 @@ final class MessageService
             'event' => $event,
             'body' => $body,
             'data' => $data,
-        ]);
+        ], $this->ids($recipients));
     }
 
     /** Ouvrir la conversation : tout est lu. */
@@ -61,10 +74,30 @@ final class MessageService
             ->update(['last_read_at' => now(), 'unread_count' => 0]);
     }
 
-    /** @param  array<string, mixed>  $attributes */
-    private function write(Conversation $conversation, ?User $author, array $attributes): ConversationMessage
+    /**
+     * @param  iterable<User>|null  $recipients
+     * @return list<int>|null
+     */
+    private function ids(?iterable $recipients): ?array
     {
-        return DB::transaction(function () use ($conversation, $author, $attributes): ConversationMessage {
+        if ($recipients === null) {
+            return null;
+        }
+        $ids = [];
+        foreach ($recipients as $recipient) {
+            $ids[] = (int) $recipient->getKey();
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  list<int>|null  $recipients
+     */
+    private function write(Conversation $conversation, ?User $author, array $attributes, ?array $recipients = null): ConversationMessage
+    {
+        return DB::transaction(function () use ($conversation, $author, $attributes, $recipients): ConversationMessage {
             $message = $conversation->messages()->create([...$attributes, 'user_id' => $author?->getKey()]);
             /** @var Carbon $at */
             $at = $message->created_at;
@@ -77,7 +110,13 @@ final class MessageService
             if ($author !== null) {
                 $others->where('user_id', '!=', $author->getKey());
             }
-            $others->increment('unread_count');
+            // Seulement les destinataires d'aujourd'hui, s'ils sont donnés (amendement D).
+            if ($recipients !== null) {
+                $others->whereIn('user_id', $recipients);
+            }
+            if ($recipients !== []) {
+                $others->increment('unread_count');
+            }
 
             // L'auteur a lu jusqu'à ce qu'il écrit.
             if ($author !== null) {

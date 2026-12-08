@@ -30,8 +30,22 @@ class ConversationPolicy
             : Response::deny(__('conversation::message.closed'));
     }
 
+    /**
+     * Y participer ; ou être l'un de ceux que son sujet compte (un membre ajouté à un partenaire depuis) : il y est alors
+     * ajouté, ses non lues à zéro.
+     */
     private function participates(User $user, Conversation $conversation): bool
     {
-        return $conversation->participants()->whereKey($user->getKey())->exists();
+        if ($conversation->participants()->whereKey($user->getKey())->exists()) {
+            return true;
+        }
+        $subject = $conversation->subject;
+        $roles = $subject instanceof Conversable ? $subject->conversationParticipants($conversation->topic) : [];
+        if (! isset($roles[(int) $user->getKey()])) {
+            return false;
+        }
+        $conversation->participants()->syncWithoutDetaching([(int) $user->getKey() => ['role' => $roles[(int) $user->getKey()]]]);
+
+        return true;
     }
 }
