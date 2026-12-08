@@ -108,11 +108,10 @@ conversation_messages
    messages sur une offre, abonnements, validation) ; l'onglet « Notifications » réduit aux alertes ; les cartes « Mes
    réservations » et « Demandes reçues » (dernier message, non lues) depuis `conversations` et `unread_count` ; app :
    l'onglet « Messages », son badge, l'écran `/conversations/[uuid]`.
-6. **Reprise de l'existant** : une migration de données transforme chaque fil en conversation : `booking:631` →
-   (`booking`, 631), un fil de partenaire → (`validation`, `partner`, son id), un fil d'abonnement → (`subscription`, …), un fil de
-   message sur une offre → une ligne `offer_messages` (son offre, son visiteur), puis (`offer_message`, son id) ; ses notifications de message en `conversation_messages`
-   (dédoublonnés entre destinataires), les lectures en `last_read_at` / `unread_count` ; les notifications d'étapes ne
-   sont pas reprises.
+6. **Remise à zéro** (remplace la reprise de l'existant, décision 2026-12-08-conversations-remises-a-zero) :
+   `conversations:reset` supprime les conversations et les anciennes notifications de message, puis recrée les
+   demandes de démonstration, les conversations de validation et les étapes des abonnements existants. ~~Reprise de
+   l'existant par une migration de données.~~
 7. **Nettoyage** : `booking:prune-threads` devient le nettoyage des alertes (`notifications` lues depuis plus de
    N jours) ; commande `conversations:recount` (recalcul des compteurs).
 8. **Démo, tests, décisions, bilan.**
@@ -128,15 +127,16 @@ conversation_messages
 - Les non lues d'une carte, le badge de l'onglet « Messages » et celui de « Notifications » sont justes après envois simultanés (test
   de concurrence) et se recalculent par `conversations:recount`.
 - Supprimer toutes les lignes de `notifications` ne fait perdre aucun message ni aucune étape.
-- Après la reprise, chaque fil existant a sa conversation avec tous ses messages, une fois chacun, dans l'ordre ; chaque
-  ancien `thread` correspond à un seul (`subject_type`, `subject_id`).
+- ~~Après la reprise, chaque fil existant a sa conversation avec tous ses messages, une fois chacun, dans l'ordre ; chaque
+  ancien `thread` correspond à un seul (`subject_type`, `subject_id`).~~ Remplacé par : `conversations:reset` laisse une conversation à chaque demande de démonstration semée avec ses étapes, chaque
+  partenaire qui a des comptes et chaque cible d'abonnement, sans ancienne notification de message.
 - Deux premiers messages simultanés sur un même sujet ne créent qu'une conversation (test de concurrence).
 - Les listes et la page d'une discussion ne lisent plus `notifications.data` pour retrouver un fil ; ouvrir une
   conversation lit une page de messages par l'index, quel que soit le nombre total de messages.
 - Écrire dans une demande close est refusé par la politique quand `acceptsMessages()` est faux.
 - L'app mobile ouvre une discussion par `/conversations/[uuid]` ; aucun autre changement de l'app que ceux listés et
   acceptés au cours du chantier.
-- Toute la suite de tests web et app passe ; vérifié sur MariaDB (migration et reprise, aller et retour).
+- Toute la suite de tests web et app passe ; vérifié sur MariaDB (migration aller et retour ; remise à zéro).
 
 ## Questions tranchées (2026-12-08)
 
@@ -186,8 +186,8 @@ Audit : `.ia/runs/2026-12-08-conversations/01-auditor-fils.md` (fils de 93 notif
 
 ## Risques
 
-- La reprise touche toutes les discussions existantes : elle se joue d'abord sur une copie de la base, se vérifie par
-  comptage (messages avant, messages après), et garde un retour arrière.
+- ~~La reprise touche toutes les discussions existantes : elle se joue d'abord sur une copie de la base, se vérifie par
+  comptage (messages avant, messages après), et garde un retour arrière.~~ Sans objet : pas de reprise (décision 2026-12-08-conversations-remises-a-zero).
 - L'onglet « Notifications » et ses filtres reposent aujourd'hui sur `notifications` (et l'onglet « Messages » est à
   créer) : c'est la partie la plus large à
   réécrire.

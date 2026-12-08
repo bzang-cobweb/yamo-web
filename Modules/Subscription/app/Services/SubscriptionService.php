@@ -11,6 +11,7 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Subscription\Contracts\Subscribable;
@@ -208,21 +209,48 @@ class SubscriptionService
     private function notify(UserSubscription $subscription, Subscribable $target, string $event): void
     {
         $recipient = $this->ownerRecipient($subscription);
-        // L'étape, une fois, dans la conversation d'abonnement de la cible : demandée par celui qui l'a prise, validée ou
-        // refusée par l'équipe ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
-        $conversation = $this->conversation($subscription);
-        if ($conversation !== null) {
-            $requested = $event === SubscriptionNotification::REQUESTED;
-            app(MessageService::class)->record(
-                $conversation,
-                User::query()->find($requested ? $subscription->user_id : $subscription->processed_by),
-                $event,
-                $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
-                ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],
-                $requested ? array_filter([self::team()]) : array_filter([$recipient]),
-            );
-        }
+        $this->recordStep($subscription, $event, $recipient);
         $recipient?->notify(new SubscriptionNotification($subscription, $event));
+    }
+
+    /**
+     * Remet les étapes d'un abonnement existant dans la conversation de sa cible, à leurs dates, sans prévenir personne
+     * (`conversations:reset`, décision 2026-12-08-conversations-remises-a-zero).
+     */
+    public function replay(UserSubscription $subscription): void
+    {
+        $steps = [SubscriptionNotification::REQUESTED => $subscription->created_at];
+        if ($subscription->status === SubscriptionStatusEnum::VALIDATED) {
+            $steps[SubscriptionNotification::VALIDATED] = $subscription->processed_at ?? $subscription->updated_at;
+        }
+        if ($subscription->status === SubscriptionStatusEnum::REFUSED) {
+            $steps[SubscriptionNotification::REFUSED] = $subscription->processed_at ?? $subscription->updated_at;
+        }
+        foreach ($steps as $event => $at) {
+            $this->recordStep($subscription, $event, $this->ownerRecipient($subscription))?->forceFill(['created_at' => $at])->save();
+        }
+    }
+
+    /**
+     * L'étape, une fois, dans la conversation d'abonnement de la cible : demandée par celui qui l'a prise, validée ou
+     * refusée par l'équipe ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
+     */
+    private function recordStep(UserSubscription $subscription, string $event, ?User $recipient): ?ConversationMessage
+    {
+        $conversation = $this->conversation($subscription);
+        if ($conversation === null) {
+            return null;
+        }
+        $requested = $event === SubscriptionNotification::REQUESTED;
+
+        return app(MessageService::class)->record(
+            $conversation,
+            User::query()->find($requested ? $subscription->user_id : $subscription->processed_by),
+            $event,
+            $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
+            ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],
+            $requested ? array_filter([self::team()]) : array_filter([$recipient]),
+        );
     }
 
     /** La conversation d'abonnement de sa cible (offre ou partenaire), créée au besoin. */
