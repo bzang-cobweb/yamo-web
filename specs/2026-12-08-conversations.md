@@ -112,8 +112,10 @@ conversation_messages
    `conversations:reset` supprime les conversations et les anciennes notifications de message, puis recrée les
    demandes de démonstration, les conversations de validation et les étapes des abonnements existants. ~~Reprise de
    l'existant par une migration de données.~~
-7. **Nettoyage** : `booking:prune-threads` devient le nettoyage des alertes (`notifications` lues depuis plus de
-   N jours) ; commande `conversations:recount` (recalcul des compteurs).
+7. **Nettoyage** (fait le 2026-12-08, décision 2026-12-08-conversations-nettoyage) : `notification:prune` efface les
+   alertes lues depuis 30 jours (et toutes celles de plus de 90 jours) ; `booking:prune-threads`, ses deux délais et
+   `bookings.thread_pruned_at` sont retirés (une conversation vit tant que son sujet existe) ;
+   `conversations:recount [--dry-run]` recalcule les non lues, d'après `conversation_messages.recipients`.
 8. **Démo, tests, décisions, bilan.**
 
 ## Critères de succès (état observable)

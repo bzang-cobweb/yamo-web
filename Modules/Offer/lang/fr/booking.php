@@ -359,11 +359,9 @@ return [
             'blocked' => 'Indisponible',
         ],
     ],
-    // `booking:prune-threads` (décision 2026-12-07-fil-demande-supprime-apres-cloture).
-    'threads_pruned' => ':count fil(s) de demandes closes supprimé(s).',
-    // Une demande sans fil, sur sa page (décisions 2026-12-07-fil-demande-supprime-apres-cloture et 2026-12-07-page-demande).
+    // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [
-        'subtitle' => 'L\'historique et la conversation de cette demande ne sont plus conservés.',
+        'subtitle' => 'Aucun message dans cette demande.',
     ],
     // La page d'une demande (décision 2026-12-07-page-demande).
     'space' => [

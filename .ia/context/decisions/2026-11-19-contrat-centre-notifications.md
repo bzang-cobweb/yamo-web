@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-08-conversations-nettoyage.md
+
 # `2026-11-19` — Contrat « Module Notification », validé
 
 - **Type** : décision

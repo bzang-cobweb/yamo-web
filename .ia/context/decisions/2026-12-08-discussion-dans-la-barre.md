@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-08-conversations-nettoyage.md (une demande sans conversation : « Aucun message dans cette demande. » ; plus de suppression du fil)
+
 # `2026-12-08` — Page d'une demande : la discussion devient une icône dans la barre du haut
 
 Remplace (en partie) : 2026-12-08-avis-avant-discussion.md et 2026-12-08-discussion-en-dernier.md (le bloc

@@ -173,24 +173,6 @@ class SettingResource extends AbstractResource
                                     ->maxValue(720)
                                     ->suffix(__('settings.hours'))
                                     ->placeholder((string) Setting::CANCEL_NOTICE_HOURS_DEFAULT),
-                                // Les délais de conservation du fil d'une demande close (décision
-                                // 2026-12-07-fil-demande-supprime-apres-cloture).
-                                TextInput::make('closed_thread_days')
-                                    ->label(__('settings.closed_thread_days'))
-                                    ->helperText(__('settings.help.closed_thread_days'))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(3650)
-                                    ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::CLOSED_THREAD_DAYS_DEFAULT),
-                                TextInput::make('completed_thread_days')
-                                    ->label(__('settings.completed_thread_days'))
-                                    ->helperText(__('settings.help.completed_thread_days'))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(3650)
-                                    ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::COMPLETED_THREAD_DAYS_DEFAULT),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

@@ -98,7 +98,8 @@ final class MessageService
     private function write(Conversation $conversation, ?User $author, array $attributes, ?array $recipients = null): ConversationMessage
     {
         return DB::transaction(function () use ($conversation, $author, $attributes, $recipients): ConversationMessage {
-            $message = $conversation->messages()->create([...$attributes, 'user_id' => $author?->getKey()]);
+            // Les destinataires, gardés pour `conversations:recount` ; vides : tous les autres.
+            $message = $conversation->messages()->create([...$attributes, 'user_id' => $author?->getKey(), 'recipients' => $recipients]);
             /** @var Carbon $at */
             $at = $message->created_at;
 

@@ -119,6 +119,20 @@ class NotificationApiTest extends TestCase
         $this->assertModelExists($kept);
     }
 
+    public function test_alerts_read_for_more_than_30_days_are_pruned_even_if_recent(): void
+    {
+        $user = User::factory()->create();
+        $readLongAgo = $this->notify($user, 'Lue il y a longtemps', now()->subDays(31)->toDateTimeString(), now()->subDays(40)->toDateTimeString());
+        $readRecently = $this->notify($user, 'Lue récemment', now()->subDays(29)->toDateTimeString(), now()->subDays(40)->toDateTimeString());
+        $unread = $this->notify($user, 'Non lue', null, now()->subDays(40)->toDateTimeString());
+
+        $this->artisan('notification:prune')->assertSuccessful();
+
+        $this->assertModelMissing($readLongAgo);
+        $this->assertModelExists($readRecently);
+        $this->assertModelExists($unread);
+    }
+
     public function test_one_notification_for_its_page_and_never_another_account_s(): void
     {
         $user = User::factory()->create();

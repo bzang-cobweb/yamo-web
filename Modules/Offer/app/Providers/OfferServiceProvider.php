@@ -16,7 +16,6 @@ use Modules\Notification\Support\NotificationFilters;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
-use Modules\Offer\Console\PruneBookingThreadsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Offer\Domains\DomainRegistry;
@@ -96,15 +95,11 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, PruneBookingThreadsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class];
 
     public function boot(): void
     {
         parent::boot();
-
-        // Le fil d'une demande échappe à la suppression des notifications au bout de 90 jours : `booking:prune-threads`
-        // le supprime en entier, une fois la demande close (décision 2026-12-07-fil-demande-supprime-apres-cloture).
-        config(['notification.kept_thread_prefixes' => [...(array) config('notification.kept_thread_prefixes', []), OfferNotificationFilter::bookingThreadPrefix()]]);
 
         // Filtrer ses notifications par logement et statut du logement (décision 2026-11-20-filtres-notifications).
         $this->app->make(NotificationFilters::class)->register(OfferNotificationFilter::class);

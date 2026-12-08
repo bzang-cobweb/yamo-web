@@ -50,12 +50,11 @@ use Modules\Offer\Notifications\OfferNotificationFilter;
  * @property Carbon|null $answered_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
- * @property Carbon|null $thread_pruned_at son fil supprimé, une fois close et son délai passé (décision 2026-12-07-fil-demande-supprime-apres-cloture)
  * @property Carbon|null $guest_review_invited_at l'invitation du propriétaire à noter le membre (décision 2026-12-07-invitations-avis-sejour)
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'thread_pruned_at', 'reminded_at'])]
+#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -157,7 +156,6 @@ class Booking extends Model implements Conversable
             'cancelled_at' => 'datetime',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
-            'thread_pruned_at' => 'datetime',
             'show_address' => 'boolean',
         ];
     }

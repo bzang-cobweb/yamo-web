@@ -14,7 +14,7 @@ return [
     'filter_any' => 'Alle',
     'filter_yes' => 'Ja',
     'filter_no' => 'Nein',
-    'pruned' => ':count Benachrichtigung(en) älter als :days Tage gelöscht.',
+    'pruned' => ':count Benachrichtigung(en) gelöscht: vor mehr als :read_days Tagen gelesen oder älter als :days Tage.',
     // Le nombre de cartes de la liste (décision 2026-11-22-notifications-nombre).
     'count' => '{0} Keine Benachrichtigungen|{1} :count Benachrichtigung|[2,*] :count Benachrichtigungen',
     // Le menu ⋮ de la page d'une notification, servi avec elle (décision 2026-11-27-menu-notification-serveur).

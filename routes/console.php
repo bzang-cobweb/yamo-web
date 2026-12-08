@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Schedule;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
-use Modules\Offer\Console\PruneBookingThreadsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 
@@ -35,7 +34,5 @@ Schedule::command(InviteReviewsCommand::class)->dailyAt('10:00');
 // (décision 2026-12-02-rappel-la-veille).
 Schedule::command(RemindBookingsCommand::class)->dailyAt('10:00');
 
-// Le fil d'une demande close, supprimé une fois son délai passé (décision 2026-12-07-fil-demande-supprime-apres-cloture).
-Schedule::command(PruneBookingThreadsCommand::class)->dailyAt('03:00');
 // La note des offres dont un avis vient d'être publié par le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire).
 Schedule::command(RefreshReviewSummariesCommand::class)->dailyAt('00:15');

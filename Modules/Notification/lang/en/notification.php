@@ -14,7 +14,7 @@ return [
     'filter_any' => 'All',
     'filter_yes' => 'Yes',
     'filter_no' => 'No',
-    'pruned' => ':count notification(s) older than :days days deleted.',
+    'pruned' => ':count notification(s) deleted: read more than :read_days days ago, or older than :days days.',
     // Le nombre de cartes de la liste (décision 2026-11-22-notifications-nombre).
     'count' => '{0} No notifications|{1} :count notification|[2,*] :count notifications',
     // Le menu ⋮ de la page d'une notification, servi avec elle (décision 2026-11-27-menu-notification-serveur).

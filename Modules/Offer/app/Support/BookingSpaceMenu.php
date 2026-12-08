@@ -137,7 +137,7 @@ final class BookingSpaceMenu
 
     /**
      * « Discussion » : la page de sa dernière notification visible du lecteur, ses non lues en deuxième ligne ; rien si
-     * son fil a été supprimé (décision 2026-12-07-fil-demande-supprime-apres-cloture).
+     * elle n'a pas de conversation (décision 2026-12-08-conversations-nettoyage).
      *
      * @return array{0: list<array<string, mixed>>, 1: array{key: string, label: string, icon: array{ios: string, android: string}, link: string, badge: int|null}|null}
      */

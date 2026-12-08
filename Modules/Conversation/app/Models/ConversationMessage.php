@@ -22,8 +22,9 @@ use Modules\Conversation\Database\Factories\ConversationMessageFactory;
  * @property string|null $event
  * @property string|null $body
  * @property array<string, mixed>|null $data
+ * @property list<int>|null $recipients ceux qui ont eu une non lue ; vide : tous les autres participants
  */
-#[Fillable(['user_id', 'type', 'event', 'body', 'data'])]
+#[Fillable(['user_id', 'type', 'event', 'body', 'data', 'recipients'])]
 #[UseFactory(ConversationMessageFactory::class)]
 class ConversationMessage extends Model
 {
@@ -36,7 +37,7 @@ class ConversationMessage extends Model
 
     protected function casts(): array
     {
-        return ['data' => 'array'];
+        return ['data' => 'array', 'recipients' => 'array'];
     }
 
     /** @return BelongsTo<Conversation, $this> */

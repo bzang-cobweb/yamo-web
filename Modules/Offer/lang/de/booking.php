@@ -359,11 +359,9 @@ return [
             'blocked' => 'Nicht verfügbar',
         ],
     ],
-    // `booking:prune-threads` (décision 2026-12-07-fil-demande-supprime-apres-cloture).
-    'threads_pruned' => ':count Verlauf/Verläufe geschlossener Anfragen gelöscht.',
-    // Une demande sans fil, sur sa page (décisions 2026-12-07-fil-demande-supprime-apres-cloture et 2026-12-07-page-demande).
+    // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [
-        'subtitle' => 'Verlauf und Unterhaltung dieser Anfrage werden nicht mehr aufbewahrt.',
+        'subtitle' => 'Keine Nachrichten in dieser Anfrage.',
     ],
     // La page d'une demande (décision 2026-12-07-page-demande).
     'space' => [

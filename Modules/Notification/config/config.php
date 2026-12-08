@@ -11,10 +11,10 @@ return [
     'retention_days' => (int) env('NOTIFICATION_RETENTION_DAYS', 90),
 
     /*
-     * Les préfixes de fil que `notification:prune` ne touche pas : leur module les supprime lui-même (le fil d'une
-     * demande, décision 2026-12-07-fil-demande-supprime-apres-cloture). Remplis par les modules.
+     * Une alerte lue est effacée au bout de ces jours (contrat 2026-12-08-conversations, question 3) ; les messages et
+     * les étapes vivent dans les conversations, que ce nettoyage ne touche pas.
      */
-    'kept_thread_prefixes' => [],
+    'read_retention_days' => (int) env('NOTIFICATION_READ_RETENTION_DAYS', 30),
 
     /** Notifications par page de la liste de l'app. */
     'per_page' => 20,

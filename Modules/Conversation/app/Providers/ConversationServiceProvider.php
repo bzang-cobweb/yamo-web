@@ -5,6 +5,7 @@ namespace Modules\Conversation\Providers;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Console\RecountConversationsCommand;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Policies\ConversationPolicy;
@@ -49,7 +50,7 @@ class ConversationServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [RecountConversationsCommand::class];
 
     /**
      * Provider classes to register.

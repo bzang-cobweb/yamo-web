@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-08-conversations-nettoyage.md
+
 # `2026-12-07` — Le fil d'une demande est supprimé en entier après sa clôture, son délai passé ; une page réduite le remplace
 
 Remplace (en partie) : 2026-11-19-contrat-centre-notifications (la suppression au bout de 90 jours, pour le fil d'une
