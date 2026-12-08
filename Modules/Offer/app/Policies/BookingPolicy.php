@@ -101,6 +101,8 @@ class BookingPolicy
      */
     public function review(User $user, Booking $booking): Response
     {
+        // Dans sa période d'affichage : hors période, ses avis se lisent, on n'en donne pas (décision
+        // 2026-12-03-offre-hors-periode-fiche).
         if ((int) $booking->user_id !== (int) $user->getKey() || $booking->offer === null || ! $booking->offer->isVisibleToOthers()) {
             return Response::denyAsNotFound();
         }
@@ -115,7 +117,12 @@ class BookingPolicy
 
         $review = $booking->offerReview;
 
-        return $review === null || $review->isEditable() ? Response::allow() : Response::deny(__('offer::review.edit_expired'));
+        if ($review === null || $review->isEditable()) {
+            return Response::allow();
+        }
+
+        // Figé par l'avis du propriétaire, ou par le délai (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+        return Response::deny(__($booking->guestReview !== null ? 'offer::review.locked' : 'offer::review.edit_expired'));
     }
 
     /**
@@ -135,7 +142,11 @@ class BookingPolicy
 
         $rating = $booking->guestReview;
 
-        return $rating === null || $rating->isEditable() ? Response::allow() : Response::deny(__('offer::guest_review.edit_expired'));
+        if ($rating === null || $rating->isEditable()) {
+            return Response::allow();
+        }
+
+        return Response::deny(__($booking->offerReview !== null ? 'offer::review.locked' : 'offer::guest_review.edit_expired'));
     }
 
     /**

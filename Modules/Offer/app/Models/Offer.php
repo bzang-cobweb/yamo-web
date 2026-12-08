@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -308,13 +309,14 @@ class Offer extends Model implements HasMedia, Subscribable
     }
 
     /**
-     * Ses avis (décision 2026-11-19-contrat-avis-offres).
+     * Ses avis, par ses séjours (décisions 2026-11-19-contrat-avis-offres et 2026-12-08-avis-offre-par-sejour). Les
+     * colonnes communes aux deux tables (`id`, `user_id`, dates) se préfixent : `offer_reviews.user_id`.
      *
-     * @return HasMany<OfferReview, $this>
+     * @return HasManyThrough<OfferReview, Booking, $this>
      */
-    public function reviews(): HasMany
+    public function reviews(): HasManyThrough
     {
-        return $this->hasMany(OfferReview::class);
+        return $this->hasManyThrough(OfferReview::class, Booking::class, 'offer_id', 'booking_id');
     }
 
     /**
@@ -464,8 +466,9 @@ class Offer extends Model implements HasMedia, Subscribable
      */
     public function refreshReviewSummary(): void
     {
-        $count = $this->reviews()->count();
-        $average = $count === 0 ? null : round((float) $this->reviews()->avg('rating'), 2);
+        // Les avis publiés seuls (décision 2026-12-08-avis-publie-apres-le-proprietaire).
+        $count = $this->reviews()->revealed()->count();
+        $average = $count === 0 ? null : round((float) $this->reviews()->revealed()->avg('rating'), 2);
 
         $summary = ['reviews_avg_rating' => $average, 'reviews_count' => $count];
         static::withTrashed()->whereKey($this->getKey())->toBase()->update($summary);

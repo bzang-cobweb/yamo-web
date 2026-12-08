@@ -62,12 +62,16 @@ class GuestReviewApiTest extends TestCase
         // Le membre en titre, les dates dessous (décision 2026-12-07-formulaires-demande-membre-dates).
         // Le membre dans la barre ; « Demande de séjour » en titre, les dates dessous (décision
         // 2026-12-07-panneau-membre-titre-type).
-        $this->assertSame([(string) $this->guest->display_name, 'Demande de séjour', $booking->period('fr')], [$form['navigation_title'], $form['title'], $form['subtitle']]);
+        // « Laisser votre avis » en titre, centré (décision 2026-12-08-avis-proprietaire-titre).
+        $this->assertSame([(string) $this->guest->display_name, 'Laisser votre avis', null, 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
         $this->assertSame('/v1/bookings/'.$booking->getKey().'/guest-review', $form['submit']['endpoint']);
 
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
+        // Le commentaire obligatoire (décision 2026-12-08-avis-commentaire-obligatoire).
+        $this->assertTrue((bool) collect($form['fields'])->firstWhere('name', 'comment')['required']);
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertUnprocessable()->assertJsonValidationErrors('comment');
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
         $rating = $booking->guestReview()->sole();
-        $this->assertSame([4.5, null, $this->guest->getKey(), $this->owner->getKey()], [$rating->rating, $rating->comment, $rating->user_id, $rating->author_id]);
+        $this->assertSame([4.5, 'Soigneuse.', $this->guest->getKey(), $this->owner->getKey()], [$rating->rating, $rating->comment, $rating->booking->user_id, $rating->user_id]);
         // Par e-mail et SMS selon ses canaux, rien en base (décision 2026-12-07-note-par-mail-et-sms).
         Notification::assertSentTo($this->guest, GuestReviewed::class, fn (GuestReviewed $sent, array $channels): bool => $channels === ['mail']);
 
@@ -98,7 +102,7 @@ class GuestReviewApiTest extends TestCase
     public function test_the_mail_names_the_owner_and_the_rating_and_nothing_is_stored(): void
     {
         $booking = $this->booking();
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
         // Pas de carte dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
         $this->assertSame(0, $this->guest->notifications()->count());
@@ -116,12 +120,12 @@ class GuestReviewApiTest extends TestCase
         $this->assertNull($line($this->guest, 'Note comme voyageur'));
         $this->assertNull($line($this->owner, 'Note comme propriétaire'));
 
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5'])->assertNoContent();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
         $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
 
         // Comme propriétaire : la moyenne des avis sur ses offres.
-        OfferReview::factory()->for($booking->offer)->create(['rating' => 4]);
-        OfferReview::factory()->for(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
+        OfferReview::factory()->forOffer($booking->offer)->create(['rating' => 4]);
+        OfferReview::factory()->forOffer(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
         $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme propriétaire'));
     }
 
@@ -143,7 +147,7 @@ class GuestReviewApiTest extends TestCase
         $this->assertSame(['hidden', 'hidden'], array_column($list['filters'], 'type'));
 
         // Son avis donné : plus rien à donner.
-        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$stay->getKey().'/guest-review', ['rating' => '4'])->assertNoContent();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$stay->getKey().'/guest-review', ['rating' => '4', 'comment' => 'Bien.'])->assertNoContent();
         $this->assertNull(collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'reviews')['description']);
     }
 }

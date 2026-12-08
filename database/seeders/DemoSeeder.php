@@ -17,6 +17,7 @@ use Modules\Location\Models\Region;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
@@ -122,7 +123,9 @@ class DemoSeeder extends Seeder
     private function displayPeriods(User $member): void
     {
         $owners = User::query()->where('email', $member->email)->orWhere('email', 'like', 'demo-visiteur-%@example.test')->pluck('id');
-        Offer::query()->whereIn('user_id', $owners)->where('status', OfferStatusEnum::PUBLISHED)->whereNull('starts_at')
+        // Sans période, ou arrivée à son terme : une démo qui vieillit reste utilisable (décision
+        // 2026-12-08-bouton-avis-selon-le-droit).
+        Offer::query()->whereIn('user_id', $owners)->where('status', OfferStatusEnum::PUBLISHED)->where(fn ($period) => $period->whereNull('starts_at')->orWhereDate('expires_at', '<', today()))
             ->update(['starts_at' => today()->toDateString(), 'expires_at' => today()->addDays(89)->toDateString()]);
     }
 
@@ -137,7 +140,7 @@ class DemoSeeder extends Seeder
         $offer = Offer::query()->where('user_id', '!=', $member->getKey())->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
         // Sans son avis, même donné en essayant la démo : il est à nouveau invité (décision 2026-12-07-demo-avis-et-notes).
         // Un par un, pour que l'offre mette sa note à jour.
-        $offer->reviews()->where('user_id', $member->getKey())->get()->each->delete();
+        $offer->reviews()->where('offer_reviews.user_id', $member->getKey())->get()->each->delete();
         $checkIn = today()->subDays(8);
         $checkOut = today()->subDays(5);
         if (Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())->whereDate('check_in', $checkIn->toDateString())->exists()) {
@@ -187,11 +190,8 @@ class DemoSeeder extends Seeder
         if ($older !== null) {
             $stay = $this->pastStay($member, $older, 60, 57, 'Trois nuits pour un rendez-vous à Douala.');
             if ($stay !== null) {
-                // Un avis par séjour (décision 2026-12-07-avis-par-sejour) : l'avis d'un séjour d'avant le reset, sans
-                // réservation, est retiré.
-                $older->reviews()->where('user_id', $member->getKey())->whereNull('booking_id')->get()->each->delete();
-                $stay->guestReview()->firstOrCreate([], ['author_id' => $older->user_id, 'user_id' => $member->getKey(), 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
-                OfferReview::query()->firstOrCreate(['booking_id' => $stay->getKey()], ['offer_id' => $older->getKey(), 'user_id' => $member->getKey(), 'rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
+                $stay->guestReview()->firstOrCreate([], ['user_id' => $older->user_id, 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
+                OfferReview::query()->firstOrCreate(['booking_id' => $stay->getKey()], ['user_id' => $member->getKey(), 'rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
             }
         }
 
@@ -205,7 +205,7 @@ class DemoSeeder extends Seeder
             $this->invite($recent);
         }
         $rated = $this->pastStay($visitor(2), $mine, 40, 36, 'Quatre nuits pour le travail.');
-        $rated?->guestReview()->firstOrCreate([], ['author_id' => $member->getKey(), 'user_id' => $rated->user_id, 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
+        $rated?->guestReview()->firstOrCreate([], ['user_id' => $member->getKey(), 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
     }
 
     /**
@@ -329,13 +329,28 @@ class DemoSeeder extends Seeder
                 $offer = $offers->get($offerIndex);
 
                 if ($offer instanceof Offer) {
+                    // Un avis tient à son séjour (décision 2026-12-08-avis-offre-par-sejour) : un séjour terminé, posé
+                    // sans notification, une semaine différente par visiteur.
+                    $stay = $this->reviewedStay($reviewer, $offer, 120 + 10 * $number);
                     OfferReview::query()->updateOrCreate(
-                        ['offer_id' => $offer->getKey(), 'user_id' => $reviewer->getKey()],
-                        ['rating' => $rating, 'comment' => $comment],
+                        ['booking_id' => $stay->getKey()],
+                        ['user_id' => $reviewer->getKey(), 'rating' => $rating, 'comment' => $comment],
                     );
                 }
             }
         }
+    }
+
+    /**
+     * Le séjour terminé que note un avis de démonstration (décision 2026-12-08-avis-offre-par-sejour) : trois nuits il y a
+     * `$daysAgo` jours, sans fil ni notification. Rejouable : le même séjour s'il existe.
+     */
+    private function reviewedStay(User $guest, Offer $offer, int $daysAgo): Booking
+    {
+        return Booking::query()->firstOrCreate(
+            ['offer_id' => $offer->getKey(), 'user_id' => $guest->getKey(), 'type' => BookingTypeEnum::STAY, 'check_in' => today()->subDays($daysAgo)->toDateString()],
+            ['check_out' => today()->subDays($daysAgo - 3)->toDateString(), 'guests' => 2, 'status' => BookingStatusEnum::COMPLETED, 'answered_at' => now()->subDays($daysAgo + 2), 'show_address' => $offer->show_address],
+        );
     }
 
     /**
@@ -348,7 +363,8 @@ class DemoSeeder extends Seeder
     private function bookings(User $member): void
     {
         $offers = Offer::query()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::PUBLISHED)->orderBy('id')->get()->values();
-        if (Booking::query()->whereIn('offer_id', $offers->modelKeys())->exists()) {
+        // Sans compter les séjours terminés des avis de démonstration (`reviewedStay`).
+        if (Booking::query()->whereIn('offer_id', $offers->modelKeys())->where('status', '!=', BookingStatusEnum::COMPLETED)->exists()) {
             return;
         }
 

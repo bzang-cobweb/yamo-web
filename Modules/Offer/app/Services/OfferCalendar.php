@@ -34,7 +34,7 @@ class OfferCalendar
     public const PAST_MONTHS = 12;
 
     /**
-     * @return array{title: string, title_align: string, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
+     * @return array{title: string, title_align: string, subtitle: string|null, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
      */
     public function month(Offer $offer, Carbon $month, string $locale): array
     {
@@ -50,6 +50,9 @@ class OfferCalendar
             /** Titre de la barre du haut : le titre saisi de l'offre, à gauche (décision 2026-12-02-calendrier-offre-titre). */
             'title' => $this->offerTitle($offer, $locale),
             'title_align' => 'left',
+            // Sous le titre de la barre, le titre composé (« Location meublée · Studio · Douala »), petit et gris (décision
+            // 2026-12-08-calendrier-titre-compose-dans-la-barre).
+            'subtitle' => OfferCardTitle::of($offer, $locale)[1],
             /** Plus de titre dans le contenu : il est dans la barre du haut. */
             'heading' => null,
             /** Ni titre composé, ni adresse, ni indications : la grille sous la barre du haut (décision 2026-12-02-calendrier-offre-titre). */
@@ -372,14 +375,15 @@ class OfferCalendar
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
             // Ni la date de sa dernière notification (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
             // Le statut à droite, centré en hauteur (décision 2026-12-07-calendrier-statut-a-droite).
-            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagRight();
+            // Le statut seul, à droite : « Séjour · du … » dit déjà le type (décision 2026-12-08-cartes-type-avant-statut).
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagText(null)->tagRight();
             // Toutes ses offres : le titre de l'offre de la demande, en ligne grise (décision 2026-12-02-calendrier-mes-offres).
             if ($withOffer && $booking->offer !== null) {
                 $item->detail((string) $booking->offer->getTranslation('title', $locale));
             }
-            // La carte ouvre la page courte de la demande (décision 2026-12-07-calendrier-page-courte) et porte ses boutons,
-            // ceux de sa page (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
-            $item->link(BookingSpaceMenu::calendarLink($booking));
+            // La carte n'ouvre plus rien : elle porte les boutons de la demande (décisions
+            // 2026-12-07-calendrier-boutons-sur-les-cartes et 2026-12-08-calendrier-cartes-sans-lien).
+            $item->link(null);
             $reader = request()->user();
             if ($reader instanceof User) {
                 foreach (app(BookingSpaceMenu::class)->buttons($booking, $reader) as $button) {

@@ -59,6 +59,8 @@ return [
         'title' => 'Inviter à donner un avis',
         'submit' => 'Envoyer l\'invitation',
         'sent' => 'Invitation envoyée.',
+        // Facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
+        'message' => 'Message',
         'not_possible' => 'Le membre ne peut pas être invité : la demande n\'est pas terminée ou il a déjà donné son avis.',
     ],
     'review_cta' => 'Laisser un avis',
@@ -299,6 +301,8 @@ return [
         'filter_city' => 'Ville',
         'filter_offer' => 'Offre',
         'requests_all' => 'Demandes',
+        // Le lien de « Mon espace », sous « Hôte » (décision 2026-12-08-mon-espace-demandes-recues).
+        'received_link' => 'Demandes reçues',
         'requests_count' => '{0} Aucune demande reçue|{1} :count demande reçue|[2,*] :count demandes reçues',
         'pending_count' => '{1} :count réservation en attente|[2,*] :count réservations en attente',
         'unread_count' => '{1} :count notification non lue|[2,*] :count notifications non lues',
@@ -361,5 +365,14 @@ return [
         'host' => 'Hôte',
         'view_offer' => 'Voir l\'offre',
         'open' => 'Voir la demande',
+        // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
+        'member_review' => 'Avis du membre',
+        'host_review' => 'Avis du propriétaire',
+        // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
+        'review_hidden' => "Déjà donné : il s'affichera quand vous aurez donné le vôtre.",
+        // Le panneau des conflits avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
+        'conflicts' => '{1} :count demande en conflit|[2,*] :count demandes en conflit',
+        'conflicts_note' => 'En acceptant, ces demandes qui chevauchent ses dates seront refusées.',
+        'confirm' => 'Confirmer',
     ],
 ];

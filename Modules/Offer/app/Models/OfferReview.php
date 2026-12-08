@@ -5,26 +5,27 @@ namespace Modules\Offer\Models;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Modules\Auth\Models\User;
 use Modules\Offer\Database\Factories\OfferReviewFactory;
 
 /**
  * L'avis d'un membre sur une offre (décision 2026-11-19-contrat-avis-offres) :
- * une note de 1 à 5 et un commentaire, publié aussitôt. Un seul par membre et par
- * offre. Le commentaire n'est pas traduit.
+ * une note de 1 à 5 et un commentaire, publié aussitôt. Un seul par séjour ; l'offre se lit par le séjour (décision
+ * 2026-12-08-avis-offre-par-sejour). Le commentaire n'est pas traduit.
  *
- * @property int $offer_id
  * @property int $user_id
- * @property int|null $booking_id le séjour qu'il note (décision 2026-12-07-avis-par-sejour) ; vide pour un avis d'avant
+ * @property int $booking_id le séjour qu'il note (décision 2026-12-07-avis-par-sejour)
  * @property float $rating note au dixième, de 1,0 à 5,0 (décision 2026-11-27-note-au-dixieme)
  * @property string $comment
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'booking_id', 'rating', 'comment'])]
+#[Fillable(['user_id', 'booking_id', 'rating', 'comment'])]
 #[UseFactory(OfferReviewFactory::class)]
 class OfferReview extends Model
 {
@@ -43,7 +44,26 @@ class OfferReview extends Model
      */
     public function isEditable(): bool
     {
+        // Figé aussi dès que le propriétaire a donné le sien : les deux avis se lisent, ni l'un ni l'autre ne change
+        // (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+        if ($this->booking?->guestReview !== null) {
+            return false;
+        }
+
         return $this->created_at === null || ! $this->created_at->copy()->addDays(Setting::reviewEditDays())->isPast();
+    }
+
+    /**
+     * Les avis publiés, lus par les autres (décision 2026-12-08-avis-publie-apres-le-proprietaire) : le propriétaire a
+     * donné le sien sur ce séjour, ou le délai des avis est passé depuis celui-ci. Avant, seul son auteur le lit.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeRevealed(Builder $query): void
+    {
+        $query->where(fn (Builder $revealed) => $revealed
+            ->whereHas('booking', fn (Builder $stay) => $stay->whereHas('guestReview'))
+            ->orWhere('offer_reviews.created_at', '<=', now()->subDays(Setting::reviewEditDays())));
     }
 
     protected static function booted(): void
@@ -58,11 +78,13 @@ class OfferReview extends Model
     }
 
     /**
-     * @return BelongsTo<Offer, $this>
+     * Son offre, par son séjour (décision 2026-12-08-avis-offre-par-sejour).
+     *
+     * @return HasOneThrough<Offer, Booking, $this>
      */
-    public function offer(): BelongsTo
+    public function offer(): HasOneThrough
     {
-        return $this->belongsTo(Offer::class)->withTrashed();
+        return $this->hasOneThrough(Offer::class, Booking::class, 'id', 'id', 'booking_id', 'offer_id')->withTrashed();
     }
 
     /**
@@ -74,7 +96,7 @@ class OfferReview extends Model
     }
 
     /**
-     * Le séjour qu'il note (décision 2026-12-07-avis-par-sejour) ; `null` pour un avis d'avant.
+     * Le séjour qu'il note (décision 2026-12-07-avis-par-sejour).
      *
      * @return BelongsTo<Booking, $this>
      */

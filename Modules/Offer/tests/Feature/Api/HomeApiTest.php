@@ -148,7 +148,7 @@ class HomeApiTest extends TestCase
     {
         $offer = Offer::factory()->at(Address::factory()->for($this->cameroon)->create(['city' => 'Douala']))->create(['status' => 'published', ...$attributes]);
         foreach ($ratings as $rating) {
-            OfferReview::factory()->for($offer)->create(['rating' => $rating]);
+            OfferReview::factory()->forOffer($offer)->create(['rating' => $rating]);
         }
 
         return $offer;

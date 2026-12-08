@@ -10,6 +10,7 @@ use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ class InviteReviewsCommandTest extends TestCase
         $ongoing = $this->booking(-1);
         $pending = $this->booking(1, BookingStatusEnum::PENDING);
         $reviewed = $this->booking(1);
-        $reviewed->offer->reviews()->create(['user_id' => $reviewed->user_id, 'booking_id' => $reviewed->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
+        OfferReview::query()->create(['user_id' => $reviewed->user_id, 'booking_id' => $reviewed->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $this->artisan('booking:invite-reviews')->assertSuccessful();
 
@@ -74,9 +75,9 @@ class InviteReviewsCommandTest extends TestCase
         $stay = $this->booking(1);
         $visit = $this->booking(1, type: 'visit');
         $rated = $this->booking(1);
-        $rated->guestReview()->create(['author_id' => $rated->offer->user_id, 'user_id' => $rated->user_id, 'rating' => 4]);
+        $rated->guestReview()->create(['user_id' => $rated->offer->user_id, 'rating' => 4]);
         // Déjà noté sur le logement : le propriétaire est invité quand même.
-        $stay->offer->reviews()->create(['user_id' => $stay->user_id, 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
+        OfferReview::query()->create(['user_id' => $stay->user_id, 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $this->artisan('booking:invite-reviews')->assertSuccessful();
         $this->artisan('booking:invite-reviews')->assertSuccessful();

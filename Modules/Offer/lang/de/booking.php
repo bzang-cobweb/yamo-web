@@ -59,6 +59,8 @@ return [
         'title' => 'Zur Bewertung einladen',
         'submit' => 'Einladung senden',
         'sent' => 'Einladung gesendet.',
+        // Facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
+        'message' => 'Nachricht',
         'not_possible' => 'Das Mitglied kann nicht eingeladen werden: die Anfrage ist nicht beendet oder es hat bereits bewertet.',
     ],
     'review_cta' => 'Bewertung abgeben',
@@ -299,6 +301,8 @@ return [
         'filter_city' => 'Stadt',
         'filter_offer' => 'Angebot',
         'requests_all' => 'Anfragen',
+        // Le lien de « Mon espace », sous « Hôte » (décision 2026-12-08-mon-espace-demandes-recues).
+        'received_link' => 'Erhaltene Anfragen',
         'requests_count' => '{0} Keine Anfragen erhalten|{1} :count Anfrage erhalten|[2,*] :count Anfragen erhalten',
         'pending_count' => '{1} :count ausstehende Buchung|[2,*] :count ausstehende Buchungen',
         'unread_count' => '{1} :count ungelesene Benachrichtigung|[2,*] :count ungelesene Benachrichtigungen',
@@ -361,5 +365,14 @@ return [
         'host' => 'Gastgeber',
         'view_offer' => 'Angebot ansehen',
         'open' => 'Anfrage ansehen',
+        // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
+        'member_review' => 'Bewertung des Mitglieds',
+        'host_review' => 'Bewertung des Eigentümers',
+        // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
+        'review_hidden' => 'Bereits abgegeben: sie erscheint, sobald Sie Ihre abgegeben haben.',
+        // Le panneau des conflits avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
+        'conflicts' => '{1} :count überschneidende Anfrage|[2,*] :count überschneidende Anfragen',
+        'conflicts_note' => 'Mit der Annahme werden diese überschneidenden Anfragen abgelehnt.',
+        'confirm' => 'Bestätigen',
     ],
 ];

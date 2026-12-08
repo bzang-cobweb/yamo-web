@@ -118,6 +118,9 @@ final class ListItem
     /** @var array{label: string, tone: string}|null A second pill, beside the status (decision 2026-12-05-deux-pastilles). */
     private ?array $secondTag = null;
 
+    /** Plain text before the status pill, on its line (« Demande de séjour », decision 2026-12-08-cartes-type-avant-statut). */
+    private ?string $tagText = null;
+
     private function __construct(
         public readonly string $id,
         public readonly string $title,
@@ -472,6 +475,14 @@ final class ListItem
      * A second pill beside the status, above the title (the display of an offer or a partner, decision
      * 2026-12-05-deux-pastilles).
      */
+    /** Plain text on the status line, before its pill (« Demande de séjour ») ; `null`: none. */
+    public function tagText(?string $text): self
+    {
+        $this->tagText = $text === null || $text === '' ? null : $text;
+
+        return $this;
+    }
+
     public function secondTag(string $label, string $tone = 'neutral'): self
     {
         $this->secondTag = ['label' => $label, 'tone' => $tone];
@@ -601,6 +612,8 @@ final class ListItem
             /** Colored badge (a status): label and tone (`warning`, `success`, `danger`, `neutral`); `null`: none. */
             'tag' => $this->tag,
             'second_tag' => $this->secondTag,
+            /** Plain text before the status pill, on its line ; absent: none. */
+            ...($this->tagText === null ? [] : ['tag_text' => $this->tagText]),
             /** Card counter: its label, the list it opens (or the `link` screen) and the already chosen filters; `null`: none. */
             'counter' => $this->counter,
             'counters' => $this->counters,

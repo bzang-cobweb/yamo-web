@@ -57,8 +57,8 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
         $admin->assignRole(RoleEnum::ADMIN);
         $this->actingAs($admin);
         $offer = $this->offer();
-        $good = OfferReview::factory()->for($offer)->create(['rating' => 5, 'comment' => 'Parfait']);
-        $bad = OfferReview::factory()->for($offer)->create(['rating' => 1, 'comment' => 'Insultant']);
+        $good = OfferReview::factory()->forOffer($offer)->create(['rating' => 5, 'comment' => 'Parfait']);
+        $bad = OfferReview::factory()->forOffer($offer)->create(['rating' => 1, 'comment' => 'Insultant']);
         $elsewhere = OfferReview::factory()->create();
 
         $this->get(OfferResource::getUrl('edit', ['record' => $offer]))->assertOk();

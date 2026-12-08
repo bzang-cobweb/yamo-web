@@ -14,6 +14,7 @@ use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
 use Modules\Offer\Console\PruneBookingThreadsCommand;
+use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
@@ -91,7 +92,7 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, PruneBookingThreadsCommand::class, RemindBookingsCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, PruneBookingThreadsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class];
 
     public function boot(): void
     {
@@ -193,6 +194,25 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): ?string => OfferListing::isAvailable() ? OfferListing::name() : null,
             group: 'host',
             icon: ['ios' => 'building.2', 'android' => 'apartment'],
+        );
+        // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
+        // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).
+        $received = fn (User $user) => Booking::query()->whereHas('offer', fn ($offer) => $offer->withTrashed()->where('user_id', $user->getKey()));
+        $links->addList(
+            'received_bookings',
+            fn (): string => __('offer::booking.profile.received_link'),
+            fn (): ?string => ReceivedBookingListing::isAvailable() ? ReceivedBookingListing::name() : null,
+            available: fn (User $user): bool => $received($user)->exists(),
+            group: 'host',
+            icon: ['ios' => 'calendar.badge.clock', 'android' => 'event_available'],
+            description: function (User $user) use ($received): ?string {
+                $pending = $received($user)->awaitingAnswer()->count();
+
+                return $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]);
+            },
+            // Toutes ses offres : l'app oublie l'offre gardée depuis « Réservations » de la page d'une offre, qui ouvre la
+            // même liste (décision 2026-12-08-demandes-recues-sans-filtre-garde).
+            filter: ['offer' => ''],
         );
     }
 }

@@ -40,7 +40,7 @@ class OfferReviewForm extends Form
     /** `?record=` est le séjour : son avis, un par séjour (décision 2026-12-07-avis-par-sejour). */
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer', 'offerReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer.user', 'offerReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('review', $booking);
 
         $this->booking = $booking;
@@ -59,7 +59,8 @@ class OfferReviewForm extends Form
                 // 2026-11-27-note-bornes-etoiles et 2026-11-27-avis-sans-etoiles).
                 ->ratingRange(1, 5, 0.1)
                 ->stars(false)
-                ->default($this->review?->rating === null ? null : number_format($this->review->rating, 1, '.', ''))
+                // 1 à la création (décision 2026-12-08-note-par-defaut-1).
+                ->default(number_format($this->review?->rating ?? 1, 1, '.', ''))
                 ->required(),
             Field::textarea('comment')
                 ->label(__('offer::review.comment'))
@@ -70,9 +71,23 @@ class OfferReviewForm extends Form
         ];
     }
 
+    /** « Donner mon avis » ou « Modifier mon avis », en titre du formulaire, centré (décision 2026-12-08-avis-proprietaire-titre). */
     public function title(): string
     {
         return __('offer::review.'.($this->review === null ? 'create_title' : 'edit_title'));
+    }
+
+    /** Le propriétaire de l'offre, dans la barre du panneau ; à défaut, le titre du formulaire. */
+    public function navigationTitle(): ?string
+    {
+        $name = (string) $this->offer?->user?->display_name;
+
+        return $name !== '' ? $name : $this->title();
+    }
+
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     /** Sans le titre de l'offre (décision 2026-11-26-avis-sans-titre-offre). */

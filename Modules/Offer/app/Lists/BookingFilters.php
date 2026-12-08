@@ -2,11 +2,13 @@
 
 namespace Modules\Offer\Lists;
 
+use App\Support\MediaUrl;
 use Bza\Form\Support\Field;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\Offer;
 
 /**
  * Le filtre de statut des listes de demandes (décision
@@ -34,6 +36,27 @@ final class BookingFilters
      * Séjour ou visite, le type de la demande : Tous (par défaut), Séjour, Visite (décision
      * 2026-12-05-filtre-sejour-visite).
      */
+    /**
+     * « Offre » : les offres de la liste (celles qu'il a réservées, ou les siennes réservées), par leur titre de carte et
+     * leur photo, avec une recherche, toujours visible (décision 2026-12-08-filtre-offre-reservations).
+     *
+     * @param  Builder<Offer>  $offers
+     */
+    public static function offer(Builder $offers, string $locale): Field
+    {
+        return Field::select('offer')
+            ->label(__('offer::booking.profile.filter_offer'))
+            ->options($offers->with(['address', 'media'])->orderBy('offers.id')->get()
+                ->mapWithKeys(fn (Offer $offer): array => [(string) $offer->getKey() => [
+                    'label' => OfferCardTitle::of($offer, $locale)[0],
+                    'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
+                ]])
+                ->all())
+            ->searchable()
+            // Les offres du pays courant (décision 2026-11-25-region-en-tete-recherche).
+            ->countryScoped();
+    }
+
     public static function bookingType(string $name = 'booking_type'): Field
     {
         return Field::segmented($name)

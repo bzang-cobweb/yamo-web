@@ -50,20 +50,31 @@ class BookingReviewGuestForm extends Form
                 ->label(__('offer::guest_review.rating'))
                 ->ratingRange(1, 5, 0.1)
                 ->stars(false)
-                ->default($this->rating === null ? null : number_format($this->rating->rating, 1, '.', ''))
+                // 1 à la création (décision 2026-12-08-note-par-defaut-1).
+                ->default(number_format($this->rating->rating ?? 1, 1, '.', ''))
                 ->required(),
             Field::textarea('comment')
                 ->label(__('offer::guest_review.comment'))
                 ->placeholder(__('offer::guest_review.comment_placeholder'))
                 ->default($this->rating?->comment)
+                // Obligatoire, comme l'avis d'un membre (décision 2026-12-08-avis-commentaire-obligatoire).
+                ->required()
                 ->maxLength(GuestReview::COMMENT_MAX_LENGTH),
         ];
     }
 
+    /**
+     * « Laisser votre avis » ou « Modifier votre avis », en titre du formulaire, centré ; les dates dessous (décision
+     * 2026-12-08-avis-proprietaire-titre).
+     */
     public function title(): string
     {
-        // « Demande de séjour » ; les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
-        return $this->booking === null ? __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title')) : __('offer::booking.notify.card_title.'.$this->booking->type->value);
+        return __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
+    }
+
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     /** Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type). */
@@ -74,10 +85,10 @@ class BookingReviewGuestForm extends Form
         return $name !== '' ? $name : __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
     }
 
-    /** Le membre et les dates, comme « Inviter à donner son avis ». */
+    /** Sans sous-titre, comme tous les formulaires d'avis (décision 2026-12-08-avis-formulaires-sans-sous-titre). */
     public function subtitle(): ?string
     {
-        return $this->booking?->period(app()->getLocale());
+        return null;
     }
 
     public function fitsContent(): bool

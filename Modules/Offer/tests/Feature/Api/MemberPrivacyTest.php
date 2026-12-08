@@ -227,7 +227,7 @@ class MemberPrivacyTest extends TestCase
         // Ville, région et pays de sa résidence (décision 2026-12-07-pays-region-de-la-residence).
         app(UserAddressService::class)->saveResidence($author, ['country_id' => $this->cameroon->getKey(), 'region' => $region->getKey(), 'street' => 'Rue 1', 'city' => 'Douala']);
         $offer = Offer::factory()->create(['status' => 'published', 'title' => ['fr' => 'Studio']]);
-        OfferReview::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $author->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
+        OfferReview::factory()->forOffer($offer)->for($author)->create(['rating' => 5, 'comment' => 'Parfait.']);
         $reviews = fn (): array => $this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson("/api/v1/offers/{$offer->getKey()}/reviews")->assertOk()->json('data.items');
 

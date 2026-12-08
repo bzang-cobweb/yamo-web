@@ -37,7 +37,7 @@ class OfferReviewController
         abort_unless($offer->showsReviews(), 404);
 
         return new OfferReviewPageResource(
-            $offer->reviews()->with('user')->orderByDesc('updated_at')->orderByDesc('id')->cursorPaginate(self::PER_PAGE),
+            $offer->reviews()->revealed()->with('user')->orderByDesc('offer_reviews.updated_at')->orderByDesc('offer_reviews.id')->cursorPaginate(self::PER_PAGE),
         )->forOffer($offer);
     }
 
@@ -73,7 +73,7 @@ class OfferReviewController
     {
         OfferReview::query()->updateOrCreate(
             ['booking_id' => $stay->getKey()],
-            ['offer_id' => $stay->offer_id, 'user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
+            ['user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
         );
 
         return response()->noContent();
@@ -86,7 +86,7 @@ class OfferReviewController
     {
         // Un par un, pour que l'offre mette sa note à jour (décision 2026-11-25-accueil-a-grande-echelle).
         // Son avis montré sur la fiche, le plus récent (décision 2026-12-07-avis-par-sejour).
-        $offer->reviews()->where('user_id', $request->user()?->getAuthIdentifier())->latest('updated_at')->latest('id')->first()?->delete();
+        $offer->reviews()->where('offer_reviews.user_id', $request->user()?->getAuthIdentifier())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first()?->delete();
 
         return response()->noContent();
     }

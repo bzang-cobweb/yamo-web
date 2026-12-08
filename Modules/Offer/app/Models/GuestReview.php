@@ -13,16 +13,14 @@ use Modules\Auth\Models\User;
  * de 1 à 5 au dixième, un commentaire facultatif. Une par demande ; modifiable pendant le délai des avis, puis figée.
  * Leur moyenne est « Note comme voyageur » sur la page du membre.
  *
- * @property int $booking_id
- * @property int $author_id le propriétaire qui note
- * @property int $user_id le membre noté
+ * @property int $booking_id le séjour ; le membre noté est son voyageur (décision 2026-12-08-avis-offre-par-sejour)
+ * @property int $user_id l'auteur, le propriétaire qui note
  * @property float $rating
  * @property string|null $comment
  * @property-read Booking $booking
- * @property-read User $author
- * @property-read User $user
+ * @property-read User $user l'auteur
  */
-#[Fillable(['booking_id', 'author_id', 'user_id', 'rating', 'comment'])]
+#[Fillable(['booking_id', 'user_id', 'rating', 'comment'])]
 class GuestReview extends Model
 {
     public const COMMENT_MAX_LENGTH = 1000;
@@ -38,7 +36,19 @@ class GuestReview extends Model
     /** Modifiable pendant le délai des avis réglé dans le back-office (décision 2026-12-02-avis-modifiable-14-jours). */
     public function isEditable(): bool
     {
+        // Figée aussi dès que le membre a donné son avis (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+        if ($this->booking?->offerReview !== null) {
+            return false;
+        }
+
         return $this->created_at === null || ! $this->created_at->copy()->addDays(Setting::reviewEditDays())->isPast();
+    }
+
+    /** Donnée, elle publie l'avis du membre sur ce séjour : la note de l'offre se recalcule (décision 2026-12-08-avis-publie-apres-le-proprietaire). */
+    protected static function booted(): void
+    {
+        static::saved(fn (self $review) => $review->booking?->offer?->refreshReviewSummary());
+        static::deleted(fn (self $review) => $review->booking?->offer?->refreshReviewSummary());
     }
 
     /** @return BelongsTo<Booking, $this> */
@@ -47,13 +57,11 @@ class GuestReview extends Model
         return $this->belongsTo(Booking::class);
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function author(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'author_id');
-    }
-
-    /** @return BelongsTo<User, $this> */
+    /**
+     * L'auteur, le propriétaire qui note, comme pour un avis sur une offre.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

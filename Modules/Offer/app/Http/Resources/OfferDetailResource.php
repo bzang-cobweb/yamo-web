@@ -162,15 +162,16 @@ class OfferDetailResource extends JsonResource
         }
 
         $user = $request->user('sanctum');
-        $count = $offer->reviews()->count();
-        $average = $offer->reviews()->avg('rating');
+        // Les avis publiés ; le sien, à part (décision 2026-12-08-avis-publie-apres-le-proprietaire).
+        $count = $offer->reviews()->revealed()->count();
+        $average = $offer->reviews()->revealed()->avg('rating');
         // Son avis le plus récent ; le séjour à noter, s'il en a un (décision 2026-12-07-avis-par-sejour).
-        $mine = $user === null ? null : $offer->reviews()->where('user_id', $user->getAuthIdentifier())->latest('updated_at')->latest('id')->first();
+        $mine = $user === null ? null : $offer->reviews()->where('offer_reviews.user_id', $user->getAuthIdentifier())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first();
         $stay = $user !== null && Gate::forUser($user)->allows('review', $offer) ? $offer->reviewableStay($user->getAuthIdentifier()) : null;
         $latest = [];
 
         // Même forme que la liste complète (`OfferReviewResource`).
-        foreach ($offer->reviews()->with('user')->latest('updated_at')->latest('id')->limit((int) config('offer.reviews_shown', 1))->get() as $review) {
+        foreach ($offer->reviews()->revealed()->with('user')->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->limit((int) config('offer.reviews_shown', 1))->get() as $review) {
             /** @var OfferReview $review */
             $latest[] = (new OfferReviewResource($review))->toArray($request);
         }
@@ -192,7 +193,8 @@ class OfferDetailResource extends JsonResource
              */
             'all_panel' => ['name' => 'offer.reviews', 'title' => __('offer::review.resource.plural')],
             /** Retirer son avis : libellé, confirmation et envoi ; `null` sans avis. */
-            'delete' => $mine === null ? null : [
+            // Plus une fois les deux avis donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+            'delete' => $mine === null || Gate::forUser($user)->denies('deleteReview', $offer) ? null : [
                 'label' => __('offer::review.delete'),
                 'confirm' => __('offer::review.delete_confirm'),
                 ...Submission::toRoute('api.v1.offers.review.destroy', SuccessAction::BACK, __('offer::review.deleted'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),

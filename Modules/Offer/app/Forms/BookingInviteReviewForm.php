@@ -3,6 +3,7 @@
 namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
@@ -11,8 +12,8 @@ use Modules\Offer\Models\Booking;
 
 /**
  * Inviter le membre à donner son avis, depuis la page d'une demande terminée (décision
- * 2026-11-22-inviter-avis-depuis-la-demande) : `?record=` est la demande. Rien à saisir : le membre et les dates sous
- * le titre, puis « Envoyer l'invitation », qui part à `POST /api/v1/bookings/{booking}/invite-review`.
+ * 2026-11-22-inviter-avis-depuis-la-demande) : `?record=` est la demande. Un message facultatif ; le membre dans la barre,
+ * sans sous-titre, puis « Envoyer l'invitation », qui part à `POST /api/v1/bookings/{booking}/invite-review`.
  */
 class BookingInviteReviewForm extends Form
 {
@@ -37,9 +38,14 @@ class BookingInviteReviewForm extends Form
         return $this;
     }
 
+    /** Un message facultatif au membre, joint à l'invitation (décision 2026-12-08-inviter-avis-message). */
     public function fields(): array
     {
-        return [];
+        return [
+            Field::textarea('message')
+                ->label(__('offer::booking.invite_review.message'))
+                ->maxLength(Booking::MESSAGE_MAX_LENGTH),
+        ];
     }
 
     public function title(): string
@@ -47,9 +53,24 @@ class BookingInviteReviewForm extends Form
         return __('offer::booking.invite_review.title');
     }
 
+    /** Le membre, dans la barre du panneau (décision 2026-12-08-inviter-avis-membre-en-titre). */
+    public function navigationTitle(): ?string
+    {
+        $name = (string) $this->booking?->user?->display_name;
+
+        return $name !== '' ? $name : __('offer::booking.invite_review.title');
+    }
+
+    /** Sans sous-titre (décision 2026-12-08-inviter-avis-membre-en-titre). */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : $this->booking->user->display_name.' · '.$this->booking->period(app()->getLocale());
+        return null;
+    }
+
+    /** Le titre et les dates centrés, comme les autres formulaires d'une demande. */
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

@@ -48,11 +48,11 @@ class MemberProfile
         $facts[] = ['label' => __('offer::member.stays', [], $locale), 'value' => (string) $this->stays($member)];
         // Ses deux notes, chacune s'il en a (décision 2026-12-07-noter-le-membre) : comme voyageur, celles des
         // propriétaires ; comme propriétaire, la moyenne des avis sur ses offres.
-        $guest = GuestReview::query()->where('user_id', $member->getKey())->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $guest = GuestReview::query()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
         if ((int) ($guest->total ?? 0) > 0) {
             $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => $this->rating((float) $guest->average, (int) $guest->total, $locale)];
         }
-        $host = OfferReview::query()->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $host = OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
         if ((int) ($host->total ?? 0) > 0) {
             $facts[] = ['label' => __('offer::member.host_rating', [], $locale), 'value' => $this->rating((float) $host->average, (int) $host->total, $locale)];
         }

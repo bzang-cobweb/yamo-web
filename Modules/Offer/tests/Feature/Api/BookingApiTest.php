@@ -287,8 +287,10 @@ class BookingApiTest extends TestCase
         $guest = $this->member();
         $visit = Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(5)]);
 
-        $this->assertSame('Modifier la demande de visite', $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$visit->getKey()}")->assertOk()->json('data.navigation_title'));
-        $this->assertSame('Annuler la demande de visite', $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.cancel?record={$visit->getKey()}")->assertOk()->json('data.navigation_title'));
+        $this->assertSame('Modifier la demande de visite', $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$visit->getKey()}")->assertOk()->json('data.title'));
+        // « Annuler la demande de visite » en titre du formulaire, le propriétaire dans la barre (décision
+        // 2026-12-08-annuler-proprietaire-titre).
+        $this->assertSame('Annuler la demande de visite', $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.cancel?record={$visit->getKey()}")->assertOk()->json('data.title'));
     }
 
     public function test_the_guest_edits_a_pending_request_from_its_card(): void
@@ -305,8 +307,9 @@ class BookingApiTest extends TestCase
 
         // Le formulaire, rempli de la demande.
         $form = $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$pending->getKey()}")->assertOk()->json('data');
-        // L'action dans la barre du haut ; ni titre ni sous-titre dans le formulaire (décision 2026-11-27-modifier-annuler-sans-titre).
-        $this->assertSame(['Modifier la demande de séjour', null, null], [$form['navigation_title'], $form['title'], $form['subtitle']]);
+        // Le propriétaire dans la barre ; l'action en titre, centrée ; pas de sous-titre (décision
+        // 2026-12-08-modifier-proprietaire-titre).
+        $this->assertSame([(string) $pending->offer->user->display_name, 'Modifier la demande de séjour', null, 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
         $pending->offer->setTranslations('title', [])->save();
         $this->assertNull((new BookingResource($pending->fresh()))->resolve(request())['composed_title']);
         $this->assertSame('Enregistrer', $form['submit']['label']);
@@ -334,18 +337,17 @@ class BookingApiTest extends TestCase
         $accepted = Booking::factory()->for($offer)->for($guest)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(8), 'guests' => 2, 'message' => 'Bonjour !']);
 
         $form = $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.cancel?record={$accepted->getKey()}")->assertOk()->json('data');
-        // L'action dans la barre du haut ; ni titre ni sous-titre (décision 2026-11-27-modifier-annuler-sans-titre).
-        $this->assertSame(['Annuler la demande de séjour', null, null], [$form['navigation_title'], $form['title'], $form['subtitle']]);
+        // Le propriétaire dans la barre ; l'action en titre, les dates dessous, centrés (décision
+        // 2026-12-08-annuler-proprietaire-titre).
+        $this->assertSame([(string) $offer->user->display_name, 'Annuler la demande de séjour', $accepted->period('fr'), 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
         $this->assertSame('Confirmer', $form['submit']['label']);
         $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/bookings/'.$accepted->getKey().'/cancel'], array_intersect_key($form['submit'], ['method' => 1, 'endpoint' => 1]));
         // Le message de réussite dit le type de la demande (décision 2026-11-26-titres-type-de-demande).
         $this->assertSame('Demande de séjour annulée.', $form['submit']['success']['message']);
         $fields = collect($form['fields'])->keyBy('name');
-        // Les champs de « Modifier », remplis, en lecture seule ; le message, vide, à écrire.
-        $this->assertSame(['check_in', 'check_out', 'guests', 'message'], $fields->keys()->all());
-        $this->assertSame([true, true, true, false], $fields->pluck('readonly')->all());
+        // Le message seul, vide, à écrire : plus les dates ni les personnes.
+        $this->assertSame(['message'], $fields->keys()->all());
         $this->assertTrue($fields['message']['required']);
-        $this->assertSame(today()->addDays(5)->toDateString(), $fields['check_in']['default']);
         $this->assertNull($fields['message']['default']);
 
         // Les dates envoyées ne comptent pas ; le message est gardé pour le propriétaire.
@@ -381,15 +383,16 @@ class BookingApiTest extends TestCase
         $booking = Booking::factory()->for($offer)->for($guest)->create();
         $owner = $offer->user;
 
-        // « Réservations reçues » n'est plus un lien du menu : elle s'ouvre depuis chaque logement
-        // (décision 2026-11-19-contrat-reservations-logements-profil).
-        $this->assertNotContains('offer.bookings.received', array_column($this->asUser($owner)->getJson('/api/v1/auth/me/menu/space')->json('data'), 'list'));
+        // « Demandes reçues » dans « Mon espace », dès une demande reçue (décision 2026-12-08-mon-espace-demandes-recues).
+        $this->assertContains('offer.bookings.received', array_column($this->asUser($owner)->getJson('/api/v1/auth/me/menu/space')->json('data'), 'list'));
         // Sur la carte : « Accepter » (confirmation, envoi) et « Refuser » (formulaire du refus).
         $item = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
         // Sa carte à elle (décision 2026-11-21-demandes-d-une-offre) : le statut en pastille orange sur la photo ;
         // sans le logement ; le total en gras ; les actions en menu.
-        // Sans photo, le statut au-dessus du titre (décision 2026-11-21-demandes-sans-photo).
+        // Sans photo, le statut au-dessus du titre (décision 2026-11-21-demandes-sans-photo), « Demande de … » en texte avant
+        // (décision 2026-12-08-cartes-type-avant-statut).
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $item['tag']);
+        $this->assertStringStartsWith('Demande de ', $item['tag_text']);
         $this->assertNull($item['image']);
         // Après le statut, le nom du membre ; dessous, le type de demande et les dates (décision 2026-11-21-demandes-nom-membre).
         $this->assertSame((string) $guest->display_name, $item['title']);
@@ -573,7 +576,7 @@ class BookingApiTest extends TestCase
         $this->assertStringNotContainsString('nuit', $detail);
         $this->assertStringNotContainsString('/ jour', (string) $items[(string) $pending->getKey()]['highlight']);
         // Plus de note, même avec des avis : elle aide à choisir, pas à suivre une réservation.
-        OfferReview::factory()->for($pending->offer)->create(['rating' => 4]);
+        OfferReview::factory()->forOffer($pending->offer)->create(['rating' => 4]);
         $this->assertNull(collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['rating']);
         // En titre : type de location et type de logement ; dessous le titre saisi, puis les dates (décisions
         // 2026-11-21-reservations-type-de-location-titre et 2026-11-21-cartes-titre-compose-en-tete).
@@ -583,8 +586,8 @@ class BookingApiTest extends TestCase
         $card = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
         $this->assertSame('Location meublée · Studio · Douala', $card['title']);
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
-        // Le statut sur la photo (décision 2026-11-21-reservations-statut-coeur).
-        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'on_image' => true], $items[(string) $pending->getKey()]['tag']);
+        // « Demande de séjour », en texte, puis le statut, au-dessus du titre (décision 2026-12-08-cartes-type-avant-statut).
+        $this->assertSame([['label' => 'En attente', 'tone' => 'warning'], 'Demande de séjour'], [$items[(string) $pending->getKey()]['tag'], $items[(string) $pending->getKey()]['tag_text']]);
         // Le nombre, sous les filtres, filtres compris (décision 2026-11-22-listes-nombre-en-tete).
         $this->assertSame('2 réservations', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.heading.title'));
         $this->assertSame('1 réservation', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[status][]=pending')->json('data.heading.title'));
@@ -682,8 +685,16 @@ class BookingApiTest extends TestCase
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
         $this->assertSame(['status', 'period', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
-        // Le logement, choisi par « Demandes » de sa carte, en champ caché (décision 2026-11-21-demandes-filtre-logement-cache).
+        // Depuis la page d'une offre : l'offre en champ caché, pas de choix (décision
+        // 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
+        // Sans offre : « Offre », ses offres réservées, en liste déroulante toujours visible (décision
+        // 2026-12-08-filtre-offre-reservations).
+        $offerFilter = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->keyBy('name')['offer'];
+        $this->assertSame(['Offre', 'select', true], [$offerFilter['label'], $offerFilter['type'], $offerFilter['searchable']]);
+        $this->assertContains((string) $offer->getKey(), array_column($offerFilter['options'], 'value'));
+        $this->assertSame([], array_diff(array_column($offerFilter['options'], 'value'), Offer::query()->where('user_id', $owner->getKey())->whereHas('bookings')->pluck('id')->map(fn ($id) => (string) $id)->all()));
+        $this->assertNull($offerFilter['visible_when'] ?? null);
         $this->assertCount(2, $requests['items']);
         // Le dernier message, sa première ligne ; sans message, rien (décision 2026-11-22-demandes-dernier-message).
         $quotes = collect($requests['items'])->pluck('quote', 'id');
@@ -784,14 +795,14 @@ class BookingApiTest extends TestCase
         $this->assertStringContainsString('salon', (string) collect($photos)->firstWhere('value', (string) $pending->offer_id)['image']);
         $this->assertArrayNotHasKey('image', $filters['status']['options'][0]);
         $this->assertArrayNotHasKey('image', $filters['status']['options'][0]);
-        // Le logement se choisit une région choisie (décision 2026-11-26-ville-et-logement-apres-region) : sans région,
-        // il est masqué et ignoré.
-        $this->assertCount(4, $ids('?filter[offer]='.$upcoming->offer_id));
+        // L'offre se choisit même sans région (décision 2026-12-08-filtre-offre-reservations).
+        $this->assertSame([(string) $upcoming->getKey()], $ids('?filter[offer]='.$upcoming->offer_id));
         $there = Booking::factory()->for(Offer::factory()->at(Address::factory()->for(Country::query()->where('code', 'CM')->sole())->create(['city' => 'Douala']))->create(['status' => 'published']), 'offer')->for($guest)->create();
         $this->assertSame([(string) $there->getKey()], $ids('?filter[region][]='.$there->offer->address->region_id.'&filter[offer]='.$there->offer_id));
         $there->delete();
-        // La ville et le logement, seulement une région choisie (décision 2026-11-26-ville-et-logement-apres-region).
-        $this->assertSame([array_column($filters['region']['options'], 'value'), array_column($filters['region']['options'], 'value')], [$filters['city']['visible_when']['values'], $filters['offer']['visible_when']['values']]);
+        // La ville, seulement une région choisie (décision 2026-11-26-ville-et-logement-apres-region) ; l'offre, toujours.
+        $this->assertSame(array_column($filters['region']['options'], 'value'), $filters['city']['visible_when']['values']);
+        $this->assertNull($filters['offer']['visible_when'] ?? null);
         // En puces (décision 2026-11-26-reservations-filtres-en-puces).
         $this->assertSame(['Statut', 'chips'], [$filters['status']['label'], $filters['status']['type']]);
         $this->assertSame(['En attente', 'Acceptée', 'Refusée', 'Annulée', 'Terminée', 'Expirée'], array_column($filters['status']['options'], 'label'));

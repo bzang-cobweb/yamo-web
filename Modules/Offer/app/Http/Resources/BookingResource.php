@@ -79,8 +79,9 @@ class BookingResource extends JsonResource
             // L'adresse du logement (décisions 2026-11-21-detail-reservation-adresse et 2026-11-21-afficher-adresse) ;
             // retirée pour le demandeur si le propriétaire la masque.
             $line('address', $offer?->fullAddress()),
-            $line('guests', $booking->guests),
+            // La durée, puis les personnes (décision 2026-12-08-duree-avant-personnes).
             $line('days', $days === null ? null : trans_choice('offer::booking.notify.days', $days, ['count' => $days])),
+            $line('guests', $booking->guests),
             // Une visite : charges, loyer (décision 2026-11-20-loyer-apres-charges), caution et avance,
             // puis le total ; un séjour : prix, caution, puis le total, toujours, même à 0
             // (décision 2026-11-20-caution-dans-le-total).

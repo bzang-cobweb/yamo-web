@@ -83,9 +83,11 @@ class BookingController
      * Inviter le membre à donner son avis, depuis la page d'une demande terminée (décision
      * 2026-11-22-inviter-avis-depuis-la-demande) : la même invitation que la tâche du matin.
      */
-    public function inviteReview(Booking $booking): Response
+    public function inviteReview(Request $request, Booking $booking): Response
     {
-        $booking->user->notify(new BookingReviewInvitation($booking));
+        // Un mot facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
+        $message = trim((string) $request->validate(['message' => ['nullable', 'string', 'max:'.Booking::MESSAGE_MAX_LENGTH]])['message'] ?? '');
+        $booking->user->notify(new BookingReviewInvitation($booking, $message === '' ? null : $message));
         $booking->forceFill(['review_invited_at' => now()])->save();
 
         return response()->noContent();
@@ -101,8 +103,7 @@ class BookingController
         $comment = trim((string) ($data['comment'] ?? ''));
 
         $rating = $booking->guestReview()->updateOrCreate([], [
-            'author_id' => (int) $booking->offer->user_id,
-            'user_id' => (int) $booking->user_id,
+            'user_id' => (int) $booking->offer->user_id,
             'rating' => round((float) $data['rating'], 1),
             'comment' => $comment === '' ? null : $comment,
         ]);

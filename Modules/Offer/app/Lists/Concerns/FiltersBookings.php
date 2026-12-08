@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Lists\Concerns;
 
-use App\Support\MediaUrl;
 use Bza\Form\Support\Field;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Auth\Models\User;
@@ -10,7 +9,6 @@ use Modules\Location\Models\Address;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\BookingFilters;
-use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferRegions;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -60,17 +58,11 @@ trait FiltersBookings
                 // Les villes de la région choisie (décision 2026-11-25-ville-selon-region).
                 ->dependsOn('region')
                 // Visible seulement une région choisie (décision 2026-11-26-ville-et-logement-apres-region).
-                ->visibleWhen('region', $chosen = array_map('strval', array_keys($regions)))
+                ->visibleWhen('region', array_map('strval', array_keys($regions)))
                 ->options($this->bookedCities())
                 ->countryScoped(),
-            Field::select('offer')
-                ->label(__('offer::booking.profile.filter_offer'))
-                ->options($this->bookedOfferOptions())
-                ->searchable()
-                // Comme la ville, seulement une région choisie (décision 2026-11-26-ville-et-logement-apres-region).
-                ->visibleWhen('region', $chosen)
-                // Les logements du pays courant (décision 2026-11-25-region-en-tete-recherche).
-                ->countryScoped(),
+            // Toujours visible, même sans région : les offres qu'il a réservées (décision 2026-12-08-filtre-offre-reservations).
+            BookingFilters::offer($this->bookedOffers(), $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale()),
         ];
     }
 
@@ -98,26 +90,6 @@ trait FiltersBookings
         if ($types !== []) {
             $query->whereHas('offer', fn (Builder $offer) => app(DomainRegistry::class)->require()->applyFilters($offer->withTrashed(), $types));
         }
-    }
-
-    /**
-     * Les logements, par leur titre de carte, chacun avec sa photo devant (décision 2026-11-27-select-images).
-     *
-     * @return array<string, array{label: string, image: string|null}>
-     */
-    protected function bookedOfferOptions(): array
-    {
-        $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-
-        return $this->bookedOffers()
-            ->with(['address', 'media'])
-            ->orderBy('offers.id')
-            ->get()
-            ->mapWithKeys(fn (Offer $offer): array => [(string) $offer->getKey() => [
-                'label' => OfferCardTitle::of($offer, $locale)[0],
-                'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
-            ]])
-            ->all();
     }
 
     /**

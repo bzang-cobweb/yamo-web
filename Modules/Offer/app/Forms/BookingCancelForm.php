@@ -23,7 +23,7 @@ class BookingCancelForm extends BookingEditForm
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with('offer')->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with('offer.user')->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('cancel', $booking);
         $this->editing = $booking;
         $this->offer = $booking->offer;
@@ -32,23 +32,46 @@ class BookingCancelForm extends BookingEditForm
     }
 
     /**
-     * Les champs de la demande en lecture seule ; le message, obligatoire, pour le propriétaire (décision
-     * 2026-11-26-annulation-message-obligatoire).
+     * Le message seul, obligatoire, pour le propriétaire (décision 2026-11-26-annulation-message-obligatoire) ; plus les
+     * dates ni les personnes, dites dans le sous-titre (décision 2026-12-08-annuler-proprietaire-titre).
+     *
+     * @return list<Field>
      */
     public function fields(): array
     {
-        return array_map(fn (Field $field): Field => $field->name === 'message'
-            ? $field->default(null)->label(__('offer::booking.cancel.message'))->placeholder(__('offer::booking.cancel.message_placeholder'))->required()
-            : $field->readonly(), parent::fields());
+        return array_values(array_map(
+            fn (Field $field): Field => $field->default(null)->label(__('offer::booking.cancel.message'))->placeholder(__('offer::booking.cancel.message_placeholder'))->required(),
+            array_filter(parent::fields(), fn (Field $field): bool => $field->name === 'message'),
+        ));
     }
 
     /**
-     * « Annuler la demande de séjour » ou « de visite », dans la barre du haut ; le titre du logement en tête (décisions
-     * 2026-11-23-modifier-annuler-comme-accepter et 2026-11-26-formulaires-titre-type).
+     * Le propriétaire, dans la barre du panneau (décision 2026-12-08-annuler-proprietaire-titre) ; à défaut,
+     * « Annuler la demande de séjour ».
      */
     public function navigationTitle(): ?string
     {
+        $name = (string) $this->offer?->user?->display_name;
+
+        return $name !== '' ? $name : $this->title();
+    }
+
+    /** « Annuler la demande de séjour » ou « de visite », en titre du formulaire. */
+    public function title(): ?string
+    {
         return __('offer::booking.cancel.label', ['request' => BookingNotification::requestLabel($this->editing?->type)]);
+    }
+
+    /** Les dates, sous le titre. */
+    public function subtitle(): ?string
+    {
+        return $this->editing?->period(app()->getLocale());
+    }
+
+    /** Le titre et le sous-titre centrés (décision 2026-12-08-annuler-proprietaire-titre). */
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     public function submitLabel(): string

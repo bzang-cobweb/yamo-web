@@ -21,7 +21,8 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly Booking $booking)
+    /** @param  string|null  $message  le mot du propriétaire, joint à l'invitation (décision 2026-12-08-inviter-avis-message) */
+    public function __construct(public readonly Booking $booking, public readonly ?string $message = null)
     {
         $this->afterCommit();
     }
@@ -35,7 +36,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{title: string, body: string, offer_id: int, review_booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
+     * @return array{title: string, body: string, message: string|null, offer_id: int, review_booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
      */
     public function toArray(object $notifiable): array
     {
@@ -44,6 +45,8 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
         return [
             'title' => __('offer::booking.notify.review.title'),
             'body' => $body,
+            // Son mot, cité sous le texte, comme le message d'une réponse.
+            'message' => $this->message,
             'offer_id' => (int) $this->booking->offer_id,
             // Sa réservation, pour « Info » de sa page ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
             'review_booking_id' => (int) $this->booking->getKey(),
@@ -61,6 +64,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
             ->subject(__('offer::booking.notify.review.subject', BookingText::replacements($this->booking)))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
+            ->lineIf($this->message !== null, __('offer::booking.notify.message', ['message' => (string) $this->message]))
             ->line(__('offer::booking.notify.review.open_app'))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }

@@ -60,7 +60,7 @@ final class GuestReviewed extends Notification implements ShouldQueue
         return [
             ...BookingText::replacements($this->rating->booking),
             // Le nom affiché de qui note (décision 2026-12-07-nom-affiche-membre), la note au dixième.
-            'author' => (string) $this->rating->author?->display_name,
+            'author' => (string) $this->rating->user?->display_name,
             'rating' => number_format($this->rating->rating, 1, $locale === 'en' ? '.' : ',', ''),
         ];
     }

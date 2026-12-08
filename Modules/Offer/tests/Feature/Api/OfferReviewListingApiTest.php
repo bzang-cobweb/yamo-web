@@ -35,7 +35,7 @@ class OfferReviewListingApiTest extends TestCase
         $country = Country::query()->where('code', 'CM')->first() ?? Country::factory()->create(['code' => 'CM']);
         $offer = Offer::factory()->for($country)->create(['status' => 'published']);
         foreach ([['Awa', 5, 'Accueil chaleureux.'], ['Paul', 4, 'Bon rapport qualité-prix.'], ['Jean', 5, 'Très propre.']] as [$name, $rating, $comment]) {
-            OfferReview::factory()->for($offer)->for(User::factory()->create(['name' => $name, 'first_name' => $name]))->create(['rating' => $rating, 'comment' => $comment]);
+            OfferReview::factory()->forOffer($offer)->for(User::factory()->create(['name' => $name, 'first_name' => $name]))->create(['rating' => $rating, 'comment' => $comment]);
         }
 
         return $offer;
@@ -64,7 +64,7 @@ class OfferReviewListingApiTest extends TestCase
     {
         // Défilement infini, comme toute liste : 20 par page, la suite par son curseur.
         $offer = $this->offer();
-        OfferReview::factory()->count(20)->for($offer)->create();
+        OfferReview::factory()->count(20)->forOffer($offer)->create();
 
         $first = $this->list($offer)->assertOk()->json('data');
         $this->assertCount(20, $first['items']);

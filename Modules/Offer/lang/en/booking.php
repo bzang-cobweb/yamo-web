@@ -59,6 +59,8 @@ return [
         'title' => 'Invite to review',
         'submit' => 'Send the invitation',
         'sent' => 'Invitation sent.',
+        // Facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
+        'message' => 'Message',
         'not_possible' => 'The member cannot be invited: the request is not over or they already reviewed.',
     ],
     'review_cta' => 'Leave a review',
@@ -299,6 +301,8 @@ return [
         'filter_city' => 'City',
         'filter_offer' => 'Offer',
         'requests_all' => 'Requests',
+        // Le lien de « Mon espace », sous « Hôte » (décision 2026-12-08-mon-espace-demandes-recues).
+        'received_link' => 'Requests received',
         'requests_count' => '{0} No requests received|{1} :count request received|[2,*] :count requests received',
         'pending_count' => '{1} :count pending booking|[2,*] :count pending bookings',
         'unread_count' => '{1} :count unread notification|[2,*] :count unread notifications',
@@ -361,5 +365,14 @@ return [
         'host' => 'Host',
         'view_offer' => 'View the offer',
         'open' => 'View the request',
+        // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
+        'member_review' => "Member's review",
+        'host_review' => "Owner's review",
+        // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
+        'review_hidden' => 'Already given: it will show once you have given yours.',
+        // Le panneau des conflits avant « Accepter » (décision 2026-12-08-accepter-conflits-en-panneau).
+        'conflicts' => '{1} :count conflicting request|[2,*] :count conflicting requests',
+        'conflicts_note' => 'By accepting, these overlapping requests will be refused.',
+        'confirm' => 'Confirm',
     ],
 ];

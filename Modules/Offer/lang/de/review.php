@@ -18,6 +18,8 @@ return [
     'not_for_sale' => 'Angebote zum Verkauf können nicht bewertet werden.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'Die Frist zum Ändern Ihrer Bewertung ist abgelaufen.',
+    // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+    'locked' => 'Beide Bewertungen sind abgegeben: sie können nicht mehr geändert werden.',
     'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',
     'resource' => [
         'singular' => 'Bewertung',

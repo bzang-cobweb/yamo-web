@@ -115,7 +115,18 @@ class OfferApiTest extends TestCase
         $this->assertSame(['bookings', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
-        $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'partners', 'pricing'], array_column($profile, 'key'))));
+        $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'received_bookings', 'partners', 'pricing'], array_column($profile, 'key'))));
+
+        // « Demandes reçues », après « Mes offres », dès une demande reçue ; ses demandes en attente dessous (décision
+        // 2026-12-08-mon-espace-demandes-recues).
+        $offer = Offer::factory()->for($user)->create(['status' => 'published']);
+        Booking::factory()->for($offer)->count(2)->create();
+        $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
+        $this->assertSame(['bookings', 'favorites', 'offers', 'received_bookings', 'partners'], array_column($menu, 'key'));
+        $this->assertSame(
+            ['key' => 'received_bookings', 'label' => 'Demandes reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Hôte'], 'filter' => ['offer' => '']],
+            $menu[3],
+        );
     }
 
     public function test_the_form_has_the_common_fields_then_the_domain_attributes(): void

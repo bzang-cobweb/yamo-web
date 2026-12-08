@@ -18,6 +18,8 @@ return [
     'not_for_sale' => 'Offers for sale cannot be reviewed.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'The period for editing your review has passed.',
+    // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+    'locked' => 'Both reviews have been given: they can no longer be changed.',
     'own_offer' => 'You cannot review your own offer.',
     'resource' => [
         'singular' => 'review',

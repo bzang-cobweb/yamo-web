@@ -23,7 +23,7 @@ class BookingEditForm extends OfferBookingForm
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with('offer')->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with('offer.user')->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('edit', $booking);
         $this->editing = $booking;
         $this->offer = $booking->offer;
@@ -52,21 +52,26 @@ class BookingEditForm extends OfferBookingForm
     }
 
     /**
-     * Ni titre ni sous-titre dans le formulaire : le titre du panneau dit déjà l'action et le type de demande, et la page
-     * de la demande montre le logement (décision 2026-11-27-modifier-annuler-sans-titre). Vaut aussi pour l'annulation.
+     * « Modifier la demande de séjour » ou « de visite », en titre du formulaire, centré (décision
+     * 2026-12-08-modifier-proprietaire-titre).
      */
     public function title(): ?string
     {
-        return null;
+        return __('offer::booking.form.edit_title', ['request' => BookingNotification::requestLabel($this->editing?->type)]);
     }
 
-    /**
-     * « Modifier la demande de séjour » ou « de visite », dans la barre du haut (décisions
-     * 2026-11-23-modifier-annuler-comme-accepter et 2026-11-26-formulaires-titre-type).
-     */
+    /** Le propriétaire de l'offre, dans la barre du panneau ; à défaut, le titre du formulaire. */
     public function navigationTitle(): ?string
     {
-        return __('offer::booking.form.edit_title', ['request' => BookingNotification::requestLabel($this->editing?->type)]);
+        $name = (string) $this->offer?->user?->display_name;
+
+        return $name !== '' ? $name : $this->title();
+    }
+
+    /** Le titre centré. */
+    public function titleAlign(): string
+    {
+        return 'center';
     }
 
     public function subtitle(): ?string

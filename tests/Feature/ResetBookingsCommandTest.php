@@ -49,7 +49,9 @@ class ResetBookingsCommandTest extends TestCase
         // et celles du membre lui-même chez un autre propriétaire (décision 2026-11-24-demo-reservations-du-membre).
         // Trente : plus deux visites du studio meublé et la visite d'une maison à vendre (décision 2026-12-06-contrat-vente).
         // Trente-trois : plus trois séjours terminés, pour les avis et les notes (décision 2026-12-07-demo-avis-et-notes).
-        $this->assertCount(33, $demo);
+        // Quarante-huit : plus le séjour terminé de chacun des quinze avis des visiteurs, sans notification (décision
+        // 2026-12-08-avis-offre-par-sejour).
+        $this->assertCount(48, $demo);
         // Une demande hors démo : effacée aussi. Une notification d'un autre type (un partenaire, un message) : gardée
         // (décision 2026-11-26-reset-booking-notifications-des-demandes).
         $other = Booking::factory()->for(Offer::factory()->create())->create();
@@ -57,11 +59,11 @@ class ResetBookingsCommandTest extends TestCase
 
         // Son avis sur Bastos, donné en essayant la démo : retiré, pour qu'il soit de nouveau invité.
         $bastos = Offer::query()->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
-        OfferReview::query()->create(['offer_id' => $bastos->getKey(), 'user_id' => $member->getKey(), 'rating' => 4, 'comment' => 'Essai.']);
+        OfferReview::factory()->forOffer($bastos)->for($member)->create(['rating' => 4, 'comment' => 'Essai.']);
 
         $this->artisan('booking:reset', ['--force' => true])->assertSuccessful();
 
-        $this->assertSame(33, Booking::query()->count());
+        $this->assertSame(48, Booking::query()->count());
         $this->assertSame([], array_intersect([...$demo, $other->getKey()], Booking::query()->pluck('id')->all()));
         // Des réponses du propriétaire lues par leur visiteur (décision 2026-11-20-demo-reponses-lues),
         // pas toutes : on voit les coches vertes et les grises.
@@ -83,8 +85,8 @@ class ResetBookingsCommandTest extends TestCase
         // voyageur.
         $this->assertSame(1, $member->notifications()->where('type', BookingReviewInvitation::class)->count());
         $this->assertSame(1, $member->notifications()->where('type', GuestReviewInvitation::class)->count());
+        $this->assertSame(1, GuestReview::query()->whereHas('booking', fn ($stay) => $stay->where('user_id', $member->getKey()))->count());
         $this->assertSame(1, GuestReview::query()->where('user_id', $member->getKey())->count());
-        $this->assertSame(1, GuestReview::query()->where('author_id', $member->getKey())->count());
         // Des dates dans l'ordre : l'arrivée avant le départ.
         Booking::query()->whereNotNull('check_out')->get()->each(fn (Booking $booking) => $this->assertTrue($booking->check_in->lt($booking->check_out)));
         // Chaque demande en attente du membre est chevauchée par deux autres, une par type de location.
@@ -107,10 +109,10 @@ class ResetBookingsCommandTest extends TestCase
     public function test_without_confirmation_nothing_changes(): void
     {
         $this->artisan('booking:reset')
-            ->expectsConfirmation('Supprimer 33 demandes et leurs '.DatabaseNotification::query()->count().' notifications, puis remettre les demandes de démonstration ?', 'no')
+            ->expectsConfirmation('Supprimer 48 demandes et leurs '.DatabaseNotification::query()->count().' notifications, puis remettre les demandes de démonstration ?', 'no')
             ->assertSuccessful();
 
-        $this->assertSame(33, Booking::query()->count());
+        $this->assertSame(48, Booking::query()->count());
     }
 
     public function test_refused_in_production(): void
@@ -118,6 +120,6 @@ class ResetBookingsCommandTest extends TestCase
         $this->app['env'] = 'production';
 
         $this->artisan('booking:reset', ['--force' => true])->assertFailed();
-        $this->assertSame(33, Booking::query()->count());
+        $this->assertSame(48, Booking::query()->count());
     }
 }

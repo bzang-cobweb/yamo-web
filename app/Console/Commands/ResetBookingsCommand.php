@@ -9,6 +9,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
 
@@ -53,6 +54,8 @@ class ResetBookingsCommand extends Command
         });
 
         $this->callSilently('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
+        // Les avis sont partis avec leurs séjours (décision 2026-12-08-avis-offre-par-sejour) : chaque note se recalcule.
+        Offer::withTrashed()->where(fn ($offers) => $offers->where('reviews_count', '>', 0)->orWhereHas('reviews'))->get()->each->refreshReviewSummary();
 
         $this->info(sprintf(
             'Supprimées : %d demandes et leurs %d notifications. Recréées : %d demandes et leurs %d notifications.',

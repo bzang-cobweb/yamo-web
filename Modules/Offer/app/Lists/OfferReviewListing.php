@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 
@@ -83,7 +84,7 @@ class OfferReviewListing extends Listing
 
             return;
         }
-        $query->where('offer_id', $offer->getKey());
+        $query->whereIn('booking_id', Booking::query()->select('id')->where('offer_id', $offer->getKey()));
     }
 
     public function searchPlaceholder(): string
@@ -110,7 +111,7 @@ class OfferReviewListing extends Listing
      */
     public function query(): Builder
     {
-        return OfferReview::query()->with('user')->orderByDesc('updated_at')->orderByDesc('id');
+        return OfferReview::query()->revealed()->with('user')->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem

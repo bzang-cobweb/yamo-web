@@ -91,7 +91,11 @@ class ReceivedBookingListing extends Listing
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).
             BookingFilters::bookingType(),
-            Field::hidden('offer'),
+            // Ses offres réservées, toujours visible (décision 2026-12-08-filtre-offre-reservations).
+            BookingFilters::offer(Offer::query()->withTrashed()
+                ->where('user_id', $this->user?->getAuthIdentifier())
+                ->whereIn('id', Booking::query()->select('offer_id'))
+                ->where('country_id', CurrentCountry::require()->getKey()), $this->locale()),
             // Caché : ses séjours terminés, « Avis » de la page de l'offre (décision 2026-12-07-avis-proprietaire-page-demande).
             Field::hidden(self::REVIEWS),
         ];
@@ -100,10 +104,21 @@ class ReceivedBookingListing extends Listing
     /** Le filtre caché de « Avis » de la page d'une offre : ses séjours terminés. */
     public const REVIEWS = 'reviews';
 
-    /** « Avis » de la page d'une offre : seulement le logement et ce filtre, cachés ; ni statut, ni période, ni type. */
+    /**
+     * « Avis » de la page d'une offre : seulement le logement et ce filtre, cachés ; ni statut, ni période, ni type.
+     * « Réservations » de la page d'une offre : l'offre cachée, pas de choix d'offre (décision
+     * 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
+     */
     public function filtersFor(array $filters): array
     {
-        return self::forReviews($filters) ? [Field::hidden('offer'), Field::hidden(self::REVIEWS)] : $this->filters();
+        if (self::forReviews($filters)) {
+            return [Field::hidden('offer'), Field::hidden(self::REVIEWS)];
+        }
+        if ($this->chosenOffer($filters) !== null) {
+            return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $this->filters());
+        }
+
+        return $this->filters();
     }
 
     /** @param  array<array-key, mixed>  $filters */
@@ -242,6 +257,9 @@ class ReceivedBookingListing extends Listing
         // Ses notifications non lues : le nombre, en pastille à droite du message (décision
         // 2026-11-22-demandes-pastille-nombre-message).
         $item->unreadCount((int) ($record->getAttribute('unread_notifications_count') ?? 0));
+
+        // « Demande de séjour / de visite », en texte, avant le statut (décision 2026-12-08-cartes-type-avant-statut).
+        $item->tagText((string) __('offer::booking.notify.card_title.'.$record->type->value, [], $locale));
 
         // Pas de bouton sur la carte : la toucher ouvre le détail de la demande, où l'on répond (décision
         // 2026-11-22-demandes-carte-seule).

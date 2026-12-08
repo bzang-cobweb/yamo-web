@@ -103,11 +103,17 @@ class OfferPolicy
     }
 
     /**
-     * Retirer son avis : toujours possible, même figé (décision 2026-12-02-avis-modifiable-14-jours).
+     * Retirer son avis (le plus récent) : possible même après le délai (décision 2026-12-02-avis-modifiable-14-jours), plus
+     * une fois que le propriétaire a donné le sien sur ce séjour (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
      */
     public function deleteReview(User $user, Offer $offer): Response
     {
-        return $offer->reviews()->where('user_id', $user->getKey())->exists() ? Response::allow() : Response::denyAsNotFound();
+        $review = $offer->reviews()->with('booking.guestReview')->where('offer_reviews.user_id', $user->getKey())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first();
+        if ($review === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $review->booking?->guestReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
     }
 
     /**

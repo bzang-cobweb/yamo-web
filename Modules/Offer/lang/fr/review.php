@@ -18,6 +18,8 @@ return [
     'not_for_sale' => 'On ne donne pas d\'avis sur une offre à vendre.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'Le délai pour modifier votre avis est passé.',
+    // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+    'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
     'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre offre.',
     'resource' => [
         'singular' => 'avis',
