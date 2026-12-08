@@ -5,6 +5,7 @@ namespace Bza\MediaManager\Tests;
 use Bza\MediaManager\Grantee;
 use Bza\MediaManager\Grants;
 use Bza\MediaManager\LinkedMedia;
+use Bza\MediaManager\MediaAccess;
 use Bza\MediaManager\MediaLibrary;
 use Bza\MediaManager\MediaManagerException;
 use Bza\MediaManager\Models\FolderGrant;
@@ -12,6 +13,7 @@ use Bza\MediaManager\Models\MediaFolder;
 use Bza\MediaManager\Target;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -247,5 +249,28 @@ class MediaLibraryTest extends TestCase
 
         $this->expectException(MediaManagerException::class);
         $this->library()->duplicateFolder($photos, $summer);
+    }
+
+    public function test_pickable_files_follow_the_types_and_the_search(): void
+    {
+        MediaAccess::bypassUsing(fn (): bool => true);
+
+        try {
+            $folder = $this->library()->createFolder(null, 'Docs');
+            $this->upload($folder, 'notes.txt');
+            // The fake file is deleted with its object: keep it until the upload is done.
+            $fake = UploadedFile::fake()->image('beach.png', 10, 10);
+            $image = $this->library()->upload($folder, $fake->getRealPath(), 'beach.png');
+
+            $user = new FakeUser('1');
+
+            $this->assertSame(['beach.png', 'notes.txt'], $this->library()->pickable($user)->pluck('file_name')->all());
+            $this->assertSame(['beach.png'], $this->library()->pickable($user, ['image/*'])->pluck('file_name')->all());
+            $this->assertSame(['notes.txt'], $this->library()->pickable($user, [], 'not')->pluck('file_name')->all());
+            $this->assertTrue($this->library()->pickableQuery($user, ['image/png'])->whereKey($image->id)->exists());
+            $this->assertSame([], $this->library()->pickable(null)->all());
+        } finally {
+            MediaAccess::bypassUsing(null);
+        }
     }
 }

@@ -3,6 +3,7 @@
 namespace Bza\MediaManager;
 
 use Bza\MediaManager\Models\MediaFolder;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -162,20 +163,9 @@ class MediaLibrary
             $base = Str::beforeLast($base, '.');
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'media-manager');
+        $path = $this->copyToTemporaryFile($media);
 
         try {
-            $source = $media->stream();
-
-            if (! is_resource($source)) {
-                throw MediaManagerException::because('file_missing');
-            }
-
-            $target = fopen($path, 'wb');
-            stream_copy_to_stream($source, $target);
-            fclose($target);
-            fclose($source);
-
             $copy = $this->addFile($to, $path, $base.($extension !== '' ? '.'.$extension : ''));
         } finally {
             @unlink($path);
@@ -224,6 +214,66 @@ class MediaLibrary
         }
 
         return $copy;
+    }
+
+    /**
+     * Copies a media's file to a local temporary file, whatever its disk. The
+     * caller deletes it.
+     */
+    public function copyToTemporaryFile(Media $media): string
+    {
+        $source = $media->stream();
+
+        if (! is_resource($source)) {
+            throw MediaManagerException::because('file_missing');
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'media-manager');
+        $target = fopen($path, 'wb');
+        stream_copy_to_stream($source, $target);
+        fclose($target);
+        fclose($source);
+
+        return $path;
+    }
+
+    /**
+     * The manager's files a user may pick to reuse elsewhere: in the folders
+     * they may view and download, of the given MIME types ("image/*" allowed),
+     * matching the search, by name.
+     *
+     * @param  list<string>  $mimeTypes  Empty: any type.
+     * @return Collection<int, Media>
+     */
+    public function pickable(?Authenticatable $user, array $mimeTypes = [], ?string $search = null, int $limit = 50): Collection
+    {
+        return $this->pickableQuery($user, $mimeTypes, $search)->orderBy('file_name')->limit($limit)->get();
+    }
+
+    /**
+     * @param  list<string>  $mimeTypes
+     * @return Builder<Media>
+     */
+    public function pickableQuery(?Authenticatable $user, array $mimeTypes = [], ?string $search = null): Builder
+    {
+        $folders = MediaFolder::query()->pluck('id')
+            ->filter(fn (int $id): bool => $this->access->allows($user, Ability::View, Target::folder($id))
+                && $this->access->allows($user, Ability::Download, Target::folder($id)))
+            ->values()
+            ->all();
+
+        return $this->managedMedia()
+            ->whereIn('model_id', $folders)
+            ->when($mimeTypes !== [], fn (Builder $query) => $query->where(function (Builder $query) use ($mimeTypes): void {
+                foreach ($mimeTypes as $type) {
+                    str_ends_with($type, '/*')
+                        ? $query->orWhere('mime_type', 'like', Str::beforeLast($type, '*').'%')
+                        : $query->orWhere('mime_type', $type);
+                }
+            }))
+            ->when(filled($search), fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('file_name', 'like', '%'.$search.'%')
+                ->orWhere('name', 'like', '%'.$search.'%')));
     }
 
     private function addFile(MediaFolder $folder, string $path, string $originalName): Media

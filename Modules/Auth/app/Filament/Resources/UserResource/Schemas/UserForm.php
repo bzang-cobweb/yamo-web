@@ -4,6 +4,7 @@ namespace Modules\Auth\Filament\Resources\UserResource\Schemas;
 
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Locales;
+use Bza\MediaManager\Filament\Forms\PickFromLibrary;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -141,6 +142,8 @@ abstract class UserForm
         return SpatieMediaLibraryFileUpload::make('avatar')
             ->label(__('auth::user.avatar'))
             ->collection(AvatarService::COLLECTION)
+            // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
+            ->hintAction(PickFromLibrary::make())
             ->conversion('detail')
             ->avatar()
             ->image()

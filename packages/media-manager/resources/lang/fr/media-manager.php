@@ -83,6 +83,16 @@ return [
         'add_pair' => 'Ajouter une information',
     ],
 
+    'pick' => [
+        'label' => 'Choisir dans la bibliothèque',
+        'heading' => 'Choisir dans la bibliothèque de médias',
+        'submit' => 'Ajouter',
+        'files' => 'Fichiers',
+        'search' => 'Rechercher un fichier',
+        'empty' => 'Aucun fichier ici.',
+        'selected' => '{1} 1 fichier choisi|[2,*] :count fichiers choisis',
+    ],
+
     'fields' => [
         'name' => 'Nom',
         'files' => 'Fichiers',

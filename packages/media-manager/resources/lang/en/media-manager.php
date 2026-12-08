@@ -83,6 +83,16 @@ return [
         'add_pair' => 'Add a detail',
     ],
 
+    'pick' => [
+        'label' => 'Choose from the library',
+        'heading' => 'Choose from the media library',
+        'submit' => 'Add',
+        'files' => 'Files',
+        'search' => 'Search a file',
+        'empty' => 'No file here.',
+        'selected' => '{1} 1 file chosen|[2,*] :count files chosen',
+    ],
+
     'fields' => [
         'name' => 'Name',
         'files' => 'Files',

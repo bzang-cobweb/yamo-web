@@ -4,6 +4,7 @@ namespace Modules\Partner\Filament\Resources\PartnerResource\Schemas;
 
 use App\Filament\Schemas\TranslatableTabs;
 use Bza\Form\Support\Locales;
+use Bza\MediaManager\Filament\Forms\PickFromLibrary;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -41,6 +42,8 @@ abstract class PartnerForm
                                 SpatieMediaLibraryFileUpload::make('logo')
                                     ->label(__('partner::partner.fields.logo'))
                                     ->collection(Partner::LOGO)
+                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
+                                    ->hintAction(PickFromLibrary::make())
                                     ->image()
                                     ->acceptedFileTypes(PartnerLogoService::acceptedMimeTypes())
                                     ->maxSize(PartnerLogoService::maxUploadKb())

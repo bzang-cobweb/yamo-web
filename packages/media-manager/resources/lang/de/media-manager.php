@@ -83,6 +83,16 @@ return [
         'add_pair' => 'Information hinzufügen',
     ],
 
+    'pick' => [
+        'label' => 'Aus der Bibliothek wählen',
+        'heading' => 'Aus der Medienbibliothek wählen',
+        'submit' => 'Hinzufügen',
+        'files' => 'Dateien',
+        'search' => 'Datei suchen',
+        'empty' => 'Hier gibt es keine Datei.',
+        'selected' => '{1} 1 Datei gewählt|[2,*] :count Dateien gewählt',
+    ],
+
     'fields' => [
         'name' => 'Name',
         'files' => 'Dateien',

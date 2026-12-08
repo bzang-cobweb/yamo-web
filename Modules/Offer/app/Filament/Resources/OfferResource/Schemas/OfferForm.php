@@ -6,6 +6,7 @@ use App\Filament\Schemas\TranslatableTabs;
 use Bza\Form\Filament\FieldComponent;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Locales;
+use Bza\MediaManager\Filament\Forms\PickFromLibrary;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -299,6 +300,8 @@ abstract class OfferForm
                                 SpatieMediaLibraryFileUpload::make('photos')
                                     ->hiddenLabel()
                                     ->collection(Offer::PHOTOS)
+                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
+                                    ->hintAction(PickFromLibrary::make())
                                     ->multiple()
                                     ->reorderable()
                                     ->image()

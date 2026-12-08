@@ -72,6 +72,22 @@ They are edited with the `update` right: on a folder for the manager's files, on
 
 The media of the other models are found in the `media` table, so no model has to be declared. Their files cannot be renamed, moved or deleted from the manager: they belong to their model, whose collections set their own rules. Their metadata can be edited, with the `update` right on their model type's folder.
 
+### Choosing from the library in other forms
+
+`PickFromLibrary` adds "Choose from the library" next to any file upload field:
+
+```php
+use Bza\MediaManager\Filament\Forms\PickFromLibrary;
+
+SpatieMediaLibraryFileUpload::make('photos')
+    ->collection('photos')
+    ->hintAction(PickFromLibrary::make());
+```
+
+The files are chosen by browsing the library's folders, like a file explorer (`LibraryBrowser`): breadcrumbs, folders with their number of files, then the files as tiles to tick, and a search across all folders. Only the folders leading to pickable files are shown; the tree is sent once with the field (at most 2,000 files) and browsed in the browser.
+
+The chosen files are copied into the field as if they had just been uploaded, so the field's own rules (types, size, dimensions) and its own way of saving (collection, conversions, `saveUploadedFileUsing`) apply; it works on create pages too. The library keeps its files. Only the files of the folders the user may view and download are offered, of the types the field accepts (`acceptedFileTypes`, `image()`); a multiple field adds them, a single one replaces its file.
+
 ## Installation
 
 ```bash
@@ -150,7 +166,7 @@ src/
 ├── Contracts/GranteeResolver.php
 ├── Models/                     MediaFolder, FolderGrant
 ├── Support/                    FolderPathGenerator, UserAndRolesGranteeResolver
-└── Filament/                   MediaManagerPlugin, Pages/MediaManagerPage
+└── Filament/                   MediaManagerPlugin, Pages/MediaManagerPage, Forms/PickFromLibrary, Forms/LibraryBrowser
 ```
 
 ## Tests
