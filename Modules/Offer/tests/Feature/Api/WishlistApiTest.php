@@ -205,15 +205,15 @@ class WishlistApiTest extends TestCase
     public function test_my_favorites_lists_recent_first_then_named_lists_with_count_photo_and_link(): void
     {
         $member = $this->member();
-        $service = app(WishlistService::class);
-        $first = $service->add($member, Offer::factory()->create(['status' => 'published']));
-        $second = $service->add($member, Offer::factory()->create(['status' => 'published']), name: 'Vacances');
-        $service->add($member, Offer::factory()->create(['status' => 'published']), $second->getKey());
+        $wishlistService = app(WishlistService::class);
+        $first = $wishlistService->add($member, Offer::factory()->create(['status' => 'published']));
+        $second = $wishlistService->add($member, Offer::factory()->create(['status' => 'published']), name: 'Vacances');
+        $wishlistService->add($member, Offer::factory()->create(['status' => 'published']), $second->getKey());
 
         $data = $this->api($member, 'GET', '/api/v1/lists/offer.wishlists')->assertOk()->json('data');
         $this->assertSame('Mes favoris', $data['title']);
         // « Récemment consultés », toujours là, puis la liste la plus récente.
-        $recent = $service->recentList($member);
+        $recent = $wishlistService->recentList($member);
         $this->assertNotNull($recent);
         $this->assertSame(
             [[(string) $recent->getKey(), 'Récemment consultés', 'Aucune offre'], [(string) $second->getKey(), 'Vacances', '2 offres'], [(string) $first->getKey(), 'Favoris', '1 offre']],

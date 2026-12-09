@@ -30,18 +30,18 @@ class RecountConversationsCommandTest extends TestCase
         $visitor = $exchange->user;
         $owner = $offer->user;
         $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
-        $messages = app(MessageService::class);
+        $messageService = app(MessageService::class);
 
-        $messages->send($conversation, $visitor, 'Bonjour');
+        $messageService->send($conversation, $visitor, 'Bonjour');
         $this->travel(1)->minutes();
-        $messages->markRead($conversation, $owner);
+        $messageService->markRead($conversation, $owner);
         $this->travel(1)->minutes();
-        $messages->send($conversation, $visitor, 'Encore libre ?');
+        $messageService->send($conversation, $visitor, 'Encore libre ?');
         // Une étape du propriétaire pour le visiteur seul (le propriétaire a lu jusque-là), puis une du système pour tous.
         $this->travel(1)->minutes();
-        $messages->record($conversation, $owner, 'noted', recipients: [$visitor]);
+        $messageService->record($conversation, $owner, 'noted', recipients: [$visitor]);
         $this->travel(1)->minutes();
-        $messages->record($conversation, null, 'closed');
+        $messageService->record($conversation, null, 'closed');
         $live = [$this->unread($conversation, $visitor), $this->unread($conversation, $owner)];
         $this->assertSame([2, 1], $live);
 

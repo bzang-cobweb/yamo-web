@@ -12,11 +12,11 @@ use Modules\Auth\Services\NotificationSettingsService;
  */
 class NotificationSettingsController
 {
-    public function update(UpdateNotificationSettingsRequest $request, NotificationSettingsService $service): UserResource
+    public function update(UpdateNotificationSettingsRequest $request, NotificationSettingsService $notificationSettingsService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->update($user, $request->validated()));
+        return new UserResource($notificationSettingsService->update($user, $request->validated()));
     }
 }

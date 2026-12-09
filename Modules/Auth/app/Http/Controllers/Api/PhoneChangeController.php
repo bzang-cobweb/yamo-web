@@ -20,11 +20,11 @@ class PhoneChangeController
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
-    public function store(PhoneChangeRequest $request, PhoneChangeService $service): JsonResponse
+    public function store(PhoneChangeRequest $request, PhoneChangeService $phoneChangeService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user, $request->validated()), 202);
+        return response()->json($phoneChangeService->start($user, $request->validated()), 202);
     }
 }

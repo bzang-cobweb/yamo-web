@@ -22,9 +22,9 @@ class PasswordResetController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function code(ForgotPasswordRequest $request, PasswordResetService $service): JsonResponse
+    public function code(ForgotPasswordRequest $request, PasswordResetService $passwordResetService): JsonResponse
     {
-        return response()->json($service->start($request->validated()), 202);
+        return response()->json($passwordResetService->start($request->validated()), 202);
     }
 
     /**
@@ -33,9 +33,9 @@ class PasswordResetController
      *
      * @unauthenticated
      */
-    public function reset(ResetPasswordRequest $request, PasswordResetService $service): Response
+    public function reset(ResetPasswordRequest $request, PasswordResetService $passwordResetService): Response
     {
-        $service->reset((string) $request->input('challenge'), (string) $request->input('password'));
+        $passwordResetService->reset((string) $request->input('challenge'), (string) $request->input('password'));
 
         return response()->noContent();
     }

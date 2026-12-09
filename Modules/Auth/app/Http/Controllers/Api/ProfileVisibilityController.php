@@ -12,11 +12,11 @@ use Modules\Auth\Services\PrivacySettingsService;
  */
 class ProfileVisibilityController
 {
-    public function update(UpdateProfileVisibilityRequest $request, PrivacySettingsService $service): UserResource
+    public function update(UpdateProfileVisibilityRequest $request, PrivacySettingsService $privacySettingsService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->update($user, $request->validated()));
+        return new UserResource($privacySettingsService->update($user, $request->validated()));
     }
 }

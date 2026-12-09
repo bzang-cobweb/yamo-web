@@ -23,12 +23,12 @@ class AccountController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function destroy(DeleteAccountRequest $request, AccountDeletionService $service): JsonResponse
+    public function destroy(DeleteAccountRequest $request, AccountDeletionService $accountDeletionService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user, (string) $request->validated('reason')), 202);
+        return response()->json($accountDeletionService->start($user, (string) $request->validated('reason')), 202);
     }
 
     /**
@@ -39,9 +39,9 @@ class AccountController
      *
      * @unauthenticated
      */
-    public function restore(RestoreAccountRequest $request, AccountDeletionService $service): UserResource
+    public function restore(RestoreAccountRequest $request, AccountDeletionService $accountDeletionService): UserResource
     {
-        $result = $service->restore((string) $request->validated('challenge'), (string) ($request->validated('device_name') ?: 'app'));
+        $result = $accountDeletionService->restore((string) $request->validated('challenge'), (string) ($request->validated('device_name') ?: 'app'));
 
         return (new UserResource($result['user']))->additional([
             /** Jeton Sanctum de l'appareil. */

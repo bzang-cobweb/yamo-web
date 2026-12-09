@@ -16,12 +16,12 @@ class StartPartnerThreadsCommand extends Command
 
     protected $description = 'Ouvre le fil des partenaires qui ont des comptes et pas encore de fil.';
 
-    public function handle(PartnerNotifierService $notifier): int
+    public function handle(PartnerNotifierService $partnerNotifierService): int
     {
         $count = 0;
-        Partner::query()->has('users')->chunkById(100, function ($partners) use ($notifier, &$count): void {
+        Partner::query()->has('users')->chunkById(100, function ($partners) use ($partnerNotifierService, &$count): void {
             foreach ($partners as $partner) {
-                $count += $notifier->startThread($partner, read: true) ? 1 : 0;
+                $count += $partnerNotifierService->startThread($partner, read: true) ? 1 : 0;
             }
         });
         $this->info(trans_choice('partner::partner.start_threads.done', $count, ['count' => $count]));

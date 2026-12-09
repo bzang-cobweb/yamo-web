@@ -35,7 +35,7 @@ class ResetConversationsCommand extends Command
     /** Les anciennes notifications de message, remplacées par les conversations. */
     private const LEGACY_MESSAGES = [BookingMessageReceived::class, OfferMessageReceived::class, SubscriptionMessageReceived::class];
 
-    public function handle(SubscriptionService $subscriptions): int
+    public function handle(SubscriptionService $subscriptionService): int
     {
         if (app()->isProduction()) {
             $this->error('Refusé en production.');
@@ -62,8 +62,8 @@ class ResetConversationsCommand extends Command
         $this->callSilently('booking:reset', ['--force' => true]);
         $this->callSilently('partner:reset', ['--force' => true]);
 
-        DB::transaction(function () use ($subscriptions): void {
-            UserSubscription::query()->orderBy('created_at')->orderBy('id')->get()->each(fn (UserSubscription $subscription) => $subscriptions->replay($subscription));
+        DB::transaction(function () use ($subscriptionService): void {
+            UserSubscription::query()->orderBy('created_at')->orderBy('id')->get()->each(fn (UserSubscription $subscription) => $subscriptionService->replay($subscription));
             // L'historique est déjà lu ; chaque conversation garde la date de son dernier message.
             $replayed = Conversation::query()->where('topic', Conversation::TOPIC_SUBSCRIPTION);
             DB::table('conversation_participants')->whereIn('conversation_id', (clone $replayed)->select('id'))->update(['last_read_at' => now(), 'unread_count' => 0]);

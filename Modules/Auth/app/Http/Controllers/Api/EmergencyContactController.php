@@ -16,11 +16,11 @@ class EmergencyContactController
     /**
      * Le créer ou le modifier.
      */
-    public function update(UpdateEmergencyContactRequest $request, EmergencyContactService $service): Response
+    public function update(UpdateEmergencyContactRequest $request, EmergencyContactService $emergencyContactService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $service->save($user, $request->validated());
+        $emergencyContactService->save($user, $request->validated());
 
         return response()->noContent();
     }

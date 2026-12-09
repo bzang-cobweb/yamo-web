@@ -25,22 +25,22 @@ class ProfileController
      * Remplacer sa photo de profil (multipart, champ `avatar` : JPEG, PNG ou WebP,
      * 5 Mo au plus). L'image est optimisée avant d'être enregistrée.
      */
-    public function updateAvatar(UpdateAvatarRequest $request, ProfileService $service): UserResource
+    public function updateAvatar(UpdateAvatarRequest $request, ProfileService $profileService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->updateAvatar($user, $request->file('avatar')));
+        return new UserResource($profileService->updateAvatar($user, $request->file('avatar')));
     }
 
     /**
      * Retirer sa photo de profil.
      */
-    public function destroyAvatar(Request $request, ProfileService $service): UserResource
+    public function destroyAvatar(Request $request, ProfileService $profileService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->removeAvatar($user));
+        return new UserResource($profileService->removeAvatar($user));
     }
 }

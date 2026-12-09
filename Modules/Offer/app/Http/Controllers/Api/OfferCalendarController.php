@@ -19,7 +19,7 @@ use Modules\Offer\Services\OfferCalendar;
  */
 class OfferCalendarController
 {
-    public function __construct(private readonly OfferCalendar $calendar, private readonly BookingService $bookings) {}
+    public function __construct(private readonly OfferCalendar $calendar, private readonly BookingService $bookingService) {}
 
     /**
      * Un mois (`month=AAAA-MM`, le mois courant par défaut) : l'état de chaque jour.
@@ -78,7 +78,7 @@ class OfferCalendarController
         if ($day->lessThan(today())) {
             throw ValidationException::withMessages(['date' => __('offer::booking.calendar.block_past')]);
         }
-        $this->bookings->block($offer, $day);
+        $this->bookingService->block($offer, $day);
 
         return response()->noContent();
     }

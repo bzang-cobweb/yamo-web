@@ -55,14 +55,14 @@ class PartnerNotificationFilterTest extends TestCase
         foreach ([$wouri, $akwa] as $partner) {
             $partner->users()->attach([$member->getKey() => ['is_admin' => true], $other->getKey() => ['is_admin' => false]]);
         }
-        $notifier = app(PartnerNotifierService::class);
+        $partnerNotifierService = app(PartnerNotifierService::class);
         // Wouri ajouté par l'autre compte, puis accepté ; Akwa modifié par le membre. Une minute entre les étapes : elles se
         // suivent dans l'ordre.
-        $notifier->submitted($wouri, $other->getKey(), true);
+        $partnerNotifierService->submitted($wouri, $other->getKey(), true);
         $this->travel(1)->minutes();
         $wouri->update(['status' => PartnerStatusEnum::PUBLISHED]);
         $this->travel(1)->minutes();
-        $notifier->submitted($akwa, $member->getKey(), false);
+        $partnerNotifierService->submitted($akwa, $member->getKey(), false);
         $member->notifications()->create(['id' => (string) str()->uuid(), 'type' => 'Test', 'data' => ['title' => 'Autre', 'body' => 'Texte']]);
 
         // Le type « Partenaire » : une carte par partenaire, sa dernière étape (décision 2026-11-24-notifications-fil-de-groupe), sans

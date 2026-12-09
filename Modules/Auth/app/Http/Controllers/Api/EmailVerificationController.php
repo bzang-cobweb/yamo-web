@@ -19,11 +19,11 @@ class EmailVerificationController
      *
      * @response 202 array{challenge: string, channel: 'email', destination: string}
      */
-    public function store(EmailVerifyRequest $request, ContactVerificationService $service): JsonResponse
+    public function store(EmailVerifyRequest $request, ContactVerificationService $contactVerificationService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user, VerificationChannel::EMAIL), 202);
+        return response()->json($contactVerificationService->start($user, VerificationChannel::EMAIL), 202);
     }
 }

@@ -23,20 +23,20 @@ class UserPhoneController
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
-    public function store(UserPhoneRequest $request, UserPhoneService $service): JsonResponse
+    public function store(UserPhoneRequest $request, UserPhoneService $userPhoneService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user, $request->validated()), 202);
+        return response()->json($userPhoneService->start($user, $request->validated()), 202);
     }
 
     /**
      * En faire le numéro principal (connexion par SMS, codes) ; l'ancien principal rejoint les numéros supplémentaires.
      */
-    public function primary(UserPhone $userPhone, UserPhoneService $service): UserResource
+    public function primary(UserPhone $userPhone, UserPhoneService $userPhoneService): UserResource
     {
-        return new UserResource($service->makePrimary($userPhone));
+        return new UserResource($userPhoneService->makePrimary($userPhone));
     }
 
     /**
@@ -46,9 +46,9 @@ class UserPhoneController
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
-    public function verify(UserPhone $userPhone, UserPhoneService $service): JsonResponse
+    public function verify(UserPhone $userPhone, UserPhoneService $userPhoneService): JsonResponse
     {
-        return response()->json($service->startVerification($userPhone), 202);
+        return response()->json($userPhoneService->startVerification($userPhone), 202);
     }
 
     /**
@@ -57,18 +57,18 @@ class UserPhoneController
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
-    public function deletion(UserPhone $userPhone, UserPhoneService $service): JsonResponse
+    public function deletion(UserPhone $userPhone, UserPhoneService $userPhoneService): JsonResponse
     {
-        return response()->json($service->startRemoval($userPhone), 202);
+        return response()->json($userPhoneService->startRemoval($userPhone), 202);
     }
 
     /**
      * Retirer un numéro supplémentaire, sans code (gardé pour les versions de l'app d'avant la décision
      * 2026-11-28-numeros-depuis-les-cartes ; la liste ne le propose plus).
      */
-    public function destroy(UserPhone $userPhone, UserPhoneService $service): Response
+    public function destroy(UserPhone $userPhone, UserPhoneService $userPhoneService): Response
     {
-        $service->remove($userPhone);
+        $userPhoneService->remove($userPhone);
 
         return response()->noContent();
     }

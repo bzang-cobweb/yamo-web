@@ -18,12 +18,12 @@ class ProfileMenuController
      *
      * @response array{data: list<array{key: string, label: string, icon: array{ios: string, android: string}|null, description: string|null, form?: string, list?: string, menu?: string}>}
      */
-    public function index(Request $request, ProfileMenuService $service): array
+    public function index(Request $request, ProfileMenuService $profileMenuService): array
     {
         /** @var User $user */
         $user = $request->user();
 
-        return ['data' => $service->for($user)->all()];
+        return ['data' => $profileMenuService->for($user)->all()];
     }
 
     /**
@@ -32,11 +32,11 @@ class ProfileMenuController
      *
      * @response array{title: string, data: list<array{key: string, label: string, icon: array{ios: string, android: string}, description: string|null, form?: string, list?: string, menu?: string}>}
      */
-    public function show(Request $request, ProfileMenuService $service, string $menu): array
+    public function show(Request $request, ProfileMenuService $profileMenuService, string $menu): array
     {
         /** @var User $user */
         $user = $request->user();
 
-        return $service->submenu($user, $menu) ?? abort(404);
+        return $profileMenuService->submenu($user, $menu) ?? abort(404);
     }
 }

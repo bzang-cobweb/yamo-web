@@ -29,7 +29,7 @@ use Modules\Offer\Services\BookingService;
  */
 class BookingController
 {
-    public function __construct(private readonly BookingService $bookings) {}
+    public function __construct(private readonly BookingService $bookingService) {}
 
     /**
      * Demander un séjour ou une visite.
@@ -38,7 +38,7 @@ class BookingController
     {
         /** @var User $user */
         $user = $request->user();
-        $this->bookings->request($user, $offer, $request->validated());
+        $this->bookingService->request($user, $offer, $request->validated());
 
         return response()->noContent();
     }
@@ -48,7 +48,7 @@ class BookingController
      */
     public function update(BookingUpdateRequest $request, Booking $booking): Response
     {
-        $this->bookings->update($booking, $request->validated());
+        $this->bookingService->update($booking, $request->validated());
 
         return response()->noContent();
     }
@@ -66,7 +66,7 @@ class BookingController
         $refuse = $listed('conflicts');
         // Les autres visites du jour sélectionnées, acceptées aussi (décision 2026-12-08-visites-a-cocher).
         $otherVisits = $listed('other_visits');
-        $this->bookings->answer(
+        $this->bookingService->answer(
             $booking,
             $accept,
             $accept ? ($data['acceptance_message'] ?? null) : ($data['refusal_message'] ?? null),
@@ -83,7 +83,7 @@ class BookingController
      */
     public function accept(Booking $booking): Response
     {
-        $this->bookings->answer($booking, true);
+        $this->bookingService->answer($booking, true);
 
         return response()->noContent();
     }
@@ -128,7 +128,7 @@ class BookingController
      */
     public function showAddress(Booking $booking): Response
     {
-        $this->bookings->showAddress($booking, true);
+        $this->bookingService->showAddress($booking, true);
 
         return response()->noContent();
     }
@@ -138,7 +138,7 @@ class BookingController
      */
     public function hideAddress(Booking $booking): Response
     {
-        $this->bookings->showAddress($booking, false);
+        $this->bookingService->showAddress($booking, false);
 
         return response()->noContent();
     }
@@ -149,7 +149,7 @@ class BookingController
     public function cancel(BookingCancelRequest $request, Booking $booking): Response
     {
         $message = $request->validated('message');
-        $this->bookings->cancel($booking, is_string($message) ? $message : null);
+        $this->bookingService->cancel($booking, is_string($message) ? $message : null);
 
         return response()->noContent();
     }

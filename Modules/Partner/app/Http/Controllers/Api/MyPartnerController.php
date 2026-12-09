@@ -58,12 +58,12 @@ class MyPartnerController
      * Prolonger l'affichage de son partenaire : un abonnement, gratuit et validé tout de suite, ou à payer hors de l'app
      * et validé au back-office (décision 2026-12-03-abonnements).
      */
-    public function extend(Request $request, Partner $partner, SubscriptionService $subscriptions): Response
+    public function extend(Request $request, Partner $partner, SubscriptionService $subscriptionService): Response
     {
         $user = $request->user();
         // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
-        $plan = $subscriptions->planFor($partner, $request->input(SubscriptionExtendForm::FIELD));
-        $subscriptions->request($partner, $plan, $user instanceof User ? $user : null);
+        $plan = $subscriptionService->planFor($partner, $request->input(SubscriptionExtendForm::FIELD));
+        $subscriptionService->request($partner, $plan, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

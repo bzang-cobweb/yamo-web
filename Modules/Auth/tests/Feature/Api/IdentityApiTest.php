@@ -161,12 +161,12 @@ class IdentityApiTest extends TestCase
     {
         // Décision 2026-11-29-identite-revalidee-et-archivee.
         $user = User::factory()->create();
-        $service = app(IdentityDocumentService::class);
+        $identityDocumentService = app(IdentityDocumentService::class);
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
         // L'équipe valide : la date, et la photo marquée validée.
         $user->forceFill(['identified_at' => now()])->save();
-        $service->markValidated($user);
-        $validated = $service->active($user->fresh())->first();
+        $identityDocumentService->markValidated($user);
+        $validated = $identityDocumentService->active($user->fresh())->first();
 
         // Sans changement, l'identification reste.
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [(string) $validated->uuid]])->assertNoContent();
@@ -176,10 +176,10 @@ class IdentityApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/auth/me/identity', [...$this->piece(), 'documents' => [$this->pendingUpload($user, 'documents', 'auth.identity')]])->assertNoContent();
         $user->refresh();
         $this->assertFalse($user->isIdentified());
-        $this->assertTrue($service->isPending($user));
-        $this->assertSame([(string) $validated->uuid], $service->archived($user)->pluck('uuid')->map(fn ($uuid): string => (string) $uuid)->all());
-        $this->assertCount(1, $service->active($user));
-        $this->assertArrayNotHasKey((string) $validated->uuid, $service->current($user));
+        $this->assertTrue($identityDocumentService->isPending($user));
+        $this->assertSame([(string) $validated->uuid], $identityDocumentService->archived($user)->pluck('uuid')->map(fn ($uuid): string => (string) $uuid)->all());
+        $this->assertCount(1, $identityDocumentService->active($user));
+        $this->assertArrayNotHasKey((string) $validated->uuid, $identityDocumentService->current($user));
     }
 
     public function test_once_identified_changing_the_document_type_alone_asks_to_check_again(): void

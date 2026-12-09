@@ -19,11 +19,11 @@ class PhoneVerificationController
      *
      * @response 202 array{challenge: string, channel: 'sms', destination: string}
      */
-    public function store(PhoneVerifyRequest $request, ContactVerificationService $service): JsonResponse
+    public function store(PhoneVerifyRequest $request, ContactVerificationService $contactVerificationService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user, VerificationChannel::SMS), 202);
+        return response()->json($contactVerificationService->start($user, VerificationChannel::SMS), 202);
     }
 }

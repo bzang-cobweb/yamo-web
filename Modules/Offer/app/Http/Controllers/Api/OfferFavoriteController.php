@@ -22,9 +22,9 @@ class OfferFavoriteController
     /**
      * Ranger l'offre dans une nouvelle liste nommée ; sans nom, dans sa première liste.
      */
-    public function save(OfferFavoriteRequest $request, Offer $offer, WishlistService $wishlists): Response
+    public function save(OfferFavoriteRequest $request, Offer $offer, WishlistService $wishlistService): Response
     {
-        $wishlists->add($request->user(), $offer, name: $request->validated('name'));
+        $wishlistService->add($request->user(), $offer, name: $request->validated('name'));
 
         return response()->noContent();
     }
@@ -33,9 +33,9 @@ class OfferFavoriteController
      * Ranger l'offre dans l'une de ses listes nommées ; une autre liste (la sienne « Récemment consultés », celle d'un
      * autre) : 404.
      */
-    public function saveTo(Request $request, Offer $offer, int $wishlist, WishlistService $wishlists): Response
+    public function saveTo(Request $request, Offer $offer, int $wishlist, WishlistService $wishlistService): Response
     {
-        $wishlists->add($request->user(), $offer, $wishlist);
+        $wishlistService->add($request->user(), $offer, $wishlist);
 
         return response()->noContent();
     }
@@ -43,9 +43,9 @@ class OfferFavoriteController
     /**
      * Retirer l'offre de toutes ses listes nommées.
      */
-    public function destroy(Request $request, Offer $offer, WishlistService $wishlists): Response
+    public function destroy(Request $request, Offer $offer, WishlistService $wishlistService): Response
     {
-        $wishlists->removeEverywhere($request->user(), $offer);
+        $wishlistService->removeEverywhere($request->user(), $offer);
 
         return response()->noContent();
     }

@@ -40,15 +40,15 @@ class ResetConversationsCommandTest extends TestCase
         Setting::current()->update(['subscription_notify_user_id' => $team->getKey()]);
         $offer = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]);
-        $service = app(SubscriptionService::class);
-        $subscription = $service->request($offer, $plan, $offer->user);
-        $service->refuse($subscription, $team, 'Paiement introuvable');
+        $subscriptionService = app(SubscriptionService::class);
+        $subscription = $subscriptionService->request($offer, $plan, $offer->user);
+        $subscriptionService->refuse($subscription, $team, 'Paiement introuvable');
         $subscription->forceFill(['created_at' => now()->subDays(3), 'processed_at' => now()->subDays(2)])->save();
-        $service->message($subscription->refresh(), $offer->user, 'Je renvoie le reçu', false);
+        $subscriptionService->message($subscription->refresh(), $offer->user, 'Je renvoie le reçu', false);
         $offer->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingMessageReceived::class, 'data' => ['thread' => 'booking:1']]);
         // Un second abonnement, validé, sur une autre offre.
         $other = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
-        $service->validate($service->request($other, $plan, $other->user), $team);
+        $subscriptionService->validate($subscriptionService->request($other, $plan, $other->user), $team);
         $alerts = Notification::sentNotifications();
         $this->assertGreaterThan(0, collect($alerts)->flatten()->filter(fn ($sent) => $sent instanceof SubscriptionNotification)->count());
 

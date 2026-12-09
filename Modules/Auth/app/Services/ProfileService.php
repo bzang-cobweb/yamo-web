@@ -10,7 +10,7 @@ use Modules\Auth\Models\User;
  */
 final class ProfileService
 {
-    public function __construct(private readonly AvatarService $avatars) {}
+    public function __construct(private readonly AvatarService $avatarService) {}
 
     /**
      * Remplace sa photo de profil par le fichier envoyé, optimisé avant
@@ -18,7 +18,7 @@ final class ProfileService
      */
     public function updateAvatar(User $user, UploadedFile $file): User
     {
-        $this->avatars->store($user, $file->getRealPath());
+        $this->avatarService->store($user, $file->getRealPath());
 
         return $user;
     }
@@ -28,7 +28,7 @@ final class ProfileService
      */
     public function removeAvatar(User $user): User
     {
-        $this->avatars->remove($user);
+        $this->avatarService->remove($user);
 
         return $user;
     }

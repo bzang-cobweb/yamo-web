@@ -15,11 +15,11 @@ class PreferencesController
     /**
      * Modifier ses préférences (langue).
      */
-    public function update(UpdatePreferencesRequest $request, PreferencesService $service): UserResource
+    public function update(UpdatePreferencesRequest $request, PreferencesService $preferencesService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->update($user, $request->validated()));
+        return new UserResource($preferencesService->update($user, $request->validated()));
     }
 }

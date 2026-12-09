@@ -15,11 +15,11 @@ class PersonalInfoController
     /**
      * Modifier son prénom et son nom.
      */
-    public function update(UpdatePersonalInfoRequest $request, PersonalInfoService $service): UserResource
+    public function update(UpdatePersonalInfoRequest $request, PersonalInfoService $personalInfoService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->update($user, $request->validated()));
+        return new UserResource($personalInfoService->update($user, $request->validated()));
     }
 }

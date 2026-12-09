@@ -14,14 +14,14 @@ use Modules\Partner\Services\PartnerNotifierService;
  */
 class PartnerMessageController
 {
-    public function store(PartnerMessageRequest $request, Partner $partner, PartnerNotifierService $notifier): Response
+    public function store(PartnerMessageRequest $request, Partner $partner, PartnerNotifierService $partnerNotifierService): Response
     {
         /** @var User $sender */
         $sender = $request->user();
         /** @var array{message: string} $data */
         $data = $request->validated();
 
-        $notifier->message($partner, $sender, trim($data['message']));
+        $partnerNotifierService->message($partner, $sender, trim($data['message']));
 
         return response()->noContent();
     }

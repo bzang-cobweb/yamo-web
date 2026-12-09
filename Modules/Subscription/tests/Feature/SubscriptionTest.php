@@ -181,14 +181,14 @@ class SubscriptionTest extends TestCase
         $owner = $this->member();
         $first = $this->endingOffer($owner);
         $second = $this->endingOffer($owner);
-        $service = app(SubscriptionService::class);
+        $subscriptionService = app(SubscriptionService::class);
         $plan = $this->plan('offer', 3, 13500);
         // Une minute entre chaque étape : la carte d'un fil est sa dernière.
-        $refused = $service->request($first, $plan, $owner);
+        $refused = $subscriptionService->request($first, $plan, $owner);
         $this->travel(1)->minutes();
-        $service->refuse($refused, null, 'Aucun paiement.');
+        $subscriptionService->refuse($refused, null, 'Aucun paiement.');
         $this->travel(1)->minutes();
-        $service->request($second, $plan, $owner);
+        $subscriptionService->request($second, $plan, $owner);
         // Les cartes disent « Abonnement » ; leur pastille, le statut (décision 2026-12-04-carte-type-abonnement).
         $ids = fn (array $filter): array => array_map(fn (array $item): string => $item['title'].' · '.$item['tag']['label'], $this->api($owner, 'GET', '/api/v1/notifications?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'));
 
@@ -361,7 +361,7 @@ class SubscriptionTest extends TestCase
         // Un compte du back-office, sans nom : montré « Administrateur » (décision 2026-12-04-acteur-administrateur).
         $admin = User::factory()->create(['first_name' => '', 'last_name' => '']);
         $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
-        $service = app(SubscriptionService::class);
+        $subscriptionService = app(SubscriptionService::class);
         $plan = $this->plan('offer', 3, 15000);
         // Retrouver une étape par son titre d'étape (la carte ne dit que « Abonnement »).
         $steps = ['Abonnement validé' => 'validated', 'Abonnement refusé' => 'refused', "Demande d'abonnement" => 'requested'];
@@ -369,8 +369,8 @@ class SubscriptionTest extends TestCase
 
         // Validé : prolongé après sa fin, qui court encore ; le moyen et la référence du paiement gardés.
         $offer = $this->endingOffer($owner);
-        $pending = $service->request($offer, $plan, $owner);
-        $service->validate($pending, $admin, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234');
+        $pending = $subscriptionService->request($offer, $plan, $owner);
+        $subscriptionService->validate($pending, $admin, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234');
         $end = today()->addDays(3)->addMonthsNoOverflow(3);
         $this->assertSame($end->toDateString(), $offer->fresh()->expires_at->toDateString());
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234', $admin->getKey()], [$pending->status, $pending->payment_method, $pending->payment_reference, $pending->processed_by]);
@@ -391,19 +391,19 @@ class SubscriptionTest extends TestCase
         $this->assertSame(['Administrateur', 'A', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         $this->assertStringEndsWith("· jusqu'au ".$end->locale('fr')->isoFormat('ll'), $validated['label']);
         // Traité : ne se traite plus.
-        $service->refuse($pending, $admin, 'Trop tard.');
+        $subscriptionService->refuse($pending, $admin, 'Trop tard.');
         $this->assertSame(SubscriptionStatusEnum::VALIDATED, $pending->fresh()->status);
 
         // Finie : prolongée d'aujourd'hui.
         $ended = $this->endingOffer($owner);
         $ended->update(['expires_at' => today()->subDays(5)]);
-        $service->validate($service->request($ended, $plan, $owner), $admin, PaymentMethodEnum::CASH);
+        $subscriptionService->validate($subscriptionService->request($ended, $plan, $owner), $admin, PaymentMethodEnum::CASH);
         $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(3)->subDay()->toDateString()], [$ended->fresh()->starts_at->toDateString(), $ended->fresh()->expires_at->toDateString()]);
 
         // Refusé : le motif, la période inchangée, « Prolonger » de nouveau proposé.
         $refused = $this->endingOffer($owner);
         $endBefore = $refused->expires_at->toDateString();
-        $service->refuse($service->request($refused, $plan, $owner), $admin, 'Aucun paiement reçu avec cette référence.');
+        $subscriptionService->refuse($subscriptionService->request($refused, $plan, $owner), $admin, 'Aucun paiement reçu avec cette référence.');
         $this->assertSame($endBefore, $refused->fresh()->expires_at->toDateString());
         $this->assertStringContainsString('Aucun paiement reçu avec cette référence.', $titled('Abonnement refusé')->data['body']);
         // À payer puis validée : le même fil, une carte dans l'onglet (décision 2026-12-04-fil-des-abonnements).

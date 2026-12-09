@@ -32,9 +32,9 @@ class SubjectParticipantsTest extends TestCase
         $this->assertSame([(int) $admin->getKey() => 'owner', (int) $subscriptionsTeam->getKey() => 'team'], $partner->conversationParticipants(Conversation::TOPIC_SUBSCRIPTION));
 
         // Deux conversations pour un même partenaire, une par sorte.
-        $service = app(ConversationService::class);
-        $validation = $service->for($partner, Conversation::TOPIC_VALIDATION);
-        $subscription = $service->for($partner, Conversation::TOPIC_SUBSCRIPTION);
+        $conversationService = app(ConversationService::class);
+        $validation = $conversationService->for($partner, Conversation::TOPIC_VALIDATION);
+        $subscription = $conversationService->for($partner, Conversation::TOPIC_SUBSCRIPTION);
         $this->assertFalse($validation->is($subscription));
         $this->assertSame(2, $partner->conversations()->count());
         $this->assertTrue($partner->acceptsMessages(Conversation::TOPIC_VALIDATION));

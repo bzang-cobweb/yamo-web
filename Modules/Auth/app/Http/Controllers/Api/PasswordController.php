@@ -16,12 +16,12 @@ class PasswordController
      * Changer son mot de passe. Les autres appareils sont déconnectés ; celui-ci
      * reste connecté.
      */
-    public function update(UpdatePasswordRequest $request, PasswordService $service): Response
+    public function update(UpdatePasswordRequest $request, PasswordService $passwordService): Response
     {
         /** @var User $user */
         $user = $request->user();
 
-        $service->update($user, $request->validated('password'));
+        $passwordService->update($user, $request->validated('password'));
 
         return response()->noContent();
     }

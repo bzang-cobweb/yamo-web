@@ -21,16 +21,16 @@ class EmailChangeController
      *
      * @response 202 array{challenge: string, channel: 'email', destination: string}
      */
-    public function store(EmailChangeRequest $request, EmailChangeService $service, ContactVerificationService $verification): JsonResponse
+    public function store(EmailChangeRequest $request, EmailChangeService $emailChangeService, ContactVerificationService $contactVerificationService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
         $email = (string) $request->validated('email');
 
         if ($user->email !== null && strcasecmp($user->email, $email) === 0) {
-            return response()->json($verification->start($user, VerificationChannel::EMAIL), 202);
+            return response()->json($contactVerificationService->start($user, VerificationChannel::EMAIL), 202);
         }
 
-        return response()->json($service->start($user, $request->validated()), 202);
+        return response()->json($emailChangeService->start($user, $request->validated()), 202);
     }
 }

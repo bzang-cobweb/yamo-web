@@ -18,29 +18,29 @@ use Modules\Partner\Services\PartnerInvitationService;
  */
 class PartnerInvitationController
 {
-    public function store(PartnerInviteRequest $request, Partner $partner, PartnerInvitationService $invitations): Response
+    public function store(PartnerInviteRequest $request, Partner $partner, PartnerInvitationService $partnerInvitationService): Response
     {
         /** @var User $actor */
         $actor = $request->user();
         /** @var array{email?: string|null, phone?: string|null, phone_country?: string|null} $data */
         $data = $request->validated();
-        $invitations->invite($partner, $data, $actor);
+        $partnerInvitationService->invite($partner, $data, $actor);
 
         return response()->noContent();
     }
 
-    public function destroy(Request $request, Partner $partner, PartnerInvitation $invitation, PartnerInvitationService $invitations): Response
+    public function destroy(Request $request, Partner $partner, PartnerInvitation $invitation, PartnerInvitationService $partnerInvitationService): Response
     {
-        $invitations->cancel($partner, $invitation);
+        $partnerInvitationService->cancel($partner, $invitation);
 
         return response()->noContent();
     }
 
-    public function answer(PartnerInvitationAnswerRequest $request, PartnerInvitation $invitation, PartnerInvitationService $invitations): Response
+    public function answer(PartnerInvitationAnswerRequest $request, PartnerInvitation $invitation, PartnerInvitationService $partnerInvitationService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $invitations->answer($invitation, $user, $request->string('answer')->toString() === PartnerInvitationAnswerForm::ACCEPT);
+        $partnerInvitationService->answer($invitation, $user, $request->string('answer')->toString() === PartnerInvitationAnswerForm::ACCEPT);
 
         return response()->noContent();
     }

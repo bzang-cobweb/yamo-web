@@ -23,10 +23,10 @@ class WishlistController
      *
      * @return JsonResponse{data: array{title: string, link: string, items: list<array<string, mixed>>}|null}
      */
-    public function recent(Request $request, WishlistService $wishlists): JsonResponse
+    public function recent(Request $request, WishlistService $wishlistService): JsonResponse
     {
         $user = $request->user();
-        $recent = $wishlists->recentList($user);
+        $recent = $wishlistService->recentList($user);
         $items = $recent === null ? [] : (new OfferBrowseListing($user))->recentOffers($recent);
 
         return response()->json(['data' => $items === [] || $recent === null ? null : [
@@ -59,9 +59,9 @@ class WishlistController
     /**
      * Retirer une offre de sa liste.
      */
-    public function removeOffer(Wishlist $wishlist, Offer $offer, WishlistService $wishlists): Response
+    public function removeOffer(Wishlist $wishlist, Offer $offer, WishlistService $wishlistService): Response
     {
-        $wishlists->remove($wishlist, $offer);
+        $wishlistService->remove($wishlist, $offer);
 
         return response()->noContent();
     }

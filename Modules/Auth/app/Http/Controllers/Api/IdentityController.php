@@ -12,11 +12,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /** Envoyer ses documents d'identité (décision 2026-11-25-identification). */
 class IdentityController
 {
-    public function update(IdentityRequest $request, IdentityDocumentService $documents): Response
+    public function update(IdentityRequest $request, IdentityDocumentService $identityDocumentService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $documents->submit($user, $request->validated());
+        $identityDocumentService->submit($user, $request->validated());
 
         return response()->noContent();
     }

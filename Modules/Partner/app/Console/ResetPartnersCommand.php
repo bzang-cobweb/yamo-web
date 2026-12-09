@@ -30,7 +30,7 @@ class ResetPartnersCommand extends Command
 
     protected $description = 'Vide les fils des partenaires et leurs invitations, puis rouvre le fil de chaque partenaire';
 
-    public function handle(PartnerNotifierService $notifier): int
+    public function handle(PartnerNotifierService $partnerNotifierService): int
     {
         if (app()->isProduction()) {
             $this->error('Refusé en production.');
@@ -56,9 +56,9 @@ class ResetPartnersCommand extends Command
         });
 
         $threads = 0;
-        Partner::query()->has('users')->chunkById(100, function ($partners) use ($notifier, &$threads): void {
+        Partner::query()->has('users')->chunkById(100, function ($partners) use ($partnerNotifierService, &$threads): void {
             foreach ($partners as $partner) {
-                $threads += $notifier->startThread($partner, read: true) ? 1 : 0;
+                $threads += $partnerNotifierService->startThread($partner, read: true) ? 1 : 0;
             }
         });
 

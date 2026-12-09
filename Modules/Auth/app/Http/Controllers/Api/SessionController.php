@@ -26,9 +26,9 @@ class SessionController
      * @response array{data: UserResource, token: string}
      * @response array{next: 'register', challenge: string}
      */
-    public function store(SessionRequest $request, SessionService $service): UserResource|JsonResponse
+    public function store(SessionRequest $request, SessionService $sessionService): UserResource|JsonResponse
     {
-        $result = $service->open($request->validated(), (string) ($request->input('device_name') ?: 'app'));
+        $result = $sessionService->open($request->validated(), (string) ($request->input('device_name') ?: 'app'));
 
         if (isset($result['next'])) {
             return response()->json($result);

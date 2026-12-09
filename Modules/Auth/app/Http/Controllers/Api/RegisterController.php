@@ -24,9 +24,9 @@ class RegisterController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function code(RegisterStartRequest $request, LoginService $service): JsonResponse
+    public function code(RegisterStartRequest $request, LoginService $loginService): JsonResponse
     {
-        return response()->json($service->start($request->validated(), LoginService::VIA_SIGNUP), 202);
+        return response()->json($loginService->start($request->validated(), LoginService::VIA_SIGNUP), 202);
     }
 
     /**
@@ -42,9 +42,9 @@ class RegisterController
      *
      * @response 201 array{data: UserResource, token: string}
      */
-    public function register(RegisterRequest $request, RegisterService $service): JsonResponse
+    public function register(RegisterRequest $request, RegisterService $registerService): JsonResponse
     {
-        $result = $service->register($request->validated(), (string) ($request->input('device_name') ?: 'app'));
+        $result = $registerService->register($request->validated(), (string) ($request->input('device_name') ?: 'app'));
 
         return (new UserResource($result['user']))->additional([
             /** Jeton Sanctum de l'appareil. */

@@ -32,9 +32,9 @@ class OfferController
      * La fiche ouverte, par n'importe quel lien : un clic de plus, sauf pour son propriétaire (décisions
      * 2026-11-25-compteurs-offres et 2026-11-25-clic-a-l-ouverture). 404 si l'offre n'est pas visible des autres.
      */
-    public function click(Request $request, Offer $offer, OfferCounterService $counters): Response
+    public function click(Request $request, Offer $offer, OfferCounterService $offerCounterService): Response
     {
-        abort_unless($counters->click($offer, $request->user('sanctum')), 404);
+        abort_unless($offerCounterService->click($offer, $request->user('sanctum')), 404);
 
         return response()->noContent();
     }
@@ -57,15 +57,15 @@ class OfferController
     /**
      * Ajouter une offre : champs communs et attributs du domaine.
      */
-    public function store(OfferRequest $request, OfferService $service, OfferPhotoService $photos, DomainRegistry $domains): Response
+    public function store(OfferRequest $request, OfferService $offerService, OfferPhotoService $offerPhotoService, DomainRegistry $domains): Response
     {
         /** @var User $user */
         $user = $request->user();
         // L'offre et ses photos ensemble (décision 2026-11-19-contrat-champ-upload-photos).
-        DB::transaction(function () use ($request, $service, $photos, $domains, $user): void {
+        DB::transaction(function () use ($request, $offerService, $offerPhotoService, $domains, $user): void {
             // À la création, la langue du compte, qui devient la langue d'origine.
-            $offer = $service->create($user, $domains->require(), CurrentCountry::require(), $request->validated(), $user->preferredLocale());
-            $photos->sync($offer, $user->getKey(), $request->validated('photos', []));
+            $offer = $offerService->create($user, $domains->require(), CurrentCountry::require(), $request->validated(), $user->preferredLocale());
+            $offerPhotoService->sync($offer, $user->getKey(), $request->validated('photos', []));
         });
 
         return response()->noContent();
@@ -74,7 +74,7 @@ class OfferController
     /**
      * Modifier une de ses offres.
      */
-    public function update(OfferRequest $request, Offer $offer, OfferService $service, OfferPhotoService $photos, DomainRegistry $domains): Response
+    public function update(OfferRequest $request, Offer $offer, OfferService $offerService, OfferPhotoService $offerPhotoService, DomainRegistry $domains): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -86,11 +86,11 @@ class OfferController
         $data = $form->isSection() ? array_replace($form->keptInput(), $request->validated()) : $request->validated();
         // Une valeur figée, en lecture seule, n'est pas validée : celle de l'offre (décision 2026-12-06-louer-vendre-lecture-seule).
         $data = array_replace($data, $form->fixedValues());
-        DB::transaction(function () use ($request, $offer, $service, $photos, $domains, $user, $data, $form): void {
+        DB::transaction(function () use ($request, $offer, $offerService, $offerPhotoService, $domains, $user, $data, $form): void {
             // La langue choisie à l'étape « Langue », sinon celle du compte (décision 2026-11-19-contrat-langue-saisie-allemand).
-            $service->update($offer, $domains->require(), $data, $request->validated(OfferForm::CONTENT_LOCALE) ?? $user->preferredLocale());
+            $offerService->update($offer, $domains->require(), $data, $request->validated(OfferForm::CONTENT_LOCALE) ?? $user->preferredLocale());
             if (! $form->isSection() || array_key_exists('photos', $request->validated())) {
-                $photos->sync($offer, $user->getKey(), $request->validated('photos', []));
+                $offerPhotoService->sync($offer, $user->getKey(), $request->validated('photos', []));
             }
         });
 
@@ -124,19 +124,19 @@ class OfferController
      * Prolonger la période d'affichage de son offre publiée : un abonnement, gratuit et validé tout de suite, ou à payer
      * hors de l'app et validé au back-office (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements).
      */
-    public function extend(Request $request, Offer $offer, SubscriptionService $subscriptions): Response
+    public function extend(Request $request, Offer $offer, SubscriptionService $subscriptionService): Response
     {
         $user = $request->user();
         // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
-        $plan = $subscriptions->planFor($offer, $request->input(SubscriptionExtendForm::FIELD));
-        $subscriptions->request($offer, $plan, $user instanceof User ? $user : null);
+        $plan = $subscriptionService->planFor($offer, $request->input(SubscriptionExtendForm::FIELD));
+        $subscriptionService->request($offer, $plan, $user instanceof User ? $user : null);
 
         return response()->noContent();
     }
 
-    public function destroy(Offer $offer, OfferService $service): Response
+    public function destroy(Offer $offer, OfferService $offerService): Response
     {
-        $service->delete($offer);
+        $offerService->delete($offer);
 
         return response()->noContent();
     }

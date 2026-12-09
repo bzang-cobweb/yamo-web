@@ -35,10 +35,10 @@ class MessageServiceTest extends TestCase
     public function test_a_subject_gets_one_conversation_per_topic_with_its_participants(): void
     {
         $exchange = $this->exchange();
-        $service = app(ConversationService::class);
+        $conversationService = app(ConversationService::class);
 
-        $first = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
-        $again = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $first = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $again = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
 
         $this->assertTrue($first->is($again));
         $this->assertSame(1, Conversation::query()->count());
@@ -53,10 +53,10 @@ class MessageServiceTest extends TestCase
         $visitor = $exchange->user;
         $owner = $exchange->offer->user;
         $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
-        $messages = app(MessageService::class);
+        $messageService = app(MessageService::class);
 
-        $messages->send($conversation, $visitor, '  Bonjour, encore libre ?  ');
-        $messages->send($conversation, $visitor, 'Pour trois nuits.');
+        $messageService->send($conversation, $visitor, '  Bonjour, encore libre ?  ');
+        $messageService->send($conversation, $visitor, 'Pour trois nuits.');
 
         $this->assertSame(['Bonjour, encore libre ?', 'Pour trois nuits.'], $conversation->messages()->pluck('body')->all());
         $this->assertSame([2, 0], [$this->unread($conversation, $owner), $this->unread($conversation, $visitor)]);
@@ -68,22 +68,22 @@ class MessageServiceTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
 
         // Il répond : ses non lues à zéro, celles du visiteur à un.
-        $messages->send($conversation, $owner, 'Oui.');
+        $messageService->send($conversation, $owner, 'Oui.');
         $this->assertSame([0, 1], [$this->unread($conversation, $owner), $this->unread($conversation, $visitor)]);
 
         // Ouvrir : tout est lu.
-        $messages->markRead($conversation, $visitor);
+        $messageService->markRead($conversation, $visitor);
         $this->assertSame(0, $this->unread($conversation, $visitor));
     }
 
     public function test_finding_the_conversation_again_keeps_each_participants_reading(): void
     {
         $exchange = $this->exchange();
-        $service = app(ConversationService::class);
-        $conversation = $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversationService = app(ConversationService::class);
+        $conversation = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
         app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour.');
 
-        $service->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
 
         $this->assertSame(1, $this->unread($conversation, $exchange->offer->user));
         $this->assertNotNull($conversation->participants()->newPivotQuery()->where('user_id', $exchange->user_id)->value('last_read_at'));

@@ -28,7 +28,7 @@ class AddressSuggestionController
      * Au plus 10 adresses (une adresse est unique par pays), par ordre de rue ; rien
      * sous 3 caractères. Chaque suggestion remplit le code postal et la ville.
      */
-    public function index(Request $request, AddressService $service): AnonymousResourceCollection
+    public function index(Request $request, AddressService $addressService): AnonymousResourceCollection
     {
         $request->validate([
             /** Le début ou un morceau de la rue. @example Njo */
@@ -39,7 +39,7 @@ class AddressSuggestionController
         // Rien sous 3 caractères ; sinon la même recherche que le back-office (`AddressService::suggest()`).
         $addresses = mb_strlen($term) < self::MIN_LENGTH
             ? new Collection
-            : $service->suggest($term, CurrentCountry::require()->getKey(), self::LIMIT);
+            : $addressService->suggest($term, CurrentCountry::require()->getKey(), self::LIMIT);
 
         return AddressSuggestionResource::collection($addresses);
     }

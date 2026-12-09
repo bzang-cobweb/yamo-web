@@ -112,16 +112,16 @@ class BookingNotificationsTest extends TestCase
     public function test_each_step_is_an_event(): void
     {
         Event::fake([BookingRequested::class, BookingAnswered::class, BookingCancelled::class]);
-        $service = app(BookingService::class);
+        $bookingService = app(BookingService::class);
         $booking = $this->booking();
 
-        $requested = $service->request($booking->user, $booking->offer, ['check_in' => today()->addDay()->toDateString(), 'check_out' => today()->addDays(3)->toDateString(), 'guests' => 1]);
+        $requested = $bookingService->request($booking->user, $booking->offer, ['check_in' => today()->addDay()->toDateString(), 'check_out' => today()->addDays(3)->toDateString(), 'guests' => 1]);
         Event::assertDispatched(BookingRequested::class, fn (BookingRequested $event): bool => $event->booking->is($requested));
 
-        $service->answer($booking, true);
+        $bookingService->answer($booking, true);
         Event::assertDispatched(BookingAnswered::class, fn (BookingAnswered $event): bool => $event->booking->is($booking));
 
-        $service->cancel($booking);
+        $bookingService->cancel($booking);
         Event::assertDispatched(BookingCancelled::class);
     }
 

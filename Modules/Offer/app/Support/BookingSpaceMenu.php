@@ -35,7 +35,7 @@ final class BookingSpaceMenu
 {
     public const PREFIX = 'booking';
 
-    public function __construct(private readonly BookingThreadDetailsService $details) {}
+    public function __construct(private readonly BookingThreadDetailsService $bookingThreadDetailsService) {}
 
     /** Le nom du sous-menu de la demande `$booking`. */
     public static function name(Booking|int|string $booking): string
@@ -78,7 +78,7 @@ final class BookingSpaceMenu
             return $this->calendar($booking, $mine, $owner, $locale);
         }
         [$title] = OfferCardTitle::of($booking->offer, $locale);
-        $full = $this->details->forThread((int) $booking->getKey(), [], $user);
+        $full = $this->bookingThreadDetailsService->forThread((int) $booking->getKey(), [], $user);
         [$footer, $menu] = $this->actions($booking, $mine, $owner);
         // La discussion : une icône dans la barre du haut, ses non lues en pastille ; son fil supprimé, une ligne le dit
         // (décision 2026-12-08-discussion-dans-la-barre).

@@ -21,9 +21,9 @@ class LoginController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function login(LoginRequest $request, LoginService $service): JsonResponse
+    public function login(LoginRequest $request, LoginService $loginService): JsonResponse
     {
-        return response()->json($service->attempt($request->validated()), 202);
+        return response()->json($loginService->attempt($request->validated()), 202);
     }
 
     /**
@@ -34,8 +34,8 @@ class LoginController
      *
      * @response 202 array{challenge: string, channel: 'email'|'sms', destination: string}
      */
-    public function code(RegisterStartRequest $request, LoginService $service): JsonResponse
+    public function code(RegisterStartRequest $request, LoginService $loginService): JsonResponse
     {
-        return response()->json($service->start($request->validated(), LoginService::VIA_CODE), 202);
+        return response()->json($loginService->start($request->validated(), LoginService::VIA_CODE), 202);
     }
 }

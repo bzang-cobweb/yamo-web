@@ -15,9 +15,9 @@ class PurgeDeletedAccountsCommand extends Command
 
     protected $description = 'Purge les comptes supprimés depuis plus que le délai de restauration';
 
-    public function handle(AccountDeletionService $service): int
+    public function handle(AccountDeletionService $accountDeletionService): int
     {
-        $this->info(__('auth::form.delete_account.purged', ['count' => $service->purgeExpired()]));
+        $this->info(__('auth::form.delete_account.purged', ['count' => $accountDeletionService->purgeExpired()]));
 
         return self::SUCCESS;
     }

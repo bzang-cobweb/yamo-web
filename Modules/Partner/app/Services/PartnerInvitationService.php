@@ -24,7 +24,7 @@ use Modules\Partner\Notifications\PartnerInvitationSent;
  */
 final class PartnerInvitationService
 {
-    public function __construct(private readonly PartnerNotifierService $notifier) {}
+    public function __construct(private readonly PartnerNotifierService $partnerNotifierService) {}
 
     /**
      * Invite le contact saisi (`email`, ou `phone` et `phone_country`). Déjà membre : rien. Déjà invité : l'expiration
@@ -127,7 +127,7 @@ final class PartnerInvitationService
 
         // Ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         if ($joined) {
-            $this->notifier->memberJoined($invitation->partner, $user, $invitation->invited_by);
+            $this->partnerNotifierService->memberJoined($invitation->partner, $user, $invitation->invited_by);
         }
     }
 

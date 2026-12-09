@@ -21,11 +21,11 @@ class UserAddressController
      * Ajouter une adresse avec son destinataire : l'adresse identique existante
      * est reprise, sinon elle est créée.
      */
-    public function store(UserAddressRequest $request, UserAddressService $service): Response
+    public function store(UserAddressRequest $request, UserAddressService $userAddressService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $service->attach($user, $request->validated());
+        $userAddressService->attach($user, $request->validated());
 
         return response()->noContent();
     }
@@ -34,9 +34,9 @@ class UserAddressController
      * Modifier une de ses adresses : le destinataire change sur place ; l'adresse
      * saisie est reprise ou créée. L'adresse précédente n'est pas modifiée.
      */
-    public function update(UserAddressRequest $request, UserAddress $userAddress, UserAddressService $service): Response
+    public function update(UserAddressRequest $request, UserAddress $userAddress, UserAddressService $userAddressService): Response
     {
-        $service->update($userAddress, $request->validated());
+        $userAddressService->update($userAddress, $request->validated());
 
         return response()->noContent();
     }
@@ -44,9 +44,9 @@ class UserAddressController
     /**
      * Retirer une de ses adresses ; l'adresse reste dans son pays.
      */
-    public function destroy(Request $request, UserAddress $userAddress, UserAddressService $service): Response
+    public function destroy(Request $request, UserAddress $userAddress, UserAddressService $userAddressService): Response
     {
-        $service->detach($userAddress);
+        $userAddressService->detach($userAddress);
 
         return response()->noContent();
     }

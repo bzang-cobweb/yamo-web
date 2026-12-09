@@ -16,11 +16,11 @@ class ResidenceController
     /**
      * La créer ou la modifier.
      */
-    public function update(UpdateResidenceRequest $request, UserAddressService $service): Response
+    public function update(UpdateResidenceRequest $request, UserAddressService $userAddressService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $service->saveResidence($user, $request->validated());
+        $userAddressService->saveResidence($user, $request->validated());
 
         return response()->noContent();
     }

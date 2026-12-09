@@ -49,9 +49,9 @@ class SubscriptionConversationTest extends TestCase
         $offer = Offer::factory()->create(['status' => 'published', 'country_id' => $this->cameroon->getKey()]);
         $owner = $offer->user;
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 6, 'price' => 25000]);
-        $service = app(SubscriptionService::class);
+        $subscriptionService = app(SubscriptionService::class);
 
-        $subscription = $service->request($offer, $plan, $owner);
+        $subscription = $subscriptionService->request($offer, $plan, $owner);
         $conversation = $offer->conversation(Conversation::TOPIC_SUBSCRIPTION);
         $this->assertNotNull($conversation);
         $requested = $conversation->messages()->sole();
@@ -59,8 +59,8 @@ class SubscriptionConversationTest extends TestCase
         // Une non lue chez l'équipe seulement.
         $this->assertSame([1, 0], [$this->unread($conversation, $team->getKey()), $this->unread($conversation, $owner->getKey())]);
 
-        $service->message($subscription, $owner, 'Paiement envoyé.', fromTeam: false);
-        $service->validate($subscription->refresh(), $team);
+        $subscriptionService->message($subscription, $owner, 'Paiement envoyé.', fromTeam: false);
+        $subscriptionService->validate($subscription->refresh(), $team);
 
         $this->assertSame([['requested', null], ['message', 'Paiement envoyé.'], ['validated', null]], $conversation->messages()->get()->map(fn (ConversationMessage $row): array => [$row->event ?? $row->type, $row->event === null ? $row->body : null])->all());
         $this->assertSame(1, $this->unread($conversation, $owner->getKey()));
@@ -82,9 +82,9 @@ class SubscriptionConversationTest extends TestCase
         $admin = User::factory()->create();
         $member = User::factory()->create();
         $partner->users()->attach([$admin->getKey() => ['is_admin' => true], $member->getKey() => ['is_admin' => false]]);
-        $notifier = app(PartnerNotifierService::class);
+        $partnerNotifierService = app(PartnerNotifierService::class);
 
-        $notifier->message($partner, $member, 'Le logo est prêt.');
+        $partnerNotifierService->message($partner, $member, 'Le logo est prêt.');
 
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $this->assertSame('Le logo est prêt.', $conversation->messages()->sole()->body);
@@ -104,14 +104,14 @@ class SubscriptionConversationTest extends TestCase
         $partner = Partner::factory()->for($this->cameroon)->create();
         $admin = User::factory()->create();
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
-        $notifier = app(PartnerNotifierService::class);
+        $partnerNotifierService = app(PartnerNotifierService::class);
 
-        $notifier->submitted($partner, $admin->getKey(), created: false, changes: [['field' => 'name', 'old' => 'A', 'new' => 'B']]);
-        $notifier->edited($partner, $team->getKey(), created: false);
+        $partnerNotifierService->submitted($partner, $admin->getKey(), created: false, changes: [['field' => 'name', 'old' => 'A', 'new' => 'B']]);
+        $partnerNotifierService->edited($partner, $team->getKey(), created: false);
         $newcomer = User::factory()->create();
         $partner->users()->attach($newcomer->getKey(), ['is_admin' => false]);
-        $notifier->memberJoined($partner, $newcomer, $admin->getKey());
-        $notifier->message($partner, $admin, 'Bienvenue.');
+        $partnerNotifierService->memberJoined($partner, $newcomer, $admin->getKey());
+        $partnerNotifierService->message($partner, $admin, 'Bienvenue.');
 
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $this->assertSame(['submitted_updated', 'team_updated', 'member_joined', null], $conversation->messages()->pluck('event')->all());

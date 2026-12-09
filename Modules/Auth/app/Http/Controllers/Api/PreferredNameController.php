@@ -16,11 +16,11 @@ class PreferredNameController
     /**
      * Le changer ; vide, il ne change pas. Déjà pris par un autre compte : 422 sur `name`.
      */
-    public function update(UpdatePreferredNameRequest $request, PersonalInfoService $service): UserResource
+    public function update(UpdatePreferredNameRequest $request, PersonalInfoService $personalInfoService): UserResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        return new UserResource($service->rename($user, $request->validated('name')));
+        return new UserResource($personalInfoService->rename($user, $request->validated('name')));
     }
 }

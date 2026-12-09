@@ -51,14 +51,14 @@ class VerificationController
     public function verify(
         VerifyCodeRequest $request,
         VerificationCodeService $codeService,
-        LoginService $login,
-        EmailChangeService $emailChange,
-        PhoneChangeService $phoneChange,
-        PasswordResetService $passwordReset,
-        ContactVerificationService $contactVerification,
-        AccountDeletionService $accountDeletion,
-        UserPhoneService $userPhones,
-        PersonalDataService $personalData,
+        LoginService $loginService,
+        EmailChangeService $emailChangeService,
+        PhoneChangeService $phoneChangeService,
+        PasswordResetService $passwordResetService,
+        ContactVerificationService $contactVerificationService,
+        AccountDeletionService $accountDeletionService,
+        UserPhoneService $userPhoneService,
+        PersonalDataService $personalDataService,
     ): UserResource|JsonResponse {
         /** @var User|null $actingUser */
         $actingUser = $request->user('sanctum');
@@ -67,18 +67,18 @@ class VerificationController
         $verified = $codeService->verify((string) $request->input('challenge'), $channel, (string) $request->input('code'), $actingUser);
 
         $result = match ($verified->purpose) {
-            VerificationPurpose::LOGIN, VerificationPurpose::REGISTER => $login->verified($verified, (string) ($request->input('device_name') ?: 'app')),
-            VerificationPurpose::CHANGE_EMAIL => $emailChange->complete($verified),
-            VerificationPurpose::CONFIRM_EMAIL_CHANGE => $emailChange->confirm($verified),
-            VerificationPurpose::CHANGE_PHONE => $phoneChange->complete($verified),
-            VerificationPurpose::CONFIRM_PHONE_CHANGE => $phoneChange->confirm($verified),
-            VerificationPurpose::ADD_PHONE => $userPhones->complete($verified),
-            VerificationPurpose::RESET_PASSWORD => $passwordReset->confirm($verified),
-            VerificationPurpose::VERIFY_EMAIL, VerificationPurpose::VERIFY_PHONE => $contactVerification->complete($verified),
-            VerificationPurpose::DELETE_ACCOUNT => $accountDeletion->complete($verified),
-            VerificationPurpose::VERIFY_EXTRA_PHONE => $userPhones->completeVerification($verified),
-            VerificationPurpose::REMOVE_PHONE => $userPhones->completeRemoval($verified),
-            VerificationPurpose::PERSONAL_DATA => $personalData->complete($verified),
+            VerificationPurpose::LOGIN, VerificationPurpose::REGISTER => $loginService->verified($verified, (string) ($request->input('device_name') ?: 'app')),
+            VerificationPurpose::CHANGE_EMAIL => $emailChangeService->complete($verified),
+            VerificationPurpose::CONFIRM_EMAIL_CHANGE => $emailChangeService->confirm($verified),
+            VerificationPurpose::CHANGE_PHONE => $phoneChangeService->complete($verified),
+            VerificationPurpose::CONFIRM_PHONE_CHANGE => $phoneChangeService->confirm($verified),
+            VerificationPurpose::ADD_PHONE => $userPhoneService->complete($verified),
+            VerificationPurpose::RESET_PASSWORD => $passwordResetService->confirm($verified),
+            VerificationPurpose::VERIFY_EMAIL, VerificationPurpose::VERIFY_PHONE => $contactVerificationService->complete($verified),
+            VerificationPurpose::DELETE_ACCOUNT => $accountDeletionService->complete($verified),
+            VerificationPurpose::VERIFY_EXTRA_PHONE => $userPhoneService->completeVerification($verified),
+            VerificationPurpose::REMOVE_PHONE => $userPhoneService->completeRemoval($verified),
+            VerificationPurpose::PERSONAL_DATA => $personalDataService->complete($verified),
         };
 
         if ($result instanceof User) {

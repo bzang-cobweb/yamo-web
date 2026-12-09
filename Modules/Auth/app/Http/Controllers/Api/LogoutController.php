@@ -15,11 +15,11 @@ class LogoutController
     /**
      * Déconnexion : révoque le jeton utilisé par la requête.
      */
-    public function logout(Request $request, LogoutService $service): Response
+    public function logout(Request $request, LogoutService $logoutService): Response
     {
         /** @var User $user */
         $user = $request->user();
-        $service->logout($user);
+        $logoutService->logout($user);
 
         return response()->noContent();
     }

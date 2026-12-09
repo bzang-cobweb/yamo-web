@@ -19,11 +19,11 @@ class PersonalDataController
      *
      * @response 202 array{challenge: string, channel: 'email', destination: string}
      */
-    public function store(PersonalDataRequest $request, PersonalDataService $service): JsonResponse
+    public function store(PersonalDataRequest $request, PersonalDataService $personalDataService): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json($service->start($user), 202);
+        return response()->json($personalDataService->start($user), 202);
     }
 }
