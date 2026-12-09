@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // En tête d'une conversation longue (décision 2026-12-09-conversation-par-pages-et-mes-offres).
+    'older' => 'Frühere Nachrichten anzeigen',
     'empty' => 'Die Nachricht ist leer.',
     'closed' => 'Diese Unterhaltung ist geschlossen: keine Nachrichten mehr.',
     'subject' => 'Neue Nachricht von :name',

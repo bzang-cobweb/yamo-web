@@ -28,6 +28,7 @@ use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestCancelled;
@@ -744,14 +745,18 @@ class BookingApiTest extends TestCase
         $notify(Booking::factory()->for($other)->status(BookingStatusEnum::REFUSED)->create(), true);
         // Celles d'un autre membre ne comptent pas.
         $notify($first, false, $this->member());
+        // Un message d'un visiteur sur l'offre, non lu : sa conversation compte aussi (décision
+        // 2026-12-09-conversation-par-pages-et-mes-offres).
+        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE), $exchange->user, 'Encore libre ?', alert: false);
 
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         $this->assertSame([[
-            'label' => '3 notifications non lues',
-            'list' => 'notifications',
-            // Demandes de ce logement, non lues, sans filtre de statut.
-            'filter' => ['subject' => 'offer', 'type' => 'booking', 'offer' => (string) $offer->getKey(), 'unread' => 'yes'],
-            'link' => '/notifications/filtered',
+            // Ses conversations non lues sur ce logement, une par conversation, quel que soit le statut de la demande.
+            'label' => '4 notifications non lues',
+            'list' => 'conversations',
+            'filter' => ['offer' => (string) $offer->getKey()],
+            'link' => null,
         ]], array_slice($items[(string) $offer->getKey()]['counters'], 1));
         $this->assertSame([], $items[(string) $other->getKey()]['counters']);
 

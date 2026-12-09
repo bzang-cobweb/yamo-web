@@ -148,7 +148,8 @@ class PartnerNotifierService
      */
     public function startThread(Partner $partner, bool $read = false): bool
     {
-        if (DatabaseNotification::query()->where('thread', $partner->groupThread())->exists()) {
+        // Le fil, c'est sa conversation : ses alertes peuvent avoir été effacées (chantier 2026-12-08-conversations).
+        if ($partner->conversation(Conversation::TOPIC_VALIDATION)?->messages()->exists()) {
             return false;
         }
         $member = $partner->users()->orderByPivot('is_admin', 'desc')->orderBy('users.id')->first();

@@ -12,6 +12,9 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Auth\Services\UserAddressService;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
 use Modules\Offer\Domains\DomainRegistry;
@@ -22,6 +25,7 @@ use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Notifications\BookingReviewInvitation;
@@ -58,6 +62,12 @@ class DemoSeeder extends Seeder
 
     /** Mot de passe de démonstration, comme celui des factories. */
     private const PASSWORD = 'password';
+
+    /** Les messages sur une offre du membre : [visiteur, indice de l'offre publiée, [[du visiteur ?, texte]…]]. */
+    private const OFFER_MESSAGES = [
+        [1, 0, [[true, 'Bonjour, le logement est-il disponible en janvier ?'], [false, 'Bonjour, oui, à partir du 5 janvier.'], [true, 'Parfait, je fais ma demande ce soir.']]],
+        [2, 1, [[true, 'Bonsoir, les charges sont-elles comprises dans le prix ?']]],
+    ];
 
     public function run(): void
     {
@@ -111,8 +121,39 @@ class DemoSeeder extends Seeder
         }
         $this->displayPeriods($member);
         $this->bookings($member);
+        $this->offerMessages($member);
         $this->completedForReview($member);
         $this->reviewInvitations($member);
+    }
+
+    /**
+     * Des messages de visiteurs sur les offres du membre, hors demande (chantier 2026-12-08-conversations, étape 8) :
+     * l'onglet « Messages » et le lien « Messages » d'une offre ne sont pas vides. Le membre répond au premier, pas au
+     * second (une non lue chez lui). Sans alerte (ni e-mail ni SMS). Rejouable.
+     */
+    private function offerMessages(User $member): void
+    {
+        $offers = Offer::query()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::PUBLISHED)->orderBy('id')->get()->values();
+        if ($offers->count() < 2 || OfferMessage::query()->whereIn('offer_id', $offers->modelKeys())->exists()) {
+            return;
+        }
+
+        $messageService = app(MessageService::class);
+        $clock = now()->subDays(2)->setTime(14, 0);
+        try {
+            foreach (self::OFFER_MESSAGES as [$visitor, $offerIndex, $lines]) {
+                $author = User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail();
+                $exchange = OfferMessage::query()->create(['offer_id' => $offers->get($offerIndex)->getKey(), 'user_id' => $author->getKey()]);
+                $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+                foreach ($lines as [$fromVisitor, $text]) {
+                    $clock = $clock->copy()->addMinutes(43);
+                    Carbon::setTestNow($clock);
+                    $messageService->send($conversation, $fromVisitor ? $author : $member, $text, [$fromVisitor ? $member : $author], alert: false);
+                }
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     /**
@@ -147,17 +188,17 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        $service = app(BookingService::class);
+        $bookingService = app(BookingService::class);
         $queue = config('queue.default');
         config(['queue.default' => 'sync']);
         try {
             Carbon::setTestNow(now()->subDays(10)->setTime(10, 0));
-            $booking = $service->request($member, $offer, [
+            $booking = $bookingService->request($member, $offer, [
                 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests' => 2,
                 'message' => 'Un court séjour pour un mariage en famille.',
             ]);
             Carbon::setTestNow(now()->addHours(3));
-            $service->answer($booking->refresh(), true);
+            $bookingService->answer($booking->refresh(), true);
         } finally {
             Carbon::setTestNow();
             config(['queue.default' => $queue]);
@@ -221,16 +262,16 @@ class DemoSeeder extends Seeder
             return null;
         }
 
-        $service = app(BookingService::class);
+        $bookingService = app(BookingService::class);
         $queue = config('queue.default');
         config(['queue.default' => 'sync']);
         try {
             Carbon::setTestNow(now()->subDays($from + 3)->setTime(10, 0));
-            $booking = $service->request($guest, $offer, [
+            $booking = $bookingService->request($guest, $offer, [
                 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests' => 2, 'message' => $message,
             ]);
             Carbon::setTestNow(now()->addHours(2));
-            $service->answer($booking->refresh(), true);
+            $bookingService->answer($booking->refresh(), true);
         } finally {
             Carbon::setTestNow();
             config(['queue.default' => $queue]);
@@ -280,22 +321,22 @@ class DemoSeeder extends Seeder
         if ($visitor === null) {
             return;
         }
-        $wishlists = app(WishlistService::class);
+        $wishlistService = app(WishlistService::class);
         foreach ([0, 4, 10] as $index) {
             $offer = $offers->get($index);
             if ($offer instanceof Offer) {
-                $wishlists->add($visitor, $offer);
+                $wishlistService->add($visitor, $offer);
             }
         }
         $holidays = Wishlist::query()->ownedBy($visitor->getKey())->custom()->where('name', 'Vacances')->first();
         $offer = $offers->get(6);
         if ($offer instanceof Offer) {
-            $wishlists->add($visitor, $offer, $holidays?->getKey(), $holidays === null ? 'Vacances' : null);
+            $wishlistService->add($visitor, $offer, $holidays?->getKey(), $holidays === null ? 'Vacances' : null);
         }
         foreach ([1, 3, 5, 7] as $index) {
             $offer = $offers->get($index);
             if ($offer instanceof Offer) {
-                $wishlists->recordView($visitor, $offer);
+                $wishlistService->recordView($visitor, $offer);
             }
         }
     }
@@ -368,7 +409,7 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        $service = app(BookingService::class);
+        $bookingService = app(BookingService::class);
         $queue = config('queue.default');
         config(['queue.default' => 'sync']);
         $today = today();
@@ -383,7 +424,7 @@ class DemoSeeder extends Seeder
             foreach (self::BOOKINGS as $key => [$visitor, $offerIndex, $from, $to, $guests, $message]) {
                 $tick();
                 $message = $message === self::LONG_MESSAGE ? mb_substr(str_repeat(self::LONG_MESSAGE, 10), 0, Booking::MESSAGE_MAX_LENGTH) : $message;
-                $made[$key] = $service->request(
+                $made[$key] = $bookingService->request(
                     User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail(),
                     $offers->get($offerIndex) ?? throw new LogicException("Logement {$offerIndex} absent."),
                     ['check_in' => $today->copy()->addDays($from)->toDateString(), 'check_out' => $to === null ? null : $today->copy()->addDays($to)->toDateString(), 'guests' => $guests, 'message' => $message],
@@ -394,9 +435,9 @@ class DemoSeeder extends Seeder
                 $tick();
                 $booking = $made[$key]->refresh();
                 match ($answer) {
-                    'accept' => $service->answer($booking, true),
-                    'refuse' => $service->answer($booking, false, $note),
-                    'cancel' => $service->cancel($booking),
+                    'accept' => $bookingService->answer($booking, true),
+                    'refuse' => $bookingService->answer($booking, false, $note),
+                    'cancel' => $bookingService->cancel($booking),
                 };
             }
 
@@ -412,12 +453,12 @@ class DemoSeeder extends Seeder
             foreach (self::MEMBER_BOOKINGS as [$offerIndex, $from, $to, $guests, $message, $answer]) {
                 $tick();
                 $offer = Offer::query()->where('user_id', '!=', $member->getKey())->where('title->fr', self::OTHER_OFFERS[$offerIndex][0]['fr'])->firstOrFail();
-                $booking = $service->request($member, $offer, [
+                $booking = $bookingService->request($member, $offer, [
                     'check_in' => $today->copy()->addDays($from)->toDateString(), 'check_out' => $to === null ? null : $today->copy()->addDays($to)->toDateString(), 'guests' => $guests, 'message' => $message,
                 ]);
                 if ($answer !== null) {
                     $tick();
-                    $service->answer($booking->refresh(), $answer === 'accept');
+                    $bookingService->answer($booking->refresh(), $answer === 'accept');
                 }
             }
 
@@ -425,7 +466,7 @@ class DemoSeeder extends Seeder
             // reçoit aussi des visites, et plusieurs s'acceptent le même jour.
             foreach (self::FURNISHED_VISITS as [$visitor, $offerIndex, $day, $message]) {
                 $tick();
-                $service->request(
+                $bookingService->request(
                     User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail(),
                     $offers->get($offerIndex) ?? throw new LogicException("Logement {$offerIndex} absent."),
                     ['type' => 'visit', 'visit_date' => $today->copy()->addDays($day)->toDateString(), 'message' => $message],
@@ -433,7 +474,7 @@ class DemoSeeder extends Seeder
             }
             // Le membre demande à visiter une maison à vendre (décision 2026-12-06-contrat-vente).
             $tick();
-            $service->request($member, Offer::query()->where('title->fr', 'Maison à vendre à Bonapriso')->firstOrFail(), [
+            $bookingService->request($member, Offer::query()->where('title->fr', 'Maison à vendre à Bonapriso')->firstOrFail(), [
                 'check_in' => $today->copy()->addDays(9)->toDateString(), 'message' => 'Le prix est-il discutable ?',
             ]);
 
@@ -441,7 +482,7 @@ class DemoSeeder extends Seeder
             // (décision 2026-11-25-demo-chevauchements-du-membre) : chaque type de location a son chevauchement.
             foreach (self::MEMBER_OVERLAPS as [$visitor, $offerIndex, $from, $to, $guests, $message]) {
                 $tick();
-                $service->request(
+                $bookingService->request(
                     User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail(),
                     Offer::query()->where('user_id', '!=', $member->getKey())->where('title->fr', self::OTHER_OFFERS[$offerIndex][0]['fr'])->firstOrFail(),
                     ['check_in' => $today->copy()->addDays($from)->toDateString(), 'check_out' => $to === null ? null : $today->copy()->addDays($to)->toDateString(), 'guests' => $guests, 'message' => $message],
@@ -921,12 +962,12 @@ class DemoSeeder extends Seeder
      */
     private function addresses(User $member, Country $cameroon): array
     {
-        $service = app(UserAddressService::class);
+        $userAddressService = app(UserAddressService::class);
         $ids = [];
 
         foreach (self::ADDRESSES as [$street, $zip, $city]) {
             $existing = $member->addresses()->whereHas('address', fn ($query) => $query->where('street', $street))->first();
-            $entry = $existing ?? $service->attach($member, [
+            $entry = $existing ?? $userAddressService->attach($member, [
                 'gender' => 'female', 'first_name' => 'Awa', 'last_name' => 'Ngono',
                 // La région donne le pays (décision 2026-12-07-adresse-pays-region-facultative).
                 'region_id' => $this->region($cameroon, $city), 'street' => $street, 'zip' => $zip, 'city' => $city,
@@ -943,7 +984,7 @@ class DemoSeeder extends Seeder
      */
     private function residences(User $member, Country $cameroon): void
     {
-        $service = app(UserAddressService::class);
+        $userAddressService = app(UserAddressService::class);
         $people = [
             [$member, 'Rue Joss 12', 'Douala'],
             [User::query()->where('email', 'demo-visiteur-1@example.test')->first(), 'Boulevard de la Liberté 45', 'Douala'],
@@ -953,7 +994,7 @@ class DemoSeeder extends Seeder
 
         foreach ($people as [$person, $street, $city]) {
             if ($person instanceof User) {
-                $service->saveResidence($person, ['country_id' => $cameroon->getKey(), 'region' => $this->region($cameroon, $city), 'street' => $street, 'city' => $city]);
+                $userAddressService->saveResidence($person, ['country_id' => $cameroon->getKey(), 'region' => $this->region($cameroon, $city), 'street' => $street, 'city' => $city]);
             }
         }
     }

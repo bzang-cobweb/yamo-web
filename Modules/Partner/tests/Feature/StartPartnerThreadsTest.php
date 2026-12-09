@@ -72,7 +72,16 @@ class StartPartnerThreadsTest extends TestCase
             $links = collect($client->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
             // Sa conversation de validation (chantier 2026-12-08-conversations).
             $this->assertSame($partner->conversation(Conversation::TOPIC_VALIDATION)->appLink(), $links['validation']['link']);
+            // Son statut, ouvert par l'équipe sans auteur : « Administrateur » en tête (décision
+            // 2026-12-05-fil-equipe-administrateur).
+            $history = $client->getJson('/api/v1/conversations/'.$partner->conversation(Conversation::TOPIC_VALIDATION)->uuid)->assertOk()->json('data.history');
+            $this->assertSame('Administrateur', $history[0]['actor']['name'] ?? null);
         }
+
+        // Ses alertes effacées (`notification:prune`), sa conversation reste : pas de second fil.
+        $admin->notifications()->delete();
+        $this->assertFalse(app(PartnerNotifierService::class)->startThread($partner->fresh()));
+        $this->assertSame(1, $partner->conversation(Conversation::TOPIC_VALIDATION)->messages()->count());
     }
 
     public function test_the_card_shows_the_unread_messages_of_its_reader(): void

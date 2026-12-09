@@ -23,13 +23,24 @@ class ConversationController
     }
 
     /** La servir à un participant ; l'ouvrir la lit. */
-    public function show(Request $request, Conversation $conversation, MessageService $messages): JsonResponse
+    public function show(Request $request, Conversation $conversation, MessageService $messageService): JsonResponse
     {
         /** @var User $reader */
         $reader = $request->user();
         Gate::forUser($reader)->authorize('view', $conversation);
-        $messages->markRead($conversation, $reader);
+        $messageService->markRead($conversation, $reader);
 
         return response()->json(['data' => (new ConversationPage)->for($conversation->refresh(), $reader)]);
+    }
+
+    /** Les messages d'avant un autre, une page ; sans la lire. */
+    public function history(Request $request, Conversation $conversation): JsonResponse
+    {
+        /** @var User $reader */
+        $reader = $request->user();
+        Gate::forUser($reader)->authorize('view', $conversation);
+        $page = (new ConversationPage)->for($conversation, $reader, max(1, (int) $request->integer('before')));
+
+        return response()->json(['data' => ['history' => $page['history'], 'history_more' => $page['history_more']]]);
     }
 }

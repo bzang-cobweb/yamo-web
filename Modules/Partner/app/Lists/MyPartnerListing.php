@@ -9,11 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
-use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
-use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
@@ -28,17 +26,6 @@ use Modules\Subscription\Lists\PartnerPricingListing;
  */
 class MyPartnerListing extends Listing
 {
-    /**
-     * La dernière notification que le compte voit dans le fil de chaque partenaire, par fil (`partner:group:5`) ;
-     * chargée une fois pour la page (décision 2026-11-27-mes-partenaires-historique).
-     *
-     * @var array<string, string>|null
-     */
-    private ?array $histories = null;
-
-    /** @var array<string, int>|null les non lus de ce compte, par fil, lus une fois par requête */
-    private ?array $unread = null;
-
     public static function name(): string
     {
         return 'partner.mine';
@@ -180,56 +167,5 @@ class MyPartnerListing extends Listing
         // Plus de « Supprimer » sur la carte : il est en bas de la page du partenaire (décisions
         // 2026-12-05-page-partenaire-supprimer et 2026-12-05-carte-partenaire-sans-supprimer).
         return $item;
-    }
-
-    /**
-     * La dernière notification visible par le compte de chaque fil de partenaire, par fil.
-     *
-     * @return array<string, string>
-     */
-    private function histories(): array
-    {
-        if ($this->histories !== null) {
-            return $this->histories;
-        }
-        if (! $this->user instanceof User) {
-            return $this->histories = [];
-        }
-
-        $this->histories = [];
-        $notifications = app(NotificationThreads::class)->visibleTo($this->user)
-            ->where('thread', 'like', PartnerNotificationFilter::partnerThreadPrefix().'%')
-            ->latest()
-            ->get(['id', 'thread']);
-        foreach ($notifications as $notification) {
-            $this->histories[(string) $notification->getAttribute('thread')] ??= (string) $notification->getKey();
-        }
-
-        return $this->histories;
-    }
-
-    /**
-     * Les notifications non lues de ce compte, par fil de partenaire : un fil n'est non lu que pour qui en a reçu une
-     * notification qu'il n'a pas lue (décision 2026-11-24-filtre-non-lues-lecteur).
-     *
-     * @return array<string, int>
-     */
-    private function unread(): array
-    {
-        if ($this->unread !== null) {
-            return $this->unread;
-        }
-        if (! $this->user instanceof User) {
-            return $this->unread = [];
-        }
-
-        return $this->unread = $this->user->unreadNotifications()
-            ->where('thread', 'like', PartnerNotificationFilter::partnerThreadPrefix().'%')
-            ->toBase()
-            ->selectRaw('thread, count(*) as total')
-            ->groupBy('thread')
-            ->pluck('total', 'thread')
-            ->map(fn ($total): int => (int) $total)
-            ->all();
     }
 }

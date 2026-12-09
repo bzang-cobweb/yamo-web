@@ -6,6 +6,8 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Notification\Support\ActorData;
 use Modules\Notification\Support\StatusBox;
@@ -128,7 +130,15 @@ final class AddPartnerToNotificationThread
         if ($authorless === []) {
             return;
         }
-        $team = DatabaseNotification::query()->whereKey($authorless)->whereIn('type', PartnerStatusEnum::notifications())->whereNull('user_id')->pluck('id')->all();
+        // Dans une conversation, l'id d'une étape est celui de sa ligne de `conversation_messages` : une étape sans auteur
+        // de la conversation de validation vient de l'équipe (chantier 2026-12-08-conversations) ; sinon, l'ancienne
+        // notification de statut.
+        $team = [
+            ...ConversationMessage::query()->whereKey(array_filter($authorless, 'ctype_digit'))->whereIn('event', [...array_map(fn (PartnerStatusEnum $status): string => $status->value, PartnerStatusEnum::cases()), 'team_created', 'team_updated'])->whereNull('user_id')
+                ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_VALIDATION))
+                ->pluck('id')->map(fn (int $id): string => (string) $id)->all(),
+            ...DatabaseNotification::query()->whereKey(array_filter($authorless, fn (string $id): bool => ! ctype_digit($id)))->whereIn('type', PartnerStatusEnum::notifications())->whereNull('user_id')->pluck('id')->all(),
+        ];
         if ($team === []) {
             return;
         }

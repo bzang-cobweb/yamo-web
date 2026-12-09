@@ -146,6 +146,13 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame(0, $author->notifications()->count());
         $this->assertSame($partner->groupThread(), $team->notifications()->value('thread'));
 
+        // Sa conversation de validation aussi : l'étape de l'équipe, sans auteur, y est « Administrateur » (chantier
+        // 2026-12-08-conversations).
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $history = $this->api($author, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
+        $accepted = collect($history)->firstWhere('label', 'Partenaire accepté');
+        $this->assertSame(['Administrateur', ''], [$accepted['actor']['name'] ?? null, $accepted['actor']['link'] ?? null]);
+
         // Chaque compte du partenaire lit tout son fil, une carte, quel que soit le destinataire (décision
         // 2026-11-24-notifications-fil-de-groupe), rédigé pour lui.
         $labels = ['Partenaire ajouté', 'Partenaire modifié', 'Partenaire accepté', 'Partenaire modifié'];

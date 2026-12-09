@@ -131,7 +131,7 @@ class BookingService
                 }
             }
             $this->step($booking, $booking->user, 'updated', $booking->message !== $previousMessage ? $booking->message : null, $changes === [] ? null : $changes);
-            [$edited, $rewritten] = $this->replaceRequestStep($booking);
+            [$edited, $rewritten] = $this->replaceRequestStep($booking, $booking->message !== $previousMessage);
             BookingUpdated::dispatch($booking, $edited, $rewritten);
 
             return $booking;
@@ -150,7 +150,7 @@ class BookingService
      *
      * @return array{0: bool, 1: bool} la nouvelle étape est « modifiée » ; l'étape précédente a été réécrite
      */
-    private function replaceRequestStep(Booking $booking): array
+    private function replaceRequestStep(Booking $booking, bool $messageChanged): array
     {
         $steps = DatabaseNotification::query()
             ->where('thread', $booking->thread())
@@ -159,8 +159,10 @@ class BookingService
             ->latest()
             ->get();
 
-        $previous = (array) ($steps->first()?->data ?? []);
-        $edited = (bool) ($previous['edited'] ?? false) || ($previous !== [] && ($previous['message'] ?? null) !== $booking->message);
+        // « Modifiée » se lit dans la conversation, que l'effacement des alertes ne touche pas (chantier
+        // 2026-12-08-conversations) : son message change maintenant, ou une modification précédente l'a changé.
+        $edited = $messageChanged || (bool) $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()
+            ->where('event', 'updated')->whereNotNull('body')->exists();
 
         // La plus récente, reçue par le propriétaire, est réécrite ; les autres (d'anciennes étapes) s'effacent.
         $kept = $steps->first(fn (DatabaseNotification $notification): bool => $notification->notifiable instanceof User);

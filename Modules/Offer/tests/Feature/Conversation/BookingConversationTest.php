@@ -3,14 +3,18 @@
 namespace Modules\Offer\Tests\Feature\Conversation;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Notifications\MessageReceived;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferMessage;
@@ -83,6 +87,34 @@ class BookingConversationTest extends TestCase
         $this->assertSame(['accepted', 'À bientôt !', (int) $owner->getKey()], $this->steps($conversation)[2]);
         $this->assertSame([3, 1], [count($this->steps($conversation)), $this->unread($conversation, $guest->getKey())]);
         $this->assertSame(1, Conversation::query()->count());
+    }
+
+    public function test_a_request_stays_edited_after_its_alerts_are_deleted(): void
+    {
+        Event::fake([BookingUpdated::class]);
+        $booking = $this->stay($this->home(), User::factory()->create(), 10, 13, 'Bonjour.');
+        $bookingService = app(BookingService::class);
+        $edit = fn (int $from, string $message) => $bookingService->update($booking->refresh(), ['check_in' => today()->addDays($from)->toDateString(), 'check_out' => today()->addDays(13)->toDateString(), 'guests' => 2, 'message' => $message]);
+
+        // Son message change : « Modifiée ».
+        $edit(11, 'Bonjour, arrivée vers 18 h.');
+        Event::assertDispatched(BookingUpdated::class, fn (BookingUpdated $event): bool => $event->edited);
+        // Ses alertes effacées (`notification:prune`), puis ses dates seules changent : toujours « Modifiée », lu dans
+        // sa conversation (chantier 2026-12-08-conversations).
+        DatabaseNotification::query()->delete();
+        $edit(12, 'Bonjour, arrivée vers 18 h.');
+        Event::assertDispatchedTimes(BookingUpdated::class, 2);
+        Event::assertDispatched(BookingUpdated::class, fn (BookingUpdated $event): bool => $event->edited && $event->booking->check_in->isSameDay(today()->addDays(12)));
+    }
+
+    public function test_a_request_whose_message_never_changed_is_not_edited(): void
+    {
+        Event::fake([BookingUpdated::class]);
+        $booking = $this->stay($this->home(), User::factory()->create(), 10, 13, 'Bonjour.');
+
+        app(BookingService::class)->update($booking, ['check_in' => today()->addDays(11)->toDateString(), 'check_out' => today()->addDays(13)->toDateString(), 'guests' => 2, 'message' => 'Bonjour.']);
+
+        Event::assertDispatched(BookingUpdated::class, fn (BookingUpdated $event): bool => ! $event->edited);
     }
 
     public function test_an_overlap_refusal_has_no_author_and_a_cancellation_is_the_members(): void
@@ -185,6 +217,42 @@ class BookingConversationTest extends TestCase
         // Close : plus d'« Écrire ».
         app(BookingService::class)->cancel($booking->refresh());
         $this->assertNull($api($guest, '/conversations/'.$conversation->uuid)->json('data.link'));
+    }
+
+    public function test_a_long_conversation_opens_on_its_last_page_and_serves_the_earlier_ones(): void
+    {
+        $offer = $this->home();
+        $guest = User::factory()->create(['locale' => 'fr']);
+        $booking = $this->stay($offer, $guest, 10, 13, 'Bonjour.');
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $messageService = app(MessageService::class);
+        // 1 demande + 119 messages, dont plusieurs dans la même seconde : 120 lignes, trois pages.
+        for ($i = 1; $i <= 119; $i++) {
+            if ($i % 3 === 0) {
+                $this->travel(1)->seconds();
+            }
+            $messageService->send($conversation, $i % 2 === 0 ? $offer->user : $guest, "Message {$i}", alert: false);
+        }
+        $api = fn (string $uri) => $this->actingAs($guest, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1'.$uri);
+
+        // La page : les 50 derniers, dans l'ordre, et le bouton des précédents (décision
+        // 2026-12-09-conversation-par-pages-et-mes-offres).
+        $page = $api('/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        $this->assertSame(['Message 70', 'Message 119'], [$page['history'][0]['message'], $page['history'][49]['message']]);
+        $this->assertCount(50, $page['history']);
+        $this->assertSame('Voir les messages précédents', $page['history_more']['label']);
+
+        $older = $api(substr($page['history_more']['link'], 3))->assertOk()->json('data');
+        $this->assertSame(['Message 20', 'Message 69'], [$older['history'][0]['message'], $older['history'][49]['message']]);
+        $oldest = $api(substr($older['history_more']['link'], 3))->assertOk()->json('data');
+        $this->assertSame(['Bonjour.', 'Message 19'], [$oldest['history'][0]['message'], $oldest['history'][19]['message']]);
+        $this->assertCount(20, $oldest['history']);
+        $this->assertNull($oldest['history_more']);
+        // Chaque ligne une fois, de la première à la dernière.
+        $ids = array_column([...$oldest['history'], ...$older['history'], ...$page['history']], 'id');
+        $this->assertSame($conversation->messages()->pluck('id')->map(fn (int $id): string => (string) $id)->all(), $ids);
+        // Pas pour un autre compte.
+        $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/conversations/'.$conversation->uuid.'/history?before=1')->assertNotFound();
     }
 
     public function test_deleting_a_request_deletes_its_conversation(): void

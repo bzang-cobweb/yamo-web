@@ -21,13 +21,20 @@ use Modules\Notification\Support\ActorData;
  */
 final class ConversationPage
 {
+    /** Messages et étapes par page (décision 2026-12-09-conversation-par-pages-et-mes-offres). */
+    public const PAGE = 50;
+
     /** @var array<int, User|null> */
     private array $users = [];
 
-    /** @return array<string, mixed> */
-    public function for(Conversation $conversation, User $reader): array
+    /**
+     * `$before` : l'id d'un message ; la page des précédents (`GET …/history?before=`).
+     *
+     * @return array<string, mixed>
+     */
+    public function for(Conversation $conversation, User $reader, ?int $before = null): array
     {
-        $rows = $conversation->messages()->get();
+        [$rows, $more] = $this->page($conversation, $before);
         $participants = $conversation->participants()->get();
         foreach ([...$rows->pluck('user_id')->all(), ...$participants->modelKeys()] as $id) {
             $this->users[(int) $id] ??= null;
@@ -57,6 +64,11 @@ final class ConversationPage
             'date' => DisplayTime::relative($last?->created_at ?? $conversation->created_at),
             'stamp' => DisplayTime::stamp($last?->created_at ?? $conversation->created_at, full: true),
             'history' => $this->history($conversation, $rows, $others, $reader),
+            // Des messages plus anciens : un bouton en tête de la conversation les charge.
+            'history_more' => $more ? [
+                'label' => (string) __('conversation::message.older'),
+                'link' => '/v1/conversations/'.$conversation->uuid.'/history?before='.$rows->first()->getKey(),
+            ] : null,
             'heading' => null,
             'lines' => null,
             'lines_title' => null,
@@ -91,6 +103,30 @@ final class ConversationPage
         event($event);
 
         return $event->data;
+    }
+
+    /**
+     * Une page de messages par l'index (`conversation_id`, `created_at`, `id`) : les `PAGE` derniers, ou ceux d'avant
+     * `$before`, dans l'ordre ; et s'il en reste avant.
+     *
+     * @return array{0: Collection<int, ConversationMessage>, 1: bool}
+     */
+    private function page(Conversation $conversation, ?int $before): array
+    {
+        $query = ConversationMessage::query()->where('conversation_id', $conversation->getKey());
+        if ($before !== null) {
+            $cursor = ConversationMessage::query()->where('conversation_id', $conversation->getKey())->whereKey($before)->first(['id', 'created_at']);
+            if ($cursor === null) {
+                return [new Collection, false];
+            }
+            $query->where(fn ($older) => $older
+                ->where('created_at', '<', $cursor->created_at)
+                ->orWhere(fn ($same) => $same->where('created_at', $cursor->created_at)->where('id', '<', $cursor->getKey())));
+        }
+        $rows = $query->orderByDesc('created_at')->orderByDesc('id')->limit(self::PAGE + 1)->get();
+        $more = $rows->count() > self::PAGE;
+
+        return [$rows->take(self::PAGE)->reverse()->values(), $more];
     }
 
     /**

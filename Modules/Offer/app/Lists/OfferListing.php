@@ -9,10 +9,11 @@ use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\DatabaseNotification;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Lists\ConversationListing;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -20,7 +21,9 @@ use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\Concerns\FiltersOffers;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Support\OfferSpaceMenu;
@@ -248,15 +251,20 @@ class OfferListing extends Listing
             // Une demande en cours bloque « Dépublier » (décision 2026-11-23-publier-depublier-menu), sans requête par carte.
             ->withExists(['bookings as has_open_bookings' => fn (Builder $bookings) => $bookings->open()])
             ->withCount(['bookings as pending_bookings_count' => fn (Builder $bookings) => $bookings->awaitingAnswer()])
-            // Ses notifications non lues de ce logement, quel que soit le statut de la demande, une demande (un fil)
-            // comptant pour une, pour le second compteur (décision 2026-11-21-compteur-non-lues-sans-statut).
-            ->addSelect(['unread_notifications_count' => DatabaseNotification::query()
-                ->selectRaw('count(distinct thread)')
-                ->where('notifiable_type', (new User)->getMorphClass())
-                ->where('notifiable_id', $this->user?->getAuthIdentifier())
-                ->whereNull('read_at')
-                ->whereNotNull('thread')
-                ->whereColumn('data->offer_id', 'offers.id')])
+            // Ses conversations non lues sur ce logement, ses demandes et ses messages sur l'offre, une conversation comptant
+            // pour une (décision 2026-12-09-conversation-par-pages-et-mes-offres) : le second compteur.
+            ->addSelect(['unread_conversations_count' => Conversation::query()
+                ->selectRaw('count(*)')
+                ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
+                ->where('reader.user_id', (int) $this->user?->getAuthIdentifier())
+                ->where('reader.unread_count', '>', 0)
+                ->where(fn (Builder $about) => $about
+                    ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
+                        ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                        ->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereColumn('bookings.offer_id', 'offers.id')))
+                    ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
+                        ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
+                        ->whereIn('conversations.subject_id', OfferMessage::query()->select('offer_messages.id')->whereColumn('offer_messages.offer_id', 'offers.id'))))])
             // Les membres qui l'ont gardée dans une liste nommée, chacun une fois (décision 2026-12-02-mes-offres-avis-favoris).
             ->addSelect(['saved_count' => WishlistItem::query()
                 ->join('wishlists', 'wishlists.id', '=', 'wishlist_items.wishlist_id')
@@ -343,15 +351,14 @@ class OfferListing extends Listing
             );
         }
 
-        // Ses notifications non lues : un second compteur, demandes de ce logement, non lues, sans filtre de statut
-        // (décision 2026-11-21-compteur-non-lues-sans-statut).
-        $unread = (int) ($record->unread_notifications_count ?? 0);
+        // Ses conversations non lues : un second compteur, vers « Messages » filtré sur ce logement (décision
+        // 2026-12-09-conversation-par-pages-et-mes-offres).
+        $unread = (int) ($record->unread_conversations_count ?? 0);
         if ($unread > 0) {
             $item->counter(
                 trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]),
-                'notifications',
-                ['subject' => OfferNotificationFilter::SUBJECT, 'type' => OfferNotificationFilter::BOOKING, 'offer' => (string) $record->getKey(), 'unread' => 'yes'],
-                link: '/notifications/filtered',
+                ConversationListing::name(),
+                ['offer' => (string) $record->getKey()],
             );
         }
 
