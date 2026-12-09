@@ -15,7 +15,8 @@ use Throwable;
  * list of the chosen media ids (one id at most when not multiple).
  *
  * Only the files the user may pick (MediaLibrary::pickable) are shown, and
- * only the folders that lead to some. The tree is sent once with the field,
+ * only the folders that lead to some or that the user may add to. The open
+ * folder is kept in a sibling "folder" field, for uploads. The tree is sent once with the field,
  * browsing and searching happen in the browser.
  */
 class LibraryBrowser extends Field
@@ -60,19 +61,31 @@ class LibraryBrowser extends Field
     }
 
     /**
-     * The folders leading to pickable files, and those files.
+     * Where the open folder is kept: a sibling field named "folder", so that
+     * the form knows where to upload.
+     */
+    public function getFolderStatePath(): string
+    {
+        return Str::beforeLast($this->getStatePath(), '.').'.folder';
+    }
+
+    /**
+     * The folders leading to pickable files or open to new ones, and the
+     * pickable files. "canAdd" tells where the user may upload.
      *
-     * @return array{folders: list<array{id: int, parent: int|null, name: string}>, files: list<array{id: int, folder: int, name: string, thumbnail: string|null}>}
+     * @return array{folders: list<array{id: int, parent: int|null, name: string, canAdd: bool}>, files: list<array{id: int, folder: int, name: string, thumbnail: string|null}>}
      */
     public function getLibrary(): array
     {
-        $files = app(MediaLibrary::class)->pickable(auth()->user(), $this->acceptedTypes, limit: self::LIMIT);
+        $library = app(MediaLibrary::class);
+        $files = $library->pickable(auth()->user(), $this->acceptedTypes, limit: self::LIMIT);
+        $addable = array_flip($library->addableFolderIds(auth()->user()));
         $folders = MediaFolder::query()->orderBy('name')->get()->keyBy('id');
 
-        // Keep the folders holding a file, and their parents.
+        // Keep the folders holding a file or open to new ones, and their parents.
         $kept = [];
 
-        foreach ($files->pluck('model_id')->unique() as $id) {
+        foreach ([...$files->pluck('model_id')->unique()->all(), ...array_keys($addable)] as $id) {
             for ($folder = $folders->get((int) $id); $folder !== null && ! isset($kept[$folder->id]); $folder = $folders->get((int) $folder->parent_id)) {
                 $kept[$folder->id] = true;
             }
@@ -80,7 +93,12 @@ class LibraryBrowser extends Field
 
         return [
             'folders' => $folders->filter(fn (MediaFolder $folder): bool => isset($kept[$folder->id]))
-                ->map(fn (MediaFolder $folder): array => ['id' => $folder->id, 'parent' => $folder->parent_id, 'name' => $folder->name])
+                ->map(fn (MediaFolder $folder): array => [
+                    'id' => $folder->id,
+                    'parent' => $folder->parent_id,
+                    'name' => $folder->name,
+                    'canAdd' => isset($addable[$folder->id]),
+                ])
                 ->values()
                 ->all(),
             'files' => $files->map(fn (Media $file): array => [

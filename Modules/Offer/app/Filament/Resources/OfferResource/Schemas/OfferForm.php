@@ -300,8 +300,9 @@ abstract class OfferForm
                                 SpatieMediaLibraryFileUpload::make('photos')
                                     ->hiddenLabel()
                                     ->collection(Offer::PHOTOS)
-                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
-                                    ->hintAction(PickFromLibrary::make())
+                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement ; le sélecteur s'ouvre
+                                    // et téléverse dans « Offres/Photos » de la bibliothèque, créé au besoin.
+                                    ->hintAction(PickFromLibrary::make('Offres/Photos'))
                                     ->multiple()
                                     ->reorderable()
                                     ->image()

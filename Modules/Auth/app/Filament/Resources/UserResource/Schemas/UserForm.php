@@ -142,8 +142,9 @@ abstract class UserForm
         return SpatieMediaLibraryFileUpload::make('avatar')
             ->label(__('auth::user.avatar'))
             ->collection(AvatarService::COLLECTION)
-            // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
-            ->hintAction(PickFromLibrary::make())
+            // Ou un fichier de la bibliothèque de médias, traité comme un téléversement ; le sélecteur s'ouvre
+            // et téléverse dans « Utilisateurs/Photos de profil » de la bibliothèque, créé au besoin.
+            ->hintAction(PickFromLibrary::make('Utilisateurs/Photos de profil'))
             ->conversion('detail')
             ->avatar()
             ->image()

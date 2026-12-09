@@ -13,6 +13,8 @@
         'root' => __('media-manager::media-manager.root'),
         'search' => __('media-manager::media-manager.pick.search'),
         'empty' => __('media-manager::media-manager.pick.empty'),
+        'uploadHere' => __('media-manager::media-manager.pick.upload_here'),
+        'uploadNowhere' => __('media-manager::media-manager.pick.upload_nowhere'),
         'one' => trans_choice('media-manager::media-manager.pick.selected', 1),
         'many' => trans_choice('media-manager::media-manager.pick.selected', 2, ['count' => ':count']),
     ];
@@ -25,9 +27,10 @@
             state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$getStatePath()}')") }},
             library: @js($library),
             multiple: @js($isMultiple()),
-            current: null,
+            current: $wire.{{ $applyStateBindingModifiers("\$entangle('{$getFolderStatePath()}')") }},
             search: '',
             get selected() { return Array.isArray(this.state) ? this.state.map(Number) : [] },
+            get here() { return this.library.folders.find(f => f.id === this.current) ?? null },
             get crumbs() {
                 let crumbs = []
                 let id = this.current
@@ -141,6 +144,9 @@
                 </button>
             </template>
         </div>
+
+        <p class="mm-meta" x-show="! search && here?.canAdd" x-cloak x-text="@js($texts['uploadHere']).replace(':folder', here?.name ?? '')"></p>
+        <p class="mm-meta" x-show="! search && ! here?.canAdd" x-cloak>{{ $texts['uploadNowhere'] }}</p>
 
         <p class="mm-empty" x-show="folders.length === 0 && files.length === 0" x-cloak>{{ $texts['empty'] }}</p>
 

@@ -42,8 +42,9 @@ abstract class PartnerForm
                                 SpatieMediaLibraryFileUpload::make('logo')
                                     ->label(__('partner::partner.fields.logo'))
                                     ->collection(Partner::LOGO)
-                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement.
-                                    ->hintAction(PickFromLibrary::make())
+                                    // Ou un fichier de la bibliothèque de médias, traité comme un téléversement ; le sélecteur s'ouvre
+                                    // et téléverse dans « Partenaires/Logo » de la bibliothèque, créé au besoin.
+                                    ->hintAction(PickFromLibrary::make('Partenaires/Logo'))
                                     ->image()
                                     ->acceptedFileTypes(PartnerLogoService::acceptedMimeTypes())
                                     ->maxSize(PartnerLogoService::maxUploadKb())

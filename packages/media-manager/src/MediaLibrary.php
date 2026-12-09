@@ -97,6 +97,24 @@ class MediaLibrary
         return $this->changed(MediaFolder::query()->create(['parent_id' => $parent?->getKey(), 'name' => $name]));
     }
 
+    /**
+     * The folder at a path of names from the root ("Partners/Logos"), found
+     * whatever the case, its missing parts created.
+     */
+    public function folderAtPath(string $path): MediaFolder
+    {
+        $folder = null;
+
+        foreach (array_filter(array_map('trim', explode('/', $path)), fn (string $name): bool => $name !== '') as $name) {
+            $folder = MediaFolder::query()
+                ->where('parent_id', $folder?->getKey())
+                ->where(DB::raw('lower(name)'), mb_strtolower($name))
+                ->first() ?? $this->createFolder($folder, $name);
+        }
+
+        return $folder ?? throw MediaManagerException::because('name_required');
+    }
+
     public function renameFolder(MediaFolder $folder, string $name): MediaFolder
     {
         $name = $this->validName($name);
@@ -248,6 +266,19 @@ class MediaLibrary
     public function pickable(?Authenticatable $user, array $mimeTypes = [], ?string $search = null, int $limit = 50): Collection
     {
         return $this->pickableQuery($user, $mimeTypes, $search)->orderBy('file_name')->limit($limit)->get();
+    }
+
+    /**
+     * The folders a user may add files to.
+     *
+     * @return list<int>
+     */
+    public function addableFolderIds(?Authenticatable $user): array
+    {
+        return MediaFolder::query()->pluck('id')
+            ->filter(fn (int $id): bool => $this->access->allows($user, Ability::Create, Target::folder($id)))
+            ->values()
+            ->all();
     }
 
     /**

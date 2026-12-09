@@ -273,4 +273,15 @@ class MediaLibraryTest extends TestCase
             MediaAccess::bypassUsing(null);
         }
     }
+
+    public function test_a_folder_is_found_by_its_path_and_created_when_missing(): void
+    {
+        $partners = $this->library()->createFolder(null, 'Partenaires');
+
+        $logo = $this->library()->folderAtPath(' partenaires / Logo ');
+
+        $this->assertSame([$partners->id, 'Logo'], [$logo->parent_id, $logo->name]);
+        $this->assertTrue($this->library()->folderAtPath('PARTENAIRES/logo')->is($logo));
+        $this->assertSame(2, MediaFolder::query()->count());
+    }
 }

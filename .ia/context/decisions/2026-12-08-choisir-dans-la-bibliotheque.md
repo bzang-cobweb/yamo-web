@@ -12,3 +12,9 @@
   - un champ à plusieurs fichiers ajoute les fichiers choisis (dans la limite du nombre maximal), un champ à un fichier remplace le sien ;
   - le choix se fait en **naviguant dans les dossiers** (demande de l'humain, même jour) : fil d'Ariane, dossiers avec leur nombre de fichiers, puis les fichiers en vignettes à cocher, et une recherche dans tous les dossiers ; seuls les dossiers menant à des fichiers proposables apparaissent ; l'arbre part une fois avec le champ (2000 fichiers au plus) et se parcourt dans le navigateur, sans aller-retour au serveur.
 - **Tranché par** : humain (demande) ; orchestrateur (corollaires)
+
+## Ajouts du même jour (demandes de l'humain)
+
+- **Téléverser depuis le sélecteur** : un champ « Téléverser dans le dossier ouvert » ; les fichiers rejoignent d'abord la bibliothèque (dossier ouvert, droit « Ajouter » requis, jamais la racine), puis le champ. Les dossiers où l'on peut ajouter apparaissent même vides ; une ligne dit où iront les fichiers.
+- **Dossier propre à chaque champ** (« fixer que le champ logo d'un partenaire se stocke dans medias/partenaires/logo ») : `PickFromLibrary::make('Partenaires/Logo')` ; le sélecteur s'ouvre et téléverse dans ce dossier, créé à l'ouverture s'il manque. Réglé aussi (orchestrateur) : photos d'une offre → `Offres/Photos`, photo de profil → `Utilisateurs/Photos de profil`.
+- Le dossier par défaut ne vaut que pour les fichiers passés par le sélecteur : un fichier téléversé directement dans le champ (« Choisir un fichier ») ne va pas dans la bibliothèque. Confirmé par l'humain le 2026-12-09 (« sélecteur seulement ») : l'y copier aussi doublerait chaque fichier (l'original dans la bibliothèque, la copie optimisée sur la fiche) et remplirait la bibliothèque d'anciens logos.

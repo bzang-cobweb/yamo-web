@@ -79,10 +79,14 @@ The media of the other models are found in the `media` table, so no model has to
 ```php
 use Bza\MediaManager\Filament\Forms\PickFromLibrary;
 
-SpatieMediaLibraryFileUpload::make('photos')
-    ->collection('photos')
-    ->hintAction(PickFromLibrary::make());
+SpatieMediaLibraryFileUpload::make('logo')
+    ->collection('logo')
+    ->hintAction(PickFromLibrary::make('Partners/Logos'));
 ```
+
+The optional path names the field's own folder, from the root: the picker opens there and uploads there by default; it is created when missing (`MediaLibrary::folderAtPath()`, names matched whatever the case).
+
+New files can be uploaded from the picker itself, into the open folder (where the user has `create`; never the root): they join the library, then the field.
 
 The files are chosen by browsing the library's folders, like a file explorer (`LibraryBrowser`): breadcrumbs, folders with their number of files, then the files as tiles to tick, and a search across all folders. Only the folders leading to pickable files are shown; the tree is sent once with the field (at most 2,000 files) and browsed in the browser.
 
