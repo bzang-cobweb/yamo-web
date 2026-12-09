@@ -35,11 +35,12 @@ class PartnerForm extends Form
      * @var array<string, list<string>>
      */
     public const STEP_FIELDS = [
-        // Le logo, son étape à lui (décision 2026-12-05-etape-logo) : sous le logo de la page du partenaire, dans
-        // « Informations » et dans le formulaire entier ; plus dans « Présentation ».
-        'logo' => [PartnerLogoService::FIELD],
         'presentation' => ['name', 'slogan', 'description'],
         'contact' => ['contact_phone', 'contact_email', 'website', 'cta_label'],
+        // Le logo, son étape à lui (décision 2026-12-05-etape-logo) : sous le logo de la page du partenaire, dans
+        // « Informations » et dans le formulaire entier, en dernier (décision 2026-12-09-logo-derniere-etape) ; plus
+        // dans « Présentation ».
+        'logo' => [PartnerLogoService::FIELD],
     ];
 
     /**
@@ -47,7 +48,7 @@ class PartnerForm extends Form
      *
      * @var list<string>
      */
-    public const FORM_STEPS = ['logo', 'presentation', 'contact'];
+    public const FORM_STEPS = ['presentation', 'contact', 'logo'];
 
     public static function name(): string
     {
@@ -81,15 +82,6 @@ class PartnerForm extends Form
 
         $fields = array_values(array_filter([
             $this->contentLocaleField(),
-            Field::upload(PartnerLogoService::FIELD)
-                ->label(__('partner::partner.fields.logo'))
-                ->accept(PartnerLogoService::acceptedMimeTypes())
-                ->maxSize(PartnerLogoService::maxUploadKb())
-                ->maxFiles(1)
-                ->uploadRules(PartnerLogoService::uploadRules())
-                ->help(__('partner::partner.fields.logo_help', ['pixels' => PartnerLogoService::minUploadSize()]))
-                ->addLabel(__('partner::partner.member.add_logo'))
-                ->files(app(PartnerLogoService::class)->current($partner)),
             // 50 caractères au plus (décision 2026-11-24-partenaire-nom-slogan-50).
             Field::text('name')
                 ->label(__('partner::partner.fields.name'))
@@ -128,6 +120,16 @@ class PartnerForm extends Form
                 ->help(__('partner::partner.member.cta_help'))
                 ->maxLength(60)
                 ->default($text('cta_label')),
+            // Le logo, dernière étape (décision 2026-12-09-logo-derniere-etape).
+            Field::upload(PartnerLogoService::FIELD)
+                ->label(__('partner::partner.fields.logo'))
+                ->accept(PartnerLogoService::acceptedMimeTypes())
+                ->maxSize(PartnerLogoService::maxUploadKb())
+                ->maxFiles(1)
+                ->uploadRules(PartnerLogoService::uploadRules())
+                ->help(__('partner::partner.fields.logo_help', ['pixels' => PartnerLogoService::minUploadSize()]))
+                ->addLabel(__('partner::partner.member.add_logo'))
+                ->files(app(PartnerLogoService::class)->current($partner)),
         ]));
 
         // Une seule étape : ses champs, et la langue de saisie (décision 2026-12-05-page-partenaire).
@@ -180,7 +182,7 @@ class PartnerForm extends Form
 
     /**
      * En étapes (décision 2026-11-24-mes-partenaires-cartes) : la langue de saisie, à la modification ; le
-     * partenaire (logo, nom, description) ; le contact (téléphone, e-mail, lien et son bouton).
+     * partenaire (nom, slogan, description) ; le contact (téléphone, e-mail, lien et son bouton) ; le logo.
      *
      * @return list<Step>
      */
@@ -197,7 +199,8 @@ class PartnerForm extends Form
             return [Step::make(self::stepLabel($step), $fields)];
         }
 
-        // Le logo, puis « Présentation » (décisions 2026-11-24-etape-presentation et 2026-12-05-etape-logo), puis le contact.
+        // « Présentation », le contact, puis le logo (décisions 2026-11-24-etape-presentation, 2026-12-05-etape-logo et
+        // 2026-12-09-logo-derniere-etape).
         return array_values(array_filter([
             $language,
             ...array_map(fn (string $key): Step => Step::make(self::stepLabel($key), self::STEP_FIELDS[$key]), self::FORM_STEPS),

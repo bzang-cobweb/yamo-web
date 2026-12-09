@@ -55,7 +55,7 @@ return [
         'extend' => 'Prolonger l\'abonnement',
         // Le même bouton, jamais affiché encore (décision 2026-12-05-choisir-un-abonnement).
         'choose' => 'Choisir un abonnement',
-        'information_description' => 'Logo, présentation et contact',
+        'information_description' => 'Présentation, contact et logo',
         'no_logo' => 'Aucun logo',
         // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
         'validation' => 'Validation',

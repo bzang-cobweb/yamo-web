@@ -99,7 +99,7 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertArrayNotHasKey('link', $page['header']);
         // Un administrateur a « Informations » ; pas encore de fil : pas de « Validation ».
         $information = collect($page['data'])->firstWhere('key', 'information');
-        $this->assertSame(['Informations', 'Logo, présentation et contact', 'partner.'.$partner->getKey().'.info'], [$information['label'], $information['description'], $information['menu']]);
+        $this->assertSame(['Informations', 'Présentation, contact et logo', 'partner.'.$partner->getKey().'.info'], [$information['label'], $information['description'], $information['menu']]);
         $this->assertNull(collect($page['data'])->firstWhere('key', 'validation'));
         // « Abonnement », validé, même sans fil encore : son affichage en deuxième ligne ; pour qui le gère, pas encore
         // prolongeable (affiché trois mois), la page « Abonnement » (décision 2026-12-05-page-partenaire-abonnement-toujours).
@@ -164,8 +164,9 @@ class PartnerSpaceApiTest extends TestCase
 
         // Une étape par lien, sa valeur actuelle en deuxième ligne ; il ouvre le formulaire sur cette étape.
         $links = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.info')->assertOk()->json('data'))->keyBy('key');
-        // Le logo, son lien à lui, puis « Présentation » sans le logo (décision 2026-12-05-etape-logo).
-        $this->assertSame(['logo', 'presentation', 'contact'], $links->keys()->all());
+        // « Présentation » sans le logo, le contact, puis le logo, son lien à lui (décisions 2026-12-05-etape-logo et
+        // 2026-12-09-logo-derniere-etape).
+        $this->assertSame(['presentation', 'contact', 'logo'], $links->keys()->all());
         $this->assertSame(['Logo', 'Aucun logo', $partner->getKey().'.logo'], [$links['logo']['label'], $links['logo']['description'], $links['logo']['record']]);
         $presentation = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.presentation')->assertOk()->json('data');
         $this->assertSame(['name', 'slogan', 'description'], collect($presentation['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all());

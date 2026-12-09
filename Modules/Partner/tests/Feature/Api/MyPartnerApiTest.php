@@ -147,14 +147,14 @@ class MyPartnerApiTest extends TestCase
     {
         $user = $this->member();
         $form = $this->asUser($user)->getJson('/api/v1/forms/partner.partner')->assertOk()->json('data');
-        $this->assertSame(['logo', 'name', 'slogan', 'description', 'contact_phone', 'contact_email', 'website', 'cta_label'], array_column($form['fields'], 'name'));
+        $this->assertSame(['name', 'slogan', 'description', 'contact_phone', 'contact_email', 'website', 'cta_label', 'logo'], array_column($form['fields'], 'name'));
         // En étapes, sans « Langue » à la création (décision 2026-11-24-mes-partenaires-cartes) ; le logo, son étape à lui,
-        // avant « Présentation » (décision 2026-12-05-etape-logo).
-        $this->assertSame([['Logo', ['logo']], ['Présentation', ['name', 'slogan', 'description']], ['Contact', ['contact_phone', 'contact_email', 'website', 'cta_label']]], array_map(fn (array $step): array => [$step['title'], $step['fields']], $form['steps']));
+        // en dernier (décisions 2026-12-05-etape-logo et 2026-12-09-logo-derniere-etape).
+        $this->assertSame([['Présentation', ['name', 'slogan', 'description']], ['Contact', ['contact_phone', 'contact_email', 'website', 'cta_label']], ['Logo', ['logo']]], array_map(fn (array $step): array => [$step['title'], $step['fields']], $form['steps']));
         $this->assertSame('Ajouter un partenaire', $form['title']);
         $this->assertSame('center', $form['title_align']);
         // Un seul logo, son propre bouton (décision 2026-11-24-champ-fichier-libelle-ajout).
-        $this->assertSame(['max_files' => 1, 'add_label' => 'Ajouter un logo'], array_intersect_key($form['fields'][0]['upload'], ['max_files' => 0, 'add_label' => 0]));
+        $this->assertSame(['max_files' => 1, 'add_label' => 'Ajouter un logo'], array_intersect_key(collect($form['fields'])->firstWhere('name', 'logo')['upload'], ['max_files' => 0, 'add_label' => 0]));
 
         $this->asUser($user)->postJson('/api/v1/partners', [
             'name' => 'Déménageurs du Wouri',
