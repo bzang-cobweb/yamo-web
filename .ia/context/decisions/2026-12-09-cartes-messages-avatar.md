@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-cartes-messages-expediteur.md
+
 # `2026-12-09` — Une carte de « Messages » montre l'autre partie : sa photo ou ses initiales
 
 Complète : 2026-12-09-cartes-messages-sans-image.md

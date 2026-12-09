@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-09-cartes-messages-expediteur.md
+
 # `2026-12-09` — Une carte de « Messages » d'un partenaire montre qui a écrit en dernier
 
 Complète : 2026-12-09-cartes-messages-avatar.md

@@ -47,7 +47,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(4, $cards(''));
         $this->assertCount(2, $cards('?filter[about]=offers'));
         $this->assertCount(2, $cards('?filter[about]=partners'));
-        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
+        $this->assertSame([$partnerName.' · Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
         $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription'));
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription'));
@@ -70,7 +70,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=validated'));
         $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
         $this->assertCount(0, $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=pending'));
-        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
+        $this->assertSame([$partnerName.' · Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
         // Deux sujets cochés : le statut, caché dans l'app, ne filtre pas.
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription&filter[status_booking][]=accepted'));
         $status = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'status_booking');
@@ -85,12 +85,14 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(2, $search((string) $partner->getTranslation('name', 'fr')));
         $this->assertSame([], $search((string) $owner->last_name));
 
-        // Une carte de partenaire : qui a écrit en dernier, autre que le lecteur, en tête ; l'ouverture par l'équipe, sans auteur,
-        // est « Administrateur » ; sans autre auteur (l'abonnement qu'il a demandé), le partenaire (décision
-        // 2026-12-09-cartes-partenaire-auteur).
-        $partnerCards = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations?filter[about]=partners')->json('data.items'))->keyBy('subtitle');
-        $this->assertSame(['Administrateur', 'avatar_inline'], [$partnerCards[$partnerName.' · Validation']['title'], $partnerCards[$partnerName.' · Validation']['image_layout']]);
-        $this->assertSame([$partnerName, null], [$partnerCards['Abonnement']['title'], $partnerCards['Abonnement']['image_layout'] ?? null]);
+        // En tête de chaque carte, l'auteur du dernier message, le lecteur compris, sa photo ou ses initiales ; une étape sans
+        // auteur est « Administrateur » ; dessous, ce dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
+        $all = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy('subtitle');
+        $this->assertSame((string) $guest->display_name, $all['Demande de séjour · '.$offer->getTranslation('title', 'fr')]['title']);
+        $this->assertSame('Administrateur', $all[$partnerName.' · Validation']['title']);
+        $this->assertSame((string) $owner->display_name, $all[$partnerName.' · Abonnement']['title']);
+        $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr').' · Abonnement']['title']);
+        $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.
         $topic = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'topic');

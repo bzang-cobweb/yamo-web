@@ -480,16 +480,10 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
-    /** L'autre partie ; dessous « Demande de séjour · le logement »  */
+    /** « Demande de séjour · le logement » (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        $other = (int) $reader->getKey() === (int) $this->user_id ? $this->offer?->user : $this->user;
-
-        return [
-            'title' => (string) $other?->display_name,
-            'subtitle' => implode(' · ', array_filter([(string) __('offer::booking.notify.card_title.'.$this->type->value), (string) $this->offer?->getTranslation('title', app()->getLocale())])),
-            'person' => $other,
-        ];
+        return ['context' => implode(' · ', array_filter([(string) __('offer::booking.notify.card_title.'.$this->type->value), (string) $this->offer?->getTranslation('title', app()->getLocale())]))];
     }
 
     public function conversationPage(string $topic, User $reader): array

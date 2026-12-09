@@ -682,13 +682,10 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
         return $this->subscriptionPage();
     }
 
-    /** « Abonnement » ; dessous le titre de l'offre  */
+    /** « le titre de l'offre · Abonnement » (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        return [
-            'title' => (string) __('subscription::subscription.label'),
-            'subtitle' => (string) $this->getTranslation('title', app()->getLocale()) ?: null,
-        ];
+        return ['context' => implode(' · ', array_filter([(string) $this->getTranslation('title', app()->getLocale()), (string) __('subscription::subscription.label')]))];
     }
 
     /** « Mes offres ». */

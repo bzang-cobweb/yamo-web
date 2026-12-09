@@ -21,7 +21,6 @@ use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
-use Modules\Notification\Support\ActorData;
 use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
@@ -335,23 +334,12 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         return PartnerNotification::title($this->status, $action);
     }
 
-    /** Son nom ; dessous « Validation » ou « Abonnement »  */
+    /** « le partenaire · Validation » ou « · Abonnement » (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        $name = (string) $this->getTranslation('name', app()->getLocale());
         $kind = (string) ($topic === Conversation::TOPIC_SUBSCRIPTION ? __('subscription::subscription.label') : __('partner::partner.space.validation'));
-        // Qui a écrit en dernier, autre que le lecteur : sa photo et son nom en tête, le partenaire dessous ; une étape de
-        // l'équipe, sans auteur, est « Administrateur » (décision 2026-12-09-cartes-partenaire-auteur).
-        $last = $this->conversation($topic)?->messages()->reorder()
-            ->where(fn ($others) => $others->whereNull('user_id')->orWhere('user_id', '!=', $reader->getKey()))
-            ->latest('created_at')->latest('id')->first(['id', 'user_id']);
-        if ($last === null) {
-            return ['title' => $name, 'subtitle' => $kind];
-        }
-        $author = $last->user_id === null ? null : User::query()->find($last->user_id);
-        $actor = $author instanceof User ? ActorData::forNotification($author, $reader) : ActorData::administrator();
 
-        return ['title' => (string) $actor['name'], 'subtitle' => $name.' · '.$kind, 'actor' => $actor];
+        return ['context' => implode(' · ', array_filter([(string) $this->getTranslation('name', app()->getLocale()), $kind]))];
     }
 
     public function conversationPage(string $topic, User $reader): array

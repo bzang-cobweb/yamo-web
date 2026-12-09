@@ -45,16 +45,10 @@ class OfferMessage extends Model implements Conversable
         return [(int) $this->user_id => 'member', (int) $this->offer->user_id => 'owner'];
     }
 
-    /** L'autre partie ; dessous le titre de l'offre  */
+    /** Le titre de l'offre (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        $other = (int) $reader->getKey() === (int) $this->user_id ? $this->offer?->user : $this->user;
-
-        return [
-            'title' => (string) $other?->display_name,
-            'subtitle' => (string) $this->offer?->getTranslation('title', app()->getLocale()) ?: null,
-            'person' => $other,
-        ];
+        return ['context' => (string) $this->offer?->getTranslation('title', app()->getLocale()) ?: null];
     }
 
     /** « Répondre » au visiteur pour l'éditeur, « Écrire » à l'éditeur pour le visiteur. */

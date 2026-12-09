@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-fil-sans-toi.md
+
 # Page d'une notification : une zone fixe et le suivi en conversation
 
 - **Date** : 2026-11-20

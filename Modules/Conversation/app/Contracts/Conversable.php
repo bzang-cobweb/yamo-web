@@ -41,12 +41,11 @@ interface Conversable
     public function conversationPage(string $topic, User $reader): array;
 
     /**
-     * Sa carte dans « Messages », pour `$reader` : un titre (l'autre partie, ou le sujet) et une ligne grise, sans image
-     * (décision 2026-12-09-cartes-messages-sans-image) ; l'autre partie (`person`) quand le titre est une personne : sa
-     * photo, ou ses initiales, devant son nom (décision 2026-12-09-cartes-messages-avatar) ; ou `actor` (`ActorData`), quand
-     * la personne n'est pas un compte (« Administrateur »).
+     * La ligne grise de sa carte dans « Messages », pour `$reader` : ce dont parle la conversation (« Demande de séjour ·
+     * le logement », « le partenaire · Validation »). En tête de la carte, la liste met l'auteur du dernier message, le
+     * lecteur compris (décision 2026-12-09-cartes-messages-expediteur).
      *
-     * @return array{title: string, subtitle: string|null, person?: User|null, actor?: array<string, mixed>|null}
+     * @return array{context: string|null}
      */
     public function conversationCard(string $topic, User $reader): array;
 

@@ -227,20 +227,18 @@ class ConversationListing extends Listing
         /** @var Conversation $record */
         $reader = $this->user instanceof User ? $this->user : null;
         $subject = $record->subject;
-        $card = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader) : ['title' => '', 'subtitle' => null];
+        $context = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader)['context'] : null;
         /** @var ConversationMessage|null $last */
         $last = $record->messages()->reorder()->latest('created_at')->latest('id')->first();
         // Sa dernière ligne : le message, ou l'étape (« Demande de séjour acceptée »).
         $quote = $last === null ? null : ($last->isEvent() && $subject instanceof Conversable ? $subject->conversationStepLabel($last) : (string) $last->body);
 
-        $item = ListItem::make($record->uuid, $card['title'], $card['subtitle']);
-        // L'autre partie : sa photo, si elle la montre, sinon ses initiales, en petit devant son nom, la date au bout de la
-        // ligne (décision 2026-12-09-cartes-messages-avatar).
-        $person = $card['person'] ?? null;
-        $actor = $card['actor'] ?? ($person instanceof User ? ActorData::forNotification($person, $reader) : null);
-        if (is_array($actor)) {
-            $item->avatar($actor['photo'], $actor['initials'], inline: true);
-        }
+        // En tête, l'auteur du dernier message, le lecteur compris : sa photo (selon sa confidentialité), sinon ses initiales,
+        // son nom et, dessous, la date ; une étape sans auteur (l'équipe, le système) est « Administrateur » ; dessous, ce
+        // dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
+        $author = $last?->user_id === null ? null : User::query()->find($last->user_id);
+        $actor = $author instanceof User ? ActorData::forNotification($author, $reader) : ActorData::administrator();
+        $item = ListItem::make($record->uuid, (string) $actor['name'], $context)->avatar($actor['photo'], $actor['initials'], inline: true);
 
         return $item
             ->quote($quote === null ? null : Str::of($quote)->before("\n")->squish()->value())
