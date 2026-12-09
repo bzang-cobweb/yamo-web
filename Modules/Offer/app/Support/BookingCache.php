@@ -44,6 +44,16 @@ final class BookingCache
         }
     }
 
+    /**
+     * Une demande déjà lue ailleurs (le sujet d'une conversation, décision 2026-12-09-contrat-sans-notifications) : gardée
+     * telle quelle, avec ce qu'il lui manque de ses relations, sans la relire.
+     */
+    public function remember(Booking $booking): void
+    {
+        $this->fresh();
+        $this->bookings[(int) $booking->getKey()] = $booking->loadMissing(['offer.user', 'user']);
+    }
+
     /** La demande, lue une seule fois ; `null` si elle n'existe plus. */
     public function find(int $id): ?Booking
     {

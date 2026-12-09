@@ -2,6 +2,7 @@
 
 namespace Modules\Conversation\Lists;
 
+use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -14,15 +15,31 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
+use Modules\Notification\Support\ActorData;
 
 /**
  * L'onglet « Messages » (chantier 2026-12-08-conversations, décision 2026-12-08-onglets-messages-notifications) : une
  * carte par conversation du lecteur, la plus active en tête ; l'autre partie ou le sujet, sa dernière ligne, ses non
- * lues ; elle ouvre `/conversations/{uuid}`. Filtre par sorte : demandes, messages sur une offre, abonnements, validation.
+ * lues ; elle ouvre `/conversations/{uuid}`. Filtres : « Concerne » (offres, partenaires), puis ses sujets (décision
+ * 2026-12-09-filtre-messages-offres-partenaires), déclarés par les modules (`about()`).
  */
 class ConversationListing extends Listing
 {
     public const TOPIC = 'topic';
+
+    public const ABOUT = 'about';
+
+    public const READ = 'read';
+
+    /**
+     * Ce que les conversations concernent (« Offres », « Partenaires ») et leurs sujets, déclarés par les modules.
+     *
+     * @var array<string, array{label: Closure(): string, apply: Closure(Builder<Conversation>): void, topics: array<string, array{label: Closure(): string, apply: Closure(Builder<Conversation>): void, status?: array{options: Closure(): array<string, string>, apply: Closure(Builder<Conversation>, list<string>): void}}>}>
+     */
+    private static array $abouts = [];
+
+    /** @var array<string, Closure(Builder<Conversation>, string): void> ce que les modules ajoutent à la recherche, par module (le titre d'une offre, le nom d'un partenaire) */
+    private static array $searches = [];
 
     /** @var array<string, Closure(Builder<Conversation>, string): void> les filtres cachés des modules (`offer` : ses demandes et messages) */
     private static array $hidden = [];
@@ -37,6 +54,37 @@ class ConversationListing extends Listing
         self::$hidden[$name] = $apply;
     }
 
+    /**
+     * « Concerne » : `$key` (« offers »), son libellé, les conversations qu'il garde, et ses sujets, chacun avec son
+     * libellé, les conversations qu'il garde (décision 2026-12-09-filtre-messages-offres-partenaires) et, s'il en a un,
+     * son filtre de statut : ses options et les conversations qu'il garde (décision 2026-12-09-filtre-messages-statuts).
+     *
+     * @param  Closure(): string  $label
+     * @param  Closure(Builder<Conversation>): void  $apply
+     * @param  array<string, array{label: Closure(): string, apply: Closure(Builder<Conversation>): void, status?: array{options: Closure(): array<string, string>, apply: Closure(Builder<Conversation>, list<string>): void}}>  $topics
+     */
+    public static function about(string $key, Closure $label, Closure $apply, array $topics): void
+    {
+        self::$abouts[$key] = ['label' => $label, 'apply' => $apply, 'topics' => $topics];
+    }
+
+    /**
+     * La recherche de « Messages » trouve aussi ce que dit le sujet d'une conversation : son module ajoute une condition
+     * « ou », une par clé : reprise au redémarrage, elle remplace la précédente (décision 2026-12-09-recherche-messages).
+     *
+     * @param  Closure(Builder<Conversation>, string): void  $search
+     */
+    public static function searchUsing(string $key, Closure $search): void
+    {
+        self::$searches[$key] = $search;
+    }
+
+    /** Le nom du filtre de statut d'un sujet : `status_booking`. */
+    public static function statusField(string $topic): string
+    {
+        return 'status_'.$topic;
+    }
+
     public static function name(): string
     {
         return 'conversations';
@@ -45,6 +93,28 @@ class ConversationListing extends Listing
     public function canBeViewedBy(?Authenticatable $user): bool
     {
         return $user instanceof User;
+    }
+
+    public function searchPlaceholder(): ?string
+    {
+        // « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique).
+        return (string) __('form::mobile.form.search');
+    }
+
+    /**
+     * L'autre partie (prénom, nom, pseudonyme), le texte d'un message ou d'une étape, et ce que les modules ajoutent (le
+     * titre d'une offre, le nom d'un partenaire), décision 2026-12-09-recherche-messages.
+     */
+    protected function search(Builder $query, string $term): void
+    {
+        $reader = (int) $this->user?->getAuthIdentifier();
+        $query->orWhereHas('participants', fn (Builder $others) => $others->where('users.id', '!=', $reader)
+            ->where(fn (Builder $names) => ContainsSearch::orWhere($names, ['users.first_name', 'users.last_name', 'users.name'], $term)));
+        $query->orWhereHas('messages', fn (Builder $lines) => $lines->reorder()
+            ->where(fn (Builder $body) => ContainsSearch::orWhere($body, ['conversation_messages.body'], $term)));
+        foreach (self::$searches as $search) {
+            $search($query, $term);
+        }
     }
 
     public function title(): string
@@ -61,11 +131,34 @@ class ConversationListing extends Listing
     public function filters(): array
     {
         return [
+            // En premier, lues ou non, pour le lecteur : Tous (par défaut), Non lus, Lus (décision 2026-12-09-filtre-messages-lus).
+            Field::segmented(self::READ)
+                ->label((string) __('conversation::list.read'))
+                ->options(['any' => (string) __('conversation::list.reads.any'), 'unread' => (string) __('conversation::list.reads.unread'), 'read' => (string) __('conversation::list.reads.read')])
+                ->default('any'),
+            Field::select(self::ABOUT)
+                ->label((string) __('conversation::list.about'))
+                ->options(array_map(fn (array $about): string => ($about['label'])(), self::$abouts)),
+            // Ses sujets, ceux de « Concerne » choisi : demandes, messages sur une offre, abonnement d'une offre ; abonnement
+            // d'un partenaire, validation.
             Field::chips(self::TOPIC)
                 ->label((string) __('conversation::list.topic'))
-                ->options(collect([Conversation::TOPIC_BOOKING, Conversation::TOPIC_OFFER_MESSAGE, Conversation::TOPIC_SUBSCRIPTION, Conversation::TOPIC_VALIDATION])
-                    ->mapWithKeys(fn (string $topic): array => [$topic => (string) __('conversation::list.topics.'.$topic)])
-                    ->all()),
+                ->options(collect(self::$abouts)->flatMap(fn (array $about, string $key): array => array_map(
+                    fn (array $topic): array => ['label' => ($topic['label'])(), 'parent' => $key],
+                    $about['topics'],
+                ))->all())
+                ->dependsOn(self::ABOUT)
+                ->visibleWhen(self::ABOUT, array_keys(self::$abouts)),
+            // Le statut d'un sujet, quand il est le seul coché : celui de la demande, de l'abonnement, de la validation
+            // (décision 2026-12-09-filtre-messages-statuts).
+            ...collect(self::$abouts)->flatMap(fn (array $about, string $aboutKey): array => collect($about['topics'])
+                ->filter(fn (array $topic): bool => isset($topic['status']))
+                ->map(fn (array $topic, string $topicKey): Field => Field::chips(self::statusField($topicKey))
+                    ->label((string) __('conversation::list.status'))
+                    ->options(($topic['status']['options'])())
+                    ->visibleWhen(self::TOPIC, $topicKey)
+                    ->alsoVisibleWhen(self::ABOUT, $aboutKey))
+                ->values()->all())->all(),
             ...array_map(fn (string $name): Field => Field::hidden($name), array_keys(self::$hidden)),
         ];
     }
@@ -88,9 +181,39 @@ class ConversationListing extends Listing
 
     protected function applyFilters(Builder $query, array $filters): void
     {
-        $topics = array_values(array_filter(array_map('strval', (array) ($filters[self::TOPIC] ?? [])), fn (string $topic): bool => $topic !== ''));
+        // Non lues : celles qui ont une non lue pour le lecteur ; lues : aucune.
+        $read = (string) ($filters[self::READ] ?? 'any');
+        if ($read === 'unread') {
+            $query->where('reader.unread_count', '>', 0);
+        }
+        if ($read === 'read') {
+            $query->where('reader.unread_count', 0);
+        }
+        $about = self::$abouts[(string) ($filters[self::ABOUT] ?? '')] ?? null;
+        if ($about !== null) {
+            ($about['apply'])($query);
+        }
+        // Ses sujets cochés, l'un ou l'autre ; seulement ceux de « Concerne » choisi (un sujet resté coché d'un autre choix,
+        // caché dans l'app, ne filtre pas).
+        $topics = [];
+        $chosen = array_values(array_filter(array_map('strval', (array) ($filters[self::TOPIC] ?? [])), fn (string $key): bool => $about !== null && isset($about['topics'][$key])));
+        foreach ($chosen as $key) {
+            $topic = $about['topics'][$key];
+            // Son statut, seulement s'il est le seul sujet coché (sinon le filtre est caché dans l'app).
+            $statuses = count($chosen) === 1 && isset($topic['status'])
+                ? array_values(array_filter(array_map('strval', (array) ($filters[self::statusField($key)] ?? [])), fn (string $status): bool => $status !== ''))
+                : [];
+            $topics[] = $statuses === [] ? $topic['apply'] : function (Builder $query) use ($topic, $statuses): void {
+                ($topic['apply'])($query);
+                ($topic['status']['apply'])($query, $statuses);
+            };
+        }
         if ($topics !== []) {
-            $query->whereIn('conversations.topic', $topics);
+            $query->where(function (Builder $any) use ($topics): void {
+                foreach ($topics as $apply) {
+                    $any->orWhere(fn (Builder $one) => $apply($one));
+                }
+            });
         }
         foreach (self::$hidden as $name => $apply) {
             if (isset($filters[$name]) && is_scalar($filters[$name]) && (string) $filters[$name] !== '') {
@@ -104,14 +227,22 @@ class ConversationListing extends Listing
         /** @var Conversation $record */
         $reader = $this->user instanceof User ? $this->user : null;
         $subject = $record->subject;
-        $card = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader) : ['title' => '', 'subtitle' => null, 'image' => null];
+        $card = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader) : ['title' => '', 'subtitle' => null];
         /** @var ConversationMessage|null $last */
         $last = $record->messages()->reorder()->latest('created_at')->latest('id')->first();
         // Sa dernière ligne : le message, ou l'étape (« Demande de séjour acceptée »).
         $quote = $last === null ? null : ($last->isEvent() && $subject instanceof Conversable ? $subject->conversationStepLabel($last) : (string) $last->body);
 
-        return ListItem::make($record->uuid, $card['title'], $card['subtitle'])
-            ->image($card['image'])
+        $item = ListItem::make($record->uuid, $card['title'], $card['subtitle']);
+        // L'autre partie : sa photo, si elle la montre, sinon ses initiales, en petit devant son nom, la date au bout de la
+        // ligne (décision 2026-12-09-cartes-messages-avatar).
+        $person = $card['person'] ?? null;
+        $actor = $card['actor'] ?? ($person instanceof User ? ActorData::forNotification($person, $reader) : null);
+        if (is_array($actor)) {
+            $item->avatar($actor['photo'], $actor['initials'], inline: true);
+        }
+
+        return $item
             ->quote($quote === null ? null : Str::of($quote)->before("\n")->squish()->value())
             ->date($record->last_message_at?->toIso8601String())
             ->unreadCount((int) $record->getAttribute('reader_unread'))

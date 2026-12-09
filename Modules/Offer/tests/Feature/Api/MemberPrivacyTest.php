@@ -5,16 +5,16 @@ namespace Modules\Offer\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\AvatarService;
 use Modules\Auth\Services\UserAddressService;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
-use Modules\Notification\Http\Resources\NotificationResource;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -200,24 +200,23 @@ class MemberPrivacyTest extends TestCase
         $guest = $this->member('anyone');
         $owner = $this->member('connections');
         $booking = Booking::factory()->for($guest)->for(Offer::factory()->for($owner, 'user')->create())->create(['status' => 'pending']);
-        $notification = fn (User $reader, User $actor): array => (new NotificationResource(
-            $reader->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Test', 'user_id' => $actor->getKey(), 'data' => [
-                'title' => 'Demande', 'body' => 'Texte', 'text_links' => [['text' => 'Nom', 'link' => '/members/'.$actor->getKey()]],
-            ]])
-        ))->toArray(request()->setUserResolver(fn () => $reader));
+        // L'autre partie, en tête de la page de la conversation de la demande (décision 2026-12-09-contrat-sans-notifications).
+        $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
+        $actor = function (User $reader) use ($conversation): array {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.actor');
+        };
 
         // Le propriétaire voit la page du membre qui l'a demandé : lien.
-        $seen = $notification($owner, $guest);
-        $this->assertSame('/members/'.$guest->getKey(), $seen['actor']['link']);
-        $this->assertSame([['text' => 'Nom', 'link' => '/members/'.$guest->getKey()]], $seen['text_links']);
+        $this->assertSame('/members/'.$guest->getKey(), $actor($owner)['link']);
 
         // Le membre ne voit pas encore celle du propriétaire : le nom, sans lien.
-        $hidden = $notification($guest, $owner);
-        $this->assertSame('', $hidden['actor']['link']);
-        $this->assertSame([], $hidden['text_links']);
+        $this->assertSame('', $actor($guest)['link']);
 
         $booking->forceFill(['status' => 'accepted'])->save();
-        $this->assertSame('/members/'.$owner->getKey(), $notification($guest, $owner)['actor']['link']);
+        $this->assertSame('/members/'.$owner->getKey(), $actor($guest)['link']);
     }
 
     public function test_a_review_shows_the_author_location_only_when_allowed(): void

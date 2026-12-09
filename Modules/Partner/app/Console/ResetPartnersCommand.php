@@ -3,22 +3,18 @@
 namespace Modules\Partner\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
-use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerNotifierService;
 
 use function Laravel\Prompts\confirm;
 
 /**
- * Remet à zéro les fils des partenaires (décision 2026-12-05-reset-partenaire), comme `booking:reset` pour les demandes :
- * vide les notifications des fils de partenaires (statut, invitations, nouveaux membres, messages) et les invitations,
- * puis rouvre le fil de chaque partenaire qui a des comptes, la notification de son statut, déjà lue (comme
- * `partner:start-threads`). Les partenaires, leurs membres, leurs abonnements et leurs fils d'abonnement ne sont pas
+ * Remet à zéro les conversations de validation des partenaires (décision 2026-12-05-reset-partenaire), comme
+ * `booking:reset` pour les demandes : les vide, avec les invitations, puis rouvre celle de chaque partenaire qui a des
+ * comptes, son statut, déjà lu (comme `partner:start-threads`). Les partenaires, leurs membres, leurs abonnements et leurs fils d'abonnement ne sont pas
  * touchés. Jamais en production.
  *
  *     ddev artisan partner:reset          # demande confirmation
@@ -38,19 +34,18 @@ class ResetPartnersCommand extends Command
             return self::FAILURE;
         }
 
-        $notifications = $this->partnerNotifications()->count();
+        $conversations = Conversation::query()->where('topic', Conversation::TOPIC_VALIDATION)->count();
         $invitations = PartnerInvitation::query()->count();
 
-        if (! $this->option('force') && ! confirm("Supprimer {$notifications} notifications de partenaires et {$invitations} invitations, puis rouvrir le fil de chaque partenaire ?", default: false)) {
+        if (! $this->option('force') && ! confirm("Supprimer {$conversations} conversations de validation et {$invitations} invitations, puis rouvrir celle de chaque partenaire ?", default: false)) {
             $this->info('Rien n\'a été modifié.');
 
             return self::SUCCESS;
         }
 
         DB::transaction(function (): void {
-            $this->partnerNotifications()->delete();
-            // Leurs conversations de validation, comme leurs fils (chantier 2026-12-08-conversations, amendement E) ; pas
-            // celles de leurs abonnements.
+            // Leurs conversations de validation (chantier 2026-12-08-conversations, amendement E) ; pas celles de leurs
+            // abonnements.
             Conversation::query()->where('topic', Conversation::TOPIC_VALIDATION)->delete();
             PartnerInvitation::query()->delete();
         });
@@ -62,18 +57,8 @@ class ResetPartnersCommand extends Command
             }
         });
 
-        $this->info(sprintf('Supprimées : %d notifications de partenaires et %d invitations. Fils rouverts : %d.', $notifications, $invitations, $threads));
+        $this->info(sprintf('Supprimées : %d conversations de validation et %d invitations. Rouvertes : %d.', $conversations, $invitations, $threads));
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Les notifications des fils de partenaires (`partner:…`) ; pas celles de leurs abonnements (`subscription:…`).
-     *
-     * @return Builder<DatabaseNotification>
-     */
-    private function partnerNotifications(): Builder
-    {
-        return DatabaseNotification::query()->where('thread', 'like', PartnerNotificationFilter::PARTNER.':%');
     }
 }

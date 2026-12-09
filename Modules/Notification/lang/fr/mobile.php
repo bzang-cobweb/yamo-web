@@ -1,7 +1,7 @@
 <?php
 
-// Textes de l'app pour l'onglet « Notifications », servis par GET /api/v1/messages
-// (App\Support\MobileMessages ; décision 2026-11-19-contrat-centre-notifications).
+// Textes de l'app autour des conversations (dates, coches, « Toi »…), servis par GET /api/v1/messages
+// (App\Support\MobileMessages) ; l'onglet « Notifications » est retiré (décision 2026-12-09-sans-notifications-execution).
 
 return [
     'tabs' => [

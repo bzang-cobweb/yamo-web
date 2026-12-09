@@ -4,16 +4,16 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -27,9 +27,9 @@ use Modules\Offer\Support\BookingText;
 use Tests\TestCase;
 
 /**
- * Le suivi d'une demande (décision 2026-11-20-suivi-demande) : une carte par demande,
- * sa dernière étape ; sa page montre tout le suivi, des deux côtés, de la plus ancienne
- * étape à la plus récente ; ses non lues comptent pour une.
+ * Le suivi d'une demande (décision 2026-11-20-suivi-demande) : une conversation par demande ; sa page montre tout le
+ * suivi, des deux côtés, de la plus ancienne étape à la plus récente (plus de notifications en base : décision
+ * 2026-12-09-contrat-sans-notifications).
  */
 class BookingThreadTest extends TestCase
 {
@@ -68,32 +68,26 @@ class BookingThreadTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->json($method, '/api/v1/notifications'.$uri);
+        return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->json($method, '/api/v1'.$uri);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function cards(User $user): array
+    private function uri(Booking $booking): string
     {
-        return $this->api($user, 'GET', '')->assertOk()->json('data.items');
+        return '/conversations/'.$booking->conversation(Conversation::TOPIC_BOOKING)->uuid;
     }
 
-    public function test_the_recipient_reads_the_stored_title_and_the_sender_the_one_written_for_him(): void
+    /** La page de la conversation de la demande, telle que `$reader` la voit (et l'ouvre). @return array<string, mixed> */
+    private function page(User $reader, Booking $booking): array
     {
-        // Décision 2026-11-26-titre-destinataire.
-        $booking = $this->request(3);
-        $received = $this->owner->notifications()->sole();
-        // La carte dit la demande seule (décision 2026-12-04-carte-type-abonnement).
-        $this->assertSame('Demande de séjour', $received->data['title']);
-
-        // Le destinataire : le titre enregistré à l'envoi, tel quel, même s'il a changé depuis.
-        $received->forceFill(['data' => [...$received->data, 'title' => 'Titre à l’envoi']])->save();
-        $this->assertSame('Titre à l’envoi', $this->cards($this->owner)[0]['title']);
-        // L'expéditeur : le titre de son action, rédigé pour lui dans sa langue, pas celui du destinataire.
-        $this->assertSame('Demande de séjour', $this->cards($this->guest)[0]['title']);
-        $this->assertSame((string) $booking->getKey(), (string) $received->data['booking_id']);
+        return $this->api($reader, 'GET', $this->uri($booking))->assertOk()->json('data');
     }
 
-    public function test_one_card_per_request_and_the_whole_follow_up_on_both_sides(): void
+    private function unread(Booking $booking, User $user): int
+    {
+        return (int) $booking->conversation(Conversation::TOPIC_BOOKING)->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+    }
+
+    public function test_one_conversation_per_request_and_the_whole_follow_up_on_both_sides(): void
     {
         $this->travelTo(now()->setTime(9, 0));
         $booking = $this->request(3);
@@ -102,25 +96,15 @@ class BookingThreadTest extends TestCase
         $this->travel(5)->minutes();
         app(BookingService::class)->cancel($booking->refresh());
 
-        // Le propriétaire : demande reçue puis annulée, une carte, la dernière étape.
-        $owner = $this->cards($this->owner);
-        $this->assertCount(1, $owner);
-        $this->assertSame(['label' => 'Annulée', 'tone' => 'neutral'], $owner[0]['tag']);
-        // Le titre de la carte : la demande seule, la pastille dit le statut (décision 2026-12-04-carte-type-abonnement).
-        $this->assertSame('Demande de séjour', $owner[0]['title']);
-        // Un seul titre, calculé à l'affichage : plus de `card_title` (décision 2026-11-26-titre-calcule).
-        $this->assertArrayNotHasKey('card_title', $owner[0]);
-        // Le membre : une carte, l'acceptation.
-        $this->assertCount(1, $this->cards($this->guest));
-
+        // Une conversation pour la demande, ses trois étapes.
+        $this->assertSame(1, Conversation::query()->count());
         $expected = ['Demande de séjour envoyée', 'Demande de séjour acceptée', 'Demande de séjour annulée'];
-        foreach ([[$this->owner, $owner[0]['id']], [$this->guest, $this->cards($this->guest)[0]['id']]] as [$reader, $id]) {
-            $history = $this->api($reader, 'GET', '/'.$id)->assertOk()->json('data.history');
+        foreach ([$this->owner, $this->guest] as $reader) {
+            $history = $this->page($reader, $booking)['history'];
             // Les deux côtés, de la plus ancienne étape à la plus récente.
             $this->assertSame($expected, array_column($history, 'label'));
             $this->assertSame([(string) $this->guest->getKey(), (string) $this->owner->getKey(), (string) $this->guest->getKey()], array_column(array_column($history, 'actor'), 'id'));
             $this->assertSame(['Bonjour !', null, null], array_column($history, 'message'));
-            $this->assertSame([false, false, false], array_column($history, 'edited'));
             $this->assertSame(array_column($history, 'created_at'), collect($history)->pluck('created_at')->sort()->values()->all());
         }
     }
@@ -134,8 +118,9 @@ class BookingThreadTest extends TestCase
 
         // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
         // Avec le type de la demande, séjour ou visite.
-        $this->assertSame('Demande · Séjour', $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.type_label'));
-        $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->assertOk()->json('data.history');
+        $page = $this->page($this->owner, $booking);
+        $this->assertSame('Demande · Séjour', $page['type_label']);
+        $history = $page['history'];
 
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour refusée'], array_column($history, 'label'));
         $this->assertSame('Déjà réservé', $history[1]['message']);
@@ -146,43 +131,34 @@ class BookingThreadTest extends TestCase
         $this->travelTo(now()->setTime(9, 0));
         $first = $this->request(3, 'Première');
         $this->travel(5)->minutes();
-        $this->request(10, 'Seconde');
-        $this->assertSame(['Seconde', 'Première'], array_column($this->cards($this->owner), 'message'));
+        $second = $this->request(10, 'Seconde');
+        // L'onglet « Messages » : une carte par demande, la plus récente en tête.
+        $links = fn (): array => array_column($this->api($this->owner, 'GET', '/lists/conversations')->assertOk()->json('data.items'), 'link');
+        $this->assertSame([$this->uri($second), $this->uri($first)], $links());
 
         $this->travel(5)->minutes();
         app(BookingService::class)->cancel($first->refresh());
 
-        $cards = $this->cards($this->owner);
-        $this->assertCount(2, $cards);
         // L'annulation de la première la remonte en tête.
-        $this->assertSame(['Annulée', 'En attente'], array_column(array_column($cards, 'tag'), 'label'));
+        $this->assertSame([$this->uri($first), $this->uri($second)], $links());
     }
 
-    public function test_the_owner_answer_lands_in_their_own_card_already_read(): void
+    public function test_the_owner_answer_is_already_read_by_him(): void
     {
         // Décision 2026-11-20-reponse-dans-son-fil.
         $this->travelTo(now()->setTime(9, 0));
         $first = $this->request(3, 'Première');
         $this->travel(5)->minutes();
-        $this->request(10, 'Seconde');
+        $second = $this->request(10, 'Seconde');
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($first, true);
 
-        // Sa réponse remonte la première demande en tête, dans ses mots, sans qui agit.
-        $cards = $this->cards($this->owner);
-        $this->assertCount(2, $cards);
-        $this->assertStringStartsWith('Vous avez accepté la demande de séjour de '.$this->guest->display_name, $cards[0]['body']);
-        $this->assertNull($cards[0]['actor']);
-        $this->assertNull($cards[0]['summary']);
-        $this->assertSame(['label' => 'Acceptée', 'tone' => 'success'], $cards[0]['tag']);
-        // Plus de lien vers le calendrier (décision 2026-12-02-repondre-sur-la-demande).
-        $this->assertNull($cards[0]['link']);
-        // Une seule notification par action, au membre (décision 2026-11-24-notifications-fil-de-groupe) : le
-        // propriétaire n'en reçoit pas pour sa réponse, qui ne compte pas comme non lue ; restent les deux demandes reçues.
-        $this->assertSame(0, $this->owner->notifications()->where('user_id', $this->owner->getKey())->count());
-        $this->assertSame(2, $this->api($this->owner, 'GET', '/unread-count')->json('data.unread'));
+        // Sa réponse ne compte pas comme non lue chez lui, et répondre lit la demande à laquelle il répond (l'auteur a lu
+        // jusqu'à ce qu'il écrit) ; reste l'autre demande reçue ; non lue chez le membre.
+        $this->assertSame([0, 1, 1], [$this->unread($first, $this->owner), $this->unread($second, $this->owner), $this->unread($first, $this->guest)]);
+        $this->assertSame(1, $this->api($this->owner, 'GET', '/conversations/unread-count')->json('data.unread'));
         // Le suivi : la demande reçue, puis sa réponse, de lui.
-        $history = $this->api($this->owner, 'GET', '/'.$cards[0]['id'])->assertOk()->json('data.history');
+        $history = $this->page($this->owner, $first)['history'];
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour acceptée'], array_column($history, 'label'));
         $this->assertSame((string) $this->owner->getKey(), $history[1]['actor']['id']);
     }
@@ -192,9 +168,10 @@ class BookingThreadTest extends TestCase
         // Décision 2026-11-21-contact-offre ; masqués à l'affichage (décision 2026-11-27-email-telephone-masques).
         $this->owner->forceFill(['email' => 'hote@example.test', 'phone' => '+237670000001'])->save();
         // Une fois la demande acceptée (décision 2026-11-29-consentements).
-        app(BookingService::class)->answer($this->request(3), true);
+        $booking = $this->request(3);
+        app(BookingService::class)->answer($booking, true);
         $contact = fn (): array => array_column(array_filter(
-            $this->api($this->guest, 'GET', '/'.$this->cards($this->guest)[0]['id'])->json('data.booking.lines'),
+            $this->page($this->guest, $booking)['booking']['lines'],
             fn (array $line): bool => in_array($line['key'], ['phone', 'email'], true),
         ), 'value', 'key');
 
@@ -210,7 +187,7 @@ class BookingThreadTest extends TestCase
         $this->offer->update(['address_visibility' => 'never']);
         $booking = $this->request(3);
         $this->assertFalse($booking->show_address);
-        $keys = fn (User $reader): array => array_column($this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->json('data.booking.lines'), 'key');
+        $keys = fn (User $reader): array => array_column($this->page($reader, $booking)['booking']['lines'], 'key');
 
         // Masquée : pas de ligne « Adresse » pour le demandeur, pas même la ville (décision
         // 2026-11-24-adresse-masquee-sans-ville) ; le propriétaire voit l'adresse entière, après le titre composé et les
@@ -238,7 +215,7 @@ class BookingThreadTest extends TestCase
         $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
         $this->offer->update(['address_visibility' => 'accepted']);
         $booking = $this->request(3);
-        $keys = fn (User $reader): array => array_column($this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->json('data.booking.lines'), 'key');
+        $keys = fn (User $reader): array => array_column($this->page($reader, $booking)['booking']['lines'], 'key');
 
         $this->assertNotContains('address', $keys($this->guest));
         $this->assertContains('address', $keys($this->owner));
@@ -275,7 +252,7 @@ class BookingThreadTest extends TestCase
         $this->guest->forceFill(['name' => 'lea.m', 'first_name' => 'Léa', 'last_name' => 'Membre', 'email' => 'membre@example.test', 'phone' => null])->save();
         $booking = $this->request(3);
         $contact = fn (User $reader): array => array_values(array_filter(
-            $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data.booking.lines'),
+            $this->page($reader, $booking)['booking']['lines'],
             fn (array $line): bool => in_array($line['key'], ['host', 'member', 'phone', 'email', 'contact'], true),
         ));
 
@@ -302,7 +279,7 @@ class BookingThreadTest extends TestCase
             ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
-        $lines = $this->api($this->guest, 'GET', '/'.$this->cards($this->guest)[0]['id'])->json('data.booking.lines');
+        $lines = $this->page($this->guest, $booking)['booking']['lines'];
         $this->assertSame(['offer', 'arrival', 'departure', 'phone', 'whatsapp', 'email', 'days', 'guests'], array_slice(array_column($lines, 'key'), 0, 8));
         // WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
         $this->assertSame(['key' => 'whatsapp', 'label' => 'WhatsApp', 'value' => 'Écrire', 'link' => 'https://wa.me/'.preg_replace('/\D/', '', '+237690000001')], collect($lines)->firstWhere('key', 'whatsapp'));
@@ -317,7 +294,7 @@ class BookingThreadTest extends TestCase
         app(BookingService::class)->answer($booking, false, 'Déjà réservé');
 
         foreach ([$this->owner, $this->guest] as $reader) {
-            $page = $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data');
+            $page = $this->page($reader, $booking);
 
             // La barre du haut : « Ma réservation » pour le membre, « Demande reçue » pour le propriétaire (décision
             // 2026-11-22-detail-titre-compose-et-dates) ; le titre composé sans ville, la première ligne (décision 2026-11-22-detail-lignes-titre-dates-adresse).
@@ -332,16 +309,10 @@ class BookingThreadTest extends TestCase
                 'subtitle' => 'Location meublée · Studio',
                 'link' => '/offers/'.$this->offer->getKey(),
             ], $page['heading']);
-            $this->assertSame(['label' => 'Refusée', 'tone' => 'neutral'], $page['tag']);
-            // L'en-tête, l'étape de la carte ouverte, le refus (décision 2026-11-24-entete-etape-ouverte) : chez le membre,
-            // reçu du propriétaire ; chez le propriétaire, sa propre réponse, sans qui agit ni résumé.
-            if ($reader->is($this->guest)) {
-                $this->assertSame('Votre demande de séjour pour « '.$this->offer->getTranslation('title', 'fr').' » ('.$booking->period('fr').', 1 personne) a été refusée.', $page['summary']);
-                $this->assertSame((string) $this->owner->getKey(), $page['actor']['id']);
-            } else {
-                $this->assertNull($page['summary']);
-                $this->assertNull($page['actor']);
-            }
+            // Le statut, en encadré en tête de page (décision 2026-12-04-encadre-statut-seul) ; l'autre partie dans la barre
+            // (la page d'une conversation n'a plus l'étape d'une notification ouverte : décision
+            // 2026-12-09-contrat-sans-notifications).
+            $this->assertSame((string) ($reader->is($this->guest) ? $this->owner : $this->guest)->getKey(), $page['actor']['id']);
             // La demande, ajoutée par le module Offer (décision 2026-11-20-notification-generique).
             $this->assertArrayNotHasKey('total', $page);
             $this->assertSame([
@@ -385,7 +356,7 @@ class BookingThreadTest extends TestCase
         $this->guest->forceFill(['last_seen_at' => null])->save();
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($booking, true);
-        $delivery = fn (): array => array_column($this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->assertOk()->json('data.history'), 'delivery');
+        $delivery = fn (): array => array_column($this->page($this->owner, $booking)['history'], 'delivery');
 
         // La demande est du membre : rien ; la réponse du propriétaire : envoyée.
         $this->assertSame([null, 'sent'], $delivery());
@@ -395,57 +366,48 @@ class BookingThreadTest extends TestCase
         $this->guest->forceFill(['last_seen_at' => now()])->save();
         $this->assertSame([null, 'delivered'], $delivery());
 
-        // Le membre l'a lue.
-        $this->guest->notifications()->update(['read_at' => now()]);
+        // Le membre l'a lue : il a ouvert la conversation.
+        $this->page($this->guest, $booking);
         $this->assertSame([null, 'read'], $delivery());
     }
 
     public function test_the_thread_shows_what_the_reader_received_and_did(): void
     {
-        // Décision 2026-11-24-notifications-fil-de-groupe : sa réponse, reçue par le membre, porte son nom (`user_id`) ;
-        // son fil montre ce qu'il a reçu et ce qu'il a fait (le filtre « Membre » est retiré : décision
-        // 2026-12-05-filtre-expediteur-retire).
+        // Décision 2026-11-24-notifications-fil-de-groupe : sa conversation montre ce qu'il a reçu et ce qu'il a fait
+        // (le filtre « Membre » est retiré : décision 2026-12-05-filtre-expediteur-retire).
         $booking = $this->request(3);
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($booking, true);
 
-        $this->assertSame(1, $this->owner->notifications()->where('thread', $booking->thread())->count());
-        $history = $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.history');
-        $this->assertCount(2, $history);
+        $history = $this->page($this->owner, $booking)['history'];
+        $this->assertSame([(string) $this->guest->getKey(), (string) $this->owner->getKey()], array_column(array_column($history, 'actor'), 'id'));
     }
 
-    public function test_the_unread_filter_follows_what_the_reader_received(): void
+    public function test_the_unread_count_follows_what_the_reader_received(): void
     {
         // Décision 2026-11-24-filtre-non-lues-lecteur : sa propre action, pas encore lue par l'autre partie, n'est pas
-        // une carte non lue pour lui ; ce qu'il a reçu et pas lu, si.
+        // une non lue pour lui ; ce qu'il a reçu et pas lu, si.
         $this->travelTo(now()->setTime(9, 0));
         $booking = $this->request(3);
-        $titles = fn (User $reader, string $unread): array => array_column($this->api($reader, 'GET', '?filter[unread]='.$unread)->json('data.items'), 'id');
 
         // La demande : non lue chez le propriétaire, pas chez le membre qui l'a envoyée.
-        $this->assertCount(1, $titles($this->owner, 'yes'));
-        $this->assertSame([], $titles($this->guest, 'yes'));
-        $this->assertCount(1, $titles($this->guest, 'no'));
+        $this->assertSame([1, 0], [$this->unread($booking, $this->owner), $this->unread($booking, $this->guest)]);
 
-        // La réponse : non lue chez le membre ; chez le propriétaire, sa carte est sa réponse, mais il n'a toujours pas
-        // lu la demande reçue : non lue.
+        // Le propriétaire ouvre la conversation : plus rien de non lu chez lui.
+        $this->page($this->owner, $booking);
+        $this->assertSame([0, 0], [$this->unread($booking, $this->owner), $this->unread($booking, $this->guest)]);
+
+        // La réponse : non lue chez le membre ; chez le propriétaire, qui l'a écrite, rien.
         $this->travel(5)->minutes();
         app(BookingService::class)->answer($booking, true);
-        $this->assertCount(1, $titles($this->guest, 'yes'));
-        $this->assertCount(1, $titles($this->owner, 'yes'));
-
-        // Le propriétaire lit le fil : plus rien de non lu chez lui, quoi qu'en soit le membre.
-        $this->api($this->owner, 'POST', '/'.$this->cards($this->owner)[0]['id'].'/read')->assertNoContent();
-        $this->assertSame([], $titles($this->owner, 'yes'));
-        $this->assertCount(1, $titles($this->owner, 'no'));
-        $this->assertCount(1, $titles($this->guest, 'yes'));
+        $this->assertSame([0, 1], [$this->unread($booking, $this->owner), $this->unread($booking, $this->guest)]);
     }
 
     public function test_each_request_is_read_once_per_api_call(): void
     {
         // Décision 2026-11-20-cache-fil : une demande lue une fois, quel que soit le nombre de cartes ou d'usages.
         $this->travelTo(now()->setTime(9, 0));
-        $this->request(3);
+        $first = $this->request(3);
         $this->travel(5)->minutes();
         $second = $this->request(10);
         $this->travel(5)->minutes();
@@ -463,10 +425,9 @@ class BookingThreadTest extends TestCase
             return count($queries);
         };
 
-        // La liste : toutes ses demandes en une requête.
-        $this->assertSame(1, $count(''));
-        // La page : la pastille et la demande, une seule lecture.
-        $this->assertSame(1, $count('/'.$this->cards($this->owner)[0]['id']));
+        // La page de sa conversation : la pastille et la demande, une seule lecture.
+        $this->assertSame(1, $count($this->uri($second)));
+        $this->assertSame(1, $count($this->uri($first)));
     }
 
     public function test_the_dates_of_a_stay_use_the_home_hours_and_a_visit_its_second_date(): void
@@ -571,37 +532,15 @@ class BookingThreadTest extends TestCase
         $booking = $this->request(3);
         $this->travel(5)->minutes();
         app(BookingService::class)->cancel($booking->refresh());
-        // Une notification sans demande reste seule.
-        $this->owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Autre', 'data' => ['title' => 'Autre', 'body' => 'Texte']]);
 
-        $this->assertSame(2, $this->owner->unreadNotifications()->where('thread', 'booking:'.$booking->getKey())->count());
-        $this->assertSame(2, $this->api($this->owner, 'GET', '/unread-count')->assertOk()->json('data.unread'));
-        $cards = collect($this->cards($this->owner))->keyBy('title');
-        $this->assertCount(2, $cards);
-        $this->assertFalse($cards['Demande de séjour']['read']);
+        // Deux étapes reçues : deux non lues dans sa conversation.
+        $this->assertSame(2, $this->unread($booking, $this->owner));
+        $this->assertSame(2, $this->api($this->owner, 'GET', '/conversations/unread-count')->assertOk()->json('data.unread'));
 
-        $this->api($this->owner, 'POST', '/'.$cards['Demande de séjour']['id'].'/read')->assertNoContent();
+        // L'ouvrir lit toute la demande.
+        $this->page($this->owner, $booking);
 
-        $this->assertSame(1, $this->api($this->owner, 'GET', '/unread-count')->json('data.unread'));
-        $this->assertTrue(collect($this->cards($this->owner))->keyBy('title')['Demande de séjour']['read']);
-    }
-
-    public function test_opening_a_request_from_a_read_step_still_marks_the_whole_thread_read(): void
-    {
-        // Décision 2026-11-22-detail-marque-tout-le-fil.
-        $booking = $this->request(3);
-        $this->travel(5)->minutes();
-        app(BookingService::class)->answer($booking, true);
-        // Sa propre demande, reçue par le propriétaire (décision 2026-11-24-notifications-fil-de-groupe).
-        $own = DatabaseNotification::query()->where('thread', $booking->thread())->where('user_id', $this->guest->getKey())->sole();
-        $this->assertSame(1, $this->guest->unreadNotifications()->where('thread', $booking->thread())->count());
-
-        // Sa propre demande ouverte : la page dit non lue, puisqu'une étape du fil qu'il a reçue l'est encore.
-        $this->assertFalse($this->api($this->guest, 'GET', '/'.$own->getKey())->assertOk()->json('data.read'));
-        // L'app la marque lue : tout le fil l'est.
-        $this->api($this->guest, 'POST', '/'.$own->getKey().'/read')->assertNoContent();
-        $this->assertSame(0, $this->guest->unreadNotifications()->where('thread', $booking->thread())->count());
-        $this->assertTrue($this->api($this->guest, 'GET', '/'.$own->getKey())->json('data.read'));
+        $this->assertSame(0, $this->api($this->owner, 'GET', '/conversations/unread-count')->json('data.unread'));
     }
 
     public function test_the_request_page_holds_the_decisions_and_the_discussion_only_writes(): void
@@ -616,8 +555,10 @@ class BookingThreadTest extends TestCase
         $space = fn (User $reader): array => $call($reader, 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json();
         $footer = fn (User $reader): ?array => $space($reader)['footer'];
         $menu = fn (User $reader): array => collect($space($reader)['menu'])->keyBy('key')->all();
-        $thread = fn (User $reader): array => $this->api($reader, 'GET', '/'.$this->cards($reader)[0]['id'])->assertOk()->json('data');
+        $thread = fn (User $reader): array => $this->page($reader, $booking);
         $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
+        // La pastille de « Discussion » : la demande reçue, non lue tant que le propriétaire n'a pas ouvert sa conversation.
+        $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
 
         // La discussion : « Écrire » seulement ; pas de menu ⋮ (décision 2026-12-08-notification-demande-sans-menu).
         foreach ([$this->guest, $this->owner] as $reader) {
@@ -641,7 +582,8 @@ class BookingThreadTest extends TestCase
         // Sa conversation (chantier 2026-12-08-conversations).
         $this->assertSame($booking->conversation(Conversation::TOPIC_BOOKING)->appLink(), $page['bar_action']['link']);
         $this->assertNull(collect($page['data'])->firstWhere('key', 'discussion'));
-        $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
+        // Ouverte (ci-dessus) : plus de pastille.
+        $this->assertNull($space($this->owner)['bar_action']['badge']);
         // Ses lignes en quatre blocs (décision 2026-12-07-page-demande-regroupee) : « Membre » vers sa page chez le
         // propriétaire, « Contact » chez le membre.
         // Sans adresse dans l'offre de ce test, pas de bloc d'adresse.
@@ -686,7 +628,7 @@ class BookingThreadTest extends TestCase
         // votre avis » ensuite (décisions 2026-12-08-inviter-avis-prioritaire et 2026-12-08-laisser-avis-apres-le-membre).
         $this->assertSame(['Inviter à donner un avis', 'offer.booking.invite-review'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
         $this->assertArrayNotHasKey('secondary', $footer($this->owner));
-        // Terminée : plus d'« Écrire » sur la page d'une notification (décision 2026-12-08-notification-terminee-sans-ecrire).
+        // Terminée : plus d'« Écrire » sur la page de sa conversation (décision 2026-12-08-notification-terminee-sans-ecrire).
         $this->assertSame([null, null], [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
         $this->assertSame([null, null], [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);
         // Le membre n'a pas de menu ⋮ (décision 2026-12-08-page-demande-membre-sans-menu).
@@ -707,11 +649,14 @@ class BookingThreadTest extends TestCase
         $this->assertSame([(string) $this->guest->display_name, 'Inviter à donner un avis', null, 'center'], [$invite['navigation_title'], $invite['title'], $invite['subtitle'], $invite['title_align']]);
         // Un message facultatif, cité dans l'invitation (décision 2026-12-08-inviter-avis-message).
         $this->assertSame(['message', 'textarea', false], [$invite['fields'][0]['name'], $invite['fields'][0]['type'], (bool) ($invite['fields'][0]['required'] ?? false)]);
+        Notification::fake();
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review", ['message' => '  Merci pour votre séjour !  '])->assertNoContent();
         $this->assertNotNull($booking->refresh()->review_invited_at);
-        $invitation = DatabaseNotification::query()->where('notifiable_id', $this->guest->getKey())->where('type', BookingReviewInvitation::class)->sole();
-        $this->assertSame('Merci pour votre séjour !', $invitation->data['message']);
-        $invitation->delete();
+        // Une étape de sa conversation, le mot en corps, non lue chez le membre ; l'alerte par ses canaux (décision
+        // 2026-12-09-contrat-sans-notifications).
+        $invited = $booking->conversation(Conversation::TOPIC_BOOKING)->messages()->get()->last();
+        $this->assertSame(['review_invited', 'Merci pour votre séjour !'], [$invited->event, $invited->body]);
+        Notification::assertSentTo($this->guest, BookingReviewInvitation::class);
 
         // À l'aveugle : le membre a donné le sien ; le propriétaire, qui peut encore donner le sien, voit qu'il est donné
         // sans le lire (décision 2026-12-08-avis-a-l-aveugle).
@@ -753,39 +698,24 @@ class BookingThreadTest extends TestCase
         $call(User::factory()->create(), 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertNotFound();
     }
 
-    public function test_an_edited_request_replaces_its_step_by_a_new_unread_one_for_the_owner(): void
+    public function test_an_edited_request_adds_a_step_unread_for_the_owner(): void
     {
         $this->travelTo(now()->setTime(9, 0));
         $booking = $this->request(3, 'Premier message');
-        $this->api($this->owner, 'POST', '/'.$this->cards($this->owner)[0]['id'].'/read')->assertNoContent();
+        $this->page($this->owner, $booking);
         $this->travel(5)->minutes();
-
-        $opened = $this->cards($this->guest)[0]['id'];
 
         app(BookingService::class)->update($booking, [
             'check_in' => today()->addDays(5)->toDateString(), 'check_out' => today()->addDays(9)->toDateString(), 'guests' => 2, 'message' => 'Message modifié',
         ]);
 
-        // Le propriétaire : une notification « Demande modifiée », non lue, à la place de la première.
-        $this->assertSame(1, $this->owner->notifications()->count());
-        $card = $this->cards($this->owner)[0];
-        $this->assertFalse($card['read']);
-        $this->assertStringContainsString('modifiée', (string) $card['summary']);
-        $this->assertStringContainsString(', 2 personnes)', (string) $card['summary']);
-        $history = $this->api($this->owner, 'GET', '/'.$card['id'])->json('data.history');
-        $this->assertSame(['Demande de séjour modifiée'], array_column($history, 'label'));
-        // « Modifié » près de sa date (décision 2026-11-21-etape-modifiee-date).
-        $this->assertSame([true], array_column($history, 'edited'));
-        $this->assertSame(['Message modifié'], array_column($history, 'message'));
-        // Le membre : aucune notification reçue ; sa demande, réécrite sur place chez le propriétaire, garde son
-        // identifiant (la page qu'il a ouverte reste valable), rédigée pour lui, lue (décision
-        // 2026-11-24-notifications-fil-de-groupe).
-        $this->assertSame(0, $this->guest->notifications()->count());
-        $mine = $this->cards($this->guest)[0];
-        $this->assertSame($opened, $mine['id']);
-        $this->assertStringContainsString('Vous avez modifié votre demande', $mine['body']);
-        $this->assertTrue($mine['read']);
-        $this->assertSame(['Message modifié'], array_column($this->api($this->guest, 'GET', '/'.$mine['id'])->json('data.history'), 'message'));
+        // Le propriétaire : une étape « Demande modifiée », non lue ; le membre, qui l'a faite, rien de non lu.
+        $this->assertSame([1, 0], [$this->unread($booking, $this->owner), $this->unread($booking, $this->guest)]);
+        $history = $this->page($this->owner, $booking)['history'];
+        $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour modifiée'], array_column($history, 'label'));
+        $this->assertSame(['Premier message', 'Message modifié'], array_column($history, 'message'));
+        // Les deux côtés lisent la même conversation.
+        $this->assertSame(['Premier message', 'Message modifié'], array_column($this->page($this->guest, $booking)['history'], 'message'));
     }
 
     public function test_the_in_app_step_is_written_before_the_api_answers_and_the_other_channels_are_queued(): void
@@ -798,38 +728,17 @@ class BookingThreadTest extends TestCase
             'check_in' => today()->addDays(5)->toDateString(), 'check_out' => today()->addDays(9)->toDateString(), 'guests' => 1, 'message' => 'Message modifié',
         ]);
 
-        // Sans travailleur de file : la nouvelle étape est déjà dans le fil du propriétaire.
-        $this->assertSame('updated', $this->owner->notifications()->sole()->data['step']);
-        // Les autres canaux du propriétaire (e-mail) attendent en file.
+        // Sans travailleur de file : la nouvelle étape est déjà dans la conversation de la demande.
+        $this->assertSame('updated', $booking->conversation(Conversation::TOPIC_BOOKING)->messages()->get()->last()?->event);
+        // Les canaux du propriétaire (e-mail) attendent en file.
         $this->assertGreaterThan(0, DB::table('jobs')->count());
-    }
-
-    public function test_an_edited_request_is_marked_edited_only_when_its_message_changes(): void
-    {
-        $booking = $this->request(3, 'Bonjour !');
-        $history = fn (): array => $this->api($this->owner, 'GET', '/'.$this->cards($this->owner)[0]['id'])->json('data.history');
-        $edit = fn (string $message, int $from) => app(BookingService::class)->update($booking->refresh(), [
-            'check_in' => today()->addDays($from)->toDateString(), 'check_out' => today()->addDays($from + 2)->toDateString(), 'guests' => 1, 'message' => $message,
-        ]);
-
-        // Dates changées, même message : pas « Modifié ».
-        $edit('Bonjour !', 5);
-        $this->assertSame([false], array_column($history(), 'edited'));
-        // Message changé : « Modifié ».
-        $edit('Bonsoir !', 5);
-        $this->assertSame([true], array_column($history(), 'edited'));
-        // Déjà modifiée, elle le reste.
-        $edit('Bonsoir !', 7);
-        $this->assertSame([true], array_column($history(), 'edited'));
-        $this->assertTrue($this->owner->notifications()->sole()->data['edited']);
     }
 
     public function test_a_stranger_gets_no_follow_up(): void
     {
-        $this->request(3);
-        $id = $this->cards($this->owner)[0]['id'];
+        $booking = $this->request(3);
 
-        $this->api(User::factory()->create(), 'GET', '/'.$id)->assertNotFound();
+        $this->api(User::factory()->create(), 'GET', $this->uri($booking))->assertNotFound();
     }
 
     public function test_after_the_answer_both_parties_write_in_the_thread_of_the_request(): void
@@ -846,15 +755,15 @@ class BookingThreadTest extends TestCase
                 ->postJson('/api/v1/bookings/'.$booking->getKey().'/messages', ['message' => $text]);
         };
 
-        // Un autre membre : 404 ; le membre : une ligne dans la conversation de la demande, aucune notification dans l'onglet,
-        // une alerte au propriétaire (chantier 2026-12-08-conversations).
+        // Un autre membre : 404 ; le membre : une ligne dans la conversation de la demande, une alerte au propriétaire
+        // (chantier 2026-12-08-conversations).
+        Notification::fake();
         $post(User::factory()->create(), 'Bonjour')->assertNotFound();
-        $before = $this->owner->notifications()->count();
         $post($this->guest, "J'arrive vers 20 h.")->assertNoContent();
         $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
         $sent = $conversation->messages()->where('type', 'message')->sole();
         $this->assertSame([(int) $this->guest->getKey(), "J'arrive vers 20 h."], [(int) $sent->user_id, $sent->body]);
-        $this->assertSame($before, $this->owner->notifications()->count());
+        Notification::assertSentTo($this->owner, MessageReceived::class);
 
         // Le propriétaire répond ; les bulles de la conversation, dans l'ordre.
         $this->travel(1)->minutes();
@@ -863,7 +772,5 @@ class BookingThreadTest extends TestCase
         $history = $this->withToken($this->guest->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
         $this->assertSame(["J'arrive vers 20 h.", 'Parfait, à ce soir.'], array_values(array_filter(array_column($history, 'message'), fn (?string $message): bool => in_array($message, ["J'arrive vers 20 h.", 'Parfait, à ce soir.'], true))));
-        // Dans « Notifications », la carte de la demande (ses étapes) ouvre sa conversation.
-        $this->assertSame($conversation->appLink(), $this->cards($this->owner)[0]['open_link']);
     }
 }

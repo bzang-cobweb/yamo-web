@@ -11,10 +11,14 @@ use Modules\Conversation\Models\Conversation;
  */
 class ConversationSerializing
 {
-    /** @param  array<string, mixed>  $data  la page, modifiable par les écouteurs */
+    /**
+     * @param  array<string, mixed>  $data  la page, modifiable par les écouteurs
+     * @param  array<string, mixed>  $context  ce que son sujet en dit (`Conversable::conversationPage`) : ses identifiants
+     */
     public function __construct(
         public readonly Conversation $conversation,
         public readonly User $reader,
         public array $data,
+        public readonly array $context = [],
     ) {}
 }

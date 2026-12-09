@@ -5,12 +5,14 @@ namespace Modules\Offer\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingReminder;
+use Modules\Offer\Services\BookingService;
 use Tests\TestCase;
 
 /**
@@ -73,16 +75,40 @@ class RemindBookingsCommandTest extends TestCase
         $visit = $this->booking(1, type: 'visit');
         $title = (string) $stay->offer->getTranslation('title', 'fr');
 
-        $guest = (new BookingReminder($stay))->toArray($stay->user);
-        $this->assertSame('C’est demain', $guest['title']);
-        $this->assertSame('Votre séjour à « '.$title.' » commence demain ('.$stay->period('fr').').', $guest['body']);
-        $this->assertSame(['/lists/offer.bookings', 'Mes réservations'], [$guest['link'], $guest['link_label']]);
+        // Par e-mail et SMS (décision 2026-12-09-contrat-sans-notifications).
+        $guest = (new BookingReminder($stay))->toMail($stay->user);
+        $this->assertSame('Rappel : « '.$title.' » demain', $guest->subject);
+        $this->assertSame('Votre séjour à « '.$title.' » commence demain ('.$stay->period('fr').').', $guest->introLines[0]);
+        $this->assertStringContainsString('votre séjour à « '.$title.' » commence demain.', (new BookingReminder($stay))->toSms($stay->user));
 
-        $host = (new BookingReminder($stay, host: true))->toArray($stay->offer->user);
-        $this->assertSame($stay->user->display_name.' arrive demain à « '.$title.' » ('.$stay->period('fr').').', $host['body']);
-        $this->assertSame(['/offers/'.$stay->offer_id.'/calendar?day='.$stay->check_in->toDateString(), 'Calendrier'], [$host['link'], $host['link_label']]);
+        $host = (new BookingReminder($stay, host: true))->toMail($stay->offer->user);
+        $this->assertSame($stay->user->display_name.' arrive demain à « '.$title.' » ('.$stay->period('fr').').', $host->introLines[0]);
 
-        $this->assertStringStartsWith('Votre visite de « ', (new BookingReminder($visit))->toArray($visit->user)['body']);
-        $this->assertStringEndsWith(' demain ('.$visit->period('fr').').', (new BookingReminder($visit, host: true))->toArray($visit->offer->user)['body']);
+        $this->assertStringStartsWith('Votre visite de « ', (new BookingReminder($visit))->toMail($visit->user)->introLines[0]);
+        $this->assertStringEndsWith(' demain ('.$visit->period('fr').').', (new BookingReminder($visit, host: true))->toMail($visit->offer->user)->introLines[0]);
+    }
+
+    public function test_the_reminder_is_a_step_of_the_request_conversation_unread_by_both(): void
+    {
+        // Le rappel de la veille : une étape « C'est demain » de la conversation de la demande, non lue chez les deux,
+        // et l'alerte à chacun (décision 2026-12-09-contrat-sans-notifications).
+        Notification::fake();
+        $stay = $this->booking(1);
+
+        app(BookingService::class)->remind($stay);
+
+        $conversation = $stay->conversation(Conversation::TOPIC_BOOKING);
+        $step = $conversation->messages()->sole();
+        $this->assertSame(['reminder', null, null], [$step->event, $step->body, $step->user_id]);
+        $unread = fn (int|string $id): int => (int) $conversation->participants()->newPivotQuery()->where('user_id', $id)->value('unread_count');
+        $this->assertSame([1, 1], [$unread($stay->user_id), $unread($stay->offer->user_id)]);
+        Notification::assertSentTo($stay->user, BookingReminder::class, fn (BookingReminder $reminder): bool => ! $reminder->host);
+        Notification::assertSentTo($stay->offer->user, BookingReminder::class, fn (BookingReminder $reminder): bool => $reminder->host);
+        $this->assertNotNull($stay->refresh()->reminded_at);
+
+        // Sur la page de la conversation, « C'est demain ».
+        $page = $this->withToken($stay->user->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        $this->assertSame(['C’est demain'], array_column($page['history'], 'label'));
     }
 }

@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use LogicException;
 use Modules\Auth\Enums\GenderEnum;
@@ -28,8 +27,6 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
-use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\GuestReviewInvitation;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\WishlistService;
@@ -291,11 +288,12 @@ class DemoSeeder extends Seeder
         $queue = config('queue.default');
         config(['queue.default' => 'sync']);
         try {
+            // Des étapes de sa conversation (décision 2026-12-09-contrat-sans-notifications).
             if ($booking->review_invited_at === null && $booking->offerReview === null) {
-                $booking->user->notify(new BookingReviewInvitation($booking));
+                app(BookingService::class)->inviteReview($booking);
             }
             if ($booking->guest_review_invited_at === null && $booking->guestReview === null) {
-                $booking->offer->user->notify(new GuestReviewInvitation($booking));
+                app(BookingService::class)->inviteGuestReview($booking);
             }
         } finally {
             config(['queue.default' => $queue]);
@@ -594,18 +592,17 @@ class DemoSeeder extends Seeder
     private const READ_BY_VISITORS = ['view_accepted', 'flat_refused', 'visit_accepted'];
 
     /**
-     * Marque lues, maintenant, les notifications du propriétaire reçues par le visiteur de
-     * `$booking` (ses étapes, pas les copies du propriétaire), et note sa connexion.
+     * Le visiteur de `$booking` a lu sa conversation, maintenant (décision 2026-12-09-contrat-sans-notifications), et
+     * s'est connecté.
      */
     public static function readByVisitor(Booking $booking): void
     {
-        DatabaseNotification::query()
-            ->where('thread', $booking->thread())
-            ->where('notifiable_id', $booking->user_id)
-            ->whereNotNull('user_id')
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
-        $booking->user()->first()?->forceFill(['last_seen_at' => now()])->saveQuietly();
+        $visitor = $booking->user()->first();
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        if ($visitor !== null && $conversation !== null) {
+            app(MessageService::class)->markRead($conversation, $visitor);
+        }
+        $visitor?->forceFill(['last_seen_at' => now()])->saveQuietly();
     }
 
     /**

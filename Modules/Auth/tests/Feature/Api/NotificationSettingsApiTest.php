@@ -6,10 +6,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\Channels\SmsChannel;
 use Modules\Auth\Support\NotificationSettings;
-use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\OfferMessageReceived;
-use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerMessageReceived;
+use Modules\Conversation\Models\ConversationMessage;
+use Modules\Conversation\Notifications\MessageReceived;
 use Tests\TestCase;
 
 /**
@@ -123,8 +121,10 @@ class NotificationSettingsApiTest extends TestCase
         $user = User::factory()->create(['email_verified_at' => now(), 'notification_settings' => ['account_activity' => ['email'], 'messages' => []]]);
         $sender = User::factory()->create();
 
-        $this->assertSame(['database'], (new OfferMessageReceived(Offer::factory()->create(), $sender, $user, 'Bonjour'))->via($user));
-        $this->assertSame(['database'], (new PartnerMessageReceived(Partner::factory()->create(), $sender, 'Bonjour'))->via($user));
+        // Un message reçu suit le choix des messages (aucun canal ici), sans `database` (contrat
+        // 2026-12-09-sans-notifications) ; le reste suit l'activité du compte.
+        $message = (new ConversationMessage)->forceFill(['user_id' => $sender->getKey(), 'body' => 'Bonjour']);
+        $this->assertSame([], (new MessageReceived($message))->via($user));
         $this->assertSame(['mail'], $user->notificationChannels());
     }
 }

@@ -32,13 +32,8 @@ class RouteGuardTest extends TestCase
         'api/v1/offers/{offer}' => "publique : fiche d'une offre ; policy `show` appelée dans le contrôleur avec le compte facultatif (Sanctum)",
         'api/v1/offers/{offer}/messages' => "écrire à l'éditeur ou lui répondre (décision 2026-11-26-messages-editeur) : la policy `message` dépend du membre envoyé dans la requête ; `OfferMessageRequest::authorize()` l'appelle (404 offre invisible, 403 sinon)",
         'api/v1/countries' => "publique : pays actifs proposés à l'entrée de l'app, aucune donnée de compte",
-        // Module Notification (décision 2026-11-19-contrat-centre-notifications) : ses propres notifications.
-        'api/v1/notifications' => 'ses notifications seulement (relation `notifications` du compte) : gardée par auth:sanctum',
-        'api/v1/notifications/unread-count' => 'le nombre de ses notifications non lues : gardée par auth:sanctum',
+        // Les routes `v1/notifications` sont retirées (contrat 2026-12-09-sans-notifications).
         'api/v1/conversations/unread-count' => 'le nombre de ses messages non lus : gardée par auth:sanctum',
-        'api/v1/notifications/read' => 'marque lues ses seules notifications : gardée par auth:sanctum',
-        'api/v1/notifications/{notification}' => 'cherchée parmi ses seules notifications (404 sinon) : gardée par auth:sanctum',
-        'api/v1/notifications/{notification}/read' => 'cherchée parmi ses seules notifications (404 sinon) : gardée par auth:sanctum',
         'api/v1/my-offers/calendar' => 'le calendrier de ses seules offres (`user_id` du compte) : gardée par auth:sanctum',
         'api/v1/my-offers/calendar/{date}' => 'les demandes de ses seules offres ce jour-là (`user_id` du compte) : gardée par auth:sanctum',
     ];

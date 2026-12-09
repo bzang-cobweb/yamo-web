@@ -8,6 +8,7 @@ use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Lists\ConversationListing;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -141,7 +142,7 @@ class BookingListing extends Listing
         $unread = (int) ($record->getAttribute('conversation_unread') ?? 0);
         $uuid = $record->getAttribute('conversation_uuid');
         if ($unread > 0 && is_string($uuid) && $uuid !== '') {
-            $item->counter(trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread], $locale), 'notifications', link: '/conversations/'.$uuid);
+            $item->counter(trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread], $locale), ConversationListing::name(), link: '/conversations/'.$uuid);
         }
 
         return $item;

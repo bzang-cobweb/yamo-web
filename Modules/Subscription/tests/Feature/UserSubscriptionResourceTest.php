@@ -4,6 +4,7 @@ namespace Modules\Subscription\Tests\Feature;
 
 use App\Models\Setting;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
@@ -61,6 +62,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
 
     public function test_validating_extends_and_refusing_needs_a_reason(): void
     {
+        Notification::fake();
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
         $subscription = $this->pending();
         /** @var Partner $partner */
@@ -72,7 +74,10 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $subscription->refresh();
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::MTN_MOMO, 'TX-998877'], [$subscription->status, $subscription->payment_method, $subscription->payment_reference]);
         $this->assertSame(today()->addDays(2)->addMonthsNoOverflow(3)->toDateString(), $partner->fresh()->expires_at->toDateString());
-        $this->assertSame(1, $partner->users()->first()->notifications()->where('type', SubscriptionNotification::class)->count());
+        // Son administrateur prévenu par ses canaux ; l'étape dans la conversation d'abonnement du partenaire (contrat
+        // 2026-12-09-sans-notifications).
+        Notification::assertSentToTimes($partner->users()->first(), SubscriptionNotification::class, 1);
+        $this->assertSame(['validated'], $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->pluck('event')->all());
 
         // Refuser : le motif est obligatoire.
         $other = $this->pending();

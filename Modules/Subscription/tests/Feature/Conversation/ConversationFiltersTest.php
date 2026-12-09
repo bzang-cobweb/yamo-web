@@ -1,0 +1,100 @@
+<?php
+
+namespace Modules\Subscription\Tests\Feature\Conversation;
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Modules\Auth\Models\User;
+use Modules\Location\Models\Country;
+use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\BookingService;
+use Modules\Partner\Enums\PartnerStatusEnum;
+use Modules\Partner\Models\Partner;
+use Modules\Partner\Services\PartnerNotifierService;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Services\SubscriptionService;
+use Tests\TestCase;
+
+/** « Messages » : « Concerne » (offres, partenaires) puis ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires). */
+class ConversationFiltersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_messages_are_filtered_by_offers_or_partners_then_by_their_subjects(): void
+    {
+        config(['offer.domain' => 'rental']);
+        $cameroon = Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
+        $this->seed(OfferDatabaseSeeder::class);
+        Notification::fake();
+        Setting::current()->update(['subscription_notify_user_id' => User::factory()->create()->getKey()]);
+
+        $owner = User::factory()->create(['locale' => 'fr', 'first_name' => 'Awa', 'last_name' => 'Qwxyzlecteur', 'name' => 'awa.lecteur']);
+        $offer = Offer::factory()->for($owner)->create(['status' => 'published', 'country_id' => $cameroon->getKey(), 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+        // Une demande, l'abonnement de l'offre ; la validation et l'abonnement d'un partenaire.
+        app(BookingService::class)->request($guest = User::factory()->create(['first_name' => 'Zéphyrin', 'last_name' => 'Ondoua']), $offer, ['check_in' => today()->addDays(10)->toDateString(), 'check_out' => today()->addDays(12)->toDateString(), 'guests' => 1, 'message' => 'Arrivée par le train de nuit']);
+        app(SubscriptionService::class)->request($offer, Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
+        $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED]);
+        $partner->users()->attach($owner->getKey(), ['is_admin' => true]);
+        app(PartnerNotifierService::class)->startThread($partner);
+        $partnerName = (string) $partner->getTranslation('name', 'fr');
+        app(SubscriptionService::class)->request($partner, Subscription::factory()->create(['type' => 'partner', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
+
+        $cards = fn (string $query): array => array_column($this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/lists/conversations'.$query)->assertOk()->json('data.items'), 'subtitle');
+
+        $this->assertCount(4, $cards(''));
+        $this->assertCount(2, $cards('?filter[about]=offers'));
+        $this->assertCount(2, $cards('?filter[about]=partners'));
+        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
+        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation'));
+        $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription'));
+        $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription'));
+        // Un sujet d'un autre « Concerne », ou sans « Concerne » : ignoré.
+        $this->assertCount(2, $cards('?filter[about]=partners&filter[topic][]=booking'));
+        $this->assertCount(4, $cards('?filter[topic][]=validation'));
+
+        // Lues ou non, pour lui : la demande reçue et la validation sont non lues, les deux abonnements qu'il a demandés lus
+        // (décision 2026-12-09-filtre-messages-lus) ; avec « Concerne ».
+        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), $partnerName.' · Validation'], $cards('?filter[read]=unread'));
+        $this->assertCount(2, $cards('?filter[read]=read'));
+        $this->assertCount(4, $cards('?filter[read]=any'));
+        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[read]=unread'));
+
+        // Le statut d'un sujet, quand il est le seul coché (décision 2026-12-09-filtre-messages-statuts) : la demande en attente,
+        // le dernier abonnement de l'offre et du partenaire en attente de paiement, le partenaire validé.
+        $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=booking&filter[status_booking][]=pending'));
+        $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=booking&filter[status_booking][]=accepted'));
+        $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=pending'));
+        $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=validated'));
+        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
+        $this->assertCount(0, $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=pending'));
+        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
+        // Deux sujets cochés : le statut, caché dans l'app, ne filtre pas.
+        $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription&filter[status_booking][]=accepted'));
+        $status = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'status_booking');
+        $this->assertSame([['field' => 'topic', 'value' => 'booking', 'values' => ['booking']], [['field' => 'about', 'value' => 'offers', 'values' => ['offers']]]], [$status['visible_when'], $status['visible_when_also']]);
+
+        // La recherche (décision 2026-12-09-recherche-messages) : l'autre partie, le texte d'un message, le titre de l'offre, le
+        // nom du partenaire ; jamais soi-même.
+        $search = fn (string $term): array => $cards('?search='.urlencode($term));
+        $this->assertCount(1, $search('ondoua'));
+        $this->assertCount(1, $search('train de nuit'));
+        $this->assertCount(2, $search((string) $offer->getTranslation('title', 'fr')));
+        $this->assertCount(2, $search((string) $partner->getTranslation('name', 'fr')));
+        $this->assertSame([], $search((string) $owner->last_name));
+
+        // Une carte de partenaire : qui a écrit en dernier, autre que le lecteur, en tête ; l'ouverture par l'équipe, sans auteur,
+        // est « Administrateur » ; sans autre auteur (l'abonnement qu'il a demandé), le partenaire (décision
+        // 2026-12-09-cartes-partenaire-auteur).
+        $partnerCards = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations?filter[about]=partners')->json('data.items'))->keyBy('subtitle');
+        $this->assertSame(['Administrateur', 'avatar_inline'], [$partnerCards[$partnerName.' · Validation']['title'], $partnerCards[$partnerName.' · Validation']['image_layout']]);
+        $this->assertSame([$partnerName, null], [$partnerCards['Abonnement']['title'], $partnerCards['Abonnement']['image_layout'] ?? null]);
+
+        // Les sujets suivent « Concerne » : leurs options portent leur parent.
+        $topic = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'topic');
+        $this->assertSame('about', $topic['depends_on']);
+        $this->assertSame(['offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
+    }
+}

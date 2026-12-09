@@ -359,6 +359,12 @@ return [
             'blocked' => 'Indisponible',
         ],
     ],
+    // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
+    'conversation_step' => [
+        'reminder' => 'C’est demain',
+        'review_invited' => 'Avis du membre demandé',
+        'guest_review_invited' => 'Note du membre demandée',
+    ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [
         'subtitle' => 'Aucun message dans cette demande.',

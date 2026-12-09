@@ -8,6 +8,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -130,10 +131,12 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame([(string) $overlapping->getKey()], $boxes['default']);
         $this->assertNull($notice($after));
 
-        // Accepter avec un message : gardé, et joint à la notification du membre.
+        // Accepter avec un message : gardé, en corps de l'étape de la conversation et joint à l'alerte du membre (décision
+        // 2026-12-09-contrat-sans-notifications).
         $this->asUser($offer->user)->postJson("/api/v1/bookings/{$chosen->getKey()}/answer", ['answer' => 'accept', 'acceptance_message' => 'Bienvenue, à bientôt !'])->assertNoContent();
         $this->assertSame('Bienvenue, à bientôt !', $chosen->refresh()->acceptance_message);
-        Notification::assertSentTo($chosen->user, BookingRequestAccepted::class, fn (BookingRequestAccepted $sent): bool => $sent->toArray($chosen->user)['message'] === 'Bienvenue, à bientôt !');
+        $this->assertSame('Bienvenue, à bientôt !', $chosen->conversation(Conversation::TOPIC_BOOKING)->messages()->where('event', 'accepted')->sole()->body);
+        Notification::assertSentTo($chosen->user, BookingRequestAccepted::class, fn (BookingRequestAccepted $sent): bool => str_contains(implode("\n", $sent->toMail($chosen->user)->introLines), 'Bienvenue, à bientôt !'));
 
         $this->assertSame(BookingStatusEnum::ACCEPTED, $chosen->fresh()->status);
         $this->assertSame(BookingStatusEnum::REFUSED, $overlapping->fresh()->status);

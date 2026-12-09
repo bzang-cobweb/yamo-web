@@ -5,6 +5,7 @@ namespace Modules\Offer\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -13,6 +14,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
+use Modules\Offer\Services\BookingService;
 use Tests\TestCase;
 
 /**
@@ -89,56 +91,98 @@ class InviteReviewsCommandTest extends TestCase
         $this->assertNotNull($stay->refresh()->guest_review_invited_at);
     }
 
-    public function test_the_invitation_page_shows_the_booking_in_info(): void
+    private function unread(Conversation $conversation, int|string $userId): int
     {
-        // Décision 2026-12-07-avis-info-reservation : « Info » donne les lignes de la réservation.
-        $booking = $this->booking(1);
-        $this->artisan('booking:invite-reviews')->assertSuccessful();
-        $owner = $booking->offer->user;
-        $owner->forceFill(['locale' => 'fr'])->save();
-        $id = $owner->notifications()->where('type', GuestReviewInvitation::class)->value('id');
-
-        $page = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
-            ->getJson('/api/v1/notifications/'.$id)->assertOk()->json('data');
-        $this->assertSame(['info'], array_column($page['menu'], 'key'));
-        $this->assertContains('arrival', array_column($page['info_lines'], 'key'));
-        $this->assertContains('departure', array_column($page['info_lines'], 'key'));
+        return (int) $conversation->participants()->newPivotQuery()->where('user_id', $userId)->value('unread_count');
     }
 
-    public function test_the_owner_invitation_opens_the_rating_form_and_names_the_member(): void
+    public function test_the_invitations_are_steps_of_the_request_conversation_and_its_page_shows_the_booking_in_info(): void
+    {
+        // Décision 2026-12-07-avis-info-reservation : la page donne les lignes de la réservation ; les invitations sont des
+        // étapes de la conversation de la demande, non lues chez leur destinataire (décision
+        // 2026-12-09-contrat-sans-notifications).
+        Notification::fake();
+        $booking = $this->booking(1);
+        $owner = $booking->offer->user;
+        $owner->forceFill(['locale' => 'fr'])->save();
+        $this->artisan('booking:invite-reviews')->assertSuccessful();
+
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $this->assertSame(['review_invited', 'guest_review_invited'], $conversation->messages()->pluck('event')->all());
+        $this->assertSame([1, 1], [$this->unread($conversation, $owner->getKey()), $this->unread($conversation, $booking->user_id)]);
+
+        $page = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        $this->assertSame(['Avis du membre demandé', 'Note du membre demandée'], array_column($page['history'], 'label'));
+        // Les lignes de la réservation, celles de la conversation d'une demande ; sans menu ⋮ (décision
+        // 2026-12-08-notification-demande-sans-menu).
+        $this->assertSame([], $page['menu']);
+        $this->assertContains('arrival', array_column($page['booking']['lines'], 'key'));
+        $this->assertContains('departure', array_column($page['booking']['lines'], 'key'));
+    }
+
+    public function test_the_owner_invitation_names_the_member_by_mail_and_sms(): void
     {
         $booking = $this->booking(1);
         app()->setLocale('fr');
 
-        $data = (new GuestReviewInvitation($booking))->toArray($booking->offer->user);
+        $invitation = new GuestReviewInvitation($booking);
+        $mail = $invitation->toMail($booking->offer->user);
         $title = (string) $booking->offer->getTranslation('title', 'fr');
-        $this->assertSame('Noter le membre', $data['title']);
-        $this->assertSame('Le séjour de '.$booking->user->display_name.' '.$booking->period('fr').' à « '.$title.' ».', $data['body']);
-        $this->assertSame(['/profile/offer.booking.review-guest?record='.$booking->getKey(), 'Laisser votre avis'], [$data['link'], $data['link_label']]);
-        $this->assertSame($booking->offer_id, $data['offer_id']);
-        // Sa réservation, pour « Info » ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
-        $this->assertSame([(int) $booking->getKey(), false], [$data['review_booking_id'], array_key_exists('booking_id', $data)]);
-        $this->assertSame((int) $booking->user_id, (new GuestReviewInvitation($booking))->notificationUserId($booking->offer->user));
+        $this->assertSame('Noter '.$booking->user->display_name.' après « '.$title.' »', $mail->subject);
+        $this->assertSame('Le séjour de '.$booking->user->display_name.' '.$booking->period('fr').' à « '.$title.' ».', $mail->introLines[0]);
+        $this->assertStringContainsString('Donnez-lui une note dans l\'app.', $invitation->toSms($booking->offer->user));
     }
 
-    public function test_the_invitation_opens_the_review_form_of_the_home(): void
+    public function test_the_invitation_names_the_stay_or_the_visit_by_mail_and_sms(): void
     {
         $booking = $this->booking(1);
         $visit = $this->booking(1, type: 'visit');
         app()->setLocale('fr');
 
-        $data = (new BookingReviewInvitation($booking))->toArray($booking->user);
+        $mail = (new BookingReviewInvitation($booking))->toMail($booking->user);
         $title = (string) $booking->offer->getTranslation('title', 'fr');
-        $this->assertSame('Votre avis', $data['title']);
-        // « Votre séjour du … au … à « … ». », lu en entier sur la carte (décision 2026-12-07-texte-invitation-avis).
-        $this->assertSame('Votre séjour '.$booking->period('fr').' à « '.$title.' ».', $data['body']);
-        // Le formulaire d'avis, dans un panneau à sa hauteur (décision 2026-12-02-avis-en-panneau-demande).
-        $this->assertSame(['/profile/offer.review?record='.$booking->getKey(), 'Laisser un avis'], [$data['link'], $data['link_label']]);
-        $this->assertSame([['text' => $title, 'link' => '/offers/'.$booking->offer_id]], $data['text_links']);
-        $this->assertArrayNotHasKey('booking_id', $data);
-        $this->assertSame((int) $booking->getKey(), $data['review_booking_id']);
-        $this->assertStringStartsWith('Votre visite de « ', (new BookingReviewInvitation($visit))->toArray($visit->user)['body']);
+        $this->assertSame('Votre avis sur « '.$title.' »', $mail->subject);
+        // « Votre séjour du … au … à « … ». » (décision 2026-12-07-texte-invitation-avis).
+        $this->assertSame('Votre séjour '.$booking->period('fr').' à « '.$title.' ».', $mail->introLines[0]);
+        $this->assertStringStartsWith('Votre visite de « ', (new BookingReviewInvitation($visit))->toMail($visit->user)->introLines[0]);
         $this->assertStringContainsString('Laissez un avis dans l\'app.', (new BookingReviewInvitation($booking))->toSms($booking->user));
+        // Le mot du propriétaire, joint (décision 2026-12-08-inviter-avis-message).
+        $this->assertContains('Message : Merci !', (new BookingReviewInvitation($booking, 'Merci !'))->toMail($booking->user)->introLines);
+    }
+
+    public function test_an_invitation_by_the_owner_keeps_his_word_unread_by_the_member_only(): void
+    {
+        // Décision 2026-12-09-contrat-sans-notifications : le mot du propriétaire en corps de l'étape `review_invited`.
+        Notification::fake();
+        $booking = $this->booking(1);
+        $owner = $booking->offer->user;
+
+        app(BookingService::class)->inviteReview($booking, $owner, '  Merci pour votre séjour !  ');
+
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $step = $conversation->messages()->sole();
+        $this->assertSame(['review_invited', 'Merci pour votre séjour !', (int) $owner->getKey()], [$step->event, $step->body, (int) $step->user_id]);
+        $this->assertSame([1, 0], [$this->unread($conversation, $booking->user_id), $this->unread($conversation, $owner->getKey())]);
+        Notification::assertSentTo($booking->user, BookingReviewInvitation::class, fn (BookingReviewInvitation $invitation): bool => $invitation->message === 'Merci pour votre séjour !');
+        Notification::assertNotSentTo($owner, BookingReviewInvitation::class);
+        $this->assertNotNull($booking->refresh()->review_invited_at);
+    }
+
+    public function test_the_owner_invitation_is_a_step_unread_by_the_owner_only(): void
+    {
+        Notification::fake();
+        $booking = $this->booking(1);
+        $owner = $booking->offer->user;
+
+        app(BookingService::class)->inviteGuestReview($booking);
+
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $step = $conversation->messages()->sole();
+        $this->assertSame(['guest_review_invited', null, null], [$step->event, $step->body, $step->user_id]);
+        $this->assertSame([1, 0], [$this->unread($conversation, $owner->getKey()), $this->unread($conversation, $booking->user_id)]);
+        Notification::assertSentTo($owner, GuestReviewInvitation::class);
+        $this->assertNotNull($booking->refresh()->guest_review_invited_at);
     }
 
     public function test_accepted_bookings_whose_last_day_has_passed_become_completed_each_night(): void

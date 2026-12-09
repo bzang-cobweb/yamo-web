@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Services;
 
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
@@ -13,7 +12,6 @@ use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
-use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Events\BookingAnswered;
 use Modules\Offer\Events\BookingCancelled;
@@ -22,7 +20,9 @@ use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingNotification;
+use Modules\Offer\Notifications\BookingReminder;
+use Modules\Offer\Notifications\BookingReviewInvitation;
+use Modules\Offer\Notifications\GuestReviewInvitation;
 
 /**
  * La règle des demandes (décision 2026-11-19-contrat-reservations) : le membre
@@ -34,6 +34,13 @@ use Modules\Offer\Notifications\BookingNotification;
 class BookingService
 {
     use Localizable;
+
+    /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
+    public const REMINDER = 'reminder';
+
+    public const REVIEW_INVITED = 'review_invited';
+
+    public const GUEST_REVIEW_INVITED = 'guest_review_invited';
 
     public function __construct(private readonly OfferAvailability $availability) {}
 
@@ -131,54 +138,21 @@ class BookingService
                 }
             }
             $this->step($booking, $booking->user, 'updated', $booking->message !== $previousMessage ? $booking->message : null, $changes === [] ? null : $changes);
-            [$edited, $rewritten] = $this->replaceRequestStep($booking, $booking->message !== $previousMessage);
-            BookingUpdated::dispatch($booking, $edited, $rewritten);
+            BookingUpdated::dispatch($booking, $this->edited($booking, $booking->message !== $previousMessage));
 
             return $booking;
         });
     }
 
     /**
-     * L'étape précédente (« Demande envoyée » ou « Demande modifiée ») devient « Demande modifiée »
-     * (décision 2026-11-21-demande-modifiee-notification) : la notification du propriétaire est réécrite sur place,
-     * remontée et non lue ; elle garde son identifiant, pour que la page que le membre a ouverte, la sienne aussi
-     * (décision 2026-11-24-notifications-fil-de-groupe), reste valable. Le propriétaire est ensuite prévenu par e-mail
-     * et SMS (`BookingUpdated`, `rewritten`). Sans étape précédente, une nouvelle lui est envoyée.
-     *
-     * « Modifié » (`edited`) : seulement si le message diffère de celui de l'étape remplacée ; une
-     * étape déjà modifiée le reste (décision 2026-11-21-etape-modifiee-date).
-     *
-     * @return array{0: bool, 1: bool} la nouvelle étape est « modifiée » ; l'étape précédente a été réécrite
+     * « Modifiée » (`edited`) : son message change maintenant, ou une modification précédente l'a changé (décisions
+     * 2026-11-21-etape-modifiee-date et 2026-12-09-contrat-sans-notifications), lu dans sa conversation ; le propriétaire
+     * est prévenu par e-mail et SMS (`BookingUpdated`).
      */
-    private function replaceRequestStep(Booking $booking, bool $messageChanged): array
+    private function edited(Booking $booking, bool $messageChanged): bool
     {
-        $steps = DatabaseNotification::query()
-            ->where('thread', $booking->thread())
-            ->whereIn('data->step', [BookingStepEnum::RECEIVED->value, BookingStepEnum::UPDATED->value])
-            ->with('notifiable')
-            ->latest()
-            ->get();
-
-        // « Modifiée » se lit dans la conversation, que l'effacement des alertes ne touche pas (chantier
-        // 2026-12-08-conversations) : son message change maintenant, ou une modification précédente l'a changé.
-        $edited = $messageChanged || (bool) $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()
+        return $messageChanged || (bool) $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()
             ->where('event', 'updated')->whereNotNull('body')->exists();
-
-        // La plus récente, reçue par le propriétaire, est réécrite ; les autres (d'anciennes étapes) s'effacent.
-        $kept = $steps->first(fn (DatabaseNotification $notification): bool => $notification->notifiable instanceof User);
-        $steps->reject(fn (DatabaseNotification $notification): bool => $notification === $kept)->each->delete();
-        if ($kept === null) {
-            return [$edited, false];
-        }
-
-        $owner = $kept->notifiable;
-        $data = $this->withLocale(
-            $owner->preferredLocale(),
-            fn (): array => BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited)->toArray($owner),
-        );
-        $kept->forceFill(['type' => BookingStepEnum::UPDATED->notification(), 'data' => $data, 'read_at' => null, 'created_at' => now()])->save();
-
-        return [$edited, true];
     }
 
     /**
@@ -305,10 +279,43 @@ class BookingService
      *
      * @param  array<string, mixed>|null  $data
      */
-    private function step(Booking $booking, ?User $actor, string $event, ?string $body = null, ?array $data = null): void
+    private function step(Booking $booking, ?User $actor, string $event, ?string $body = null, ?array $data = null, ?array $recipients = null): void
     {
         $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
-        app(MessageService::class)->record($conversation, $actor, $event, $body, $data);
+        app(MessageService::class)->record($conversation, $actor, $event, $body, $data, $recipients);
+    }
+
+    /**
+     * La veille d'une demande acceptée (décision 2026-12-02-rappel-la-veille) : une étape « C'est demain » dans sa
+     * conversation, non lue chez les deux, et le rappel par leurs canaux (décision 2026-12-09-contrat-sans-notifications).
+     */
+    public function remind(Booking $booking): void
+    {
+        $this->step($booking, null, self::REMINDER);
+        $booking->user?->notify(new BookingReminder($booking));
+        $booking->offer?->user?->notify(new BookingReminder($booking, host: true));
+        $booking->forceFill(['reminded_at' => now()])->save();
+    }
+
+    /**
+     * Le membre est invité à donner son avis, par le propriétaire (`$by`, avec son mot) ou par la tâche du soir : une
+     * étape de la conversation, non lue chez lui seul ; le mot y est gardé (décision 2026-12-09-contrat-sans-notifications).
+     */
+    public function inviteReview(Booking $booking, ?User $by = null, ?string $message = null): void
+    {
+        $message = $message === null || trim($message) === '' ? null : trim($message);
+        $this->step($booking, $by, self::REVIEW_INVITED, $message, null, array_filter([$booking->user]));
+        $booking->user?->notify(new BookingReviewInvitation($booking, $message));
+        $booking->forceFill(['review_invited_at' => now()])->save();
+    }
+
+    /** Le propriétaire est invité à noter le membre : une étape de la conversation, non lue chez lui seul. */
+    public function inviteGuestReview(Booking $booking): void
+    {
+        $owner = $booking->offer?->user;
+        $this->step($booking, null, self::GUEST_REVIEW_INVITED, null, null, array_filter([$owner]));
+        $owner?->notify(new GuestReviewInvitation($booking));
+        $booking->forceFill(['guest_review_invited_at' => now()])->save();
     }
 
     /**

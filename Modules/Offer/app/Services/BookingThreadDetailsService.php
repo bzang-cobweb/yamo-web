@@ -6,9 +6,9 @@ use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
 use Modules\Notification\Support\StatusBox;
+use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
@@ -125,7 +125,7 @@ class BookingThreadDetailsService
         // « Voir la demande » du menu ⋮ (décision 2026-12-07-page-demande).
         // Terminée : plus d'« Écrire » (décision 2026-12-08-notification-terminee-sans-ecrire).
         if ($booking !== null && ($mine || $hosting) && ! $booking->isCompleted()) {
-            $data['link'] = BookingMessageReceived::writeLink($booking);
+            $data['link'] = BookingMessageForm::link($booking);
             $data['link_label'] = __('offer::booking.message.write');
             $menu[] = ['key' => 'booking', 'label' => (string) __('offer::booking.space.open'), 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null];
         }

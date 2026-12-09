@@ -6,8 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\GuestReviewInvitation;
+use Modules\Offer\Services\BookingService;
 
 /**
  * Chaque jour, le lendemain de la fin d'un séjour (pas d'une visite), deux invitations (décision
@@ -44,12 +43,13 @@ class InviteReviewsCommand extends Command
                     return;
                 }
 
+                $bookingService = app(BookingService::class);
                 if ($booking->review_invited_at === null && $booking->offerReview === null) {
-                    $booking->user->notify(new BookingReviewInvitation($booking));
+                    $bookingService->inviteReview($booking);
                     $reviews++;
                 }
                 if ($booking->guest_review_invited_at === null && $booking->guestReview === null && $booking->offer->user !== null) {
-                    $booking->offer->user->notify(new GuestReviewInvitation($booking));
+                    $bookingService->inviteGuestReview($booking);
                     $ratings++;
                 }
                 $booking->forceFill(['review_invited_at' => $booking->review_invited_at ?? now(), 'guest_review_invited_at' => $booking->guest_review_invited_at ?? now()])->save();

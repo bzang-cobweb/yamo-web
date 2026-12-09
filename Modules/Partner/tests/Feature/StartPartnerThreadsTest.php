@@ -40,6 +40,11 @@ class StartPartnerThreadsTest extends TestCase
         return $user;
     }
 
+    private function unread(Conversation $conversation, User $user): int
+    {
+        return (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+    }
+
     public function test_partners_without_thread_get_one_read_in_the_tab_only_and_the_card_opens_it(): void
     {
         Mail::fake();
@@ -52,14 +57,16 @@ class StartPartnerThreadsTest extends TestCase
 
         $this->artisan('partner:start-threads')->expectsOutput('1 fil ouvert.')->assertSuccessful();
 
-        // À son administrateur d'abord, déjà lue, dans l'onglet seulement.
-        $thread = $admin->notifications()->where('thread', $partner->groupThread())->sole();
-        $this->assertNotNull($thread->read_at);
-        $this->assertSame(0, $helper->notifications()->count());
+        // À son administrateur d'abord, déjà lue, sans alerte : l'étape de son statut dans sa conversation de validation
+        // (décision 2026-12-09-contrat-sans-notifications).
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $this->assertSame([PartnerStatusEnum::PUBLISHED->value], $conversation->messages()->pluck('event')->all());
+        $this->assertSame(0, $this->unread($conversation, $admin));
+        $this->assertSame(0, $this->unread($conversation, $helper));
         Mail::assertNothingOutgoing();
         // Une seule fois ; un partenaire sans compte : rien.
         $this->artisan('partner:start-threads')->expectsOutput('Aucun fil ouvert.')->assertSuccessful();
-        $this->assertSame(1, $admin->notifications()->count());
+        $this->assertSame(1, $conversation->messages()->count());
         $this->assertFalse(app(PartnerNotifierService::class)->startThread($alone));
 
         // Chaque compte lit le fil : sa carte ouvre la page du partenaire, dont « Validation » ouvre le fil (décision
@@ -78,8 +85,7 @@ class StartPartnerThreadsTest extends TestCase
             $this->assertSame('Administrateur', $history[0]['actor']['name'] ?? null);
         }
 
-        // Ses alertes effacées (`notification:prune`), sa conversation reste : pas de second fil.
-        $admin->notifications()->delete();
+        // Sa conversation a déjà une ligne : pas de second fil.
         $this->assertFalse(app(PartnerNotifierService::class)->startThread($partner->fresh()));
         $this->assertSame(1, $partner->conversation(Conversation::TOPIC_VALIDATION)->messages()->count());
     }

@@ -5,7 +5,6 @@ namespace Modules\Partner\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
-use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,15 +21,12 @@ use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
-use Modules\Notification\Concerns\HasNotifiableGroup;
-use Modules\Notification\Contracts\NotifiableGroup;
+use Modules\Notification\Support\ActorData;
 use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
 use Modules\Partner\Lists\MyPartnerListing;
-use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
-use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\Subscribable;
@@ -59,14 +55,14 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'featured_until', 'position', 'contact_email', 'contact_phone'])]
 #[UseFactory(PartnerFactory::class)]
-class Partner extends Model implements Conversable, HasMedia, NotifiableGroup, Subscribable
+class Partner extends Model implements Conversable, HasMedia, Subscribable
 {
     /** La table des comptes rattachés, avec `is_admin` (décision 2026-12-05-table-partner-users). */
     public const MEMBERS_TABLE = 'partner_users';
 
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
-    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasNotifiableGroup, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';
@@ -140,23 +136,6 @@ class Partner extends Model implements Conversable, HasMedia, NotifiableGroup, S
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, self::MEMBERS_TABLE)->withPivot('is_admin')->withTimestamps();
-    }
-
-    /** Le préfixe du fil de ses notifications, partagé par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe). */
-    public static function groupThreadPrefix(): string
-    {
-        // Préfixé par la clé du type « Partenaire » (décision 2026-11-26-prefixes-de-fil-des-filtres).
-        return PartnerNotificationFilter::partnerThreadPrefix();
-    }
-
-    /**
-     * Les partenaires auxquels le compte est rattaché : il lit tout leur fil de notifications.
-     *
-     * @return list<int|string>
-     */
-    protected static function groupKeysOf(User $user): array
-    {
-        return array_values(self::query()->whereHas('users', fn (Builder $users) => $users->whereKey($user->getKey()))->pluck('id')->all());
     }
 
     /**
@@ -356,26 +335,35 @@ class Partner extends Model implements Conversable, HasMedia, NotifiableGroup, S
         return PartnerNotification::title($this->status, $action);
     }
 
-    /** Son nom ; dessous « Validation » ou « Abonnement » ; son logo. */
+    /** Son nom ; dessous « Validation » ou « Abonnement »  */
     public function conversationCard(string $topic, User $reader): array
     {
-        return [
-            'title' => (string) $this->getTranslation('name', app()->getLocale()),
-            'subtitle' => (string) ($topic === Conversation::TOPIC_SUBSCRIPTION ? __('subscription::subscription.label') : __('partner::partner.space.validation')),
-            'image' => MediaUrl::onRequestHost($this->logoUrl('list')),
-        ];
+        $name = (string) $this->getTranslation('name', app()->getLocale());
+        $kind = (string) ($topic === Conversation::TOPIC_SUBSCRIPTION ? __('subscription::subscription.label') : __('partner::partner.space.validation'));
+        // Qui a écrit en dernier, autre que le lecteur : sa photo et son nom en tête, le partenaire dessous ; une étape de
+        // l'équipe, sans auteur, est « Administrateur » (décision 2026-12-09-cartes-partenaire-auteur).
+        $last = $this->conversation($topic)?->messages()->reorder()
+            ->where(fn ($others) => $others->whereNull('user_id')->orWhere('user_id', '!=', $reader->getKey()))
+            ->latest('created_at')->latest('id')->first(['id', 'user_id']);
+        if ($last === null) {
+            return ['title' => $name, 'subtitle' => $kind];
+        }
+        $author = $last->user_id === null ? null : User::query()->find($last->user_id);
+        $actor = $author instanceof User ? ActorData::forNotification($author, $reader) : ActorData::administrator();
+
+        return ['title' => (string) $actor['name'], 'subtitle' => $name.' · '.$kind, 'actor' => $actor];
     }
 
-    public function conversationThread(string $topic, User $reader): array
+    public function conversationPage(string $topic, User $reader): array
     {
         if ($topic === Conversation::TOPIC_SUBSCRIPTION) {
-            return $this->subscriptionThread();
+            return $this->subscriptionPage();
         }
 
-        return ['thread' => $this->groupThread(), 'type' => PartnerMessageReceived::class, 'data' => [
+        return [
             'title' => (string) __('partner::partner.message.title'),
             'partner_id' => (int) $this->getKey(),
-        ]];
+        ];
     }
 
     /** Tant qu'il existe. */

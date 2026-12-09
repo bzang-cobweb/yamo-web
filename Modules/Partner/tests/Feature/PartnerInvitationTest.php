@@ -24,7 +24,8 @@ use Modules\Partner\Services\PartnerNotifierService;
 
 /**
  * Les invitations à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire) : la réponse ne dit jamais si
- * un compte existe ; l'invité lit sa seule invitation dans le fil, les membres ne la voient pas ; accepter le rend
+ * un compte existe ; l'invité la lit dans « Invitations en attente », qui ouvre « Accepter » et « Refuser » (décision
+ * 2026-12-09-contrat-sans-notifications), les membres ne la voient pas ; accepter le rend
  * membre ; un contact sans compte reçoit un e-mail et l'invitation se rattache quand il vérifie ce contact.
  */
 class PartnerInvitationTest extends AuthFilamentTestCase
@@ -134,33 +135,34 @@ class PartnerInvitationTest extends AuthFilamentTestCase
 
         $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
 
-        // L'invité : une carte, sa seule invitation ; ni nom ni contact dans ce qu'il lit ; « Accepter » et « Refuser ».
-        $cards = $this->api($invitee, 'GET', '/notifications')->assertOk()->json('data.items');
-        $this->assertCount(1, $cards);
-        $page = $this->api($invitee, 'GET', '/notifications/'.$cards[0]['id'])->assertOk()->json('data');
-        $this->assertSame(['Partenaire invitation'], array_column($page['history'], 'label'));
-        $this->assertSame('Partenaire invitation', $cards[0]['title']);
-        // Son texte en bulle, pas seulement « Invitation ».
-        $this->assertSame(['Vous êtes invité·e à rejoindre le partenaire « Peinture Akwa ».'], array_column($page['history'], 'message'));
-        $this->assertSame('Partenaire · Invitation', $page['type_label']);
-        $this->assertSame('En attente', $page['boxes'][0]['tag']['label']);
-        // « Info » : la fiche du partenaire, pour le voir avant de répondre (décision 2026-12-05-invitation-texte-court-info).
-        $this->assertSame([['key' => 'partner', 'label' => 'Info', 'link' => null, 'record' => (string) $partner->getKey(), 'empty' => null]], $page['menu']);
-        $this->api($invitee, 'GET', '/partners/'.$partner->getKey())->assertOk();
-        // Pas encore visible du public : pas de fiche, pas d'« Info ».
-        $partner->update(['status' => PartnerStatusEnum::PENDING]);
-        $this->assertSame([], $this->api($invitee, 'GET', '/notifications/'.$cards[0]['id'])->json('data.menu'));
-        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
+        // L'invité : son invitation dans « Invitations en attente », qui ouvre son sous-menu (décision
+        // 2026-12-09-contrat-sans-notifications) : le nom du partenaire en titre ; « Voir la page publique », pour le voir
+        // avant de répondre (décision 2026-12-05-invitation-texte-court-info) ; « Accepter » et « Refuser ».
         $invitation = PartnerInvitation::query()->sole();
-        $this->assertSame('/profile/partner.invitation.accept?record='.$invitation->getKey(), $page['link']);
-        $this->assertSame('/profile/partner.invitation.decline?record='.$invitation->getKey(), $page['secondary_link']);
+        $this->assertSame('/profile/menu/invitations.'.$invitation->getKey(), $this->api($invitee, 'GET', '/auth/me/menu/invitations.received')->json('data.0.link'));
+        $menu = $this->api($invitee, 'GET', '/auth/me/menu/invitations.'.$invitation->getKey())->assertOk()->json();
+        $this->assertSame('Peinture Akwa', $menu['title']);
+        $this->assertSame([
+            ['partner', 'Voir la page publique', '/partners/'.$partner->getKey()],
+            ['accept', 'Accepter', '/profile/partner.invitation.accept?record='.$invitation->getKey()],
+            ['decline', 'Refuser', '/profile/partner.invitation.decline?record='.$invitation->getKey()],
+        ], array_map(fn (array $row): array => [$row['key'], $row['label'], $row['link']], $menu['data']));
+        $this->api($invitee, 'GET', '/partners/'.$partner->getKey())->assertOk();
+        // Pas encore visible du public : pas de page publique.
+        $partner->update(['status' => PartnerStatusEnum::PENDING]);
+        $this->assertSame(['accept', 'decline'], array_column($this->api($invitee, 'GET', '/auth/me/menu/invitations.'.$invitation->getKey())->json('data'), 'key'));
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
+        // L'invitation d'un autre compte : introuvable.
+        $this->api($other, 'GET', '/auth/me/menu/invitations.'.$invitation->getKey())->assertNotFound();
 
-        // Les membres ne voient pas l'invitation : leur fil reste au message.
+        // Les membres ne voient pas l'invitation : leur conversation reste au message ; l'invité ne la lit pas encore.
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         foreach ([$admin, $other] as $reader) {
-            $id = $this->api($reader, 'GET', '/notifications')->json('data.items.0.id');
-            $history = $this->api($reader, 'GET', '/notifications/'.$id)->json('data.history');
+            $history = $this->api($reader, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
+            $this->assertContains('Réunion demain', array_column($history, 'message'));
             $this->assertNotContains('Partenaire invitation', array_column($history, 'label'));
         }
+        $this->api($invitee, 'GET', '/conversations/'.$conversation->uuid)->assertNotFound();
 
         // Le formulaire d'un autre compte : 404 ; accepter : membre, pas administrateur, et tout le fil.
         $this->api($other, 'GET', '/forms/partner.invitation.accept?record='.$invitation->getKey())->assertNotFound();
@@ -189,16 +191,18 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
         $this->assertSame(PartnerInvitationStatusEnum::DECLINED, $invitation->fresh()->status);
 
-        // Une nouvelle invitation, expirée : plus de boutons, plus de réponse ; une minute plus tard, pour qu'elle soit la
-        // dernière du fil.
+        // Refusée : son sous-menu le dit.
+        $this->assertSame(['closed'], array_column($this->api($invitee, 'GET', '/auth/me/menu/invitations.'.$invitation->getKey())->json('data'), 'key'));
+
+        // Une nouvelle invitation, expirée : plus de boutons, plus de réponse.
         $this->travel(1)->minutes();
         $this->invite($admin, $partner, 'awa@example.test');
         $expired = PartnerInvitation::query()->latest('id')->first();
         $expired->forceFill(['expires_at' => now()->subDay()])->save();
-        $id = $this->api($invitee, 'GET', '/notifications')->json('data.items.0.id');
-        $page = $this->api($invitee, 'GET', '/notifications/'.$id)->json('data');
-        $this->assertSame('Expirée', $page['boxes'][0]['tag']['label']);
-        $this->assertArrayNotHasKey('secondary_link', array_filter($page));
+        // Son sous-menu : une ligne le dit, sans « Accepter » ni « Refuser » ; plus dans « Invitations en attente ».
+        $menu = $this->api($invitee, 'GET', '/auth/me/menu/invitations.'.$expired->getKey())->assertOk()->json('data');
+        $this->assertSame([['closed', "Cette invitation n'attend plus de réponse."]], array_map(fn (array $row): array => [$row['key'], $row['label']], $menu));
+        $this->assertSame(['none'], array_column($this->api($invitee, 'GET', '/auth/me/menu/invitations.received')->json('data'), 'key'));
         $this->api($invitee, 'POST', '/partner-invitations/'.$expired->getKey().'/answer', ['answer' => 'accept'])->assertUnprocessable();
         $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
     }
@@ -209,12 +213,15 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $partner = $this->partner($admin);
         $this->invite($admin, $partner, 'nouveau@example.test')->assertNoContent();
 
+        Notification::fake();
         $newcomer = $this->member(['email' => 'nouveau@example.test', 'email_verified_at' => null]);
-        $this->assertSame(0, $newcomer->notifications()->count());
+        Notification::assertNothingSentTo($newcomer);
 
         $newcomer->forceFill(['email_verified_at' => now()])->save();
 
-        $this->assertSame([PartnerInvitationReceived::class], $newcomer->notifications()->pluck('type')->all());
+        // Prévenu par ses canaux (décision 2026-12-09-contrat-sans-notifications) ; l'invitation dans « Invitations en attente ».
+        Notification::assertSentToTimes($newcomer, PartnerInvitationReceived::class, 1);
+        $this->assertSame(['Peinture Akwa'], array_column($this->api($newcomer, 'GET', '/auth/me/menu/invitations.received')->json('data'), 'label'));
         $this->assertSame($newcomer->getKey(), PartnerInvitation::query()->value('user_id'));
     }
 
@@ -232,11 +239,17 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         Notification::fake();
         $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertNoContent();
 
-        // Dans l'onglet de celui qui a invité ; l'autre administrateur par ses canaux seulement ; ni le membre ni l'invité.
-        Notification::assertSentTo($inviter, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined, array $channels): bool => in_array('database', $channels, true)
-            && $joined->toArray($inviter)['body'] === 'Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.');
-        Notification::assertSentTo($otherAdmin, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined, array $channels): bool => ! in_array('database', $channels, true));
+        // Celui qui a invité et l'autre administrateur, par leurs canaux ; ni le membre ni l'invité.
+        Notification::assertSentTo($inviter, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined): bool => $joined->toMail($inviter)->introLines === ['Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.']);
+        Notification::assertSentTo($otherAdmin, PartnerMemberJoined::class);
         Notification::assertNotSentTo([$member, $invitee], PartnerMemberJoined::class);
+        // L'étape « Nouveau membre » dans la conversation de validation, de l'invité, non lue chez celui qui a invité seul
+        // (décision 2026-12-09-contrat-sans-notifications).
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $joined = $conversation->messages()->where('event', 'member_joined')->sole();
+        $this->assertSame((int) $invitee->getKey(), (int) $joined->user_id);
+        $unread = fn (User $user): int => (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+        $this->assertSame([1, 0, 0], [$unread($inviter), $unread($otherAdmin), $unread($member)]);
     }
 
     public function test_the_new_member_bubble_comes_before_what_the_member_writes_next(): void
@@ -266,15 +279,14 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->invite($inviter, $partner, 'awa@example.test');
         $this->api($invitee, 'POST', '/partner-invitations/'.PartnerInvitation::query()->value('id').'/answer', ['answer' => 'accept'])->assertNoContent();
 
-        // L'administrateur : « Nouveau membre » ; tous les membres le lisent dans le fil, en bulle du nouveau membre.
-        $card = $this->api($inviter, 'GET', '/notifications')->json('data.items.0');
-        $this->assertSame('Nouveau membre', $card['title']);
+        // Tous les membres lisent « Nouveau membre » dans la conversation de validation, en bulle du nouveau membre.
+        $uuid = $partner->conversation(Conversation::TOPIC_VALIDATION)->uuid;
         foreach ([$inviter, $member, $invitee] as $reader) {
-            // « Membres », sous « Partenaire » (décision 2026-12-06-filtre-offre-ou-partenaire).
-            $id = $this->api($reader, 'GET', '/notifications?filter[subject]=partner&filter[type]=partner_members')->json('data.items.0.id');
-            $history = collect($this->api($reader, 'GET', '/notifications/'.$id)->json('data.history'));
+            $history = collect($this->api($reader, 'GET', '/conversations/'.$uuid)->assertOk()->json('data.history'));
+            // Son texte (« … a rejoint … sur invitation de … ») était celui de la notification : il part par e-mail
+            // seulement (décision 2026-12-09-contrat-sans-notifications) ; l'étape n'a pas de corps.
             $joined = $history->firstWhere('label', 'Nouveau membre');
-            $this->assertSame('Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.', $joined['message']);
+            $this->assertNull($joined['message']);
             $this->assertSame((string) $invitee->getKey(), $joined['actor']['id']);
         }
     }
@@ -305,12 +317,12 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertNull($footer());
         $this->assertSame(['label' => 'Invitations en attente', 'link' => '/profile/menu/invitations.received', 'icon' => ['ios' => 'envelope', 'android' => 'mail'], 'count' => 1], $topLink());
 
-        // Le lien ouvre d'abord la liste : une ligne par invitation, le partenaire et son expiration, vers sa page
-        // (décision 2026-12-05-invitations-en-attente-liste).
-        $notification = $invitee->notifications()->where('type', PartnerInvitationReceived::class)->value('id');
+        // Le lien ouvre d'abord la liste : une ligne par invitation, le partenaire et son expiration, vers son sous-menu
+        // (décisions 2026-12-05-invitations-en-attente-liste et 2026-12-09-contrat-sans-notifications).
+        $invitation = PartnerInvitation::query()->sole();
         $menu = $this->api($invitee, 'GET', '/auth/me/menu/invitations.received')->assertOk()->json();
         $this->assertSame('Invitations en attente', $menu['title']);
-        $this->assertSame([['Peinture Akwa', 'Expire le '.today()->addDays(14)->locale('fr')->isoFormat('ll'), '/notifications/'.$notification]], array_map(fn (array $row): array => [$row['label'], $row['description'], $row['link']], $menu['data']));
+        $this->assertSame([['Peinture Akwa', 'Expire le '.today()->addDays(14)->locale('fr')->isoFormat('ll'), '/profile/menu/invitations.'.$invitation->getKey()]], array_map(fn (array $row): array => [$row['label'], $row['description'], $row['link']], $menu['data']));
 
         // Répondue : plus rien.
         $this->api($invitee, 'POST', '/partner-invitations/'.PartnerInvitation::query()->value('id').'/answer', ['answer' => 'decline'])->assertNoContent();

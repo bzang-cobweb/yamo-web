@@ -17,7 +17,6 @@ use Modules\Offer\Http\Requests\GuestReviewRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewed;
 use Modules\Offer\Services\BookingService;
 
@@ -96,8 +95,7 @@ class BookingController
     {
         // Un mot facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
         $message = trim((string) $request->validate(['message' => ['nullable', 'string', 'max:'.Booking::MESSAGE_MAX_LENGTH]])['message'] ?? '');
-        $booking->user->notify(new BookingReviewInvitation($booking, $message === '' ? null : $message));
-        $booking->forceFill(['review_invited_at' => now()])->save();
+        app(BookingService::class)->inviteReview($booking, $request->user(), $message);
 
         return response()->noContent();
     }

@@ -3,7 +3,6 @@
 namespace Modules\Conversation\Http\Resources;
 
 use Bza\Form\Support\DisplayTime;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Auth\Models\User;
@@ -11,7 +10,6 @@ use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
-use Modules\Notification\Events\NotificationThreadSerializing;
 use Modules\Notification\Support\ActorData;
 
 /**
@@ -79,30 +77,27 @@ final class ConversationPage
             'type_label' => null,
         ];
 
+        // Le module de son sujet remplit l'en-tête, les lignes, « Info » et « Écrire » (décision
+        // 2026-12-09-contrat-sans-notifications : plus d'ancienne clé de fil ni de notification non enregistrée).
         $subject = $conversation->subject;
+        $context = $subject instanceof Conversable ? $subject->conversationPage($conversation->topic, $reader) : [];
+        $data['title'] = (string) ($context['title'] ?? '');
+        $data['link'] = $context['link'] ?? null;
+        $data['link_label'] = $context['link_label'] ?? null;
         if ($subject instanceof Conversable) {
-            // Transition : les écouteurs des fils d'aujourd'hui remplissent l'en-tête, les lignes, « Info » et « Écrire »
-            // à partir de l'ancienne clé du fil, une notification non enregistrée tenant lieu de ligne du fil.
-            $thread = $subject->conversationThread($conversation->topic, $reader);
-            $data['title'] = (string) ($thread['data']['title'] ?? '');
-            $data['link'] = $thread['data']['link'] ?? null;
-            $data['link_label'] = $thread['data']['link_label'] ?? null;
             $data['menu'] = [['key' => 'info', 'label' => (string) __('notification::notification.menu.info'), 'link' => null, 'record' => null, 'empty' => null]];
-            $legacy = (new DatabaseNotification)->forceFill(['id' => (string) $conversation->uuid, 'type' => $thread['type'], 'data' => $thread['data'], 'thread' => $thread['thread']]);
-            $legacyEvent = new NotificationThreadSerializing($legacy, $thread['thread'], $data);
-            event($legacyEvent);
-            $data = $legacyEvent->data;
-            // On n'écrit plus dans une conversation close (une demande refusée, annulée, expirée, terminée).
-            if (! $subject->acceptsMessages($conversation->topic)) {
-                $data['link'] = null;
-                $data['link_label'] = null;
-            }
         }
 
-        $event = new ConversationSerializing($conversation, $reader, $data);
+        $event = new ConversationSerializing($conversation, $reader, $data, $context);
         event($event);
+        $data = $event->data;
+        // On n'écrit plus dans une conversation close (une demande refusée, annulée, expirée, terminée).
+        if ($subject instanceof Conversable && ! $subject->acceptsMessages($conversation->topic)) {
+            $data['link'] = null;
+            $data['link_label'] = null;
+        }
 
-        return $event->data;
+        return $data;
     }
 
     /**

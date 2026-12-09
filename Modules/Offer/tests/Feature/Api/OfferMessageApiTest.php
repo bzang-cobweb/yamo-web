@@ -3,7 +3,6 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
@@ -151,12 +150,11 @@ class OfferMessageApiTest extends TestCase
 
     public function test_a_member_writes_to_the_publisher_who_replies_in_the_same_thread(): void
     {
-        // Chantier 2026-12-08-conversations : les messages vont dans la conversation de l'échange du membre sur l'offre, sans
-        // notification dans l'onglet ; l'autre est prévenu par e-mail ou SMS.
+        // Chantier 2026-12-08-conversations : les messages vont dans la conversation de l'échange du membre sur l'offre ;
+        // l'autre est prévenu par e-mail ou SMS (plus de table `notifications` : décision 2026-12-09-contrat-sans-notifications).
         $this->travelTo(now()->setTime(9, 0));
         $this->send($this->member, '  Le studio est-il libre en décembre ?  ')->assertNoContent();
 
-        $this->assertSame(0, DatabaseNotification::query()->count());
         $exchange = OfferMessage::query()->sole();
         $conversation = $exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE);
         $first = $conversation->messages()->sole();
@@ -228,8 +226,7 @@ class OfferMessageApiTest extends TestCase
         $this->offer->update(['status' => 'draft']);
         $this->send($stranger, 'Bonjour')->assertNotFound();
 
-        // Un seul message écrit, dans la conversation ; aucune notification dans l'onglet (chantier 2026-12-08-conversations).
+        // Un seul message écrit, dans la conversation (chantier 2026-12-08-conversations).
         $this->assertSame(1, ConversationMessage::query()->count());
-        $this->assertSame(0, DatabaseNotification::query()->count());
     }
 }

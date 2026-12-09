@@ -16,6 +16,12 @@ use Modules\Subscription\Models\UserSubscription;
  */
 class SubscriptionMessageForm extends Form
 {
+    /** « Écrire » au sujet d'un abonnement, ouvert en panneau. */
+    public static function link(UserSubscription $subscription): string
+    {
+        return '/profile/'.self::name().'?record='.$subscription->getKey();
+    }
+
     public const MAX_LENGTH = 1000;
 
     private ?UserSubscription $subscription = null;

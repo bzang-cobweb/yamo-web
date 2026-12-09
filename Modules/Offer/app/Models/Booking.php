@@ -3,7 +3,6 @@
 namespace Modules\Offer\Models;
 
 use App\Models\Setting;
-use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,9 +21,7 @@ use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Notifications\BookingMessageReceived;
 use Modules\Offer\Notifications\BookingNotification;
-use Modules\Offer\Notifications\OfferNotificationFilter;
 
 /**
  * Une demande d'un membre sur une offre (décision 2026-11-19-contrat-reservations) :
@@ -70,14 +67,6 @@ class Booking extends Model implements Conversable
     public const MAX_GUESTS = 20;
 
     public const MESSAGE_MAX_LENGTH = 1000;
-
-    /** Le fil de notifications de cette demande. */
-    public function thread(): string
-    {
-        // `booking:12`, préfixé par la clé du type « Réservation » (décisions 2026-11-20-notification-generique et
-        // 2026-11-26-prefixes-de-fil-des-filtres).
-        return OfferNotificationFilter::bookingThreadPrefix().$this->getKey();
-    }
 
     /**
      * Pour une liste de demandes : sa conversation vue par `$userId` (chantier 2026-12-08-conversations) — son uuid
@@ -491,7 +480,7 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
-    /** L'autre partie ; dessous « Demande de séjour · le logement » ; la photo du logement. */
+    /** L'autre partie ; dessous « Demande de séjour · le logement »  */
     public function conversationCard(string $topic, User $reader): array
     {
         $other = (int) $reader->getKey() === (int) $this->user_id ? $this->offer?->user : $this->user;
@@ -499,16 +488,16 @@ class Booking extends Model implements Conversable
         return [
             'title' => (string) $other?->display_name,
             'subtitle' => implode(' · ', array_filter([(string) __('offer::booking.notify.card_title.'.$this->type->value), (string) $this->offer?->getTranslation('title', app()->getLocale())])),
-            'image' => MediaUrl::onRequestHost($this->offer?->photoUrl('list')),
+            'person' => $other,
         ];
     }
 
-    public function conversationThread(string $topic, User $reader): array
+    public function conversationPage(string $topic, User $reader): array
     {
-        return ['thread' => $this->thread(), 'type' => BookingMessageReceived::class, 'data' => [
+        return [
             'title' => BookingNotification::title(BookingStepEnum::RECEIVED, false, $this->type),
             'booking_id' => (int) $this->getKey(),
-        ]];
+        ];
     }
 
     /** « Message », ou l'étape : « Demande de séjour envoyée », « … acceptée »… (comme le suivi d'aujourd'hui). */
@@ -516,6 +505,11 @@ class Booking extends Model implements Conversable
     {
         if (! $step->isEvent()) {
             return (string) __('offer::message.notify.title');
+        }
+        // Les étapes qui ne sont pas un statut : le rappel, les invitations à un avis (décision
+        // 2026-12-09-contrat-sans-notifications).
+        if (in_array($step->event, ['reminder', 'review_invited', 'guest_review_invited'], true)) {
+            return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 

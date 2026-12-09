@@ -7,8 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationThread;
-use Modules\Notification\Contracts\HasNotificationUser;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Partner\Models\Partner;
 
 /**
@@ -18,41 +17,18 @@ use Modules\Partner\Models\Partner;
  * notifications du fil : une seule dans l'onglet (un administrateur), les autres administrateurs par e-mail et SMS ;
  * tous les membres la lisent dans le fil.
  */
-class PartnerMemberJoined extends Notification implements HasNotificationThread, HasNotificationUser, ShouldQueue
+class PartnerMemberJoined extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     public function __construct(
         public readonly Partner $partner,
         public readonly User $member,
         // Celui qui l'a invité, nommé dans le texte ; `null` (compte supprimé) : « … a rejoint le groupe. ».
         public readonly ?User $inviter = null,
-        public readonly bool $inTab = true,
     ) {
         $this->afterCommit();
-    }
-
-    /**
-     * Les données, dans la langue courante : « Nouveau membre », le texte (aussi en bulle) et le partenaire.
-     *
-     * @return array{title: string, body: string, summary: string, message: string, partner_id: int, inviter_id: int|null, link: null, link_label: null, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public static function data(Partner $partner, string $memberName, ?User $inviter = null): array
-    {
-        $body = self::body($partner, $memberName, $inviter);
-
-        return [
-            'title' => (string) __('partner::partner.invitation.joined_title'),
-            'body' => $body,
-            'summary' => $body,
-            'message' => $body,
-            'partner_id' => (int) $partner->getKey(),
-            'inviter_id' => $inviter === null ? null : (int) $inviter->getKey(),
-            'link' => null,
-            'link_label' => null,
-            'text_links' => [],
-            'links' => [],
-        ];
     }
 
     /** « Jean Mbarga a rejoint « Yamo » sur invitation de Awa Ngono. », sinon « Jean Mbarga a rejoint « Yamo ». ». */
@@ -65,17 +41,6 @@ class PartnerMemberJoined extends Notification implements HasNotificationThread,
             : (string) __('partner::partner.invitation.joined_body_by', [...$replace, 'inviter' => (string) $inviter->full_name]);
     }
 
-    /**
-     * Dans l'onglet, écrite tout de suite, comme un message (décision 2026-12-05-nouveau-membre-ecrit-tout-de-suite) : sa
-     * bulle précède toujours ce que le nouveau membre écrit ensuite ; e-mail et SMS restent en file.
-     *
-     * @return array<string, string>
-     */
-    public function viaConnections(): array
-    {
-        return ['database' => 'sync'];
-    }
-
     /** @return list<string> */
     public function via(object $notifiable): array
     {
@@ -84,23 +49,8 @@ class PartnerMemberJoined extends Notification implements HasNotificationThread,
         }
         $channels = $notifiable->notificationChannels();
 
-        return $this->inTab ? ['database', ...$channels] : $channels;
-    }
-
-    /** @return array<string, mixed> */
-    public function toArray(object $notifiable): array
-    {
-        return self::data($this->partner, (string) $this->member->full_name, $this->inviter);
-    }
-
-    public function notificationThread(object $notifiable): ?string
-    {
-        return $this->partner->groupThread();
-    }
-
-    public function notificationUserId(object $notifiable): ?int
-    {
-        return (int) $this->member->getKey();
+        // Plus d'onglet « Notifications » (décision 2026-12-09-contrat-sans-notifications) : ses canaux seulement.
+        return $channels;
     }
 
     public function toMail(object $notifiable): MailMessage

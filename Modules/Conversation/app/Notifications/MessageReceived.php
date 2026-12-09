@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\NotificationSettings;
 use Modules\Conversation\Models\ConversationMessage;
+use Modules\Notification\Concerns\RetriesDelivery;
 
 /**
  * « X vous a écrit » : une alerte par e-mail ou SMS, selon ses préférences pour les messages ; sans ligne dans
@@ -18,6 +19,7 @@ use Modules\Conversation\Models\ConversationMessage;
 final class MessageReceived extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     public function __construct(public readonly ConversationMessage $message)
     {

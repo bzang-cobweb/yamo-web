@@ -24,7 +24,7 @@ use Modules\Subscription\Support\ExtendAction;
 /**
  * La page d'une offre pour son propriétaire, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre),
  * sur le modèle de la page d'un partenaire : présentée comme le profil, sa photo, son titre et sa ligne de type, puis
- * « Informations », « Calendrier », « Notifications », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
+ * « Informations », « Calendrier », « Réservations », « Messages », « Avis », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
  * ou « Dépublier », « Supprimer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
  * sous-menu du profil : `offer.12`, ses « Informations » `offer.12.info` (une étape du formulaire par lien, décision
  * 2026-12-05-page-offre-etapes) et ses statistiques `offer.12.stats`.
@@ -103,13 +103,11 @@ final class OfferSpaceMenu
             'list' => ReceivedBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],
         ]);
-        // « Messages » : ses notifications de messages, l'offre et le type fixés (cachés) dans les filtres (décision
-        // 2026-12-05-notifications-offre-trois-liens).
         // « Messages » : ses échanges avec des visiteurs, dans la liste des conversations, l'offre et le sujet choisis
         // (chantier 2026-12-08-conversations).
         $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($offer->unreadConversations($user, Conversation::TOPIC_OFFER_MESSAGE)), [
             'list' => ConversationListing::name(),
-            'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::TOPIC => [Conversation::TOPIC_OFFER_MESSAGE]],
+            'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers', ConversationListing::TOPIC => [Conversation::TOPIC_OFFER_MESSAGE]],
         ]);
         // « Avis » : ses séjours terminés, chacun ouvert sur sa page, où il laisse ou modifie son avis ; en deuxième ligne,
         // le nombre de séjours sans son avis (décision 2026-12-07-avis-proprietaire-page-demande).

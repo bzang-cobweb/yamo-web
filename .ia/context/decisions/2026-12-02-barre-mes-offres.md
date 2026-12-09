@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-sans-notifications-execution.md
+
 # `2026-12-02` — « Mes offres » : une barre en bas, mes offres et les notifications de mes offres
 
 - **Type** : décision

@@ -15,6 +15,12 @@ use Modules\Partner\Models\Partner;
  */
 class PartnerMessageForm extends Form
 {
+    /** « Écrire » dans la conversation de validation du partenaire `$partnerId`. */
+    public static function link(int $partnerId): string
+    {
+        return '/profile/'.self::name().'?record='.$partnerId;
+    }
+
     /** Le nombre de caractères d'un message, au plus. */
     public const MAX_LENGTH = 1000;
 

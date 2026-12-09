@@ -10,21 +10,21 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Lang;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationThread;
-use Modules\Notification\Contracts\HasNotificationUser;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * Un abonnement notifié aux propriétaires de ce qui s'abonne (décision 2026-12-03-abonnements) : à payer (le montant,
  * la référence et les instructions de paiement), validé (la nouvelle fin d'affichage) ou refusé (le motif). Dans
- * l'onglet « Notifications », et par e-mail et SMS selon les canaux du destinataire, dans sa langue ; elle ouvre l'écran
+ * sa conversation (l'étape), et par e-mail et SMS selon les canaux du destinataire, dans sa langue ; elle ouvre l'écran
  * où il se gère (« Mes offres », « Mes partenaires »). Celles d'une offre font un fil, `subscription:offer:3`, celles
  * d'un partenaire un autre, `subscription:partner:5` (décision 2026-12-04-fil-des-abonnements) : une carte, son suivi.
  */
-class SubscriptionNotification extends Notification implements HasNotificationThread, HasNotificationUser, ShouldQueue
+class SubscriptionNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     public const REQUESTED = 'requested';
 
@@ -46,54 +46,7 @@ class SubscriptionNotification extends Notification implements HasNotificationTh
             return [];
         }
 
-        return ['database', ...$notifiable->notificationChannels()];
-    }
-
-    /**
-     * @return array{title: string, body: string, subscription_id: int, subscription_status: string, offer_id?: int, partner_id?: int, link: string|null, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        return [
-            // Sur la carte, le type et ce qu'il fait afficher, « Abonnement · Partenaire » ; la pastille dit le statut, le fil
-            // l'étape (décisions 2026-12-04-carte-type-abonnement et 2026-12-06-carte-abonnement-type).
-            'title' => self::cardTitle(self::threadOf($this->subscription)),
-            'step' => $this->event,
-            'body' => $this->body(),
-            'subscription_id' => (int) $this->subscription->getKey(),
-            'subscription_status' => $this->subscription->status->value,
-            // `offer_id` d'une offre : avec ses autres notifications dans « Mes offres » (décision 2026-12-04-abonnements-dans-mes-offres).
-            ...($this->subscription->target()?->subscriptionNotificationData() ?? []),
-            'link' => $this->subscription->target()?->subscriptionLink(),
-            'link_label' => (string) __('subscription::subscription.notify.open'),
-            'text_links' => [],
-            'links' => [],
-        ];
-    }
-
-    /**
-     * Qui agit : celui qui demande l'abonnement, sur l'étape de la demande (décision 2026-12-04-fil-abonnement-etapes) ;
-     * la validation et le refus, le compte du back-office qui l'a traité (décision 2026-12-04-acteur-administrateur).
-     */
-    public function notificationUserId(object $notifiable): ?int
-    {
-        if ($this->event === self::REQUESTED) {
-            return $this->subscription->user_id !== null ? (int) $this->subscription->user_id : null;
-        }
-
-        // Validé ou refusé : le compte du back-office qui l'a traité, montré « Administrateur » (décision
-        // 2026-12-04-acteur-administrateur).
-        return $this->subscription->processed_by !== null ? (int) $this->subscription->processed_by : null;
-    }
-
-    /**
-     * Le fil de ce qui s'abonne : `subscription:offer:3`, `subscription:partner:5` (décision
-     * 2026-12-04-fil-abonnement-partenaire-a-part) ; un fil de groupe, lu par tous ceux qui le gèrent
-     * (`SubscriptionThreads`) ; sa cible disparue : aucun.
-     */
-    public function notificationThread(object $notifiable): ?string
-    {
-        return self::threadOf($this->subscription);
+        return $notifiable->notificationChannels();
     }
 
     /**

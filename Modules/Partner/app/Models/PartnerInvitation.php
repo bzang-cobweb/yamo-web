@@ -10,7 +10,6 @@ use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
 use Modules\Partner\Enums\PartnerInvitationStatusEnum;
-use Modules\Partner\Notifications\PartnerInvitationReceived;
 
 /**
  * Une invitation à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire) : le contact saisi par un
@@ -89,14 +88,6 @@ class PartnerInvitation extends Model
     public static function pendingCount(User $user): int
     {
         return self::query()->open()->where('user_id', $user->getKey())->count();
-    }
-
-    /** La page de cette invitation chez `$user` (`/notifications/{id}`), où il répond ; `null` sans notification. */
-    public function notificationLink(User $user): ?string
-    {
-        $notification = $user->notifications()->where('type', PartnerInvitationReceived::class)->where('data->invitation_id', $this->getKey())->latest()->value('id');
-
-        return $notification === null ? null : '/notifications/'.$notification;
     }
 
     /** En attente d'une réponse, et pas expirée. */

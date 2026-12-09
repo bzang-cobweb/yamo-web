@@ -5,7 +5,6 @@ namespace Modules\Offer\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
-use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
@@ -631,6 +630,22 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
                 ->whereIn('conversations.subject_id', OfferMessage::query()->select('id')->where('offer_id', $offerId))));
     }
 
+    /**
+     * Restreint `$query` (sur `conversations`) aux conversations des offres de `$userId` : leurs demandes et leurs
+     * messages sur l'offre (« Messages » de la barre de « Mes offres », décision 2026-12-09-contrat-sans-notifications).
+     */
+    public static function aboutOffersOf(Builder $query, int|string $userId): void
+    {
+        $offers = self::query()->withTrashed()->select('id')->where('user_id', $userId);
+        $query->where(fn (Builder $about) => $about
+            ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
+                ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
+            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
+                ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
+                ->whereIn('conversations.subject_id', OfferMessage::query()->select('id')->whereIn('offer_id', $offers))));
+    }
+
     /** Ses conversations `$topic` (demandes, messages) non lues par `$user` : une conversation compte pour une. */
     public function unreadConversations(User $user, ?string $topic = null): int
     {
@@ -662,18 +677,17 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
         return $this->subscriptionStepLabel($step);
     }
 
-    public function conversationThread(string $topic, User $reader): array
+    public function conversationPage(string $topic, User $reader): array
     {
-        return $this->subscriptionThread();
+        return $this->subscriptionPage();
     }
 
-    /** « Abonnement » ; dessous le titre de l'offre ; sa photo. */
+    /** « Abonnement » ; dessous le titre de l'offre  */
     public function conversationCard(string $topic, User $reader): array
     {
         return [
             'title' => (string) __('subscription::subscription.label'),
             'subtitle' => (string) $this->getTranslation('title', app()->getLocale()) ?: null,
-            'image' => MediaUrl::onRequestHost($this->photoUrl('list')),
         ];
     }
 

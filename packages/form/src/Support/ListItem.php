@@ -358,11 +358,13 @@ final class ListItem
      * A person, like the profile: their photo, round, on the left; without a photo, their initials in a circle
      * (decision 2026-12-05-membres-initiales).
      */
-    public function avatar(?string $url, string $initials): self
+    public function avatar(?string $url, string $initials, bool $inline = false): self
     {
         $this->image = $url;
         $this->initials = $initials;
-        $this->imageLayout = 'avatar';
+        // `$inline`: small, before the name, the date at the end of that row (a « Messages » card, decision
+        // 2026-12-09-cartes-messages-avatar).
+        $this->imageLayout = $inline ? 'avatar_inline' : 'avatar';
 
         return $this;
     }

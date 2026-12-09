@@ -3,14 +3,15 @@
 namespace Modules\Partner\Tests\Feature\Filament;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Filament\Resources\PartnerResource;
@@ -19,7 +20,6 @@ use Modules\Partner\Filament\Resources\PartnerResource\Pages\EditPartner;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\ListPartners;
 use Modules\Partner\Filament\Resources\PartnerResource\RelationManagers\UsersRelationManager;
 use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerPending;
 use Modules\Partner\Notifications\PartnerPublished;
 
 /**
@@ -205,11 +205,9 @@ class PartnerResourceTest extends AuthFilamentTestCase
         $published = Partner::factory()->for($pending->country)->create(['status' => PartnerStatusEnum::PUBLISHED]);
         $member = User::factory()->create(['locale' => 'fr']);
         $pending->users()->attach($member->getKey(), ['is_admin' => true]);
-        // Sa demande depuis l'app, dans le fil du partenaire.
-        DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
-            'user_id' => $member->getKey(), 'thread' => $pending->groupThread(), 'data' => ['title' => 'Partenaire ajouté', 'body' => 'Texte'],
-        ]);
+        // Sa demande depuis l'app, dans la conversation de validation du partenaire (chantier 2026-12-08-conversations).
+        $validation = app(ConversationService::class)->for($pending, Conversation::TOPIC_VALIDATION);
+        app(MessageService::class)->record($validation, $member, 'submitted_created', null, null, [$team]);
         Notification::fake();
 
         Livewire::test(ListPartners::class)
@@ -218,7 +216,10 @@ class PartnerResourceTest extends AuthFilamentTestCase
             ->callTableAction('validate', $pending);
 
         $this->assertSame(PartnerStatusEnum::PUBLISHED, $pending->fresh()->status);
-        Notification::assertSentTo($member, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toArray($member)['title'] === 'Partenaire');
+        // Prévenu par ses canaux, l'étape « accepté » non lue dans sa conversation (décision 2026-12-09-contrat-sans-notifications).
+        Notification::assertSentTo($member, PartnerPublished::class);
+        $this->assertSame(['submitted_created', PartnerStatusEnum::PUBLISHED->value], $validation->messages()->pluck('event')->all());
+        $this->assertSame(1, (int) $validation->participants()->newPivotQuery()->where('user_id', $member->getKey())->value('unread_count'));
 
         // Sur la page du partenaire aussi.
         $other = Partner::factory()->for($pending->country)->create(['status' => PartnerStatusEnum::PENDING]);

@@ -3,7 +3,6 @@
 namespace Modules\Partner\Tests\Feature;
 
 use Filament\Facades\Filament;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
@@ -11,10 +10,10 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Location\Models\Country;
 use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerMessageReceived;
 
 /**
  * Écrire aux autres membres d'un partenaire, dans son fil (décision 2026-11-27-partenaire-messages) : une seule
@@ -84,12 +83,11 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         $this->api($author, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => '  On repeint jeudi ?  '])->assertNoContent();
 
-        // Dans sa conversation de validation, une seule ligne, de l'auteur ; aucune notification dans l'onglet ; une non lue chez
+        // Dans sa conversation de validation, une seule ligne, de l'auteur ; une non lue chez
         // le premier autre membre (administrateurs d'abord) seulement (chantier 2026-12-08-conversations).
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $sent = $conversation->messages()->sole();
         $this->assertSame([(int) $author->getKey(), 'On repeint jeudi ?'], [(int) $sent->user_id, $sent->body]);
-        $this->assertSame(0, DatabaseNotification::query()->where('type', PartnerMessageReceived::class)->count());
         $this->assertSame([1, 0], [$partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $other), $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $third)]);
 
         // Un autre membre le lit dans la conversation : « Partenaire message », le texte ; « Écrire ».
@@ -144,6 +142,7 @@ class PartnerMessageTest extends AuthFilamentTestCase
         $this->api($this->member(), 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Bonjour'])->assertNotFound();
         // Sans message : 422.
         $this->api($member, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => ''])->assertUnprocessable();
-        $this->assertSame(0, DatabaseNotification::query()->where('type', PartnerMessageReceived::class)->count());
+        // Aucune ligne écrite.
+        $this->assertSame(0, ConversationMessage::query()->count());
     }
 }

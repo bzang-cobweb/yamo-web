@@ -4,31 +4,29 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingMessageReceived;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
- * `conversations:reset` : toutes les conversations et les anciennes notifications de message supprimées, puis
- * recréées (décision 2026-12-08-conversations-remises-a-zero).
+ * `conversations:reset` : toutes les conversations et les échanges sur une offre supprimés, puis recréés (décision
+ * 2026-12-08-conversations-remises-a-zero) ; plus de table `notifications` à vider (contrat 2026-12-09-sans-notifications).
  */
 class ResetConversationsCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_deletes_every_conversation_and_old_message_then_recreates_them(): void
+    public function test_it_deletes_every_conversation_and_offer_exchange_then_recreates_them(): void
     {
         config(['offer.domain' => 'rental']);
         $cameroon = Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
@@ -45,7 +43,7 @@ class ResetConversationsCommandTest extends TestCase
         $subscriptionService->refuse($subscription, $team, 'Paiement introuvable');
         $subscription->forceFill(['created_at' => now()->subDays(3), 'processed_at' => now()->subDays(2)])->save();
         $subscriptionService->message($subscription->refresh(), $offer->user, 'Je renvoie le reçu', false);
-        $offer->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingMessageReceived::class, 'data' => ['thread' => 'booking:1']]);
+        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
         // Un second abonnement, validé, sur une autre offre.
         $other = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
         $subscriptionService->validate($subscriptionService->request($other, $plan, $other->user), $team);
@@ -54,7 +52,7 @@ class ResetConversationsCommandTest extends TestCase
 
         $this->artisan('conversations:reset', ['--force' => true])->assertSuccessful();
 
-        $this->assertSame(0, DatabaseNotification::query()->where('type', BookingMessageReceived::class)->count());
+        $this->assertModelMissing($exchange);
         // Les demandes de démonstration recréées avec leurs conversations (pas les séjours des avis, semés sans fil).
         $this->assertGreaterThan(0, Booking::query()->count());
         $this->assertSame(33, Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count());
@@ -82,7 +80,7 @@ class ResetConversationsCommandTest extends TestCase
         $this->app->detectEnvironment(fn () => 'production');
         $this->artisan('conversations:reset', ['--force' => true])->assertFailed();
         $this->app->detectEnvironment(fn () => 'testing');
-        $this->artisan('conversations:reset')->expectsConfirmation('Supprimer 1 conversations et 0 anciennes notifications de message, puis les recréer ?', 'no')->assertSuccessful();
+        $this->artisan('conversations:reset')->expectsConfirmation('Supprimer 1 conversations, puis les recréer ?', 'no')->assertSuccessful();
 
         $this->assertModelExists($conversation);
     }

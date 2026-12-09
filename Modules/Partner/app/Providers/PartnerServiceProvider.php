@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Providers;
 
+use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,12 +10,11 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
+use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
-use Modules\Conversation\Support\ConversationThreads;
-use Modules\Notification\Support\NotificationFilters;
-use Modules\Notification\Support\NotificationThreads;
 use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
+use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
 use Modules\Partner\Forms\PartnerInvitationDeclineForm;
@@ -28,12 +28,12 @@ use Modules\Partner\Lists\PartnerListing;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
-use Modules\Partner\Notifications\PartnerInvitationReceived;
-use Modules\Partner\Notifications\PartnerNotificationFilter;
 use Modules\Partner\Policies\PartnerPolicy;
 use Modules\Partner\Services\PartnerInvitationService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -45,17 +45,38 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         Gate::policy(Partner::class, PartnerPolicy::class);
 
-        // Ses notifications dans « Notifications » : le type « Partenaire », par statut (décision
-        // 2026-11-24-partenaires-notifications-filtre).
-        $this->app->make(NotificationFilters::class)->register(PartnerNotificationFilter::class);
-        // Son fil, lu par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe).
-        $this->app->make(NotificationThreads::class)->registerGroup(Partner::class);
-        // Ses fils et leurs conversations (chantier 2026-12-08-conversations) : `partner:group:7`, `subscription:partner:7`.
-        $threads = $this->app->make(ConversationThreads::class);
-        $threads->register(PartnerNotificationFilter::partnerThreadPrefix(), fn (string $id): ?array => ctype_digit($id) ? [Partner::class, (int) $id, Conversation::TOPIC_VALIDATION] : null);
-        $threads->register('subscription:partner:', fn (string $id): ?array => ctype_digit($id) ? [Partner::class, (int) $id, Conversation::TOPIC_SUBSCRIPTION] : null);
-        // L'invitation à rejoindre un partenaire : lue par son seul destinataire (décision 2026-12-05-invitations-partenaire).
-        $this->app->make(NotificationThreads::class)->registerRecipientOnly(PartnerInvitationReceived::class);
+        // La recherche de « Messages » trouve le nom du partenaire (décision 2026-12-09-recherche-messages).
+        ConversationListing::searchUsing('partners', fn ($query, string $term) => $query->orWhere(fn ($partner) => $partner
+            ->where('conversations.subject_type', (new Partner)->getMorphClass())
+            ->whereIn('conversations.subject_id', Partner::query()->select('partners.id')->where(fn ($name) => ContainsSearch::orWhere($name, ['partners.name'], $term)))));
+
+        // « Concerne : Partenaires » dans « Messages », et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
+        $topic = fn (string $topic) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', (new Partner)->getMorphClass());
+        ConversationListing::about(
+            'partners',
+            fn (): string => (string) __('conversation::list.abouts.partners'),
+            fn ($query) => $query->where('conversations.subject_type', (new Partner)->getMorphClass()),
+            [
+                'partner_subscription' => [
+                    'label' => fn (): string => (string) __('conversation::list.topics.partner_subscription'),
+                    'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION),
+                    // Le statut de son dernier abonnement (décision 2026-12-09-filtre-messages-statuts).
+                    'status' => [
+                        'options' => fn (): array => SubscriptionStatusEnum::options(),
+                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(Partner::class, $statuses)),
+                    ],
+                ],
+                Conversation::TOPIC_VALIDATION => [
+                    'label' => fn (): string => (string) __('conversation::list.topics.validation'),
+                    'apply' => $topic(Conversation::TOPIC_VALIDATION),
+                    // Le statut de sa validation.
+                    'status' => [
+                        'options' => fn (): array => PartnerStatusEnum::options(),
+                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', Partner::query()->select('partners.id')->whereIn('status', $statuses)),
+                    ],
+                ],
+            ],
+        );
 
         // Les partenaires d'un compte, déclarés ici pour que le module Auth ignore les partenaires (décision
         // 2026-11-24-partenaires-par-les-membres) ; le back-office s'en sert pour rattacher des comptes.

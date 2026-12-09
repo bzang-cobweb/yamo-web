@@ -5,11 +5,7 @@ namespace Modules\Partner\Tests\Feature;
 use App\Models\Setting;
 use Bza\Form\Support\DisplayTime;
 use Filament\Facades\Filament;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Notifications\DatabaseNotification;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
@@ -24,7 +20,6 @@ use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\EditPartner;
 use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerPending;
 use Modules\Partner\Notifications\PartnerPublished;
 use Modules\Partner\Services\PartnerService;
 use Modules\Partner\Support\PartnerChangeLines;
@@ -86,8 +81,6 @@ class PartnerThreadTest extends AuthFilamentTestCase
             ['field' => 'website', 'old' => '', 'new' => 'https://wouri.test'],
         ], $partner->last_changes['changes']);
         $this->assertSame($author->getKey(), $partner->last_changes['by']);
-        $edit = $team->notifications()->latest()->first();
-        $this->assertArrayNotHasKey('changes', $edit->data);
         // « Historique » (sur la page du partenaire, décision 2026-12-05-fil-partenaire-sans-menu) les montre en lignes :
         // d'abord quand et par qui (décision 2026-11-26-modifications-date-auteur), puis les champs changés.
         $this->assertSame([
@@ -112,9 +105,11 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame(['cta_label', 'description'], array_column($partner->refresh()->last_changes['changes'], 'field'));
         $fields = [...$fields, 'description' => 'Nouveau texte.', 'cta_label' => 'Écrire'];
 
-        // Rien de changé : aucune notification de plus.
+        // Rien de changé : aucune étape de plus dans sa conversation de validation, rien de plus à lire pour le compte du
+        // back-office (décision 2026-12-09-contrat-sans-notifications).
         $this->api($author, 'PATCH', "/partners/{$partner->getKey()}", [...$fields, 'slogan' => '', 'website' => 'https://wouri.test'])->assertNoContent();
-        $this->assertSame(3, $team->notifications()->count());
+        $this->assertSame(['submitted_created', 'submitted_updated', 'submitted_updated'], $this->events($partner));
+        $this->assertSame(3, $this->unread($partner, $team));
     }
 
     public function test_a_partner_thread_is_read_by_all_its_accounts(): void
@@ -140,32 +135,23 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->travel(1)->minutes();
         $this->api($author, 'PATCH', "/partners/{$partner->getKey()}", ['name' => 'Déménageurs du Wouri', 'slogan' => 'Vos meubles en sécurité.', 'description' => 'Encore.'])->assertNoContent();
 
-        // Une notification par action : trois au compte du back-office, la réponse à l'auteur de la dernière demande.
-        $this->assertSame(3, $team->notifications()->count());
-        $this->assertSame(['Partenaire'], $helper->notifications()->pluck('data')->pluck('title')->all());
-        $this->assertSame(0, $author->notifications()->count());
-        $this->assertSame($partner->groupThread(), $team->notifications()->value('thread'));
-
-        // Sa conversation de validation aussi : l'étape de l'équipe, sans auteur, y est « Administrateur » (chantier
-        // 2026-12-08-conversations).
+        // Une étape par action dans sa conversation de validation (décision 2026-12-09-contrat-sans-notifications) : chez le
+        // compte du back-office, la dernière demande seule (la validation a lu les précédentes, décision
+        // 2026-12-05-validation-demande-lue) ; la réponse chez l'auteur de la dernière demande (l'autre compte).
+        $this->assertSame(['submitted_created', 'submitted_updated', 'published', 'submitted_updated'], $this->events($partner));
+        $this->assertSame([1, 1, 0], [$this->unread($partner, $team), $this->unread($partner, $helper), $this->unread($partner, $author)]);
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
-        $history = $this->api($author, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
-        $accepted = collect($history)->firstWhere('label', 'Partenaire accepté');
-        $this->assertSame(['Administrateur', ''], [$accepted['actor']['name'] ?? null, $accepted['actor']['link'] ?? null]);
 
-        // Chaque compte du partenaire lit tout son fil, une carte, quel que soit le destinataire (décision
-        // 2026-11-24-notifications-fil-de-groupe), rédigé pour lui.
+        // Chaque compte du partenaire lit toute sa conversation, quel que soit le destinataire (décision
+        // 2026-11-24-notifications-fil-de-groupe).
         $labels = ['Partenaire ajouté', 'Partenaire modifié', 'Partenaire accepté', 'Partenaire modifié'];
         foreach ([$author, $helper] as $reader) {
-            $cards = $this->api($reader, 'GET', '/notifications')->assertOk()->json('data.items');
-            $this->assertCount(1, $cards);
-            $page = $this->api($reader, 'GET', '/notifications/'.$cards[0]['id'])->assertOk()->json('data');
+            $page = $this->api($reader, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data');
             $this->assertSame($labels, array_column($page['history'], 'label'));
             // L'étape de l'équipe : « Administrateur » en tête de sa bulle, sans page (décision 2026-12-05-fil-equipe-administrateur).
             $accepted = collect($page['history'])->firstWhere('label', 'Partenaire accepté');
             $this->assertSame(['Administrateur', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
-            // Le fil d'un groupe, sur la carte et sur la page (décision 2026-11-27-notification-group).
-            $this->assertTrue($cards[0]['group']);
+            // Une conversation de groupe (décision 2026-11-27-notification-group).
             $this->assertTrue($page['group']);
             // Le menu ⋮ : « Info » seul, la fiche du partenaire (décisions 2026-11-27-info-partenaire-en-panneau et
             // 2026-12-05-fil-partenaire-menu-info) ; « Membres » et « Historique » sont sur la page du partenaire, la dernière
@@ -176,12 +162,9 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
             // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
-            // Sa page de gestion : en tête, validé, son affichage ; ni vues ni clics (décisions
-            // 2026-12-03-partenaire-page-de-gestion, 2026-12-03-encadre-sans-vues-clics et 2026-12-05-deux-pastilles).
-            // Son statut sous le titre de la barre du haut, plus d'encadré (décision 2026-12-03-statut-sous-le-titre).
-            // Le statut de sa validation, pas son affichage (décision 2026-12-05-fil-partenaire-statut-validation).
+            // Sa page de gestion : en tête, le statut de sa validation (décisions 2026-12-03-partenaire-page-de-gestion,
+            // 2026-12-05-fil-partenaire-statut-validation et 2026-12-05-statut-notification-partout).
             $this->assertNull($partner->fresh()->expires_at);
-            // En tête, comme une demande ou un abonnement (décision 2026-12-05-statut-notification-partout).
             $this->assertSame(['top', ['label' => 'Validé', 'tone' => 'success'], true, true], [$page['boxes'][0]['position'], $page['boxes'][0]['tag'], $page['boxes'][0]['attached'], $page['boxes'][0]['filled']]);
             $this->assertCount(1, $page['boxes']);
             // Sous le titre, le type puis « Validation », comme « Abonnement · 12 mois » (décision 2026-12-05-fil-partenaire-sous-titre).
@@ -199,28 +182,16 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 'link' => '/partners/'.$partner->getKey(),
             ], $page['heading']);
         }
-        // L'en-tête de l'auteur : l'étape de sa carte, sa dernière modification, dans ses mots (décision
-        // 2026-11-24-entete-etape-ouverte).
-        $cards = $this->api($author, 'GET', '/notifications')->json('data.items');
-        $this->assertSame('Votre partenaire « Déménageurs du Wouri » a été modifié.', $this->api($author, 'GET', '/notifications/'.$cards[0]['id'])->json('data.body'));
-        // Rien de reçu : rien de non lu ; l'autre compte a reçu la réponse.
-        $this->assertTrue($cards[0]['read']);
-        $this->assertSame(1, $this->api($helper, 'GET', '/notifications/unread-count')->json('data.unread'));
-        // Le filtre « Non lues » dit la même chose (décision 2026-11-24-filtre-non-lues-lecteur) : le fil n'est non lu
-        // que pour celui qui en a reçu une notification qu'il n'a pas lue.
-        $this->assertSame([], $this->api($author, 'GET', '/notifications?filter[unread]=yes')->json('data.items'));
-        $this->assertCount(1, $this->api($author, 'GET', '/notifications?filter[unread]=no')->json('data.items'));
-        $this->assertCount(1, $this->api($helper, 'GET', '/notifications?filter[unread]=yes')->json('data.items'));
+        // Ouverte : lue (l'autre compte avait la réponse à lire).
+        $this->assertSame(0, $this->unread($partner, $helper));
 
-        // Le compte du back-office ne lit que ce qu'il a reçu ; un étranger, rien.
-        $cards = $this->api($team, 'GET', '/notifications')->json('data.items');
-        // Pas un de ses comptes : pas de statut en tête, pas de « Modifier ».
-        $teamPage = $this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data');
-        $this->assertArrayNotHasKey('tag', $teamPage['heading']);
+        // Le compte du back-office la lit aussi, sans être l'un de ses comptes : pas de statut en tête, pas de « Modifier » ;
+        // un étranger, rien.
+        $teamPage = $this->api($team, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        $this->assertSame([], $teamPage['boxes']);
         $this->assertNotContains('edit', array_column($teamPage['menu'], 'key'));
-        $this->assertSame(['Partenaire ajouté', 'Partenaire modifié', 'Partenaire modifié'], array_column($this->api($team, 'GET', '/notifications/'.$cards[0]['id'])->json('data.history'), 'label'));
-        $this->assertSame([], $this->api($stranger, 'GET', '/notifications')->json('data.items'));
-        $this->api($stranger, 'GET', '/notifications/'.$cards[0]['id'])->assertNotFound();
+        $this->assertSame($labels, array_column($teamPage['history'], 'label'));
+        $this->api($stranger, 'GET', '/conversations/'.$conversation->uuid)->assertNotFound();
     }
 
     public function test_the_management_box_shows_the_validation_status(): void
@@ -231,8 +202,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $author = $this->member();
         $this->api($author, 'POST', '/partners', ['name' => 'Meubles Akwa', 'description' => 'Texte.'])->assertNoContent();
         $partner = Partner::query()->where('name->fr', 'Meubles Akwa')->sole();
-        $id = $this->api($author, 'GET', '/notifications')->json('data.items.0.id');
-        $tag = fn (): string => $this->api($author, 'GET', '/notifications/'.$id)->json('data.boxes.0.tag.label');
+        $uuid = $partner->conversation(Conversation::TOPIC_VALIDATION)->uuid;
+        $tag = fn (): string => $this->api($author, 'GET', '/conversations/'.$uuid)->json('data.boxes.0.tag.label');
 
         $partner->update(['starts_at' => today(), 'expires_at' => today()->addDays(30)]);
         $this->assertSame('En validation', $tag());
@@ -244,26 +215,6 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame('Refusé', $tag());
     }
 
-    public function test_the_group_threads_of_a_reader_are_read_once_per_request(): void
-    {
-        // Une page de notifications lit les partenaires du lecteur une fois, malgré la sous-requête de `latestOnly()`.
-        $member = $this->member();
-        foreach ([1, 2] as $index) {
-            Partner::factory()->for($this->cameroon)->create()->users()->attach($member->getKey(), ['is_admin' => true]);
-        }
-        $queries = 0;
-        DB::listen(function (QueryExecuted $query) use (&$queries): void {
-            if (str_contains($query->sql, 'partner_users')) {
-                $queries++;
-            }
-        });
-
-        $this->api($member, 'GET', '/notifications')->assertOk();
-        // Une fois par groupe : ses partenaires, et les fils d'abonnement de ceux qu'il administre (décision
-        // 2026-12-04-fil-abonnement-partenaire-a-part).
-        $this->assertSame(2, $queries);
-    }
-
     public function test_back_office_edits_notify_the_author_but_not_the_back_office_user(): void
     {
         $team = $this->actingAsUserWith(PermissionEnum::VIEW_PARTNERS, PermissionEnum::UPDATE_PARTNERS);
@@ -271,12 +222,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $helper = $this->member();
         $partner = Partner::factory()->for($this->cameroon)->create(['name' => ['fr' => 'Meubles Akwa'], 'status' => PartnerStatusEnum::PUBLISHED]);
         $partner->users()->attach([$admin->getKey() => ['is_admin' => true], $helper->getKey() => ['is_admin' => false], $team->getKey() => ['is_admin' => true]]);
-        // La dernière demande depuis l'app : celle de l'autre compte.
-        DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
-            'user_id' => $helper->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire modifié', 'body' => 'Texte'],
-        ]);
-        // L'auteur se lit dans la conversation de validation (chantier 2026-12-08-conversations).
+        // La dernière demande depuis l'app : celle de l'autre compte. L'auteur se lit dans la conversation de validation (chantier 2026-12-08-conversations).
         app(MessageService::class)->record(app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION), $helper, 'submitted_updated');
         Notification::fake();
 
@@ -285,14 +231,9 @@ class PartnerThreadTest extends AuthFilamentTestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        Notification::assertSentTo($helper, PartnerPublished::class, function (PartnerPublished $notification) use ($helper, $partner): bool {
-            $data = $notification->toArray($helper);
-
-            return $data['title'] === 'Partenaire'
-                && $data['body'] === "Votre partenaire « Meubles Akwa Plus » a été modifié par l'équipe."
-                && $notification->notificationThread($helper) === $partner->groupThread()
-                && $notification->notificationUserId($helper) === null;
-        });
+        Notification::assertSentTo($helper, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toSms($helper) === "Votre partenaire « Meubles Akwa Plus » a été modifié par l'équipe.");
+        // Dans sa conversation de validation, l'étape de l'équipe (décision 2026-12-09-contrat-sans-notifications).
+        $this->assertSame(['submitted_updated', 'team_updated'], $this->events($partner));
         // Ses administrateurs : e-mail et SMS seulement ; l'utilisateur du back-office, administrateur lui aussi, rien.
         Notification::assertSentTo($admin, PartnerPublished::class, fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
         Notification::assertNotSentTo($team, PartnerPublished::class);
@@ -303,9 +244,21 @@ class PartnerThreadTest extends AuthFilamentTestCase
             ->call('save')
             ->assertHasNoFormErrors();
         Notification::assertSentToTimes($helper, PartnerPublished::class, 1);
-        Notification::assertSentTo($helper, PartnerStatusEnum::REJECTED->notification(), fn ($notification): bool => $notification->toArray($helper)['title'] === 'Partenaire');
+        Notification::assertSentTo($helper, PartnerStatusEnum::REJECTED->notification());
+        $this->assertSame(['submitted_updated', 'team_updated', 'rejected'], $this->events($partner));
         Notification::assertSentTo($admin, PartnerStatusEnum::REJECTED->notification(), fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
         Notification::assertNotSentTo($team, PartnerStatusEnum::REJECTED->notification());
+    }
+
+    /** @return list<string> les étapes de sa conversation de validation */
+    private function events(Partner $partner): array
+    {
+        return $partner->conversation(Conversation::TOPIC_VALIDATION)->messages()->pluck('event')->map(fn ($event): string => (string) $event)->all();
+    }
+
+    private function unread(Partner $partner, User $user): int
+    {
+        return (int) $partner->conversation(Conversation::TOPIC_VALIDATION)->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
     }
 
     /**

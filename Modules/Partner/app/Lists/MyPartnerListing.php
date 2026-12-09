@@ -8,6 +8,7 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
@@ -155,7 +156,7 @@ class MyPartnerListing extends Listing
         $clicks = (int) $record->clicks_count;
         $item->clicks($clicks, trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), besideRating: true);
         if ($unread > 0 && $history !== null) {
-            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), 'notifications', link: $history);
+            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), ConversationListing::name(), link: $history);
         }
         // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
         // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).

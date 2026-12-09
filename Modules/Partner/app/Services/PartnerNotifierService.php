@@ -3,7 +3,6 @@
 namespace Modules\Partner\Services;
 
 use App\Models\Setting;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
@@ -13,7 +12,6 @@ use Modules\Conversation\Services\MessageService;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Notifications\PartnerMemberJoined;
-use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
 
 /**
@@ -40,29 +38,23 @@ class PartnerNotifierService
 
         $author = $this->author($partner);
         $this->step($partner, $actorId, $partner->status->value, null, [$author]);
-        $this->send($partner, $author, $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, inTab: $inTab));
+        $this->send($partner, $author, $actorId, fn (): PartnerNotification => PartnerNotification::for($partner, $partner->status));
         $this->markRequestsRead($partner, $actorId);
     }
 
     /**
-     * Traitée au back-office (validée ou refusée), la demande est lue (décision 2026-12-05-validation-demande-lue) : les
-     * notifications du fil du partenaire non lues chez le compte prévenu des demandes (`Setting::partnerNotifyUser()`) et
-     * chez celui qui l'a traitée, sauf les messages, qui restent à lire.
+     * Traitée au back-office (validée ou refusée), la demande est lue (décision 2026-12-05-validation-demande-lue) : sa
+     * conversation de validation, chez le compte prévenu des demandes (`Setting::partnerNotifyUser()`) et chez celui qui
+     * l'a traitée (décision 2026-12-09-contrat-sans-notifications).
      */
     private function markRequestsRead(Partner $partner, int|string|null $actorId): void
     {
-        $readers = array_values(array_filter([Setting::partnerNotifyUser()?->getKey(), $actorId], fn ($id): bool => $id !== null));
-        if ($readers === []) {
-            return;
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        foreach (array_filter([Setting::partnerNotifyUser(), $actorId === null ? null : User::query()->find($actorId)]) as $reader) {
+            if ($conversation !== null) {
+                app(MessageService::class)->markRead($conversation, $reader);
+            }
         }
-
-        DatabaseNotification::query()
-            ->where('notifiable_type', (new User)->getMorphClass())
-            ->whereIn('notifiable_id', $readers)
-            ->where('thread', $partner->groupThread())
-            ->where('type', '!=', PartnerMessageReceived::class)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
     }
 
     /**
@@ -74,7 +66,7 @@ class PartnerNotifierService
         $action = $created ? PartnerNotification::CREATED : PartnerNotification::UPDATED;
         $author = $this->author($partner);
         $this->step($partner, $actorId, 'team_'.$action, null, [$author]);
-        $this->send($partner, $author, $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, inTab: $inTab));
+        $this->send($partner, $author, $actorId, fn (): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action));
     }
 
     /**
@@ -92,7 +84,7 @@ class PartnerNotifierService
         $this->step($partner, $actorId, 'submitted_'.$action, null, [Setting::partnerNotifyUser()], $changes === [] ? null : ['changes' => $changes]);
         // La notification de son statut : en validation pour un ajout, l'actuel pour une modification (décision
         // 2026-11-24-partenaire-modification-sans-validation).
-        $this->send($partner, Setting::partnerNotifyUser(), $actorId, fn (bool $inTab): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, $actorId, $actorName, $inTab, $changes));
+        $this->send($partner, Setting::partnerNotifyUser(), $actorId, fn (): PartnerNotification => PartnerNotification::for($partner, $partner->status, $action, $actorId, $actorName, $changes));
     }
 
     /**
@@ -134,7 +126,7 @@ class PartnerNotifierService
         $recipient->notify(new PartnerMemberJoined($partner, $member, $inviter));
         $others = $admins->reject(fn (User $admin): bool => $admin->is($recipient));
         if ($others->isNotEmpty()) {
-            Notification::send($others, new PartnerMemberJoined($partner, $member, $inviter, inTab: false));
+            Notification::send($others, new PartnerMemberJoined($partner, $member, $inviter));
         }
     }
 
@@ -157,11 +149,10 @@ class PartnerNotifierService
             return false;
         }
 
-        Notification::sendNow($member, PartnerNotification::for($partner, $partner->status), ['database']);
-        // Sa conversation de validation, ouverte par son statut, non lue pour ce compte (chantier 2026-12-08-conversations).
+        // Sa conversation de validation, ouverte par son statut, non lue pour ce compte (chantier 2026-12-08-conversations) ;
+        // sans alerte (décision 2026-12-09-contrat-sans-notifications).
         $this->step($partner, null, $partner->status->value, null, [$member]);
         if ($read) {
-            $member->notifications()->where('thread', $partner->groupThread())->whereNull('read_at')->update(['read_at' => now()]);
             app(MessageService::class)->markRead($this->conversation($partner), $member);
         }
 
@@ -191,21 +182,21 @@ class PartnerNotifierService
     }
 
     /**
-     * `$recipient` reçoit la notification, dans l'onglet et par ses canaux ; chaque administrateur du partenaire, par
-     * e-mail et SMS seulement. Ni l'un ni l'autre s'il est celui qui agit ; un administrateur déjà destinataire ne la
-     * reçoit pas deux fois.
+     * `$recipient` et chaque administrateur du partenaire reçoivent l'alerte par leurs canaux (décision
+     * 2026-12-09-contrat-sans-notifications) ; pas celui qui agit ; un administrateur déjà destinataire ne la reçoit pas
+     * deux fois.
      *
-     * @param  callable(bool): PartnerNotification  $notification  la notification, dans l'onglet ou non
+     * @param  callable(): PartnerNotification  $notification  l'alerte
      */
     private function send(Partner $partner, ?User $recipient, int|string|null $actorId, callable $notification): void
     {
         $skip = array_values(array_filter([$actorId === null ? null : (string) $actorId, $recipient === null ? null : (string) $recipient->getKey()]));
-        $this->notifyRecipient($recipient, $actorId, $notification(true));
+        $this->notifyRecipient($recipient, $actorId, $notification());
 
         $admins = $partner->users()->wherePivot('is_admin', true)->get()
             ->reject(fn (User $admin): bool => in_array((string) $admin->getKey(), $skip, true));
         if ($admins->isNotEmpty()) {
-            Notification::send($admins, $notification(false));
+            Notification::send($admins, $notification());
         }
     }
 

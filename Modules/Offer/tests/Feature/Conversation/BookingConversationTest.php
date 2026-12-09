@@ -3,7 +3,6 @@
 namespace Modules\Offer\Tests\Feature\Conversation;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
@@ -89,7 +88,7 @@ class BookingConversationTest extends TestCase
         $this->assertSame(1, Conversation::query()->count());
     }
 
-    public function test_a_request_stays_edited_after_its_alerts_are_deleted(): void
+    public function test_a_request_stays_edited_when_only_its_dates_change_afterwards(): void
     {
         Event::fake([BookingUpdated::class]);
         $booking = $this->stay($this->home(), User::factory()->create(), 10, 13, 'Bonjour.');
@@ -99,9 +98,8 @@ class BookingConversationTest extends TestCase
         // Son message change : « Modifiée ».
         $edit(11, 'Bonjour, arrivée vers 18 h.');
         Event::assertDispatched(BookingUpdated::class, fn (BookingUpdated $event): bool => $event->edited);
-        // Ses alertes effacées (`notification:prune`), puis ses dates seules changent : toujours « Modifiée », lu dans
-        // sa conversation (chantier 2026-12-08-conversations).
-        DatabaseNotification::query()->delete();
+        // Puis ses dates seules changent : toujours « Modifiée », lu dans sa conversation (chantier
+        // 2026-12-08-conversations ; plus de notifications en base, décision 2026-12-09-contrat-sans-notifications).
         $edit(12, 'Bonjour, arrivée vers 18 h.');
         Event::assertDispatchedTimes(BookingUpdated::class, 2);
         Event::assertDispatched(BookingUpdated::class, fn (BookingUpdated $event): bool => $event->edited && $event->booking->check_in->isSameDay(today()->addDays(12)));
@@ -200,6 +198,9 @@ class BookingConversationTest extends TestCase
         // L'onglet « Messages » : sa carte, l'autre partie en titre, la demande et l'offre dessous, sa dernière ligne.
         $card = $api($owner, '/lists/conversations')->assertOk()->json('data.items.0');
         $this->assertSame([(string) $guest->display_name, '/conversations/'.$conversation->uuid, 'Demande de séjour envoyée'], [$card['title'], $card['link'], $card['quote']]);
+        // L'autre partie en petit devant son nom, ses initiales sans photo montrée ; pas de photo de carte (décisions
+        // 2026-12-09-cartes-messages-sans-image et 2026-12-09-cartes-messages-avatar).
+        $this->assertSame(['avatar_inline', (string) $guest->initials, null], [$card['image_layout'] ?? null, $card['initials'] ?? null, $card['image'] ?? null]);
 
         // La page : la même forme que la page d'une notification ; ses lignes ; « Écrire ».
         $page = $api($owner, '/conversations/'.$conversation->uuid)->assertOk()->json('data');

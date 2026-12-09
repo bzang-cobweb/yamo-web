@@ -16,6 +16,12 @@ use Modules\Offer\Models\Booking;
  */
 class BookingMessageForm extends Form
 {
+    /** « Écrire » dans une demande, ouvert en panneau. */
+    public static function link(Booking $booking): string
+    {
+        return '/profile/'.self::name().'?record='.$booking->getKey();
+    }
+
     public const MAX_LENGTH = 1000;
 
     private ?Booking $booking = null;

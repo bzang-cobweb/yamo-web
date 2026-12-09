@@ -101,7 +101,7 @@ class OfferSpaceApiTest extends TestCase
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         // « Messages » : ses échanges dans la liste des conversations, l'offre et le sujet choisis (chantier 2026-12-08-conversations).
-        $this->assertSame(['Messages', '1 notification non lue', 'conversations', ['offer' => (string) $offer->getKey(), 'topic' => ['offer_message']]], [$links['messages']['label'], $links['messages']['description'], $links['messages']['list'], $links['messages']['filter']]);
+        $this->assertSame(['Messages', '1 notification non lue', 'conversations', ['offer' => (string) $offer->getKey(), 'about' => 'offers', 'topic' => ['offer_message']]], [$links['messages']['label'], $links['messages']['description'], $links['messages']['list'], $links['messages']['filter']]);
         $listed = $this->asUser($owner)->getJson('/api/v1/lists/conversations?'.http_build_query(['filter' => $links['messages']['filter']]))->assertOk()->json('data.items');
         $this->assertSame([$exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->appLink()], array_column($listed, 'link'));
         // « Avis » : ses invitations à noter le membre, l'offre et le type fixés (décision 2026-12-07-invitations-avis-sejour).

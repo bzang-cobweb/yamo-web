@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-sans-notifications-execution.md
+
 # `2026-12-08` — Conversations, étape 7 : nettoyage des alertes et recalcul des non lues
 
 Remplace (en partie) : 2026-12-07-fil-demande-supprime-apres-cloture.md — `booking:prune-threads`, ses deux délais et

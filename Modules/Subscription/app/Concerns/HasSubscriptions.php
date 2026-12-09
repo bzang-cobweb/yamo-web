@@ -5,8 +5,8 @@ namespace Modules\Subscription\Concerns;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Notifications\SubscriptionMessageReceived;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
 
@@ -17,21 +17,21 @@ use Modules\Subscription\Services\SubscriptionService;
 trait HasSubscriptions
 {
     /**
-     * Le fil d'abonnement d'aujourd'hui (`subscription:offer:12`), son dernier abonnement et « Écrire » à son sujet.
+     * Le début de la page de sa conversation d'abonnement : son titre, son dernier abonnement et « Écrire » à son sujet.
      *
-     * @return array{thread: string, type: string, data: array<string, mixed>}
+     * @return array<string, mixed>
      */
-    public function subscriptionThread(): array
+    public function subscriptionPage(): array
     {
         $latest = $this->subscriptions()->latest('id')->first();
         $thread = $latest === null ? 'subscription:'.$this->getKey() : (string) SubscriptionNotification::threadOf($latest);
 
-        return ['thread' => $thread, 'type' => SubscriptionMessageReceived::class, 'data' => [
+        return [
             'title' => SubscriptionNotification::cardTitle($thread),
             'subscription_id' => $latest?->getKey(),
-            'link' => $latest === null ? null : SubscriptionMessageReceived::writeLink($latest),
+            'link' => $latest === null ? null : SubscriptionMessageForm::link($latest),
             'link_label' => (string) __('subscription::subscription.message.write'),
-        ]];
+        ];
     }
 
     /**

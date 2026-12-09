@@ -359,6 +359,12 @@ return [
             'blocked' => 'Nicht verfügbar',
         ],
     ],
+    // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
+    'conversation_step' => [
+        'reminder' => 'Morgen ist es so weit',
+        'review_invited' => 'Bewertung des Mitglieds angefragt',
+        'guest_review_invited' => 'Bewertung des Gastes angefragt',
+    ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [
         'subtitle' => 'Keine Nachrichten in dieser Anfrage.',

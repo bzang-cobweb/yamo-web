@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-sans-notifications-execution.md
+
 # `2026-12-08` — Deux onglets : « Messages » pour les conversations, « Notifications » pour les alertes
 
 Remplace (en partie) : 2026-12-08-contrat-conversations.md (point 4 : une carte par conversation dans « Notifications »,

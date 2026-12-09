@@ -2,19 +2,15 @@
 
 namespace Modules\Offer\Notifications;
 
-use Bza\Form\Support\Listing;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationThread;
-use Modules\Notification\Contracts\HasNotificationUser;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Lists\BookingListing;
-use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingText;
 
@@ -22,12 +18,10 @@ use Modules\Offer\Support\BookingText;
  * Une étape d'une demande, notifiée à l'autre partie (décision
  * 2026-11-19-notifications-reservations). Une classe par action (décision
  * 2026-11-22-notification-par-action) : `BookingRequestReceived`, `…Updated`, `…Accepted`,
- * `…Refused`, `…Cancelled` ; l'étape est aussi enregistrée dans `data.step`. Le filtre
- * « Type » les regroupe (`NotificationFilter::types()`). La notification est mise en file, envoyée après
- * l'enregistrement, toujours dans l'onglet « Notifications » de l'app (canal
- * `database`, décision 2026-11-19-contrat-centre-notifications), et sur les
- * canaux que le destinataire peut recevoir (`User::notificationChannels()`),
- * dans sa langue (`HasLocalePreference`).
+ * `…Refused`, `…Cancelled`. L'étape elle-même est une ligne de la conversation de la demande ; l'alerte est mise en
+ * file, envoyée après l'enregistrement sur les canaux que le destinataire peut recevoir
+ * (`User::notificationChannels()`), dans sa langue (`HasLocalePreference`) ; plus d'onglet « Notifications » (décision
+ * 2026-12-09-contrat-sans-notifications).
  * Les textes sont dans `offer::booking.notify.<clé>` (fr, en, de).
  *
  * Une seule notification par action, à l'autre partie (décision 2026-11-24-notifications-fil-de-groupe) ; celle qui
@@ -35,9 +29,10 @@ use Modules\Offer\Support\BookingText;
  * elle : `isOwn()`, son texte « Vous avez accepté la demande de … »). Qui agit se lit dans l'étape : le membre pour
  * une demande, une modification ou une annulation, le propriétaire pour une réponse.
  */
-abstract class BookingNotification extends Notification implements HasNotificationThread, HasNotificationUser, ShouldQueue
+abstract class BookingNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     /** Le statut à l'envoi : la demande, rechargée quand la file traite la notification, a pu changer depuis. */
     public readonly BookingStatusEnum $status;
@@ -49,11 +44,11 @@ abstract class BookingNotification extends Notification implements HasNotificati
     abstract public static function step(): BookingStepEnum;
 
     /** La notification de l'étape `$step`, de sa classe. */
-    public static function for(Booking $booking, BookingStepEnum $step, bool $edited = false, bool $inTab = true): self
+    public static function for(Booking $booking, BookingStepEnum $step, bool $edited = false): self
     {
         $class = $step->notification();
 
-        return new $class($booking, $edited, $inTab);
+        return new $class($booking, $edited);
     }
 
     /**
@@ -85,9 +80,8 @@ abstract class BookingNotification extends Notification implements HasNotificati
 
     /**
      * `$edited` : une demande modifiée dont le message diffère du précédent (décision 2026-11-21-etape-modifiee-date) ;
-     * `$inTab` faux : l'onglet a déjà l'étape (réécrite sur place), seulement l'e-mail et le SMS.
      */
-    final public function __construct(public readonly Booking $booking, public readonly bool $edited = false, public readonly bool $inTab = true)
+    final public function __construct(public readonly Booking $booking, public readonly bool $edited = false)
     {
         $this->step = static::step();
         $this->status = $booking->status;
@@ -143,18 +137,6 @@ abstract class BookingNotification extends Notification implements HasNotificati
     }
 
     /**
-     * Dans l'onglet, écrite avant la réponse de l'API (file `sync`) : la page qu'on retrouve
-     * après une modification montre déjà sa nouvelle étape (décision
-     * 2026-11-21-demande-modifiee-notification). Push, e-mail et SMS restent en file.
-     *
-     * @return array<string, string>
-     */
-    public function viaConnections(): array
-    {
-        return ['database' => 'sync'];
-    }
-
-    /**
      * @return list<string>
      */
     public function via(object $notifiable): array
@@ -163,75 +145,9 @@ abstract class BookingNotification extends Notification implements HasNotificati
             return [];
         }
 
-        $channels = $notifiable->notificationChannels();
-
-        return $this->inTab ? ['database', ...$channels] : $channels;
-    }
-
-    /**
-     * Dans l'onglet « Notifications » : le titre de la demande (« Demande de
-     * logement »), un texte, le message saisi (celui du membre, ou le motif d'un
-     * refus), la demande et l'offre, l'écran à ouvrir et son bouton. Textes figés
-     * dans la langue du destinataire. La pastille de statut ne vient pas d'ici :
-     * l'API la lit sur la demande, au statut réel (décision 2026-11-20-statut-reel).
-     *
-     * @return array{title: string, step: string, booking_id: int, booking_status: string, booking_type: string, body: string, summary: string, total: string|null, message: string|null, edited: bool, link: string, link_label: string, offer_id: int, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        $own = $this->isOwn($notifiable);
-        $section = $this->section($notifiable);
-        $list = $section === 'received' ? ReceivedBookingListing::name() : BookingListing::name();
-
-        return [
-            // Le type de l'action (« Nouvelle demande », « Demande acceptée »), décision 2026-11-22-notification-par-action.
-            'title' => self::title($this->step, $own, $this->booking->type),
-            // L'étape notifiée : `received`, `accepted`, `refused`, `cancelled`, `updated`.
-            'step' => $this->step->value,
-            // La demande et son statut à l'envoi.
-            'booking_id' => (int) $this->booking->getKey(),
-            'booking_status' => $this->status->value,
-            // Le type de la demande, `stay` ou `visit` : son titre quand elle n'existe plus (décision
-            // 2026-11-26-titres-type-de-demande).
-            'booking_type' => $this->booking->type->value,
-            'body' => $this->body($notifiable),
-            // La carte : qui agit (colonne `user_id`, lu à l'affichage), puis le texte sans son nom ;
-            // sa propre action ne montre pas qui agit : la carte montre `body`.
-            'summary' => $own ? null : BookingText::summary($this->booking, $this->key()),
-            // Le total figé de la demande (« 255 000 FCFA »), en gras sur la page de la notification ; `null` pour une visite.
-            'total' => $this->booking->formattedTotal(app()->getLocale()),
-            'message' => $this->note(),
-            // Une demande modifiée dont le message a changé : « Modifié » près de sa date dans le suivi
-            // (décision 2026-11-21-etape-modifiee-date).
-            'edited' => $this->edited,
-            // Le bouton de la page de la notification : le membre retrouve ses réservations ; le propriétaire répond sur la
-            // page de la demande, ses boutons posés à l'affichage (décision 2026-12-02-repondre-sur-la-demande).
-            'link' => $section === 'received' ? null : Listing::linkTo($list),
-            'link_label' => $section === 'received' ? null : __('offer::booking.list.mine'),
-            'offer_id' => $this->booking->offer_id,
-            // Le nom du membre, dans le texte, ouvre sa page (décision 2026-11-19-page-membre).
-            'text_links' => $this->textLinks($notifiable),
-            // Plus de lien à part : le nom de l'offre, dans le texte, mène à l'annonce.
-            'links' => [],
-        ];
-    }
-
-    /**
-     * Qui agit, enregistré dans la colonne `user_id` de la notification (décision 2026-11-20-notification-user-id) : il
-     * retrouve ainsi son action dans son fil (décision 2026-11-24-notifications-fil-de-groupe).
-     */
-    public function notificationUserId(object $notifiable): ?int
-    {
-        return (int) $this->actor()->getKey();
-    }
-
-    /**
-     * Le fil de la demande, le même chez les deux parties (décision 2026-11-20-suivi-demande) : chacune y lit ce qu'elle a
-     * reçu et ce qu'elle a fait (décision 2026-11-24-notifications-fil-de-groupe).
-     */
-    public function notificationThread(object $notifiable): ?string
-    {
-        return $this->booking->thread();
+        // Plus d'onglet « Notifications » : l'étape est dans la conversation de la demande (décision
+        // 2026-12-09-contrat-sans-notifications) ; l'alerte part par ses canaux.
+        return $notifiable->notificationChannels();
     }
 
     /**

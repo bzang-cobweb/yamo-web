@@ -9,7 +9,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -238,9 +237,9 @@ class BookingApiTest extends TestCase
         $this->assertSame('Bonjour !', $booking->message);
 
         // Le propriétaire, par e-mail et SMS (adresse et numéro vérifiés).
-        Notification::assertSentTo($offer->user, BookingRequestReceived::class, fn (BookingRequestReceived $notification, array $channels): bool => $notification->step === BookingStepEnum::RECEIVED && $notification->booking->is($booking) && $channels === ['database', 'mail', SmsChannel::class]);
-        // Une seule notification : le membre en est l'auteur et la retrouve dans son fil sans la recevoir (décision
-        // 2026-11-24-notifications-fil-de-groupe).
+        Notification::assertSentTo($offer->user, BookingRequestReceived::class, fn (BookingRequestReceived $notification, array $channels): bool => $notification->step === BookingStepEnum::RECEIVED && $notification->booking->is($booking) && $channels === ['mail', SmsChannel::class]);
+        // Une seule alerte : le membre en est l'auteur et retrouve l'étape dans la conversation de la demande sans être
+        // prévenu (décisions 2026-11-24-notifications-fil-de-groupe et 2026-12-09-contrat-sans-notifications).
         Notification::assertNotSentTo($guest, BookingRequestReceived::class);
         Notification::assertCount(1);
     }
@@ -430,7 +429,7 @@ class BookingApiTest extends TestCase
         $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'refuse', 'refusal_message' => 'Déjà loué.'])->assertNoContent();
         $this->assertSame(BookingStatusEnum::REFUSED, $booking->fresh()->status);
         $this->assertSame('Déjà loué.', $booking->fresh()->refusal_message);
-        Notification::assertSentTo($guest, BookingRequestRefused::class, fn (BookingRequestRefused $notification, array $channels): bool => $notification->step === BookingStepEnum::REFUSED && $channels === ['database', 'mail', SmsChannel::class]);
+        Notification::assertSentTo($guest, BookingRequestRefused::class, fn (BookingRequestRefused $notification, array $channels): bool => $notification->step === BookingStepEnum::REFUSED && $channels === ['mail', SmsChannel::class]);
 
         // Plus en attente : plus de réponse possible, plus de boutons.
         $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'accept'])->assertForbidden();
@@ -541,23 +540,19 @@ class BookingApiTest extends TestCase
         $this->assertArrayNotHasKey('subtitle_link', $card);
         $this->assertArrayNotHasKey('title_link', $card);
         // Sa demande, reçue par le propriétaire et pas encore répondue : toujours la page de la demande (décision
-        // 2026-12-07-page-demande), sa discussion s'ouvrant de là.
-        $sent = $pending->offer->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $pending->thread(), 'user_id' => $guest->getKey(),
-            'data' => ['title' => 'Nouvelle demande', 'body' => 'Texte', 'offer_id' => $pending->offer_id, 'booking_id' => $pending->getKey()]]);
-        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
-        $this->assertNotNull($sent);
-        // Pas lue par le propriétaire, elle ne compte pas parmi les siennes non lues.
+        // 2026-12-07-page-demande), sa discussion s'ouvrant de là ; non lue chez le propriétaire, elle ne compte pas
+        // parmi les siennes non lues.
+        app(MessageService::class)->record(app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING), $guest, 'requested', null, null, [$pending->offer->user]);
         $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
         $this->travel(1)->minutes();
-        // Avec une notification reçue, plus récente : la page de sa dernière notification du fil (décision
-        // 2026-11-21-reservation-comme-notification).
+        // Avec une étape reçue, plus récente : toujours la page de la demande.
         $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
         // Une étape non lue de sa conversation : « 1 notification non lue », vers la conversation (décision
         // 2026-11-22-reservations-non-lues ; chantier 2026-12-08-conversations) ; lue : pas de compteur.
         $conversation = app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING);
         app(MessageService::class)->record($conversation, $pending->offer->user, 'accepted', null, null, [$guest]);
         $card = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
-        $this->assertSame([['label' => '1 notification non lue', 'list' => 'notifications', 'filter' => [], 'link' => $conversation->appLink()]], $card['counters']);
+        $this->assertSame([['label' => '1 notification non lue', 'list' => 'conversations', 'filter' => [], 'link' => $conversation->appLink()]], $card['counters']);
         app(MessageService::class)->markRead($conversation, $guest);
         $this->assertSame([], collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
         // Acceptée et commencée : plus annulable, plus de « Annuler ».
@@ -610,8 +605,12 @@ class BookingApiTest extends TestCase
 
         $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay())->assertNoContent();
 
-        // Ni e-mail ni SMS : l'onglet « Notifications » seulement (décision 2026-11-19-contrat-centre-notifications).
-        Notification::assertSentTo($owner, BookingRequestReceived::class, fn (BookingRequestReceived $notification, array $channels): bool => $notification->step === BookingStepEnum::RECEIVED && $channels === ['database']);
+        // Ni e-mail ni SMS : aucune alerte, l'étape non lue de la conversation de la demande seulement (décision
+        // 2026-12-09-contrat-sans-notifications : plus d'onglet « Notifications »).
+        Notification::assertNotSentTo($owner, BookingRequestReceived::class);
+        $conversation = Booking::query()->sole()->conversation(Conversation::TOPIC_BOOKING);
+        $this->assertSame('requested', $conversation->messages()->sole()->event);
+        $this->assertSame(1, (int) $conversation->participants()->newPivotQuery()->where('user_id', $owner->getKey())->value('unread_count'));
     }
 
     public function test_requests_and_my_bookings_filter_stays_and_visits(): void
@@ -653,12 +652,12 @@ class BookingApiTest extends TestCase
 
         // Le compteur des demandes en attente, sur la carte du logement.
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
-        // Il ouvre les notifications : demandes en attente de ce logement.
+        // Il ouvre « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications).
         $this->assertSame([
             'label' => '2 réservations en attente',
-            'list' => 'notifications',
-            'filter' => ['subject' => 'offer', 'type' => 'booking', 'status' => 'pending', 'offer' => (string) $offer->getKey()],
-            'link' => '/notifications/filtered',
+            'list' => 'offer.bookings.received',
+            'filter' => ['offer' => (string) $offer->getKey(), 'status' => ['pending']],
+            'link' => null,
             // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la carte : le statut
             // reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte).
             'tone' => 'warning',
@@ -719,11 +718,7 @@ class BookingApiTest extends TestCase
         $owner = $offer->user;
         $other = $this->home(true, $owner);
         $notify = function (Booking $booking, bool $read, ?User $to = null) use ($owner): void {
-            ($to ?? $owner)->notifications()->create([
-                'id' => (string) Str::uuid(), 'type' => BookingRequestReceived::class, 'thread' => $booking->thread(),
-                'read_at' => $read ? now() : null, 'data' => ['title' => 'Demande', 'body' => 'Texte', 'offer_id' => $booking->offer_id, 'booking_id' => $booking->getKey()],
-            ]);
-            // Et dans sa conversation, une étape non lue pour lui (chantier 2026-12-08-conversations).
+            // Dans sa conversation, une étape non lue pour lui (chantier 2026-12-08-conversations).
             $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
             app(MessageService::class)->record($conversation, null, 'updated', null, null, [$to ?? $owner]);
             if ($read) {
@@ -778,6 +773,36 @@ class BookingApiTest extends TestCase
         // La date de sa dernière notification (décision 2026-11-22-demandes-date-derniere-notification) ; sans, rien.
         $this->assertNotNull($cards[(string) $first->getKey()]['date'] ?? null);
         $this->assertSame(Carbon::parse($cards[(string) $first->getKey()]['date'])->toIso8601String(), $cards[(string) $first->getKey()]['date']);
+    }
+
+    public function test_the_messages_tab_of_my_offers_lists_the_conversations_of_my_offers_with_a_dot(): void
+    {
+        // « Messages » de la barre de « Mes offres » : la liste `offer.messages`, les conversations des demandes et des
+        // messages sur ses offres, un point dès une non lue (décision 2026-12-09-sans-notifications-execution).
+        $offer = $this->home(true);
+        $owner = $offer->user;
+        $request = Booking::factory()->for($offer)->create();
+        $requestConversation = app(ConversationService::class)->for($request, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($requestConversation, $request->user, 'requested', null, null, [$owner]);
+        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        $exchangeConversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        app(MessageService::class)->send($exchangeConversation, $exchange->user, 'Encore libre ?', alert: false);
+        // Sa propre demande chez un autre : pas dans « Messages » de ses offres.
+        $own = Booking::factory()->for($this->home(true))->for($owner)->create();
+        $ownConversation = app(ConversationService::class)->for($own, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($ownConversation, $own->offer->user, 'accepted', null, null, [$owner]);
+        $tab = fn (): array => collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.section_tabs'))->firstWhere('key', 'messages');
+
+        $this->assertSame(['offer.messages', true], [$tab()['list'], $tab()['dot']]);
+        $links = array_column($this->asUser($owner)->getJson('/api/v1/lists/offer.messages')->assertOk()->json('data.items'), 'link');
+        $this->assertEqualsCanonicalizing(['/conversations/'.$requestConversation->uuid, '/conversations/'.$exchangeConversation->uuid], $links);
+
+        // Lues toutes deux : plus de point, même avec sa propre demande non lue.
+        app(MessageService::class)->markRead($requestConversation, $owner);
+        app(MessageService::class)->markRead($exchangeConversation, $owner);
+        $this->assertFalse($tab()['dot']);
+        // Sans offre : une liste vide.
+        $this->assertSame([], $this->asUser($this->member())->getJson('/api/v1/lists/offer.messages')->assertOk()->json('data.items'));
     }
 
     public function test_my_bookings_are_filtered_by_status_city_and_offer_types_with_a_search_button(): void

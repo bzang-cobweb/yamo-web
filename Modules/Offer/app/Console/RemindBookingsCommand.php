@@ -5,7 +5,7 @@ namespace Modules\Offer\Console;
 use Illuminate\Console\Command;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Notifications\BookingReminder;
+use Modules\Offer\Services\BookingService;
 
 /**
  * Chaque jour, la veille d'un séjour ou d'une visite accepté, le rappel au membre et à l'hôte (décision
@@ -32,9 +32,7 @@ class RemindBookingsCommand extends Command
                     return;
                 }
 
-                $booking->user->notify(new BookingReminder($booking));
-                $booking->offer->user?->notify(new BookingReminder($booking, host: true));
-                $booking->forceFill(['reminded_at' => now()])->save();
+                app(BookingService::class)->remind($booking);
                 $count++;
             });
 

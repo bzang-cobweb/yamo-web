@@ -7,47 +7,23 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationThread;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 
 /**
- * L'invitation à rejoindre un partenaire, reçue par un compte (décision 2026-12-05-invitations-partenaire) : dans le
- * fil du partenaire (`partner:group:5`), mais lue par son seul destinataire, pas par les membres
- * (`NotificationThreads::registerRecipientOnly`) ; « Accepter » et « Refuser » sur sa page. Elle nomme le partenaire,
- * jamais l'administrateur qui invite. Aussi par les canaux du destinataire (e-mail, SMS).
+ * L'invitation à rejoindre un partenaire, reçue par un compte (décision 2026-12-05-invitations-partenaire), par ses
+ * canaux (e-mail, SMS) ; il répond depuis « Invitations en attente » (`invitations.{id}`, décision
+ * 2026-12-09-sans-notifications-execution). Elle nomme le partenaire, jamais l'administrateur qui invite.
  */
-class PartnerInvitationReceived extends Notification implements HasNotificationThread, ShouldQueue
+class PartnerInvitationReceived extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     public function __construct(public readonly PartnerInvitation $invitation)
     {
         $this->afterCommit();
-    }
-
-    /**
-     * Les données d'une invitation, dans la langue courante : « Invitation », le texte et le partenaire ; le texte aussi en
-     * bulle sur sa page (`message`), qui sans lui ne disait que « Invitation » (demande du 2026-12-05).
-     *
-     * @return array{title: string, body: string, summary: string, message: string, partner_id: int, invitation_id: int, link: null, link_label: null, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public static function data(Partner $partner, int $invitationId): array
-    {
-        $body = (string) __('partner::partner.invitation.body', ['partner' => self::partnerName($partner)]);
-
-        return [
-            'title' => (string) __('partner::partner.invitation.card_title'),
-            'body' => $body,
-            'summary' => $body,
-            'message' => $body,
-            'partner_id' => (int) $partner->getKey(),
-            'invitation_id' => $invitationId,
-            'link' => null,
-            'link_label' => null,
-            'text_links' => [],
-            'links' => [],
-        ];
     }
 
     /** @return list<string> */
@@ -57,18 +33,7 @@ class PartnerInvitationReceived extends Notification implements HasNotificationT
             return [];
         }
 
-        return ['database', ...$notifiable->notificationChannels()];
-    }
-
-    /** @return array<string, mixed> */
-    public function toArray(object $notifiable): array
-    {
-        return self::data($this->invitation->partner, (int) $this->invitation->getKey());
-    }
-
-    public function notificationThread(object $notifiable): ?string
-    {
-        return $this->invitation->partner->groupThread();
+        return $notifiable->notificationChannels();
     }
 
     public function toMail(object $notifiable): MailMessage

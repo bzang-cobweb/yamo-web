@@ -3,6 +3,14 @@
 return [
     'title' => 'Nachrichten',
     'empty' => 'Noch keine Unterhaltungen.',
+    // « Concerne » et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
+    'about' => 'Betrifft',
+    'abouts' => ['offers' => 'Angebote', 'partners' => 'Partner'],
     'topic' => 'Thema',
-    'topics' => ['booking' => 'Anfragen', 'offer_message' => 'Nachrichten zu einem Angebot', 'subscription' => 'Abonnements', 'validation' => 'Prüfung'],
+    'topics' => ['booking' => 'Anfragen', 'offer_message' => 'Nachrichten zu einem Angebot', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Prüfung'],
+    // Lues ou non (décision 2026-12-09-filtre-messages-lus).
+    'read' => 'Gelesen',
+    'reads' => ['any' => 'Alle', 'unread' => 'Ungelesen', 'read' => 'Gelesen'],
+    // Le statut d'un sujet (décision 2026-12-09-filtre-messages-statuts).
+    'status' => 'Status',
 ];

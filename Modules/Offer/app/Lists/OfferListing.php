@@ -25,7 +25,6 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\WishlistItem;
-use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Lists\OfferPricingListing;
 
@@ -82,8 +81,8 @@ class OfferListing extends Listing
     }
 
     /**
-     * La barre du bas de l'espace propriétaire (décision 2026-12-02-barre-mes-offres) : « Mes offres », cette liste, et
-     * les notifications de ses offres (demandes reçues, messages reçus, avis), filtrées par `my_offers`.
+     * La barre du bas de l'espace propriétaire (décision 2026-12-02-barre-mes-offres) : « Mes offres », cette liste, son
+     * calendrier, et « Messages », les conversations de ses offres (décision 2026-12-09-contrat-sans-notifications).
      */
     public function sectionTabsFor(array $filters): array
     {
@@ -98,28 +97,32 @@ class OfferListing extends Listing
                 'endpoint' => '/v1/my-offers/calendar',
                 'filter' => [],
             ],
+            // « Messages » : les conversations de ses offres, un point dès une non lue (décision
+            // 2026-12-09-contrat-sans-notifications ; remplace l'onglet cloche des notifications).
             [
-                'key' => 'notifications',
-                'label' => __('offer::offer.section.notifications'),
-                'icon' => ['ios' => 'bell', 'android' => 'notifications'],
-                'screen' => 'notifications',
-                'filter' => [OfferNotificationFilter::MY_OFFERS => '1'],
-                // Un point sur la cloche dès qu'une notification reçue sur ses offres n'est pas lue (décision
-                // 2026-12-02-pastille-barre-mes-offres).
+                'key' => 'messages',
+                'label' => __('conversation::list.title'),
+                'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
+                'list' => MyOfferConversationListing::name(),
+                'filter' => [],
                 'dot' => $this->hasUnreadOnMyOffers(),
             ],
         ];
     }
 
-    /** A-t-il une notification reçue sur l'une de ses offres, pas encore lue ? */
+    /** A-t-il une conversation de ses offres pas encore lue ? */
     private function hasUnreadOnMyOffers(): bool
     {
         if (! $this->user instanceof User) {
             return false;
         }
-        $mine = Offer::query()->withTrashed()->where('user_id', $this->user->getKey())->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+        $query = Conversation::query()
+            ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
+            ->where('reader.user_id', $this->user->getKey())
+            ->where('reader.unread_count', '>', 0);
+        Offer::aboutOffersOf($query, $this->user->getKey());
 
-        return $mine !== [] && $this->user->unreadNotifications()->whereIn('data->offer_id', $mine)->exists();
+        return $query->exists();
     }
 
     /**
@@ -334,15 +337,13 @@ class OfferListing extends Listing
         // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).
         $pending = (int) ($record->pending_bookings_count ?? 0);
 
-        // Il ouvre les notifications, filtrées sur les demandes de logement réellement en attente de ce logement
-        // (décision 2026-11-20-compteur-vers-notifications), par-dessus les onglets, avec un retour vers la carte
-        // (`/notifications/filtered`, décision 2026-11-21-notifications-avec-retour).
+        // Il désigne « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications : plus de liste de
+        // notifications filtrée).
         if ($pending > 0) {
             $item->counter(
                 trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]),
-                'notifications',
-                ['subject' => OfferNotificationFilter::SUBJECT, 'type' => OfferNotificationFilter::BOOKING, 'status' => BookingStatusEnum::PENDING->value, 'offer' => (string) $record->getKey()],
-                link: '/notifications/filtered',
+                ReceivedBookingListing::name(),
+                ['offer' => (string) $record->getKey(), 'status' => [BookingStatusEnum::PENDING->value]],
                 // Une pastille orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la
                 // carte avec les notifications non lues : le statut reste sur la photo (décision
                 // 2026-12-02-demandes-en-bas-de-carte).

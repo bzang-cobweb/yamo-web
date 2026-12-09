@@ -814,7 +814,8 @@ class OfferApiTest extends TestCase
             ->assertJsonPath('data.footer', null)
             ->assertJsonPath('data.header_actions.0.label', 'Ajouter')
             ->assertJsonPath('data.header_actions.0.link', '/profile/offer.offer')
-            // La barre du bas : « Mes offres » et les notifications de ses offres (décision 2026-12-02-barre-mes-offres).
+            // La barre du bas : « Mes offres » et les messages de ses offres (décisions 2026-12-02-barre-mes-offres et
+            // 2026-12-09-sans-notifications-execution).
             ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')
             // Puis le calendrier de toutes ses offres (décision 2026-12-02-calendrier-mes-offres).
             ->assertJsonPath('data.section_tabs.1', [
@@ -822,8 +823,8 @@ class OfferApiTest extends TestCase
                 'screen' => 'calendar', 'endpoint' => '/v1/my-offers/calendar', 'filter' => [],
             ])
             ->assertJsonPath('data.section_tabs.2', [
-                'key' => 'notifications', 'label' => 'Notifications', 'icon' => ['ios' => 'bell', 'android' => 'notifications'],
-                'screen' => 'notifications', 'filter' => ['my_offers' => '1'], 'dot' => false,
+                'key' => 'messages', 'label' => 'Messages', 'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
+                'list' => 'offer.messages', 'filter' => [], 'dot' => false,
             ])
             // Les actions des cartes dans un menu déroulant (décision 2026-11-21-actions-en-menu).
             ->assertJsonPath('data.menu', true)

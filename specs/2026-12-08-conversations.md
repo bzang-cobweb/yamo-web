@@ -116,7 +116,9 @@ conversation_messages
    alertes lues depuis 30 jours (et toutes celles de plus de 90 jours) ; `booking:prune-threads`, ses deux délais et
    `bookings.thread_pruned_at` sont retirés (une conversation vit tant que son sujet existe) ;
    `conversations:recount [--dry-run]` recalcule les non lues, d'après `conversation_messages.recipients`.
-8. **Démo, tests, décisions, bilan.**
+8. **Démo, tests, décisions, bilan** (fait le 2026-12-09) : messages de démonstration sur une offre, tests de
+   concurrence, pages de 50 et « Mes offres » (décision 2026-12-09-conversation-par-pages-et-mes-offres), correctifs de la
+   vérification finale.
 
 ## Critères de succès (état observable)
 
@@ -193,3 +195,49 @@ Audit : `.ia/runs/2026-12-08-conversations/01-auditor-fils.md` (fils de 93 notif
 - L'onglet « Notifications » et ses filtres reposent aujourd'hui sur `notifications` (et l'onglet « Messages » est à
   créer) : c'est la partie la plus large à
   réécrire.
+
+## Ce que j'ai décidé seul
+
+- Le badge de l'onglet « Messages » est un point (comme la cloche), pas la somme des non lues ; l'API sert la somme
+  (`/conversations/unread-count`).
+- L'onglet « Notifications » garde une carte par fil d'alertes ; la carte ouvre la conversation de son sujet
+  (`open_link`).
+- La page d'une conversation réutilise, pour sa transition, les écouteurs des anciens fils, par une notification non
+  enregistrée portant l'ancienne clé du fil (`Conversable::conversationThread`).
+- Une demande sans conversation (les séjours semés pour les avis) montre « Aucun message dans cette demande. ».
+- Les réglages « Conservation du fil… » et `bookings.thread_pruned_at` sont retirés plutôt que laissés morts.
+- `conversations:recount` compare à la seconde : un message d'un autre écrit dans la même seconde que la dernière
+  lecture compte comme lu.
+- Le compteur de « Mes offres » compte des conversations sous le libellé « notification(s) non lue(s) », comme les
+  cartes des demandes ; le point de la cloche de « Mes offres » reste sur les alertes.
+- Les étapes sans auteur d'une conversation de validation (statut, ajout ou modification par l'équipe) s'affichent
+  « Administrateur ».
+
+## Ce qui a été fait
+
+- Web : `46e19d65` (étapes 1-2), `aa687c85` (3-5), `7cb34213` (6, remise à zéro), `417eb7f7` (7, nettoyage),
+  `9cd7e522` (8). App : `19b6036` (onglet « Messages », `/conversations/[uuid]`), `dd653ce` (messages précédents).
+- Vérifications indépendantes : GO à chaque étape ; vérification finale NO-GO (lecture de tous les messages,
+  « Administrateur », états lus dans des alertes, « Mes offres », code mort), corrigé, puis GO.
+- Suites : web 1250 tests, app 669 ; MariaDB : 33 `booking`, 11 `validation`, 8 `subscription`, 2 `offer_message`,
+  `conversations:recount --dry-run` : 0 compteur faux sur 119 ; la page lit par l'index (EXPLAIN).
+
+## Ce que je n'ai pas vérifié
+
+- Une vraie concurrence (deux requêtes parallèles sur MariaDB) : les tests simulent l'entrelacement dans un processus.
+- Le rendu de l'app sur appareil, dont le chargement des messages précédents sans saut (`maintainVisibleContentPosition`).
+- Une conversation de plus de 50 messages sur MariaDB (la pagination n'est éprouvée en volume que sous SQLite).
+- L'envoi réel d'e-mails et de SMS (`SmsSender` écrit au journal) ; les relances d'une alerte échouée.
+- Trois tests (`AvatarApiTest`, `AccountDeletionApiTest`, `DemoSeederTest`) ont échoué deux fois pendant la vérification
+  finale, des photos de démonstration apparaissant sur le disque factice, puis sont passés : cause non établie
+  (écrivain concurrent probable : le worker ou une autre session).
+
+## Ce qui reste en suspens
+
+- ~~Relances espacées de l'alerte `MessageReceived`~~ : fait le 2026-12-09 (décision 2026-12-09-alerte-message-relances).
+  Les alertes d'étapes gardent le réglage du worker.
+- Le compteur « réservations en attente » de « Mes offres » ouvre encore les notifications filtrées.
+- Retirer la transition (la notification non enregistrée et l'ancienne clé de fil) en faisant lire les en-têtes et
+  lignes directement depuis le sujet.
+- Le volume des conversations n'est plus borné par la clôture des demandes : à revoir s'il pèse.
+

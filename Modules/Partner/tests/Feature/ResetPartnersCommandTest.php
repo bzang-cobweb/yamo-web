@@ -3,17 +3,15 @@
 namespace Modules\Partner\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerInvitationStatusEnum;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
-use Modules\Partner\Notifications\PartnerMessageReceived;
-use Modules\Partner\Notifications\PartnerPublished;
-use Modules\Subscription\Notifications\SubscriptionNotification;
 use Tests\TestCase;
 
 /**
@@ -31,25 +29,27 @@ class ResetPartnersCommandTest extends TestCase
         $partner = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED]);
         $partner->users()->attach($admin, ['is_admin' => true]);
         $alone = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED]);
-        $thread = $partner->groupThread();
-        foreach ([PartnerPublished::class, PartnerMessageReceived::class] as $type) {
-            $admin->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'thread' => $thread, 'data' => ['title' => 'T', 'body' => 'Texte']]);
-        }
-        // Le fil de son abonnement n'est pas touché.
-        $admin->notifications()->create(['id' => (string) Str::uuid(), 'type' => SubscriptionNotification::class, 'thread' => 'subscription:partner:'.$partner->getKey(), 'data' => ['title' => 'T', 'body' => 'Texte']]);
+        // Sa conversation de validation : son statut et un message (chantier 2026-12-08-conversations).
+        $validation = app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION);
+        app(MessageService::class)->record($validation, null, PartnerStatusEnum::PUBLISHED->value, null, null, [$admin]);
+        app(MessageService::class)->send($validation, $admin, 'Bonjour', [], alert: false);
+        // La conversation de son abonnement n'est pas touchée.
+        $subscription = app(ConversationService::class)->for($partner, Conversation::TOPIC_SUBSCRIPTION);
+        app(MessageService::class)->send($subscription, $admin, 'Abonnement', [], alert: false);
         PartnerInvitation::query()->create(['partner_id' => $partner->getKey(), 'invited_by' => $admin->getKey(), 'channel' => 'email', 'contact' => 'invite@example.test', 'status' => PartnerInvitationStatusEnum::PENDING, 'expires_at' => now()->addDays(7)]);
 
         $this->artisan('partner:reset', ['--force' => true])
-            ->expectsOutput('Supprimées : 2 notifications de partenaires et 1 invitations. Fils rouverts : 1.')
+            ->expectsOutput('Supprimées : 1 conversations de validation et 1 invitations. Rouvertes : 1.')
             ->assertSuccessful();
 
-        // Un seul fil rouvert : la notification de son statut, déjà lue ; aucun fil pour un partenaire sans compte.
-        $reopened = $admin->notifications()->where('thread', $thread)->get();
-        $this->assertCount(1, $reopened);
-        $this->assertNotNull($reopened->first()->read_at);
+        // Une seule rouverte : l'étape de son statut, déjà lue ; aucune pour un partenaire sans compte.
+        $reopened = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $this->assertNotSame($validation->getKey(), $reopened->getKey());
+        $this->assertSame([PartnerStatusEnum::PUBLISHED->value], $reopened->messages()->pluck('event')->all());
+        $this->assertSame(0, (int) $reopened->participants()->newPivotQuery()->where('user_id', $admin->getKey())->value('unread_count'));
         $this->assertSame(0, PartnerInvitation::query()->count());
-        $this->assertSame(1, $admin->notifications()->where('type', SubscriptionNotification::class)->count());
-        $this->assertSame(0, DatabaseNotification::query()->where('thread', $alone->groupThread())->count());
+        $this->assertSame(['Abonnement'], $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->pluck('body')->all());
+        $this->assertNull($alone->conversation(Conversation::TOPIC_VALIDATION));
         // Les partenaires et leurs membres restent.
         $this->assertSame(2, Partner::query()->count());
         $this->assertTrue($partner->users()->whereKey($admin->getKey())->exists());

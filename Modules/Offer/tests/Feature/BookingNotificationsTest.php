@@ -4,13 +4,12 @@ namespace Modules\Offer\Tests\Feature;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\Channels\SmsChannel;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -22,10 +21,6 @@ use Modules\Offer\Events\BookingRequested;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
-use Modules\Offer\Notifications\BookingRequestAccepted;
-use Modules\Offer\Notifications\BookingRequestReceived;
-use Modules\Offer\Notifications\BookingRequestRefused;
-use Modules\Offer\Notifications\OfferNotificationFilter;
 use Modules\Offer\Services\BookingService;
 use Tests\TestCase;
 
@@ -79,9 +74,12 @@ class BookingNotificationsTest extends TestCase
             $guest = (string) $booking->user->display_name;
             $sent = BookingNotification::for($booking, BookingStepEnum::CANCELLED);
 
-            $this->assertStringStartsWith("La demande de {$kind} pour « ", $sent->toArray($owner)['summary']);
-            $this->assertStringEndsWith(') a été annulée.', $sent->toArray($owner)['summary']);
-            $this->assertStringStartsWith("Vous avez annulé votre demande de {$kind} pour « ", $sent->toArray($booking->user)['body']);
+            // L'e-mail et le SMS au propriétaire ; plus de texte enregistré pour le membre (décision
+            // 2026-12-09-contrat-sans-notifications).
+            $mail = $sent->toMail($owner);
+            $this->assertStringStartsWith('Demande de '.$kind.' annulée : ', $mail->subject);
+            $this->assertStringStartsWith("{$guest} a annulé sa demande de {$kind} pour « ", $mail->introLines[0]);
+            $this->assertStringEndsWith(').', $mail->introLines[0]);
             $this->assertStringContainsString("{$guest} a annulé sa demande de {$kind} pour « ", $sent->toSms($owner));
         }
     }
@@ -96,14 +94,14 @@ class BookingNotificationsTest extends TestCase
 
         foreach (['séjour' => $stay, 'visite' => $visit] as $kind => $booking) {
             foreach ([BookingStepEnum::ACCEPTED->value => 'acceptée', BookingStepEnum::REFUSED->value => 'refusée'] as $step => $done) {
-                $owner = $booking->offer->user;
-                $guest = (string) $booking->user->display_name;
                 $sent = BookingNotification::for($booking, BookingStepEnum::from($step));
-                $verb = mb_substr($done, 0, -1);
 
-                $this->assertStringStartsWith("Votre demande de {$kind} pour « ", $sent->toArray($booking->user)['summary']);
-                $this->assertStringEndsWith(($kind === 'séjour' ? ' personnes)' : ')')." a été {$done}.", $sent->toArray($booking->user)['summary']);
-                $this->assertStringStartsWith("Vous avez {$verb} la demande de {$kind} de {$guest} pour « ", $sent->toArray($owner)['body']);
+                // L'e-mail et le SMS au membre ; plus de texte enregistré pour le propriétaire (décision
+                // 2026-12-09-contrat-sans-notifications).
+                $mail = $sent->toMail($booking->user);
+                $this->assertStringStartsWith('Demande de '.$kind.' '.$done.' : ', $mail->subject);
+                $this->assertStringStartsWith("Votre demande de {$kind} pour « ", $mail->introLines[0]);
+                $this->assertStringEndsWith(") a été {$done}.", $mail->introLines[0]);
                 $this->assertStringContainsString("votre demande de {$kind} pour « ", $sent->toSms($booking->user));
             }
         }
@@ -180,11 +178,10 @@ class BookingNotificationsTest extends TestCase
         $notification = BookingNotification::for($booking, BookingStepEnum::RECEIVED);
         $booking->forceFill(['status' => BookingStatusEnum::ACCEPTED])->save();
 
-        $data = unserialize(serialize($notification))->toArray($booking->offer->user);
+        $queued = unserialize(serialize($notification));
 
-        $this->assertSame('pending', $data['booking_status']);
-        $this->assertSame('received', $data['step']);
-        $this->assertSame('Demande de séjour', $data['title']);
+        $this->assertSame(BookingStatusEnum::PENDING, $queued->status);
+        $this->assertSame(BookingStepEnum::RECEIVED, $queued->step);
     }
 
     public function test_every_title_names_the_request_type(): void
@@ -207,55 +204,11 @@ class BookingNotificationsTest extends TestCase
         $this->assertSame('Besichtigungsanfrage', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
         app()->setLocale('fr');
 
-        // Une visite : le titre enregistré, le type gardé pour une demande supprimée, le sujet de l'e-mail.
+        // Une visite : le sujet de l'e-mail.
         $booking = $this->booking();
         $booking->forceFill(['type' => BookingTypeEnum::VISIT, 'check_out' => null, 'guests' => null, 'total' => null])->save();
         $notification = BookingNotification::for($booking->refresh(), BookingStepEnum::ACCEPTED);
-        $data = $notification->toArray($booking->user);
-        $this->assertSame('Demande de visite', $data['title']);
-        $this->assertSame('visit', $data['booking_type']);
         $this->assertSame('Demande de visite acceptée : '.$booking->offer->getTranslation('title', 'fr'), $notification->toMail($booking->user)->subject);
-    }
-
-    public function test_the_card_title_keeps_the_type_of_a_deleted_request(): void
-    {
-        // Décision 2026-11-26-titres-type-de-demande : la demande n'existe plus, son type est lu dans la notification.
-        $reader = User::factory()->create(['locale' => 'fr']);
-        $notification = fn (array $data): DatabaseNotification => DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(),
-            'type' => BookingRequestAccepted::class,
-            'notifiable_type' => $reader->getMorphClass(),
-            'notifiable_id' => $reader->getKey(),
-            'data' => ['booking_id' => 999999, ...$data],
-        ]);
-        $filter = app(OfferNotificationFilter::class);
-
-        $this->assertSame('Demande de visite', $filter->title($notification(['booking_type' => 'visit']), $reader));
-        $this->assertSame('Demande de visite acceptée', $filter->step($notification(['booking_type' => 'visit']), $reader));
-        // Une ancienne notification, sans type : « Demande ».
-        $this->assertSame('Demande', $filter->title($notification([]), $reader));
-    }
-
-    public function test_the_pill_is_the_real_booking_status_in_the_reader_language(): void
-    {
-        // Décision 2026-11-20-statut-reel.
-        $owner = User::factory()->create(['locale' => 'en']);
-        $booking = $this->booking();
-        $create = fn (string $type, array $data) => $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => 'Demande', 'body' => 'Texte', ...$data]]);
-        // Reçue en attente, puis acceptée : la pastille suit la demande, pas l'étape.
-        $create(BookingRequestReceived::class, ['step' => 'received', 'title' => 'Reçue', 'body' => 'Reçue', 'booking_id' => $booking->getKey()]);
-        $booking->forceFill(['status' => BookingStatusEnum::ACCEPTED])->save();
-        // Sans demande connue (ancienne notification) : le statut que nomme l'étape.
-        $create(BookingRequestRefused::class, ['step' => 'refused', 'title' => 'Ancienne', 'body' => 'Ancienne']);
-        $create('Autre', ['title' => 'Autre', 'body' => 'Autre', 'tag' => ['label' => 'Gardée', 'tone' => 'neutral']]);
-
-        $tags = collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'en', 'X-Country' => 'CM'])
-            ->getJson('/api/v1/notifications')->assertOk()->json('data.items'))->pluck('tag', 'body');
-        // Le titre d'une demande est calculé (décision 2026-11-26-titre-calcule) : les notifications se reconnaissent à leur texte.
-
-        $this->assertSame(['label' => 'Accepted', 'tone' => 'success'], $tags['Reçue']);
-        $this->assertSame(['label' => 'Declined', 'tone' => 'neutral'], $tags['Ancienne']);
-        $this->assertSame(['label' => 'Gardée', 'tone' => 'neutral'], $tags['Autre']);
     }
 
     public function test_an_accepted_answer_reaches_the_guest(): void
@@ -269,53 +222,43 @@ class BookingNotificationsTest extends TestCase
         $this->assertStringContainsString('a été acceptée', $this->sms->messages[0]['message']);
     }
 
-    public function test_the_owner_answer_is_one_notification_to_the_member(): void
+    public function test_the_owner_answer_is_one_alert_to_the_member(): void
     {
-        // Décision 2026-11-24-notifications-fil-de-groupe : une seule notification, au membre ; le propriétaire en est
-        // l'auteur, ni e-mail ni SMS pour lui, et la lit rédigée pour lui.
+        // Décision 2026-11-24-notifications-fil-de-groupe : une seule alerte, au membre ; le propriétaire en est l'auteur,
+        // ni e-mail ni SMS pour lui, et lit l'étape dans la conversation de la demande (décision
+        // 2026-12-09-contrat-sans-notifications).
         $booking = $this->booking(owner: ['phone' => '+237690000009', 'phone_verified_at' => now()]);
 
         app(BookingService::class)->answer($booking, false);
 
         $this->assertSame([], array_filter($this->sms->messages, fn (array $sms): bool => $sms['to'] === '+237690000009'));
-        $this->assertSame(0, $booking->offer->user->notifications()->count());
-        $sent = $booking->user->notifications()->sole();
-        $this->assertSame($booking->offer->user->getKey(), $sent->user_id);
-        $this->assertStringStartsWith('Vous avez refusé la demande de séjour de '.$booking->user->display_name, BookingNotification::for($booking, BookingStepEnum::REFUSED)->toArray($booking->offer->user)['body']);
+        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $step = $conversation->messages()->where('event', 'refused')->sole();
+        $this->assertSame((int) $booking->offer->user_id, (int) $step->user_id);
+        $unread = fn (int|string $id): int => (int) $conversation->participants()->newPivotQuery()->where('user_id', $id)->value('unread_count');
+        $this->assertSame([1, 0], [$unread($booking->user_id), $unread($booking->offer->user_id)]);
     }
 
-    public function test_a_request_lands_in_the_owner_notifications_tab_in_their_language(): void
+    public function test_a_request_lands_in_the_owner_conversation_in_their_language(): void
     {
-        // Décision 2026-11-19-contrat-centre-notifications : toujours, même sans e-mail ni SMS.
+        // Décision 2026-11-19-contrat-centre-notifications : toujours, même sans e-mail ni SMS ; dans la conversation de la
+        // demande (décision 2026-12-09-contrat-sans-notifications).
         $booking = $this->booking(owner: ['locale' => 'en', 'email_verified_at' => null]);
         $owner = $booking->offer->user;
 
-        app(BookingService::class)->request($booking->user, $booking->offer, ['check_in' => today()->addDay()->toDateString(), 'check_out' => today()->addDays(2)->toDateString(), 'guests' => 1, 'message' => 'Bonjour, je viens pour le travail.']);
+        $sent = app(BookingService::class)->request($booking->user, $booking->offer, ['check_in' => today()->addDay()->toDateString(), 'check_out' => today()->addDays(2)->toDateString(), 'guests' => 1, 'message' => 'Bonjour, je viens pour le travail.']);
 
-        $notification = $owner->notifications()->sole();
-        // Le type de l'action (décision 2026-11-22-notification-par-action).
-        $this->assertSame('Stay request', $notification->data['title']);
-        $this->assertStringContainsString('marie.c sent a stay request for', $notification->data['body']);
-        // Plus de « Traiter la demande » vers le calendrier : il répond sur la page de la demande (décision
-        // 2026-12-02-repondre-sur-la-demande).
-        $this->assertSame([null, null], [$notification->data['link'], $notification->data['link_label']]);
-        $this->assertSame([], $notification->data['links']);
-        $this->assertSame('pending', $notification->data['booking_status']);
-        $sent = Booking::query()->findOrFail($notification->data['booking_id']);
         $this->assertSame([$booking->offer_id, BookingStatusEnum::PENDING], [$sent->offer_id, $sent->status]);
-        $this->assertSame($booking->user_id, (int) $notification->user_id);
-        $this->assertArrayNotHasKey('actor_id', $notification->data);
-        // « A stay request for “…” (from … to …, 1 person) has been recorded. », sans qui la fait (décision 2026-11-22-textes-carte-proprietaire).
-        $this->assertStringStartsWith('A stay request for “'.$booking->offer->getTranslation('title', 'en').'” (from ', $notification->data['summary']);
-        $this->assertStringEndsWith(', 1 person) has been recorded.', $notification->data['summary']);
-        // Le total figé de la demande.
-        $this->assertSame($booking->offer->bookings()->latest('id')->first()->formattedTotal('en'), $notification->data['total']);
-        $this->assertSame($booking->offer_id, $notification->data['offer_id']);
-        $this->assertSame([
-            ['text' => 'marie.c', 'link' => '/members/'.$booking->user_id],
-            ['text' => $booking->offer->getTranslation('title', 'en'), 'link' => '/offers/'.$booking->offer_id],
-        ], $notification->data['text_links']);
-        $this->assertSame('Bonjour, je viens pour le travail.', $notification->data['message']);
-        $this->assertNull($notification->read_at);
+        $conversation = $sent->conversation(Conversation::TOPIC_BOOKING);
+        $step = $conversation->messages()->sole();
+        $this->assertSame(['requested', 'Bonjour, je viens pour le travail.', (int) $booking->user_id], [$step->event, $step->body, (int) $step->user_id]);
+        $this->assertSame(1, (int) $conversation->participants()->newPivotQuery()->where('user_id', $owner->getKey())->value('unread_count'));
+
+        $page = $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'en', 'X-Country' => 'CM'])
+            ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        // L'étape, dans sa langue, avec le message du membre.
+        $this->assertSame(['Stay request sent', 'Bonjour, je viens pour le travail.'], [$page['history'][0]['label'], $page['history'][0]['message']]);
+        // L'autre partie, en lien vers sa page.
+        $this->assertSame('/members/'.$booking->user_id, $page['actor']['link']);
     }
 }

@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-sans-notifications-execution.md ; 2026-12-09-cartes-messages-sans-image.md ; 2026-12-09-filtre-messages-offres-partenaires.md
+
 # `2026-12-08` — Conversations, étape 5 : la lecture et la bascule
 
 Complète : 2026-12-08-contrat-conversations.md, 2026-12-08-amendements-conversations.md,

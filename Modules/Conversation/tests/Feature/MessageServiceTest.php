@@ -3,8 +3,11 @@
 namespace Modules\Conversation\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
@@ -63,9 +66,10 @@ class MessageServiceTest extends TestCase
         $this->assertNotNull($conversation->fresh()->last_message_at);
         Notification::assertSentTo($owner, MessageReceived::class);
         Notification::assertNotSentTo($visitor, MessageReceived::class);
-        // E-mail ou SMS seulement : jamais de ligne dans `notifications`.
+        // E-mail ou SMS seulement : plus de canal `database`, la table `notifications` n'existe plus (contrat
+        // 2026-12-09-sans-notifications).
         $this->assertNotContains('database', (new MessageReceived($conversation->messages()->first()))->via($owner));
-        $this->assertDatabaseCount('notifications', 0);
+        $this->assertFalse(Schema::hasTable('notifications'));
 
         // Il répond : ses non lues à zéro, celles du visiteur à un.
         $messageService->send($conversation, $owner, 'Oui.');
@@ -124,5 +128,20 @@ class MessageServiceTest extends TestCase
         $conversation->refresh();
         $this->assertTrue(Gate::forUser($exchange->user)->allows('view', $conversation));
         $this->assertFalse(Gate::forUser($exchange->user)->allows('write', $conversation));
+    }
+
+    public function test_the_alert_is_queued_with_spaced_retries(): void
+    {
+        Queue::fake();
+        $exchange = $this->exchange();
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+
+        app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour');
+
+        // Un essai, puis trois relances à 1, 5 et 15 minutes (décision 2026-12-09-alerte-message-relances), quel que soit
+        // le `--tries` du worker.
+        Queue::assertPushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->notification instanceof MessageReceived
+            && $job->tries === 4
+            && $job->backoff() === [60, 300, 900]);
     }
 }

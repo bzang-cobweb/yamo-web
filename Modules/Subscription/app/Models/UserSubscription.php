@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,6 +71,25 @@ class UserSubscription extends Model
     }
 
     /** Une référence courte et libre : « STAY- » et six caractères sans ambiguïté (ni 0/O ni 1/I). */
+    /**
+     * Les cibles `$class` (une offre, un partenaire) dont le dernier abonnement a l'un des statuts `$statuses` : leurs
+     * identifiants, en sous-requête (le filtre « Statut » de leur conversation d'abonnement, décision
+     * 2026-12-09-filtre-messages-statuts).
+     *
+     * @param  class-string  $class
+     * @param  list<string>  $statuses
+     * @return Builder<self>
+     */
+    public static function targetsWhoseLatestIs(string $class, array $statuses): Builder
+    {
+        $type = (new $class)->getMorphClass();
+
+        return self::query()->select('subscribable_id')
+            ->where('subscribable_type', $type)
+            ->whereIn('status', $statuses)
+            ->whereIn('id', self::query()->selectRaw('max(id)')->where('subscribable_type', $type)->groupBy('subscribable_id'));
+    }
+
     public static function newReference(): string
     {
         do {

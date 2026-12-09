@@ -7,8 +7,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingText;
 
@@ -20,6 +20,7 @@ use Modules\Offer\Support\BookingText;
 final class BookingReviewInvitation extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     /** @param  string|null  $message  le mot du propriétaire, joint à l'invitation (décision 2026-12-08-inviter-avis-message) */
     public function __construct(public readonly Booking $booking, public readonly ?string $message = null)
@@ -32,30 +33,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof User ? ['database', ...$notifiable->notificationChannels()] : [];
-    }
-
-    /**
-     * @return array{title: string, body: string, message: string|null, offer_id: int, review_booking_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        $body = $this->body();
-
-        return [
-            'title' => __('offer::booking.notify.review.title'),
-            'body' => $body,
-            // Son mot, cité sous le texte, comme le message d'une réponse.
-            'message' => $this->message,
-            'offer_id' => (int) $this->booking->offer_id,
-            // Sa réservation, pour « Info » de sa page ; pas `booking_id` (décision 2026-12-07-avis-info-reservation).
-            'review_booking_id' => (int) $this->booking->getKey(),
-            'link' => $this->link(),
-            'link_label' => __('offer::booking.review_cta'),
-            // Le nom du logement, dans le texte, mène à l'annonce.
-            'text_links' => BookingText::offerLink($this->booking, $body),
-            'links' => [],
-        ];
+        return $notifiable instanceof User ? $notifiable->notificationChannels() : [];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -83,12 +61,5 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
     private function suffix(): string
     {
         return $this->booking->type === BookingTypeEnum::VISIT ? '_visit' : '';
-    }
-
-    /** Le formulaire d'avis, ouvert dans un panneau à sa hauteur sur la page de la notification (décision 2026-12-02-avis-en-panneau-demande). */
-    private function link(): string
-    {
-        // Le séjour à noter (décision 2026-12-07-avis-par-sejour).
-        return '/profile/'.OfferReviewForm::name().'?record='.$this->booking->getKey();
     }
 }

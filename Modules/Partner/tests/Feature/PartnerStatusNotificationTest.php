@@ -4,10 +4,8 @@ namespace Modules\Partner\Tests\Feature;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
@@ -22,7 +20,6 @@ use Modules\Partner\Events\PartnerSubmitted;
 use Modules\Partner\Listeners\NotifyPartnerUsersOfStatus;
 use Modules\Partner\Listeners\NotifyPartnerUsersOfSubmission;
 use Modules\Partner\Models\Partner;
-use Modules\Partner\Notifications\PartnerMessageReceived;
 use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Notifications\PartnerPending;
 use Modules\Partner\Notifications\PartnerPublished;
@@ -77,13 +74,22 @@ class PartnerStatusNotificationTest extends TestCase
         return $team;
     }
 
-    /** `$author` a fait une demande depuis l'app : sa notification est dans le fil du partenaire. */
+    /** Le nombre de non lues de `$user` dans la conversation de validation du partenaire. */
+    private function unread(Partner $partner, User $user): int
+    {
+        return (int) $partner->conversation(Conversation::TOPIC_VALIDATION)->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+    }
+
+    /** @return list<array{0: string, 1: int|null}> les étapes de sa conversation de validation : leur événement, leur auteur */
+    private function steps(Partner $partner): array
+    {
+        return $partner->conversation(Conversation::TOPIC_VALIDATION)->messages()->get()
+            ->map(fn ($step): array => [(string) $step->event, $step->user_id === null ? null : (int) $step->user_id])->all();
+    }
+
+    /** `$author` a fait une demande depuis l'app : son étape est dans la conversation de validation du partenaire. */
     private function submittedBy(Partner $partner, User $author): void
     {
-        DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $author->getMorphClass(), 'notifiable_id' => $this->member()->getKey(),
-            'user_id' => $author->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire modifié', 'body' => 'Texte'],
-        ]);
         // L'auteur se lit dans la conversation de validation (chantier 2026-12-08-conversations).
         app(MessageService::class)->record(app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION), $author, 'submitted_updated');
     }
@@ -93,44 +99,37 @@ class PartnerStatusNotificationTest extends TestCase
         // Décision 2026-11-24-notifications-fil-de-groupe : l'auteur de la dernière demande depuis l'app, lui seul.
         [$partner, $admin, $helper] = $this->partner(PartnerStatusEnum::PENDING);
         $this->submittedBy($partner, $helper);
+        $adminUnread = $this->unread($partner, $admin);
         Notification::fake();
 
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
 
-        Notification::assertSentTo($helper, PartnerPublished::class, function (PartnerPublished $notification) use ($helper, $partner): bool {
-            $data = $notification->toArray($helper);
-
-            // « Accepté » (décision 2026-11-24-partenaires-validation-notifications), dans le fil du partenaire.
-            return $data['title'] === 'Partenaire'
-                && $data['body'] === "Votre partenaire « Déménageurs du Wouri » a été accepté par l'équipe."
-                && $data['link'] === '/lists/partner.mine'
-                && $data['partner_id'] === $partner->getKey()
-                && $notification->notificationThread($helper) === 'partner:group:'.$partner->getKey()
-                && $notification->notificationUserId($helper) === null;
-        });
-        // Ses administrateurs : e-mail et SMS, sans notification dans l'onglet (décision 2026-11-24-partenaire-admins-email-sms).
+        // « Accepté » (décision 2026-11-24-partenaires-validation-notifications), par ses canaux (décision
+        // 2026-12-09-contrat-sans-notifications).
+        Notification::assertSentTo($helper, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toSms($helper) === "Votre partenaire « Déménageurs du Wouri » a été accepté par l'équipe.");
+        // Dans sa conversation de validation, sans auteur (l'équipe), non lue chez l'auteur de la demande seul.
+        $this->assertSame(['published', null], $this->steps($partner)[1]);
+        $this->assertSame([1, $adminUnread], [$this->unread($partner, $helper), $this->unread($partner, $admin)]);
+        // Ses administrateurs : e-mail et SMS aussi, jamais dans une base (décision 2026-11-24-partenaire-admins-email-sms).
         Notification::assertSentTo($admin, PartnerPublished::class, fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
     }
 
     public function test_validating_at_the_back_office_marks_the_request_read(): void
     {
-        // Décision 2026-12-05-validation-demande-lue : la demande, chez le compte prévenu, est lue une fois traitée ; pas un
-        // message du même fil.
+        // Décision 2026-12-05-validation-demande-lue : la demande, chez le compte prévenu, est lue une fois traitée. Dans
+        // les conversations, toute sa conversation de validation l'est (décision 2026-12-09-contrat-sans-notifications).
         [$partner, , $helper] = $this->partner(PartnerStatusEnum::PENDING);
         $team = $this->team();
-        $request = DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => PartnerPending::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
-            'user_id' => $helper->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire en validation', 'body' => 'Texte'],
-        ]);
-        $message = DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => PartnerMessageReceived::class, 'notifiable_type' => $team->getMorphClass(), 'notifiable_id' => $team->getKey(),
-            'user_id' => $helper->getKey(), 'thread' => $partner->groupThread(), 'data' => ['title' => 'Partenaire message', 'body' => 'Bonjour'],
-        ]);
+        $conversation = app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION);
+        app(MessageService::class)->record($conversation, $helper, 'submitted_created', null, null, [$team]);
+        app(MessageService::class)->send($conversation, $helper, 'Bonjour', [$team], alert: false);
+        $this->assertSame(2, $this->unread($partner, $team));
 
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
 
-        $this->assertNotNull($request->fresh()->read_at);
-        $this->assertNull($message->fresh()->read_at);
+        $this->assertSame(0, $this->unread($partner, $team));
+        // L'auteur de la demande, lui, a l'étape « accepté » à lire.
+        $this->assertSame(1, $this->unread($partner, $helper));
     }
 
     public function test_a_member_editing_notifies_the_back_office_account_only(): void
@@ -147,15 +146,11 @@ class PartnerStatusNotificationTest extends TestCase
 
         // Le statut ne change pas : affiché, il reste en ligne (décision 2026-11-24-partenaire-modification-sans-validation).
         $this->assertSame(PartnerStatusEnum::PUBLISHED, $partner->fresh()->status);
-        Notification::assertSentTo($team, PartnerPublished::class, function (PartnerPublished $notification) use ($team, $helper): bool {
-            $data = $notification->toArray($team);
-
-            return $data['title'] === 'Partenaire'
-                // Pour le destinataire : le partenaire, sans qui l'a modifié (décision 2026-11-26-partenaire-modifie-destinataires).
-                && $data['body'] === 'Le partenaire « Wouri Express » a été modifié.'
-                && $notification->notificationUserId($team) === $helper->getKey()
-                && $data['partner_status'] === 'published';
-        });
+        // Pour le destinataire : le partenaire, sans qui l'a modifié (décision 2026-11-26-partenaire-modifie-destinataires).
+        Notification::assertSentTo($team, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toSms($team) === 'Le partenaire « Wouri Express » a été modifié.');
+        // Dans sa conversation de validation, l'étape de son auteur, non lue chez le compte du back-office.
+        $this->assertSame([['submitted_updated', (int) $helper->getKey()]], $this->steps($partner));
+        $this->assertSame(1, $this->unread($partner, $team));
         // Ni ses comptes ni son auteur ; une seule notification, pas de « statut changé ».
         Notification::assertSentToTimes($team, PartnerPublished::class, 1);
         // Ses administrateurs : e-mail et SMS, sans notification dans l'onglet ; celui qui agit, rien (décision
@@ -174,8 +169,11 @@ class PartnerStatusNotificationTest extends TestCase
         $this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
             ->postJson('/api/v1/partners', ['name' => 'Wouri Express', 'description' => 'Texte.'])->assertNoContent();
 
-        Notification::assertSentTo($team, PartnerPending::class, fn (PartnerPending $notification): bool => $notification->toArray($team)['title'] === 'Partenaire' && $notification->toArray($team)['action'] === 'created'
-            && $notification->notificationUserId($team) === $member->getKey());
+        Notification::assertSentTo($team, PartnerPending::class, fn (PartnerPending $notification): bool => $notification->action === PartnerNotification::CREATED && (string) $notification->actorId === (string) $member->getKey());
+        // L'ajout, étape de son auteur dans la conversation de validation, non lue chez le compte du back-office.
+        $partner = Partner::query()->sole();
+        $this->assertSame([['submitted_created', (int) $member->getKey()]], $this->steps($partner));
+        $this->assertSame(1, $this->unread($partner, $team));
         // Celui qui agit, administrateur du partenaire qu'il propose, ne reçoit rien.
         Notification::assertNotSentTo($member, PartnerPending::class);
 
@@ -227,7 +225,8 @@ class PartnerStatusNotificationTest extends TestCase
 
         foreach ([PartnerStatusEnum::REJECTED, PartnerStatusEnum::AWAITING_PAYMENT, PartnerStatusEnum::PUBLISHED] as $status) {
             $partner->update(['status' => $status]);
-            Notification::assertSentTo($admin, $status->notification(), fn (PartnerNotification $notification): bool => $notification->toArray($admin)['partner_status'] === $status->value);
+            Notification::assertSentTo($admin, $status->notification(), fn (PartnerNotification $notification): bool => $notification::status() === $status);
+            $this->assertSame($status->value, $this->steps($partner)[array_key_last($this->steps($partner))][0]);
         }
         $this->assertSame(PartnerStatusEnum::REJECTED, PartnerStatusEnum::fromNotification(PartnerStatusEnum::REJECTED->notification()));
         $this->assertNull(PartnerStatusEnum::fromNotification('Autre'));

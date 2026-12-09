@@ -7,17 +7,15 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
-use Modules\Notification\Contracts\HasNotificationThread;
-use Modules\Notification\Contracts\HasNotificationUser;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Partner\Enums\PartnerStatusEnum;
-use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Models\Partner;
 
 /**
  * Un partenaire notifié à ses comptes (décisions 2026-11-24-partenaires-notifications,
  * 2026-11-24-partenaire-notification-par-statut, 2026-11-24-partenaire-demandes et 2026-11-24-partenaire-fil). Une classe par statut :
  * `PartnerPending`, `PartnerAwaitingPayment`, `PartnerPublished`, `PartnerRejected` ; le statut est aussi dans
- * `data.partner_status`. Dans l'onglet « Notifications », et par e-mail et SMS selon les canaux du destinataire, dans
+ * `data.partner_status`. Dans sa conversation (l'étape), et par e-mail et SMS selon les canaux du destinataire, dans
  * sa langue ; elle ouvre « Mes partenaires ».
  *
  * - `$action` : `created` (ajouté) ou `updated` (modifié) ; `null` : un changement de statut.
@@ -28,9 +26,10 @@ use Modules\Partner\Models\Partner;
  * tous ses comptes quel que soit le destinataire (décision 2026-11-24-notifications-fil-de-groupe) : une carte, dont
  * la page montre le suivi (ajouté, modifié, accepté…). Chacun la lit rédigée pour lui (`toArray()` pour le lecteur).
  */
-abstract class PartnerNotification extends Notification implements HasNotificationThread, HasNotificationUser, ShouldQueue
+abstract class PartnerNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     /** Une action : ajouté. */
     public const CREATED = 'created';
@@ -45,11 +44,11 @@ abstract class PartnerNotification extends Notification implements HasNotificati
     /**
      * @param  list<array{field: string, old: string, new: string}>  $changes  une modification : les champs changés
      */
-    public static function for(Partner $partner, PartnerStatusEnum $status, ?string $action = null, int|string|null $actorId = null, string $actorName = '', bool $inTab = true, array $changes = []): self
+    public static function for(Partner $partner, PartnerStatusEnum $status, ?string $action = null, int|string|null $actorId = null, string $actorName = '', array $changes = []): self
     {
         $class = $status->notification();
 
-        return new $class($partner, $action, $actorId, $actorName, $inTab, $changes);
+        return new $class($partner, $action, $actorId, $actorName, $changes);
     }
 
     /**
@@ -76,9 +75,6 @@ abstract class PartnerNotification extends Notification implements HasNotificati
         public readonly ?string $action = null,
         public readonly int|string|null $actorId = null,
         public readonly string $actorName = '',
-        // Faux : par e-mail et SMS seulement, sans notification dans l'onglet (ses administrateurs, décision
-        // 2026-11-24-partenaire-admins-email-sms).
-        public readonly bool $inTab = true,
         // Une modification : les champs changés, avant et après, pour l'e-mail ; la page les lit sur le partenaire
         // (décisions 2026-11-26-partenaire-modifications et 2026-11-26-partenaire-dernieres-modifications).
         /** @var list<array{field: string, old: string, new: string}> */
@@ -98,46 +94,8 @@ abstract class PartnerNotification extends Notification implements HasNotificati
 
         $channels = $notifiable->notificationChannels();
 
-        return $this->inTab ? ['database', ...$channels] : $channels;
-    }
-
-    /**
-     * @return array{title: string, body: string, action: string|null, partner_id: int, partner_status: string, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        return [
-            // Sur sa carte, « Partenaire » suivi de la pastille du statut (décision 2026-12-05-carte-partenaire-titre-statut) ;
-            // le détail (« Partenaire modifié ») reste l'étape du fil et le sujet de l'e-mail.
-            'title' => static::cardTitle(),
-            'body' => $this->body($notifiable),
-            'action' => $this->action,
-            'partner_id' => (int) $this->partner->getKey(),
-            'partner_status' => static::status()->value,
-            'link' => MyPartnerListing::link(),
-            'link_label' => __('partner::partner.member.mine'),
-            'text_links' => [],
-            'links' => [],
-        ];
-    }
-
-    /** Le fil du partenaire, partagé par tous ses comptes (décision 2026-11-24-notifications-fil-de-groupe). */
-    public function notificationThread(object $notifiable): ?string
-    {
-        return $this->partner->groupThread();
-    }
-
-    /**
-     * Qui agit depuis l'app : son nom et sa photo sur la carte, le filtre « Membre » ; il retrouve ainsi son action
-     * (décision 2026-11-24-notifications-fil-de-groupe). Rien pour l'équipe.
-     */
-    public function notificationUserId(object $notifiable): ?int
-    {
-        if ($this->actorId === null) {
-            return null;
-        }
-
-        return (int) $this->actorId;
+        // Plus d'onglet « Notifications » (décision 2026-12-09-contrat-sans-notifications) : ses canaux seulement.
+        return $channels;
     }
 
     public function toMail(object $notifiable): MailMessage

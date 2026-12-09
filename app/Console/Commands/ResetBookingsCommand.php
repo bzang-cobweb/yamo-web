@@ -5,23 +5,18 @@ namespace App\Console\Commands;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Modules\Conversation\Models\Conversation;
-use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\GuestReviewInvitation;
 
 use function Laravel\Prompts\confirm;
 
 /**
- * Remet à zéro les demandes de démonstration (décision 2026-11-20-reset-booking) : vide
- * toutes les demandes et leurs notifications (étapes, invitations à donner un avis), puis relance `DemoSeeder`, qui
- * recrée les demandes des visiteurs au membre, à chaque étape, avec leurs notifications. Les autres notifications
- * (partenaires, messages à l'éditeur) et le reste (comptes, logements, avis) ne sont pas touchés (décision
- * 2026-11-26-reset-booking-notifications-des-demandes). Jamais en production.
+ * Remet à zéro les demandes de démonstration (décision 2026-11-20-reset-booking) : vide toutes les demandes et leurs
+ * conversations (étapes, messages, invitations à donner un avis), puis relance `DemoSeeder`, qui recrée les demandes
+ * des visiteurs au membre, à chaque étape. Le reste (comptes, logements, partenaires, messages sur une offre) n'est pas
+ * touché (décision 2026-12-09-contrat-sans-notifications). Jamais en production.
  *
  *     ddev artisan booking:reset          # demande confirmation
  *     ddev artisan booking:reset --force  # sans confirmation
@@ -30,7 +25,7 @@ class ResetBookingsCommand extends Command
 {
     protected $signature = 'booking:reset {--force : Sans demander de confirmation}';
 
-    protected $description = 'Vide les demandes et leurs notifications, puis remet les demandes de démonstration';
+    protected $description = 'Vide les demandes et leurs conversations, puis remet les demandes de démonstration';
 
     public function handle(): int
     {
@@ -41,19 +36,18 @@ class ResetBookingsCommand extends Command
         }
 
         $bookings = Booking::query()->count();
-        $notifications = $this->bookingNotifications()->count();
+        $conversations = $this->bookingConversations()->count();
 
-        if (! $this->option('force') && ! confirm("Supprimer {$bookings} demandes et leurs {$notifications} notifications, puis remettre les demandes de démonstration ?", default: false)) {
+        if (! $this->option('force') && ! confirm("Supprimer {$bookings} demandes et leurs {$conversations} conversations, puis remettre les demandes de démonstration ?", default: false)) {
             $this->info('Rien n\'a été modifié.');
 
             return self::SUCCESS;
         }
 
         DB::transaction(function (): void {
-            $this->bookingNotifications()->delete();
             // Leurs conversations, supprimées par la requête sans les événements des modèles (chantier
             // 2026-12-08-conversations).
-            Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->delete();
+            $this->bookingConversations()->delete();
             Booking::query()->delete();
         });
 
@@ -62,23 +56,23 @@ class ResetBookingsCommand extends Command
         Offer::withTrashed()->where(fn ($offers) => $offers->where('reviews_count', '>', 0)->orWhereHas('reviews'))->get()->each->refreshReviewSummary();
 
         $this->info(sprintf(
-            'Supprimées : %d demandes et leurs %d notifications. Recréées : %d demandes et leurs %d notifications.',
+            'Supprimées : %d demandes et leurs %d conversations. Recréées : %d demandes et leurs %d conversations.',
             $bookings,
-            $notifications,
+            $conversations,
             Booking::query()->count(),
-            $this->bookingNotifications()->count(),
+            $this->bookingConversations()->count(),
         ));
 
         return self::SUCCESS;
     }
 
     /**
-     * Les notifications des demandes : leurs étapes et les invitations à donner un avis.
+     * Les conversations des demandes (décision 2026-12-09-contrat-sans-notifications : plus de notifications en base).
      *
-     * @return Builder<DatabaseNotification>
+     * @return Builder<Conversation>
      */
-    private function bookingNotifications(): Builder
+    private function bookingConversations(): Builder
     {
-        return DatabaseNotification::query()->whereIn('type', [...BookingStepEnum::notifications(), BookingReviewInvitation::class, GuestReviewInvitation::class]);
+        return Conversation::query()->where('topic', Conversation::TOPIC_BOOKING);
     }
 }

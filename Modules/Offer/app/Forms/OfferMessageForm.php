@@ -19,6 +19,15 @@ use Modules\Offer\Models\Offer;
  */
 class OfferMessageForm extends Form
 {
+    /**
+     * La réponse pour le lecteur : l'éditeur répond au membre (`{offre}.{membre}`), le membre écrit à l'éditeur
+     * (`{offre}`).
+     */
+    public static function replyLink(int $offerId, int $memberId, bool $forPublisher): string
+    {
+        return '/profile/'.self::name().'?record='.$offerId.($forPublisher ? '.'.$memberId : '');
+    }
+
     /** Le nombre de caractères d'un message, au plus. */
     public const MAX_LENGTH = 1000;
 

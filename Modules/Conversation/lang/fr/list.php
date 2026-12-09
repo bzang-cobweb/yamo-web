@@ -3,6 +3,14 @@
 return [
     'title' => 'Messages',
     'empty' => 'Aucune discussion pour le moment.',
+    // « Concerne » et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
+    'about' => 'Concerne',
+    'abouts' => ['offers' => 'Offres', 'partners' => 'Partenaires'],
     'topic' => 'Sujet',
-    'topics' => ['booking' => 'Demandes', 'offer_message' => 'Messages sur une offre', 'subscription' => 'Abonnements', 'validation' => 'Validation'],
+    'topics' => ['booking' => 'Demandes', 'offer_message' => 'Messages sur une offre', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation'],
+    // Lues ou non (décision 2026-12-09-filtre-messages-lus).
+    'read' => 'Lecture',
+    'reads' => ['any' => 'Tous', 'unread' => 'Non lus', 'read' => 'Lus'],
+    // Le statut d'un sujet (décision 2026-12-09-filtre-messages-statuts).
+    'status' => 'Statut',
 ];

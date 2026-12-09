@@ -4,24 +4,24 @@ namespace Tests\Feature;
 
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
+use Modules\Conversation\Services\ConversationService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\BookingReviewInvitation;
-use Modules\Offer\Notifications\GuestReviewInvitation;
 use Tests\TestCase;
 
 /**
- * `booking:reset` : vide les demandes et leurs notifications, puis remet les demandes de
- * démonstration (décision 2026-11-20-reset-booking).
+ * `booking:reset` : vide les demandes et leurs conversations, puis remet les demandes de
+ * démonstration (décisions 2026-11-20-reset-booking et 2026-12-09-contrat-sans-notifications).
  */
 class ResetBookingsCommandTest extends TestCase
 {
@@ -38,7 +38,7 @@ class ResetBookingsCommandTest extends TestCase
         $this->seed(DemoSeeder::class);
     }
 
-    public function test_it_empties_the_bookings_and_notifications_and_puts_back_the_demo_requests(): void
+    public function test_it_empties_the_bookings_and_conversations_and_puts_back_the_demo_requests(): void
     {
         $member = User::query()->where('email', DemoSeeder::EMAIL)->sole();
         $demo = Booking::query()->pluck('id')->all();
@@ -52,10 +52,13 @@ class ResetBookingsCommandTest extends TestCase
         // Quarante-huit : plus le séjour terminé de chacun des quinze avis des visiteurs, sans notification (décision
         // 2026-12-08-avis-offre-par-sejour).
         $this->assertCount(48, $demo);
-        // Une demande hors démo : effacée aussi. Une notification d'un autre type (un partenaire, un message) : gardée
-        // (décision 2026-11-26-reset-booking-notifications-des-demandes).
+        // Une demande hors démo, et sa conversation : effacées aussi. Une conversation d'un autre sujet (un message sur une
+        // offre) : gardée (décisions 2026-11-26-reset-booking-notifications-des-demandes et
+        // 2026-12-09-contrat-sans-notifications).
         $other = Booking::factory()->for(Offer::factory()->create())->create();
-        $member->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'Autre', 'data' => ['title' => 'Autre', 'body' => 'Texte']]);
+        $otherConversation = app(ConversationService::class)->for($other, Conversation::TOPIC_BOOKING);
+        $exchange = OfferMessage::query()->create(['offer_id' => $other->offer_id, 'user_id' => $member->getKey()]);
+        $kept = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
 
         // Son avis sur Bastos, donné en essayant la démo : retiré, pour qu'il soit de nouveau invité.
         $bastos = Offer::query()->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();
@@ -65,26 +68,31 @@ class ResetBookingsCommandTest extends TestCase
 
         $this->assertSame(48, Booking::query()->count());
         $this->assertSame([], array_intersect([...$demo, $other->getKey()], Booking::query()->pluck('id')->all()));
-        // Des réponses du propriétaire lues par leur visiteur (décision 2026-11-20-demo-reponses-lues),
-        // pas toutes : on voit les coches vertes et les grises.
-        $answers = DatabaseNotification::query()->whereNotNull('user_id')
-            ->whereIn('notifiable_id', Booking::query()->pluck('user_id'))
-            ->whereColumn('user_id', '!=', 'notifiable_id')->get();
-        $this->assertGreaterThanOrEqual(3, $answers->whereNotNull('read_at')->count());
-        $this->assertNotEmpty($answers->whereNull('read_at'));
-        $this->assertSame(1, DatabaseNotification::query()->where('type', 'Autre')->count());
-        // Chaque demande recréée a ses notifications, au membre (propriétaire) et aux visiteurs.
-        $this->assertGreaterThan(33, DatabaseNotification::query()->count());
-        // Les 16 demandes reçues, plus les réponses à deux des siennes (le séjour accepté, et le séjour terminé à noter,
-        // décision 2026-12-02-demo-sejour-termine).
-        // Plus deux : les visites du studio meublé (décision 2026-12-06-contrat-vente).
-        // Plus trois : son séjour plus ancien chez un visiteur, et deux séjours terminés chez lui (décision
-        // 2026-12-07-demo-avis-et-notes).
-        $this->assertSame(23, $member->notifications()->distinct()->count('thread'));
-        // Ses invitations d'avis : donner son avis sur Bastos, noter le visiteur de son séjour récent ; et sa note de
-        // voyageur.
-        $this->assertSame(1, $member->notifications()->where('type', BookingReviewInvitation::class)->count());
-        $this->assertSame(1, $member->notifications()->where('type', GuestReviewInvitation::class)->count());
+        $this->assertNull(Conversation::query()->find($otherConversation->getKey()));
+        $this->assertNotNull(Conversation::query()->find($kept->getKey()));
+        // Chaque demande recréée a sa conversation, sauf les quinze séjours des avis des visiteurs (décision
+        // 2026-12-08-avis-offre-par-sejour) : 33.
+        $this->assertSame(33, Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count());
+        // Des réponses du propriétaire lues par leur visiteur (décision 2026-11-20-demo-reponses-lues), pas toutes : on
+        // voit les coches vertes et les grises.
+        $answered = Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)
+            ->whereHas('messages', fn ($steps) => $steps->whereIn('event', ['accepted', 'refused'])->whereNotNull('user_id'))->get();
+        $visitorUnread = $answered->map(fn (Conversation $conversation): int => (int) $conversation->participants()->newPivotQuery()->where('role', 'member')->value('unread_count'));
+        $this->assertGreaterThanOrEqual(3, $visitorUnread->filter(fn (int $unread): bool => $unread === 0)->count());
+        $this->assertNotEmpty($visitorUnread->filter(fn (int $unread): bool => $unread > 0));
+        // Les conversations du membre : celles des demandes reçues sur ses offres (décisions 2026-12-06-contrat-vente et
+        // 2026-12-07-demo-avis-et-notes) et celles de chacune de ses propres demandes (décision
+        // 2026-12-02-demo-sejour-termine), 27 en tout.
+        $mine = fn (string $role): int => Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->whereHas('participants', fn ($users) => $users->whereKey($member->getKey())->where('role', $role))->count();
+        $this->assertSame(Booking::query()->whereRelation('offer', 'user_id', $member->getKey())->has('conversations')->count(), $mine('owner'));
+        $this->assertSame(Booking::query()->where('user_id', $member->getKey())->count(), $mine('member'));
+        $this->assertSame(27, $mine('owner') + $mine('member'));
+        // Ses invitations d'avis, étapes de leur conversation : donner son avis sur Bastos, noter le visiteur de son séjour
+        // récent ; et sa note de voyageur.
+        $steps = fn (string $event, string $role): int => ConversationMessage::query()->where('event', $event)
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_BOOKING)->whereHas('participants', fn ($users) => $users->whereKey($member->getKey())->where('role', $role)))->count();
+        $this->assertSame(1, $steps('review_invited', 'member'));
+        $this->assertSame(1, $steps('guest_review_invited', 'owner'));
         $this->assertSame(1, GuestReview::query()->whereHas('booking', fn ($stay) => $stay->where('user_id', $member->getKey()))->count());
         $this->assertSame(1, GuestReview::query()->where('user_id', $member->getKey())->count());
         // Des dates dans l'ordre : l'arrivée avant le départ.
@@ -109,10 +117,11 @@ class ResetBookingsCommandTest extends TestCase
     public function test_without_confirmation_nothing_changes(): void
     {
         $this->artisan('booking:reset')
-            ->expectsConfirmation('Supprimer 48 demandes et leurs '.DatabaseNotification::query()->count().' notifications, puis remettre les demandes de démonstration ?', 'no')
+            ->expectsConfirmation('Supprimer 48 demandes et leurs '.Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count().' conversations, puis remettre les demandes de démonstration ?', 'no')
             ->assertSuccessful();
 
         $this->assertSame(48, Booking::query()->count());
+        $this->assertSame(33, Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count());
     }
 
     public function test_refused_in_production(): void

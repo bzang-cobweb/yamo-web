@@ -3,8 +3,8 @@
 namespace Modules\Subscription\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Modules\Notification\Events\NotificationThreadSerializing;
-use Modules\Subscription\Listeners\AddSubscriptionToNotificationThread;
+use Modules\Conversation\Events\ConversationSerializing;
+use Modules\Subscription\Listeners\AddSubscriptionToConversation;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -16,7 +16,7 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         // L'encadré d'un abonnement et son texte dans « Info » (décisions 2026-12-04-encadre-abonnement et
         // 2026-12-04-info-texte-abonnement).
-        NotificationThreadSerializing::class => [AddSubscriptionToNotificationThread::class],
+        ConversationSerializing::class => [AddSubscriptionToConversation::class],
     ];
 
     /**

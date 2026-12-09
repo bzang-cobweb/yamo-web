@@ -33,18 +33,20 @@ interface Conversable
     public function acceptsMessages(string $topic): bool;
 
     /**
-     * Ce qu'il faut pour remplir sa page avec les écouteurs des fils d'aujourd'hui (transition, chantier
-     * 2026-12-08-conversations) : l'ancienne clé du fil (`booking:12`), le type et les données d'une notification de ce
-     * fil (titre, bouton « Écrire » pour `$reader`, identifiants lus par les écouteurs).
+     * Le début de sa page pour `$reader` : son titre, le bouton « Écrire » (`link`, `link_label`) et les identifiants que
+     * lisent les écouteurs de `ConversationSerializing` (décision 2026-12-09-contrat-sans-notifications).
      *
-     * @return array{thread: string, type: string, data: array<string, mixed>}
+     * @return array<string, mixed>
      */
-    public function conversationThread(string $topic, User $reader): array;
+    public function conversationPage(string $topic, User $reader): array;
 
     /**
-     * Sa carte dans « Messages », pour `$reader` : un titre (l'autre partie, ou le sujet), une ligne grise, une image.
+     * Sa carte dans « Messages », pour `$reader` : un titre (l'autre partie, ou le sujet) et une ligne grise, sans image
+     * (décision 2026-12-09-cartes-messages-sans-image) ; l'autre partie (`person`) quand le titre est une personne : sa
+     * photo, ou ses initiales, devant son nom (décision 2026-12-09-cartes-messages-avatar) ; ou `actor` (`ActorData`), quand
+     * la personne n'est pas un compte (« Administrateur »).
      *
-     * @return array{title: string, subtitle: string|null, image: string|null}
+     * @return array{title: string, subtitle: string|null, person?: User|null, actor?: array<string, mixed>|null}
      */
     public function conversationCard(string $topic, User $reader): array;
 

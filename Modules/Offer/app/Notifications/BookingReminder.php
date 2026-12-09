@@ -7,8 +7,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Auth\Models\User;
+use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Offer\Enums\BookingTypeEnum;
-use Modules\Offer\Lists\BookingListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingText;
 
@@ -20,6 +20,7 @@ use Modules\Offer\Support\BookingText;
 final class BookingReminder extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesDelivery;
 
     /** `$host` : le rappel de l'hôte ; sinon celui du membre qui a demandé. */
     public function __construct(public readonly Booking $booking, public readonly bool $host = false)
@@ -32,28 +33,7 @@ final class BookingReminder extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $notifiable instanceof User ? ['database', ...$notifiable->notificationChannels()] : [];
-    }
-
-    /**
-     * @return array{title: string, body: string, offer_id: int, link: string, link_label: string, text_links: list<array{text: string, link: string}>, links: list<array{label: string, link: string}>}
-     */
-    public function toArray(object $notifiable): array
-    {
-        $body = $this->body();
-
-        return [
-            'title' => __('offer::booking.notify.reminder.title'),
-            'body' => $body,
-            'offer_id' => (int) $this->booking->offer_id,
-            'link' => $this->host
-                ? '/offers/'.$this->booking->offer_id.'/calendar?day='.$this->booking->check_in->toDateString()
-                : BookingListing::link(),
-            'link_label' => $this->host ? __('offer::booking.calendar.button') : __('offer::booking.list.mine'),
-            // Le nom du logement, dans le texte, mène à l'annonce.
-            'text_links' => BookingText::offerLink($this->booking, $body),
-            'links' => [],
-        ];
+        return $notifiable instanceof User ? $notifiable->notificationChannels() : [];
     }
 
     public function toMail(object $notifiable): MailMessage

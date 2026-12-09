@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -104,8 +105,9 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        // Pas de carte dans l'onglet des notifications (décision 2026-12-07-note-par-mail-et-sms).
-        $this->assertSame(0, $this->guest->notifications()->count());
+        // Rien dans la conversation de la demande : par e-mail et SMS seulement (décisions 2026-12-07-note-par-mail-et-sms
+        // et 2026-12-09-contrat-sans-notifications).
+        $this->assertSame(0, ConversationMessage::query()->count());
         app()->setLocale('fr');
         $mail = (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
         $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);

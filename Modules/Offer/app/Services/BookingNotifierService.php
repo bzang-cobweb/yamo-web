@@ -20,12 +20,11 @@ class BookingNotifierService
     }
 
     /**
-     * Une demande modifiée : le propriétaire est prévenu (décision 2026-11-21-demande-modifiee-notification). Si l'étape
-     * précédente a été réécrite sur place (`$rewritten`), l'onglet l'a déjà : seulement l'e-mail et le SMS.
+     * Une demande modifiée : le propriétaire est prévenu (décision 2026-11-21-demande-modifiee-notification).
      */
-    public function ownerOfUpdate(Booking $booking, bool $edited, bool $rewritten = false): void
+    public function ownerOfUpdate(Booking $booking, bool $edited): void
     {
-        $booking->offer->user?->notify(BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited, inTab: ! $rewritten));
+        $booking->offer->user?->notify(BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited));
     }
 
     /** Une annulation : le propriétaire est prévenu. */

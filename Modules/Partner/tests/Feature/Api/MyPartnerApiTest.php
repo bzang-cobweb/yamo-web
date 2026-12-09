@@ -5,9 +5,7 @@ namespace Modules\Partner\Tests\Feature\Api;
 use Bza\Form\Models\FormUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -219,11 +217,7 @@ class MyPartnerApiTest extends TestCase
         // Plus de « Voir » : « Page publique » est sur la page du partenaire (décision 2026-12-05-page-partenaire-page-publique) ;
         // pas encore publié : pas de « Prolonger » ; la carte n'a plus de menu.
         $this->assertSame([], $item['actions']);
-        $latest = DatabaseNotification::query()->create([
-            'id' => (string) Str::uuid(), 'type' => 'partner', 'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->getKey(),
-            'thread' => 'partner:group:'.$partner->getKey(), 'data' => ['title' => 'Partenaire', 'body' => 'Texte'],
-        ]);
-        // Avec un fil, toucher la carte ouvre la page du partenaire, dont « Validation » ouvre le fil (décision
+        // Avec sa conversation de validation (ouverte par sa demande), toucher la carte ouvre la page du partenaire, dont « Validation » ouvre le fil (décision
         // 2026-12-05-page-partenaire) ; plus de « Messages » dans le menu de la carte.
         $card = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
         $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $card['link']);
