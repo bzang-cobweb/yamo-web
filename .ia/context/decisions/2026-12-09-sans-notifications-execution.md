@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-conversation-avis.md
+
 # `2026-12-09` — Plus de table notifications : ce qui a été fait et décidé en route
 
 Remplace (en partie) : 2026-11-19-contrat-centre-notifications.md (le centre de notifications, l'onglet, la conservation),

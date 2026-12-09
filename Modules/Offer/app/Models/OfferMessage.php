@@ -45,10 +45,18 @@ class OfferMessage extends Model implements Conversable
         return [(int) $this->user_id => 'member', (int) $this->offer->user_id => 'owner'];
     }
 
+    /** Un échange sur une offre se fait à deux (décision 2026-12-09-conversation-groupe). */
+    public function conversationIsGroup(string $topic): bool
+    {
+        return false;
+    }
+
     /** Le titre de l'offre (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        return ['context' => (string) $this->offer?->getTranslation('title', app()->getLocale()) ?: null];
+        $name = (string) $this->offer?->getTranslation('title', app()->getLocale());
+
+        return ['context' => $name ?: null, 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => (string) __('offer::message.notify.title')];
     }
 
     /** « Répondre » au visiteur pour l'éditeur, « Écrire » à l'éditeur pour le visiteur. */

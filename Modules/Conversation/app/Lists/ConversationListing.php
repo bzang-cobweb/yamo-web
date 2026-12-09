@@ -2,6 +2,7 @@
 
 namespace Modules\Conversation\Lists;
 
+use App\Support\MediaUrl;
 use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
@@ -227,7 +228,8 @@ class ConversationListing extends Listing
         /** @var Conversation $record */
         $reader = $this->user instanceof User ? $this->user : null;
         $subject = $record->subject;
-        $context = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader)['context'] : null;
+        $card = $subject instanceof Conversable && $reader !== null ? $subject->conversationCard($record->topic, $reader) : null;
+        $context = $card['context'] ?? null;
         /** @var ConversationMessage|null $last */
         $last = $record->messages()->reorder()->latest('created_at')->latest('id')->first();
         // Sa dernière ligne : le message, ou l'étape (« Demande de séjour acceptée »).
@@ -236,14 +238,27 @@ class ConversationListing extends Listing
         // En tête, l'auteur du dernier message, le lecteur compris : sa photo (selon sa confidentialité), sinon ses initiales,
         // son nom et, dessous, la date ; une étape sans auteur (l'équipe, le système) est « Administrateur » ; dessous, ce
         // dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
-        $author = $last?->user_id === null ? null : User::query()->find($last->user_id);
-        $actor = $author instanceof User ? ActorData::forNotification($author, $reader) : ActorData::administrator();
-        $item = ListItem::make($record->uuid, (string) $actor['name'], $context)->avatar($actor['photo'], $actor['initials'], inline: true);
+        // Une conversation de groupe (celles d'un partenaire), quel que soit son nombre de participants : la photo et le nom
+        // du sujet, la date dessous, puis ce dont il s'agit (décision 2026-12-09-conversation-groupe).
+        if ($card !== null && $card['name'] !== '' && $record->is_group) {
+            $item = ListItem::make($record->uuid, $card['name'], $card['kind'])
+                ->avatar(MediaUrl::onRequestHost($card['photo']), self::initials($card['name']), inline: true);
+        } else {
+            $author = $last?->user_id === null ? null : User::query()->find($last->user_id);
+            $actor = $author instanceof User ? ActorData::forNotification($author, $reader) : ActorData::administrator();
+            $item = ListItem::make($record->uuid, (string) $actor['name'], $context)->avatar($actor['photo'], $actor['initials'], inline: true);
+        }
 
         return $item
             ->quote($quote === null ? null : Str::of($quote)->before("\n")->squish()->value())
             ->date($record->last_message_at?->toIso8601String())
             ->unreadCount((int) $record->getAttribute('reader_unread'))
             ->link($record->appLink());
+    }
+
+    /** « Agence Ndogbong » → « AN ». */
+    private static function initials(string $name): string
+    {
+        return Str::of($name)->squish()->explode(' ')->take(2)->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
     }
 }

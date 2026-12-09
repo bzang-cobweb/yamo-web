@@ -23,9 +23,10 @@ use Modules\Conversation\Database\Factories\ConversationFactory;
  * @property string $topic
  * @property string $subject_type
  * @property int $subject_id
+ * @property bool $is_group
  * @property Carbon|null $last_message_at
  */
-#[Fillable(['topic', 'subject_type', 'subject_id', 'last_message_at'])]
+#[Fillable(['topic', 'subject_type', 'subject_id', 'is_group', 'last_message_at'])]
 #[UseFactory(ConversationFactory::class)]
 class Conversation extends Model
 {
@@ -42,6 +43,9 @@ class Conversation extends Model
 
     public const TOPIC_VALIDATION = 'validation';
 
+    /** Les avis d'une demande : les invitations, puis chaque avis donné ou modifié (décision 2026-12-09-conversation-avis). */
+    public const TOPIC_REVIEW = 'review';
+
     /** L'uuid seul est généré ; l'id reste un entier. @return list<string> */
     public function uniqueIds(): array
     {
@@ -55,7 +59,7 @@ class Conversation extends Model
 
     protected function casts(): array
     {
-        return ['last_message_at' => 'datetime'];
+        return ['last_message_at' => 'datetime', 'is_group' => 'boolean'];
     }
 
     /** @return MorphTo<Model, $this> */

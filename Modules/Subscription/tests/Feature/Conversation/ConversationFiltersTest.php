@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
@@ -31,11 +32,11 @@ class ConversationFiltersTest extends TestCase
         Setting::current()->update(['subscription_notify_user_id' => User::factory()->create()->getKey()]);
 
         $owner = User::factory()->create(['locale' => 'fr', 'first_name' => 'Awa', 'last_name' => 'Qwxyzlecteur', 'name' => 'awa.lecteur']);
-        $offer = Offer::factory()->for($owner)->create(['status' => 'published', 'country_id' => $cameroon->getKey(), 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+        $offer = Offer::factory()->for($owner)->create(['status' => 'published', 'country_id' => $cameroon->getKey(), 'title' => ['fr' => 'Studio Bastos Qwxyz'], 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
         // Une demande, l'abonnement de l'offre ; la validation et l'abonnement d'un partenaire.
         app(BookingService::class)->request($guest = User::factory()->create(['first_name' => 'Zéphyrin', 'last_name' => 'Ondoua']), $offer, ['check_in' => today()->addDays(10)->toDateString(), 'check_out' => today()->addDays(12)->toDateString(), 'guests' => 1, 'message' => 'Arrivée par le train de nuit']);
         app(SubscriptionService::class)->request($offer, Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
-        $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED]);
+        $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Agence Ndogbong Qwxyz']]);
         $partner->users()->attach($owner->getKey(), ['is_admin' => true]);
         app(PartnerNotifierService::class)->startThread($partner);
         $partnerName = (string) $partner->getTranslation('name', 'fr');
@@ -47,8 +48,8 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(4, $cards(''));
         $this->assertCount(2, $cards('?filter[about]=offers'));
         $this->assertCount(2, $cards('?filter[about]=partners'));
-        $this->assertSame([$partnerName.' · Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
-        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation'));
+        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
+        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[topic][]=validation'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription'));
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription'));
         // Un sujet d'un autre « Concerne », ou sans « Concerne » : ignoré.
@@ -57,10 +58,10 @@ class ConversationFiltersTest extends TestCase
 
         // Lues ou non, pour lui : la demande reçue et la validation sont non lues, les deux abonnements qu'il a demandés lus
         // (décision 2026-12-09-filtre-messages-lus) ; avec « Concerne ».
-        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), $partnerName.' · Validation'], $cards('?filter[read]=unread'));
+        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), 'Validation'], $cards('?filter[read]=unread'));
         $this->assertCount(2, $cards('?filter[read]=read'));
         $this->assertCount(4, $cards('?filter[read]=any'));
-        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[read]=unread'));
+        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[read]=unread'));
 
         // Le statut d'un sujet, quand il est le seul coché (décision 2026-12-09-filtre-messages-statuts) : la demande en attente,
         // le dernier abonnement de l'offre et du partenaire en attente de paiement, le partenaire validé.
@@ -68,9 +69,9 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=booking&filter[status_booking][]=accepted'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=pending'));
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=validated'));
-        $this->assertSame([$partnerName.' · Validation'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
+        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
         $this->assertCount(0, $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=pending'));
-        $this->assertSame([$partnerName.' · Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
+        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
         // Deux sujets cochés : le statut, caché dans l'app, ne filtre pas.
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription&filter[status_booking][]=accepted'));
         $status = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'status_booking');
@@ -87,16 +88,46 @@ class ConversationFiltersTest extends TestCase
 
         // En tête de chaque carte, l'auteur du dernier message, le lecteur compris, sa photo ou ses initiales ; une étape sans
         // auteur est « Administrateur » ; dessous, ce dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
+        // Celles du partenaire sont des groupes : le partenaire en tête, le sujet dessous (décision 2026-12-09-conversation-groupe).
         $all = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy('subtitle');
         $this->assertSame((string) $guest->display_name, $all['Demande de séjour · '.$offer->getTranslation('title', 'fr')]['title']);
-        $this->assertSame('Administrateur', $all[$partnerName.' · Validation']['title']);
-        $this->assertSame((string) $owner->display_name, $all[$partnerName.' · Abonnement']['title']);
+        $this->assertSame($partnerName, $all['Validation']['title']);
+        $this->assertSame($partnerName, $all['Abonnement']['title']);
         $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr').' · Abonnement']['title']);
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.
         $topic = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'topic');
         $this->assertSame('about', $topic['depends_on']);
-        $this->assertSame(['offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
+        $this->assertSame(['offers', 'offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
+    }
+
+    /**
+     * Une conversation d'un partenaire est un groupe, même à deux participants : sa carte porte la photo (ou les initiales)
+     * et le nom du partenaire, puis ce dont il s'agit ; une demande, à deux, garde l'auteur (décision
+     * 2026-12-09-conversation-groupe).
+     */
+    public function test_a_partner_conversation_is_a_group_even_with_two_participants(): void
+    {
+        config(['offer.domain' => 'rental']);
+        $cameroon = Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
+        Notification::fake();
+        $owner = User::factory()->create(['locale' => 'fr', 'first_name' => 'Awa', 'last_name' => 'Qwxyzlecteur', 'name' => 'awa.lecteur']);
+        $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Agence Ndogbong Qwxyz']]);
+        $partner->users()->attach($owner->getKey(), ['is_admin' => true]);
+        $partner->users()->attach(User::factory()->create(['first_name' => 'Paul', 'last_name' => 'Mbarga'])->getKey(), ['is_admin' => true]);
+        app(PartnerNotifierService::class)->startThread($partner);
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $this->assertTrue($conversation->is_group);
+        $this->assertSame(2, $conversation->participants()->count());
+
+        $card = collect($this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/lists/conversations')->assertOk()->json('data.items'))->firstWhere('id', $conversation->uuid);
+
+        $this->assertSame('Agence Ndogbong Qwxyz', $card['title']);
+        $this->assertSame('Validation', $card['subtitle']);
+        $this->assertSame('AN', $card['initials']);
+        $this->assertSame('avatar_inline', $card['image_layout']);
+        $this->assertNotNull($card['date']);
     }
 }

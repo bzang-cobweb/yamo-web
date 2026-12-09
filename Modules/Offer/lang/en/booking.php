@@ -364,6 +364,10 @@ return [
         'reminder' => 'It’s tomorrow',
         'review_invited' => 'Guest’s review requested',
         'guest_review_invited' => 'Guest rating requested',
+        'review_given' => 'Guest’s review given',
+        'review_updated' => 'Guest’s review edited',
+        'guest_review_given' => 'Guest rating given',
+        'guest_review_updated' => 'Guest rating edited',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

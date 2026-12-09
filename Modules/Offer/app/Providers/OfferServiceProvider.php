@@ -202,6 +202,8 @@ class OfferServiceProvider extends ModuleServiceProvider
                     ],
                 ],
                 Conversation::TOPIC_OFFER_MESSAGE => ['label' => fn (): string => (string) __('conversation::list.topics.offer_message'), 'apply' => $topic(Conversation::TOPIC_OFFER_MESSAGE, OfferMessage::class)],
+                // Les avis d'une demande (décision 2026-12-09-conversation-avis).
+                Conversation::TOPIC_REVIEW => ['label' => fn (): string => (string) __('conversation::list.topics.review'), 'apply' => $topic(Conversation::TOPIC_REVIEW, Booking::class)],
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
                     'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, Offer::class),

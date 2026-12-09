@@ -22,7 +22,7 @@ final class ConversationService
                 'topic' => $topic,
                 'subject_type' => $subject->getMorphClass(),
                 'subject_id' => $subject->getKey(),
-            ]);
+            ], ['is_group' => $subject->conversationIsGroup($topic)]);
 
             $roles = [];
             foreach ($subject->conversationParticipants($topic) as $userId => $role) {

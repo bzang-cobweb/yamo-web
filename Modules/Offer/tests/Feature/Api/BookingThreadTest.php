@@ -652,9 +652,9 @@ class BookingThreadTest extends TestCase
         Notification::fake();
         $call($this->owner, 'POST', "/bookings/{$booking->getKey()}/invite-review", ['message' => '  Merci pour votre séjour !  '])->assertNoContent();
         $this->assertNotNull($booking->refresh()->review_invited_at);
-        // Une étape de sa conversation, le mot en corps, non lue chez le membre ; l'alerte par ses canaux (décision
-        // 2026-12-09-contrat-sans-notifications).
-        $invited = $booking->conversation(Conversation::TOPIC_BOOKING)->messages()->get()->last();
+        // Une étape de la conversation de ses avis, le mot en corps, non lue chez le membre ; l'alerte par ses canaux
+        // (décisions 2026-12-09-contrat-sans-notifications et 2026-12-09-conversation-avis).
+        $invited = $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->get()->last();
         $this->assertSame(['review_invited', 'Merci pour votre séjour !'], [$invited->event, $invited->body]);
         Notification::assertSentTo($this->guest, BookingReviewInvitation::class);
 

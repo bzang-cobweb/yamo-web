@@ -456,7 +456,8 @@ class Booking extends Model implements Conversable
     /** Le membre qui demande et le propriétaire (chantier 2026-12-08-conversations). */
     public function conversationParticipants(string $topic): array
     {
-        if ($topic !== Conversation::TOPIC_BOOKING) {
+        // Sa conversation et celle de ses avis : le membre et le propriétaire (décision 2026-12-09-conversation-avis).
+        if (! in_array($topic, [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW], true)) {
             return [];
         }
         $participants = [(int) $this->user_id => 'member'];
@@ -480,16 +481,26 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
-    /** « Demande de séjour · le logement » (décision 2026-12-09-cartes-messages-expediteur). */
+    /** Une demande se discute à deux (décision 2026-12-09-conversation-groupe). */
+    public function conversationIsGroup(string $topic): bool
+    {
+        return false;
+    }
+
+    /** « Demande de séjour · le logement », « Avis · le logement » (décisions 2026-12-09-cartes-messages-expediteur et 2026-12-09-conversation-avis). */
     public function conversationCard(string $topic, User $reader): array
     {
-        return ['context' => implode(' · ', array_filter([(string) __('offer::booking.notify.card_title.'.$this->type->value), (string) $this->offer?->getTranslation('title', app()->getLocale())]))];
+        $kind = $topic === Conversation::TOPIC_REVIEW ? (string) __('conversation::list.topics.review') : (string) __('offer::booking.notify.card_title.'.$this->type->value);
+
+        $name = (string) $this->offer?->getTranslation('title', app()->getLocale());
+
+        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
     }
 
     public function conversationPage(string $topic, User $reader): array
     {
         return [
-            'title' => BookingNotification::title(BookingStepEnum::RECEIVED, false, $this->type),
+            'title' => $topic === Conversation::TOPIC_REVIEW ? (string) __('conversation::list.topics.review') : BookingNotification::title(BookingStepEnum::RECEIVED, false, $this->type),
             'booking_id' => (int) $this->getKey(),
         ];
     }
@@ -502,7 +513,7 @@ class Booking extends Model implements Conversable
         }
         // Les étapes qui ne sont pas un statut : le rappel, les invitations à un avis (décision
         // 2026-12-09-contrat-sans-notifications).
-        if (in_array($step->event, ['reminder', 'review_invited', 'guest_review_invited'], true)) {
+        if (in_array($step->event, ['reminder', 'review_invited', 'guest_review_invited', 'review_given', 'review_updated', 'guest_review_given', 'guest_review_updated'], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);

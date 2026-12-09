@@ -247,7 +247,8 @@ class SubscriptionTest extends TestCase
         // Chaque étape et sa durée, le prix étant dans « Info » (`HasSubscriptions::subscriptionStepLabel`, chantier
         // 2026-12-08-conversations).
         $this->assertSame(["Demande d'abonnement · 3 mois", 'Abonnement refusé · 3 mois'], array_column($page->json('data.history'), 'label'));
-        $this->assertSame([(string) $owner->getKey(), null], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
+        $this->assertSame([(string) $owner->getKey(), ''], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
+        $this->assertSame('Administrateur', $page->json('data.history.1.actor.name'));
     }
 
     public function test_the_owner_writes_to_the_team_from_the_conversation_and_the_team_replies(): void

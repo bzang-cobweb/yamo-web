@@ -364,6 +364,10 @@ return [
         'reminder' => 'Morgen ist es so weit',
         'review_invited' => 'Bewertung des Mitglieds angefragt',
         'guest_review_invited' => 'Bewertung des Gastes angefragt',
+        'review_given' => 'Bewertung des Mitglieds abgegeben',
+        'review_updated' => 'Bewertung des Mitglieds geändert',
+        'guest_review_given' => 'Bewertung des Gastes abgegeben',
+        'guest_review_updated' => 'Bewertung des Gastes geändert',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

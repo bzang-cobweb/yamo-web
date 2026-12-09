@@ -141,7 +141,8 @@ final class ConversationPage
             return [
                 'id' => (string) $row->getKey(),
                 'label' => $subject instanceof Conversable ? $subject->conversationStepLabel($row) : (string) $row->event,
-                'actor' => $actor === null ? null : ActorData::forNotification($actor, $reader),
+                // Une étape sans auteur : « Administrateur », comme sur les cartes de « Messages » (décision 2026-12-09-fil-entete-auteur).
+                'actor' => $actor === null ? ActorData::administrator() : ActorData::forNotification($actor, $reader),
                 'message' => $row->body,
                 'created_at' => $row->created_at?->toIso8601String(),
                 'stamp' => DisplayTime::stamp($row->created_at),

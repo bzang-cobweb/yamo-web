@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Models\ConversationMessage;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -105,9 +105,15 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        // Rien dans la conversation de la demande : par e-mail et SMS seulement (décisions 2026-12-07-note-par-mail-et-sms
-        // et 2026-12-09-contrat-sans-notifications).
-        $this->assertSame(0, ConversationMessage::query()->count());
+        // Rien dans la conversation de la demande ; dans celle de ses avis, une étape sans la note (les avis restent à
+        // l'aveugle), non lue chez le membre ; la note par e-mail et SMS (décisions 2026-12-07-note-par-mail-et-sms et
+        // 2026-12-09-conversation-avis).
+        $this->assertNull($booking->conversation(Conversation::TOPIC_BOOKING));
+        $step = $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->sole();
+        $this->assertSame(['guest_review_given', null], [$step->event, $step->body]);
+        // La changer : une seconde étape « modifiée ».
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse et ponctuelle.'])->assertNoContent();
+        $this->assertSame(['guest_review_given', 'guest_review_updated'], $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->pluck('event')->all());
         app()->setLocale('fr');
         $mail = (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
         $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);

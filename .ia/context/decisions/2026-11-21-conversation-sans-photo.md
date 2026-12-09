@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-09-fil-entete-auteur.md
+
 # Plus de photo dans la conversation d'une notification
 
 - **Date** : 2026-11-21

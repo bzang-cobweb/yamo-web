@@ -29,6 +29,12 @@ interface Conversable
      */
     public function conversationParticipants(string $topic): array;
 
+    /**
+     * Sa conversation `$topic` est-elle un groupe, quel que soit son nombre de participants ? Sa carte dans « Messages »
+     * porte alors le sujet (photo, nom), pas l'auteur du dernier message (décision 2026-12-09-conversation-groupe).
+     */
+    public function conversationIsGroup(string $topic): bool;
+
     /** Peut-on encore écrire dans sa conversation `$topic` ? (une demande close : non). */
     public function acceptsMessages(string $topic): bool;
 
@@ -43,9 +49,10 @@ interface Conversable
     /**
      * La ligne grise de sa carte dans « Messages », pour `$reader` : ce dont parle la conversation (« Demande de séjour ·
      * le logement », « le partenaire · Validation »). En tête de la carte, la liste met l'auteur du dernier message, le
-     * lecteur compris (décision 2026-12-09-cartes-messages-expediteur).
+     * lecteur compris (décision 2026-12-09-cartes-messages-expediteur). Pour une conversation de groupe, la carte porte à
+     * la place sa photo et son nom (`photo`, `name`), et `kind` en gris (décision 2026-12-09-conversation-groupe).
      *
-     * @return array{context: string|null}
+     * @return array{context: string|null, name: string, photo: string|null, kind: string}
      */
     public function conversationCard(string $topic, User $reader): array;
 

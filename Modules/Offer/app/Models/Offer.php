@@ -638,7 +638,7 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     {
         $offers = self::query()->withTrashed()->select('id')->where('user_id', $userId);
         $query->where(fn (Builder $about) => $about
-            ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
+            ->where(fn (Builder $bookings) => $bookings->whereIn('conversations.topic', [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW])
                 ->where('conversations.subject_type', (new Booking)->getMorphClass())
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
             ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
@@ -682,10 +682,19 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
         return $this->subscriptionPage();
     }
 
+    /** L'abonnement d'une offre se discute avec son éditeur (décision 2026-12-09-conversation-groupe). */
+    public function conversationIsGroup(string $topic): bool
+    {
+        return false;
+    }
+
     /** « le titre de l'offre · Abonnement » (décision 2026-12-09-cartes-messages-expediteur). */
     public function conversationCard(string $topic, User $reader): array
     {
-        return ['context' => implode(' · ', array_filter([(string) $this->getTranslation('title', app()->getLocale()), (string) __('subscription::subscription.label')]))];
+        $name = (string) $this->getTranslation('title', app()->getLocale());
+        $kind = (string) __('subscription::subscription.label');
+
+        return ['context' => implode(' · ', array_filter([$name, $kind])), 'name' => $name, 'photo' => $this->photoUrl('list'), 'kind' => $kind];
     }
 
     /** « Mes offres ». */

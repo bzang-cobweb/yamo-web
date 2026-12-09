@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-conversation-groupe.md
+
 # `2026-12-09` — Une carte de « Messages » montre toujours l'auteur du dernier message
 
 Remplace : 2026-12-09-cartes-partenaire-auteur.md ; Remplace (en partie) : 2026-12-09-cartes-messages-avatar.md (l'autre

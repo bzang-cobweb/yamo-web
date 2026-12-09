@@ -87,10 +87,10 @@ class ResetBookingsCommandTest extends TestCase
         $this->assertSame(Booking::query()->whereRelation('offer', 'user_id', $member->getKey())->has('conversations')->count(), $mine('owner'));
         $this->assertSame(Booking::query()->where('user_id', $member->getKey())->count(), $mine('member'));
         $this->assertSame(27, $mine('owner') + $mine('member'));
-        // Ses invitations d'avis, étapes de leur conversation : donner son avis sur Bastos, noter le visiteur de son séjour
+        // Ses invitations d'avis, étapes de la conversation des avis (décision 2026-12-09-conversation-avis) : donner son avis sur Bastos, noter le visiteur de son séjour
         // récent ; et sa note de voyageur.
         $steps = fn (string $event, string $role): int => ConversationMessage::query()->where('event', $event)
-            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_BOOKING)->whereHas('participants', fn ($users) => $users->whereKey($member->getKey())->where('role', $role)))->count();
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_REVIEW)->whereHas('participants', fn ($users) => $users->whereKey($member->getKey())->where('role', $role)))->count();
         $this->assertSame(1, $steps('review_invited', 'member'));
         $this->assertSame(1, $steps('guest_review_invited', 'owner'));
         $this->assertSame(1, GuestReview::query()->whereHas('booking', fn ($stay) => $stay->where('user_id', $member->getKey()))->count());
@@ -117,7 +117,7 @@ class ResetBookingsCommandTest extends TestCase
     public function test_without_confirmation_nothing_changes(): void
     {
         $this->artisan('booking:reset')
-            ->expectsConfirmation('Supprimer 48 demandes et leurs '.Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count().' conversations, puis remettre les demandes de démonstration ?', 'no')
+            ->expectsConfirmation('Supprimer 48 demandes et leurs '.Conversation::query()->whereIn('topic', [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW])->count().' conversations, puis remettre les demandes de démonstration ?', 'no')
             ->assertSuccessful();
 
         $this->assertSame(48, Booking::query()->count());

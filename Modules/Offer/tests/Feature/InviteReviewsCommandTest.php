@@ -107,7 +107,7 @@ class InviteReviewsCommandTest extends TestCase
         $owner->forceFill(['locale' => 'fr'])->save();
         $this->artisan('booking:invite-reviews')->assertSuccessful();
 
-        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $conversation = $booking->conversation(Conversation::TOPIC_REVIEW);
         $this->assertSame(['review_invited', 'guest_review_invited'], $conversation->messages()->pluck('event')->all());
         $this->assertSame([1, 1], [$this->unread($conversation, $owner->getKey()), $this->unread($conversation, $booking->user_id)]);
 
@@ -160,7 +160,7 @@ class InviteReviewsCommandTest extends TestCase
 
         app(BookingService::class)->inviteReview($booking, $owner, '  Merci pour votre séjour !  ');
 
-        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $conversation = $booking->conversation(Conversation::TOPIC_REVIEW);
         $step = $conversation->messages()->sole();
         $this->assertSame(['review_invited', 'Merci pour votre séjour !', (int) $owner->getKey()], [$step->event, $step->body, (int) $step->user_id]);
         $this->assertSame([1, 0], [$this->unread($conversation, $booking->user_id), $this->unread($conversation, $owner->getKey())]);
@@ -177,7 +177,7 @@ class InviteReviewsCommandTest extends TestCase
 
         app(BookingService::class)->inviteGuestReview($booking);
 
-        $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+        $conversation = $booking->conversation(Conversation::TOPIC_REVIEW);
         $step = $conversation->messages()->sole();
         $this->assertSame(['guest_review_invited', null, null], [$step->event, $step->body, $step->user_id]);
         $this->assertSame([1, 0], [$this->unread($conversation, $owner->getKey()), $this->unread($conversation, $booking->user_id)]);
