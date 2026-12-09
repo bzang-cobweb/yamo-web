@@ -222,6 +222,8 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame(['Statistiques', '63 vues · 4 clics', 'partner.'.$partner->getKey().'.stats'], [$links['statistics']['label'], $links['statistics']['description'], $links['statistics']['menu']]);
         // Dans un panneau (décision 2026-12-07-statistiques-en-panneau).
         $this->assertSame('sheet', $links['statistics']['opens_in']);
+        // Historique aussi en panneau (décision 2026-12-09-historique-en-panneau).
+        $this->assertSame('sheet', $links['history']['opens_in']);
 
         // La liste des membres : l'administrateur d'abord ; toucher un membre ouvre son panneau, celui du fil (décision
         // 2026-12-05-membres-panneau), plus de boutons sur la carte.

@@ -96,8 +96,9 @@ final class PartnerSpaceMenu
         $logo = $partner->logoUrl('list');
 
         // « Historique » : sa dernière modification, comme dans le menu ⋮ de son fil ; « Statistiques » : ses vues et ses
-        // clics (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
-        $links[] = $this->entry('history', __('partner::partner.notify.changes.menu'), ['ios' => 'clock.arrow.circlepath', 'android' => 'history'], PartnerChangeLines::for($partner) === [] ? __('partner::partner.notify.changes.none') : $this->changedAt($partner), ['menu' => self::name($partner).'.history']);
+        // clics (décision 2026-12-05-page-partenaire-membres-historique-statistiques) ; tous deux en panneau (décisions
+        // 2026-12-07-statistiques-en-panneau et 2026-12-09-historique-en-panneau).
+        $links[] = $this->entry('history', __('partner::partner.notify.changes.menu'), ['ios' => 'clock.arrow.circlepath', 'android' => 'history'], PartnerChangeLines::for($partner) === [] ? __('partner::partner.notify.changes.none') : $this->changedAt($partner), ['menu' => self::name($partner).'.history', 'opens_in' => 'sheet']);
         $views = (int) $partner->views_count;
         $clicks = (int) $partner->clicks_count;
         $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), ['menu' => self::name($partner).'.stats', 'opens_in' => 'sheet']);
