@@ -199,6 +199,9 @@ class BookingConversationTest extends TestCase
         // en dernière ligne le texte envoyé, le mot de la demande (décision 2026-12-09-carte-derniere-ligne-message).
         $card = $api($owner, '/lists/conversations')->assertOk()->json('data.items.0');
         $this->assertSame([(string) $guest->display_name, '/conversations/'.$conversation->uuid, 'Bonjour.'], [$card['title'], $card['link'], $card['quote']]);
+        // Un message sur plusieurs lignes : en entier, ses retours à la ligne en espaces (décision 2026-12-09-carte-message-entier).
+        app(MessageService::class)->send($conversation, $owner, "Bonjour,\n\noui, c'est libre.\nÀ bientôt.");
+        $this->assertSame("Bonjour, oui, c'est libre. À bientôt.", $api($guest, '/lists/conversations')->json('data.items.0.quote'));
         // L'autre partie en petit devant son nom, ses initiales sans photo montrée ; pas de photo de carte (décisions
         // 2026-12-09-cartes-messages-sans-image et 2026-12-09-cartes-messages-avatar) ; une demande n'est pas un groupe : pas
         // d'initiales, l'app montre une icône d'utilisateur (décision 2026-12-09-icone-utilisateur).

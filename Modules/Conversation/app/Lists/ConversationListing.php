@@ -246,8 +246,9 @@ class ConversationListing extends Listing
         /** @var ConversationMessage|null $last */
         $last = $record->messages()->reorder()->latest('created_at')->latest('id')->first();
         // Sa dernière ligne, pour toute carte : le texte envoyé (le message, ou le mot joint à une étape), absent s'il n'y en a
-        // pas (décision 2026-12-09-carte-derniere-ligne-message).
-        $quote = $last === null || blank($last->body) ? null : Str::of((string) $last->body)->before("\n")->squish()->value();
+        // pas (décision 2026-12-09-carte-derniere-ligne-message) ; en entier, ses retours à la ligne en espaces, l'app le coupe
+        // à la largeur de la carte (décision 2026-12-09-carte-message-entier).
+        $quote = $last === null || blank($last->body) ? null : Str::squish((string) $last->body);
 
         // En tête, l'auteur du dernier message, le lecteur compris : sa photo (selon sa confidentialité), sinon ses initiales,
         // son nom et, dessous, la date ; une étape sans auteur (l'équipe, le système) est « Administrateur » ; dessous, ce

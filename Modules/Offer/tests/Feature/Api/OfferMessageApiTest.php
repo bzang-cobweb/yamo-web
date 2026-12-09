@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Number;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
@@ -184,6 +185,16 @@ class OfferMessageApiTest extends TestCase
         $this->assertSame(['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => (string) $domain->formattedPrice($this->offer->fresh(), 'fr')], collect($lines)->firstWhere('key', 'price'));
         // En tête, l'offre, en lien vers sa fiche (décisions 2026-12-06-info-message-lien-offre et 2026-12-06-info-lien-offre-partout).
         $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => 'Studio Bonapriso', 'link' => '/offers/'.$this->offer->getKey()], $lines[0]);
+        // La caution et l'avance comme sur la fiche (décision 2026-12-09-info-caution-avance) : un meublé, sa caution, toujours,
+        // 0 sans montant ; au mois, ses mois de caution et d'avance, s'il y en a.
+        $this->assertSame(['key' => 'deposit', 'label' => 'Caution', 'value' => Number::currency(0, (string) $this->offer->currency, 'fr')], collect($lines)->firstWhere('key', 'deposit'));
+        $this->offer->update(['details' => ['property_type' => 'apartment', 'rental_type' => 'long_term', 'deposit_months' => 2, 'advance_months' => 0]]);
+        $lines = collect($this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines'))->keyBy('key');
+        $this->assertSame(['Caution', '2 mois'], [$lines['deposit']['label'], $lines['deposit']['value']]);
+        $this->assertFalse($lines->has('advance'));
+        $this->offer->update(['details' => ['property_type' => 'apartment', 'rental_type' => 'long_term', 'deposit_months' => 2, 'advance_months' => 1]]);
+        $lines = collect($this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines'))->keyBy('key');
+        $this->assertSame(['Avance de loyer', '1 mois'], [$lines['advance']['label'], $lines['advance']['value']]);
 
         // L'éditeur répond : dans la même conversation.
         $this->travel(5)->minutes();

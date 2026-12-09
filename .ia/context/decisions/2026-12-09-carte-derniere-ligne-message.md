@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-carte-message-entier.md
+
 # `2026-12-09` — La dernière ligne d'une carte de « Messages » est toujours le texte envoyé
 
 Remplace (en partie) : 2026-12-09-cartes-messages-expediteur.md (la dernière ligne : le message, ou l'étape)

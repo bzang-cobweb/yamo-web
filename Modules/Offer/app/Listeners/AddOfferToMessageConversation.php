@@ -3,10 +3,12 @@
 namespace Modules\Offer\Listeners;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferMessage;
 use Modules\Offer\Support\OfferHeading;
@@ -52,7 +54,7 @@ final class AddOfferToMessageConversation
     }
 
     /**
-     * Le prix comme sur la fiche (« Loyer » ou « Prix », « 60 000 FCFA / jour »), l'adresse comme sur la fiche (complète
+     * Le prix comme sur la fiche (« Loyer » ou « Prix », « 60 000 FCFA / jour »), la caution et l'avance, l'adresse comme sur la fiche (complète
      * pour son propriétaire ou quand elle est montrée ; masquée, aucune), la date de disponibilité si elle est renseignée.
      *
      * @return list<array{key: string, label: string, value: string}>
@@ -66,6 +68,23 @@ final class AddOfferToMessageConversation
         $price = $domain->formattedPrice($offer, $locale);
         if ($price !== null) {
             $lines[] = ['key' => 'price', 'label' => $domain->priceLabelFor($offer), 'value' => $price];
+        }
+        // La caution et l'avance, comme sur la fiche (décision 2026-12-09-info-caution-avance) : au mois, « Caution : 2 mois »,
+        // « Avance de loyer : 3 mois », s'il y en a ; un meublé, « Caution » et son montant, toujours (0 sans montant).
+        $rental = RentalTypeEnum::of($offer);
+        if ($rental !== null && $offer->price !== null) {
+            $money = fn (float $amount): string => Number::currency($amount, (string) $offer->currency, $locale);
+            if ($rental->isFurnished()) {
+                $deposit = is_numeric($value = $offer->detail('deposit')) ? (float) $value : 0.0;
+                $lines[] = ['key' => 'deposit', 'label' => (string) __('offer::rental.deposit'), 'value' => $money($deposit)];
+            } else {
+                foreach (['deposit', 'advance'] as $kind) {
+                    $count = is_numeric($value = $offer->detail($kind.'_months')) ? (int) $value : 0;
+                    if ($count > 0) {
+                        $lines[] = ['key' => $kind, 'label' => (string) __('offer::rental.'.$kind.'_months'), 'value' => $count.' '.__('offer::rental.months')];
+                    }
+                }
+            }
         }
         $address = $owner || $offer->showsAddressPublicly() ? $offer->fullAddress() : null;
         if ($address !== null) {
