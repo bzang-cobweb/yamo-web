@@ -34,7 +34,7 @@ class BookingReviewGuestForm extends Form
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer', 'user', 'guestReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer', 'user', 'guestReview', 'offerReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('reviewGuest', $booking);
         $this->booking = $booking;
         $this->rating = $booking->guestReview;
@@ -89,6 +89,15 @@ class BookingReviewGuestForm extends Form
     public function subtitle(): ?string
     {
         return null;
+    }
+
+    /**
+     * Le membre a déjà donné le sien : il se lira une fois celui-ci envoyé (à l'aveugle, décisions
+     * 2026-12-08-avis-a-l-aveugle et 2026-12-09-avis-formulaire-note).
+     */
+    public function notice(): ?string
+    {
+        return $this->rating === null && $this->booking?->offerReview !== null ? __('offer::guest_review.other_given') : null;
     }
 
     public function fitsContent(): bool

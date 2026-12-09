@@ -154,6 +154,9 @@ return [
     ],
     // Le titre de la page d'une demande (décision 2026-11-22-detail-titre-sejour-visite).
     'detail_title' => ['stay' => 'Demande de séjour', 'visit' => 'Demande de visite'],
+    // Une demande terminée, sur sa carte de « Messages » (décision 2026-12-09-carte-demande-statut).
+    'card_completed' => ['stay' => 'Séjour terminé', 'visit' => 'Visite terminée'],
+    'card_expired' => ['stay' => 'Demande de séjour expirée', 'visit' => 'Demande de visite expirée'],
     // Le titre de la barre du haut de la page d'une demande (décision 2026-11-22-detail-titre-compose-et-dates).
     'detail' => ['mine' => 'Ma réservation', 'received' => ':Request reçue', 'lines_title' => 'Détail :request'],
     // Les messages dans le fil d'une demande (décision 2026-12-04-messages-demande).

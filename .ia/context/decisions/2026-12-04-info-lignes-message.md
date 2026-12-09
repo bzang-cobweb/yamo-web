@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-09-message-lien-offre.md
+
 # `2026-12-04` — « Info » d'un message à l'éditeur : les informations de l'offre
 
 - **Type** : décision

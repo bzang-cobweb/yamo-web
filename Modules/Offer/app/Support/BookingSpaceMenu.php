@@ -344,6 +344,40 @@ final class BookingSpaceMenu
     }
 
     /**
+     * « Laisser un avis » pour `$user`, selon la règle des avis : le séjour terminé, son avis pas encore donné (donné, il se
+     * modifie depuis son bloc, décision 2026-12-08-avis-bouton-tant-que-pas-donne) ; le propriétaire seulement une fois
+     * l'avis du membre donné (décision 2026-12-08-laisser-avis-apres-le-membre). Servi en bas de la page de la demande et
+     * dans le fil de ses avis (décision 2026-12-09-fil-avis-laisser-un-avis).
+     *
+     * @return array{label: string, form: string, link: string}|null
+     */
+    public function reviewButton(Booking $booking, User $user): ?array
+    {
+        return $this->leaveReview($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+    }
+
+    /** @return array{label: string, form: string, link: string}|null */
+    private function leaveReview(Booking $booking, bool $mine, bool $owner): ?array
+    {
+        if (($owner ? $booking->guestReview : $booking->offerReview) !== null) {
+            return null;
+        }
+        if ($owner && $booking->offerReview === null) {
+            return null;
+        }
+        $form = $this->reviewForm($booking, $mine, $owner);
+        if ($form === null) {
+            return null;
+        }
+
+        return [
+            'label' => (string) __($owner ? 'offer::guest_review.button' : 'offer::booking.review_cta'),
+            'form' => $form,
+            'link' => '/profile/'.$form.'?record='.$booking->getKey(),
+        ];
+    }
+
+    /**
      * Les boutons de la demande pour `$user`, dans l'ordre (le principal, puis le second) : ceux du bas de sa page, posés
      * aussi sur sa carte du calendrier (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
      *
@@ -383,15 +417,8 @@ final class BookingSpaceMenu
             // « Modifier » n'est plus en bas : le bloc « Dates » l'ouvre (décision 2026-12-08-modifier-par-le-bloc-dates).
             $footer = $form((string) __('offer::booking.cancel.button'), BookingCancelForm::name(), true);
         } else {
-            // Pas encore donné : « Laisser un avis » en bas aussi ; donné, il se modifie depuis son bloc (décision
-            // 2026-12-08-avis-bouton-tant-que-pas-donne).
-            $review = ($owner ? $booking->guestReview : $booking->offerReview) === null ? $this->reviewForm($booking, $mine, $owner) : null;
-            // Le propriétaire : seulement une fois l'avis du membre donné ; avant, l'invitation (décision
-            // 2026-12-08-laisser-avis-apres-le-membre).
-            if ($owner && $booking->offerReview === null) {
-                $review = null;
-            }
-            $leave = $review === null ? null : $form((string) __($owner ? 'offer::guest_review.button' : 'offer::booking.review_cta'), $review);
+            $review = $this->leaveReview($booking, $mine, $owner);
+            $leave = $review === null ? null : $form($review['label'], $review['form']);
             // Chez le propriétaire, « Inviter à donner un avis » d'abord, « Laisser votre avis » à côté (décision
             // 2026-12-08-inviter-avis-prioritaire).
             $invite = $owner && $booking->canInviteReview() ? $form((string) __('offer::booking.invite_review.button'), BookingInviteReviewForm::name()) : null;

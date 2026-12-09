@@ -18,6 +18,7 @@ use Modules\Offer\Listeners\NotifyOwnerOfBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingNotifierService;
 use Modules\Offer\Services\BookingThreadDetailsService;
+use Modules\Offer\Support\BookingSpaceMenu;
 use Tests\TestCase;
 
 /**
@@ -66,7 +67,9 @@ class BookingListenersTest extends TestCase
         $event = new ConversationSerializing($conversation, $reader, ['title' => 'Avant']);
         app(AddBookingToConversation::class)->handle($event);
 
-        $this->assertSame(['title' => 'Après'], $event->data);
+        $this->assertSame('Après', $event->data['title']);
+        // Dans le menu ⋮, la page de la réservation (décision 2026-12-09-avis-lien-reservation).
+        $this->assertSame([BookingSpaceMenu::link($booking)], array_column($event->data['menu'], 'link'));
     }
 
     public function test_the_conversation_listener_ignores_other_conversations(): void

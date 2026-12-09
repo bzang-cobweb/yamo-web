@@ -40,7 +40,7 @@ class OfferReviewForm extends Form
     /** `?record=` est le séjour : son avis, un par séjour (décision 2026-12-07-avis-par-sejour). */
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer.user', 'offerReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer.user', 'offerReview', 'guestReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('review', $booking);
 
         $this->booking = $booking;
@@ -94,6 +94,15 @@ class OfferReviewForm extends Form
     public function subtitle(): ?string
     {
         return null;
+    }
+
+    /**
+     * Le propriétaire a déjà donné le sien : il se lira une fois celui-ci envoyé (à l'aveugle, décisions
+     * 2026-12-08-avis-a-l-aveugle et 2026-12-09-avis-formulaire-note).
+     */
+    public function notice(): ?string
+    {
+        return $this->review === null && $this->booking?->guestReview !== null ? __('offer::review.other_given') : null;
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

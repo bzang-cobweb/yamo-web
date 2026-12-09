@@ -17,6 +17,8 @@ return [
         'filter_type' => 'Message',
         'title' => 'Message',
         'reply' => 'Écrire',
+        // Le lien du menu ⋮ vers la fiche de l'offre (décision 2026-12-09-message-lien-offre).
+        'view_offer' => 'Voir l\'offre',
         'subject' => 'Nouveau message au sujet de « :offer »',
         'intro' => ':name vous a écrit au sujet de « :offer ».',
         'open_app' => 'Répondez depuis l\'onglet Notifications de :app.',

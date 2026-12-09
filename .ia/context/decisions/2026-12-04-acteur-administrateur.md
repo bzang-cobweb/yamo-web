@@ -1,3 +1,6 @@
+Remplacée par : 2026-12-09-back-office-nom-app.md
+
+
 # `2026-12-04` — Dans les notifications, un compte du back-office est « Administrateur »
 
 - **Type** : décision

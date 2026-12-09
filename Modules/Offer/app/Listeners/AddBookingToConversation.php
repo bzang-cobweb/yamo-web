@@ -5,8 +5,10 @@ namespace Modules\Offer\Listeners;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Services\BookingThreadDetailsService;
 use Modules\Offer\Support\BookingCache;
+use Modules\Offer\Support\BookingSpaceMenu;
 
 /**
  * Sur la page d'une notification du fil d'une demande (`booking:12`), la demande et ce qu'en voit
@@ -17,6 +19,7 @@ final class AddBookingToConversation
     public function __construct(
         private readonly BookingThreadDetailsService $bookingThreadDetailsService,
         private readonly BookingCache $bookingCache,
+        private readonly BookingSpaceMenu $bookingSpaceMenu,
     ) {}
 
     public function handle(ConversationSerializing $event): void
@@ -34,6 +37,22 @@ final class AddBookingToConversation
         if ($event->conversation->topic === Conversation::TOPIC_REVIEW) {
             $event->data['title'] = (string) __('conversation::list.topics.review');
             $event->data['type_label'] = (string) __('conversation::list.topics.review').' · '.$booking->type->label();
+            // En bas, « Laisser un avis » selon la règle des avis, comme sur la page de la demande (décision
+            // 2026-12-09-fil-avis-laisser-un-avis).
+            $review = $this->bookingSpaceMenu->reviewButton($booking, $event->reader);
+            if ($review !== null) {
+                $event->data['link'] = $review['link'];
+                $event->data['link_label'] = $review['label'];
+                $event->keepsLink = true;
+            }
         }
+        // Son menu ⋮, celle de la demande comme celle de ses avis : la page de la réservation, « Ma réservation » pour le
+        // membre, « Demande de séjour reçue » pour le propriétaire, comme dans leurs listes (décision
+        // 2026-12-09-avis-lien-reservation).
+        $owner = $event->reader !== null && (int) $booking->offer?->user_id === (int) $event->reader->getKey();
+        $label = $owner
+            ? __('offer::booking.detail.received', ['request' => BookingNotification::requestLabel($booking->type)])
+            : __('offer::booking.detail.mine');
+        $event->data['menu'] = [['key' => 'booking', 'label' => (string) $label, 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null]];
     }
 }

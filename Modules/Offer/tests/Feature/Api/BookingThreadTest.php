@@ -23,6 +23,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Services\BookingService;
+use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\BookingText;
 use Tests\TestCase;
 
@@ -560,11 +561,11 @@ class BookingThreadTest extends TestCase
         // La pastille de « Discussion » : la demande reçue, non lue tant que le propriétaire n'a pas ouvert sa conversation.
         $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
 
-        // La discussion : « Écrire » seulement ; pas de menu ⋮ (décision 2026-12-08-notification-demande-sans-menu).
+        // La discussion : « Écrire » ; dans le menu ⋮, la page de la réservation (décision 2026-12-09-avis-lien-reservation).
         foreach ([$this->guest, $this->owner] as $reader) {
             $this->assertSame($write, [$thread($reader)['link'], $thread($reader)['link_label']]);
             $this->assertArrayNotHasKey('secondary_link', $thread($reader));
-            $this->assertSame([], $thread($reader)['menu']);
+            $this->assertSame([BookingSpaceMenu::link($booking)], array_column($thread($reader)['menu'], 'link'));
         }
 
         // En attente : « Annuler » pour le membre, « Accepter » et « Refuser » pour le propriétaire.
@@ -657,6 +658,20 @@ class BookingThreadTest extends TestCase
         $invited = $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->get()->last();
         $this->assertSame(['review_invited', 'Merci pour votre séjour !'], [$invited->event, $invited->body]);
         Notification::assertSentTo($this->guest, BookingReviewInvitation::class);
+        // Sa page : dans le menu ⋮, la page de la réservation, « Ma réservation » pour le membre, « Demande de séjour reçue »
+        // pour le propriétaire (décision 2026-12-09-avis-lien-reservation) ; la page de la demande, le même.
+        $reviewMenu = fn (User $reader): array => $call($reader, 'GET', '/conversations/'.$booking->conversation(Conversation::TOPIC_REVIEW)->uuid)->assertOk()->json('data.menu');
+        $this->assertSame([['key' => 'booking', 'label' => 'Ma réservation', 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null]], $reviewMenu($this->guest));
+        $this->assertSame(['Demande de séjour reçue', BookingSpaceMenu::link($booking)], [$reviewMenu($this->owner)[0]['label'], $reviewMenu($this->owner)[0]['link']]);
+        $this->assertSame($reviewMenu($this->guest), $call($this->guest, 'GET', '/conversations/'.$booking->conversation(Conversation::TOPIC_BOOKING)->uuid)->json('data.menu'));
+        // En bas du fil de ses avis, « Laisser un avis » selon la règle des avis : le membre d'abord, le propriétaire une fois
+        // l'avis du membre donné (décision 2026-12-09-fil-avis-laisser-un-avis).
+        $reviewButton = fn (User $reader): array => array_values(array_intersect_key($call($reader, 'GET', '/conversations/'.$booking->conversation(Conversation::TOPIC_REVIEW)->uuid)->assertOk()->json('data'), ['link' => 0, 'link_label' => 0]));
+        $this->assertSame(['/profile/offer.review?record='.$booking->getKey(), 'Laisser un avis'], $reviewButton($this->guest));
+        $this->assertSame([null, null], $reviewButton($this->owner));
+        // Son formulaire, rien de l'autre encore : pas de note.
+        $notice = fn (User $reader, string $form): ?string => $call($reader, 'GET', "/forms/{$form}?record={$booking->getKey()}")->assertOk()->json('data.notice');
+        $this->assertNull($notice($this->guest, 'offer.review'));
 
         // À l'aveugle : le membre a donné le sien ; le propriétaire, qui peut encore donner le sien, voit qu'il est donné
         // sans le lire (décision 2026-12-08-avis-a-l-aveugle).
@@ -669,12 +684,19 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['Laisser votre avis', 'offer.booking.review-guest'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
         $this->assertSame(['Avis du membre', "Déjà donné : il s'affichera quand vous aurez donné le vôtre.", true], [$other($this->owner)['label'], $other($this->owner)['description'], $other($this->owner)['info']]);
         $this->assertNull($other($this->guest));
+        $this->assertSame([null, null], $reviewButton($this->guest));
+        $this->assertSame(['/profile/offer.booking.review-guest?record='.$booking->getKey(), 'Laisser votre avis'], $reviewButton($this->owner));
+        // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
+        $this->assertSame('Le membre a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
+        // Le sien donné : plus de note.
+        $this->assertNull($notice($this->guest, 'offer.review'));
 
         // Les avis donnés : leurs blocs sur la page ; plus d'invitation possible.
         $booking->guestReview()->create(['user_id' => $this->owner->getKey(), 'rating' => 4.5, 'comment' => 'Soigneuse.']);
         // Donnés, ils se modifient depuis leur bloc : plus de bouton en bas.
         $this->assertNull($footer($this->guest));
         $this->assertNull($footer($this->owner));
+        $this->assertSame([null, null], $reviewButton($this->owner));
         // L'avis de l'autre, à lire, après le sien et avant « Discussion ».
         $this->assertSame(['Avis du membre (5)', 'Parfait.', true], [$other($this->owner)['label'], $other($this->owner)['description'], $other($this->owner)['info']]);
         $this->assertSame(['Avis du propriétaire (4,5)', 'Soigneuse.', true], [$other($this->guest)['label'], $other($this->guest)['description'], $other($this->guest)['info']]);

@@ -15,6 +15,7 @@ use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
 use Modules\Offer\Services\BookingService;
+use Modules\Offer\Support\BookingSpaceMenu;
 use Tests\TestCase;
 
 /**
@@ -114,9 +115,9 @@ class InviteReviewsCommandTest extends TestCase
         $page = $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
         $this->assertSame(['Avis du membre demandé', 'Note du membre demandée'], array_column($page['history'], 'label'));
-        // Les lignes de la réservation, celles de la conversation d'une demande ; sans menu ⋮ (décision
-        // 2026-12-08-notification-demande-sans-menu).
-        $this->assertSame([], $page['menu']);
+        // Les lignes de la réservation, celles de la conversation d'une demande ; dans le menu ⋮, la page de la réservation
+        // (décision 2026-12-09-avis-lien-reservation).
+        $this->assertSame([['Demande de séjour reçue', BookingSpaceMenu::link($booking)]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
         $this->assertContains('arrival', array_column($page['booking']['lines'], 'key'));
         $this->assertContains('departure', array_column($page['booking']['lines'], 'key'));
     }

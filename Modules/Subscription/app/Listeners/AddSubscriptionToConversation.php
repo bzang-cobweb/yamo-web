@@ -12,9 +12,8 @@ use Modules\Notification\Support\StatusBox;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
-use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
-use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -23,7 +22,7 @@ use Modules\Subscription\Support\ExtendAction;
  *   abonnement, en note centrée sans cadre (décision 2026-12-04-encadre-note-centree) : son statut réel en pastille, seul
  *   (décision 2026-12-04-encadre-statut-seul) ;
  * - en bas, « Écrire » à l'équipe, plus « Voir » (décision 2026-12-04-messages-abonnement) ;
- * - « Info » : les lignes « Valable jusqu'au » (validé), « Abonnement », « Référence » (décision
+ * - « Info paiement » (décision 2026-12-09-info-paiement) : les lignes « Valable jusqu'au » (validé), « Abonnement », « Référence » (décision
  *   2026-12-04-info-reference-abonnement) ;
  * - « Info » garde un texte sous l'en-tête de l'offre ou du partenaire (décision 2026-12-04-info-texte-abonnement) :
  *   toujours les indications de paiement de son pays (Orange Money, MTN MoMo…), à la place du message (décision
@@ -37,6 +36,11 @@ final class AddSubscriptionToConversation
             return;
         }
         $event->data['info_text'] = true;
+        // « Info paiement » au lieu de « Info », le titre de son panneau compris (décision 2026-12-09-info-paiement).
+        $event->data['menu'] = array_map(
+            fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'label' => (string) __('subscription::subscription.info.menu')] : $entry,
+            (array) ($event->data['menu'] ?? []),
+        );
 
         $subscription = UserSubscription::query()->find($event->context['subscription_id'] ?? 0);
         if ($subscription === null) {

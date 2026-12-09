@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-09-message-lien-offre.md
+
 # `2026-12-06` — « Info » d'une discussion : une ligne vers l'offre
 
 Complète : 2026-12-04-info-lignes-message.md

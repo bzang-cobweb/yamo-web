@@ -34,4 +34,6 @@ return [
     'filter_type' => 'Bewertungen',
     'stays_count' => '{0} Kein abgeschlossener Aufenthalt|{1} :count abgeschlossener Aufenthalt|[2,*] :count abgeschlossene Aufenthalte',
     'to_review' => '{1} :count Bewertung abzugeben|[2,*] :count Bewertungen abzugeben',
+    // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
+    'other_given' => 'Das Mitglied hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
 ];

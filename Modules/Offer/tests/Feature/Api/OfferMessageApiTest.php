@@ -3,7 +3,6 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Number;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
@@ -12,7 +11,6 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
-use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferMessage;
@@ -176,25 +174,14 @@ class OfferMessageApiTest extends TestCase
         // Sous le titre de la page, son titre composé (décision 2026-12-09-message-offre-sous-titre).
         $this->assertSame(OfferCardTitle::of($this->offer, 'fr')[1], $page['type_label']);
         $this->assertNotNull($page['type_label']);
-        // Dans « Info », l'offre : son prix comme sur la fiche (décision 2026-12-04-info-lignes-message) ; sans prix, aucune
-        // ligne de prix.
-        $this->assertNull(collect($page['info_lines'] ?? [])->firstWhere('key', 'price'));
-        $this->offer->update(['price' => 60000]);
-        $domain = app(DomainRegistry::class)->require();
-        $lines = $this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines');
-        $this->assertSame(['key' => 'price', 'label' => (string) $domain->priceLabel(), 'value' => (string) $domain->formattedPrice($this->offer->fresh(), 'fr')], collect($lines)->firstWhere('key', 'price'));
-        // En tête, l'offre, en lien vers sa fiche (décisions 2026-12-06-info-message-lien-offre et 2026-12-06-info-lien-offre-partout).
-        $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => 'Studio Bonapriso', 'link' => '/offers/'.$this->offer->getKey()], $lines[0]);
-        // La caution et l'avance comme sur la fiche (décision 2026-12-09-info-caution-avance) : un meublé, sa caution, toujours,
-        // 0 sans montant ; au mois, ses mois de caution et d'avance, s'il y en a.
-        $this->assertSame(['key' => 'deposit', 'label' => 'Caution', 'value' => Number::currency(0, (string) $this->offer->currency, 'fr')], collect($lines)->firstWhere('key', 'deposit'));
-        $this->offer->update(['details' => ['property_type' => 'apartment', 'rental_type' => 'long_term', 'deposit_months' => 2, 'advance_months' => 0]]);
-        $lines = collect($this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines'))->keyBy('key');
-        $this->assertSame(['Caution', '2 mois'], [$lines['deposit']['label'], $lines['deposit']['value']]);
-        $this->assertFalse($lines->has('advance'));
-        $this->offer->update(['details' => ['property_type' => 'apartment', 'rental_type' => 'long_term', 'deposit_months' => 2, 'advance_months' => 1]]);
-        $lines = collect($this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.info_lines'))->keyBy('key');
-        $this->assertSame(['Avance de loyer', '1 mois'], [$lines['advance']['label'], $lines['advance']['value']]);
+        // Plus de « Info » : dans le menu ⋮, « Voir l'offre », sa fiche (décision 2026-12-09-message-lien-offre).
+        $this->assertSame([['key' => 'offer', 'label' => "Voir l'offre", 'link' => '/offers/'.$this->offer->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
+        $this->assertArrayNotHasKey('info_lines', $page);
+        // Une offre que le membre ne peut plus ouvrir (dépubliée) : pas de lien ; son éditeur, lui, le garde.
+        $this->offer->update(['status' => 'draft']);
+        $this->assertSame([], $this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.menu'));
+        $this->assertSame(['/offers/'.$this->offer->getKey()], array_column($this->api($this->publisher, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.menu'), 'link'));
+        $this->offer->update(['status' => 'published']);
 
         // L'éditeur répond : dans la même conversation.
         $this->travel(5)->minutes();

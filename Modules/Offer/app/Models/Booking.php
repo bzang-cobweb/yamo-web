@@ -490,11 +490,34 @@ class Booking extends Model implements Conversable
     /** « Demande de séjour · le logement », « Avis · le logement » (décisions 2026-12-09-cartes-messages-expediteur et 2026-12-09-conversation-avis). */
     public function conversationCard(string $topic, User $reader): array
     {
-        $kind = $topic === Conversation::TOPIC_REVIEW ? (string) __('conversation::list.topics.review') : (string) __('offer::booking.notify.card_title.'.$this->type->value);
+        $kind = $topic === Conversation::TOPIC_REVIEW ? (string) __('conversation::list.topics.review') : $this->cardStatusLabel();
 
         $name = (string) $this->offer?->getTranslation('title', app()->getLocale());
 
         return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
+    }
+
+    /**
+     * Sur sa carte de « Messages », où elle en est (décision 2026-12-09-carte-demande-statut) : « Demande de séjour
+     * acceptée », « … refusée », « … annulée », « … expirée », « Séjour terminé » (terminée, ou acceptée et passée) ; en
+     * attente, « Demande de séjour ».
+     */
+    private function cardStatusLabel(): string
+    {
+        if ($this->isCompleted()) {
+            return (string) __('offer::booking.card_completed.'.$this->type->value);
+        }
+        if ($this->status === BookingStatusEnum::EXPIRED) {
+            return (string) __('offer::booking.card_expired.'.$this->type->value);
+        }
+        $step = match ($this->status) {
+            BookingStatusEnum::ACCEPTED => BookingStepEnum::ACCEPTED,
+            BookingStatusEnum::REFUSED => BookingStepEnum::REFUSED,
+            BookingStatusEnum::CANCELLED => BookingStepEnum::CANCELLED,
+            default => null,
+        };
+
+        return $step === null ? (string) __('offer::booking.notify.card_title.'.$this->type->value) : BookingNotification::stepLabel($step, $this->type);
     }
 
     public function conversationPage(string $topic, User $reader): array

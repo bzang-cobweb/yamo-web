@@ -229,6 +229,16 @@ class SubscriptionTest extends TestCase
         ], $page->json('data.info_lines'));
         // Sous le titre de la barre, le type du fil, avec la durée de l'abonnement (décision 2026-12-04-type-sous-le-titre).
         $this->assertSame('Abonnement · 3 mois', $page->json('data.type_label'));
+        // Dans le menu ⋮, « Info paiement » au lieu de « Info » (décision 2026-12-09-info-paiement).
+        $this->assertSame('Info paiement', collect($page->json('data.menu'))->firstWhere('key', 'info')['label']);
+        // Après « Offre », son adresse et ses indications, selon les règles de la fiche (décision
+        // 2026-12-09-info-paiement-adresse) : toujours pour son propriétaire ; masquée, pas pour les autres.
+        $first->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey(), 'indication' => ['fr' => 'Portail vert, 2e étage']]);
+        $first->forceFill(['address_visibility' => Offer::ADDRESS_NEVER])->save();
+        $lines = collect($this->conversationPage($owner, $first->fresh())->assertOk()->json('data.info_lines'));
+        $this->assertSame(['offer', 'address', 'indication'], $lines->take(3)->pluck('key')->all());
+        $this->assertSame(['Portail vert, 2e étage', "Indications sur l'adresse"], [$lines[2]['value'], $lines[2]['label']]);
+        $this->assertStringContainsString('Rue Joss', $lines[1]['value']);
         // En tête, l'encadré de son abonnement, centré, sans bordure (décision 2026-12-04-encadre-abonnement).
         // Le statut seul (décision 2026-12-04-encadre-statut-seul).
         $this->assertSame([
@@ -240,7 +250,8 @@ class SubscriptionTest extends TestCase
             'bordered' => false,
             'attached' => true,
             'fit' => true,
-            'filled' => true,
+            // Sans fond (décision 2026-12-09-statut-sans-fond).
+            'filled' => false,
         ], $page->json('data.boxes.0'));
         // L'abonnement en tête du texte de l'alerte (décision 2026-12-04-notification-abonnement).
         $this->assertStringStartsWith('Abonnement : 3 mois', $this->alertText($owner, SubscriptionNotification::REFUSED));
@@ -248,7 +259,7 @@ class SubscriptionTest extends TestCase
         // 2026-12-08-conversations).
         $this->assertSame(["Demande d'abonnement · 3 mois", 'Abonnement refusé · 3 mois'], array_column($page->json('data.history'), 'label'));
         $this->assertSame([(string) $owner->getKey(), ''], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
-        $this->assertSame('Administrateur', $page->json('data.history.1.actor.name'));
+        $this->assertSame('Stay', $page->json('data.history.1.actor.name'));
     }
 
     public function test_the_owner_writes_to_the_team_from_the_conversation_and_the_team_replies(): void
@@ -287,7 +298,7 @@ class SubscriptionTest extends TestCase
         $this->assertSame('/profile/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
         $messages = array_values(array_filter($page->json('data.history'), fn (array $step): bool => $step['label'] === 'Message'));
         $this->assertSame(["J'ai payé par MTN MoMo.", 'Bien reçu, merci.'], array_column($messages, 'message'));
-        $this->assertSame('Administrateur', $messages[1]['actor']['name']);
+        $this->assertSame('Stay', $messages[1]['actor']['name']);
     }
 
     public function test_the_payment_instructions_are_those_of_the_country_of_the_offer(): void
@@ -383,7 +394,7 @@ class SubscriptionTest extends TestCase
         // « Info » : le même statut qu'en tête (décision 2026-12-05-info-abonnement-meme-statut).
         $this->assertSame($box['tag'], $page->json('data.tag'));
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
-        $this->assertSame(['Administrateur', 'A', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
+        $this->assertSame(['Stay', 'S', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         // L'étape et sa durée ; jusqu'à quand, dans « Info » (`HasSubscriptions::subscriptionStepLabel`).
         $this->assertSame('Abonnement validé · 3 mois', $validated['label']);
         // Traité : ne se traite plus.

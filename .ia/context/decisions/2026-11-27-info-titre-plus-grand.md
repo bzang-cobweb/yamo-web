@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-09-info-titre-compact.md
+
 # `2026-11-27` — Panneau « Info » d'une notification : un titre plus grand
 
 - **Type** : décision

@@ -30,4 +30,6 @@ return [
         'comment' => 'Kommentar',
         'created_at' => 'Datum',
     ],
+    // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
+    'other_given' => 'Der Gastgeber hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
 ];

@@ -85,6 +85,8 @@ return [
     ],
     // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
     'info' => [
+        // Le menu ⋮ d'une conversation d'abonnement, et le titre de son panneau (décision 2026-12-09-info-paiement).
+        'menu' => 'Payment info',
         'valid_until' => 'Valid until',
     ],
     // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).

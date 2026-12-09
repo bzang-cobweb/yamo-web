@@ -150,7 +150,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
             $this->assertSame($labels, array_column($page['history'], 'label'));
             // L'étape de l'équipe : « Administrateur » en tête de sa bulle, sans page (décision 2026-12-05-fil-equipe-administrateur).
             $accepted = collect($page['history'])->firstWhere('label', 'Partenaire accepté');
-            $this->assertSame(['Administrateur', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
+            $this->assertSame(['Stay', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
             // Une conversation de groupe (décision 2026-11-27-notification-group).
             $this->assertTrue($page['group']);
             // Le menu ⋮ : « Info » seul, la fiche du partenaire (décisions 2026-11-27-info-partenaire-en-panneau et
@@ -163,9 +163,10 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // 2026-12-03-messages-sans-modifier).
             $this->assertNull($page['lines_title']);
             // Sa page de gestion : en tête, le statut de sa validation (décisions 2026-12-03-partenaire-page-de-gestion,
-            // 2026-12-05-fil-partenaire-statut-validation et 2026-12-05-statut-notification-partout).
+            // 2026-12-05-fil-partenaire-statut-validation et 2026-12-05-statut-notification-partout) ; sans fond (décision
+            // 2026-12-09-statut-sans-fond).
             $this->assertNull($partner->fresh()->expires_at);
-            $this->assertSame(['top', ['label' => 'Validé', 'tone' => 'success'], true, true], [$page['boxes'][0]['position'], $page['boxes'][0]['tag'], $page['boxes'][0]['attached'], $page['boxes'][0]['filled']]);
+            $this->assertSame(['top', ['label' => 'Validé', 'tone' => 'success'], true, false], [$page['boxes'][0]['position'], $page['boxes'][0]['tag'], $page['boxes'][0]['attached'], $page['boxes'][0]['filled']]);
             $this->assertCount(1, $page['boxes']);
             // Sous le titre, le type puis « Validation », comme « Abonnement · 12 mois » (décision 2026-12-05-fil-partenaire-sous-titre).
             $this->assertSame('Partenaire · Validation', $page['type_label']);

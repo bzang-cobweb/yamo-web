@@ -35,4 +35,6 @@ return [
     // « Avis » de la page d'une offre : ses séjours terminés (décision 2026-12-07-avis-proprietaire-page-demande).
     'stays_count' => '{0} Aucun séjour terminé|{1} :count séjour terminé|[2,*] :count séjours terminés',
     'to_review' => '{1} :count avis à donner|[2,*] :count avis à donner',
+    // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
+    'other_given' => 'Le membre a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',
 ];

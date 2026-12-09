@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-09-avis-lien-reservation.md
+
 # `2026-12-08` — Page d'une notification de demande : sans menu ⋮, « Demande · Séjour » sous le titre
 
 Remplace (en partie) : 2026-12-04-type-sous-le-titre.md (« Réservation · Séjour ») et 2026-11-27-menu-notification-serveur

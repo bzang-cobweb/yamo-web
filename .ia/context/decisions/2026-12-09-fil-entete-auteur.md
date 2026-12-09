@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-fil-date-sur-les-siens.md
+
 # `2026-12-09` — Dans une conversation, les messages des autres portent la photo, le nom et la date de leur auteur
 
 Remplace : 2026-11-21-conversation-sans-photo.md ; Complète : 2026-12-09-fil-sans-toi.md

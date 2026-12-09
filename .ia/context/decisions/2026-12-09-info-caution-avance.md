@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-09-message-lien-offre.md
+
 # `2026-12-09` — « Info » d'un échange sur une offre : la caution et l'avance de loyer
 
 - **Type** : décision

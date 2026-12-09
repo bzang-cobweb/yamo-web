@@ -1,4 +1,4 @@
-Remplacée en partie par : 2026-12-09-conversation-groupe.md ; 2026-12-09-carte-derniere-ligne-message.md ; 2026-12-09-carte-abonnement.md
+Remplacée en partie par : 2026-12-09-conversation-groupe.md ; 2026-12-09-carte-derniere-ligne-message.md ; 2026-12-09-carte-abonnement.md ; 2026-12-09-carte-demande-statut.md
 
 # `2026-12-09` — Une carte de « Messages » montre toujours l'auteur du dernier message
 

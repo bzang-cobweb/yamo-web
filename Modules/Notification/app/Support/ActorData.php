@@ -41,8 +41,8 @@ final class ActorData
     }
 
     /**
-     * Qui agit dans une notification : un compte du back-office (super administrateur, accès au back-office) est
-     * « Administrateur », sans photo ni page (décision 2026-12-04-acteur-administrateur) ; les autres, comme `from()`.
+     * Qui agit dans une notification : un compte du back-office (super administrateur, accès au back-office) porte
+     * le nom de l'app (décision 2026-12-09-back-office-nom-app), sans photo ni page (décision 2026-12-04-acteur-administrateur) ; les autres, comme `from()`.
      *
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
@@ -59,14 +59,14 @@ final class ActorData
     }
 
     /**
-     * « Administrateur », sans photo ni page : un compte du back-office, ou l'équipe quand l'action n'a pas d'auteur
+     * Le nom de l'app (« Stay », décision 2026-12-09-back-office-nom-app), sans photo ni page : un compte du back-office, ou l'équipe quand l'action n'a pas d'auteur
      * enregistré (la validation d'un partenaire, décision 2026-12-05-fil-equipe-administrateur) ; `$id` vide alors.
      *
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
     public static function administrator(string $id = ''): array
     {
-        $name = (string) __('notification::notification.administrator');
+        $name = (string) config('app.name');
 
         return [
             'id' => $id,

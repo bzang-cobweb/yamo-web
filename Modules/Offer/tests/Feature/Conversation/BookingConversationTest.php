@@ -228,6 +228,37 @@ class BookingConversationTest extends TestCase
         $this->assertNull($api($guest, '/conversations/'.$conversation->uuid)->json('data.link'));
     }
 
+    public function test_the_card_says_where_the_request_stands(): void
+    {
+        // Décision 2026-12-09-carte-demande-statut : la ligne grise de sa carte, son statut, puis l'offre.
+        $offer = $this->home();
+        $offer->update(['title' => ['fr' => 'Studio Bastos']]);
+        $owner = $offer->user;
+        $owner->forceFill(['locale' => 'fr'])->save();
+        $line = function (Booking $booking) use ($owner): string {
+            $conversation = $booking->conversation(Conversation::TOPIC_BOOKING);
+            $items = $this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson('/api/v1/lists/conversations')->json('data.items');
+
+            return (string) collect($items)->firstWhere('id', $conversation->uuid)['subtitle'];
+        };
+        $service = app(BookingService::class);
+
+        $pending = $this->stay($offer, User::factory()->create(), 10, 12);
+        $this->assertSame('Demande de séjour · Studio Bastos', $line($pending));
+        $accepted = $service->answer($this->stay($offer, User::factory()->create(), 20, 22), true);
+        $this->assertSame('Demande de séjour acceptée · Studio Bastos', $line($accepted));
+        $refused = $service->answer($this->stay($offer, User::factory()->create(), 30, 32), false, 'Complet');
+        $this->assertSame('Demande de séjour refusée · Studio Bastos', $line($refused));
+        $cancelled = $service->cancel($this->stay($offer, User::factory()->create(), 40, 42));
+        $this->assertSame('Demande de séjour annulée · Studio Bastos', $line($cancelled));
+        $expired = $this->stay($offer, User::factory()->create(), 50, 52);
+        $expired->forceFill(['status' => BookingStatusEnum::EXPIRED])->save();
+        $this->assertSame('Demande de séjour expirée · Studio Bastos', $line($expired));
+        // Acceptée et passée : terminée.
+        $this->travel(25)->days();
+        $this->assertSame('Séjour terminé · Studio Bastos', $line($accepted));
+    }
+
     public function test_a_long_conversation_opens_on_its_last_page_and_serves_the_earlier_ones(): void
     {
         $offer = $this->home();

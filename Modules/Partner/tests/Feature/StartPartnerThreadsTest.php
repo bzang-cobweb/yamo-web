@@ -83,7 +83,7 @@ class StartPartnerThreadsTest extends TestCase
             // Son statut, ouvert par l'équipe sans auteur : « Administrateur » en tête (décision
             // 2026-12-05-fil-equipe-administrateur).
             $history = $client->getJson('/api/v1/conversations/'.$partner->conversation(Conversation::TOPIC_VALIDATION)->uuid)->assertOk()->json('data.history');
-            $this->assertSame('Administrateur', $history[0]['actor']['name'] ?? null);
+            $this->assertSame('Stay', $history[0]['actor']['name'] ?? null);
         }
 
         // Sa conversation a déjà une ligne : pas de second fil.

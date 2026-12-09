@@ -4,8 +4,8 @@ namespace Modules\Notification\Support;
 
 /**
  * Le statut en tête de la page d'une notification, le même partout (décision 2026-12-05-statut-notification-partout) :
- * une demande, un abonnement, un partenaire. La pastille seule, centrée, sans cadre, collée à la barre du haut d'un
- * bord à l'autre, sur le fond des bulles (décisions 2026-12-04-encadre-statut-seul et 2026-12-04-encadre-note-centree).
+ * une demande, un abonnement, un partenaire. La pastille seule, centrée, sans cadre ni fond, collée à la barre du haut
+ * (décisions 2026-12-04-encadre-statut-seul, 2026-12-04-encadre-note-centree et 2026-12-09-statut-sans-fond).
  */
 final class StatusBox
 {
@@ -26,7 +26,8 @@ final class StatusBox
             'bordered' => false,
             'attached' => true,
             'fit' => true,
-            'filled' => true,
+            // Sans fond : la pastille flotte seule au-dessus des messages (décision 2026-12-09-statut-sans-fond).
+            'filled' => false,
         ];
     }
 

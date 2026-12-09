@@ -34,4 +34,6 @@ return [
     'filter_type' => 'Reviews',
     'stays_count' => '{0} No completed stay|{1} :count completed stay|[2,*] :count completed stays',
     'to_review' => '{1} :count review to leave|[2,*] :count reviews to leave',
+    // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
+    'other_given' => 'The member has already left their review: you will read it once yours is sent.',
 ];

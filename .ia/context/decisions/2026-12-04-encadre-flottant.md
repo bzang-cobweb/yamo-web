@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-statut-sans-fond.md
+
 # `2026-12-04` — L'encadré du haut flotte par-dessus la conversation
 
 - **Type** : décision
