@@ -186,7 +186,7 @@ class BookingConversationTest extends TestCase
     public function test_the_conversation_page_list_and_unread_count_are_served_to_participants_only(): void
     {
         $offer = $this->home();
-        $guest = User::factory()->create(['locale' => 'fr']);
+        $guest = User::factory()->create(['locale' => 'fr', 'name' => 'zeph.ondoua', 'first_name' => 'Awa', 'last_name' => 'Bella']);
         $owner = $offer->user;
         $owner->forceFill(['locale' => 'fr'])->save();
         $booking = $this->stay($offer, $guest, 10, 13, 'Bonjour.');
@@ -195,17 +195,22 @@ class BookingConversationTest extends TestCase
 
         // La pastille de « Messages » : une non lue chez le propriétaire.
         $this->assertSame(1, $api($owner, '/conversations/unread-count')->assertOk()->json('data.unread'));
-        // L'onglet « Messages » : sa carte, l'autre partie en titre, la demande et l'offre dessous, sa dernière ligne.
+        // L'onglet « Messages » : sa carte, l'autre partie en titre, la demande et l'offre dessous, et
+        // en dernière ligne le texte envoyé, le mot de la demande (décision 2026-12-09-carte-derniere-ligne-message).
         $card = $api($owner, '/lists/conversations')->assertOk()->json('data.items.0');
-        $this->assertSame([(string) $guest->display_name, '/conversations/'.$conversation->uuid, 'Demande de séjour envoyée'], [$card['title'], $card['link'], $card['quote']]);
+        $this->assertSame([(string) $guest->display_name, '/conversations/'.$conversation->uuid, 'Bonjour.'], [$card['title'], $card['link'], $card['quote']]);
         // L'autre partie en petit devant son nom, ses initiales sans photo montrée ; pas de photo de carte (décisions
-        // 2026-12-09-cartes-messages-sans-image et 2026-12-09-cartes-messages-avatar).
-        $this->assertSame(['avatar_inline', (string) $guest->initials, null], [$card['image_layout'] ?? null, $card['initials'] ?? null, $card['image'] ?? null]);
+        // 2026-12-09-cartes-messages-sans-image et 2026-12-09-cartes-messages-avatar) ; une demande n'est pas un groupe : pas
+        // d'initiales, l'app montre une icône d'utilisateur (décision 2026-12-09-icone-utilisateur).
+        $this->assertSame(['avatar_inline', '', null], [$card['image_layout'] ?? null, $card['initials'] ?? null, $card['image'] ?? null]);
 
         // La page : la même forme que la page d'une notification ; ses lignes ; « Écrire ».
         $page = $api($owner, '/conversations/'.$conversation->uuid)->assertOk()->json('data');
         $this->assertSame([(string) $conversation->uuid, 'Demande de séjour envoyée', 'Bonjour.'], [$page['id'], $page['history'][0]['label'], $page['history'][0]['message']]);
         $this->assertSame('/profile/offer.booking.message?record='.$booking->getKey(), $page['link']);
+        // Pas un groupe : l'auteur de la demande sans initiales, l'app montre une icône (décision 2026-12-09-icone-utilisateur).
+        $this->assertSame([(string) $guest->display_name, ''], [$page['history'][0]['actor']['name'], $page['history'][0]['actor']['initials']]);
+        $this->assertFalse($page['group']);
         $this->assertNotEmpty($page['booking']['lines']);
         // Ouverte : lue.
         $this->assertSame(0, $api($owner, '/conversations/unread-count')->json('data.unread'));

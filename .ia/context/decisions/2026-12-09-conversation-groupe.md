@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-carte-groupe-auteur.md
+
 # `2026-12-09` — Une conversation peut être un groupe ; toutes celles d'un partenaire le sont
 
 Remplace (en partie) : 2026-12-09-cartes-messages-expediteur.md (l'auteur du dernier message, pour une conversation de

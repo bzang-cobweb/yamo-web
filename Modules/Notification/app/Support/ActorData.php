@@ -46,10 +46,13 @@ final class ActorData
      *
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
-    public static function forNotification(User $user, ?User $viewer = null): array
+    public static function forNotification(User $user, ?User $viewer = null, bool $initials = true): array
     {
         if (! $user->isSuperAdmin() && ! $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value)) {
-            return self::from($user, $viewer);
+            // Dans les messages, les initiales du nom d'utilisateur, celui qui s'affiche (décision
+            // 2026-12-09-messages-initiales-nom) ; sans (`$initials` faux, hors d'un groupe), l'app montre une icône
+            // d'utilisateur (décision 2026-12-09-icone-utilisateur).
+            return ['initials' => $initials ? self::nameInitials((string) $user->display_name) : ''] + self::from($user, $viewer);
         }
 
         return self::administrator((string) $user->getKey());
@@ -74,5 +77,13 @@ final class ActorData
             // Pas de page : le lien ne mène nulle part dans l'app.
             'link' => '',
         ];
+    }
+
+    /** « demo.visiteur1 » → « DV », « awa » → « A » : la première lettre de ses deux premiers mots, en majuscules. */
+    public static function nameInitials(string $name): string
+    {
+        preg_match_all('/\p{L}+/u', $name, $words);
+
+        return mb_strtoupper(implode('', array_map(fn (string $word): string => mb_substr($word, 0, 1), array_slice($words[0], 0, 2))));
     }
 }

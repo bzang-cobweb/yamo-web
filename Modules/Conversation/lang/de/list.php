@@ -13,4 +13,6 @@ return [
     'reads' => ['any' => 'Alle', 'unread' => 'Ungelesen', 'read' => 'Gelesen'],
     // Le statut d'un sujet (décision 2026-12-09-filtre-messages-statuts).
     'status' => 'Status',
+    // « L'auteur : l'étape » sur la carte d'un groupe (décision 2026-12-09-carte-groupe-auteur).
+    'author_quote' => ':name: :message',
 ];

@@ -5,6 +5,7 @@ namespace Modules\Subscription\Tests\Feature\Conversation;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
@@ -42,14 +43,16 @@ class ConversationFiltersTest extends TestCase
         $partnerName = (string) $partner->getTranslation('name', 'fr');
         app(SubscriptionService::class)->request($partner, Subscription::factory()->create(['type' => 'partner', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
 
-        $cards = fn (string $query): array => array_column($this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
-            ->getJson('/api/v1/lists/conversations'.$query)->assertOk()->json('data.items'), 'subtitle');
+        // Chaque carte par sa ligne grise ; celle d'un groupe, « l'auteur : l'étape », par l'auteur.
+        $line = fn (array $item): string => Str::before((string) $item['subtitle'], ' : ');
+        $cards = fn (string $query): array => array_map($line, $this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/lists/conversations'.$query)->assertOk()->json('data.items'));
 
         $this->assertCount(4, $cards(''));
         $this->assertCount(2, $cards('?filter[about]=offers'));
         $this->assertCount(2, $cards('?filter[about]=partners'));
-        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
-        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[topic][]=validation'));
+        $this->assertSame([(string) $owner->display_name], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
+        $this->assertSame(['Administrateur'], $cards('?filter[about]=partners&filter[topic][]=validation'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription'));
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription'));
         // Un sujet d'un autre « Concerne », ou sans « Concerne » : ignoré.
@@ -58,10 +61,10 @@ class ConversationFiltersTest extends TestCase
 
         // Lues ou non, pour lui : la demande reçue et la validation sont non lues, les deux abonnements qu'il a demandés lus
         // (décision 2026-12-09-filtre-messages-lus) ; avec « Concerne ».
-        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), 'Validation'], $cards('?filter[read]=unread'));
+        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), 'Administrateur'], $cards('?filter[read]=unread'));
         $this->assertCount(2, $cards('?filter[read]=read'));
         $this->assertCount(4, $cards('?filter[read]=any'));
-        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[read]=unread'));
+        $this->assertSame(['Administrateur'], $cards('?filter[about]=partners&filter[read]=unread'));
 
         // Le statut d'un sujet, quand il est le seul coché (décision 2026-12-09-filtre-messages-statuts) : la demande en attente,
         // le dernier abonnement de l'offre et du partenaire en attente de paiement, le partenaire validé.
@@ -69,9 +72,9 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=booking&filter[status_booking][]=accepted'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=pending'));
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=validated'));
-        $this->assertSame(['Validation'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
+        $this->assertSame(['Administrateur'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
         $this->assertCount(0, $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=pending'));
-        $this->assertSame(['Abonnement'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
+        $this->assertSame([(string) $owner->display_name], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
         // Deux sujets cochés : le statut, caché dans l'app, ne filtre pas.
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription&filter[status_booking][]=accepted'));
         $status = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'status_booking');
@@ -88,11 +91,13 @@ class ConversationFiltersTest extends TestCase
 
         // En tête de chaque carte, l'auteur du dernier message, le lecteur compris, sa photo ou ses initiales ; une étape sans
         // auteur est « Administrateur » ; dessous, ce dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
-        // Celles du partenaire sont des groupes : le partenaire en tête, le sujet dessous (décision 2026-12-09-conversation-groupe).
-        $all = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy('subtitle');
+        // Celles du partenaire sont des groupes : le partenaire en tête, puis « l'auteur : l'étape », le texte envoyé dessous
+        // (décisions 2026-12-09-conversation-groupe, 2026-12-09-carte-groupe-auteur).
+        $all = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy($line);
         $this->assertSame((string) $guest->display_name, $all['Demande de séjour · '.$offer->getTranslation('title', 'fr')]['title']);
-        $this->assertSame($partnerName, $all['Validation']['title']);
-        $this->assertSame($partnerName, $all['Abonnement']['title']);
+        $this->assertSame($partnerName, $all['Administrateur']['title']);
+        $this->assertStringStartsWith('Administrateur : ', $all['Administrateur']['subtitle']);
+        $this->assertSame($partnerName, $all[(string) $owner->display_name]['title']);
         $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr').' · Abonnement']['title']);
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
@@ -104,7 +109,7 @@ class ConversationFiltersTest extends TestCase
 
     /**
      * Une conversation d'un partenaire est un groupe, même à deux participants : sa carte porte la photo (ou les initiales)
-     * et le nom du partenaire, puis ce dont il s'agit ; une demande, à deux, garde l'auteur (décision
+     * et le nom du partenaire, puis « l'auteur : l'étape » ; une demande, à deux, garde l'auteur (décision
      * 2026-12-09-conversation-groupe).
      */
     public function test_a_partner_conversation_is_a_group_even_with_two_participants(): void
@@ -125,8 +130,12 @@ class ConversationFiltersTest extends TestCase
             ->getJson('/api/v1/lists/conversations')->assertOk()->json('data.items'))->firstWhere('id', $conversation->uuid);
 
         $this->assertSame('Agence Ndogbong Qwxyz', $card['title']);
-        $this->assertSame('Validation', $card['subtitle']);
+        $this->assertStringStartsWith('Administrateur : ', $card['subtitle']);
         $this->assertSame('AN', $card['initials']);
+        // Dans son fil, un groupe : les initiales gardées, « Administrateur » compris (décision 2026-12-09-icone-utilisateur).
+        $page = $this->actingAs($owner, 'sanctum')->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
+        $this->assertTrue($page['group']);
+        $this->assertSame('A', $page['history'][0]['actor']['initials']);
         $this->assertSame('avatar_inline', $card['image_layout']);
         $this->assertNotNull($card['date']);
     }
