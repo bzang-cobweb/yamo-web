@@ -223,6 +223,19 @@ class ConversationListing extends Listing
         }
     }
 
+    /**
+     * Sous les filtres, le nombre de messages non lus des conversations de la liste, filtres et recherche compris (« 3
+     * messages non lus ») ; aucun : rien (décision 2026-12-09-messages-non-lus-filtres).
+     *
+     * @return array{title: string|null, subtitle: string|null}|null
+     */
+    public function headingFor(array $filters, ?string $search = null): ?array
+    {
+        $unread = (int) $this->filteredFor($search, $filters)->sum('reader.unread_count');
+
+        return $unread === 0 ? null : ['title' => trans_choice('conversation::list.unread_heading', $unread, ['count' => $unread]), 'subtitle' => null];
+    }
+
     public function item(Model $record): ListItem
     {
         /** @var Conversation $record */

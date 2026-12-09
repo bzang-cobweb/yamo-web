@@ -340,14 +340,14 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         return true;
     }
 
-    /** « le partenaire · Validation » ou « · Abonnement » (décision 2026-12-09-cartes-messages-expediteur). */
+    /** « Validation · le partenaire » ou « Abonnement · le partenaire » (décision 2026-12-09-carte-abonnement). */
     public function conversationCard(string $topic, User $reader): array
     {
         $kind = (string) ($topic === Conversation::TOPIC_SUBSCRIPTION ? __('subscription::subscription.label') : __('partner::partner.space.validation'));
 
         $name = (string) $this->getTranslation('name', app()->getLocale());
 
-        return ['context' => implode(' · ', array_filter([$name, $kind])), 'name' => $name, 'photo' => $this->logoUrl('list'), 'kind' => $kind];
+        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->logoUrl('list'), 'kind' => $kind];
     }
 
     public function conversationPage(string $topic, User $reader): array

@@ -490,6 +490,16 @@ abstract class Listing
     }
 
     /**
+     * The records of the list, search and filters included, to aggregate them (« 3 unread messages »); unordered.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     */
+    final protected function filteredFor(?string $search, array $filters): Builder|Relation
+    {
+        return $this->filtered($search, $filters)->reorder();
+    }
+
+    /**
      * Is the list offered? When unavailable, it responds like an unknown
      * list (404). Available by default.
      */

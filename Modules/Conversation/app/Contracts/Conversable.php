@@ -48,7 +48,7 @@ interface Conversable
 
     /**
      * La ligne grise de sa carte dans « Messages », pour `$reader` : ce dont parle la conversation (« Demande de séjour ·
-     * le logement », « le partenaire · Validation »). En tête de la carte, la liste met l'auteur du dernier message, le
+     * le logement », « Validation · le partenaire »). En tête de la carte, la liste met l'auteur du dernier message, le
      * lecteur compris (décision 2026-12-09-cartes-messages-expediteur). Pour une conversation de groupe, la carte porte à
      * la place sa photo et son nom (`photo`, `name`), et `kind` en gris (décision 2026-12-09-conversation-groupe).
      *

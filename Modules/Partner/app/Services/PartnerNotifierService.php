@@ -149,11 +149,19 @@ class PartnerNotifierService
             return false;
         }
 
-        // Sa conversation de validation, ouverte par son statut, non lue pour ce compte (chantier 2026-12-08-conversations) ;
-        // sans alerte (décision 2026-12-09-contrat-sans-notifications).
-        $this->step($partner, null, $partner->status->value, null, [$member]);
+        // Sa conversation de validation, ouverte par son statut, sans alerte (chantier 2026-12-08-conversations, décision
+        // 2026-12-09-contrat-sans-notifications). En validation, c'est sa demande : son premier membre l'a faite, l'équipe la
+        // reçoit (décision 2026-12-09-validation-par-le-membre) ; un statut décidé par l'équipe (accepté, refusé…) n'a pas
+        // d'auteur (« Administrateur ») et va à ce membre.
+        if ($partner->status === PartnerStatusEnum::PENDING) {
+            $this->step($partner, $member->getKey(), $partner->status->value, null, [Setting::partnerNotifyUser()]);
+        } else {
+            $this->step($partner, null, $partner->status->value, null, [$member]);
+        }
         if ($read) {
-            app(MessageService::class)->markRead($this->conversation($partner), $member);
+            foreach (array_filter([$member, Setting::partnerNotifyUser()]) as $reader) {
+                app(MessageService::class)->markRead($this->conversation($partner), $reader);
+            }
         }
 
         return true;

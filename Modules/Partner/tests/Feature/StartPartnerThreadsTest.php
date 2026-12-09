@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Tests\Feature;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Modules\Auth\Enums\RoleEnum;
@@ -88,6 +89,27 @@ class StartPartnerThreadsTest extends TestCase
         // Sa conversation a déjà une ligne : pas de second fil.
         $this->assertFalse(app(PartnerNotifierService::class)->startThread($partner->fresh()));
         $this->assertSame(1, $partner->conversation(Conversation::TOPIC_VALIDATION)->messages()->count());
+    }
+
+    public function test_a_pending_partner_opens_on_its_first_members_request_for_the_team(): void
+    {
+        // Décision 2026-12-09-validation-par-le-membre : en validation, c'est la demande de son premier membre.
+        $team = $this->member();
+        Setting::current()->update(['partner_notify_user_id' => $team->getKey()]);
+        $admin = $this->member();
+        $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PENDING]);
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+
+        $this->assertTrue(app(PartnerNotifierService::class)->startThread($partner));
+
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $step = $conversation->messages()->sole();
+        $this->assertSame([PartnerStatusEnum::PENDING->value, (int) $admin->getKey()], [$step->event, (int) $step->user_id]);
+        // Non lue chez l'équipe, qui la reçoit ; pas chez son auteur.
+        $this->assertSame([1, 0], [$this->unread($conversation, $team), $this->unread($conversation, $admin)]);
+        $card = collect($this->actingAs($team, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/lists/conversations')->assertOk()->json('data.items'))->firstWhere('id', $conversation->uuid);
+        $this->assertStringStartsWith((string) $admin->display_name.' : ', (string) $card['subtitle']);
     }
 
     public function test_the_card_shows_the_unread_messages_of_its_reader(): void

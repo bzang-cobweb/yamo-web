@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-09-validation-par-le-membre.md
+
 # `2026-12-05` — Dans le fil d'un partenaire, les étapes de l'équipe sont signées « Administrateur »
 
 - **Type** : décision

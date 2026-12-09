@@ -66,6 +66,14 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(4, $cards('?filter[read]=any'));
         $this->assertSame(['Administrateur'], $cards('?filter[about]=partners&filter[read]=unread'));
 
+        // Sous les filtres, ses messages non lus, filtres compris ; aucun : rien (décision 2026-12-09-messages-non-lus-filtres).
+        $heading = fn (string $query): ?string => $this->actingAs($owner, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/lists/conversations'.$query)->assertOk()->json('data.heading.title');
+        $this->assertSame('2 messages non lus', $heading(''));
+        $this->assertSame('1 message non lu', $heading('?filter[about]=partners'));
+        $this->assertNull($heading('?filter[read]=read'));
+        $this->assertSame('1 message non lu', $heading('?search=ondoua'));
+
         // Le statut d'un sujet, quand il est le seul coché (décision 2026-12-09-filtre-messages-statuts) : la demande en attente,
         // le dernier abonnement de l'offre et du partenaire en attente de paiement, le partenaire validé.
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=booking&filter[status_booking][]=pending'));
@@ -98,7 +106,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertSame($partnerName, $all['Administrateur']['title']);
         $this->assertStringStartsWith('Administrateur : ', $all['Administrateur']['subtitle']);
         $this->assertSame($partnerName, $all[(string) $owner->display_name]['title']);
-        $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr').' · Abonnement']['title']);
+        $this->assertSame((string) $owner->display_name, $all["Demande d'abonnement · 6 mois · ".$offer->getTranslation('title', 'fr')]['title']);
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.
