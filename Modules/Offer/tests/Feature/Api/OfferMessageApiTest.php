@@ -172,6 +172,9 @@ class OfferMessageApiTest extends TestCase
             'subtitle' => OfferCardTitle::of($this->offer, 'fr')[1],
             'link' => '/offers/'.$this->offer->getKey(),
         ], $page['heading']);
+        // Sous le titre de la page, son titre composé (décision 2026-12-09-message-offre-sous-titre).
+        $this->assertSame(OfferCardTitle::of($this->offer, 'fr')[1], $page['type_label']);
+        $this->assertNotNull($page['type_label']);
         // Dans « Info », l'offre : son prix comme sur la fiche (décision 2026-12-04-info-lignes-message) ; sans prix, aucune
         // ligne de prix.
         $this->assertNull(collect($page['info_lines'] ?? [])->firstWhere('key', 'price'));

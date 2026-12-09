@@ -3,7 +3,6 @@
 namespace Modules\Offer\Listeners;
 
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
@@ -32,6 +31,11 @@ final class AddOfferToMessageConversation
         $heading = OfferHeading::of($offer, app()->getLocale());
         if ($heading !== null) {
             $event->data['heading'] = $heading;
+        }
+        // Sous le titre de la page, son titre composé (« Location · Appartement · Douala »), comme le sous-titre de « Prolonger »
+        // (décision 2026-12-09-message-offre-sous-titre).
+        if ($offer !== null) {
+            $event->data['type_label'] = $offer->subscriptionSubtitle(app()->getLocale());
         }
         // Dans « Info », sous l'en-tête, l'offre : son prix, son adresse, sa disponibilité (décision 2026-12-04-info-lignes-message).
         if ($offer !== null) {
