@@ -38,16 +38,33 @@ final class BookingReminder extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject(__('offer::booking.notify.reminder.subject', BookingText::replacements($this->booking)))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
-            ->line($this->body())
-            ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
+            ->line($this->body());
+        // Au client, les instructions d'arrivée du propriétaire, en entier (décision 2026-12-11-rappel-instructions-arrivee).
+        $arrival = $this->arrival();
+        if ($arrival !== null) {
+            $mail->line(__('offer::booking.notify.reminder.arrival', ['instructions' => $arrival]));
+        }
+
+        return $mail->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::booking.notify.reminder.sms'.$this->key(), BookingText::replacements($this->booking));
+        $sms = __('offer::booking.notify.reminder.sms'.$this->key(), BookingText::replacements($this->booking));
+
+        // Les instructions d'arrivée : dans l'app, pas dans le SMS (un digicode n'a pas à y passer).
+        return $this->arrival() === null ? $sms : $sms.' '.__('offer::booking.notify.reminder.sms_arrival');
+    }
+
+    /** Les instructions d'arrivée de l'offre, au client seulement ; `null` sans texte ou pour l'hôte. */
+    private function arrival(): ?string
+    {
+        $text = trim((string) $this->booking->offer?->detail('arrival_instructions'));
+
+        return $this->host || $text === '' ? null : $text;
     }
 
     private function body(): string

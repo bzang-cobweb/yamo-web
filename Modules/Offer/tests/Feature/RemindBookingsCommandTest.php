@@ -111,4 +111,23 @@ class RemindBookingsCommandTest extends TestCase
             ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
         $this->assertSame(['C’est demain'], array_column($page['history'], 'label'));
     }
+
+    public function test_the_guest_reminder_gives_the_arrival_instructions(): void
+    {
+        // Décision 2026-12-11-rappel-instructions-arrivee : au client, dans l'e-mail ; dans le SMS, un renvoi à l'app ;
+        // rien pour l'hôte ni sans instructions.
+        $booking = $this->booking(1);
+        $guest = new BookingReminder($booking);
+        $host = new BookingReminder($booking, host: true);
+        $this->assertStringNotContainsString('Instructions d’arrivée', implode("\n", $guest->toMail($booking->user)->introLines));
+
+        $booking->offer->update(['details' => [...($booking->offer->details ?? []), 'arrival_instructions' => 'Code 4521, clés chez le gardien.']]);
+        $booking->refresh();
+        $guest = new BookingReminder($booking);
+        $this->assertContains('Instructions d’arrivée : Code 4521, clés chez le gardien.', $guest->toMail($booking->user)->introLines);
+        $this->assertStringEndsWith('Les instructions d’arrivée sont dans l’app.', $guest->toSms($booking->user));
+        $this->assertStringNotContainsString('4521', $guest->toSms($booking->user));
+        $host = new BookingReminder($booking, host: true);
+        $this->assertStringNotContainsString('4521', implode("\n", $host->toMail($booking->offer->user)->introLines));
+    }
 }

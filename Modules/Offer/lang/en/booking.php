@@ -277,6 +277,9 @@ return [
             'sms_visit' => ':app: your visit of “:offer” is tomorrow.',
             'sms_host' => ':app: :guest arrives tomorrow at “:offer”.',
             'sms_host_visit' => ':app: :guest visits “:offer” tomorrow.',
+            // Au client, les instructions d'arrivée (décision 2026-12-11-rappel-instructions-arrivee).
+            'arrival' => 'Arrival instructions: :instructions',
+            'sms_arrival' => 'The arrival instructions are in the app.',
             'sent' => ':count day-before reminder(s) sent.',
         ],
         'review' => [
