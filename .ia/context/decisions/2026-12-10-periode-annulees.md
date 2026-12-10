@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-10-periodes-par-date.md
+
 # `2026-12-10` — « Annulées » à part dans les réservations
 
 - **Type** : décision

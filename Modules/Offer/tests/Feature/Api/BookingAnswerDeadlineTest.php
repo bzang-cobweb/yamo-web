@@ -96,9 +96,11 @@ class BookingAnswerDeadlineTest extends TestCase
         $this->assertSame(['label' => 'Expirée', 'tone' => 'neutral'], $booking->statusTag());
         $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'accept'])
             ->assertForbidden()->assertJsonPath('message', "Cette réservation a expiré : l'hôte n'a pas répondu à temps.");
-        // Dans « Annulées », plus dans « À venir ».
-        $this->assertSame([], $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items'));
-        $this->assertSame([(string) $booking->getKey()], array_column($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received?filter[period]=cancelled')->json('data.items'), 'id'));
+        // Rangée par sa date (décision 2026-12-10-periodes-par-date) : toujours dans « À venir », « Expirée », sans délai.
+        $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0');
+        $this->assertSame((string) $booking->getKey(), $card['id']);
+        $this->assertStringEndsWith(' · Expirée', (string) $card['subtitle']);
+        $this->assertSame([], $card['counters']);
         // La tâche d'expiration l'enregistre.
         $this->artisan('booking:expire')->assertSuccessful();
         $this->assertSame(BookingStatusEnum::EXPIRED, $booking->refresh()->status);
@@ -159,7 +161,7 @@ class BookingAnswerDeadlineTest extends TestCase
 
         // Une réservation à répondre : la liste s'ouvre sur « À répondre », en premier ; elle seule.
         $period = collect($list()['filters'])->firstWhere('name', 'period');
-        $this->assertSame(['answer', ['À répondre', 'À venir', 'Passées', 'Annulées']], [$period['default'], array_column($period['options'], 'label')]);
+        $this->assertSame(['answer', ['À répondre', 'À venir', 'Passées']], [$period['default'], array_column($period['options'], 'label')]);
         $this->assertSame([(string) $pending->getKey()], array_column($list()['items'], 'id'));
 
         // Une arrivée aujourd'hui et un séjour en cours, acceptés : le résumé du jour sous le titre.

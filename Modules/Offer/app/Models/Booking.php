@@ -175,11 +175,11 @@ class Booking extends Model implements Conversable
     public const STATUS_GROUPS = ['upcoming', 'pending', 'past'];
 
     /**
-     * Les périodes d'une demande, d'après ses dates (décision 2026-11-21-reservations-periode-dates) : à venir (en cours et
-     * du jour comprises) ou passée (décision 2026-12-10-periode-en-haut) ; à part, annulée (annulée, refusée ou expirée,
-     * décision 2026-12-10-periode-annulees).
+     * Les périodes d'une demande, d'après ses dates seulement, quel que soit son statut (décisions
+     * 2026-11-21-reservations-periode-dates et 2026-12-10-periodes-par-date) : à venir (en cours et du jour comprises) ou
+     * passée.
      */
-    public const PERIODS = ['upcoming', 'past', 'cancelled'];
+    public const PERIODS = ['upcoming', 'past'];
 
     /** Pour l'hôte, en premier : celles qui attendent sa réponse (décision 2026-12-10-vue-aujourd-hui-hote). */
     public const TO_ANSWER = 'answer';
@@ -198,14 +198,9 @@ class Booking extends Model implements Conversable
         // `date()` : une date enregistrée avec son heure (« 2026-11-21 00:00:00 ») se compare au jour.
         $end = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
-        // Annulée, refusée ou expirée : dans « Annulées » seulement (décision 2026-12-10-periode-annulees).
-        $ended = fn (Builder $any) => $any->whereIn('status', [BookingStatusEnum::CANCELLED, BookingStatusEnum::REFUSED])
-            ->orWhere(fn (Builder $expired) => $expired->expired());
-
         match ($period) {
-            'upcoming' => $query->whereRaw("{$end} >= ?", [$today])->whereNot($ended),
-            'past' => $query->whereRaw("{$end} < ?", [$today])->whereNot($ended),
-            'cancelled' => $query->where($ended),
+            'upcoming' => $query->whereRaw("{$end} >= ?", [$today]),
+            'past' => $query->whereRaw("{$end} < ?", [$today]),
             self::TO_ANSWER => $query->awaitingAnswer(),
             default => null,
         };

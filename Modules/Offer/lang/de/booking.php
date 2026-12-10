@@ -325,7 +325,6 @@ return [
         'today' => ['summary' => 'Heute: :parts', 'arrivals' => '{1} :count Anreise|[2,*] :count Anreisen', 'departures' => '{1} :count Abreise|[2,*] :count Abreisen', 'ongoing' => '{1} :count laufend|[2,*] :count laufend'],
         'period_upcoming' => 'Bevorstehend',
         'period_past' => 'Vergangen',
-        'period_cancelled' => 'Storniert',
         'filter_any' => 'Alle',
         'filter_upcoming' => 'Bevorstehend',
         'filter_pending' => 'Ausstehend',

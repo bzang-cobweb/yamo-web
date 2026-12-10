@@ -115,30 +115,17 @@ final class BookingFilters
     /**
      * Le filtre du statut réel d'une liste de demandes, en puces (décision 2026-11-27-statuts-en-puces).
      */
-    public static function statuses(string $name = 'status', ?array $only = null): Field
+    public static function statuses(string $name = 'status'): Field
     {
-        $options = BookingStatusEnum::options();
-
         return Field::chips($name)
             ->label(__('offer::booking.profile.filter_status'))
-            ->options($only === null ? $options : array_intersect_key($options, array_flip(array_map(fn (BookingStatusEnum $status): string => $status->value, $only))));
+            ->options(BookingStatusEnum::options());
     }
 
     /**
-     * Les statuts que chaque période peut montrer (décision 2026-12-10-periode-annulees) : à venir, en attente ou
-     * acceptées ; passées, terminées ; annulées, annulées, refusées ou expirées.
-     */
-    public const PERIOD_STATUSES = [
-        // « À répondre » : toutes en attente, pas de filtre de statut (décision 2026-12-10-vue-aujourd-hui-hote).
-        Booking::TO_ANSWER => [BookingStatusEnum::PENDING],
-        'upcoming' => [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED],
-        'past' => [BookingStatusEnum::COMPLETED],
-        'cancelled' => [BookingStatusEnum::CANCELLED, BookingStatusEnum::REFUSED, BookingStatusEnum::EXPIRED],
-    ];
-
-    /**
-     * Les filtres servis pour la période choisie : le statut ne propose que les siens, et disparaît s'il n'en reste qu'un
-     * (« Passées » : toutes terminées).
+     * Les filtres servis pour la période choisie : sous « À venir » et « Passées », tous les statuts (décision
+     * 2026-12-10-periodes-par-date) ; sous « À répondre », pas de filtre de statut : toutes en attente (décision
+     * 2026-12-10-vue-aujourd-hui-hote).
      *
      * @param  list<Field>  $fields
      * @param  array<array-key, mixed>  $filters
@@ -146,13 +133,9 @@ final class BookingFilters
      */
     public static function forPeriod(array $fields, array $filters, string $name = 'status'): array
     {
-        $period = is_string($filters['period'] ?? null) && isset(self::PERIOD_STATUSES[$filters['period']]) ? $filters['period'] : 'upcoming';
-        $statuses = self::PERIOD_STATUSES[$period];
+        $toAnswer = ($filters['period'] ?? null) === Booking::TO_ANSWER;
 
-        return array_values(array_filter(array_map(
-            fn (Field $field): ?Field => $field->name !== $name ? $field : (count($statuses) < 2 ? null : self::statuses($name, $statuses)),
-            $fields,
-        )));
+        return array_values(array_filter($fields, fn (Field $field): bool => ! ($toAnswer && $field->name === $name)));
     }
 
     /**
