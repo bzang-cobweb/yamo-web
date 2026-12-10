@@ -315,6 +315,9 @@ return [
         'filter_booking_type' => 'Stay or visit',
         'filter_period' => 'Period',
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
+        'period_answer' => 'To answer',
+        // Le résumé du jour de l'hôte (décision 2026-12-10-vue-aujourd-hui-hote).
+        'today' => ['summary' => 'Today: :parts', 'arrivals' => '{1} :count arrival|[2,*] :count arrivals', 'departures' => '{1} :count departure|[2,*] :count departures', 'ongoing' => '{1} :count ongoing|[2,*] :count ongoing'],
         'period_upcoming' => 'Upcoming',
         'period_past' => 'Past',
         'period_cancelled' => 'Cancelled',

@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -72,7 +73,51 @@ class ReceivedBookingListing extends Listing
             default => 'offer::offer.space.bookings_count',
         };
 
-        return ['title' => trans_choice($key, $count, ['count' => $count], $this->locale()), 'subtitle' => null];
+        return [
+            'title' => trans_choice($key, $count, ['count' => $count], $this->locale()),
+            // Sans offre choisie, le résumé du jour : « Aujourd'hui : 1 arrivée · 1 départ · 2 en cours » (décision
+            // 2026-12-10-vue-aujourd-hui-hote).
+            'subtitle' => $this->chosenOffer($filters) === null ? $this->today() : null,
+        ];
+    }
+
+    /** Ses réservations qui attendent une réponse, dans le pays courant. */
+    private function hasToAnswer(): bool
+    {
+        return $this->user !== null && $this->owned()->awaitingAnswer()->exists();
+    }
+
+    /**
+     * Le résumé du jour de l'hôte, sur ses réservations acceptées : arrivées et départs du jour, séjours en cours ;
+     * `null` s'il n'y a rien.
+     */
+    private function today(): ?string
+    {
+        if ($this->user === null) {
+            return null;
+        }
+        $accepted = fn () => $this->owned()->where('status', BookingStatusEnum::ACCEPTED);
+        $today = today()->toDateString();
+        $counts = [
+            'arrivals' => $accepted()->whereDate('check_in', $today)->count(),
+            'departures' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_out', $today)->count(),
+            'ongoing' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_in', '<', $today)->whereDate('check_out', '>', $today)->count(),
+        ];
+        $parts = array_filter(array_map(
+            fn (string $key, int $count): ?string => $count === 0 ? null : trans_choice('offer::booking.profile.today.'.$key, $count, ['count' => $count], $this->locale()),
+            array_keys($counts),
+            $counts,
+        ));
+
+        return $parts === [] ? null : (string) __('offer::booking.profile.today.summary', ['parts' => implode(' · ', $parts)], $this->locale());
+    }
+
+    /** @return Builder<Booking> */
+    private function owned(): Builder
+    {
+        return Booking::query()->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()
+            ->where('user_id', $this->user?->getAuthIdentifier())
+            ->where('country_id', CurrentCountry::require()->getKey()));
     }
 
     /**
@@ -86,7 +131,8 @@ class ReceivedBookingListing extends Listing
         return [
             // La période d'abord, en boutons au-dessus de la recherche, comme dans « Mes réservations » (décision
             // 2026-12-10-periode-en-haut) ; le statut en puces (décision 2026-11-27-statuts-en-puces).
-            BookingFilters::period(),
+            // « À répondre » en premier, ouverte dessus s'il y en a (décision 2026-12-10-vue-aujourd-hui-hote).
+            BookingFilters::period(toAnswer: true, default: $this->hasToAnswer() ? Booking::TO_ANSWER : 'upcoming'),
             BookingFilters::statuses(),
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).

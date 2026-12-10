@@ -720,7 +720,10 @@ class BookingApiTest extends TestCase
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
-        $this->assertSame(['period', 'status', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
+        // Ouverte sur « À répondre » (il y en a) : pas de filtre de statut, toutes en attente (décision
+        // 2026-12-10-vue-aujourd-hui-hote).
+        $this->assertSame(['period', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['answer', 'answer'], [collect($requests['filters'])->firstWhere('name', 'period')['default'], collect($requests['filters'])->firstWhere('name', 'period')['options'][0]['value']]);
         // Depuis la page d'une offre : l'offre en champ caché, pas de choix (décision
         // 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);

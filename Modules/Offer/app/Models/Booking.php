@@ -181,6 +181,9 @@ class Booking extends Model implements Conversable
      */
     public const PERIODS = ['upcoming', 'past', 'cancelled'];
 
+    /** Pour l'hôte, en premier : celles qui attendent sa réponse (décision 2026-12-10-vue-aujourd-hui-hote). */
+    public const TO_ANSWER = 'answer';
+
     /**
      * Restreint à une période, d'après les dates seulement, quel que soit le statut (décision
      * 2026-11-21-reservations-periode-dates) : `upcoming` (pas encore finie : à venir, en cours ou du jour ; le jour du
@@ -203,6 +206,7 @@ class Booking extends Model implements Conversable
             'upcoming' => $query->whereRaw("{$end} >= ?", [$today])->whereNot($ended),
             'past' => $query->whereRaw("{$end} < ?", [$today])->whereNot($ended),
             'cancelled' => $query->where($ended),
+            self::TO_ANSWER => $query->awaitingAnswer(),
             default => null,
         };
     }

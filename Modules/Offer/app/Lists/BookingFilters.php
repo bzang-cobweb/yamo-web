@@ -82,12 +82,15 @@ final class BookingFilters
      * défaut ; du jour et en cours comprises) ou Passées, en boutons au-dessus de la recherche, comme la vue de « Avis »
      * (décision 2026-12-10-periode-en-haut).
      */
-    public static function period(string $name = 'period'): Field
+    public static function period(string $name = 'period', bool $toAnswer = false, string $default = 'upcoming'): Field
     {
+        // Pour l'hôte, « À répondre » en premier (décision 2026-12-10-vue-aujourd-hui-hote).
+        $periods = $toAnswer ? [Booking::TO_ANSWER, ...Booking::PERIODS] : Booking::PERIODS;
+
         return Field::segmented($name)
             ->label(__('offer::booking.profile.filter_period'))
-            ->options(collect(Booking::PERIODS)->mapWithKeys(fn (string $period): array => [$period => __('offer::booking.profile.period_'.$period)])->all())
-            ->default('upcoming')
+            ->options(collect($periods)->mapWithKeys(fn (string $period): array => [$period => __('offer::booking.profile.period_'.$period)])->all())
+            ->default($default)
             ->required()
             ->onTop();
     }
@@ -99,7 +102,7 @@ final class BookingFilters
     public static function applyPeriod(Builder $query, array $filters, string $name = 'period'): void
     {
         // Une période (ou plusieurs, d'un ancien lien) : les demandes de l'une d'elles ; une valeur inconnue est ignorée.
-        $periods = array_values(array_intersect(array_map('strval', (array) ($filters[$name] ?? [])), Booking::PERIODS));
+        $periods = array_values(array_intersect(array_map('strval', (array) ($filters[$name] ?? [])), [Booking::TO_ANSWER, ...Booking::PERIODS]));
         if ($periods !== []) {
             $query->where(function (Builder $any) use ($periods): void {
                 foreach ($periods as $period) {
@@ -126,6 +129,8 @@ final class BookingFilters
      * acceptées ; passées, terminées ; annulées, annulées, refusées ou expirées.
      */
     public const PERIOD_STATUSES = [
+        // « À répondre » : toutes en attente, pas de filtre de statut (décision 2026-12-10-vue-aujourd-hui-hote).
+        Booking::TO_ANSWER => [BookingStatusEnum::PENDING],
         'upcoming' => [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED],
         'past' => [BookingStatusEnum::COMPLETED],
         'cancelled' => [BookingStatusEnum::CANCELLED, BookingStatusEnum::REFUSED, BookingStatusEnum::EXPIRED],
