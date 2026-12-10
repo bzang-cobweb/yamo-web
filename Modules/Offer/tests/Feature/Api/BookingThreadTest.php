@@ -578,6 +578,8 @@ class BookingThreadTest extends TestCase
         // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
         $page = $space($this->owner);
         $this->assertSame(['Réservation de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
+        // En attente : pas d'échéance (décision 2026-12-10-compte-a-rebours).
+        $this->assertCount(1, $page['header']['tags']);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).
@@ -617,6 +619,9 @@ class BookingThreadTest extends TestCase
 
         // Acceptée, pas encore commencée : « Annuler » pour le membre ; rien pour le propriétaire.
         app(BookingService::class)->answer($booking, true);
+        // L'échéance à côté du statut, en rouge comme sur la carte (décision 2026-12-10-compte-a-rebours).
+        $this->assertSame([['label' => 'Acceptée', 'tone' => 'success'], ['label' => $booking->fresh()->countdown('fr'), 'tone' => 'danger']], $space($this->guest)['header']['tags']);
+        $this->assertNotNull($booking->fresh()->countdown('fr'));
         $this->assertSame(['Annuler', 'offer.booking.cancel'], [$footer($this->guest)['label'], $footer($this->guest)['form']]);
         // Acceptée : le bloc des dates ne se modifie plus.
         $this->assertTrue($dates($this->guest)['info']);

@@ -6,7 +6,6 @@ use App\Support\MediaUrl;
 use Bza\Form\Support\ListItem;
 use Illuminate\Support\Number;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -69,34 +68,11 @@ final class BookingItem
         }
         // L'échéance d'une réservation acceptée, en pastille rouge en bas de la carte (décision
         // 2026-12-02-reservations-echeance-pastille).
-        $when = self::when($booking, $locale);
+        $when = $booking->countdown($locale);
         if ($when !== null) {
             $item->counter($when, '', tone: 'danger', atBottom: true);
         }
 
         return $item;
-    }
-
-    /**
-     * Où en est une réservation acceptée, pas encore terminée : « Aujourd'hui », « Demain », « Dans 5 jours »,
-     * « En cours » (décision 2026-12-02-reservations-echeance-avis) ; `null` pour les autres.
-     */
-    private static function when(Booking $booking, string $locale): ?string
-    {
-        if ($booking->status !== BookingStatusEnum::ACCEPTED || $booking->isCompleted()) {
-            return null;
-        }
-        $start = $booking->check_in->copy()->startOfDay();
-        if ($start->greaterThan(today())) {
-            $days = (int) today()->diffInDays($start);
-
-            return $days === 1
-                ? __('offer::booking.list.when_tomorrow', [], $locale)
-                : trans_choice('offer::booking.list.when_in', $days, ['count' => $days], $locale);
-        }
-
-        return $start->isSameDay(today())
-            ? __('offer::booking.list.when_today', [], $locale)
-            : __('offer::booking.list.when_ongoing', [], $locale);
     }
 }

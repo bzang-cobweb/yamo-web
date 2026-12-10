@@ -462,6 +462,30 @@ class Booking extends Model implements Conversable
     }
 
     /**
+     * Où en est une réservation acceptée, pas encore terminée : « Aujourd'hui », « Demain », « Dans 5 jours »,
+     * « En cours » (décision 2026-12-02-reservations-echeance-avis) ; `null` pour les autres. Sur sa carte et en tête de
+     * sa page (décision 2026-12-10-compte-a-rebours).
+     */
+    public function countdown(string $locale): ?string
+    {
+        if ($this->status !== BookingStatusEnum::ACCEPTED || $this->isCompleted()) {
+            return null;
+        }
+        $start = $this->check_in->copy()->startOfDay();
+        if ($start->greaterThan(today())) {
+            $days = (int) today()->diffInDays($start);
+
+            return $days === 1
+                ? __('offer::booking.list.when_tomorrow', [], $locale)
+                : trans_choice('offer::booking.list.when_in', $days, ['count' => $days], $locale);
+        }
+
+        return $start->isSameDay(today())
+            ? __('offer::booking.list.when_today', [], $locale)
+            : __('offer::booking.list.when_ongoing', [], $locale);
+    }
+
+    /**
      * Ce qui décide l'hôte, sous les dates de « Accepter » et « Refuser » : les voyageurs et le total (« 2 voyageurs ·
      * 135 000 FCFA », décision 2026-12-10-repondre-voyageurs-total) ; un séjour seulement : une visite n'a ni voyageurs
      * ni prix (le total de la page serait celui de l'entrée dans les lieux d'une location au mois).

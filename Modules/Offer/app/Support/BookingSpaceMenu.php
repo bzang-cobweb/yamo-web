@@ -96,7 +96,8 @@ final class BookingSpaceMenu
                 // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
                 'subtitle' => $booking->threadSubtitle($locale),
                 'subtitle_lines' => 1,
-                'tags' => [$booking->statusTag()],
+                // Le statut, puis l'échéance d'une réservation acceptée (décision 2026-12-10-compte-a-rebours).
+                'tags' => $this->tags($booking, $locale),
                 // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
                 'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
@@ -106,6 +107,19 @@ final class BookingSpaceMenu
             'menu' => $menu,
             'bar_action' => $discussion,
         ];
+    }
+
+    /**
+     * La pastille du statut ; acceptée et pas terminée, l'échéance à côté, en rouge comme sur sa carte (« Dans 5 jours »,
+     * « Demain », « Aujourd'hui », « En cours », décision 2026-12-10-compte-a-rebours).
+     *
+     * @return list<array{label: string, tone: string}>
+     */
+    private function tags(Booking $booking, string $locale): array
+    {
+        $countdown = $booking->countdown($locale);
+
+        return $countdown === null ? [$booking->statusTag()] : [$booking->statusTag(), ['label' => $countdown, 'tone' => 'danger']];
     }
 
     /**
@@ -131,7 +145,8 @@ final class BookingSpaceMenu
                     $booking->guests === null ? null : __('offer::booking.list.guests', ['count' => $booking->guests]),
                 ])),
                 'subtitle_lines' => 2,
-                'tags' => [$booking->statusTag()],
+                // Le statut, puis l'échéance d'une réservation acceptée (décision 2026-12-10-compte-a-rebours).
+                'tags' => $this->tags($booking, $locale),
             ],
             // Son bloc « Votre avis », comme sur la page de la demande (décision 2026-12-08-bloc-avis-toujours).
             'data' => $this->review($booking, $mine, $owner, $locale),
