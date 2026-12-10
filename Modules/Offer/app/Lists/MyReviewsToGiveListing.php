@@ -2,13 +2,14 @@
 
 namespace Modules\Offer\Lists;
 
+use Bza\Form\Support\Field;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Auth\Models\User;
 use Modules\Offer\Lists\Concerns\TabsMyReviews;
-use Modules\Offer\Support\ReviewsToGive;
+use Modules\Offer\Models\Booking;
 
 /**
- * « Mes avis » › « À donner » (contrat 2026-12-10-mes-avis) : ses séjours terminés où son avis est dû, calculés
+ * « Mes avis » › « À donner » (contrat 2026-12-10-mes-avis) : ses séjours terminés où son avis est dû, comme membre et
+ * comme propriétaire (décision 2026-12-10-mes-avis-proprietaire), calculés
  * (`ReviewsToGive`), en cartes de réservation comme « Mes réservations », chacune ouverte sur sa page.
  */
 class MyReviewsToGiveListing extends BookingListing
@@ -20,22 +21,34 @@ class MyReviewsToGiveListing extends BookingListing
         return 'offer.reviews.to_give';
     }
 
-    /** Ni statut, ni période, ni lieu : la liste est courte. */
+    /** Ni statut, ni période, ni lieu : seulement le rôle, caché (`TabsMyReviews`). */
     public function filters(): array
     {
-        return [];
+        return [Field::hidden(self::ROLE)];
     }
 
     public function filtersFor(array $filters): array
     {
-        return [];
+        return $this->filters();
     }
 
+    /** Le filtre caché `role` ne filtre pas lui-même : `constrain` s'en charge, même absent (client par défaut). */
     protected function applyFilters(Builder $query, array $filters): void {}
 
+    protected function constrain(Builder $query, array $filters): void
+    {
+        $query->whereKey($this->toGive($filters));
+    }
+
+    /** Comme membre et comme propriétaire (décision 2026-12-10-mes-avis-proprietaire) : sans la limite à ses demandes. */
     public function query(): Builder
     {
-        return parent::query()->whereKey($this->user instanceof User ? app(ReviewsToGive::class)->asMember($this->user) : []);
+        return Booking::query()
+            ->with(['offer' => fn ($offer) => $offer->with(['media', 'address', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier())])
+            ->addSelect(['bookings.*'])
+            ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
+            ->orderByDesc('check_out')
+            ->orderByDesc('id');
     }
 
     /** « 2 avis à donner ». */

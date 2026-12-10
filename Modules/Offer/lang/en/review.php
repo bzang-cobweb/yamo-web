@@ -35,6 +35,7 @@ return [
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
         'title' => 'My reviews',
+        'advertiser_title' => 'Customer reviews',
         'to_give' => 'To give',
         'given' => 'Given',
         'received' => 'Received',

@@ -1,3 +1,6 @@
+Remplacée en partie par : 2026-12-10-mes-avis-proprietaire.md (« Client », « Annonceur »)
+
+
 # `2026-12-10` — « Mon espace » titré par groupe : Voyageur, Hôte, Partenaires
 
 Remplace en partie : 2026-11-21-menu-profil-sans-groupes.md (pour « Mon espace » seulement)

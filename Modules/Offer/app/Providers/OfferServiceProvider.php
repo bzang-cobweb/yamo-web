@@ -235,8 +235,9 @@ class OfferServiceProvider extends ModuleServiceProvider
             group: 'traveler',
             icon: ['ios' => 'calendar', 'android' => 'event'],
         );
-        // « Mes avis » : toujours là, ouvert sur « À donner » s'il y en a, sinon sur « Donnés » ; « 2 avis à donner »
-        // dessous et un point sur l'onglet de l'espace tant qu'un avis est dû (contrat 2026-12-10-mes-avis).
+        // « Mes avis » du client : toujours là, ouvert sur « À donner » s'il y en a, sinon sur « Donnés » ; « 2 avis à
+        // donner » dessous et un point sur l'onglet de l'espace tant qu'un avis est dû (contrat 2026-12-10-mes-avis,
+        // décision 2026-12-10-avis-par-role).
         $links->addList(
             'reviews',
             fn (): string => __('offer::review.mine.title'),
@@ -247,11 +248,8 @@ class OfferServiceProvider extends ModuleServiceProvider
             },
             group: 'traveler',
             icon: ['ios' => 'star', 'android' => 'star'],
-            description: function (User $user): ?string {
-                $count = count(app(ReviewsToGive::class)->asMember($user));
-
-                return $count === 0 ? null : trans_choice('offer::guest_review.to_review', $count, ['count' => $count]);
-            },
+            description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asMember($user))),
+            filter: [MyReviewsToGiveListing::ROLE => MyReviewsToGiveListing::CLIENT],
             attention: fn (User $user): int => count(app(ReviewsToGive::class)->asMember($user)),
         );
         $links->addList(
@@ -288,5 +286,28 @@ class OfferServiceProvider extends ModuleServiceProvider
             // même liste (décision 2026-12-08-demandes-recues-sans-filtre-garde).
             filter: ['offer' => ''],
         );
+        // « Avis clients » de l'annonceur, dès une demande reçue : ses notes des membres à donner et données, les avis reçus
+        // sur ses offres ; ouvert sur « À donner » s'il y en a, sinon sur « Reçus » (décision 2026-12-10-avis-par-role).
+        $links->addList(
+            'advertiser_reviews',
+            fn (): string => __('offer::review.mine.advertiser_title'),
+            fn (?User $user = null): ?string => match (true) {
+                ! MyReviewsToGiveListing::isAvailable() => null,
+                $user !== null && app(ReviewsToGive::class)->asOwner($user) !== [] => MyReviewsToGiveListing::name(),
+                default => MyReceivedRatingsListing::name(),
+            },
+            available: fn (User $user): bool => $received($user)->exists(),
+            group: 'host',
+            icon: ['ios' => 'star.bubble', 'android' => 'reviews'],
+            description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asOwner($user))),
+            filter: [MyReviewsToGiveListing::ROLE => MyReviewsToGiveListing::ADVERTISER],
+            attention: fn (User $user): int => count(app(ReviewsToGive::class)->asOwner($user)),
+        );
+    }
+
+    /** « 2 avis à donner », ou rien. */
+    private static function toReviewLine(int $count): ?string
+    {
+        return $count === 0 ? null : trans_choice('offer::guest_review.to_review', $count, ['count' => $count]);
     }
 }
