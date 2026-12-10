@@ -10,7 +10,7 @@ return [
     'rating' => 'Rating',
     'comment' => 'Comment',
     'comment_placeholder' => 'Punctuality, care for the place, communication…',
-    'save' => 'Save',
+    'save' => 'Post your review',
     'saved' => 'Rating saved.',
     'not_completed' => 'You can rate the member once the request is completed.',
     'edit_expired' => 'Your rating can no longer be changed.',

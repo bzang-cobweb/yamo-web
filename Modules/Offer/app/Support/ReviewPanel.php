@@ -6,6 +6,8 @@ use App\Models\Setting;
 use App\Support\MediaUrl;
 use Bza\Form\Support\DisplayTime;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Modules\Auth\Models\User;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
@@ -35,10 +37,39 @@ final class ReviewPanel
         ];
     }
 
-    /** Le titre de l'offre, en titre du formulaire. */
+    /**
+     * Une personne en tête : sa photo ronde (selon sa confidentialité), son nom, puis l'offre et le séjour d'un seul tenant
+     * — l'auteur de l'avis de l'autre partie, ou le voyageur que l'hôte note (décision 2026-12-10-avis-hote-voyageur).
+     *
+     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string}
+     */
+    public static function personAvatar(Booking $booking, User $person): array
+    {
+        return [
+            'name' => (string) $person->display_name,
+            'initials' => '',
+            'photo' => MediaUrl::onRequestHost($person->publicAvatarUrl('list')),
+            'online' => (bool) $person->is_online,
+            'subtitle' => self::title($booking)."\n".self::lines($booking),
+        ];
+    }
+
+    /** Le titre saisi de l'offre, en titre (décision 2026-12-10-avis-titre-compose). */
     public static function title(Booking $booking): string
     {
-        return (string) $booking->offer?->getTranslation('title', app()->getLocale());
+        return $booking->offer === null ? '' : OfferCardTitle::of($booking->offer, app()->getLocale())[0];
+    }
+
+    /** Sous le titre saisi, en gris, le titre composé (« Location meublée · Studio · Douala ») ; `null` : aucun. */
+    public static function enteredTitle(Booking $booking): ?string
+    {
+        return $booking->offer === null ? null : OfferCardTitle::of($booking->offer, app()->getLocale())[1];
+    }
+
+    /** Sous le titre : le titre saisi puis le séjour, une ligne chacun. */
+    public static function lines(Booking $booking): string
+    {
+        return implode("\n", array_filter([self::enteredTitle($booking), self::stay($booking)]));
     }
 
     /**

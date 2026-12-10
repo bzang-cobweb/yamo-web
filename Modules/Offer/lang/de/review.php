@@ -35,7 +35,7 @@ return [
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
         'title' => 'Bewertungen',
-        'advertiser_title' => 'Kundenbewertungen',
+        'advertiser_title' => 'Bewertungen',
         'view' => 'Anzeigen',
         'empty' => 'Noch keine Bewertungen.',
         'count' => '{0} Keine Bewertungen|{1} :count Bewertung|[2,*] :count Bewertungen',
@@ -48,7 +48,6 @@ return [
     // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
     'show' => [
         'mine' => 'Ihre Bewertung',
-        'date' => 'Abgegeben am',
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [

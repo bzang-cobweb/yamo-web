@@ -320,11 +320,14 @@ final class BookingSpaceMenu
         }
         $text = trim((string) $review->comment);
 
+        // Lisible : il s'ouvre dans le panneau de « Avis sur vous » (décision 2026-12-10-avis-autre-partie-panneau).
         return [[
             'key' => 'other_review',
             'label' => $label.' ('.Number::format((float) $review->rating, maxPrecision: 1, locale: $locale).')',
             ...($text === '' ? [] : ['description' => $text]),
-            'info' => true,
+            'form' => ReviewShowForm::name(),
+            'record' => $booking->getKey().'.'.ReviewShowForm::RECEIVED,
+            'opens_in' => 'sheet',
         ]];
     }
 

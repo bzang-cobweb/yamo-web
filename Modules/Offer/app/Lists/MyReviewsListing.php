@@ -160,7 +160,10 @@ class MyReviewsListing extends BookingListing
             // La carte d'une réservation, sans son statut (tous terminés) : à sa place, le cœur des favoris, comme sur les
             // cartes d'offres, jamais sur ses propres offres (demande du 2026-12-10, décision 2026-12-10-avis-a-donner-coeur).
             $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-            $item = BookingItem::make($record, $locale, mine: true, withStatus: false);
+            $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
+            // L'hôte note le voyageur : en tête, le voyageur, comme « Avis sur vous » ; dessous, le logement et le séjour
+            // (décision 2026-12-10-avis-hote-voyageur).
+            $item = $owner ? $this->guestCard($record, $locale) : BookingItem::make($record, $locale, mine: true, withStatus: false, offerTitleFirst: true);
             // Touchée, le formulaire de l'avis en panneau, sans quitter la liste (décision 2026-12-10-avis-panneau).
             $button = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewButton($record, $this->user) : null;
             $button === null
@@ -176,7 +179,8 @@ class MyReviewsListing extends BookingListing
         }
         $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-        $title = (string) $record->offer?->getTranslation('title', $locale);
+        // Le titre saisi de l'offre en titre, le titre composé dessous en gris (décision 2026-12-10-avis-titre-compose).
+        [$title, $entered] = $record->offer === null ? ['', null] : OfferCardTitle::of($record->offer, $locale);
 
         if ($this->view === self::GIVEN) {
             $review = $owner ? $record->guestReview : $record->offerReview;
@@ -186,6 +190,7 @@ class MyReviewsListing extends BookingListing
             $edit = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewFormLink($record, $this->user) : null;
 
             return ListItem::make($record->getKey(), $title)
+                ->line($entered)
                 ->highlight($owner ? $stay.' · '.$record->user?->display_name : $stay)
                 ->rating($review?->rating, 1)
                 ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
@@ -209,13 +214,29 @@ class MyReviewsListing extends BookingListing
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->date($review?->created_at?->toIso8601String())
             // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
-            ->highlight($title);
+            ->highlight($title)
+            ->line($entered);
         // Lisible : l'avis en entier, en panneau (décision 2026-12-10-avis-panneau) ; encore caché : la réservation.
         $readable && $review !== null
-            ? $item->tap($title, panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
+            ? $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
             : $item->link(BookingSpaceMenu::link($record));
 
         return ($readable ? $item->rating($review?->rating, 1) : $item)->reviewLayout(framed: true);
+    }
+
+    /** Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. */
+    private function guestCard(Booking $record, string $locale): ListItem
+    {
+        $guest = $record->user;
+        $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
+        [$title, $composed] = $record->offer === null ? ['', null] : OfferCardTitle::of($record->offer, $locale);
+
+        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
+            ->avatar($actor['photo'] ?? null, '', inline: true)
+            ->highlight($title)
+            ->line($composed)
+            ->detail($record->type->label().' '.$record->period($locale))
+            ->reviewLayout(framed: true);
     }
 
     /**

@@ -12,6 +12,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
@@ -165,8 +166,8 @@ class OfferReviewApiTest extends TestCase
         $this->assertSame([['min' => 1, 'max' => 5, 'step' => 0.1], false], [$form['fields'][0]['range'], $form['fields'][0]['stars']]);
         // L'offre dans la barre ; en tête, sa photo, « Modifier votre avis » et le séjour (décisions
         // 2026-12-10-avis-panneau-reservation et 2026-12-10-avis-photo-et-regle) ; dessous, jusqu'à quand il se modifie.
-        $this->assertSame(['Modifier votre avis', $offer->getTranslation('title', 'fr'), 'center'], [$form['navigation_title'], $form['title'], $form['title_align']]);
-        $this->assertStringStartsWith('Séjour du ', (string) $form['subtitle']);
+        $this->assertSame(['Modifier votre avis', OfferCardTitle::of($offer, 'fr')[0], 'center'], [$form['navigation_title'], $form['title'], $form['title_align']]);
+        $this->assertStringContainsString("\nSéjour du ", (string) $form['subtitle']);
         $this->assertArrayHasKey('photo', $form['avatar']);
         $this->assertStringStartsWith('Modifiable jusqu’au ', str_replace("'", '’', (string) $form['description']));
         $this->assertSame(['rating', 'textarea'], array_column($form['fields'], 'type'));

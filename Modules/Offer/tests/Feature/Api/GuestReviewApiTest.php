@@ -10,6 +10,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
@@ -64,9 +65,13 @@ class GuestReviewApiTest extends TestCase
         // Le membre dans la barre ; « Demande de séjour » en titre, les dates dessous (décision
         // 2026-12-07-panneau-membre-titre-type).
         // « Laisser votre avis » en titre, centré (décision 2026-12-08-avis-proprietaire-titre).
-        $this->assertSame(['Laisser votre avis', $booking->offer->getTranslation('title', 'fr'), 'Séjour '.$booking->period('fr'), 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
+        // Le voyageur noté en tête, l'offre et le séjour dessous ; pas de titre à part (décision 2026-12-10-avis-hote-voyageur).
+        [$entered, $composed] = OfferCardTitle::of($booking->offer, 'fr');
+        $this->assertSame(['Laisser votre avis', (string) $this->guest->display_name, $entered."\n".implode("\n", array_filter([$composed, 'Séjour '.$booking->period('fr')])), null, null, 'center'], [$form['navigation_title'], $form['avatar']['name'], $form['avatar']['subtitle'], $form['title'], $form['subtitle'], $form['title_align']]);
         // La règle : envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle).
         $this->assertSame('Une fois envoyé, il ne se modifie plus : les deux avis sont figés.', $form['description']);
+        // Le même bouton que le voyageur (décision 2026-12-10-avis-hote-voyageur).
+        $this->assertSame('Publier votre avis', $form['submit']['label']);
         $this->assertSame('/v1/bookings/'.$booking->getKey().'/guest-review', $form['submit']['endpoint']);
 
         // Le commentaire obligatoire (décision 2026-12-08-avis-commentaire-obligatoire).

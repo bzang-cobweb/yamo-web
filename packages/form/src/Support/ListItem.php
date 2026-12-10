@@ -40,6 +40,8 @@ final class ListItem
     /** Highlighted sentence, on its own line and in bold; none by default. */
     private ?string $highlight = null;
 
+    private ?string $line = null;
+
     /** Message quoted on the card (a member's); none by default. */
     private ?string $quote = null;
 
@@ -168,6 +170,18 @@ final class ListItem
      * 2026-11-19-item-titre-saisi-details), on its own line and in bold; truncated to
      * `$limit` characters.
      */
+    /**
+     * In a review card, a grey line right under the offer's title (the title, or the highlight under an author): the
+     * entered title under the composed one (decision 2026-12-10-avis-titre-compose).
+     */
+    public function line(?string $text): self
+    {
+        $text = trim((string) $text);
+        $this->line = $text === '' ? null : $text;
+
+        return $this;
+    }
+
     public function highlight(?string $text, int $limit = 140): self
     {
         $text = $text === null ? '' : trim((string) preg_replace('/\s+/u', ' ', $text));
@@ -613,6 +627,7 @@ final class ListItem
             ...($this->layout === null ? [] : ['layout' => $this->layout]),
             /** A review in a card, with its frame; absent: a line between reviews. */
             ...($this->framed ? ['framed' => true] : []),
+            ...($this->line === null ? [] : ['line' => $this->line]),
             'edit' => $this->edit,
             /** Card buttons: label, style, confirmation, and a submission, a form to open (bound to `record`) or an app screen (`link`). */
             'actions' => array_map(self::serializeAction(...), $this->actions),

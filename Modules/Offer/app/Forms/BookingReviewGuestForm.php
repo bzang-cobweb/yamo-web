@@ -70,7 +70,8 @@ class BookingReviewGuestForm extends Form
      */
     public function title(): string
     {
-        return $this->booking === null ? $this->heading() : ReviewPanel::title($this->booking);
+        // Le voyageur noté en tête, pas de titre à part (décision 2026-12-10-avis-hote-voyageur).
+        return $this->booking === null ? $this->heading() : '';
     }
 
     private function heading(): string
@@ -81,7 +82,8 @@ class BookingReviewGuestForm extends Form
     /** La photo de l'offre, le titre et le séjour (décision 2026-12-10-avis-photo-et-regle). */
     public function avatar(): ?array
     {
-        return $this->booking === null ? null : ReviewPanel::avatar($this->booking);
+        // Le voyageur qu'il note, l'offre et le séjour dessous (décision 2026-12-10-avis-hote-voyageur).
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
     }
 
     /** Envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle). */
@@ -104,7 +106,7 @@ class BookingReviewGuestForm extends Form
     /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : ReviewPanel::stay($this->booking);
+        return null;
     }
 
     /**

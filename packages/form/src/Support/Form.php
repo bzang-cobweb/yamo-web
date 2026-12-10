@@ -155,6 +155,17 @@ abstract class Form
     }
 
     /**
+     * A review to read, under the header (decision 2026-12-10-avis-lecture-carte): the stars and the rating, the date,
+     * then the full text in italics, like a review card; `null` by default: none.
+     *
+     * @return array{rating: float, date: string|null, text: string|null}|null
+     */
+    public function review(): ?array
+    {
+        return null;
+    }
+
+    /**
      * A person at the top of the form, like the profile: their photo, round, or their initials; a green ring when
      * online; their name under it (decision 2026-12-05-membre-formulaire-servi), then an optional `subtitle` line
      * (« Membre depuis décembre 2026 », decision 2026-12-05-avatar-sous-titre). `null` by default: none.

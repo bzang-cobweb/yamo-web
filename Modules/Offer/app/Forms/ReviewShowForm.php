@@ -2,14 +2,11 @@
 
 namespace Modules\Offer\Forms;
 
-use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\DisplayTime;
-use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
@@ -83,45 +80,51 @@ class ReviewShowForm extends Form
         return $this;
     }
 
+    /** Pas de champs : l'avis se lit comme une carte (`review()`, décision 2026-12-10-avis-lecture-carte). */
     public function fields(): array
     {
-        if ($this->review === null) {
-            return [];
-        }
-        $locale = app()->getLocale();
-
-        return array_values(array_filter([
-            Field::text('rating')
-                ->label(__('offer::review.rating'))
-                ->default(Number::format((float) $this->review->rating, maxPrecision: 1, locale: $locale).' / 5')
-                ->readonly(),
-            Field::text('date')
-                ->label(__('offer::review.show.date'))
-                ->default(DisplayTime::date($this->review->created_at, 'll', $locale))
-                ->readonly(),
-            trim((string) $this->review->comment) === '' ? null : Field::textarea('comment')
-                ->label(__('offer::review.comment'))
-                ->default($this->review->comment)
-                // Lu, pas saisi : sans compteur de caractères.
-                ->maxLength(null)
-                ->readonly(),
-        ]));
+        return [];
     }
 
-    /** Le sien : « Votre avis » dans la barre (décision 2026-12-10-avis-photo-et-regle) ; reçu : l'offre. */
+    /** Les étoiles et la note, la date, puis le texte en entier, en italique (décision 2026-12-10-avis-lecture-carte). */
+    public function review(): ?array
+    {
+        if ($this->review === null) {
+            return null;
+        }
+        $text = trim((string) $this->review->comment);
+
+        return [
+            'rating' => round((float) $this->review->rating, 1),
+            'date' => DisplayTime::date($this->review->created_at, 'll', app()->getLocale()),
+            'text' => $text === '' ? null : $text,
+        ];
+    }
+
+    /**
+     * Ce que c'est, dans la barre : « Votre avis » (décision 2026-12-10-avis-photo-et-regle), « Avis du propriétaire » ou
+     * « Avis du membre » (décision 2026-12-10-avis-lecture-carte), comme le bloc de la page de la réservation.
+     */
     public function navigationTitle(): ?string
     {
-        if ($this->author === null && $this->booking !== null) {
-            return ReviewPanel::panelTitle($this->booking, $this->user, readOnly: true);
-        }
+        return $this->booking === null ? null : self::label($this->booking, $this->user, $this->author === null);
+    }
 
-        return $this->booking?->offer?->getTranslation('title', app()->getLocale());
+    /** Le titre du panneau de l'avis de `$booking` : le sien (`$mine`), ou celui de l'autre partie. */
+    public static function label(Booking $booking, ?Authenticatable $user, bool $mine): string
+    {
+        if ($mine) {
+            return ReviewPanel::panelTitle($booking, $user, readOnly: true);
+        }
+        $owner = $user !== null && (int) $booking->offer?->user_id === (int) $user->getAuthIdentifier();
+
+        return (string) __($owner ? 'offer::booking.space.member_review' : 'offer::booking.space.host_review');
     }
 
     /** Le sien : le titre de l'offre, sous sa photo ; un avis reçu : son auteur, en tête, comme sur la carte. */
     public function title(): string
     {
-        return $this->author === null && $this->booking !== null ? ReviewPanel::title($this->booking) : '';
+        return $this->author === null && $this->booking !== null && ! $this->ownerReads() ? ReviewPanel::title($this->booking) : '';
     }
 
     public function titleAlign(): string
@@ -129,31 +132,31 @@ class ReviewShowForm extends Form
         return 'center';
     }
 
-    /** Le sien : le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
+    /**
+     * Le séjour : sous le titre de l'offre pour le sien (décision 2026-12-10-avis-photo-et-regle) ; sous l'auteur et l'offre
+     * pour celui de l'autre (décision 2026-12-10-avis-lecture-carte).
+     */
     public function subtitle(): ?string
     {
-        return $this->author === null && $this->booking !== null ? ReviewPanel::stay($this->booking) : null;
+        return $this->author === null && $this->booking !== null && ! $this->ownerReads() ? ReviewPanel::lines($this->booking) : null;
     }
 
     public function avatar(): ?array
     {
-        $author = $this->author;
-        if ($author === null) {
-            return $this->booking === null ? null : ReviewPanel::avatar($this->booking);
+        if ($this->booking === null) {
+            return null;
         }
+        // Celui de l'autre : son auteur ; le sien, côté hôte : le voyageur noté (décision 2026-12-10-avis-hote-voyageur) ;
+        // côté voyageur : la photo de l'offre.
+        $person = $this->author ?? ($this->ownerReads() ? $this->booking->user : null);
 
-        return [
-            'name' => (string) $author->display_name,
-            'initials' => '',
-            'photo' => MediaUrl::onRequestHost($author->publicAvatarUrl('list')),
-            'online' => (bool) $author->is_online,
-            'subtitle' => $this->booking === null ? null : $this->stay(),
-        ];
+        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person);
     }
 
-    private function stay(): string
+    /** L'hôte lit son propre avis, sur le voyageur. */
+    private function ownerReads(): bool
     {
-        return $this->booking->type->label().' '.$this->booking->period(app()->getLocale());
+        return $this->author === null && (int) $this->booking?->offer?->user_id === (int) $this->user?->getAuthIdentifier();
     }
 
     public function fitsContent(): bool

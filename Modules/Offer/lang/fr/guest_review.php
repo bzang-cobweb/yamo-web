@@ -10,7 +10,7 @@ return [
     'rating' => 'Note',
     'comment' => 'Commentaire',
     'comment_placeholder' => 'Ponctualité, respect des lieux, échanges…',
-    'save' => 'Enregistrer',
+    'save' => 'Publier votre avis',
     'saved' => 'Note enregistrée.',
     'not_completed' => 'Vous pourrez noter le membre une fois la demande terminée.',
     'edit_expired' => 'Votre note ne peut plus être modifiée.',

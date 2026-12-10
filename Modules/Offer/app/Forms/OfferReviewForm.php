@@ -112,7 +112,7 @@ class OfferReviewForm extends Form
     /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
     public function subtitle(): ?string
     {
-        return $this->booking === null ? null : ReviewPanel::stay($this->booking);
+        return $this->booking === null ? null : ReviewPanel::lines($this->booking);
     }
 
     /**

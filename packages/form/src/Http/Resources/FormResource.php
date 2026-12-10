@@ -41,6 +41,7 @@ class FormResource extends JsonResource
             'closable' => $this->resource->closable(),
             /** A person at the top (`name`, `initials`, `photo`, `online`); `null`: none (decision 2026-12-05-membre-formulaire-servi). */
             'avatar' => $this->resource->avatar(),
+            'review' => $this->resource->review(),
             // A file field receives the address to send each file to (relative to the API).
             'fields' => array_map(fn (Field $field): array => $this->field($field), $this->resource->fields()),
             /** Steps (title, field names); empty for a single-part form. */

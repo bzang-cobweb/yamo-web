@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-hote-voyageur.md
+
 # `2026-12-10` — Le panneau de son avis : la photo, le titre de l'offre, l'hôte dans la barre, la règle
 
 Remplace (en partie) : 2026-12-10-avis-panneau-reservation.md (l'offre dans la barre ; « Donner / Modifier votre avis »

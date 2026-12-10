@@ -23,7 +23,7 @@ final class BookingItem
      * 2026-11-21-reservations-type-de-location-titre, 2026-11-21-reservations-sans-nombre-personnes
      * et 2026-11-21-reservations-titres-inverses-sans-prix et 2026-11-21-reservations-prix-comme-accueil).
      */
-    public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false, bool $withStatus = true): ListItem
+    public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false, bool $withStatus = true, bool $offerTitleFirst = false): ListItem
     {
         $offer = $booking->offer;
         $built = app(DomainRegistry::class)->require()->itemTitle($offer) ?? (string) $offer->getTranslation('title', $locale);
@@ -46,7 +46,8 @@ final class BookingItem
         // le titre composé de l'offre ; en gras, le type et les dates ; dessous, les voyageurs et le prix à l'unité figé
         // de la demande, avec l'unité de l'offre (décision 2026-12-02-reservations-prix-unitaire). Ni nuits, ni total, ni
         // détails du logement, ni note.
-        [$title, $line] = OfferCardTitle::composedFirst($offer, $locale);
+        // Dans « Avis », le titre de l'offre d'abord, le titre composé dessous (décision 2026-12-10-avis-titre-compose).
+        [$title, $line] = $offerTitleFirst ? OfferCardTitle::of($offer, $locale) : OfferCardTitle::composedFirst($offer, $locale);
         $domain = app(DomainRegistry::class)->require();
         $unit = $domain->priceUnit($offer);
         $price = $booking->unit_price === null

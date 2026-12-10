@@ -10,7 +10,7 @@ return [
     'rating' => 'Bewertung',
     'comment' => 'Kommentar',
     'comment_placeholder' => 'Pünktlichkeit, Umgang mit der Unterkunft, Kommunikation…',
-    'save' => 'Speichern',
+    'save' => 'Bewertung veröffentlichen',
     'saved' => 'Bewertung gespeichert.',
     'not_completed' => 'Sie können das Mitglied bewerten, sobald die Anfrage abgeschlossen ist.',
     'edit_expired' => 'Ihre Bewertung kann nicht mehr geändert werden.',
