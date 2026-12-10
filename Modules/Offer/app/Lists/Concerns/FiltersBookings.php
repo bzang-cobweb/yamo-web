@@ -68,6 +68,17 @@ trait FiltersBookings
     }
 
     /**
+     * Le statut selon la période choisie (décision 2026-12-10-periode-annulees).
+     *
+     * @param  array<array-key, mixed>  $filters
+     * @return list<Field>
+     */
+    public function filtersFor(array $filters): array
+    {
+        return BookingFilters::forPeriod($this->filters(), $filters);
+    }
+
+    /**
      * @param  Builder<Booking>  $query
      * @param  array<string, mixed>  $filters
      */

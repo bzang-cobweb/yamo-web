@@ -114,11 +114,13 @@ class ReceivedBookingListing extends Listing
         if (self::forReviews($filters)) {
             return [Field::hidden('offer'), Field::hidden(self::REVIEWS)];
         }
+        // Le statut selon la période choisie (décision 2026-12-10-periode-annulees).
+        $fields = BookingFilters::forPeriod($this->filters(), $filters);
         if ($this->chosenOffer($filters) !== null) {
-            return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $this->filters());
+            return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $fields);
         }
 
-        return $this->filters();
+        return $fields;
     }
 
     /** @param  array<array-key, mixed>  $filters */

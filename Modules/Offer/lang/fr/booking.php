@@ -305,6 +305,7 @@ return [
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
         'period_upcoming' => 'À venir',
         'period_past' => 'Passées',
+        'period_cancelled' => 'Annulées',
         'filter_any' => 'Tous',
         'filter_upcoming' => 'À venir',
         'filter_pending' => 'En attente',

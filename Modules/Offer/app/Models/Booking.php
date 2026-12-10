@@ -173,10 +173,11 @@ class Booking extends Model implements Conversable
     public const STATUS_GROUPS = ['upcoming', 'pending', 'past'];
 
     /**
-     * Les périodes d'une demande, d'après ses dates seulement (décision 2026-11-21-reservations-periode-dates) : à venir
-     * (en cours et du jour comprises) ou passée (décision 2026-12-10-periode-en-haut).
+     * Les périodes d'une demande, d'après ses dates (décision 2026-11-21-reservations-periode-dates) : à venir (en cours et
+     * du jour comprises) ou passée (décision 2026-12-10-periode-en-haut) ; à part, annulée (annulée, refusée ou expirée,
+     * décision 2026-12-10-periode-annulees).
      */
-    public const PERIODS = ['upcoming', 'past'];
+    public const PERIODS = ['upcoming', 'past', 'cancelled'];
 
     /**
      * Restreint à une période, d'après les dates seulement, quel que soit le statut (décision
@@ -192,9 +193,14 @@ class Booking extends Model implements Conversable
         // `date()` : une date enregistrée avec son heure (« 2026-11-21 00:00:00 ») se compare au jour.
         $end = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
+        // Annulée, refusée ou expirée : dans « Annulées » seulement (décision 2026-12-10-periode-annulees).
+        $ended = fn (Builder $any) => $any->whereIn('status', [BookingStatusEnum::CANCELLED, BookingStatusEnum::REFUSED])
+            ->orWhere(fn (Builder $expired) => $expired->expired());
+
         match ($period) {
-            'upcoming' => $query->whereRaw("{$end} >= ?", [$today]),
-            'past' => $query->whereRaw("{$end} < ?", [$today]),
+            'upcoming' => $query->whereRaw("{$end} >= ?", [$today])->whereNot($ended),
+            'past' => $query->whereRaw("{$end} < ?", [$today])->whereNot($ended),
+            'cancelled' => $query->where($ended),
             default => null,
         };
     }
