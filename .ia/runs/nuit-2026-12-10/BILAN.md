@@ -9,10 +9,12 @@ Branche : nuit/2026-12-10 (depuis main@a5b1aec0)
 ## Fait
 
 - Ouverture : contrat `specs/2026-12-10-reservations-ameliorations.md`.
+- **10 « Annulées »** — fait (`6ebfdf3e`). Trois périodes ; annulées, refusées et expirées à part ; le filtre « Statut »
+  ne propose que ceux de la période. Suite web : 1233 tests verts.
 
 ## Reste à faire
 
-- Points 10, 5, 4, 2, 1, 9, 7, 6, 8 (voir le contrat).
+- Points 5, 4, 2, 1, 9, 7, 6, 8 (voir le contrat).
 
 ## Décidé seul
 
