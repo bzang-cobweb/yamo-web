@@ -65,6 +65,10 @@ return [
     ],
     'review_cta' => 'Bewertung abgeben',
     'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
+    // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
+    'expired_unanswered' => 'Diese Buchung ist abgelaufen: Der Gastgeber hat nicht rechtzeitig geantwortet.',
+    'answer_left' => ['under_hour' => 'weniger als 1 Std.', 'hours' => '{1} :count Std.|[2,*] :count Std.', 'days' => '{1} :count Tag|[2,*] :count Tage'],
+    'answer_due' => ['owner' => 'Antworten innerhalb von :left', 'guest' => 'Antwort erwartet innerhalb von :left'],
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',
@@ -176,6 +180,14 @@ return [
         'subject' => 'Nachricht zu « :title »',
     ],
     'notify' => [
+        // Le rappel à l'hôte d'une réservation sans réponse (décision 2026-12-10-delai-de-reponse).
+        'answer_reminder' => [
+            'subject' => 'Nur noch :left, um :guest zu antworten',
+            'body' => 'Die Buchung von :guest für „:offer“ (:period) wartet auf Ihre Antwort. Ohne Antwort innerhalb von :left läuft sie ab.',
+            'button' => 'Antworten',
+            'sms' => ':app: Die Buchung von :guest für „:offer“ läuft in :left ohne Ihre Antwort ab. Antworten Sie in der App.',
+            'sent' => ':count Antworterinnerung(en) gesendet.',
+        ],
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).
         'filter_type' => 'Buchung',
         // Le type d'une notification de demande, par action, sur sa carte et dans le filtre « Type » (décisions

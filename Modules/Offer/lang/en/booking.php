@@ -65,6 +65,10 @@ return [
     ],
     'review_cta' => 'Leave a review',
     'expired' => 'This booking has expired: its date has passed.',
+    // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
+    'expired_unanswered' => 'This booking has expired: the host did not answer in time.',
+    'answer_left' => ['under_hour' => 'less than 1 h', 'hours' => '{1} :count h|[2,*] :count h', 'days' => '{1} :count day|[2,*] :count days'],
+    'answer_due' => ['owner' => 'Answer within :left', 'guest' => 'Answer expected within :left'],
     'not_cancellable' => 'This booking can no longer be cancelled.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} An accepted booking can no longer be cancelled less than one hour before arrival.|[2,*] An accepted booking can no longer be cancelled less than :count hours before arrival.',
@@ -176,6 +180,14 @@ return [
         'subject' => 'Message about « :title »',
     ],
     'notify' => [
+        // Le rappel à l'hôte d'une réservation sans réponse (décision 2026-12-10-delai-de-reponse).
+        'answer_reminder' => [
+            'subject' => 'Only :left left to answer :guest',
+            'body' => ':guest\'s booking for “:offer” (:period) is waiting for your answer. Without an answer within :left, it expires.',
+            'button' => 'Answer',
+            'sms' => ':app: :guest\'s booking for “:offer” expires in :left without your answer. Answer in the app.',
+            'sent' => ':count answer reminder(s) sent.',
+        ],
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).
         'filter_type' => 'Booking',
         // Le type d'une notification de demande, par action, sur sa carte et dans le filtre « Type » (décisions

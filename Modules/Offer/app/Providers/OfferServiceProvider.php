@@ -16,6 +16,7 @@ use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
+use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
@@ -101,7 +102,7 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class, RemindAnswersCommand::class];
 
     public function boot(): void
     {

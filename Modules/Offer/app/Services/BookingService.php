@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Services;
 
+use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
@@ -20,6 +21,7 @@ use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Notifications\BookingReminder;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
@@ -80,6 +82,8 @@ class BookingService
                 'total' => $unitPrice === null || $days === null ? null : number_format((float) $unitPrice * $days, 2, '.', ''),
                 'currency' => $unitPrice === null ? null : $offer->currency,
                 'status' => BookingStatusEnum::PENDING,
+                // L'échéance de réponse, fixée à l'envoi (décision 2026-12-10-delai-de-reponse) ; sans délai réglé, aucune.
+                'answer_due_at' => ($hours = Setting::answerHours()) > 0 ? now()->addHours($hours) : null,
                 // L'adresse visible du demandeur, d'après le choix fait sur l'offre ; le propriétaire peut
                 // la changer ensuite (décision 2026-11-21-afficher-adresse).
                 'show_address' => $offer->show_address,
@@ -291,6 +295,13 @@ class BookingService
         $booking->user?->notify(new BookingReminder($booking));
         $booking->offer?->user?->notify(new BookingReminder($booking, host: true));
         $booking->forceFill(['reminded_at' => now()])->save();
+    }
+
+    /** L'hôte est prévenu que l'échéance de réponse approche (décision 2026-12-10-delai-de-reponse) : une fois. */
+    public function remindAnswer(Booking $booking): void
+    {
+        $booking->offer?->user?->notify(new BookingAnswerReminder($booking));
+        $booking->forceFill(['answer_reminded_at' => now()])->save();
     }
 
     /**

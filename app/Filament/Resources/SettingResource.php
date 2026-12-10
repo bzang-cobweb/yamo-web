@@ -173,6 +173,15 @@ class SettingResource extends AbstractResource
                                     ->maxValue(720)
                                     ->suffix(__('settings.hours'))
                                     ->placeholder((string) Setting::CANCEL_NOTICE_HOURS_DEFAULT),
+                                // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
+                                TextInput::make('answer_hours')
+                                    ->label(__('settings.answer_hours'))
+                                    ->helperText(__('settings.help.answer_hours'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(720)
+                                    ->suffix(__('settings.hours'))
+                                    ->placeholder((string) Setting::ANSWER_HOURS_DEFAULT),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

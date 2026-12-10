@@ -21,7 +21,14 @@ final class OfferRequestItem
         $card = $reader === null ? null : $booking->conversationCard('', $reader);
 
         // La carte de « Messages » : l'offre, puis le type et ses dates (décision 2026-12-10-demande-carte-comme-fil).
-        return ListItem::make($booking->getKey(), (string) ($actor['name'] ?? ''), $card['context'] ?? null)
+        $item = ListItem::make($booking->getKey(), (string) ($actor['name'] ?? ''), $card['context'] ?? null)
             ->avatar($actor['photo'] ?? null, '', inline: true);
+        // En attente : le temps qui reste pour répondre, en pastille orange en bas (décision 2026-12-10-delai-de-reponse).
+        $left = $booking->answerTimeLeft($locale);
+        if ($left !== null) {
+            $item->counter((string) __('offer::booking.answer_due.owner', ['left' => $left], $locale), '', tone: 'warning', atBottom: true);
+        }
+
+        return $item;
     }
 }

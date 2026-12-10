@@ -121,6 +121,24 @@ class DemoSeeder extends Seeder
         $this->offerMessages($member);
         $this->completedForReview($member);
         $this->reviewInvitations($member);
+        $this->answerDeadlines();
+    }
+
+    /**
+     * Les demandes de démonstration sont envoyées à des dates passées : leur échéance de réponse (fixée à l'envoi) serait
+     * déjà dépassée et elles expireraient toutes. Les demandes en attente reçoivent une échéance à venir, échelonnée de 6
+     * à 45 heures, pour montrer « Répondre sous … » (décision 2026-12-10-delai-de-reponse). Rejouable.
+     */
+    private function answerDeadlines(): void
+    {
+        Booking::query()
+            ->where('status', BookingStatusEnum::PENDING)
+            ->whereNotNull('answer_due_at')
+            ->where('answer_due_at', '<=', now())
+            ->whereRaw(Booking::EXPIRES_AFTER.' >= ?', [today()->toDateString()])
+            ->orderBy('id')
+            ->get()
+            ->each(fn (Booking $booking, int $index) => $booking->forceFill(['answer_due_at' => now()->addHours(6 + ($index * 7) % 40), 'answer_reminded_at' => null])->save());
     }
 
     /**

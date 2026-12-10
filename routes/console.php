@@ -8,6 +8,7 @@ use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
+use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 
 Artisan::command('inspire', function () {
@@ -22,9 +23,13 @@ Schedule::command('model:prune', ['--model' => [FormUpload::class]])->hourly();
 // (décision 2026-11-22-statut-termine-enregistre).
 Schedule::command(CompleteBookingsCommand::class)->dailyAt('00:05');
 
-// Chaque nuit, les demandes restées en attente après leur date deviennent « Expirée »
-// (décision 2026-11-22-statut-expire-enregistre).
-Schedule::command(ExpireBookingsCommand::class)->dailyAt('00:05');
+// Chaque heure, les demandes restées en attente après leur date ou leur échéance de réponse deviennent « Expirée »
+// (décisions 2026-11-22-statut-expire-enregistre et 2026-12-10-delai-de-reponse).
+Schedule::command(ExpireBookingsCommand::class)->hourlyAt(5);
+
+// Chaque heure, le rappel à l'hôte d'une réservation sans réponse dont l'échéance approche (décision
+// 2026-12-10-delai-de-reponse).
+Schedule::command(RemindAnswersCommand::class)->hourlyAt(10);
 
 // Chaque matin, l'invitation à donner son avis après un séjour ou une visite terminé
 // (décision 2026-11-22-invitation-avis).

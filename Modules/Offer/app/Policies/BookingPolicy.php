@@ -80,7 +80,7 @@ class BookingPolicy
             return Response::deny(trans_choice('offer::booking.cancel_too_late', Setting::cancelNoticeHours(), ['count' => Setting::cancelNoticeHours()]));
         }
 
-        return Response::deny(__($booking->isExpired() ? 'offer::booking.expired' : 'offer::booking.not_cancellable'));
+        return Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.not_cancellable'));
     }
 
     /**
@@ -92,7 +92,7 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        return $booking->isAwaitingAnswer() ? Response::allow() : Response::deny(__($booking->isExpired() ? 'offer::booking.expired' : 'offer::booking.not_editable'));
+        return $booking->isAwaitingAnswer() ? Response::allow() : Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.not_editable'));
     }
 
     /**
@@ -172,7 +172,7 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        return $booking->isAwaitingAnswer() ? Response::allow() : Response::deny(__($booking->isExpired() ? 'offer::booking.expired' : 'offer::booking.already_answered'));
+        return $booking->isAwaitingAnswer() ? Response::allow() : Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.already_answered'));
     }
 
     /**

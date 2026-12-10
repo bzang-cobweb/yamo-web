@@ -578,8 +578,11 @@ class BookingThreadTest extends TestCase
         // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
         $page = $space($this->owner);
         $this->assertSame(['Réservation de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
-        // En attente : pas d'échéance (décision 2026-12-10-compte-a-rebours).
-        $this->assertCount(1, $page['header']['tags']);
+        // En attente : pas d'échéance de séjour (décision 2026-12-10-compte-a-rebours), mais le temps qui reste pour répondre,
+        // en orange : « Répondre sous 47 h » pour l'hôte, « Réponse attendue sous 47 h » pour le client (décision
+        // 2026-12-10-delai-de-reponse).
+        $this->assertSame(['Répondre sous 47 h', 'warning'], [$page['header']['tags'][1]['label'], $page['header']['tags'][1]['tone']]);
+        $this->assertSame('Réponse attendue sous 47 h', $space($this->guest)['header']['tags'][1]['label']);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).

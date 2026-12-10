@@ -27,7 +27,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -51,6 +51,7 @@ class Setting extends Model
             'max_wishlists' => 'integer',
             'review_edit_days' => 'integer',
             'cancel_notice_hours' => 'integer',
+            'answer_hours' => 'integer',
             'home_offers_per_city' => 'integer',
             'home_partners' => 'integer',
             'home_featured' => 'integer',
@@ -181,6 +182,15 @@ class Setting extends Model
     public static function reviewEditDays(): int
     {
         return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_EDIT_DAYS_DEFAULT);
+    }
+
+    /** Sans réglage, l'hôte a 48 heures pour répondre à une réservation (décision 2026-12-10-delai-de-reponse). */
+    public const ANSWER_HOURS_DEFAULT = 48;
+
+    /** Le délai laissé à l'hôte pour répondre, en heures depuis l'envoi ; 0 : pas de délai, seule la date compte. */
+    public static function answerHours(): int
+    {
+        return (int) (self::query()->oldest('id')->value('answer_hours') ?? self::ANSWER_HOURS_DEFAULT);
     }
 
     /** Sans réglage, une demande acceptée s'annule jusqu'à 48 heures avant l'arrivée (décision 2026-12-02-annulation-48-heures). */
