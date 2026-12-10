@@ -79,7 +79,8 @@ class OfferCountersApiTest extends AuthFilamentTestCase
 
         $this->assertSame(['title' => '2 offres', 'subtitle' => null], $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.heading'));
         $this->assertSame('1 offre', $this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Akwa')->json('data.heading.title'));
-        $this->assertSame('Aucune offre', $this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Kribi')->json('data.heading.title'));
+        // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
+        $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Kribi')->json('data.heading'));
 
         // Au-delà du plafond : « Plus de 1000 logements » (décision 2026-11-25-recherche-plus-de-1000) ; à 1000 tout juste,
         // le nombre exact. Ici, plafond à 1 et à 2.

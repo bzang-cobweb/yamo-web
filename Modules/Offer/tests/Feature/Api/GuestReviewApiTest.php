@@ -148,7 +148,7 @@ class GuestReviewApiTest extends TestCase
         // Encore cachée : pas dans « Avis sur vous », ni sur la carte à donner (décision 2026-12-10-avis-caches-a-donner).
         $list = fn (string $view): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.my_reviews?'.http_build_query(['filter' => ['view' => $view]]))->assertOk()->json('data');
         $item = fn (): array => $list('received')['items'][0];
-        $this->assertSame([[], 'Aucun avis sur vous'], [$list('received')['items'], $list('received')['heading']['title']]);
+        $this->assertSame([[], null], [$list('received')['items'], $list('received')['heading']]);
         $pending = $list('pending')['items'][0];
         $this->assertNull($pending['quote']);
 

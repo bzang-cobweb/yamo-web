@@ -29,14 +29,21 @@ class ListingResource extends JsonResource
         $headerActions = $this->resource->headerActionsFor($filters);
         $sectionTabs = $this->resource->sectionTabsFor($filters);
         $page = $this->resource->page(is_string($cursor) ? $cursor : null, is_string($search) ? $search : null, $filters);
+        $items = collect($this->resource->pinnedItems(is_string($cursor) ? $cursor : null, is_string($search) ? $search : null, $filters))
+            // Pinned items at the top of the first page (featured offers), then the page.
+            ->concat($page->getCollection())
+            ->map(fn (Model $record): array => $this->resource->item($record)->toArray())->values()->all();
+        $empty = $this->resource->emptyText();
+        // An empty list with its empty text: no heading, the text says it once (decision 2026-12-11-liste-vide-sans-doublon).
+        $silent = $items === [] && ! is_string($cursor) && $empty !== null && $this->resource->hidesHeadingWhenEmpty();
 
         return [
             'name' => $this->resource->key(),
             'title' => $this->resource->titleFor($filters),
             /** Heading under the filters, above the items: a title and a subtitle; `null`: none. */
-            'heading' => $this->resource->headingFor($filters, is_string($search) ? $search : null),
-            /** Text displayed when the list is empty. */
-            'empty' => $this->resource->emptyText(),
+            'heading' => $silent ? null : $this->resource->headingFor($filters, is_string($search) ? $search : null),
+            /** Text displayed when the list is empty; then no heading. */
+            'empty' => $empty,
             /** Create button: label and form opened; absent for a read-only list. */
             'create' => $this->resource->create(),
             /** A link under the search field that opens an app screen; absent: none (decision 2026-12-05-lien-sous-la-recherche). */
@@ -70,10 +77,7 @@ class ListingResource extends JsonResource
             /** Cursor of the next page, to send back as `?cursor=`; `null`: nothing more after. */
             'next_cursor' => $page->nextCursor()?->encode(),
             /** Page items: `image` is the photo displayed above the title; `edit` opens the form bound to the record (`?record=`), `delete` describes the removal. */
-            'items' => collect($this->resource->pinnedItems(is_string($cursor) ? $cursor : null, is_string($search) ? $search : null, $filters))
-                // Pinned items at the top of the first page (featured offers), then the page.
-                ->concat($page->getCollection())
-                ->map(fn (Model $record): array => $this->resource->item($record)->toArray())->values()->all(),
+            'items' => $items,
         ];
     }
 }

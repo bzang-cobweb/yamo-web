@@ -324,7 +324,7 @@ return [
         'period_count' => ['today' => '{0} No bookings today|{1} :count booking today|[2,*] :count bookings today', 'upcoming' => '{0} No upcoming bookings|{1} :count upcoming booking|[2,*] :count upcoming bookings', 'past' => '{0} No past bookings|{1} :count past booking|[2,*] :count past bookings'],
         'period_today' => 'Today',
         // Le résumé du jour de l'hôte (décision 2026-12-10-vue-aujourd-hui-hote).
-        'today' => ['summary' => ':parts', 'arrivals' => '{1} :count arrival|[2,*] :count arrivals', 'departures' => '{1} :count departure|[2,*] :count departures', 'ongoing' => '{1} :count ongoing|[2,*] :count ongoing'],
+        'today' => ['summary' => ':parts', 'arrivals' => '{1} :count arrival|[2,*] :count arrivals', 'departures' => '{1} :count departure|[2,*] :count departures', 'ongoing' => '{1} :count ongoing|[2,*] :count ongoing', 'visits' => '{1} :count visit|[2,*] :count visits'],
         'period_upcoming' => 'Upcoming',
         'period_past' => 'Past',
         'filter_any' => 'All',

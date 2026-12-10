@@ -172,9 +172,13 @@ class BookingAnswerDeadlineTest extends TestCase
         $this->assertSame($today, collect($list()['items'])->pluck('id')->sort()->values()->all());
         // Le titre selon la période ; le résumé du jour sous « Aujourd'hui » seulement (décision 2026-12-11-titres-par-periode).
         $this->assertSame(["3 réservations aujourd'hui", '1 arrivée · 1 départ · 1 en cours'], [$list()['heading']['title'], $list()['heading']['subtitle']]);
+        // Une visite aujourd'hui : comptée à part, pas comme une arrivée (décision 2026-12-11-resume-avec-visites).
+        Booking::factory()->for($pending->offer)->for($this->member())->visit()->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()]);
+        $this->assertSame('1 arrivée · 1 départ · 1 en cours · 1 visite', $list()['heading']['subtitle']);
         // « À venir » : celles qui commencent après aujourd'hui.
         $upcoming = $list('?filter[period]=upcoming');
         $this->assertSame([(string) $pending->getKey()], array_column($upcoming['items'], 'id'));
+
         $this->assertSame(['1 réservation à venir', null], [$upcoming['heading']['title'], $upcoming['heading']['subtitle']]);
     }
 

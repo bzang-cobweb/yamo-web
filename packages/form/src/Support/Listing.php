@@ -315,6 +315,16 @@ abstract class Listing
     }
 
     /**
+     * An empty list with an empty text: its heading is hidden, the text says it once (decision
+     * 2026-12-11-liste-vide-sans-doublon). `false` for a heading that is not a count (the name of what the list is
+     * about), kept even when empty.
+     */
+    public function hidesHeadingWhenEmpty(): bool
+    {
+        return true;
+    }
+
+    /**
      * Create button: its label and the form it opens; none by
      * default (read-only list).
      *

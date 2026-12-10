@@ -727,7 +727,9 @@ class BookingApiTest extends TestCase
         // Depuis la page de l'offre : « Réservations », « 2 réservations » (décision 2026-12-05-page-offre-reservations-abonnement).
         $this->assertSame('Réservations', $requests['title']);
         $this->assertSame(['title' => '2 réservations', 'subtitle' => null], $requests['heading']);
-        $this->assertSame('Aucune réservation', $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data.heading.title'));
+        // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
+        $none = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data');
+        $this->assertSame([null, "Aucune réservation reçue pour l'instant."], [$none['heading'], $none['empty']]);
         $all = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data');
         // « À venir », toutes les réservations à venir, quel que soit leur statut (décision 2026-12-10-periodes-par-date).
         $this->assertSame(['Réservations', '3 réservations à venir'], [$all['title'], $all['heading']['title']]);

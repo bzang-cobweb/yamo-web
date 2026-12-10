@@ -77,6 +77,12 @@ class SubscriptionHistoryListing extends Listing
         return [Field::hidden(self::TARGET)];
     }
 
+    /** Son titre est le nom de l'offre ou du partenaire, pas un compte : gardé même vide (décision 2026-12-11-liste-vide-sans-doublon). */
+    public function hidesHeadingWhenEmpty(): bool
+    {
+        return false;
+    }
+
     /** En tête : son nom ; en note, la pastille de sa carte (décision 2026-12-04-page-abonnement-note-statut). */
     public function headingFor(array $filters, ?string $search = null): ?array
     {

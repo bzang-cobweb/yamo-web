@@ -101,10 +101,13 @@ class ReceivedBookingListing extends Listing
         }
         $accepted = fn () => $this->owned()->where('status', BookingStatusEnum::ACCEPTED);
         $today = today()->toDateString();
+        // Arrivées, départs et séjours en cours : des séjours ; les visites du jour à part (décision
+        // 2026-12-11-resume-avec-visites).
         $counts = [
-            'arrivals' => $accepted()->whereDate('check_in', $today)->count(),
+            'arrivals' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_in', $today)->count(),
             'departures' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_out', $today)->count(),
             'ongoing' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_in', '<', $today)->whereDate('check_out', '>', $today)->count(),
+            'visits' => $accepted()->where('type', BookingTypeEnum::VISIT)->whereDate('check_in', $today)->count(),
         ];
         $parts = array_filter(array_map(
             fn (string $key, int $count): ?string => $count === 0 ? null : trans_choice('offer::booking.profile.today.'.$key, $count, ['count' => $count], $this->locale()),
