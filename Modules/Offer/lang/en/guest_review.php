@@ -12,7 +12,7 @@ return [
     'comment_placeholder' => 'Punctuality, care for the place, communication…',
     'save' => 'Post your review',
     'saved' => 'Rating saved.',
-    'not_completed' => 'You can rate the member once the request is completed.',
+    'not_completed' => 'You can rate the guest once the booking is completed.',
     'edit_expired' => 'Your rating can no longer be changed.',
     'notify' => [
         'subject' => 'You have been rated after “:offer”',
@@ -23,17 +23,17 @@ return [
     ],
     // L'invitation du propriétaire, le lendemain d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour).
     'invite' => [
-        'title' => 'Rate the member',
+        'title' => 'Rate the guest',
         'subject' => 'Rate :guest after “:offer”',
         'body' => ':guest\'s stay :period at “:offer”.',
         'sms' => ':app: :guest\'s stay at “:offer” is over. Rate them in the app.',
-        'open_app' => 'Open the app to rate the member.',
-        'sent' => ':count invitation(s) à noter le membre envoyée(s).',
+        'open_app' => 'Open the app to rate the guest.',
+        'sent' => ':count invitation(s) to rate the guest sent.',
     ],
     // Le type « Avis » des notifications (décision 2026-12-07-invitations-avis-sejour).
     'filter_type' => 'Reviews',
     'stays_count' => '{0} No completed stay|{1} :count completed stay|[2,*] :count completed stays',
     'to_review' => '{1} :count review to leave|[2,*] :count reviews to leave',
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
-    'other_given' => 'The member has already left their review: you will read it once yours is sent.',
+    'other_given' => 'The guest has already left their review: you will read it once yours is sent.',
 ];

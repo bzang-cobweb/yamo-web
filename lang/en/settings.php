@@ -40,7 +40,7 @@ return [
         'home_featured' => 'From 2 to 4, at the top of the home page. Featured offers first, drawn at random, then the best rated and most recent offers. Empty: 2.',
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',
         'review_edit_days' => 'The number of days during which a member can edit their review after publishing it; after that, it is frozen. Empty: 14.',
-        'cancel_notice_hours' => 'An accepted request can no longer be cancelled by the member less than this number of hours before arrival (or the visit). 0: until the day before. Empty: 48.',
+        'cancel_notice_hours' => 'An accepted booking can no longer be cancelled by the guest less than this number of hours before arrival (or the visit). 0: until the day before. Empty: 48.',
         'description' => 'Introduction to the application on the home page, one per language.',
         'extend_days' => 'How many days before the end of display « Extend » appears, and the countdown of the tag starts (« expires in 5 days »). It stays after the end. Empty: 7.',
         'country_payment_instructions' => 'For offers and partners of this country, sent with the reference to use as payment reason: Orange Money and MTN MoMo numbers, payee name, validation delay. A country without a line has no instructions.',

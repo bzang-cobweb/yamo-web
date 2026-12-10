@@ -209,7 +209,7 @@ class BookingConversationTest extends TestCase
 
         // La page : la même forme que la page d'une notification ; ses lignes ; « Écrire ».
         $page = $api($owner, '/conversations/'.$conversation->uuid)->assertOk()->json('data');
-        $this->assertSame([(string) $conversation->uuid, 'Demande de séjour envoyée', 'Bonjour.'], [$page['id'], $page['history'][0]['label'], $page['history'][0]['message']]);
+        $this->assertSame([(string) $conversation->uuid, 'Réservation de séjour envoyée', 'Bonjour.'], [$page['id'], $page['history'][0]['label'], $page['history'][0]['message']]);
         $this->assertSame('/profile/offer.booking.message?record='.$booking->getKey(), $page['link']);
         // Pas un groupe : l'auteur de la demande sans initiales, l'app montre une icône (décision 2026-12-09-icone-utilisateur).
         $this->assertSame([(string) $guest->display_name, ''], [$page['history'][0]['actor']['name'], $page['history'][0]['actor']['initials']]);

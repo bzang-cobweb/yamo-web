@@ -19,7 +19,7 @@ class InviteReviewsCommand extends Command
 {
     protected $signature = 'booking:invite-reviews';
 
-    protected $description = 'Invite à donner son avis et à noter le membre après un séjour terminé.';
+    protected $description = 'Invite à donner son avis et à noter le client après un séjour terminé.';
 
     /** Jusqu'à combien de jours après la fin une demande est encore invitée. */
     public const WINDOW_DAYS = 7;

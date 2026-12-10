@@ -7,7 +7,7 @@ return [
     'account_activity_help' => 'Ihre Buchungen und Änderungen an Ihrem Konto.',
     // Les messages, à part (décision 2026-11-30-notifications-messages).
     'messages' => 'Nachrichten',
-    'messages_help' => 'Nachrichten von Mitgliedern zu Ihren Angeboten und Anfragen sowie an Ihre Partner.',
+    'messages_help' => 'Nachrichten von Mitgliedern zu Ihren Angeboten und Buchungen sowie an Ihre Partner.',
     'reminders' => 'Erinnerungen',
     'reminders_help' => 'Erinnerungen vor einem Aufenthalt, eine abzugebende Bewertung.',
     'offers' => 'Angebote',

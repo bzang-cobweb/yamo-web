@@ -7,7 +7,7 @@ return [
     'plural' => 'Offres',
     'mine' => 'Mes offres',
     'add' => 'Ajouter une offre',
-    'request' => 'Demande',
+    'request' => 'Réservation',
     // Sous le type d'offre d'une offre déjà publiée (décision 2026-12-06-vente-type-offre).
     'fixed_once_published' => 'Une vente publiée reste une vente.',
     'rent_once_published' => 'Une location publiée ne devient pas une vente.',

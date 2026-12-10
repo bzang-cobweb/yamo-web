@@ -15,7 +15,7 @@ class RemindBookingsCommand extends Command
 {
     protected $signature = 'booking:remind';
 
-    protected $description = 'Rappelle la veille un séjour ou une visite accepté, au membre et à l’hôte.';
+    protected $description = 'Rappelle la veille un séjour ou une visite accepté, au client et à l’hôte.';
 
     public function handle(): int
     {

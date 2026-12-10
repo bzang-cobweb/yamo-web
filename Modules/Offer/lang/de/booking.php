@@ -4,9 +4,9 @@
 
 return [
     // Les coordonnées d'une demande, une fois acceptée (décision 2026-11-29-consentements).
-    'contact_after_acceptance' => 'Sichtbar, sobald die Anfrage angenommen ist',
+    'contact_after_acceptance' => 'Sichtbar, sobald die Buchung angenommen ist',
     'types' => ['stay' => 'Aufenthalt', 'visit' => 'Besichtigung'],
-    'actions' => ['stay' => 'Buchen', 'visit' => 'Besichtigung anfragen', 'any' => 'Anfragen'],
+    'actions' => ['stay' => 'Buchen', 'visit' => 'Besichtigung buchen', 'any' => 'Buchen'],
     'statuses' => ['pending' => 'Ausstehend', 'accepted' => 'Angenommen', 'refused' => 'Abgelehnt', 'cancelled' => 'Storniert',
         // Enregistrées chaque nuit par booking:complete et booking:expire (décisions 2026-11-22-statut-termine-enregistre
         // et 2026-11-22-statut-expire-enregistre).
@@ -16,7 +16,7 @@ return [
         'whatsapp' => 'WhatsApp',
         'whatsapp_write' => 'Schreiben',
         'review' => 'Ihre Bewertung',
-        'member' => 'Mitglied',
+        'member' => 'Gast',
         'contact' => 'Kontaktdaten',
         'phone' => 'Telefon',
         'email' => 'E-Mail',
@@ -47,12 +47,12 @@ return [
         'visit' => 'am :date',
         // Une visite avec une seconde date proposée.
     ],
-    'own_offer' => 'Sie können keine Anfrage zu Ihrem eigenen Angebot senden.',
+    'own_offer' => 'Sie können Ihr eigenes Angebot nicht buchen.',
     // Le bouton d'une demande terminée, et de l'invitation à donner son avis (décision 2026-11-22-avis-apres-demande-terminee).
     // La sortie de booking:complete (décision 2026-11-22-statut-termine-enregistre).
-    'completed_count' => ':count Anfrage(n) als abgeschlossen markiert.',
+    'completed_count' => ':count Buchung(en) als abgeschlossen markiert.',
     // La sortie de booking:expire (décision 2026-11-22-statut-expire-enregistre).
-    'expired_count' => ':count Anfrage(n) als abgelaufen markiert.',
+    'expired_count' => ':count Buchung(en) als abgelaufen markiert.',
     // Inviter à donner son avis depuis la page d'une demande terminée (décision 2026-11-22-inviter-avis-depuis-la-demande).
     'invite_review' => [
         'button' => 'Zur Bewertung einladen',
@@ -61,29 +61,35 @@ return [
         'sent' => 'Einladung gesendet.',
         // Facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
         'message' => 'Nachricht',
-        'not_possible' => 'Das Mitglied kann nicht eingeladen werden: die Anfrage ist nicht beendet oder es hat bereits bewertet.',
+        'not_possible' => 'Der Gast kann nicht eingeladen werden: die Buchung ist nicht beendet oder er hat bereits bewertet.',
     ],
     'review_cta' => 'Bewertung abgeben',
-    'expired' => 'Diese Anfrage ist abgelaufen: ihr Datum ist vorbei.',
-    'not_cancellable' => 'Diese Anfrage kann nicht mehr storniert werden.',
+    'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
+    'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',
-    'already_answered' => 'Diese Anfrage wurde bereits beantwortet.',
-    'not_editable' => 'Diese Anfrage wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
+    'already_answered' => 'Diese Buchung wurde bereits beantwortet.',
+    'not_editable' => 'Diese Buchung wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
-    'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Anfrage kann nicht angenommen werden.',
+    'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Buchung kann nicht angenommen werden.',
     'overlap_refusal' => 'Diese Daten sind bereits vergeben.',
     // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
-    'thread_type' => 'Anfrage',
+    'thread_type' => 'Buchung',
     'form' => [
+        // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
+        'edit_panel' => ['stay' => 'Aufenthalt ändern', 'visit' => 'Besichtigung ändern'],
+        // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
+        'cancel_rule' => '{1} Sie können sie bis :hours Stunde vor :start stornieren.|[2,*] Sie können sie bis :hours Stunden vor :start stornieren.',
+        'cancel_rule_eve' => 'Sie können sie bis zum Vortag :start stornieren.',
+        'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung', 'any' => 'der Ankunft oder Besichtigung'],
         'stay_title' => 'Buchen',
-        'visit_title' => 'Besichtigung anfragen',
+        'visit_title' => 'Besichtigung buchen',
         // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).
-        'any_title' => 'Anfragen',
+        'any_title' => 'Buchen',
         'type' => 'Ich frage an',
         'types' => ['stay' => 'Einen Aufenthalt', 'visit' => 'Eine Besichtigung'],
-        'sent_any' => 'Anfrage gesendet. Der Eigentümer antwortet Ihnen; Sie finden sie unter « Meine Buchungen ».',
-        'submit_any' => 'Anfrage senden',
+        'sent_any' => 'Buchung gesendet. Der Eigentümer antwortet Ihnen; Sie finden sie unter « Meine Buchungen ».',
+        'submit_any' => 'Buchung senden',
         'check_in' => 'Anreisedatum',
         'check_out' => 'Abreisedatum',
         'visit_date' => 'Wunschdatum',
@@ -91,12 +97,12 @@ return [
         'message' => 'Nachricht',
         'message_placeholder' => 'Stellen Sie sich vor, nennen Sie Ihre Wünsche…',
         'price_help' => ':price; der Gesamtbetrag steht nach dem Senden in den Buchungsdetails.',
-        'submit_stay' => 'Anfrage senden',
-        'submit_visit' => 'Anfrage senden',
-        'sent_stay' => 'Aufenthaltsanfrage gesendet. Sie finden sie mit dem Gesamtbetrag unter „Meine Buchungen“.',
-        'sent_visit' => 'Besichtigungsanfrage gesendet. Der Eigentümer antwortet Ihnen.',
-        'pending_exists' => 'Sie haben für dieses Angebot bereits eine ausstehende Anfrage.',
-        'own_overlap' => 'Sie haben für dieses Angebot bereits eine Anfrage an diesen Daten.',
+        'submit_stay' => 'Buchung senden',
+        'submit_visit' => 'Buchung senden',
+        'sent_stay' => 'Aufenthaltsbuchung gesendet. Sie finden sie mit dem Gesamtbetrag unter „Meine Buchungen“.',
+        'sent_visit' => 'Besichtigungsbuchung gesendet. Der Eigentümer antwortet Ihnen.',
+        'pending_exists' => 'Sie haben für dieses Angebot bereits eine ausstehende Buchung.',
+        'own_overlap' => 'Sie haben für dieses Angebot bereits eine Buchung an diesen Daten.',
         'edit_title' => ':Request ändern',
         'save' => 'Speichern',
         'updated' => ':Request geändert.',
@@ -104,7 +110,7 @@ return [
         'too_far' => 'Wählen Sie ein Datum innerhalb der nächsten :days Tage.',
     ],
     'answer' => [
-        'title' => 'Auf die Anfrage antworten',
+        'title' => 'Auf die Buchung antworten',
         'guest' => 'Angefragt von',
         'dates' => 'Daten',
         'answer' => 'Ihre Antwort',
@@ -121,8 +127,10 @@ return [
         'sent' => 'Antwort gesendet.',
     ],
     'cancel' => [
+        // Le titre du panneau (décision 2026-12-10-annuler-visite-titre).
+        'panel' => ['stay' => 'Aufenthalt stornieren', 'visit' => 'Besichtigung stornieren'],
         'label' => ':Request stornieren',
-        'confirm' => 'Diese Anfrage stornieren? Der Eigentümer wird benachrichtigt.',
+        'confirm' => 'Diese Buchung stornieren? Der Eigentümer wird benachrichtigt.',
         'done' => ':Request storniert.',
         // Depuis la page de la demande (décision 2026-11-21-annuler-depuis-le-detail).
         'button' => 'Stornieren',
@@ -134,9 +142,9 @@ return [
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} Keine Buchungen|{1} :count Buchung|[2,*] :count Buchungen',
         'mine' => 'Meine Buchungen',
-        'mine_empty' => 'Noch keine Anfragen.',
+        'mine_empty' => 'Noch keine Buchungen.',
         'received' => 'Erhaltene Buchungen',
-        'received_empty' => 'Noch keine Anfragen erhalten.',
+        'received_empty' => 'Noch keine Buchungen erhalten.',
         'guests' => ':count Gast/Gäste',
         'guests_count' => '{1} :count Gast|[2,*] :count Gäste',
         'when_today' => 'Heute',
@@ -153,10 +161,10 @@ return [
         'updated' => ':Request geändert',
     ],
     // Le titre de la page d'une demande (décision 2026-11-22-detail-titre-sejour-visite).
-    'detail_title' => ['stay' => 'Aufenthaltsanfrage', 'visit' => 'Besichtigungsanfrage'],
+    'detail_title' => ['stay' => 'Aufenthaltsbuchung', 'visit' => 'Besichtigungsbuchung'],
     // Une demande terminée, sur sa carte de « Messages » (décision 2026-12-09-carte-demande-statut).
     'card_completed' => ['stay' => 'Aufenthalt beendet', 'visit' => 'Besichtigung beendet'],
-    'card_expired' => ['stay' => 'Aufenthaltsanfrage abgelaufen', 'visit' => 'Besichtigungsanfrage abgelaufen'],
+    'card_expired' => ['stay' => 'Aufenthaltsbuchung abgelaufen', 'visit' => 'Besichtigungsbuchung abgelaufen'],
     // Le titre de la barre du haut de la page d'une demande (décision 2026-11-22-detail-titre-compose-et-dates).
     'detail' => ['mine' => 'Meine Buchung', 'received' => ':Request erhalten', 'lines_title' => 'Details der :request'],
     // Les messages dans le fil d'une demande (décision 2026-12-04-messages-demande).
@@ -186,7 +194,7 @@ return [
         // Le nombre de personnes d'une demande, dans le texte de la carte.
         'days' => '{1} :count Tag|[2,*] :count Tage',
         'people' => '{1} :count Person|[2,*] :count Personen',
-        'title' => 'Anfrage',
+        'title' => 'Buchung',
         'greeting' => 'Hallo :name,',
         'salutation' => 'Ihr :app-Team',
         'requested' => [
@@ -238,7 +246,7 @@ return [
             'sms' => ':app: :guest hat die :request für „:offer“ (:period) geändert. Antworten Sie in der App.',
         ],
         'message' => 'Nachricht: :message',
-        'open_app' => 'Ihre Anfragen finden Sie in der App unter „:section“.',
+        'open_app' => 'Ihre Buchungen finden Sie in der App unter „:section“.',
         'type_lower' => ['stay' => 'einen Aufenthalt', 'visit' => 'eine Besichtigung'],
         // L'invitation à donner son avis, le lendemain de la fin (décision 2026-11-22-invitation-avis).
         // Le rappel de la veille (décision 2026-12-02-rappel-la-veille).
@@ -267,14 +275,14 @@ return [
         ],
         // « demande de séjour », « demande de visite » : les textes d'une annulation (décision 2026-11-22-annulation-visite-sejour).
         // Le titre d'une carte de demande (décision 2026-12-04-carte-type-abonnement).
-        'card_title' => ['stay' => 'Aufenthaltsanfrage', 'visit' => 'Besichtigungsanfrage', 'any' => 'Anfrage'],
-        'request_lower' => ['stay' => 'Aufenthaltsanfrage', 'visit' => 'Besichtigungsanfrage', 'any' => 'Anfrage'],
+        'card_title' => ['stay' => 'Aufenthaltsbuchung', 'visit' => 'Besichtigungsbuchung', 'any' => 'Buchung'],
+        'request_lower' => ['stay' => 'Aufenthaltsbuchung', 'visit' => 'Besichtigungsbuchung', 'any' => 'Buchung'],
     ],
     'resource' => [
         'singular' => 'Buchung',
         'plural' => 'Buchungen',
         'offer' => 'Angebot',
-        'guest' => 'Mitglied',
+        'guest' => 'Gast',
         'type' => 'Typ',
         'check_in' => 'Anreise',
         'check_out' => 'Abreise',
@@ -304,10 +312,10 @@ return [
         'filter_past' => 'Vergangen',
         'filter_city' => 'Stadt',
         'filter_offer' => 'Angebot',
-        'requests_all' => 'Anfragen',
+        'requests_all' => 'Buchungen',
         // Le lien de « Mon espace », sous « Hôte » (décision 2026-12-08-mon-espace-demandes-recues).
-        'received_link' => 'Erhaltene Anfragen',
-        'requests_count' => '{0} Keine Anfragen erhalten|{1} :count Anfrage erhalten|[2,*] :count Anfragen erhalten',
+        'received_link' => 'Erhaltene Buchungen',
+        'requests_count' => '{0} Keine Buchungen erhalten|{1} :count Buchung erhalten|[2,*] :count Buchungen erhalten',
         'pending_count' => '{1} :count ausstehende Buchung|[2,*] :count ausstehende Buchungen',
         'unread_count' => '{1} :count ungelesene Benachrichtigung|[2,*] :count ungelesene Benachrichtigungen',
         'show_address' => 'Adresse anzeigen',
@@ -317,20 +325,20 @@ return [
         'accept' => 'Annehmen',
         // Le nombre des autres demandes, sans leurs noms (décision 2026-11-22-accepter-nombre-chevauchements).
         // La note de la liste des demandes en conflit ; son libellé, `accept_conflicts` (décision 2026-12-08-conflits-en-cases).
-        'accept_overlaps' => 'Die ausgewählten Anfragen werden abgelehnt.',
-        'accept_conflicts' => '{1} :count überschneidende Aufenthaltsanfrage für diese Daten|[2,*] :count überschneidende Aufenthaltsanfragen für diese Daten',
+        'accept_overlaps' => 'Die ausgewählten Buchungen werden abgelehnt.',
+        'accept_conflicts' => '{1} :count überschneidende Aufenthaltsbuchung für diese Daten|[2,*] :count überschneidende Aufenthaltsbuchungn für diese Daten',
         // L'aide de la liste des autres visites du jour (décision 2026-12-08-visites-a-cocher).
-        'accept_visits_help' => 'Die ausgewählten Anfragen werden ebenfalls angenommen.',
+        'accept_visits_help' => 'Die ausgewählten Buchungen werden ebenfalls angenommen.',
         // La note de la liste des autres visites du jour (décision 2026-12-08-visites-meme-jour-note).
-        'accept_visits' => '{1} :count weitere Besichtigungsanfrage am selben Tag|[2,*] :count weitere Besichtigungsanfragen am selben Tag',
+        'accept_visits' => '{1} :count weitere Besichtigungsbuchung am selben Tag|[2,*] :count weitere Besichtigungsbuchungn am selben Tag',
         // Les autres visites du même jour (décision 2026-11-22-accepter-autres-visites).
         'accept_same_day_visits' => '{1} :count weitere Besichtigung ist an diesem Tag angefragt.|[2,*] :count weitere Besichtigungen sind an diesem Tag angefragt.',
         'accepted_notice' => ':Request angenommen.',
         'refuse' => 'Ablehnen',
-        'accept_title' => 'Anfrage annehmen',
-        'accept_submit' => 'Anfrage annehmen',
-        'refuse_title' => 'Anfrage ablehnen',
-        'refuse_submit' => 'Anfrage ablehnen',
+        'accept_title' => 'Buchung annehmen',
+        'accept_submit' => 'Buchung annehmen',
+        'refuse_title' => 'Buchung ablehnen',
+        'refuse_submit' => 'Buchung ablehnen',
         'offer_status' => 'Status',
         'filter_booking_status' => 'Buchung',
     ],
@@ -341,14 +349,14 @@ return [
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd, D. MMMM',
         'block' => ':date als nicht verfügbar markieren',
-        'block_confirm' => ':date als nicht verfügbar markieren? Niemand kann ihn mehr anfragen.',
-        'block_confirm_refuse' => '{1} :date als nicht verfügbar markieren? Die offene Anfrage für diesen Tag wird abgelehnt, die Person wird benachrichtigt.|[2,*] :date als nicht verfügbar markieren? Die :count offenen Anfragen für diesen Tag werden abgelehnt, die Personen werden benachrichtigt.',
+        'block_confirm' => ':date als nicht verfügbar markieren? Niemand kann ihn mehr buchen.',
+        'block_confirm_refuse' => '{1} :date als nicht verfügbar markieren? Die offene Buchung für diesen Tag wird abgelehnt, die Person wird benachrichtigt.|[2,*] :date als nicht verfügbar markieren? Die :count offenen Buchungen für diesen Tag werden abgelehnt, die Personen werden benachrichtigt.',
         'blocked' => 'Tag als nicht verfügbar markiert.',
         'unblock' => ':date wieder verfügbar machen',
         'unblocked' => 'Tag wieder verfügbar.',
         'block_accepted' => 'Ein angenommener Aufenthalt belegt diesen Tag: Er kann nicht als nicht verfügbar markiert werden.',
         'block_past' => 'Dieser Tag ist vergangen.',
-        'empty_day' => 'Keine Anfragen an diesem Tag.',
+        'empty_day' => 'Keine Buchungen an diesem Tag.',
         'offer_tags' => [
             'pending' => '{1} :count ausstehend|[2,*] :count ausstehend',
             'accepted' => '{1} :count angenommen|[2,*] :count angenommen',
@@ -367,7 +375,7 @@ return [
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [
-        'subtitle' => 'Keine Nachrichten in dieser Anfrage.',
+        'subtitle' => 'Keine Nachrichten in dieser Buchung.',
     ],
     // La page d'une demande (décision 2026-12-07-page-demande).
     'space' => [
@@ -376,9 +384,9 @@ return [
         'price' => 'Preis',
         'host' => 'Gastgeber',
         'view_offer' => 'Angebot ansehen',
-        'open' => 'Anfrage ansehen',
+        'open' => 'Buchung ansehen',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
-        'member_review' => 'Bewertung des Mitglieds',
+        'member_review' => 'Bewertung des Gastes',
         'host_review' => 'Bewertung des Eigentümers',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Bereits abgegeben: sie erscheint, sobald Sie Ihre abgegeben haben.',

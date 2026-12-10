@@ -77,10 +77,10 @@ class BookingNotificationsTest extends TestCase
             // L'e-mail et le SMS au propriétaire ; plus de texte enregistré pour le membre (décision
             // 2026-12-09-contrat-sans-notifications).
             $mail = $sent->toMail($owner);
-            $this->assertStringStartsWith('Demande de '.$kind.' annulée : ', $mail->subject);
-            $this->assertStringStartsWith("{$guest} a annulé sa demande de {$kind} pour « ", $mail->introLines[0]);
+            $this->assertStringStartsWith('Réservation de '.$kind.' annulée : ', $mail->subject);
+            $this->assertStringStartsWith("{$guest} a annulé sa réservation de {$kind} pour « ", $mail->introLines[0]);
             $this->assertStringEndsWith(').', $mail->introLines[0]);
-            $this->assertStringContainsString("{$guest} a annulé sa demande de {$kind} pour « ", $sent->toSms($owner));
+            $this->assertStringContainsString("{$guest} a annulé sa réservation de {$kind} pour « ", $sent->toSms($owner));
         }
     }
 
@@ -99,10 +99,10 @@ class BookingNotificationsTest extends TestCase
                 // L'e-mail et le SMS au membre ; plus de texte enregistré pour le propriétaire (décision
                 // 2026-12-09-contrat-sans-notifications).
                 $mail = $sent->toMail($booking->user);
-                $this->assertStringStartsWith('Demande de '.$kind.' '.$done.' : ', $mail->subject);
-                $this->assertStringStartsWith("Votre demande de {$kind} pour « ", $mail->introLines[0]);
+                $this->assertStringStartsWith('Réservation de '.$kind.' '.$done.' : ', $mail->subject);
+                $this->assertStringStartsWith("Votre réservation de {$kind} pour « ", $mail->introLines[0]);
                 $this->assertStringEndsWith(") a été {$done}.", $mail->introLines[0]);
-                $this->assertStringContainsString("votre demande de {$kind} pour « ", $sent->toSms($booking->user));
+                $this->assertStringContainsString("votre réservation de {$kind} pour « ", $sent->toSms($booking->user));
             }
         }
     }
@@ -151,13 +151,13 @@ class BookingNotificationsTest extends TestCase
 
         app()->setLocale('fr');
         $mail = BookingNotification::for($booking, BookingStepEnum::RECEIVED)->toMail($booking->offer->user);
-        $this->assertSame('Demande de séjour reçue : '.$booking->offer->getTranslation('title', 'fr'), $mail->subject);
-        $this->assertStringContainsString('marie.c a envoyé une demande de séjour pour « ', $mail->introLines[0]);
+        $this->assertSame('Réservation de séjour reçue : '.$booking->offer->getTranslation('title', 'fr'), $mail->subject);
+        $this->assertStringContainsString('marie.c a envoyé une réservation de séjour pour « ', $mail->introLines[0]);
         $this->assertSame('Message : Bonjour !', $mail->introLines[1]);
         $this->assertStringContainsString('« Réservations reçues »', $mail->introLines[2]);
 
         app()->setLocale('en');
-        $this->assertStringContainsString('your stay request for', BookingNotification::for($booking, BookingStepEnum::ACCEPTED)->toSms($booking->user));
+        $this->assertStringContainsString('your stay booking for', BookingNotification::for($booking, BookingStepEnum::ACCEPTED)->toSms($booking->user));
     }
 
     public function test_the_real_send_reaches_the_sms_sender_in_the_recipient_language(): void
@@ -169,7 +169,7 @@ class BookingNotificationsTest extends TestCase
 
         $this->assertCount(1, $this->sms->messages);
         $this->assertSame('+237690000009', $this->sms->messages[0]['to']);
-        $this->assertStringContainsString('marie.c sent a stay request for', $this->sms->messages[0]['message']);
+        $this->assertStringContainsString('marie.c sent a stay booking for', $this->sms->messages[0]['message']);
     }
 
     public function test_the_notification_keeps_the_status_at_send_time(): void
@@ -188,27 +188,27 @@ class BookingNotificationsTest extends TestCase
     {
         // Décision 2026-11-26-titres-type-de-demande : la carte, le suivi et l'e-mail disent « séjour » ou « visite » ; la
         // carte, la demande seule (décision 2026-12-04-carte-type-abonnement).
-        $this->assertSame('Demande de séjour', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::STAY));
-        $this->assertSame('Demande de visite', BookingNotification::title(BookingStepEnum::RECEIVED, true, BookingTypeEnum::VISIT));
-        $this->assertSame('Demande de visite', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
-        $this->assertSame('Demande de séjour', BookingNotification::title(BookingStepEnum::UPDATED, false, BookingTypeEnum::STAY));
-        $this->assertSame('Demande de visite refusée', BookingNotification::stepLabel(BookingStepEnum::REFUSED, BookingTypeEnum::VISIT));
-        $this->assertSame('Demande de séjour annulée', BookingNotification::stepLabel(BookingStepEnum::CANCELLED, BookingTypeEnum::STAY));
+        $this->assertSame('Réservation de séjour', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::STAY));
+        $this->assertSame('Réservation de visite', BookingNotification::title(BookingStepEnum::RECEIVED, true, BookingTypeEnum::VISIT));
+        $this->assertSame('Réservation de visite', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Réservation de séjour', BookingNotification::title(BookingStepEnum::UPDATED, false, BookingTypeEnum::STAY));
+        $this->assertSame('Réservation de visite refusée', BookingNotification::stepLabel(BookingStepEnum::REFUSED, BookingTypeEnum::VISIT));
+        $this->assertSame('Réservation de séjour annulée', BookingNotification::stepLabel(BookingStepEnum::CANCELLED, BookingTypeEnum::STAY));
         // Sans type connu : « Demande ».
-        $this->assertSame('Demande', BookingNotification::title(BookingStepEnum::ACCEPTED, false));
+        $this->assertSame('Réservation', BookingNotification::title(BookingStepEnum::ACCEPTED, false));
 
         app()->setLocale('en');
-        $this->assertSame('Visit request', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::VISIT));
-        $this->assertSame('Stay request sent', BookingNotification::stepLabel(BookingStepEnum::RECEIVED, BookingTypeEnum::STAY));
+        $this->assertSame('Visit booking', BookingNotification::title(BookingStepEnum::RECEIVED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Stay booking sent', BookingNotification::stepLabel(BookingStepEnum::RECEIVED, BookingTypeEnum::STAY));
         app()->setLocale('de');
-        $this->assertSame('Besichtigungsanfrage', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
+        $this->assertSame('Besichtigungsbuchung', BookingNotification::title(BookingStepEnum::ACCEPTED, false, BookingTypeEnum::VISIT));
         app()->setLocale('fr');
 
         // Une visite : le sujet de l'e-mail.
         $booking = $this->booking();
         $booking->forceFill(['type' => BookingTypeEnum::VISIT, 'check_out' => null, 'guests' => null, 'total' => null])->save();
         $notification = BookingNotification::for($booking->refresh(), BookingStepEnum::ACCEPTED);
-        $this->assertSame('Demande de visite acceptée : '.$booking->offer->getTranslation('title', 'fr'), $notification->toMail($booking->user)->subject);
+        $this->assertSame('Réservation de visite acceptée : '.$booking->offer->getTranslation('title', 'fr'), $notification->toMail($booking->user)->subject);
     }
 
     public function test_an_accepted_answer_reaches_the_guest(): void
@@ -257,7 +257,7 @@ class BookingNotificationsTest extends TestCase
         $page = $this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'en', 'X-Country' => 'CM'])
             ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
         // L'étape, dans sa langue, avec le message du membre.
-        $this->assertSame(['Stay request sent', 'Bonjour, je viens pour le travail.'], [$page['history'][0]['label'], $page['history'][0]['message']]);
+        $this->assertSame(['Stay booking sent', 'Bonjour, je viens pour le travail.'], [$page['history'][0]['label'], $page['history'][0]['message']]);
         // L'autre partie, en lien vers sa page.
         $this->assertSame('/members/'.$booking->user_id, $page['actor']['link']);
     }

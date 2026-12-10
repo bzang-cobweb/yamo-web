@@ -15,7 +15,7 @@ class CompleteBookingsCommand extends Command
 {
     protected $signature = 'booking:complete';
 
-    protected $description = 'Passe au statut « Terminée » les demandes acceptées dont le dernier jour est passé.';
+    protected $description = 'Passe au statut « Terminée » les réservations acceptées dont le dernier jour est passé.';
 
     public function handle(): int
     {

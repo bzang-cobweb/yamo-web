@@ -33,8 +33,8 @@ return [
             'signUp' => 'Registrieren',
         ],
         'guest' => [
-            'notifications' => 'Melden Sie sich an, um Ihre Anfragen, Buchungen und Nachrichten zu verfolgen.',
-            'notificationsSubtitle' => 'Ihre Anfragen und Nachrichten erscheinen hier.',
+            'notifications' => 'Melden Sie sich an, um Ihre Buchungen und Nachrichten zu verfolgen.',
+            'notificationsSubtitle' => 'Ihre Buchungen und Nachrichten erscheinen hier.',
             'profile' => 'Melden Sie sich an, um Ihre Buchungen und Ihre Angebote zu verwalten.',
             'profileSubtitle' => 'Melden Sie sich an oder erstellen Sie Ihr Konto.',
         ],

@@ -33,8 +33,8 @@ return [
             'signUp' => 'Sign up',
         ],
         'guest' => [
-            'notifications' => 'Sign in to follow your requests, bookings and messages.',
-            'notificationsSubtitle' => 'Your requests and messages arrive here.',
+            'notifications' => 'Sign in to follow your bookings, bookings and messages.',
+            'notificationsSubtitle' => 'Your bookings and messages arrive here.',
             'profile' => 'Sign in to manage your bookings and your offers.',
             'profileSubtitle' => 'Sign in or create your account.',
         ],

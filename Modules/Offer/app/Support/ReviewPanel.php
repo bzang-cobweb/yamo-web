@@ -60,16 +60,10 @@ final class ReviewPanel
         return $booking->offer === null ? '' : OfferCardTitle::of($booking->offer, app()->getLocale())[0];
     }
 
-    /** Sous le titre saisi, en gris, le titre composé (« Location meublée · Studio · Douala ») ; `null` : aucun. */
-    public static function enteredTitle(Booking $booking): ?string
-    {
-        return $booking->offer === null ? null : OfferCardTitle::of($booking->offer, app()->getLocale())[1];
-    }
-
-    /** Sous le titre : le titre saisi puis le séjour, une ligne chacun. */
+    /** Sous le titre : le séjour, sans le titre composé (décision 2026-12-10-avis-panneaux-sans-titre-compose). */
     public static function lines(Booking $booking): string
     {
-        return implode("\n", array_filter([self::enteredTitle($booking), self::stay($booking)]));
+        return self::stay($booking);
     }
 
     /**

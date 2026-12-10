@@ -5,13 +5,13 @@
 return [
     // Montrer les dates occupées (décision 2026-11-29-consentements).
     'show_taken_dates' => 'Belegte Daten anzeigen',
-    'show_taken_dates_help' => 'Im Anfragekalender. Ausgeschaltet werden belegte Daten nicht ausgegraut, und eine Anfrage für diese Daten wird abgelehnt.',
+    'show_taken_dates_help' => 'Im Buchungskalender. Ausgeschaltet werden belegte Daten nicht ausgegraut, und eine Buchung für diese Daten wird abgelehnt.',
     // Quand l'adresse est montrée (décision 2026-11-29-consentements).
     'address_visibility' => 'Wann die Adresse angezeigt wird',
     'address_visibility_help' => 'Andere Mitglieder sehen immer die Stadt.',
     'address_visibilities' => [
         'always' => 'Immer, auf der Angebotsseite',
-        'accepted' => 'Nach einer angenommenen Anfrage',
+        'accepted' => 'Nach einer angenommenen Buchung',
         'never' => 'Nie',
     ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
@@ -37,8 +37,8 @@ return [
     'address_help' => 'Aus den Adressen Ihres Kontos gewählt.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Anfrage: sein Status kann erst geändert werden, wenn sie erledigt oder beendet ist.',
-    'delete_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Anfrage: es kann erst entfernt werden, wenn sie erledigt oder beendet ist.',
+    'status_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Buchung: sein Status kann erst geändert werden, wenn sie erledigt oder beendet ist.',
+    'delete_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Buchung: es kann erst entfernt werden, wenn sie erledigt oder beendet ist.',
     'published_at' => 'Veröffentlicht am',
     'photos' => 'Fotos',
     'photos_help' => 'Das erste ist das Hauptfoto. JPEG, PNG oder WebP, mindestens :pixels px breit.',

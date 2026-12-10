@@ -7,7 +7,7 @@ return [
     'plural' => 'Offers',
     'mine' => 'My offers',
     'add' => 'Add an offer',
-    'request' => 'Request',
+    'request' => 'Booking',
     // Sous le type d'offre d'une offre déjà publiée (décision 2026-12-06-vente-type-offre).
     'fixed_once_published' => 'A published sale stays a sale.',
     'rent_once_published' => 'A published rental cannot become a sale.',

@@ -158,7 +158,7 @@ class BookingAvailabilityTest extends TestCase
         foreach ([$overlapping, $blocked] as $booking) {
             $this->asUser($offer->user)->postJson("/api/v1/bookings/{$booking->getKey()}/accept")
                 ->assertUnprocessable()
-                ->assertJsonPath('errors.answer.0', 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la demande ne peut pas être acceptée.');
+                ->assertJsonPath('errors.answer.0', 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la réservation ne peut pas être acceptée.');
             $this->assertSame(BookingStatusEnum::PENDING, $booking->fresh()->status);
         }
 
@@ -251,7 +251,7 @@ class BookingAvailabilityTest extends TestCase
 
         // Plus de réponse, de modification ni d'annulation : « Cette demande a expiré ».
         $this->asUser($offer->user)->postJson("/api/v1/bookings/{$expired->getKey()}/answer", ['answer' => 'accept'])
-            ->assertForbidden()->assertJsonPath('message', 'Cette demande a expiré : sa date est passée.');
+            ->assertForbidden()->assertJsonPath('message', 'Cette réservation a expiré : sa date est passée.');
         $this->asUser($expired->user)->postJson("/api/v1/bookings/{$expired->getKey()}/cancel")->assertForbidden();
 
         // La pastille dans « Mes réservations » ; plus dans le filtre « En attente ».
@@ -281,14 +281,14 @@ class BookingAvailabilityTest extends TestCase
         // description ; centrés (décision 2026-11-22-formulaire-titre-navigation).
         // Le membre dans la barre ; la demande en titre, les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
         $this->assertSame((string) $chosen->user->display_name, $data['navigation_title']);
-        $this->assertSame('Demande de '.($chosen->type->value === 'visit' ? 'visite' : 'séjour'), $data['title']);
+        $this->assertSame('Réservation de '.($chosen->type->value === 'visit' ? 'visite' : 'séjour'), $data['title']);
         $this->assertSame($chosen->period('fr'), $data['subtitle']);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);
         // Les autres visites du jour, comme les conflits : une liste, toutes sélectionnées, les sélectionnées acceptées aussi
         // (décision 2026-12-08-visites-a-cocher).
         $box = collect($data['fields'])->firstWhere('name', 'other_visits');
-        $this->assertSame(['checkbox_group', '2 autres demandes de visite le même jour', 'Les demandes sélectionnées seront aussi acceptées.'], [$box['type'], $box['label'], $box['help']]);
+        $this->assertSame(['checkbox_group', '2 autres réservations de visite le même jour', 'Les réservations sélectionnées seront aussi acceptées.'], [$box['type'], $box['label'], $box['help']]);
         $this->assertNull($box['notice'] ?? null);
         // Celle des visites reste grise (décision 2026-12-08-aide-en-rouge).
         $this->assertArrayNotHasKey('help_tone', $box);

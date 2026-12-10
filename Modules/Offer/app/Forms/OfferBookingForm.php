@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Forms;
 
+use App\Models\Setting;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
@@ -286,6 +287,21 @@ class OfferBookingForm extends Form
     public function subtitle(): ?string
     {
         return null;
+    }
+
+    /**
+     * La règle d'annulation, en note grise sous l'en-tête, à l'envoi comme à la modification (décision
+     * 2026-12-10-reservation-regle-annulation) : jusqu'au délai réglé au back-office avant le jour de l'arrivée ou de la
+     * visite (`Booking::isTooLateToCancel`).
+     */
+    public function description(): ?string
+    {
+        $hours = Setting::cancelNoticeHours();
+        $start = (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value));
+
+        return $hours === 0
+            ? (string) __('offer::booking.form.cancel_rule_eve', ['start' => $start])
+            : (string) trans_choice('offer::booking.form.cancel_rule', $hours, ['hours' => $hours, 'start' => $start]);
     }
 
     /**

@@ -167,7 +167,8 @@ class OfferReviewApiTest extends TestCase
         // L'offre dans la barre ; en tête, sa photo, « Modifier votre avis » et le séjour (décisions
         // 2026-12-10-avis-panneau-reservation et 2026-12-10-avis-photo-et-regle) ; dessous, jusqu'à quand il se modifie.
         $this->assertSame(['Modifier votre avis', OfferCardTitle::of($offer, 'fr')[0], 'center'], [$form['navigation_title'], $form['title'], $form['title_align']]);
-        $this->assertStringContainsString("\nSéjour du ", (string) $form['subtitle']);
+        // Le séjour seul, sans le titre composé (décision 2026-12-10-avis-panneaux-sans-titre-compose).
+        $this->assertStringStartsWith('Séjour du ', (string) $form['subtitle']);
         $this->assertArrayHasKey('photo', $form['avatar']);
         $this->assertStringStartsWith('Modifiable jusqu’au ', str_replace("'", '’', (string) $form['description']));
         $this->assertSame(['rating', 'textarea'], array_column($form['fields'], 'type'));

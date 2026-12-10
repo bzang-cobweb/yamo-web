@@ -6,6 +6,7 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
 
@@ -52,20 +53,19 @@ class BookingEditForm extends OfferBookingForm
     }
 
     /**
-     * « Modifier la demande de séjour » ou « de visite », en titre du formulaire, centré (décision
-     * 2026-12-08-modifier-proprietaire-titre).
+     * Le titre de l'offre, en titre du formulaire, centré (décision 2026-12-10-modifier-reservation-titre).
      */
     public function title(): ?string
     {
-        return __('offer::booking.form.edit_title', ['request' => BookingNotification::requestLabel($this->editing?->type)]);
+        return $this->offer === null
+            ? __('offer::booking.form.edit_title', ['request' => BookingNotification::requestLabel($this->editing?->type)])
+            : OfferCardTitle::of($this->offer, app()->getLocale())[0];
     }
 
-    /** Le propriétaire de l'offre, dans la barre du panneau ; à défaut, le titre du formulaire. */
+    /** L'action dans la barre : « Modifier la visite », « Modifier le séjour » (décision 2026-12-10-modifier-reservation-titre). */
     public function navigationTitle(): ?string
     {
-        $name = (string) $this->offer?->user?->display_name;
-
-        return $name !== '' ? $name : $this->title();
+        return $this->editing === null ? null : (string) __('offer::booking.form.edit_panel.'.$this->editing->type->value);
     }
 
     /** Le titre centré. */

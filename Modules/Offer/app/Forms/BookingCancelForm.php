@@ -6,6 +6,7 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
 
@@ -49,17 +50,19 @@ class BookingCancelForm extends BookingEditForm
      * Le propriétaire, dans la barre du panneau (décision 2026-12-08-annuler-proprietaire-titre) ; à défaut,
      * « Annuler la demande de séjour ».
      */
+    /** L'action dans la barre : « Annuler la visite », « Annuler le séjour » (décision 2026-12-10-annuler-visite-titre). */
     public function navigationTitle(): ?string
     {
-        $name = (string) $this->offer?->user?->display_name;
-
-        return $name !== '' ? $name : $this->title();
+        return $this->editing === null ? null : (string) __('offer::booking.cancel.panel.'.$this->editing->type->value);
     }
 
     /** « Annuler la demande de séjour » ou « de visite », en titre du formulaire. */
+    /** Le titre de l'offre (décision 2026-12-10-annuler-visite-titre). */
     public function title(): ?string
     {
-        return __('offer::booking.cancel.label', ['request' => BookingNotification::requestLabel($this->editing?->type)]);
+        return $this->offer === null
+            ? __('offer::booking.cancel.label', ['request' => BookingNotification::requestLabel($this->editing?->type)])
+            : OfferCardTitle::of($this->offer, app()->getLocale())[0];
     }
 
     /** Les dates, sous le titre. */

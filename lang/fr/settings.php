@@ -40,7 +40,7 @@ return [
         'home_featured' => "De 2 à 4, en haut de l'accueil. Les vedettes d'abord, tirées au hasard, complétées par les offres les mieux notées et les plus récentes. Vide : 2.",
         'max_wishlists' => "Le nombre maximal de listes de favoris qu'un membre peut créer ; « Récemment consultés » ne compte pas. Atteint, le bouton « Créer une liste » disparaît. Vide : 10.",
         'review_edit_days' => "Le nombre de jours pendant lesquels un membre peut modifier son avis après l'avoir publié ; ensuite, il est figé. Vide : 14.",
-        'cancel_notice_hours' => "Une demande acceptée ne peut plus être annulée par le membre à moins de ce nombre d'heures avant l'arrivée (ou la visite). 0 : jusqu'à la veille. Vide : 48.",
+        'cancel_notice_hours' => "Une réservation acceptée ne peut plus être annulée par le client à moins de ce nombre d'heures avant l'arrivée (ou la visite). 0 : jusqu'à la veille. Vide : 48.",
         'description' => "Présentation de l'application sur la page d'accueil, une par langue.",
         'extend_days' => "Combien de jours avant la fin d'affichage « Prolonger » apparaît, et le compte à rebours de la pastille commence (« expire dans 5 jours »). Il reste après la fin. Vide : 7.",
         'country_payment_instructions' => "Pour les offres et partenaires de ce pays, envoyées avec la référence à mettre en motif : numéros Orange Money et MTN MoMo, nom du bénéficiaire, délai de validation. Un pays sans ligne n'a pas d'instructions.",

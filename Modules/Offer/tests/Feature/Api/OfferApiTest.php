@@ -128,7 +128,7 @@ class OfferApiTest extends TestCase
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'advertiser_reviews', 'partners'], array_column($menu, 'key'));
         $this->assertSame(
-            ['key' => 'received_bookings', 'label' => 'Demandes reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
+            ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
             $menu[4],
         );
     }
@@ -938,10 +938,10 @@ class OfferApiTest extends TestCase
 
         // Brouillon ou archivé : refusé, sur le champ « Statut » ; retirer : refusé ; plus de « Retirer » sur la fiche.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'draft']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette offre a une demande en attente ou acceptée']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette offre a une réservation en attente ou acceptée']);
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'archived']))->assertUnprocessable();
         $this->asUser($user)->deleteJson("/api/v1/offers/{$offer->getKey()}")->assertForbidden()
-            ->assertJsonPath('message', 'Cette offre a une demande en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.');
+            ->assertJsonPath('message', 'Cette offre a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.');
         $this->assertNull($this->asUser($user)->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.delete'));
         // Le reste se modifie, statut inchangé.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['title' => 'Nouveau titre']))->assertNoContent();

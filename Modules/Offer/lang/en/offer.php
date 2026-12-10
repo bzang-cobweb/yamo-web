@@ -5,13 +5,13 @@
 return [
     // Montrer les dates occupées (décision 2026-11-29-consentements).
     'show_taken_dates' => 'Show booked dates',
-    'show_taken_dates_help' => 'On the request calendar. Turned off, booked dates are not greyed out, and a request for those dates is declined.',
+    'show_taken_dates_help' => 'On the booking calendar. Turned off, booked dates are not greyed out, and a booking for those dates is declined.',
     // Quand l'adresse est montrée (décision 2026-11-29-consentements).
     'address_visibility' => 'When to show the address',
     'address_visibility_help' => 'Other members always see the city.',
     'address_visibilities' => [
         'always' => 'Always, on the offer page',
-        'accepted' => 'After an accepted request',
+        'accepted' => 'After an accepted booking',
         'never' => 'Never',
     ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
@@ -37,8 +37,8 @@ return [
     'address_help' => 'Chosen among your account addresses.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'This offer has a pending or accepted request: its status cannot change until it is settled or over.',
-    'delete_locked' => 'This offer has a pending or accepted request: it cannot be removed until it is settled or over.',
+    'status_locked' => 'This offer has a pending or accepted booking: its status cannot change until it is settled or over.',
+    'delete_locked' => 'This offer has a pending or accepted booking: it cannot be removed until it is settled or over.',
     'published_at' => 'Published on',
     'photos' => 'Photos',
     'photos_help' => 'The first one is the main photo. JPEG, PNG or WebP, at least :pixels px wide.',

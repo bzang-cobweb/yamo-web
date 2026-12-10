@@ -7,7 +7,7 @@ return [
     'account_activity_help' => 'Your bookings and changes to your account.',
     // Les messages, à part (décision 2026-11-30-notifications-messages).
     'messages' => 'Messages',
-    'messages_help' => 'Messages from members about your offers and your requests, and those sent to your partners.',
+    'messages_help' => 'Messages from members about your offers and your bookings, and those sent to your partners.',
     'reminders' => 'Reminders',
     'reminders_help' => 'Reminders before a stay, a review to leave.',
     'offers' => 'Offers',

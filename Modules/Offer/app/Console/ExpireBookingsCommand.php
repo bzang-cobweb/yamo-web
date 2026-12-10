@@ -14,7 +14,7 @@ class ExpireBookingsCommand extends Command
 {
     protected $signature = 'booking:expire';
 
-    protected $description = 'Passe au statut « Expirée » les demandes restées en attente après leur date.';
+    protected $description = 'Passe au statut « Expirée » les réservations restées en attente après leur date.';
 
     public function handle(): int
     {

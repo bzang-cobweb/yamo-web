@@ -5,13 +5,13 @@
 return [
     // Montrer les dates occupées (décision 2026-11-29-consentements).
     'show_taken_dates' => 'Montrer les dates occupées',
-    'show_taken_dates_help' => 'Sur le calendrier des demandes. Désactivé, les dates prises ne sont pas grisées, et une demande sur ces dates est refusée.',
+    'show_taken_dates_help' => 'Sur le calendrier des réservations. Désactivé, les dates prises ne sont pas grisées, et une réservation sur ces dates est refusée.',
     // Quand l'adresse est montrée (décision 2026-11-29-consentements).
     'address_visibility' => "Quand montrer l'adresse",
     'address_visibility_help' => 'Les autres membres voient toujours la ville.',
     'address_visibilities' => [
         'always' => 'Toujours, sur la fiche de l\'offre',
-        'accepted' => 'Après une demande acceptée',
+        'accepted' => 'Après une réservation acceptée',
         'never' => 'Jamais',
     ],
     // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
@@ -37,8 +37,8 @@ return [
     'address_help' => 'Choisie parmi les adresses de votre compte.',
     'status' => 'Statut',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Cette offre a une demande en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
-    'delete_locked' => 'Cette offre a une demande en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
+    'status_locked' => 'Cette offre a une réservation en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
+    'delete_locked' => 'Cette offre a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
     'published_at' => 'Publiée le',
     'photos' => 'Photos',
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',

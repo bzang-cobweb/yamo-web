@@ -40,7 +40,7 @@ return [
         'home_featured' => '2 bis 4, oben auf der Startseite. Zuerst die hervorgehobenen Angebote, zufällig gezogen, ergänzt durch die am besten bewerteten und neuesten Angebote. Leer: 2.',
         'max_wishlists' => 'Die maximale Anzahl an Favoritenlisten, die ein Mitglied anlegen kann; „Zuletzt angesehen“ zählt nicht. Ist sie erreicht, verschwindet die Schaltfläche „Liste erstellen“. Leer: 10.',
         'review_edit_days' => 'Die Anzahl der Tage, in denen ein Mitglied seine Bewertung nach der Veröffentlichung ändern kann; danach ist sie fest. Leer: 14.',
-        'cancel_notice_hours' => 'Eine angenommene Anfrage kann vom Mitglied weniger als diese Anzahl Stunden vor der Ankunft (oder Besichtigung) nicht mehr storniert werden. 0: bis zum Vortag. Leer: 48.',
+        'cancel_notice_hours' => 'Eine angenommene Buchung kann vom Gast weniger als diese Anzahl Stunden vor der Ankunft (oder Besichtigung) nicht mehr storniert werden. 0: bis zum Vortag. Leer: 48.',
         'description' => 'Vorstellung der Anwendung auf der Startseite, eine pro Sprache.',
         'extend_days' => 'Wie viele Tage vor Ende der Anzeige « Verlängern » erscheint und der Countdown der Plakette beginnt (« läuft in 5 Tagen ab »). Es bleibt nach dem Ende. Leer: 7.',
         'country_payment_instructions' => 'Für Angebote und Partner dieses Landes, mit der Referenz als Verwendungszweck gesendet: Orange-Money- und MTN-MoMo-Nummern, Empfänger, Bearbeitungszeit. Ein Land ohne Eintrag hat keine Anweisungen.',

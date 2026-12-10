@@ -33,8 +33,8 @@ return [
             'signUp' => "S'inscrire",
         ],
         'guest' => [
-            'notifications' => 'Connectez-vous pour suivre vos demandes, vos réservations et vos messages.',
-            'notificationsSubtitle' => 'Vos demandes et vos messages arrivent ici.',
+            'notifications' => 'Connectez-vous pour suivre vos réservations et vos messages.',
+            'notificationsSubtitle' => 'Vos réservations et vos messages arrivent ici.',
             'profile' => 'Connectez-vous pour gérer vos réservations et vos offres.',
             'profileSubtitle' => 'Connectez-vous ou créez votre compte.',
         ],
