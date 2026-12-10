@@ -242,7 +242,8 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): string => __('offer::review.mine.title'),
             fn (): ?string => MyReviewsListing::isAvailable() ? MyReviewsListing::name() : null,
             group: 'traveler',
-            icon: ['ios' => 'star', 'android' => 'star'],
+            // La même icône que « Avis » de l'annonceur (décision 2026-12-10-avis-meme-icone).
+            icon: ['ios' => 'star.bubble', 'android' => 'reviews'],
             description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asMember($user))),
             // Ouvert sur « Avis en attente » s'il y en a, sinon sur « Vos avis ».
             filter: fn (User $user): array => [

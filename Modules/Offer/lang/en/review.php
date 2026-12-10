@@ -43,7 +43,11 @@ return [
         'to_give' => 'Reviews to give',
         'given' => 'Your reviews',
         'received' => 'Reviews about you',
-        'received_hidden' => 'Already given: it will show once you\'ve given your review.',
+        // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
+        // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
+        'given_about' => 'Your review of :name',
+        'received_offers' => 'Reviews of your listings',
+        'received_offers_count' => '{0} No reviews of your listings|{1} :count review of your listings|[2,*] :count reviews of your listings',
     ],
     // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
     'show' => [

@@ -43,7 +43,11 @@ return [
         'to_give' => 'Offene Bewertungen',
         'given' => 'Ihre Bewertungen',
         'received' => 'Über Sie',
-        'received_hidden' => 'Bereits abgegeben: Sie wird angezeigt, sobald Sie Ihre Bewertung abgegeben haben.',
+        // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
+        // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
+        'given_about' => 'Ihre Bewertung von :name',
+        'received_offers' => 'Über Ihre Angebote',
+        'received_offers_count' => '{0} Keine Bewertungen Ihrer Angebote|{1} :count Bewertung Ihrer Angebote|[2,*] :count Bewertungen Ihrer Angebote',
     ],
     // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
     'show' => [

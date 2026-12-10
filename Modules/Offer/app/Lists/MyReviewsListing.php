@@ -23,8 +23,9 @@ use Modules\Offer\Support\ReviewsToGive;
  * filtrée par le rôle (caché, `client` par défaut) et par la vue, servie en boutons au-dessus de la recherche :
  * - « Avis en attente » : ses séjours où son avis est dû (`ReviewsToGive`), en cartes de réservation ;
  * - « Vos avis » : ses avis sur les logements, ou ses notes des membres ;
- * - « Avis sur vous » : les notes des propriétaires sur ses séjours, ou les avis des membres sur ses offres, à
- *   l'aveugle comme sur la page de la réservation (`BookingSpaceMenu::readsOtherReview`).
+ * - « Avis sur vous » : les notes des propriétaires sur ses séjours, ou les avis des membres sur ses offres, celles
+ *   qu'il lit déjà : un avis encore caché (à l'aveugle) n'y est pas, son séjour reste dans « Avis à donner » (décision
+ *   2026-12-10-avis-caches-a-donner).
  * Chaque carte ouvre la page de la réservation.
  */
 class MyReviewsListing extends BookingListing
@@ -64,6 +65,17 @@ class MyReviewsListing extends BookingListing
     /** Le rôle, caché ; la vue, en boutons au-dessus de la recherche. */
     public function filters(): array
     {
+        return $this->viewFilters(advertiser: false);
+    }
+
+    /**
+     * L'annonceur : « Avis sur vos offres », pas « Avis sur vous » — le membre note le logement, pas l'hôte (décision
+     * 2026-12-10-avis-sur-vos-offres).
+     *
+     * @return list<Field>
+     */
+    private function viewFilters(bool $advertiser): array
+    {
         return [
             Field::hidden(self::ROLE),
             Field::segmented(self::VIEW)
@@ -71,7 +83,7 @@ class MyReviewsListing extends BookingListing
                 ->options([
                     self::PENDING => __('offer::review.mine.to_give'),
                     self::GIVEN => __('offer::review.mine.given'),
-                    self::RECEIVED => __('offer::review.mine.received'),
+                    self::RECEIVED => __($advertiser ? 'offer::review.mine.received_offers' : 'offer::review.mine.received'),
                 ])
                 ->default(self::PENDING)
                 ->required()
@@ -81,7 +93,7 @@ class MyReviewsListing extends BookingListing
 
     public function filtersFor(array $filters): array
     {
-        return $this->filters();
+        return $this->viewFilters(self::advertiser($filters));
     }
 
     /** Le rôle et la vue sont appliqués par `constrain`, toujours. */
@@ -116,8 +128,10 @@ class MyReviewsListing extends BookingListing
             self::PENDING => $query->whereKey($this->pending($advertiser)),
             // Ses avis : membre, sur le logement ; propriétaire, sa note du membre.
             self::GIVEN => $advertiser ? $owned($query)->whereHas('guestReview') : $query->where('user_id', $user)->whereHas('offerReview'),
-            // Sur lui : membre, la note du propriétaire ; propriétaire, l'avis du membre.
-            default => $advertiser ? $owned($query)->whereHas('offerReview') : $query->where('user_id', $user)->whereHas('guestReview'),
+            // Sur lui : membre, la note du propriétaire ; propriétaire, l'avis du membre ; sans ceux encore cachés, ses avis
+            // à donner (décision 2026-12-10-avis-caches-a-donner).
+            default => ($advertiser ? $owned($query)->whereHas('offerReview') : $query->where('user_id', $user)->whereHas('guestReview'))
+                ->whereKeyNot($this->pending($advertiser)),
         };
     }
 
@@ -135,7 +149,7 @@ class MyReviewsListing extends BookingListing
         // « 2 avis à donner », « 3 avis », « 1 avis sur vous » (demande du 2026-12-10).
         $key = match (self::view($filters)) {
             self::PENDING => 'offer::guest_review.to_review',
-            self::RECEIVED => 'offer::review.mine.received_count',
+            self::RECEIVED => self::advertiser($filters) ? 'offer::review.mine.received_offers_count' : 'offer::review.mine.received_count',
             default => 'offer::review.mine.count',
         };
 
@@ -179,8 +193,8 @@ class MyReviewsListing extends BookingListing
         }
         $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-        // Le titre saisi de l'offre en titre, le titre composé dessous en gris (décision 2026-12-10-avis-titre-compose).
-        [$title, $entered] = $record->offer === null ? ['', null] : OfferCardTitle::of($record->offer, $locale);
+        // Le titre de l'offre, sans le titre composé (décision 2026-12-10-avis-cartes-sans-titre-compose).
+        $title = $record->offer === null ? '' : OfferCardTitle::of($record->offer, $locale)[0];
 
         if ($this->view === self::GIVEN) {
             $review = $owner ? $record->guestReview : $record->offerReview;
@@ -189,49 +203,64 @@ class MyReviewsListing extends BookingListing
             $stay = $record->type->label().' '.$record->period($locale);
             $edit = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewFormLink($record, $this->user) : null;
 
-            return ListItem::make($record->getKey(), $title)
-                ->line($entered)
-                ->highlight($owner ? $stay.' · '.$record->user?->display_name : $stay)
+            // L'hôte : le voyageur noté en tête, comme sur ses cartes à donner (décision 2026-12-10-avis-hote-voyageur) ;
+            // la date de sa note sous son nom (décision 2026-12-10-vos-avis-hote-voyageur).
+            $item = $owner
+                // Le séjour sous l'offre, pas à côté des étoiles.
+                ? $this->guestCard($record, $locale, given: true)
+                    ->detail(null)
+                    ->line($stay)
+                    ->date(($review?->updated_at ?? $review?->created_at)?->toIso8601String())
+                : ListItem::make($record->getKey(), $title)
+                    ->highlight($stay)
+                    ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
+                    ->reviewLayout(framed: true);
+
+            return $item
                 ->rating($review?->rating, 1)
-                ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
                 ->quote($review?->comment, 1000)
-                ->reviewLayout(framed: true)
                 // En panneau à la hauteur de son contenu, comme Booking.com : son formulaire tant qu'il se modifie, sinon l'avis
                 // en entier, en lecture (décision 2026-12-10-avis-panneau), titré de l'action (décision 2026-12-10-avis-photo-et-regle).
                 ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN));
         }
 
-        // Sur lui, à l'aveugle : un avis encore caché dit seulement qu'il est donné.
+        // Sur lui : ceux qu'il lit déjà (`constrain`).
         $review = $owner ? $record->offerReview : $record->guestReview;
         $from = $owner ? $record->user : $record->offer?->user;
-        $readable = $this->user instanceof User && app(BookingSpaceMenu::class)->readsOtherReview($record, $this->user);
         // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
         // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
         $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
         $item = ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
             // Le texte en citation, en italique comme un message (décision 2026-12-10-avis-italique).
-            ->quote($readable ? $review?->comment : (string) __($owner ? 'offer::booking.space.review_hidden' : 'offer::review.mine.received_hidden'), 1000)
+            ->quote($review?->comment, 1000)
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->date($review?->created_at?->toIso8601String())
             // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
             ->highlight($title)
-            ->line($entered);
-        // Lisible : l'avis en entier, en panneau (décision 2026-12-10-avis-panneau) ; encore caché : la réservation.
-        $readable && $review !== null
-            ? $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
-            : $item->link(BookingSpaceMenu::link($record));
+            // Le séjour sous l'offre, comme sur « Vos avis » (décision 2026-12-10-avis-recus-sejour).
+            ->line($record->type->label().' '.$record->period($locale));
 
-        return ($readable ? $item->rating($review?->rating, 1) : $item)->reviewLayout(framed: true);
+        // L'avis en entier, en panneau (décision 2026-12-10-avis-panneau).
+        return $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
+            ->rating($review?->rating, 1)
+            ->reviewLayout(framed: true);
     }
 
-    /** Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. */
-    private function guestCard(Booking $record, string $locale): ListItem
+    /**
+     * Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. Sa
+     * note donnée (`$given`) : « Votre avis sur … », pour ne pas se lire comme un avis du voyageur (décision
+     * 2026-12-10-vos-avis-hote-voyageur).
+     */
+    private function guestCard(Booking $record, string $locale, bool $given = false): ListItem
     {
         $guest = $record->user;
         $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
+        // Le titre composé dessous, sur les cartes à donner seulement (décision 2026-12-10-avis-cartes-sans-titre-compose).
         [$title, $composed] = $record->offer === null ? ['', null] : OfferCardTitle::of($record->offer, $locale);
 
-        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
+        $name = (string) ($actor['name'] ?? '');
+
+        return ListItem::make($record->getKey(), $given ? (string) __('offer::review.mine.given_about', ['name' => $name]) : $name)
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->highlight($title)
             ->line($composed)

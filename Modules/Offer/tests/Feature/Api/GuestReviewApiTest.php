@@ -145,9 +145,12 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        $item = fn (): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.my_reviews?'.http_build_query(['filter' => ['view' => 'received']]))->assertOk()->json('data.items.0');
-        $this->assertSame("Déjà donnée : elle s'affichera quand vous aurez donné votre avis.", $item()['quote']);
-        $this->assertArrayNotHasKey('rating', array_filter($item()));
+        // Encore cachée : pas dans « Avis sur vous », ni sur la carte à donner (décision 2026-12-10-avis-caches-a-donner).
+        $list = fn (string $view): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.my_reviews?'.http_build_query(['filter' => ['view' => $view]]))->assertOk()->json('data');
+        $item = fn (): array => $list('received')['items'][0];
+        $this->assertSame([[], 'Aucun avis sur vous'], [$list('received')['items'], $list('received')['heading']['title']]);
+        $pending = $list('pending')['items'][0];
+        $this->assertNull($pending['quote']);
 
         OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
         $this->assertSame('Soigneuse.', $item()['quote']);

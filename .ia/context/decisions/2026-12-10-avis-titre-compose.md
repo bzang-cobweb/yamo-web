@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-cartes-sans-titre-compose.md
+
 # `2026-12-10` — Le titre composé de l'offre partout dans « Avis »
 
 - **Type** : décision

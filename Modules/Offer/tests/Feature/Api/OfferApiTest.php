@@ -110,7 +110,7 @@ class OfferApiTest extends TestCase
         $this->assertSame([
             ['key' => 'bookings', 'label' => 'Mes réservations', 'icon' => ['ios' => 'calendar', 'android' => 'event'], 'description' => null, 'list' => 'offer.bookings', 'group' => $traveler],
             // « Mes avis », toujours là, ouvert sur « Donnés » sans avis à donner (contrat 2026-12-10-mes-avis).
-            ['key' => 'reviews', 'label' => 'Avis', 'icon' => ['ios' => 'star', 'android' => 'star'], 'description' => null, 'list' => 'offer.my_reviews', 'group' => $traveler, 'filter' => ['role' => 'client', 'view' => 'given']],
+            ['key' => 'reviews', 'label' => 'Avis', 'icon' => ['ios' => 'star.bubble', 'android' => 'reviews'], 'description' => null, 'list' => 'offer.my_reviews', 'group' => $traveler, 'filter' => ['role' => 'client', 'view' => 'given']],
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
             ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Espace annonceur']],
         ], array_slice($menu, 0, 4));
