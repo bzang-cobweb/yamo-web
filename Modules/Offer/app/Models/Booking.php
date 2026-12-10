@@ -21,6 +21,7 @@ use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Notifications\BookingNotification;
 
 /**
@@ -452,6 +453,27 @@ class Booking extends Model implements Conversable
     public function formattedTotal(string $locale): ?string
     {
         return $this->total === null ? null : Number::currency((float) $this->total, (string) $this->currency, $locale);
+    }
+
+    /**
+     * Ce qui décide l'hôte, sous les dates de « Accepter » et « Refuser » : les voyageurs et le total (« 2 voyageurs ·
+     * 135 000 FCFA », décision 2026-12-10-repondre-voyageurs-total) ; un séjour seulement : une visite n'a ni voyageurs
+     * ni prix (le total de la page serait celui de l'entrée dans les lieux d'une location au mois).
+     */
+    public function answerSummary(string $locale): ?string
+    {
+        if ($this->type !== BookingTypeEnum::STAY) {
+            return null;
+        }
+        // Le total de la page de la réservation (caution comprise), pour que les deux disent la même chose.
+        $lines = (array) ((new BookingResource($this))->resolve(request())['lines'] ?? []);
+        $total = collect($lines)->firstWhere('key', 'total')['value'] ?? null;
+        $parts = array_filter([
+            $this->guests === null ? null : trans_choice('offer::booking.list.guests_count', $this->guests, ['count' => $this->guests], $locale),
+            is_string($total) ? $total : null,
+        ]);
+
+        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     /** Le membre qui demande et le propriétaire (chantier 2026-12-08-conversations). */

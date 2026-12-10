@@ -337,8 +337,14 @@ return [
         'refuse' => 'Decline',
         'accept_title' => 'Accept the booking',
         'accept_submit' => 'Accept the booking',
+        // Le panneau « Accepter » (décision 2026-12-10-accepter-visite-titre).
+        'accept_panel' => ['stay' => 'Accept the stay', 'visit' => 'Accept the visit'],
+        'accept_confirm' => 'Confirm',
         'refuse_title' => 'Decline the booking',
         'refuse_submit' => 'Decline the booking',
+        // Le panneau « Refuser » (décision 2026-12-10-refuser-visite-titre).
+        'refuse_panel' => ['stay' => 'Decline the stay', 'visit' => 'Decline the visit'],
+        'refuse_confirm' => 'Confirm',
         'offer_status' => 'Status',
         'filter_booking_status' => 'Booking',
     ],

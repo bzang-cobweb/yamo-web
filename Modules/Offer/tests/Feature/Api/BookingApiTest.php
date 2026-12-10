@@ -290,7 +290,9 @@ class BookingApiTest extends TestCase
         $guest = $this->member();
         $visit = Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(5)]);
 
-        $this->assertSame('Modifier la réservation de visite', $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$visit->getKey()}")->assertOk()->json('data.title'));
+        // « Modifier la visite » dans la barre, le titre de l'offre en titre (décision 2026-12-10-modifier-reservation-titre).
+        $editVisit = $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$visit->getKey()}")->assertOk()->json('data');
+        $this->assertSame(['Modifier la visite', OfferCardTitle::of($visit->offer, 'fr')[0]], [$editVisit['navigation_title'], $editVisit['title']]);
         // « Annuler la demande de visite » en titre du formulaire, le propriétaire dans la barre (décision
         // 2026-12-08-annuler-proprietaire-titre).
         // « Annuler la visite » dans la barre, le titre de l'offre en titre (décision 2026-12-10-annuler-visite-titre).
@@ -314,7 +316,7 @@ class BookingApiTest extends TestCase
         $form = $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.edit?record={$pending->getKey()}")->assertOk()->json('data');
         // Le propriétaire dans la barre ; l'action en titre, centrée ; pas de sous-titre (décision
         // 2026-12-08-modifier-proprietaire-titre).
-        $this->assertSame([(string) $pending->offer->user->display_name, 'Modifier la réservation de séjour', null, 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
+        $this->assertSame(['Modifier le séjour', OfferCardTitle::of($pending->offer, 'fr')[0], null, 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
         $pending->offer->setTranslations('title', [])->save();
         $this->assertNull((new BookingResource($pending->fresh()))->resolve(request())['composed_title']);
         $this->assertSame('Enregistrer', $form['submit']['label']);
@@ -345,6 +347,8 @@ class BookingApiTest extends TestCase
         $this->assertSame("Vous pourrez l'annuler jusqu'à 48 heures avant l'arrivée ou la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
         Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 0]);
         $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
+        // Une visite n'a ni voyageurs ni total à montrer pour y répondre (décision 2026-12-10-repondre-voyageurs-total).
+        $this->assertNull($visit->answerSummary('fr'));
     }
 
     public function test_the_guest_cancels_from_a_form_with_only_the_message_to_write(): void
@@ -357,7 +361,7 @@ class BookingApiTest extends TestCase
         $form = $this->asUser($guest)->getJson("/api/v1/forms/offer.booking.cancel?record={$accepted->getKey()}")->assertOk()->json('data');
         // Le propriétaire dans la barre ; l'action en titre, les dates dessous, centrés (décision
         // 2026-12-08-annuler-proprietaire-titre).
-        $this->assertSame(['Annuler le séjour', OfferCardTitle::of($accepted->offer, 'fr')[0], $accepted->period('fr'), 'center'], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align']]);
+        $this->assertSame(['Annuler le séjour', OfferCardTitle::of($accepted->offer, 'fr')[0], 'Séjour '.$accepted->period('fr'), 'center', null], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align'], $form['description']]);
         $this->assertSame('Confirmer', $form['submit']['label']);
         $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/bookings/'.$accepted->getKey().'/cancel'], array_intersect_key($form['submit'], ['method' => 1, 'endpoint' => 1]));
         // Le message de réussite dit le type de la demande (décision 2026-11-26-titres-type-de-demande).
@@ -423,14 +427,26 @@ class BookingApiTest extends TestCase
         // « Accepter » ouvre son formulaire, comme « Refuser » (décision 2026-11-22-accepter-avec-message).
         $accepting = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->assertOk()->json('data');
         // Le membre dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type).
-        $this->assertSame((string) $booking->user->display_name, $accepting['navigation_title']);
+        $this->assertSame(['Accepter le séjour', (string) $booking->user->display_name], [$accepting['navigation_title'], $accepting['avatar']['name']]);
+        // Sous les dates, les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
+        $booking->forceFill(['guests' => 2, 'total' => 135000, 'currency' => 'XAF'])->save();
+        $summary = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.avatar.subtitle');
+        // Le total de la page de la réservation, caution comprise.
+        $pageTotal = collect((new BookingResource($booking->fresh()))->resolve(request())['lines'])->firstWhere('key', 'total')['value'] ?? null;
+        $this->assertNotNull($pageTotal);
+        $this->assertStringEndsWith("\n2 voyageurs · ".$pageTotal, (string) $summary);
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 
-        // Le formulaire du refus : « refuser » déjà choisi, un message facultatif.
+        // Le formulaire du refus : « refuser » déjà choisi, un message obligatoire ; « Refuser le séjour » dans la barre, le
+        // client en tête, « Confirmer » en rouge (décision 2026-12-10-refuser-visite-titre).
         $fields = array_column($this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data.fields'), null, 'name');
         $this->assertSame(['hidden', 'refuse'], [$fields['answer']['type'], $fields['answer']['default']]);
-        $this->assertFalse($fields['refusal_message']['required']);
+        $this->assertTrue($fields['refusal_message']['required']);
+        $refusing = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data');
+        $this->assertSame(['Refuser le séjour', (string) $booking->user->display_name, null, 'Confirmer', true], [$refusing['navigation_title'], $refusing['avatar']['name'], $refusing['title'], $refusing['submit']['label'] ?? $refusing['submit_label'] ?? null, $refusing['submit']['destructive'] ?? null]);
+        // Sans message, le refus est rejeté.
+        $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'refuse'])->assertUnprocessable()->assertJsonValidationErrors('refusal_message');
 
         // Un autre que le propriétaire : 404.
         $this->asUser($guest)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'accept'])->assertNotFound();

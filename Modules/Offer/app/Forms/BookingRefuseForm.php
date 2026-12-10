@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
+use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Refuser une demande, depuis sa carte (décision
@@ -46,30 +47,40 @@ class BookingRefuseForm extends Form
             Field::hidden('answer')->default(BookingAnswerForm::REFUSE),
             Field::textarea('refusal_message')
                 ->label(__('offer::booking.answer.refusal_message'))
+                // Obligatoire (décision 2026-12-10-refuser-visite-titre).
+                ->required()
                 ->maxLength(Booking::MESSAGE_MAX_LENGTH),
         ];
     }
 
-    /** Le titre saisi du logement, en gras en tête du contenu (décision 2026-11-22-formulaire-logement-en-titre). */
+    /** Pas de titre à part : le client en tête, avec l'offre et les dates (décision 2026-12-10-refuser-visite-titre). */
     public function title(): string
     {
-        // « Demande de séjour » ou « Demande de visite » ; les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
-        return $this->booking === null ? __('offer::booking.profile.refuse_title') : __('offer::booking.notify.card_title.'.$this->booking->type->value);
+        return $this->booking === null ? __('offer::booking.profile.refuse_title') : '';
     }
 
-    /** « Refuser la demande », dans la barre du haut (décision 2026-11-22-formulaire-titre-navigation). */
+    /** L'action dans la barre : « Refuser la visite », « Refuser le séjour » (décision 2026-12-10-refuser-visite-titre). */
     public function navigationTitle(): ?string
     {
-        // Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type).
-        $name = (string) $this->booking?->user?->display_name;
-
-        return $name !== '' ? $name : __('offer::booking.profile.refuse_title');
+        return $this->booking === null ? __('offer::booking.profile.refuse_title') : (string) __('offer::booking.profile.refuse_panel.'.$this->booking->type->value);
     }
 
-    /** « Marie Curie · du 3 déc. 2026 au 6 déc. 2026 », en sous-titre (décision 2026-11-22-formulaire-logement-en-titre). */
+    /** Le client : sa photo, son nom, puis l'offre et les dates (décision 2026-12-10-refuser-visite-titre). */
+    public function avatar(): ?array
+    {
+        if ($this->booking?->user === null) {
+            return null;
+        }
+        $avatar = ReviewPanel::personAvatar($this->booking, $this->booking->user);
+        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
+        $summary = $this->booking->answerSummary(app()->getLocale());
+
+        return $summary === null ? $avatar : [...$avatar, 'subtitle' => $avatar['subtitle']."\n".$summary];
+    }
+
     public function subtitle(): ?string
     {
-        return $this->booking?->period(app()->getLocale());
+        return null;
     }
 
     /** Le titre, le sous-titre et la description centrés (décision 2026-11-22-formulaire-logement-en-sous-titre). */
@@ -90,12 +101,15 @@ class BookingRefuseForm extends Form
             'api.v1.bookings.answer',
             SuccessAction::BACK,
             __('offer::booking.answer.refused', ['request' => BookingNotification::requestLabel($this->booking?->type)]),
+            // Le bouton rouge, comme « Annuler » (décision 2026-12-10-refuser-visite-titre).
+            destructive: true,
             parameters: ['booking' => $this->booking->getKey()],
         );
     }
 
+    /** « Confirmer » (décision 2026-12-10-refuser-visite-titre). */
     public function submitLabel(): string
     {
-        return __('offer::booking.profile.refuse_submit');
+        return __('offer::booking.profile.refuse_confirm');
     }
 }

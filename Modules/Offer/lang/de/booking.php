@@ -337,8 +337,14 @@ return [
         'refuse' => 'Ablehnen',
         'accept_title' => 'Buchung annehmen',
         'accept_submit' => 'Buchung annehmen',
+        // Le panneau « Accepter » (décision 2026-12-10-accepter-visite-titre).
+        'accept_panel' => ['stay' => 'Aufenthalt annehmen', 'visit' => 'Besichtigung annehmen'],
+        'accept_confirm' => 'Bestätigen',
         'refuse_title' => 'Buchung ablehnen',
         'refuse_submit' => 'Buchung ablehnen',
+        // Le panneau « Refuser » (décision 2026-12-10-refuser-visite-titre).
+        'refuse_panel' => ['stay' => 'Aufenthalt ablehnen', 'visit' => 'Besichtigung ablehnen'],
+        'refuse_confirm' => 'Bestätigen',
         'offer_status' => 'Status',
         'filter_booking_status' => 'Buchung',
     ],

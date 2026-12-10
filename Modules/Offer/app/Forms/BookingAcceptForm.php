@@ -12,6 +12,7 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Services\OfferAvailability;
+use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Accepter une demande, comme on la refuse (décision 2026-11-22-accepter-avec-message) : `?record=` est la demande.
@@ -57,26 +58,34 @@ class BookingAcceptForm extends Form
         ]));
     }
 
-    /** Le titre saisi du logement, en gras en tête du contenu (décision 2026-11-22-formulaire-logement-en-titre). */
+    /** Pas de titre à part : le client en tête, avec l'offre et les dates (décision 2026-12-10-accepter-visite-titre). */
     public function title(): string
     {
-        // « Demande de séjour » ou « Demande de visite » ; les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
-        return $this->booking === null ? __('offer::booking.profile.accept_title') : __('offer::booking.notify.card_title.'.$this->booking->type->value);
+        return $this->booking === null ? __('offer::booking.profile.accept_title') : '';
     }
 
-    /** « Accepter la demande », dans la barre du haut (décision 2026-11-22-formulaire-titre-navigation). */
+    /** L'action dans la barre : « Accepter la visite », « Accepter le séjour » (décision 2026-12-10-accepter-visite-titre). */
     public function navigationTitle(): ?string
     {
-        // Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type).
-        $name = (string) $this->booking?->user?->display_name;
-
-        return $name !== '' ? $name : __('offer::booking.profile.accept_title');
+        return $this->booking === null ? __('offer::booking.profile.accept_title') : (string) __('offer::booking.profile.accept_panel.'.$this->booking->type->value);
     }
 
-    /** « Marie Curie · du 3 déc. 2026 au 6 déc. 2026 », en sous-titre (décision 2026-11-22-formulaire-logement-en-titre). */
+    /** Le client : sa photo, son nom, puis l'offre et les dates (décision 2026-12-10-accepter-visite-titre). */
+    public function avatar(): ?array
+    {
+        if ($this->booking?->user === null) {
+            return null;
+        }
+        $avatar = ReviewPanel::personAvatar($this->booking, $this->booking->user);
+        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
+        $summary = $this->booking->answerSummary(app()->getLocale());
+
+        return $summary === null ? $avatar : [...$avatar, 'subtitle' => $avatar['subtitle']."\n".$summary];
+    }
+
     public function subtitle(): ?string
     {
-        return $this->booking?->period(app()->getLocale());
+        return null;
     }
 
     /**
@@ -134,8 +143,8 @@ class BookingAcceptForm extends Form
             // sélectionnées seront refusées / aussi acceptées. »
             ->label(trans_choice($notice, $others->count(), ['count' => $others->count()]))
             ->help(__($help))
-            // Le membre sur une ligne, le type et les dates dessous (décision 2026-12-08-conflits-en-cases).
-            ->options($others->mapWithKeys(fn (Booking $other): array => [(string) $other->getKey() => $other->user?->display_name."\n".$other->type->label().' · '.$other->period($locale)])->all())
+            // Le client sur une ligne, le type et les dates dessous, comme sous le titre de l'offre (décisions 2026-12-08-conflits-en-cases et 2026-12-10-conflits-dates-comme-en-tete).
+            ->options($others->mapWithKeys(fn (Booking $other): array => [(string) $other->getKey() => $other->user?->display_name."\n".$other->threadSubtitle($locale)])->all())
             // Toutes cochées ; décochée, une demande reste en attente (décision 2026-12-08-conflits-a-cocher).
             ->default($others->map(fn (Booking $other): string => (string) $other->getKey())->values()->all());
     }
@@ -162,8 +171,9 @@ class BookingAcceptForm extends Form
         );
     }
 
+    /** « Confirmer » (décision 2026-12-10-accepter-visite-titre). */
     public function submitLabel(): string
     {
-        return __('offer::booking.profile.accept_submit');
+        return __('offer::booking.profile.accept_confirm');
     }
 }

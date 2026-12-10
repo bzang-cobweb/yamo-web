@@ -74,6 +74,8 @@ class BookingAnswerForm extends Form
             Field::textarea('refusal_message')
                 ->label(__('offer::booking.answer.refusal_message'))
                 ->visibleWhen('answer', self::REFUSE)
+                // Obligatoire pour refuser (décision 2026-12-10-refuser-visite-titre).
+                ->requiredWhen('answer', self::REFUSE)
                 ->maxLength(Booking::MESSAGE_MAX_LENGTH),
             // Un message pour une acceptation aussi (décision 2026-11-22-accepter-avec-message).
             Field::textarea('acceptance_message')

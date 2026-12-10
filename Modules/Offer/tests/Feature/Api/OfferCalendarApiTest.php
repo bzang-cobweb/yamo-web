@@ -353,7 +353,7 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame('danger', $box['help_tone']);
         // En libellé, plus en note (décision 2026-12-08-conflits-libelle).
         $this->assertNull($box['notice'] ?? null);
-        $this->assertSame([['value' => (string) $other->getKey(), 'label' => $other->user->display_name."\nSéjour · ".$other->period('fr')]], array_map(fn (array $option): array => array_intersect_key($option, ['value' => 1, 'label' => 1]), $box['options']));
+        $this->assertSame([['value' => (string) $other->getKey(), 'label' => $other->user->display_name."\nSéjour ".$other->period('fr')]], array_map(fn (array $option): array => array_intersect_key($option, ['value' => 1, 'label' => 1]), $box['options']));
         // Cochée : refusée avec « Ces dates sont déjà prises. » ; décochée : reste en attente (décision 2026-12-08-conflits-a-cocher).
         $third = $this->stay($offer, 42, 45);
         $this->asUser($offer->user)->postJson("/api/v1/bookings/{$chosen->getKey()}/answer", ['answer' => 'accept', 'conflicts' => [(string) $other->getKey()]])->assertNoContent();
@@ -382,10 +382,12 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame(['sheet', 'sheet'], array_column($day['items'][0]['actions'], 'opens_in'));
         // « Accepter » et « Refuser » : le membre dans la barre, la demande en titre, les dates dessous (décision
         // 2026-12-07-panneau-membre-titre-type).
-        foreach (['offer.booking.accept', 'offer.booking.refuse'] as $name) {
-            $form = $this->asUser($offer->user)->getJson("/api/v1/forms/{$name}?record={$pending->getKey()}")->assertOk()->json('data');
-            $this->assertSame([(string) $pending->user->display_name, 'Réservation de séjour', $pending->period('fr')], [$form['navigation_title'], $form['title'], $form['subtitle']]);
-        }
+        // « Accepter » : l'action dans la barre, le client en tête (décision 2026-12-10-accepter-visite-titre).
+        $form = $this->asUser($offer->user)->getJson("/api/v1/forms/offer.booking.accept?record={$pending->getKey()}")->assertOk()->json('data');
+        $this->assertSame(['Accepter le séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
+        // « Refuser » : l'action dans la barre, le client en tête (décision 2026-12-10-refuser-visite-titre).
+        $form = $this->asUser($offer->user)->getJson("/api/v1/forms/offer.booking.refuse?record={$pending->getKey()}")->assertOk()->json('data');
+        $this->assertSame(['Refuser le séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
         // Sans la date de la dernière notification ; le statut à droite (décision 2026-12-07-calendrier-statut-a-droite).
         $this->assertNull($day['items'][0]['date'] ?? null);
         // Le statut dans la ligne sous le membre, plus en pastille (décision 2026-12-10-demandes-comme-messages).

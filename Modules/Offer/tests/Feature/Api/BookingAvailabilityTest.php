@@ -164,7 +164,7 @@ class BookingAvailabilityTest extends TestCase
 
         // Par le formulaire de réponse aussi ; refuser reste possible.
         $this->asUser($offer->user)->postJson("/api/v1/bookings/{$overlapping->getKey()}/answer", ['answer' => 'accept'])->assertUnprocessable();
-        $this->asUser($offer->user)->postJson("/api/v1/bookings/{$overlapping->getKey()}/answer", ['answer' => 'refuse'])->assertNoContent();
+        $this->asUser($offer->user)->postJson("/api/v1/bookings/{$overlapping->getKey()}/answer", ['answer' => 'refuse', 'refusal_message' => 'Complet.'])->assertNoContent();
         $this->assertSame(BookingStatusEnum::REFUSED, $overlapping->fresh()->status);
     }
 
@@ -280,9 +280,9 @@ class BookingAvailabilityTest extends TestCase
         // Barre du haut : « Accepter la demande » ; titre : le membre et la date ; sous-titre : le logement ; pas de
         // description ; centrés (décision 2026-11-22-formulaire-titre-navigation).
         // Le membre dans la barre ; la demande en titre, les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
-        $this->assertSame((string) $chosen->user->display_name, $data['navigation_title']);
-        $this->assertSame('Réservation de '.($chosen->type->value === 'visit' ? 'visite' : 'séjour'), $data['title']);
-        $this->assertSame($chosen->period('fr'), $data['subtitle']);
+        // « Accepter la visite / le séjour » dans la barre, le client en tête (décision 2026-12-10-accepter-visite-titre).
+        $this->assertSame('Accepter '.($chosen->type->value === 'visit' ? 'la visite' : 'le séjour'), $data['navigation_title']);
+        $this->assertSame([(string) $chosen->user->display_name, null, null, 'Confirmer'], [$data['avatar']['name'], $data['title'], $data['subtitle'], $data['submit']['label']]);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);
         // Les autres visites du jour, comme les conflits : une liste, toutes sélectionnées, les sélectionnées acceptées aussi

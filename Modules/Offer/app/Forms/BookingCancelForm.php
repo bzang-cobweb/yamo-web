@@ -65,10 +65,16 @@ class BookingCancelForm extends BookingEditForm
             : OfferCardTitle::of($this->offer, app()->getLocale())[0];
     }
 
-    /** Les dates, sous le titre. */
+    /** Le type et les dates, sous le titre, comme partout (« Visite le … », décision 2026-12-10-repondre-voyageurs-total). */
     public function subtitle(): ?string
     {
-        return $this->editing?->period(app()->getLocale());
+        return $this->editing?->threadSubtitle(app()->getLocale());
+    }
+
+    /** Pas la règle d'annulation : on est en train d'annuler (décision 2026-12-10-reservation-regle-annulation). */
+    public function description(): ?string
+    {
+        return null;
     }
 
     /** Le titre et le sous-titre centrés (décision 2026-12-08-annuler-proprietaire-titre). */
