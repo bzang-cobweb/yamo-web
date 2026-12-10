@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
+use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Support\ReviewPanel;
 
 /**
@@ -72,10 +73,12 @@ class BookingRefuseForm extends Form
             return null;
         }
         $avatar = ReviewPanel::personAvatar($this->booking, $this->booking->user);
-        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
-        $summary = $this->booking->answerSummary(app()->getLocale());
+        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total), et le client en une ligne : sa
+        // note, ses séjours, s'il est identifié, depuis quand (décision 2026-12-10-repondre-profil-client).
+        $locale = app()->getLocale();
+        $lines = array_filter([$avatar['subtitle'], $this->booking->answerSummary($locale), app(MemberProfile::class)->summary($this->booking->user, $locale)]);
 
-        return $summary === null ? $avatar : [...$avatar, 'subtitle' => $avatar['subtitle']."\n".$summary];
+        return [...$avatar, 'subtitle' => implode("\n", $lines)];
     }
 
     public function subtitle(): ?string

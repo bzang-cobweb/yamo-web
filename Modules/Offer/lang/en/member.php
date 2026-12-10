@@ -16,4 +16,9 @@ return [
     'offers' => 'Properties',
     'offers_of' => 'Properties of :name',
     'offers_empty' => 'No published property.',
+    // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
+    'summary_rating' => ':rating as a guest',
+    'summary_stays' => '{0} No stays|{1} :count stay|[2,*] :count stays',
+    'summary_identified' => 'Identified',
+    'summary_since' => 'Member since :date',
 ];

@@ -16,4 +16,9 @@ return [
     'offers' => 'Biens',
     'offers_of' => 'Biens de :name',
     'offers_empty' => 'Aucun bien publié.',
+    // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
+    'summary_rating' => ':rating comme voyageur',
+    'summary_stays' => '{0} Aucun séjour|{1} :count séjour|[2,*] :count séjours',
+    'summary_identified' => 'Identifié',
+    'summary_since' => 'Membre depuis :date',
 ];

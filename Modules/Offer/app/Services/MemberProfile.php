@@ -74,6 +74,24 @@ class MemberProfile
         ];
     }
 
+    /**
+     * Le client en une ligne, pour lui répondre (décision 2026-12-10-repondre-profil-client) : sa note comme voyageur
+     * s'il en a, ses séjours, « Identifié » s'il l'est, depuis quand il est membre — « 4,3 (1) comme voyageur · 6 séjours
+     * · Identifié · Membre depuis nov. 2026 ».
+     */
+    public function summary(User $member, string $locale): string
+    {
+        $guest = GuestReview::query()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $stays = $this->stays($member);
+
+        return implode(' · ', array_filter([
+            (int) ($guest->total ?? 0) > 0 ? __('offer::member.summary_rating', ['rating' => $this->rating((float) $guest->average, (int) $guest->total, $locale)], $locale) : null,
+            trans_choice('offer::member.summary_stays', $stays, ['count' => $stays], $locale),
+            $member->isIdentified() ? __('offer::member.summary_identified', [], $locale) : null,
+            $member->created_at === null ? null : __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale),
+        ]));
+    }
+
     /** « 4,8 (12) » : la moyenne au dixième, avec la virgule sauf en anglais, et le nombre de notes. */
     private function rating(float $average, int $count, string $locale): string
     {

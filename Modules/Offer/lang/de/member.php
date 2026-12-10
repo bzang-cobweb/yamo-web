@@ -16,4 +16,9 @@ return [
     'offers' => 'Objekte',
     'offers_of' => 'Objekte von :name',
     'offers_empty' => 'Kein veröffentlichtes Objekt.',
+    // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
+    'summary_rating' => ':rating als Gast',
+    'summary_stays' => '{0} Keine Aufenthalte|{1} :count Aufenthalt|[2,*] :count Aufenthalte',
+    'summary_identified' => 'Identifiziert',
+    'summary_since' => 'Mitglied seit :date',
 ];

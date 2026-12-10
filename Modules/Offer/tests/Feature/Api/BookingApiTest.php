@@ -434,7 +434,9 @@ class BookingApiTest extends TestCase
         // Le total de la page de la réservation, caution comprise.
         $pageTotal = collect((new BookingResource($booking->fresh()))->resolve(request())['lines'])->firstWhere('key', 'total')['value'] ?? null;
         $this->assertNotNull($pageTotal);
-        $this->assertStringEndsWith("\n2 voyageurs · ".$pageTotal, (string) $summary);
+        $this->assertStringContainsString("\n2 voyageurs · ".$pageTotal."\n", (string) $summary);
+        // Puis le client en une ligne : ses séjours, depuis quand il est membre (décision 2026-12-10-repondre-profil-client).
+        $this->assertStringEndsWith("\nAucun séjour · Membre depuis ".$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), (string) $summary);
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 
