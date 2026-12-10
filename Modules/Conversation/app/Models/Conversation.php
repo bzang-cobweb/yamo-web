@@ -43,9 +43,6 @@ class Conversation extends Model
 
     public const TOPIC_VALIDATION = 'validation';
 
-    /** Les avis d'une demande : les invitations, puis chaque avis donné ou modifié (décision 2026-12-09-conversation-avis). */
-    public const TOPIC_REVIEW = 'review';
-
     /** L'uuid seul est généré ; l'id reste un entier. @return list<string> */
     public function uniqueIds(): array
     {

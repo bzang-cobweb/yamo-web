@@ -93,8 +93,7 @@ final class ConversationPage
         event($event);
         $data = $event->data;
         // On n'écrit plus dans une conversation close (une demande refusée, annulée, expirée, terminée).
-        // Un autre bouton que « Écrire » (« Laisser un avis ») reste.
-        if ($subject instanceof Conversable && ! $subject->acceptsMessages($conversation->topic) && ! $event->keepsLink) {
+        if ($subject instanceof Conversable && ! $subject->acceptsMessages($conversation->topic)) {
             $data['link'] = null;
             $data['link_label'] = null;
         }

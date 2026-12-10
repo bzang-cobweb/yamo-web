@@ -10,7 +10,6 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -110,8 +109,9 @@ final class OfferSpaceMenu
             'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers', ConversationListing::TOPIC => [Conversation::TOPIC_OFFER_MESSAGE]],
         ]);
         // « Avis » : ses séjours terminés, chacun ouvert sur sa page, où il laisse ou modifie son avis ; en deuxième ligne,
-        // le nombre de séjours sans son avis (décision 2026-12-07-avis-proprietaire-page-demande).
-        $toReview = $offer->bookings()->where('type', BookingTypeEnum::STAY)->completed()->whereDoesntHave('guestReview')->count();
+        // le nombre d'avis qu'il peut donner, selon la règle des avis : une fois l'avis du membre donné (décision
+        // 2026-12-07-avis-proprietaire-page-demande, contrat 2026-12-09-avis-sans-conversation).
+        $toReview = count(app(ReviewsToGive::class)->asOwner($user, $offer));
         $links[] = $this->entry('reviews', __('offer::offer.space.reviews_link'), ['ios' => 'star', 'android' => 'star'], $toReview === 0 ? null : trans_choice('offer::guest_review.to_review', $toReview, ['count' => $toReview]), [
             'list' => ReceivedBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey(), ReceivedBookingListing::REVIEWS => '1'],

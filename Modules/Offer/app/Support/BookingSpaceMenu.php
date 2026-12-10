@@ -309,8 +309,7 @@ final class BookingSpaceMenu
         }
         // À l'aveugle : tant qu'il peut encore donner le sien, il ne lit pas celui de l'autre, seulement qu'il est donné
         // (décision 2026-12-08-avis-a-l-aveugle).
-        $mineGiven = ($owner ? $booking->guestReview : $booking->offerReview) !== null;
-        if (! $mineGiven && $this->reviewForm($booking, $mine, $owner) !== null) {
+        if (! $this->readsOther($booking, $mine, $owner)) {
             return [['key' => 'other_review', 'label' => $label, 'description' => (string) __('offer::booking.space.review_hidden'), 'info' => true]];
         }
         $text = trim((string) $review->comment);
@@ -321,6 +320,20 @@ final class BookingSpaceMenu
             ...($text === '' ? [] : ['description' => $text]),
             'info' => true,
         ]];
+    }
+
+    /**
+     * `$user` lit-il l'avis de l'autre partie sur `$booking` ? À l'aveugle : une fois le sien donné, ou quand il ne peut
+     * plus le donner (décision 2026-12-08-avis-a-l-aveugle) ; la même règle sur la page et dans « Mes avis ».
+     */
+    public function readsOtherReview(Booking $booking, User $user): bool
+    {
+        return $this->readsOther($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+    }
+
+    private function readsOther(Booking $booking, bool $mine, bool $owner): bool
+    {
+        return ($owner ? $booking->guestReview : $booking->offerReview) !== null || $this->reviewForm($booking, $mine, $owner) === null;
     }
 
     /**

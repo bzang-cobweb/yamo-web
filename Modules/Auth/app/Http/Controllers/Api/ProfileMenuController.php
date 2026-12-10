@@ -5,6 +5,7 @@ namespace Modules\Auth\Http\Controllers\Api;
 use Illuminate\Http\Request;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\ProfileMenuService;
+use Modules\Auth\Support\ProfileMenuLinks;
 
 /**
  * Menu du profil de l'utilisateur connecté, défini par `ProfileMenuService`.
@@ -24,6 +25,20 @@ class ProfileMenuController
         $user = $request->user();
 
         return ['data' => $profileMenuService->for($user)->all()];
+    }
+
+    /**
+     * Ce qui attend le compte dans les liens des modules (« Avis à donner »), servis dans l'onglet de l'espace : l'app y met
+     * un point tant que `count` n'est pas nul (contrat 2026-12-09-avis-sans-conversation).
+     *
+     * @response array{data: array{count: int}}
+     */
+    public function attention(Request $request, ProfileMenuLinks $links): array
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return ['data' => ['count' => $links->attention($user)]];
     }
 
     /**

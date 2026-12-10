@@ -7,7 +7,7 @@ return [
     'about' => 'Concerne',
     'abouts' => ['offers' => 'Offres', 'partners' => 'Partenaires'],
     'topic' => 'Sujet',
-    'topics' => ['booking' => 'Demandes', 'offer_message' => 'Messages sur une offre', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation', 'review' => 'Avis'],
+    'topics' => ['booking' => 'Demandes', 'offer_message' => 'Messages sur une offre', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation'],
     // Lues ou non (décision 2026-12-09-filtre-messages-lus).
     'read' => 'Lecture',
     'reads' => ['any' => 'Tous', 'unread' => 'Non lus', 'read' => 'Lus'],

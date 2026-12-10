@@ -293,15 +293,9 @@ class OfferReviewApiTest extends TestCase
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         $this->api($awa, 'PUT', "/api/v1/bookings/{$second->getKey()}/review", ['rating' => 5, 'comment' => 'Encore mieux.'])->assertNoContent();
         $this->assertSame([4.0, 5.0], OfferReview::query()->orderBy('booking_id')->pluck('rating')->all());
-        // Chaque avis : une étape de la conversation des avis de son séjour, sans son contenu (à l'aveugle), non lue chez le
-        // propriétaire ; le même avis renvoyé tel quel n'en ajoute pas ; modifié, une étape « modifié » (décision
-        // 2026-12-09-conversation-avis).
-        $reviews = $first->conversation(Conversation::TOPIC_REVIEW);
-        $this->assertSame([['review_given', null]], $reviews->messages()->get()->map(fn ($step): array => [$step->event, $step->body])->all());
-        $this->assertSame(1, (int) $reviews->participants()->newPivotQuery()->where('user_id', $offer->user_id)->value('unread_count'));
-        $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
+        // Ni donné ni modifié, un avis n'écrit dans une conversation (contrat 2026-12-09-avis-sans-conversation).
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 3, 'comment' => 'Bien.'])->assertNoContent();
-        $this->assertSame(['review_given', 'review_updated'], $reviews->messages()->pluck('event')->all());
+        $this->assertSame(0, Conversation::query()->count());
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         // Publiés une fois le délai passé (décision 2026-12-08-avis-publie-apres-le-proprietaire).
         $this->assertSame(0, $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.count'));

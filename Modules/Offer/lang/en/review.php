@@ -32,4 +32,15 @@ return [
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'The host has already left their review: you will read it once yours is sent.',
+    // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
+    'mine' => [
+        'title' => 'My reviews',
+        'to_give' => 'To give',
+        'given' => 'Given',
+        'received' => 'Received',
+        'to_give_empty' => 'No reviews to give.',
+        'given_empty' => 'You haven\'t given any reviews yet.',
+        'received_empty' => 'No ratings received yet.',
+        'received_hidden' => 'Already given: it will show once you\'ve given your review.',
+    ],
 ];

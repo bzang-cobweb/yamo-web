@@ -107,7 +107,9 @@ class ProfileMenuService
     public function submenu(User $user, string $menu): ?array
     {
         if ($menu === self::SPACE) {
-            return ['title' => __('auth::mobile.tabs.space'), 'data' => $this->space($user)->all()];
+            // Titré par groupe, « Voyageur », « Hôte », « Partenaires » (décision 2026-12-10-mon-espace-groupes) ; le
+            // menu du profil reste une seule liste (décision 2026-11-21-menu-profil-sans-groupes).
+            return ['title' => __('auth::mobile.tabs.space'), 'grouped' => true, 'data' => $this->space($user)->all()];
         }
 
         $key = ProfileMenuKey::tryFrom($menu);

@@ -21,10 +21,4 @@ class ConversationSerializing
         public array $data,
         public readonly array $context = [],
     ) {}
-
-    /**
-     * Le bouton du bas n'est pas « Écrire » (« Laisser un avis », décision 2026-12-09-fil-avis-laisser-un-avis) : il reste
-     * dans une conversation close.
-     */
-    public bool $keepsLink = false;
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Notifications;
 
+use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,6 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\RetriesDelivery;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\BookingText;
 
 /**
@@ -43,7 +45,9 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
             ->lineIf($this->message !== null, __('offer::booking.notify.message', ['message' => (string) $this->message]))
-            ->line(__('offer::booking.notify.review.open_app'))
+            // Le bouton ouvre la page de la réservation dans l'app, où « Laisser un avis » est en bas (décision
+            // 2026-12-09-avis-lien-direct-email, contrat 2026-12-09-avis-sans-conversation).
+            ->action(__('offer::booking.review_cta'), AppLink::to(BookingSpaceMenu::link($this->booking)))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

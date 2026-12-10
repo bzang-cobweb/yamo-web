@@ -95,7 +95,7 @@ class BookingController
     {
         // Un mot facultatif, joint à l'invitation (décision 2026-12-08-inviter-avis-message).
         $message = trim((string) $request->validate(['message' => ['nullable', 'string', 'max:'.Booking::MESSAGE_MAX_LENGTH]])['message'] ?? '');
-        app(BookingService::class)->inviteReview($booking, $request->user(), $message);
+        app(BookingService::class)->inviteReview($booking, $message);
 
         return response()->noContent();
     }
@@ -116,10 +116,6 @@ class BookingController
         ]);
         if ($rating->wasRecentlyCreated) {
             $booking->user->notify(new GuestReviewed($rating));
-        }
-        // Une étape de la conversation des avis du séjour, si elle a changé (décision 2026-12-09-conversation-avis).
-        if ($rating->wasRecentlyCreated || $rating->wasChanged()) {
-            app(BookingService::class)->guestReviewGiven($booking, updated: ! $rating->wasRecentlyCreated);
         }
 
         return response()->noContent();

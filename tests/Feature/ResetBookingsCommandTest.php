@@ -7,7 +7,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
-use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -87,12 +86,11 @@ class ResetBookingsCommandTest extends TestCase
         $this->assertSame(Booking::query()->whereRelation('offer', 'user_id', $member->getKey())->has('conversations')->count(), $mine('owner'));
         $this->assertSame(Booking::query()->where('user_id', $member->getKey())->count(), $mine('member'));
         $this->assertSame(27, $mine('owner') + $mine('member'));
-        // Ses invitations d'avis, étapes de la conversation des avis (décision 2026-12-09-conversation-avis) : donner son avis sur Bastos, noter le visiteur de son séjour
-        // récent ; et sa note de voyageur.
-        $steps = fn (string $event, string $role): int => ConversationMessage::query()->where('event', $event)
-            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_REVIEW)->whereHas('participants', fn ($users) => $users->whereKey($member->getKey())->where('role', $role)))->count();
-        $this->assertSame(1, $steps('review_invited', 'member'));
-        $this->assertSame(1, $steps('guest_review_invited', 'owner'));
+        // Ses invitations d'avis, des alertes sans conversation (contrat 2026-12-09-avis-sans-conversation) : donner son
+        // avis sur Bastos, noter le visiteur de son séjour récent ; et sa note de voyageur.
+        $this->assertSame(1, Booking::query()->where('user_id', $member->getKey())->whereNotNull('review_invited_at')->count());
+        $this->assertSame(1, Booking::query()->whereRelation('offer', 'user_id', $member->getKey())->whereNotNull('guest_review_invited_at')->count());
+        $this->assertSame(0, Conversation::query()->where('topic', 'review')->count());
         $this->assertSame(1, GuestReview::query()->whereHas('booking', fn ($stay) => $stay->where('user_id', $member->getKey()))->count());
         $this->assertSame(1, GuestReview::query()->where('user_id', $member->getKey())->count());
         // Des dates dans l'ordre : l'arrivée avant le départ.
@@ -117,7 +115,7 @@ class ResetBookingsCommandTest extends TestCase
     public function test_without_confirmation_nothing_changes(): void
     {
         $this->artisan('booking:reset')
-            ->expectsConfirmation('Supprimer 48 demandes et leurs '.Conversation::query()->whereIn('topic', [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW])->count().' conversations, puis remettre les demandes de démonstration ?', 'no')
+            ->expectsConfirmation('Supprimer 48 demandes et leurs '.Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count().' conversations, puis remettre les demandes de démonstration ?', 'no')
             ->assertSuccessful();
 
         $this->assertSame(48, Booking::query()->count());

@@ -104,15 +104,19 @@ class OfferApiTest extends TestCase
         // (réservations, favoris) puis « Hôte » (offres) ; plus de « Réservations reçues » (décision
         // 2026-11-19-contrat-reservations-logements-profil).
         $this->assertSame('Mon espace', $space['title']);
+        // Titré par groupe (décision 2026-12-10-mon-espace-groupes).
+        $this->assertTrue($space['grouped']);
         $traveler = ['key' => 'traveler', 'label' => 'Voyageur'];
         $this->assertSame([
             ['key' => 'bookings', 'label' => 'Mes réservations', 'icon' => ['ios' => 'calendar', 'android' => 'event'], 'description' => null, 'list' => 'offer.bookings', 'group' => $traveler],
+            // « Mes avis », toujours là, ouvert sur « Donnés » sans avis à donner (contrat 2026-12-10-mes-avis).
+            ['key' => 'reviews', 'label' => 'Mes avis', 'icon' => ['ios' => 'star', 'android' => 'star'], 'description' => null, 'list' => 'offer.reviews.given', 'group' => $traveler],
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
             ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Hôte']],
-        ], array_slice($menu, 0, 3));
+        ], array_slice($menu, 0, 4));
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
         // 2026-12-05-tarifs-hors-mon-espace).
-        $this->assertSame(['bookings', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'partners'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'received_bookings', 'partners', 'pricing'], array_column($profile, 'key'))));
@@ -122,10 +126,10 @@ class OfferApiTest extends TestCase
         $offer = Offer::factory()->for($user)->create(['status' => 'published']);
         Booking::factory()->for($offer)->count(2)->create();
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        $this->assertSame(['bookings', 'favorites', 'offers', 'received_bookings', 'partners'], array_column($menu, 'key'));
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'partners'], array_column($menu, 'key'));
         $this->assertSame(
             ['key' => 'received_bookings', 'label' => 'Demandes reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Hôte'], 'filter' => ['offer' => '']],
-            $menu[3],
+            $menu[4],
         );
     }
 

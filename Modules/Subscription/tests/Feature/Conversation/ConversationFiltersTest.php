@@ -112,7 +112,7 @@ class ConversationFiltersTest extends TestCase
         // Les sujets suivent « Concerne » : leurs options portent leur parent.
         $topic = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'topic');
         $this->assertSame('about', $topic['depends_on']);
-        $this->assertSame(['offers', 'offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
+        $this->assertSame(['offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
     }
 
     /**

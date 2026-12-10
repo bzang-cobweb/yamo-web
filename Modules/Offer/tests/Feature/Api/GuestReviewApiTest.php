@@ -105,15 +105,10 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        // Rien dans la conversation de la demande ; dans celle de ses avis, une étape sans la note (les avis restent à
-        // l'aveugle), non lue chez le membre ; la note par e-mail et SMS (décisions 2026-12-07-note-par-mail-et-sms et
-        // 2026-12-09-conversation-avis).
-        $this->assertNull($booking->conversation(Conversation::TOPIC_BOOKING));
-        $step = $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->sole();
-        $this->assertSame(['guest_review_given', null], [$step->event, $step->body]);
-        // La changer : une seconde étape « modifiée ».
+        // Rien dans une conversation, ni à la donner ni à la changer (contrat 2026-12-09-avis-sans-conversation) ; la note
+        // par e-mail et SMS (décision 2026-12-07-note-par-mail-et-sms).
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse et ponctuelle.'])->assertNoContent();
-        $this->assertSame(['guest_review_given', 'guest_review_updated'], $booking->conversation(Conversation::TOPIC_REVIEW)->messages()->pluck('event')->all());
+        $this->assertSame(0, Conversation::query()->count());
         app()->setLocale('fr');
         $mail = (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
         $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);
@@ -137,6 +132,21 @@ class GuestReviewApiTest extends TestCase
         $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme propriétaire'));
     }
 
+    public function test_my_received_ratings_stay_hidden_until_i_give_my_review(): void
+    {
+        // Contrat 2026-12-10-mes-avis : « Reçus », à l'aveugle comme sur la page de la réservation.
+        $booking = $this->booking();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
+
+        $item = fn (): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.reviews.received')->assertOk()->json('data.items.0');
+        $this->assertSame("Déjà donnée : elle s'affichera quand vous aurez donné votre avis.", $item()['subtitle']);
+        $this->assertArrayNotHasKey('rating', array_filter($item()));
+
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
+        $this->assertSame('Soigneuse.', $item()['subtitle']);
+        $this->assertNotNull($item()['rating'] ?? null);
+    }
+
     public function test_the_reviews_link_of_the_offer_page_lists_its_completed_stays(): void
     {
         // Décision 2026-12-07-avis-proprietaire-page-demande.
@@ -145,8 +155,13 @@ class GuestReviewApiTest extends TestCase
         Booking::factory()->for($this->guest)->for($offer)->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(10), 'check_out' => today()->addDays(12)]);
         Booking::factory()->for($this->guest)->for($offer)->visit()->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(4)]);
 
+        // Le compte suit la règle des avis : rien tant que le membre n'a pas donné le sien (contrat
+        // 2026-12-09-avis-sans-conversation, décision 2026-12-08-laisser-avis-apres-le-membre).
         $link = collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
-        $this->assertSame(['Avis', '1 avis à donner', 'offer.bookings.received'], [$link['label'], $link['description'], $link['list']]);
+        $this->assertSame(['Avis', null, 'offer.bookings.received'], [$link['label'], $link['description'], $link['list']]);
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
+        $link = collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
+        $this->assertSame('1 avis à donner', $link['description']);
 
         $list = $this->api($this->owner, 'GET', '/api/v1/lists/offer.bookings.received?'.http_build_query(['filter' => $link['filter']]))->assertOk()->json('data');
         $this->assertSame('Avis', $list['title']);

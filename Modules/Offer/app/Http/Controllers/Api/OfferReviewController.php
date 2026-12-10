@@ -12,7 +12,6 @@ use Modules\Offer\Http\Resources\OfferReviewPageResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Services\BookingService;
 
 /**
  * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres) : publiée, du
@@ -72,14 +71,10 @@ class OfferReviewController
     /** @param  array{rating: int|string, comment: string}  $data */
     private function saveFor(Booking $stay, array $data): Response
     {
-        $review = OfferReview::query()->updateOrCreate(
+        OfferReview::query()->updateOrCreate(
             ['booking_id' => $stay->getKey()],
             ['user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
         );
-        // Une étape de la conversation des avis du séjour, s'il a changé (décision 2026-12-09-conversation-avis).
-        if ($review->wasRecentlyCreated || $review->wasChanged()) {
-            app(BookingService::class)->reviewGiven($stay, updated: ! $review->wasRecentlyCreated);
-        }
 
         return response()->noContent();
     }

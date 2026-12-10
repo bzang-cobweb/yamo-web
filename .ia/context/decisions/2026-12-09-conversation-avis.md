@@ -1,3 +1,6 @@
+Remplacée par : 2026-12-09-avis-sans-conversation.md
+
+
 # `2026-12-09` — Les avis d'une demande ont leur conversation, « Avis »
 
 Remplace (en partie) : 2026-12-09-sans-notifications-execution.md (les invitations à un avis, étapes de la conversation

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\SetSessionLocale;
 use App\Models\Setting;
+use App\Support\AppLink;
 use App\Support\LegalDocuments;
 use Bza\Form\Support\Locales;
 use Illuminate\Http\Request;
@@ -41,3 +42,9 @@ Route::get('/legal/{document}', function (Request $request, string $document) {
 
     return view('legal', ['html' => $html, 'locale' => $locale, 'title' => __('legal.'.$document, [], $locale)]);
 })->whereIn('document', LegalDocuments::DOCUMENTS)->name('legal.show');
+
+// Un lien d'e-mail qui ouvre l'app sur une de ses pages : `/open/conversations/<uuid>` → `stay://conversations/<uuid>`
+// (décision 2026-12-09-avis-lien-direct-email).
+Route::get('/open/{path}', fn (string $path) => redirect()->away(AppLink::target($path)))
+    ->where('path', '[A-Za-z0-9/._-]+')
+    ->name('app.open');

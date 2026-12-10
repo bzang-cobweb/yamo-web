@@ -24,7 +24,7 @@ final class ProfileMenuLinks
     /** @var array<string, array{label: Closure(): string, order: int}> */
     private array $groups = [];
 
-    /** @var array<string, array{label: Closure(User): string, list: Closure(): ?string, available: Closure(User): bool, group: string, icon: array{ios: string, android: string}|null, description: (Closure(User): ?string)|null, filter: array<string, string>|null}> */
+    /** @var array<string, array{label: Closure(User): string, list: Closure(User): ?string, available: Closure(User): bool, group: string, icon: array{ios: string, android: string}|null, description: (Closure(User): ?string)|null, filter: array<string, string>|null, attention: (Closure(User): int)|null}> */
     private array $links = [];
 
     /**
@@ -42,7 +42,8 @@ final class ProfileMenuLinks
      * s'il est proposé, et son groupe.
      *
      * @param  Closure(User): string  $label
-     * @param  Closure(): ?string  $list
+     * @param  Closure(User): ?string  $list  le nom de la liste, selon le compte (« Mes avis » ouvre « À donner » ou
+     *                                        « Donnés », contrat 2026-12-10-mes-avis)
      * @param  (Closure(User): bool)|null  $available  proposé à ce compte ?
      * @param  array{ios: string, android: string}|null  $icon  le symbole devant le libellé : SF Symbols (iOS), Material
      *                                                          (Android) — décision 2026-11-27-menu-profil-icones-sous-menus
@@ -50,10 +51,26 @@ final class ProfileMenuLinks
      *                                                      (décision 2026-11-28-menu-profil-ligne)
      * @param  array<string, string>|null  $filter  les filtres posés à l'ouverture, à la place de ceux gardés par l'app ;
      *                                              une valeur vide efface (décision 2026-12-08-demandes-recues-sans-filtre-garde)
+     * @param  (Closure(User): int)|null  $attention  ce qui attend le compte dans ce lien (« Avis à donner ») : un point sur
+     *                                                l'onglet de l'espace tant que le total n'est pas nul (contrat
+     *                                                2026-12-09-avis-sans-conversation)
      */
-    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null, ?Closure $description = null, ?array $filter = null): void
+    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null, ?Closure $description = null, ?array $filter = null, ?Closure $attention = null): void
     {
-        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon, 'description' => $description, 'filter' => $filter];
+        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon, 'description' => $description, 'filter' => $filter, 'attention' => $attention];
+    }
+
+    /** Ce qui attend le compte dans le menu : la somme de ses liens qui le disent (le point de l'onglet de l'espace, où sont ces liens). */
+    public function attention(User $user): int
+    {
+        $total = 0;
+        foreach ($this->links as $link) {
+            if ($link['attention'] !== null && ($link['list'])($user) !== null) {
+                $total += max(0, ($link['attention'])($user));
+            }
+        }
+
+        return $total;
     }
 
     /**
@@ -85,7 +102,7 @@ final class ProfileMenuLinks
         $links = [];
 
         foreach ($this->links as $key => $link) {
-            $list = ($link['list'])();
+            $list = ($link['list'])($user);
 
             if ($list !== null && ($link['available'])($user)) {
                 $links[] = [

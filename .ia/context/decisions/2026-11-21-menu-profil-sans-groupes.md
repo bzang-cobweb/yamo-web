@@ -1,3 +1,6 @@
+Remplacée en partie par : 2026-12-10-mon-espace-groupes.md (« Mon espace » titré par groupe)
+
+
 # Menu du profil : une seule liste, sans titres de groupe
 
 - **Date** : 2026-11-21

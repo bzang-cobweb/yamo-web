@@ -365,12 +365,6 @@ return [
     // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
     'conversation_step' => [
         'reminder' => 'C’est demain',
-        'review_invited' => 'Avis du membre demandé',
-        'guest_review_invited' => 'Note du membre demandée',
-        'review_given' => 'Avis du membre donné',
-        'review_updated' => 'Avis du membre modifié',
-        'guest_review_given' => 'Note du membre donnée',
-        'guest_review_updated' => 'Note du membre modifiée',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

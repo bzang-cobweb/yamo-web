@@ -1,3 +1,6 @@
+Remplacée par : 2026-12-09-avis-sans-conversation.md
+
+
 # `2026-12-09` — Le fil des avis d'une demande porte « Laisser un avis », selon la règle des avis
 
 - **Type** : décision

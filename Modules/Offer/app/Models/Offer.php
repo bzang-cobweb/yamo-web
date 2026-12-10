@@ -638,7 +638,7 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     {
         $offers = self::query()->withTrashed()->select('id')->where('user_id', $userId);
         $query->where(fn (Builder $about) => $about
-            ->where(fn (Builder $bookings) => $bookings->whereIn('conversations.topic', [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW])
+            ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
                 ->where('conversations.subject_type', (new Booking)->getMorphClass())
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
             ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)

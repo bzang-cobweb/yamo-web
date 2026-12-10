@@ -73,7 +73,6 @@ class ResetBookingsCommand extends Command
      */
     private function bookingConversations(): Builder
     {
-        // Et celles de leurs avis (décision 2026-12-09-conversation-avis).
-        return Conversation::query()->whereIn('topic', [Conversation::TOPIC_BOOKING, Conversation::TOPIC_REVIEW]);
+        return Conversation::query()->where('topic', Conversation::TOPIC_BOOKING);
     }
 }

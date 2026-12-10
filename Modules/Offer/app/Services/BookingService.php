@@ -38,10 +38,6 @@ class BookingService
     /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
     public const REMINDER = 'reminder';
 
-    public const REVIEW_INVITED = 'review_invited';
-
-    public const GUEST_REVIEW_INVITED = 'guest_review_invited';
-
     public function __construct(private readonly OfferAvailability $availability) {}
 
     /**
@@ -279,9 +275,9 @@ class BookingService
      *
      * @param  array<string, mixed>|null  $data
      */
-    private function step(Booking $booking, ?User $actor, string $event, ?string $body = null, ?array $data = null, ?array $recipients = null, string $topic = Conversation::TOPIC_BOOKING): void
+    private function step(Booking $booking, ?User $actor, string $event, ?string $body = null, ?array $data = null, ?array $recipients = null): void
     {
-        $conversation = app(ConversationService::class)->for($booking, $topic);
+        $conversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
         app(MessageService::class)->record($conversation, $actor, $event, $body, $data, $recipients);
     }
 
@@ -298,39 +294,21 @@ class BookingService
     }
 
     /**
-     * Le membre est invité à donner son avis, par le propriétaire (`$by`, avec son mot) ou par la tâche du soir : une
-     * étape de la conversation de ses avis, non lue chez lui seul ; le mot y est gardé (décisions
-     * 2026-12-09-contrat-sans-notifications et 2026-12-09-conversation-avis).
+     * Le membre est invité à donner son avis, par le propriétaire (son mot joint) ou par la tâche du soir : une alerte
+     * seulement, par ses canaux ; rien n'est écrit dans une conversation, le mot n'est pas gardé (contrat
+     * 2026-12-09-avis-sans-conversation).
      */
-    public function inviteReview(Booking $booking, ?User $by = null, ?string $message = null): void
+    public function inviteReview(Booking $booking, ?string $message = null): void
     {
         $message = $message === null || trim($message) === '' ? null : trim($message);
-        $this->step($booking, $by, self::REVIEW_INVITED, $message, null, array_filter([$booking->user]), Conversation::TOPIC_REVIEW);
         $booking->user?->notify(new BookingReviewInvitation($booking, $message));
         $booking->forceFill(['review_invited_at' => now()])->save();
     }
 
-    /**
-     * Le membre a donné son avis sur le logement (`$updated` : il l'a modifié) : une étape de la conversation des avis,
-     * sans son contenu (les avis restent à l'aveugle jusqu'à ce que les deux soient donnés), non lue chez le propriétaire
-     * (décision 2026-12-09-conversation-avis).
-     */
-    public function reviewGiven(Booking $booking, bool $updated = false): void
-    {
-        $this->step($booking, $booking->user, $updated ? 'review_updated' : 'review_given', null, null, array_filter([$booking->offer?->user]), Conversation::TOPIC_REVIEW);
-    }
-
-    /** Le propriétaire a noté le membre (`$updated` : il a changé sa note) : une étape, non lue chez le membre. */
-    public function guestReviewGiven(Booking $booking, bool $updated = false): void
-    {
-        $this->step($booking, $booking->offer?->user, $updated ? 'guest_review_updated' : 'guest_review_given', null, null, array_filter([$booking->user]), Conversation::TOPIC_REVIEW);
-    }
-
-    /** Le propriétaire est invité à noter le membre : une étape de la conversation, non lue chez lui seul. */
+    /** Le propriétaire est invité à noter le membre : une alerte seulement, par ses canaux (contrat 2026-12-09-avis-sans-conversation). */
     public function inviteGuestReview(Booking $booking): void
     {
         $owner = $booking->offer?->user;
-        $this->step($booking, null, self::GUEST_REVIEW_INVITED, null, null, array_filter([$owner]), Conversation::TOPIC_REVIEW);
         $owner?->notify(new GuestReviewInvitation($booking));
         $booking->forceFill(['guest_review_invited_at' => now()])->save();
     }

@@ -32,4 +32,15 @@ return [
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'Der Gastgeber hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
+    // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
+    'mine' => [
+        'title' => 'Meine Bewertungen',
+        'to_give' => 'Offen',
+        'given' => 'Abgegeben',
+        'received' => 'Erhalten',
+        'to_give_empty' => 'Keine offenen Bewertungen.',
+        'given_empty' => 'Sie haben noch keine Bewertung abgegeben.',
+        'received_empty' => 'Noch keine Bewertung erhalten.',
+        'received_hidden' => 'Bereits abgegeben: Sie wird angezeigt, sobald Sie Ihre Bewertung abgegeben haben.',
+    ],
 ];

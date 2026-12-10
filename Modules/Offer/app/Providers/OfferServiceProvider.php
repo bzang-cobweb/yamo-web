@@ -37,7 +37,10 @@ use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
 use Modules\Offer\Lists\MemberOffersListing;
+use Modules\Offer\Lists\MyGivenReviewsListing;
 use Modules\Offer\Lists\MyOfferConversationListing;
+use Modules\Offer\Lists\MyReceivedRatingsListing;
+use Modules\Offer\Lists\MyReviewsToGiveListing;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\OfferReviewListing;
@@ -60,6 +63,7 @@ use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\MemberVisibility;
 use Modules\Offer\Support\OfferSpaceMenu;
+use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -135,6 +139,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         // « Mes favoris » : ses listes de favoris, les offres d'une liste, et renommer une liste (décision
         // 2026-11-27-listes-de-favoris).
         $this->app->make(ListingRegistry::class)->register(WishlistListing::class);
+        // « Mes avis » (contrat 2026-12-10-mes-avis).
+        $this->app->make(ListingRegistry::class)->register(MyReviewsToGiveListing::class);
+        $this->app->make(ListingRegistry::class)->register(MyGivenReviewsListing::class);
+        $this->app->make(ListingRegistry::class)->register(MyReceivedRatingsListing::class);
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
         $this->app->make(ListingRegistry::class)->register(MemberOffersListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
@@ -202,8 +210,6 @@ class OfferServiceProvider extends ModuleServiceProvider
                     ],
                 ],
                 Conversation::TOPIC_OFFER_MESSAGE => ['label' => fn (): string => (string) __('conversation::list.topics.offer_message'), 'apply' => $topic(Conversation::TOPIC_OFFER_MESSAGE, OfferMessage::class)],
-                // Les avis d'une demande (décision 2026-12-09-conversation-avis).
-                Conversation::TOPIC_REVIEW => ['label' => fn (): string => (string) __('conversation::list.topics.review'), 'apply' => $topic(Conversation::TOPIC_REVIEW, Booking::class)],
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
                     'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, Offer::class),
@@ -228,6 +234,25 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): ?string => BookingListing::isAvailable() ? BookingListing::name() : null,
             group: 'traveler',
             icon: ['ios' => 'calendar', 'android' => 'event'],
+        );
+        // « Mes avis » : toujours là, ouvert sur « À donner » s'il y en a, sinon sur « Donnés » ; « 2 avis à donner »
+        // dessous et un point sur l'onglet de l'espace tant qu'un avis est dû (contrat 2026-12-10-mes-avis).
+        $links->addList(
+            'reviews',
+            fn (): string => __('offer::review.mine.title'),
+            fn (?User $user = null): ?string => match (true) {
+                ! MyReviewsToGiveListing::isAvailable() => null,
+                $user !== null && app(ReviewsToGive::class)->asMember($user) !== [] => MyReviewsToGiveListing::name(),
+                default => MyGivenReviewsListing::name(),
+            },
+            group: 'traveler',
+            icon: ['ios' => 'star', 'android' => 'star'],
+            description: function (User $user): ?string {
+                $count = count(app(ReviewsToGive::class)->asMember($user));
+
+                return $count === 0 ? null : trans_choice('offer::guest_review.to_review', $count, ['count' => $count]);
+            },
+            attention: fn (User $user): int => count(app(ReviewsToGive::class)->asMember($user)),
         );
         $links->addList(
             'favorites',
