@@ -176,19 +176,16 @@ class Booking extends Model implements Conversable
 
     /**
      * Les périodes d'une demande, d'après ses dates seulement, quel que soit son statut (décisions
-     * 2026-11-21-reservations-periode-dates et 2026-12-10-periodes-par-date) : à venir (en cours et du jour comprises) ou
-     * passée.
+     * 2026-11-21-reservations-periode-dates, 2026-12-10-periodes-par-date et 2026-12-10-periode-aujourd-hui) : aujourd'hui
+     * (elle couvre ce jour, de l'arrivée au départ compris), à venir (elle commence après), passée (elle est finie).
      */
-    public const PERIODS = ['upcoming', 'past'];
-
-    /** Pour l'hôte, en premier : celles qui attendent sa réponse (décision 2026-12-10-vue-aujourd-hui-hote). */
-    public const TO_ANSWER = 'answer';
+    public const PERIODS = ['today', 'upcoming', 'past'];
 
     /**
      * Restreint à une période, d'après les dates seulement, quel que soit le statut (décision
-     * 2026-11-21-reservations-periode-dates) : `upcoming` (pas encore finie : à venir, en cours ou du jour ; le jour du
-     * départ compris, décision 2026-12-10-periode-en-haut), `past` (finie). Un séjour va de
-     * l'arrivée au départ ; une visite, de la première à la dernière de ses dates proposées.
+     * 2026-11-21-reservations-periode-dates) : `today` (elle couvre aujourd'hui, le jour de l'arrivée et celui du départ
+     * compris), `upcoming` (elle commence après aujourd'hui), `past` (finie) (décision 2026-12-10-periode-aujourd-hui).
+     * Un séjour va de l'arrivée au départ ; une visite, de la première à la dernière de ses dates proposées.
      *
      * @param  Builder<self>  $query
      */
@@ -196,12 +193,13 @@ class Booking extends Model implements Conversable
     {
         $today = today()->toDateString();
         // `date()` : une date enregistrée avec son heure (« 2026-11-21 00:00:00 ») se compare au jour.
+        $start = 'date(case when check_out is not null and check_out < check_in then check_out else check_in end)';
         $end = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
         match ($period) {
-            'upcoming' => $query->whereRaw("{$end} >= ?", [$today]),
+            'today' => $query->whereRaw("{$start} <= ?", [$today])->whereRaw("{$end} >= ?", [$today]),
+            'upcoming' => $query->whereRaw("{$start} > ?", [$today]),
             'past' => $query->whereRaw("{$end} < ?", [$today]),
-            self::TO_ANSWER => $query->awaitingAnswer(),
             default => null,
         };
     }

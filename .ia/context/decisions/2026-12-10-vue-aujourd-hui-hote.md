@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-periode-aujourd-hui.md
+
 # `2026-12-10` — « Réservations reçues » : « À répondre » d'abord et le résumé du jour
 
 - **Type** : décision

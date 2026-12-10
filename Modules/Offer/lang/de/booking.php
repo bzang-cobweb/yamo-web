@@ -320,7 +320,7 @@ return [
         'filter_booking_type' => 'Aufenthalt oder Besichtigung',
         'filter_period' => 'Zeitraum',
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
-        'period_answer' => 'Zu beantworten',
+        'period_today' => 'Heute',
         // Le résumé du jour de l'hôte (décision 2026-12-10-vue-aujourd-hui-hote).
         'today' => ['summary' => 'Heute: :parts', 'arrivals' => '{1} :count Anreise|[2,*] :count Anreisen', 'departures' => '{1} :count Abreise|[2,*] :count Abreisen', 'ongoing' => '{1} :count laufend|[2,*] :count laufend'],
         'period_upcoming' => 'Bevorstehend',

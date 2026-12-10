@@ -284,8 +284,11 @@ class OfferServiceProvider extends ModuleServiceProvider
                 return $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]);
             },
             // Toutes ses offres : l'app oublie l'offre gardée depuis « Réservations » de la page d'une offre, qui ouvre la
-            // même liste (décision 2026-12-08-demandes-recues-sans-filtre-garde).
-            filter: ['offer' => ''],
+            // même liste (décision 2026-12-08-demandes-recues-sans-filtre-garde). Des réservations en attente : « À venir »
+            // filtrée sur « En attente », ce qu'il a à faire (décision 2026-12-10-periode-aujourd-hui).
+            filter: fn (User $user): array => $received($user)->awaitingAnswer()->exists()
+                ? ['offer' => '', 'period' => 'upcoming', 'status' => ['pending']]
+                : ['offer' => ''],
         );
         // « Avis clients » de l'annonceur, dès une demande reçue : ses notes des membres à donner et données, les avis reçus
         // sur ses offres ; ouvert sur « À donner » s'il y en a, sinon sur « Reçus » (décision 2026-12-10-avis-par-role).

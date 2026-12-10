@@ -81,12 +81,6 @@ class ReceivedBookingListing extends Listing
         ];
     }
 
-    /** Ses réservations qui attendent une réponse, dans le pays courant. */
-    private function hasToAnswer(): bool
-    {
-        return $this->user !== null && $this->owned()->awaitingAnswer()->exists();
-    }
-
     /**
      * Le résumé du jour de l'hôte, sur ses réservations acceptées : arrivées et départs du jour, séjours en cours ;
      * `null` s'il n'y a rien.
@@ -131,8 +125,9 @@ class ReceivedBookingListing extends Listing
         return [
             // La période d'abord, en boutons au-dessus de la recherche, comme dans « Mes réservations » (décision
             // 2026-12-10-periode-en-haut) ; le statut en puces (décision 2026-11-27-statuts-en-puces).
-            // « À répondre » en premier, ouverte dessus s'il y en a (décision 2026-12-10-vue-aujourd-hui-hote).
-            BookingFilters::period(toAnswer: true, default: $this->hasToAnswer() ? Booking::TO_ANSWER : 'upcoming'),
+            // Ouverte sur « Aujourd'hui » s'il s'y passe quelque chose, sinon sur « À venir » (décision
+            // 2026-12-10-periode-aujourd-hui).
+            BookingFilters::period(default: $this->user !== null && $this->owned()->inPeriod('today')->exists() ? 'today' : 'upcoming'),
             BookingFilters::statuses(),
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).
@@ -160,8 +155,7 @@ class ReceivedBookingListing extends Listing
         if (self::forReviews($filters)) {
             return [Field::hidden('offer'), Field::hidden(self::REVIEWS)];
         }
-        // Le statut selon la période choisie (décision 2026-12-10-periode-annulees).
-        $fields = BookingFilters::forPeriod($this->filters(), $filters);
+        $fields = $this->filters();
         if ($this->chosenOffer($filters) !== null) {
             return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $fields);
         }

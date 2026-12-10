@@ -39,7 +39,9 @@ trait FiltersBookings
     {
         return [
             // La période d'abord, en boutons au-dessus de la recherche (décision 2026-12-10-periode-en-haut).
-            BookingFilters::period(),
+            // Ouverte sur « Aujourd'hui » s'il s'y passe quelque chose, sinon sur « À venir » (décision
+            // 2026-12-10-periode-aujourd-hui).
+            BookingFilters::period(default: $this->query()->inPeriod('today')->exists() ? 'today' : 'upcoming'),
             BookingFilters::statuses(),
             // Séjour ou visite (décision 2026-12-05-filtre-sejour-visite).
             BookingFilters::bookingType(),
@@ -65,17 +67,6 @@ trait FiltersBookings
             // Toujours visible, même sans région : les offres qu'il a réservées (décision 2026-12-08-filtre-offre-reservations).
             BookingFilters::offer($this->bookedOffers(), $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale()),
         ];
-    }
-
-    /**
-     * Le statut selon la période choisie (décision 2026-12-10-periode-annulees).
-     *
-     * @param  array<array-key, mixed>  $filters
-     * @return list<Field>
-     */
-    public function filtersFor(array $filters): array
-    {
-        return BookingFilters::forPeriod($this->filters(), $filters);
     }
 
     /**

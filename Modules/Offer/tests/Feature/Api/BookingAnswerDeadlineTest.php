@@ -152,26 +152,27 @@ class BookingAnswerDeadlineTest extends TestCase
         $this->assertFalse($booking->refresh()->isExpired());
     }
 
-    public function test_the_host_opens_on_what_to_answer_and_sees_the_day(): void
+    public function test_the_host_opens_on_today_and_sees_the_day(): void
     {
-        // Décision 2026-12-10-vue-aujourd-hui-hote.
+        // Décisions 2026-12-10-periode-aujourd-hui et 2026-12-10-vue-aujourd-hui-hote.
         $pending = $this->request($this->member());
         $owner = $pending->offer->user;
         $list = fn (string $query = ''): array => $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received'.$query)->assertOk()->json('data');
 
-        // Une réservation à répondre : la liste s'ouvre sur « À répondre », en premier ; elle seule.
+        // Rien aujourd'hui : « Aujourd'hui » · « À venir » · « Passées », ouverte sur « À venir » ; plus de « À répondre ».
         $period = collect($list()['filters'])->firstWhere('name', 'period');
-        $this->assertSame(['answer', ['À répondre', 'À venir', 'Passées']], [$period['default'], array_column($period['options'], 'label')]);
+        $this->assertSame(['upcoming', ["Aujourd'hui", 'À venir', 'Passées']], [$period['default'], array_column($period['options'], 'label')]);
         $this->assertSame([(string) $pending->getKey()], array_column($list()['items'], 'id'));
 
-        // Une arrivée aujourd'hui et un séjour en cours, acceptés : le résumé du jour sous le titre.
-        Booking::factory()->for($pending->offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today(), 'check_out' => today()->addDays(2)]);
-        Booking::factory()->for($pending->offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDays(3)]);
-        $this->assertSame("Aujourd'hui : 1 arrivée · 1 en cours", $list()['heading']['subtitle']);
-
-        // Tout répondu : elle s'ouvre sur « À venir ».
-        app(BookingService::class)->answer($pending, false, 'Complet.');
-        $this->assertSame('upcoming', collect($list()['filters'])->firstWhere('name', 'period')['default']);
+        // Une arrivée aujourd'hui, un séjour en cours et un départ, acceptés : ouverte sur « Aujourd'hui », eux seuls ; le
+        // résumé du jour sous le titre.
+        $make = fn (int $in, int $out): Booking => Booking::factory()->for($pending->offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays($in), 'check_out' => today()->addDays($out)]);
+        $today = collect([$make(0, 2), $make(-1, 3), $make(-3, 0)])->map(fn (Booking $booking): string => (string) $booking->getKey())->sort()->values()->all();
+        $this->assertSame('today', collect($list()['filters'])->firstWhere('name', 'period')['default']);
+        $this->assertSame($today, collect($list()['items'])->pluck('id')->sort()->values()->all());
+        $this->assertSame("Aujourd'hui : 1 arrivée · 1 départ · 1 en cours", $list()['heading']['subtitle']);
+        // « À venir » : celles qui commencent après aujourd'hui.
+        $this->assertSame([(string) $pending->getKey()], array_column($list('?filter[period]=upcoming')['items'], 'id'));
     }
 
     public function test_the_client_summary_gives_the_rating_and_identified(): void

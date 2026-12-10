@@ -82,14 +82,11 @@ final class BookingFilters
      * défaut ; du jour et en cours comprises) ou Passées, en boutons au-dessus de la recherche, comme la vue de « Avis »
      * (décision 2026-12-10-periode-en-haut).
      */
-    public static function period(string $name = 'period', bool $toAnswer = false, string $default = 'upcoming'): Field
+    public static function period(string $name = 'period', string $default = 'upcoming'): Field
     {
-        // Pour l'hôte, « À répondre » en premier (décision 2026-12-10-vue-aujourd-hui-hote).
-        $periods = $toAnswer ? [Booking::TO_ANSWER, ...Booking::PERIODS] : Booking::PERIODS;
-
         return Field::segmented($name)
             ->label(__('offer::booking.profile.filter_period'))
-            ->options(collect($periods)->mapWithKeys(fn (string $period): array => [$period => __('offer::booking.profile.period_'.$period)])->all())
+            ->options(collect(Booking::PERIODS)->mapWithKeys(fn (string $period): array => [$period => __('offer::booking.profile.period_'.$period)])->all())
             ->default($default)
             ->required()
             ->onTop();
@@ -102,7 +99,7 @@ final class BookingFilters
     public static function applyPeriod(Builder $query, array $filters, string $name = 'period'): void
     {
         // Une période (ou plusieurs, d'un ancien lien) : les demandes de l'une d'elles ; une valeur inconnue est ignorée.
-        $periods = array_values(array_intersect(array_map('strval', (array) ($filters[$name] ?? [])), [Booking::TO_ANSWER, ...Booking::PERIODS]));
+        $periods = array_values(array_intersect(array_map('strval', (array) ($filters[$name] ?? [])), Booking::PERIODS));
         if ($periods !== []) {
             $query->where(function (Builder $any) use ($periods): void {
                 foreach ($periods as $period) {
@@ -120,22 +117,6 @@ final class BookingFilters
         return Field::chips($name)
             ->label(__('offer::booking.profile.filter_status'))
             ->options(BookingStatusEnum::options());
-    }
-
-    /**
-     * Les filtres servis pour la période choisie : sous « À venir » et « Passées », tous les statuts (décision
-     * 2026-12-10-periodes-par-date) ; sous « À répondre », pas de filtre de statut : toutes en attente (décision
-     * 2026-12-10-vue-aujourd-hui-hote).
-     *
-     * @param  list<Field>  $fields
-     * @param  array<array-key, mixed>  $filters
-     * @return list<Field>
-     */
-    public static function forPeriod(array $fields, array $filters, string $name = 'status'): array
-    {
-        $toAnswer = ($filters['period'] ?? null) === Booking::TO_ANSWER;
-
-        return array_values(array_filter($fields, fn (Field $field): bool => ! ($toAnswer && $field->name === $name)));
     }
 
     /**

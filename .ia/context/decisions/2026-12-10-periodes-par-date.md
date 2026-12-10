@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-periode-aujourd-hui.md
+
 Remplace : 2026-12-10-periode-annulees.md
 
 # `2026-12-10` — Les périodes rangent par date, le statut se filtre

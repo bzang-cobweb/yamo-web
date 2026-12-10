@@ -128,7 +128,7 @@ class OfferApiTest extends TestCase
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'advertiser_reviews', 'partners'], array_column($menu, 'key'));
         $this->assertSame(
-            ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
+            ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '', 'period' => 'upcoming', 'status' => ['pending']]],
             $menu[4],
         );
     }
