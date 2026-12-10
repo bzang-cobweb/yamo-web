@@ -266,7 +266,28 @@ final class BookingSpaceMenu
             $entries[] = ['key' => 'group-'.$group, 'label' => $labels[$group], 'description' => implode("\n", $values), ...$opens];
         }
 
-        return $entries;
+        // Après l'adresse (en tête sans adresse), une fois acceptée : les instructions d'arrivée du propriétaire
+        // (décision 2026-12-10-instructions-d-arrivee).
+        $after = array_search('group-address', array_column($entries, 'key'), true);
+        $at = $after === false ? 0 : $after + 1;
+
+        return [...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+    }
+
+    /**
+     * « Arrivée » : les instructions d'arrivée de l'offre, une fois la réservation acceptée, au client et au propriétaire
+     * (décision 2026-12-10-instructions-d-arrivee) ; rien sinon.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function arrival(Booking $booking): array
+    {
+        $text = trim((string) $booking->offer?->detail('arrival_instructions'));
+        if ($text === '' || ! $booking->isAccepted()) {
+            return [];
+        }
+
+        return [['key' => 'group-arrival', 'label' => (string) __('offer::booking.space.arrival'), 'description' => $text, 'info' => true]];
     }
 
     /**

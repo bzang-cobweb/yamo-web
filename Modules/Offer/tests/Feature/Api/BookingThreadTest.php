@@ -889,4 +889,22 @@ class BookingThreadTest extends TestCase
             ->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
         $this->assertSame(["J'arrive vers 20 h.", 'Parfait, à ce soir.'], array_values(array_filter(array_column($history, 'message'), fn (?string $message): bool => in_array($message, ["J'arrive vers 20 h.", 'Parfait, à ce soir.'], true))));
     }
+
+    public function test_the_arrival_instructions_show_once_the_booking_is_accepted(): void
+    {
+        // Décision 2026-12-10-instructions-d-arrivee : privées, jamais sur la fiche ; sur la page de la réservation, au
+        // client et au propriétaire, une fois acceptée.
+        $this->offer->update(['details' => [...$this->offer->details, 'arrival_instructions' => 'Code 4521, clés chez le gardien.']]);
+        $booking = $this->request(3);
+        $arrival = fn (User $reader): ?array => collect($this->actingAs($reader, 'sanctum')->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data'))->firstWhere('key', 'group-arrival');
+
+        $this->assertStringNotContainsString('4521', (string) $this->getJson('/api/v1/offers/'.$this->offer->getKey())->getContent());
+        $this->assertNull($arrival($this->guest));
+
+        app(BookingService::class)->answer($booking, true);
+        $this->assertSame(['Arrivée', 'Code 4521, clés chez le gardien.'], [$arrival($this->guest)['label'], $arrival($this->guest)['description']]);
+        $this->assertNotNull($arrival($this->owner));
+        $this->assertStringNotContainsString('4521', (string) $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/offers/'.$this->offer->getKey())->getContent());
+    }
 }

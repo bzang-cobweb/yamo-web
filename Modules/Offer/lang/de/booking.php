@@ -410,6 +410,7 @@ return [
         'view_offer' => 'Angebot ansehen',
         'open' => 'Buchung ansehen',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
+        'arrival' => 'Anreise',
         'member_review' => 'Bewertung des Gastes',
         'host_review' => 'Bewertung des Eigentümers',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).

@@ -109,6 +109,9 @@ return [
         'cameras' => 'Überwachungskameras',
     ],
     // Règles et informations pratiques (décision 2026-11-19-contrat-regles-informations).
+    // Les instructions d'arrivée, privées (décision 2026-12-10-instructions-d-arrivee).
+    'arrival_instructions' => 'Anreisehinweise',
+    'arrival_instructions_help' => 'Zugang, Schlüssel, Türcode, Ansprechpartner… Nur dem Gast angezeigt, sobald seine Buchung angenommen ist.',
     'rules' => [
         // Les heures d'un meublé (décision 2026-11-20-heures-arrivee-depart).
         'check_in_from' => 'Anreise ab',

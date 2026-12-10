@@ -147,7 +147,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
             // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
-            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -351,7 +351,7 @@ class OfferApiTest extends TestCase
             ['sale_price', 'negotiable', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
             ['informations'],
-            ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email'],
+            ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone', 'email'],
             ['photos'],
         ], array_column($steps, 'fields'));
         $this->assertSame([['field' => 'rental_type', 'value' => 'sale', 'values' => ['sale']]], $steps[3]['visible_when']);

@@ -342,6 +342,14 @@ class RentalDomain extends Domain
                 ->label(__('offer::rental.rules.check_out_until'))
                 ->options($this->hourOptions())
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value),
+            // Les instructions d'arrivée (accès, clés, digicode), privées : montrées au client sur la page de sa réservation
+            // une fois acceptée, jamais sur la fiche (décision 2026-12-10-instructions-d-arrivee).
+            Field::textarea('arrival_instructions')
+                ->label(__('offer::rental.arrival_instructions'))
+                ->help(__('offer::rental.arrival_instructions_help'))
+                ->maxLength(2000)
+                ->visibleWhen('rental_type', RentalTypeEnum::rentValues())
+                ->alsoVisibleWhen('property_type', self::buildingTypes()),
             // Les cases de « Règles » : animaux, fumeurs, fêtes (décision 2026-11-25-cases-par-categories).
             // Ni pour une vente, ni pour un terrain (décision 2026-12-06-terrain-sans-regles).
             $this->flagField('rule_flags')->visibleWhen('rental_type', RentalTypeEnum::rentValues())->alsoVisibleWhen('property_type', self::buildingTypes()),
@@ -419,6 +427,8 @@ class RentalDomain extends Domain
         // Le type de logement et le type de location sont dans le titre composé, sous le titre : plus dans les
         // caractéristiques (décision 2026-11-22-fiche-sections-ordre).
         unset($facts['property_type'], $facts['rental_type']);
+        // Privées : sur la page de la réservation acceptée seulement (décision 2026-12-10-instructions-d-arrivee).
+        unset($facts['arrival_instructions']);
         // « Négociable » suit le prix (décision 2026-12-06-contrat-vente).
         unset($facts['negotiable']);
 
@@ -495,7 +505,7 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()], ['field' => 'property_type', 'values' => self::buildingTypes()]]],
             // Les blocs d'informations, à part (décision 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.informations'), 'fields' => ['informations']],
-            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'phone', 'email']],
+            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone', 'email']],
             // Les photos en dernier (décision 2026-11-19-contrat-champ-upload-photos).
             ['title' => __('offer::rental.steps.photos'), 'fields' => ['photos']],
         ];
@@ -695,7 +705,8 @@ class RentalDomain extends Domain
 
     public function accessAttributes(): array
     {
-        return ['available_from'];
+        // Les instructions d'arrivée, dans l'onglet « Accès » du back-office (décision 2026-12-10-instructions-d-arrivee).
+        return ['available_from', 'arrival_instructions'];
     }
 
     public function requiresPrice(): bool
