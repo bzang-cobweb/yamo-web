@@ -349,7 +349,7 @@ class BookingApiTest extends TestCase
         $monthly = $this->home(false);
         $monthly->update(['price' => '180000', 'details' => [...$monthly->details, 'deposit_months' => 2, 'advance_months' => 6]]);
         $visit = collect($this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$monthly->getKey())->assertOk()->json('data.fields'))->firstWhere('type', 'date');
-        $this->assertStringEndsWith("à l'entrée : 2 mois de caution et 6 mois d’avance, soit 1 440 000 FCFA.", $plain((string) $visit['help']));
+        $this->assertStringEndsWith('à l’entrée : 2 mois de caution et 6 mois d’avance, soit 1 440 000 FCFA.', $plain((string) $visit['help']));
     }
 
     public function test_the_booking_forms_note_the_cancel_rule(): void

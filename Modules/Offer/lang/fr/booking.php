@@ -103,7 +103,7 @@ return [
         'price_help' => ':price ; le total figure dans le détail de la réservation une fois envoyée.',
         // Le prix avant l'envoi (décision 2026-12-10-prix-des-reserver).
         'price_help_deposit' => ':price · Caution : :deposit. Total : prix × durée + caution, dans le détail une fois envoyée.',
-        'move_in_help' => 'Loyer : :rent · à l\'entrée : :parts, soit :total.',
+        'move_in_help' => 'Loyer : :rent · à l’entrée : :parts, soit :total.',
         'and' => ' et ',
         'without_charges' => ' (sans charges)',
         'submit_stay' => 'Envoyer la réservation',

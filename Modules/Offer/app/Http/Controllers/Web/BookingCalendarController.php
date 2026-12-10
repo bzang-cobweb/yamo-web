@@ -44,10 +44,24 @@ final class BookingCalendarController
             'END:VCALENDAR',
         ]);
 
-        return response(implode("\r\n", $lines)."\r\n", 200, [
+        return response(implode("\r\n", array_map(self::fold(...), $lines))."\r\n", 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'inline; filename="reservation-'.$booking->getKey().'.ics"',
         ]);
+    }
+
+    /** Une ligne pliée à 75 octets, sans couper un caractère (RFC 5545, 3.1). */
+    private static function fold(string $line): string
+    {
+        $parts = [];
+        while (strlen($line) > 75) {
+            $cut = mb_strcut($line, 0, count($parts) === 0 ? 75 : 74, 'UTF-8');
+            $parts[] = $cut;
+            $line = substr($line, strlen($cut));
+        }
+        $parts[] = $line;
+
+        return implode("\r\n ", $parts);
     }
 
     /** Les caractères réservés d'une valeur iCalendar (RFC 5545, 3.3.11). */
