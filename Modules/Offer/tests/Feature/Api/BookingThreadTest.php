@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Number;
@@ -25,6 +26,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Services\BookingService;
+use Modules\Offer\Support\BookingLinks;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\BookingText;
 use Tests\TestCase;
@@ -906,5 +908,36 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['Arrivée', 'Code 4521, clés chez le gardien.'], [$arrival($this->guest)['label'], $arrival($this->guest)['description']]);
         $this->assertNotNull($arrival($this->owner));
         $this->assertStringNotContainsString('4521', (string) $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/offers/'.$this->offer->getKey())->getContent());
+    }
+
+    public function test_an_accepted_booking_has_its_calendar_file_and_receipt(): void
+    {
+        // Décision 2026-12-10-calendrier-et-recu.
+        $booking = $this->request(3);
+        $entries = fn (User $reader): Collection => collect($this->actingAs($reader, 'sanctum')->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data'))->keyBy('key');
+
+        // En attente : ni l'un ni l'autre ; et un lien signé ne sert rien tant qu'elle n'est pas acceptée.
+        $this->assertFalse($entries($this->guest)->has('calendar'));
+        $this->get(BookingLinks::receipt($booking, 'fr'))->assertNotFound();
+
+        app(BookingService::class)->answer($booking, true);
+        $page = $entries($this->guest);
+        $this->assertSame(['Ajouter au calendrier', 'Reçu'], [$page['calendar']['label'], $page['receipt']['label']]);
+        $this->assertStringStartsWith('http', $page['calendar']['link']);
+        $this->assertTrue($entries($this->owner)->has('receipt'));
+
+        // Le fichier de calendrier : un événement sur la journée, de l'arrivée au départ.
+        $ics = $this->get($page['calendar']['link'])->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->getContent();
+        $this->assertStringContainsString('DTSTART;VALUE=DATE:'.$booking->check_in->format('Ymd'), (string) $ics);
+        $this->assertStringContainsString('DTEND;VALUE=DATE:'.$booking->check_out->format('Ymd'), (string) $ics);
+        $this->assertStringContainsString('SUMMARY:Séjour — ', (string) $ics);
+
+        // Le reçu : la référence et les dates.
+        $this->get($page['receipt']['link'])->assertOk()->assertSee('Réservation n° '.$booking->getKey())->assertSee('Séjour '.$booking->period('fr'), false);
+
+        // Sans signature, ou modifié : refusé.
+        $this->get('/bookings/'.$booking->getKey().'/receipt')->assertForbidden();
+        $this->get(str_replace('lang=fr', 'lang=en', $page['receipt']['link']))->assertForbidden();
     }
 }

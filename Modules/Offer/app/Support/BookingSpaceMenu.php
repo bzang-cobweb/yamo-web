@@ -102,7 +102,7 @@ final class BookingSpaceMenu
                 'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
-            'data' => [...$this->lines($booking, $full, $user, $owner), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale), ...$discussionLines],
+            'data' => [...$this->lines($booking, $full, $user, $owner), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale), ...$discussionLines],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -272,6 +272,24 @@ final class BookingSpaceMenu
         $at = $after === false ? 0 : $after + 1;
 
         return [...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+    }
+
+    /**
+     * Une réservation acceptée : « Ajouter au calendrier » (tant qu'elle n'est pas terminée) et « Reçu », des liens signés
+     * ouverts dans le navigateur du téléphone (décision 2026-12-10-calendrier-et-recu).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function documents(Booking $booking, string $locale): array
+    {
+        if (! $booking->isAccepted()) {
+            return [];
+        }
+
+        return array_values(array_filter([
+            $booking->isCompleted() ? null : ['key' => 'calendar', 'label' => (string) __('offer::booking.space.add_to_calendar', [], $locale), 'link' => BookingLinks::calendar($booking, $locale)],
+            ['key' => 'receipt', 'label' => (string) __('offer::booking.space.receipt', [], $locale), 'link' => BookingLinks::receipt($booking, $locale)],
+        ]));
     }
 
     /**

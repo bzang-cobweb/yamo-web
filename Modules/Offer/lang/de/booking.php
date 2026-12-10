@@ -402,6 +402,16 @@ return [
         'subtitle' => 'Keine Nachrichten in dieser Buchung.',
     ],
     // La page d'une demande (décision 2026-12-07-page-demande).
+    // Le reçu d'une réservation (décision 2026-12-10-calendrier-et-recu).
+    'receipt' => [
+        'title' => 'Buchungsbeleg',
+        'reference' => 'Buchung Nr. :reference',
+        'issued' => 'ausgestellt am :date',
+        'when' => 'Daten',
+        'status' => 'Status',
+        'guests' => 'Gäste',
+        'print' => 'Drucken',
+    ],
     'space' => [
         'discussion' => 'Unterhaltung',
         'dates' => 'Daten',
@@ -411,6 +421,9 @@ return [
         'open' => 'Buchung ansehen',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
         'arrival' => 'Anreise',
+        // Le calendrier et le reçu (décision 2026-12-10-calendrier-et-recu).
+        'add_to_calendar' => 'Zum Kalender hinzufügen',
+        'receipt' => 'Beleg',
         'member_review' => 'Bewertung des Gastes',
         'host_review' => 'Bewertung des Eigentümers',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).

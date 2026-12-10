@@ -402,6 +402,16 @@ return [
         'subtitle' => 'Aucun message dans cette réservation.',
     ],
     // La page d'une demande (décision 2026-12-07-page-demande).
+    // Le reçu d'une réservation (décision 2026-12-10-calendrier-et-recu).
+    'receipt' => [
+        'title' => 'Reçu de réservation',
+        'reference' => 'Réservation n° :reference',
+        'issued' => 'émis le :date',
+        'when' => 'Dates',
+        'status' => 'Statut',
+        'guests' => 'Voyageurs',
+        'print' => 'Imprimer',
+    ],
     'space' => [
         'discussion' => 'Discussion',
         'dates' => 'Dates',
@@ -411,6 +421,9 @@ return [
         'open' => 'Voir la réservation',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
         'arrival' => 'Arrivée',
+        // Le calendrier et le reçu (décision 2026-12-10-calendrier-et-recu).
+        'add_to_calendar' => 'Ajouter au calendrier',
+        'receipt' => 'Reçu',
         'member_review' => 'Avis du client',
         'host_review' => 'Avis du propriétaire',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
