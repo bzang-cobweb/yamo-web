@@ -112,22 +112,22 @@ final class BookingSpaceMenu
     /**
      * La pastille du statut ; acceptée et pas terminée, l'échéance à côté, en rouge comme sur sa carte (« Dans 5 jours »,
      * « Demain », « Aujourd'hui », « En cours », décision 2026-12-10-compte-a-rebours) ; en attente avec une échéance de
-     * réponse, le temps qui reste, en orange : « Répondre sous 18 h » pour l'hôte, « Réponse attendue sous 18 h » pour le
-     * client (décision 2026-12-10-delai-de-reponse).
+     * réponse, à la place du statut, le temps qui reste, en orange : « Répondre sous 18 h » pour l'hôte, « Réponse
+     * attendue sous 18 h » pour le client (décisions 2026-12-10-delai-de-reponse et 2026-12-10-repondre-sous-a-la-place).
      *
      * @return list<array{label: string, tone: string}>
      */
     private function tags(Booking $booking, bool $owner, string $locale): array
     {
-        $countdown = $booking->countdown($locale);
+        // En attente avec une échéance : « Répondre sous 18 h » à la place de « En attente », de la même couleur (décision
+        // 2026-12-10-repondre-sous-a-la-place).
         $left = $booking->answerTimeLeft($locale);
-        $extra = match (true) {
-            $countdown !== null => ['label' => $countdown, 'tone' => 'danger'],
-            $left !== null => ['label' => (string) __('offer::booking.answer_due.'.($owner ? 'owner' : 'guest'), ['left' => $left], $locale), 'tone' => 'warning'],
-            default => null,
-        };
+        if ($left !== null) {
+            return [['label' => (string) __('offer::booking.answer_due.'.($owner ? 'owner' : 'guest'), ['left' => $left], $locale), 'tone' => $booking->statusTag()['tone']]];
+        }
+        $countdown = $booking->countdown($locale);
 
-        return $extra === null ? [$booking->statusTag()] : [$booking->statusTag(), $extra];
+        return $countdown === null ? [$booking->statusTag()] : [$booking->statusTag(), ['label' => $countdown, 'tone' => 'danger']];
     }
 
     /**

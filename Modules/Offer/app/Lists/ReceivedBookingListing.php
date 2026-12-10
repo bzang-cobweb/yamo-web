@@ -68,17 +68,26 @@ class ReceivedBookingListing extends Listing
         // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre) ; depuis la page d'une offre, « 3 réservations »
         // (décision 2026-12-05-page-offre-reservations-abonnement).
         $key = match (true) {
-            $this->chosenOffer($filters) === null => 'offer::booking.profile.requests_count',
             self::forReviews($filters) => 'offer::guest_review.stays_count',
-            default => 'offer::offer.space.bookings_count',
+            $this->chosenOffer($filters) !== null => 'offer::offer.space.bookings_count',
+            default => null,
         };
+        $period = BookingFilters::periodOf($filters, $this->defaultPeriod());
 
         return [
-            'title' => trans_choice($key, $count, ['count' => $count], $this->locale()),
-            // Sans offre choisie, le résumé du jour : « Aujourd'hui : 1 arrivée · 1 départ · 2 en cours » (décision
-            // 2026-12-10-vue-aujourd-hui-hote).
-            'subtitle' => $this->chosenOffer($filters) === null ? $this->today() : null,
+            // Toutes ses offres : « 3 réservations aujourd'hui », « 5 réservations à venir » (décision
+            // 2026-12-11-titres-par-periode).
+            'title' => $key === null ? BookingFilters::countTitle($period, $count) : trans_choice($key, $count, ['count' => $count], $this->locale()),
+            // Sous « Aujourd'hui » seulement, le résumé du jour : « 1 arrivée · 1 départ · 2 en cours » (décisions
+            // 2026-12-10-vue-aujourd-hui-hote et 2026-12-11-titres-par-periode).
+            'subtitle' => $this->chosenOffer($filters) === null && $period === 'today' ? $this->today() : null,
         ];
+    }
+
+    /** « Aujourd'hui » s'il s'y passe quelque chose sur ses offres, sinon « À venir » (décision 2026-12-10-periode-aujourd-hui). */
+    private function defaultPeriod(): string
+    {
+        return $this->user !== null && $this->owned()->inPeriod('today')->exists() ? 'today' : 'upcoming';
     }
 
     /**
@@ -127,7 +136,7 @@ class ReceivedBookingListing extends Listing
             // 2026-12-10-periode-en-haut) ; le statut en puces (décision 2026-11-27-statuts-en-puces).
             // Ouverte sur « Aujourd'hui » s'il s'y passe quelque chose, sinon sur « À venir » (décision
             // 2026-12-10-periode-aujourd-hui).
-            BookingFilters::period(default: $this->user !== null && $this->owned()->inPeriod('today')->exists() ? 'today' : 'upcoming'),
+            BookingFilters::period(default: $this->defaultPeriod()),
             BookingFilters::statuses(),
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).

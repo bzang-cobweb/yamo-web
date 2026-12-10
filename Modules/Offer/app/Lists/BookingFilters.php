@@ -93,6 +93,24 @@ final class BookingFilters
     }
 
     /**
+     * La période des filtres reçus, sinon `$default` (décision 2026-12-11-titres-par-periode).
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    public static function periodOf(array $filters, string $default, string $name = 'period'): string
+    {
+        $period = $filters[$name] ?? null;
+
+        return is_string($period) && in_array($period, Booking::PERIODS, true) ? $period : $default;
+    }
+
+    /** « 3 réservations aujourd'hui », « 5 réservations à venir », « 2 réservations passées » (décision 2026-12-11-titres-par-periode). */
+    public static function countTitle(string $period, int $count): string
+    {
+        return trans_choice('offer::booking.profile.period_count.'.$period, $count, ['count' => $count]);
+    }
+
+    /**
      * @param  Builder<Booking>  $query
      * @param  array<string, mixed>  $filters
      */

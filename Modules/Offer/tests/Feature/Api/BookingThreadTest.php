@@ -579,12 +579,13 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['Accepter', 'offer.booking.accept', 'Refuser', 'offer.booking.refuse', (string) $booking->getKey()], [$footer($this->owner)['label'], $footer($this->owner)['form'], $footer($this->owner)['secondary']['label'], $footer($this->owner)['secondary']['form'], $footer($this->owner)['record']]);
         // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
         $page = $space($this->owner);
-        $this->assertSame(['Réservation de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
+        $this->assertSame('Réservation de séjour', $page['title']);
         // En attente : pas d'échéance de séjour (décision 2026-12-10-compte-a-rebours), mais le temps qui reste pour répondre,
         // en orange : « Répondre sous 47 h » pour l'hôte, « Réponse attendue sous 47 h » pour le client (décision
         // 2026-12-10-delai-de-reponse).
-        $this->assertSame(['Répondre sous 47 h', 'warning'], [$page['header']['tags'][1]['label'], $page['header']['tags'][1]['tone']]);
-        $this->assertSame('Réponse attendue sous 47 h', $space($this->guest)['header']['tags'][1]['label']);
+        // À la place de « En attente », de la même couleur (décision 2026-12-10-repondre-sous-a-la-place).
+        $this->assertSame([['label' => 'Répondre sous 47 h', 'tone' => 'warning']], $page['header']['tags']);
+        $this->assertSame([['label' => 'Réponse attendue sous 47 h', 'tone' => 'warning']], $space($this->guest)['header']['tags']);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).

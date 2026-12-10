@@ -320,9 +320,11 @@ return [
         'filter_booking_type' => 'Séjour ou visite',
         'filter_period' => 'Période',
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
+        // Le titre de la liste selon la période (décision 2026-12-11-titres-par-periode).
+        'period_count' => ['today' => '{0} Aucune réservation aujourd\'hui|{1} :count réservation aujourd\'hui|[2,*] :count réservations aujourd\'hui', 'upcoming' => '{0} Aucune réservation à venir|{1} :count réservation à venir|[2,*] :count réservations à venir', 'past' => '{0} Aucune réservation passée|{1} :count réservation passée|[2,*] :count réservations passées'],
         'period_today' => 'Aujourd\'hui',
         // Le résumé du jour de l'hôte (décision 2026-12-10-vue-aujourd-hui-hote).
-        'today' => ['summary' => 'Aujourd\'hui : :parts', 'arrivals' => '{1} :count arrivée|[2,*] :count arrivées', 'departures' => '{1} :count départ|[2,*] :count départs', 'ongoing' => '{1} :count en cours|[2,*] :count en cours'],
+        'today' => ['summary' => ':parts', 'arrivals' => '{1} :count arrivée|[2,*] :count arrivées', 'departures' => '{1} :count départ|[2,*] :count départs', 'ongoing' => '{1} :count en cours|[2,*] :count en cours'],
         'period_upcoming' => 'À venir',
         'period_past' => 'Passées',
         'filter_any' => 'Tous',

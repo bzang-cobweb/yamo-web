@@ -170,9 +170,12 @@ class BookingAnswerDeadlineTest extends TestCase
         $today = collect([$make(0, 2), $make(-1, 3), $make(-3, 0)])->map(fn (Booking $booking): string => (string) $booking->getKey())->sort()->values()->all();
         $this->assertSame('today', collect($list()['filters'])->firstWhere('name', 'period')['default']);
         $this->assertSame($today, collect($list()['items'])->pluck('id')->sort()->values()->all());
-        $this->assertSame("Aujourd'hui : 1 arrivée · 1 départ · 1 en cours", $list()['heading']['subtitle']);
+        // Le titre selon la période ; le résumé du jour sous « Aujourd'hui » seulement (décision 2026-12-11-titres-par-periode).
+        $this->assertSame(["3 réservations aujourd'hui", '1 arrivée · 1 départ · 1 en cours'], [$list()['heading']['title'], $list()['heading']['subtitle']]);
         // « À venir » : celles qui commencent après aujourd'hui.
-        $this->assertSame([(string) $pending->getKey()], array_column($list('?filter[period]=upcoming')['items'], 'id'));
+        $upcoming = $list('?filter[period]=upcoming');
+        $this->assertSame([(string) $pending->getKey()], array_column($upcoming['items'], 'id'));
+        $this->assertSame(['1 réservation à venir', null], [$upcoming['heading']['title'], $upcoming['heading']['subtitle']]);
     }
 
     public function test_the_client_summary_gives_the_rating_and_identified(): void

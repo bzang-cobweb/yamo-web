@@ -636,8 +636,9 @@ class BookingApiTest extends TestCase
         $this->assertArrayNotHasKey('tag_text', $items[(string) $pending->getKey()]);
         // Le nombre, sous les filtres, filtres compris (décision 2026-11-22-listes-nombre-en-tete).
         // Ouverte sur « Aujourd'hui » : celle qui commence aujourd'hui (décision 2026-12-10-periode-aujourd-hui).
-        $this->assertSame('1 réservation', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.heading.title'));
-        $this->assertSame('1 réservation', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]=upcoming&filter[status][]=pending')->json('data.heading.title'));
+        // Le titre dit la période (décision 2026-12-11-titres-par-periode).
+        $this->assertSame("1 réservation aujourd'hui", $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.heading.title'));
+        $this->assertSame('1 réservation à venir', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]=upcoming&filter[status][]=pending')->json('data.heading.title'));
 
         $this->asUser($guest)->postJson("/api/v1/bookings/{$pending->getKey()}/cancel", ['message' => 'Empêchement.'])->assertNoContent();
         $this->assertSame(BookingStatusEnum::CANCELLED, $pending->fresh()->status);
@@ -729,7 +730,7 @@ class BookingApiTest extends TestCase
         $this->assertSame('Aucune réservation', $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data.heading.title'));
         $all = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data');
         // « À venir », toutes les réservations à venir, quel que soit leur statut (décision 2026-12-10-periodes-par-date).
-        $this->assertSame(['Réservations', '3 réservations reçues'], [$all['title'], $all['heading']['title']]);
+        $this->assertSame(['Réservations', '3 réservations à venir'], [$all['title'], $all['heading']['title']]);
         // Une recherche sur le nom du membre seul, comptée dans le nombre (décision 2026-11-21-demandes-recherche-nom).
         $this->assertSame('Rechercher…', $requests['search']);
         $this->assertSame([], $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=travail")->json('data.items'));

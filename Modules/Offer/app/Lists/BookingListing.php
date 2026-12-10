@@ -52,7 +52,8 @@ class BookingListing extends Listing
     {
         $count = $this->countFor($search, $filters);
 
-        return ['title' => trans_choice('offer::booking.list.count', $count, ['count' => $count]), 'subtitle' => null];
+        // « 3 réservations aujourd'hui », « 5 réservations à venir » (décision 2026-12-11-titres-par-periode).
+        return ['title' => BookingFilters::countTitle(BookingFilters::periodOf($filters, $this->defaultPeriod()), $count), 'subtitle' => null];
     }
 
     public function emptyText(): string
