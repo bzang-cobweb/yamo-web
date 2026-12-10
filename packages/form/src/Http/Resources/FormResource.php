@@ -24,7 +24,8 @@ class FormResource extends JsonResource
     {
         return [
             'name' => $this->resource->key(),
-            'title' => $this->resource->title(),
+            // Vide, pas de titre : rien en tête, pas même un espace (décision 2026-12-10-avis-photo-et-regle).
+            'title' => $this->resource->title() === '' ? null : $this->resource->title(),
             'subtitle' => $this->resource->subtitle(),
             /** The top bar title; `null`: the title (decision 2026-11-22-formulaire-titre-navigation). */
             'navigation_title' => $this->resource->navigationTitle(),

@@ -16,6 +16,7 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferReviewForm;
+use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingThreadDetailsService;
@@ -89,6 +90,8 @@ final class BookingSpaceMenu
             'header' => [
                 'image' => MediaUrl::onRequestHost($booking->offer->photoUrl('list')),
                 'image_placeholder' => true,
+                // La photo comme dans les panneaux d'avis : un rectangle aux coins arrondis (décision 2026-12-10-avis-photo-et-regle).
+                'image_shape' => 'rounded',
                 'title' => (string) $booking->offer->getTranslation('title', $locale) ?: $title,
                 'subtitle' => $booking->type->label().' · '.$booking->period($locale),
                 'subtitle_lines' => 1,
@@ -274,9 +277,12 @@ final class BookingSpaceMenu
         $label = (string) __($mine ? 'offer::booking.lines.review' : 'offer::guest_review.mine');
         // Sans icône ; le bloc ouvre son formulaire dans un panneau, pour le donner ou le modifier, comme les autres blocs
         // leur lien (décisions 2026-12-08-bloc-avis-modifiable et 2026-12-08-bloc-avis-toujours) ; figé, une simple ligne.
-        $opens = $form === null
-            ? ['info' => true]
-            : ['form' => $form, 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet'];
+        // Figé : le panneau de lecture de « Vos avis » (décision 2026-12-10-avis-panneau-reservation).
+        $opens = match (true) {
+            $form !== null => ['form' => $form, 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet'],
+            $review !== null => ['form' => ReviewShowForm::name(), 'record' => $booking->getKey().'.'.ReviewShowForm::GIVEN, 'opens_in' => 'sheet'],
+            default => ['info' => true],
+        };
         if ($review === null) {
             return [['key' => 'review', 'label' => $label, 'description' => (string) __($owner ? 'offer::guest_review.button' : 'offer::booking.review_cta'), ...$opens]];
         }
@@ -329,6 +335,17 @@ final class BookingSpaceMenu
     public function readsOtherReview(Booking $booking, User $user): bool
     {
         return $this->readsOther($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+    }
+
+    /**
+     * Le lien du formulaire de l'avis de `$user` sur `$booking`, tant qu'il peut le donner ou le modifier (pas encore figé) ;
+     * `null` sinon. La même règle que son bloc sur la page (décision 2026-12-10-avis-panneau).
+     */
+    public function reviewFormLink(Booking $booking, User $user): ?string
+    {
+        $form = $this->reviewForm($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+
+        return $form === null ? null : '/profile/'.$form.'?record='.$booking->getKey();
     }
 
     private function readsOther(Booking $booking, bool $mine, bool $owner): bool

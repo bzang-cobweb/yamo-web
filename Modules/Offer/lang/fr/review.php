@@ -5,11 +5,11 @@ return [
     'rating' => 'Note',
     'comment' => 'Commentaire',
     'comment_placeholder' => 'Racontez votre expérience',
-    'create_title' => 'Donner mon avis',
-    'edit_title' => 'Modifier mon avis',
-    'save' => 'Publier mon avis',
+    'create_title' => 'Donner votre avis',
+    'edit_title' => 'Modifier votre avis',
+    'save' => 'Publier votre avis',
     'saved' => 'Merci, votre avis est publié.',
-    'delete' => 'Supprimer mon avis',
+    'delete' => 'Supprimer votre avis',
     'delete_confirm' => 'Supprimer votre avis sur cette offre ?',
     'deleted' => 'Votre avis est supprimé.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
@@ -44,5 +44,16 @@ return [
         'given' => 'Vos avis',
         'received' => 'Avis sur vous',
         'received_hidden' => 'Déjà donnée : elle s\'affichera quand vous aurez donné votre avis.',
+    ],
+    // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
+    'show' => [
+        'mine' => 'Votre avis',
+        'date' => 'Donné le',
+    ],
+    // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
+    'rule' => [
+        'create' => '{1} Vous pourrez le modifier pendant :count jour, tant que le propriétaire n\'a pas donné le sien.|[2,*] Vous pourrez le modifier pendant :count jours, tant que le propriétaire n\'a pas donné le sien.',
+        'until' => 'Modifiable jusqu\'au :date, tant que le propriétaire n\'a pas donné le sien.',
+        'owner' => 'Une fois envoyé, il ne se modifie plus : les deux avis sont figés.',
     ],
 ];

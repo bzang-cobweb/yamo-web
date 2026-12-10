@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-panneau-reservation.md
+
 # `2026-12-08` — Formulaires d'avis : la personne dans la barre du panneau, le titre centré
 
 - **Type** : décision

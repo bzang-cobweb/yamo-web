@@ -6,10 +6,10 @@ return [
     'comment' => 'Kommentar',
     'comment_placeholder' => 'Erzählen Sie anderen von Ihren Erfahrungen',
     'create_title' => 'Bewertung schreiben',
-    'edit_title' => 'Meine Bewertung bearbeiten',
+    'edit_title' => 'Ihre Bewertung bearbeiten',
     'save' => 'Bewertung veröffentlichen',
     'saved' => 'Danke, Ihre Bewertung ist veröffentlicht.',
-    'delete' => 'Meine Bewertung löschen',
+    'delete' => 'Ihre Bewertung löschen',
     'delete_confirm' => 'Ihre Bewertung zu diesem Angebot löschen?',
     'deleted' => 'Ihre Bewertung ist gelöscht.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
@@ -44,5 +44,16 @@ return [
         'given' => 'Ihre Bewertungen',
         'received' => 'Über Sie',
         'received_hidden' => 'Bereits abgegeben: Sie wird angezeigt, sobald Sie Ihre Bewertung abgegeben haben.',
+    ],
+    // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
+    'show' => [
+        'mine' => 'Ihre Bewertung',
+        'date' => 'Abgegeben am',
+    ],
+    // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
+    'rule' => [
+        'create' => '{1} Sie können sie :count Tag lang bearbeiten, solange der Gastgeber seine nicht abgegeben hat.|[2,*] Sie können sie :count Tage lang bearbeiten, solange der Gastgeber seine nicht abgegeben hat.',
+        'until' => 'Bearbeitbar bis :date, solange der Gastgeber seine nicht abgegeben hat.',
+        'owner' => 'Einmal gesendet, ist sie nicht mehr änderbar: Beide Bewertungen sind festgeschrieben.',
     ],
 ];

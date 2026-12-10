@@ -17,6 +17,7 @@ use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -673,6 +674,8 @@ class BookingThreadTest extends TestCase
         $this->assertArrayNotHasKey('tag', array_filter($list['items'][0]));
         $this->assertSame(false, $list['items'][0]['favorite']['active']);
         $this->assertSame(['Avis', '1 avis à donner', [(string) $booking->getKey()]], [$list['title'], $list['heading']['title'], array_column($list['items'], 'id')]);
+        // Touchée, son formulaire d'avis en panneau (décision 2026-12-10-avis-panneau).
+        $this->assertSame(['form', '/profile/offer.review?record='.$booking->getKey(), 'Donner votre avis'], [$list['items'][0]['tap']['panel']['name'], $list['items'][0]['tap']['panel']['record'], $list['items'][0]['tap']['label']]);
         // La vue, un filtre servi en boutons au-dessus de la recherche (décision 2026-12-10-avis-filtre-en-haut) ; pas
         // d'onglets.
         $view = collect($list['filters'])->firstWhere('name', 'view');
@@ -704,7 +707,15 @@ class BookingThreadTest extends TestCase
         // L'offre ; « Séjour du … » dessous ; la note et la date ; le texte (décision 2026-12-10-vos-avis-carte).
         $this->assertSame([$booking->offer->getTranslation('title', 'fr'), 'Séjour '.$booking->period('fr')], [$given[0]['title'], $given[0]['highlight']]);
         $this->assertNotNull($given[0]['detail']);
-        $this->assertSame([['Parfait.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['quote'], $item['link']], $given));
+        // Touché, l'avis en entier en panneau (décision 2026-12-10-avis-panneau).
+        // Encore modifiable : son formulaire.
+        $this->assertSame([['Parfait.', null, '/profile/offer.review?record='.$booking->getKey()]], array_map(fn (array $item): array => [$item['quote'], $item['link'] ?? null, $item['tap']['panel']['record']], $given));
+        $shown = $call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.given')->assertOk()->json('data');
+        $this->assertSame(['Votre avis', $booking->offer->getTranslation('title', 'fr'), 'Séjour '.$booking->period('fr'), true], [$shown['navigation_title'], $shown['title'], $shown['subtitle'], $shown['fit_content']]);
+        $this->assertSame([['rating', '5 / 5'], ['comment', 'Parfait.']], array_values(array_filter(array_map(fn (array $f): array => [$f['name'], $f['default']], $shown['fields']), fn (array $f): bool => $f[0] !== 'date')));
+        // Un autre compte, ou l'avis encore caché : 404.
+        $call(User::factory()->create(), 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.given')->assertNotFound();
+        $call($this->owner, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.received')->assertNotFound();
         // Le propriétaire : sa note devient due, dans « Mes avis » aussi (décision 2026-12-10-mes-avis-proprietaire) ; l'avis
         // du membre dans ses « Reçus », encore caché.
         $this->assertSame(['1 avis à donner', ['role' => 'advertiser', 'view' => 'pending'], 1], [$entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['filter'], $attention($this->owner)]);
@@ -712,6 +723,9 @@ class BookingThreadTest extends TestCase
         // Ses avis de client, à part : rien.
         $this->assertSame([], $reviews($this->owner, 'pending')['items']);
         $this->assertSame("Déjà donné : il s'affichera quand vous aurez donné le vôtre.", $reviews($this->owner, 'received', 'advertiser')['items'][0]['quote']);
+        // Encore caché : la carte mène à la réservation, pas au panneau.
+        $this->assertSame([BookingSpaceMenu::link($booking), null], [$reviews($this->owner, 'received', 'advertiser')['items'][0]['link'], $reviews($this->owner, 'received', 'advertiser')['items'][0]['tap'] ?? null]);
+        $this->assertSame(['form', '/profile/offer.booking.review-guest?record='.$booking->getKey()], [$reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['name'], $reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['record']]);
         // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
         $this->assertSame('Le membre a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
         // Le sien donné : plus de note.
@@ -729,9 +743,14 @@ class BookingThreadTest extends TestCase
         // (décision 2026-12-10-avis-auteur-comme-messages).
         $this->assertSame([(string) $this->owner->display_name, 'avatar_inline', '', $booking->offer->getTranslation('title', 'fr')], [$received[0]['title'], $received[0]['image_layout'], $received[0]['initials'], $received[0]['highlight']]);
         $this->assertNotNull($received[0]['date_text']);
-        $this->assertSame([['Soigneuse.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['quote'], $item['link']], $received));
+        $this->assertSame([['Soigneuse.', ReviewShowForm::link($booking, 'received')]], array_map(fn (array $item): array => [$item['quote'], $item['tap']['panel']['record']], $received));
+        // Le panneau d'un avis reçu : l'auteur en tête, le séjour dessous.
+        $shown = $call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.received')->assertOk()->json('data');
+        $this->assertSame([(string) $this->owner->display_name, 'Séjour '.$booking->period('fr'), '4,5 / 5'], [$shown['avatar']['name'], $shown['avatar']['subtitle'], $shown['fields'][0]['default']]);
         // Le propriétaire : sa note dans ses « Donnés », l'avis du membre lisible dans ses « Reçus », plus rien à donner.
         $this->assertSame('Soigneuse.', $reviews($this->owner, 'given', 'advertiser')['items'][0]['quote']);
+        // Les deux donnés, figés : l'avis en lecture.
+        $this->assertSame(ReviewShowForm::link($booking, 'given'), $reviews($this->guest, 'given')['items'][0]['tap']['panel']['record']);
         $this->assertSame('Parfait.', $reviews($this->owner, 'received', 'advertiser')['items'][0]['quote']);
         $this->assertSame([], $reviews($this->owner, 'given')['items']);
         $this->assertSame(0, $attention($this->owner));
@@ -743,10 +762,12 @@ class BookingThreadTest extends TestCase
         $ownerBlock = collect($space($this->owner)['data'])->firstWhere('label', 'Votre avis (4,5)');
         // Les deux donnés : figés, de simples lignes ; plus de formulaire (décision
         // 2026-12-08-avis-figes-une-fois-les-deux-donnes).
-        $this->assertSame(['Parfait.', true], [$guestBlock['description'], $guestBlock['info']]);
-        $this->assertSame(['Soigneuse.', true], [$ownerBlock['description'], $ownerBlock['info']]);
-        $this->assertArrayNotHasKey('form', $guestBlock);
-        $this->assertArrayNotHasKey('form', $ownerBlock);
+        // Figés, ils s'ouvrent dans le panneau de lecture de « Vos avis » (décision 2026-12-10-avis-panneau-reservation).
+        $this->assertSame(['Parfait.', 'offer.review.show', $booking->getKey().'.given', 'sheet'], [$guestBlock['description'], $guestBlock['form'], $guestBlock['record'], $guestBlock['opens_in']]);
+        $this->assertSame(['Soigneuse.', 'offer.review.show', $booking->getKey().'.given'], [$ownerBlock['description'], $ownerBlock['form'], $ownerBlock['record']]);
+        // En lecture, sans la règle (décision 2026-12-10-avis-photo-et-regle).
+        $this->assertNull($call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.given')->json('data.description'));
+        $this->assertArrayNotHasKey('info', $guestBlock);
         $call($this->guest, 'GET', '/forms/offer.review?record='.$booking->getKey())->assertForbidden();
         $call($this->owner, 'GET', '/forms/offer.booking.review-guest?record='.$booking->getKey())->assertForbidden();
         // Dans le fil, plus d'encadré « Votre avis » (décision 2026-12-08-fil-sans-avis).

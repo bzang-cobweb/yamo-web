@@ -6,10 +6,10 @@ return [
     'comment' => 'Comment',
     'comment_placeholder' => 'Tell others about your experience',
     'create_title' => 'Write a review',
-    'edit_title' => 'Edit my review',
-    'save' => 'Post my review',
+    'edit_title' => 'Edit your review',
+    'save' => 'Post your review',
     'saved' => 'Thank you, your review is posted.',
-    'delete' => 'Delete my review',
+    'delete' => 'Delete your review',
     'delete_confirm' => 'Delete your review of this offer?',
     'deleted' => 'Your review is deleted.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
@@ -44,5 +44,16 @@ return [
         'given' => 'Your reviews',
         'received' => 'Reviews about you',
         'received_hidden' => 'Already given: it will show once you\'ve given your review.',
+    ],
+    // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
+    'show' => [
+        'mine' => 'Your review',
+        'date' => 'Given on',
+    ],
+    // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
+    'rule' => [
+        'create' => '{1} You can edit it for :count day, as long as the host has not left theirs.|[2,*] You can edit it for :count days, as long as the host has not left theirs.',
+        'until' => 'Editable until :date, as long as the host has not left theirs.',
+        'owner' => 'Once sent, it can no longer be edited: both reviews are locked.',
     ],
 ];

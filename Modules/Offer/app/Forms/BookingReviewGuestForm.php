@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
+use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Noter le membre, depuis la page d'une demande terminée sur une de ses offres (décision 2026-12-07-noter-le-membre) :
@@ -69,7 +70,24 @@ class BookingReviewGuestForm extends Form
      */
     public function title(): string
     {
-        return __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
+        return $this->booking === null ? $this->heading() : ReviewPanel::title($this->booking);
+    }
+
+    private function heading(): string
+    {
+        return (string) __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
+    }
+
+    /** La photo de l'offre, le titre et le séjour (décision 2026-12-10-avis-photo-et-regle). */
+    public function avatar(): ?array
+    {
+        return $this->booking === null ? null : ReviewPanel::avatar($this->booking);
+    }
+
+    /** Envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle). */
+    public function description(): ?string
+    {
+        return $this->booking === null ? null : ReviewPanel::rule($this->rating, owner: true);
     }
 
     public function titleAlign(): string
@@ -77,18 +95,16 @@ class BookingReviewGuestForm extends Form
         return 'center';
     }
 
-    /** Le membre, dans la barre du panneau (décision 2026-12-07-panneau-membre-titre-type). */
+    /** L'action, « Laisser / Modifier votre avis », dans la barre du panneau (décision 2026-12-10-avis-photo-et-regle). */
     public function navigationTitle(): ?string
     {
-        $name = (string) $this->booking?->user?->display_name;
-
-        return $name !== '' ? $name : __('offer::guest_review.'.($this->rating === null ? 'create_title' : 'edit_title'));
+        return $this->heading();
     }
 
-    /** Sans sous-titre, comme tous les formulaires d'avis (décision 2026-12-08-avis-formulaires-sans-sous-titre). */
+    /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::stay($this->booking);
     }
 
     /**

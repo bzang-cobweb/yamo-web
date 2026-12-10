@@ -12,8 +12,10 @@ use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingSpaceMenu;
+use Modules\Offer\Support\ReviewPanel;
 use Modules\Offer\Support\ReviewsToGive;
 
 /**
@@ -158,7 +160,13 @@ class MyReviewsListing extends BookingListing
             // La carte d'une réservation, sans son statut (tous terminés) : à sa place, le cœur des favoris, comme sur les
             // cartes d'offres, jamais sur ses propres offres (demande du 2026-12-10, décision 2026-12-10-avis-a-donner-coeur).
             $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-            $item = BookingItem::make($record, $locale, mine: true, withStatus: false)->link(BookingSpaceMenu::link($record));
+            $item = BookingItem::make($record, $locale, mine: true, withStatus: false);
+            // Touchée, le formulaire de l'avis en panneau, sans quitter la liste (décision 2026-12-10-avis-panneau).
+            $button = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewButton($record, $this->user) : null;
+            $button === null
+                ? $item->link(BookingSpaceMenu::link($record))
+                // Le panneau titré de l'action, comme sur la page (décision 2026-12-10-avis-photo-et-regle).
+                : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link']);
             $offer = $record->offer;
             if ($offer !== null && $this->user !== null && (int) $offer->user_id !== (int) $this->user->getAuthIdentifier()) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
@@ -175,6 +183,7 @@ class MyReviewsListing extends BookingListing
             // L'offre ; dessous, « Séjour du … au … » (et le membre noté, côté annonceur) ; puis la note et la date de
             // l'avis ; enfin le texte, en italique (décision 2026-12-10-vos-avis-carte).
             $stay = $record->type->label().' '.$record->period($locale);
+            $edit = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewFormLink($record, $this->user) : null;
 
             return ListItem::make($record->getKey(), $title)
                 ->highlight($owner ? $stay.' · '.$record->user?->display_name : $stay)
@@ -182,7 +191,9 @@ class MyReviewsListing extends BookingListing
                 ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
                 ->quote($review?->comment, 1000)
                 ->reviewLayout(framed: true)
-                ->link(BookingSpaceMenu::link($record));
+                // En panneau à la hauteur de son contenu, comme Booking.com : son formulaire tant qu'il se modifie, sinon l'avis
+                // en entier, en lecture (décision 2026-12-10-avis-panneau), titré de l'action (décision 2026-12-10-avis-photo-et-regle).
+                ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN));
         }
 
         // Sur lui, à l'aveugle : un avis encore caché dit seulement qu'il est donné.
@@ -198,8 +209,11 @@ class MyReviewsListing extends BookingListing
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->date($review?->created_at?->toIso8601String())
             // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
-            ->highlight($title)
-            ->link(BookingSpaceMenu::link($record));
+            ->highlight($title);
+        // Lisible : l'avis en entier, en panneau (décision 2026-12-10-avis-panneau) ; encore caché : la réservation.
+        $readable && $review !== null
+            ? $item->tap($title, panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
+            : $item->link(BookingSpaceMenu::link($record));
 
         return ($readable ? $item->rating($review?->rating, 1) : $item)->reviewLayout(framed: true);
     }

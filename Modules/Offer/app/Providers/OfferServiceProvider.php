@@ -32,6 +32,7 @@ use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Forms\OfferReviewForm;
+use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
@@ -129,6 +130,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).
         $this->app->make(FormRegistry::class)->register(OfferReviewForm::class);
+        // L'avis lu en entier, en panneau (décision 2026-12-10-avis-panneau).
+        $this->app->make(FormRegistry::class)->register(ReviewShowForm::class);
         // Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur).
         $this->app->make(FormRegistry::class)->register(OfferMessageForm::class);
         $this->app->make(ListingRegistry::class)->register(OfferListing::class);

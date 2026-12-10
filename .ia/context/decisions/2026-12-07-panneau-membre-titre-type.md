@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-panneau-reservation.md
+
 # `2026-12-07` — Le panneau titré du membre, le formulaire de « Demande de séjour / de visite »
 
 Remplace (en partie) : 2026-12-07-formulaires-demande-membre-dates.md (le membre en titre du formulaire)

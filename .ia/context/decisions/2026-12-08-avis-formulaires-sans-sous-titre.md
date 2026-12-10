@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-panneau-reservation.md
+
 # `2026-12-08` — Les formulaires d'avis n'ont pas de sous-titre
 
 - **Type** : décision

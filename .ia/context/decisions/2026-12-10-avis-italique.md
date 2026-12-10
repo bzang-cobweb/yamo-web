@@ -1,3 +1,6 @@
+Remplacée en partie par : 2026-12-10-avis-une-ligne.md (le texte sur une ligne)
+
+
 # `2026-12-10` — Le texte d'un avis en italique, comme un message
 
 Complète : 2026-12-10-avis-auteur-comme-messages.md

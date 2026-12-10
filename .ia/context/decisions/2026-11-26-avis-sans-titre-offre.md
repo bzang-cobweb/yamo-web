@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-panneau-reservation.md
+
 # `2026-11-26` — Les formulaires d'avis sans le titre de l'offre
 
 - **Type** : décision

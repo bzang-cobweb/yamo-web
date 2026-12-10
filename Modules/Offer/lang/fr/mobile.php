@@ -26,8 +26,8 @@ return [
         'allReviews' => 'Voir tous les :count avis',
         'reviews' => 'Avis',
         'noReviews' => 'Aucun avis pour le moment.',
-        'writeReview' => 'Donner mon avis',
-        'editReview' => 'Modifier mon avis',
+        'writeReview' => 'Donner votre avis',
+        'editReview' => 'Modifier votre avis',
         'signInToReview' => 'Connectez-vous pour donner votre avis.',
         // Le lien vers la fiche, sous les lignes d'une demande (décision 2026-11-20-lignes-demande).
         'view' => 'Voir l\'offre',

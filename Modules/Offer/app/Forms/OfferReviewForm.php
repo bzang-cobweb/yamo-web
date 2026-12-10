@@ -11,6 +11,7 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres), pour un séjour (décision
@@ -71,18 +72,36 @@ class OfferReviewForm extends Form
         ];
     }
 
-    /** « Donner mon avis » ou « Modifier mon avis », en titre du formulaire, centré (décision 2026-12-08-avis-proprietaire-titre). */
+    /**
+     * « Donner votre avis » ou « Modifier votre avis » (décision 2026-12-08-avis-proprietaire-titre) : sous la photo de
+     * l'offre, dans l'en-tête (décision 2026-12-10-avis-photo-et-regle) ; en titre seulement sans séjour.
+     */
     public function title(): string
     {
-        return __('offer::review.'.($this->review === null ? 'create_title' : 'edit_title'));
+        return $this->booking === null ? $this->heading() : ReviewPanel::title($this->booking);
     }
 
-    /** Le propriétaire de l'offre, dans la barre du panneau ; à défaut, le titre du formulaire. */
+    private function heading(): string
+    {
+        return (string) __('offer::review.'.($this->review === null ? 'create_title' : 'edit_title'));
+    }
+
+    /** La photo de l'offre, le titre et le séjour (décision 2026-12-10-avis-photo-et-regle). */
+    public function avatar(): ?array
+    {
+        return $this->booking === null ? null : ReviewPanel::avatar($this->booking);
+    }
+
+    /** Jusqu'à quand il se modifie (décision 2026-12-10-avis-photo-et-regle). */
+    public function description(): ?string
+    {
+        return $this->booking === null ? null : ReviewPanel::rule($this->review, owner: false);
+    }
+
+    /** L'action, « Donner / Modifier votre avis », dans la barre du panneau (décision 2026-12-10-avis-photo-et-regle). */
     public function navigationTitle(): ?string
     {
-        $name = (string) $this->offer?->user?->display_name;
-
-        return $name !== '' ? $name : $this->title();
+        return $this->heading();
     }
 
     public function titleAlign(): string
@@ -90,10 +109,10 @@ class OfferReviewForm extends Form
         return 'center';
     }
 
-    /** Sans le titre de l'offre (décision 2026-11-26-avis-sans-titre-offre). */
+    /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::stay($this->booking);
     }
 
     /**

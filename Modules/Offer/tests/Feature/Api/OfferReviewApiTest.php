@@ -163,11 +163,12 @@ class OfferReviewApiTest extends TestCase
         $form = $this->api($awa, 'GET', '/api/v1/forms/offer.review?record='.$this->stayOf($awa, $offer))->assertOk()->json('data');
         // De 1 à 5 au dixième, sans étoiles (décision 2026-11-27-avis-sans-etoiles).
         $this->assertSame([['min' => 1, 'max' => 5, 'step' => 0.1], false], [$form['fields'][0]['range'], $form['fields'][0]['stars']]);
-        $this->assertSame('Modifier mon avis', $form['title']);
-        // Le propriétaire dans la barre, le titre centré (décision 2026-12-08-avis-proprietaire-titre).
-        $this->assertSame([(string) $offer->user->display_name, 'center'], [$form['navigation_title'], $form['title_align']]);
-        // Sans le titre de l'offre (décision 2026-11-26-avis-sans-titre-offre).
-        $this->assertNull($form['subtitle']);
+        // L'offre dans la barre ; en tête, sa photo, « Modifier votre avis » et le séjour (décisions
+        // 2026-12-10-avis-panneau-reservation et 2026-12-10-avis-photo-et-regle) ; dessous, jusqu'à quand il se modifie.
+        $this->assertSame(['Modifier votre avis', $offer->getTranslation('title', 'fr'), 'center'], [$form['navigation_title'], $form['title'], $form['title_align']]);
+        $this->assertStringStartsWith('Séjour du ', (string) $form['subtitle']);
+        $this->assertArrayHasKey('photo', $form['avatar']);
+        $this->assertStringStartsWith('Modifiable jusqu’au ', str_replace("'", '’', (string) $form['description']));
         $this->assertSame(['rating', 'textarea'], array_column($form['fields'], 'type'));
         $this->assertSame(['3.0', 'Bruyant le soir, mais bien situé.'], array_column($form['fields'], 'default'));
         $this->assertSame('PUT', $form['submit']['method']);
