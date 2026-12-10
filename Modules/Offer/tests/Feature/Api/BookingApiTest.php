@@ -362,7 +362,7 @@ class BookingApiTest extends TestCase
         // Le propriétaire dans la barre ; l'action en titre, les dates dessous, centrés (décision
         // 2026-12-08-annuler-proprietaire-titre).
         $this->assertSame(['Annuler le séjour', OfferCardTitle::of($accepted->offer, 'fr')[0], 'Séjour '.$accepted->period('fr'), 'center', null], [$form['navigation_title'], $form['title'], $form['subtitle'], $form['title_align'], $form['description']]);
-        $this->assertSame('Confirmer', $form['submit']['label']);
+        $this->assertSame('Annuler le séjour', $form['submit']['label']);
         $this->assertSame(['method' => 'POST', 'endpoint' => '/v1/bookings/'.$accepted->getKey().'/cancel'], array_intersect_key($form['submit'], ['method' => 1, 'endpoint' => 1]));
         // Le message de réussite dit le type de la demande (décision 2026-11-26-titres-type-de-demande).
         $this->assertSame('Réservation de séjour annulée.', $form['submit']['success']['message']);
@@ -444,7 +444,7 @@ class BookingApiTest extends TestCase
         $this->assertSame(['hidden', 'refuse'], [$fields['answer']['type'], $fields['answer']['default']]);
         $this->assertTrue($fields['refusal_message']['required']);
         $refusing = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data');
-        $this->assertSame(['Refuser le séjour', (string) $booking->user->display_name, null, 'Confirmer', true], [$refusing['navigation_title'], $refusing['avatar']['name'], $refusing['title'], $refusing['submit']['label'] ?? $refusing['submit_label'] ?? null, $refusing['submit']['destructive'] ?? null]);
+        $this->assertSame(['Refuser le séjour', (string) $booking->user->display_name, null, 'Refuser le séjour', true], [$refusing['navigation_title'], $refusing['avatar']['name'], $refusing['title'], $refusing['submit']['label'] ?? $refusing['submit_label'] ?? null, $refusing['submit']['destructive'] ?? null]);
         // Sans message, le refus est rejeté.
         $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'refuse'])->assertUnprocessable()->assertJsonValidationErrors('refusal_message');
 

@@ -46,8 +46,8 @@ return [
         // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
         'given_about' => 'Ihre Bewertung von :name',
-        'received_offers' => 'Über Ihre Angebote',
-        'received_offers_count' => '{0} Keine Bewertungen Ihrer Angebote|{1} :count Bewertung Ihrer Angebote|[2,*] :count Bewertungen Ihrer Angebote',
+        'received_offers' => 'Gästebewertungen',
+        'received_offers_count' => '{0} Keine Gästebewertungen|{1} :count Gästebewertung|[2,*] :count Gästebewertungen',
     ],
     // Le panneau d'un avis (décision 2026-12-10-avis-panneau).
     'show' => [

@@ -107,9 +107,9 @@ class BookingRefuseForm extends Form
         );
     }
 
-    /** « Confirmer » (décision 2026-12-10-refuser-visite-titre). */
+    /** Le verbe et l'objet, comme la barre : « Refuser la visite » (décision 2026-12-10-boutons-verbe). */
     public function submitLabel(): string
     {
-        return __('offer::booking.profile.refuse_confirm');
+        return (string) __('offer::booking.profile.refuse_panel.'.($this->booking?->type->value ?? 'stay'));
     }
 }

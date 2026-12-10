@@ -134,7 +134,6 @@ return [
         'done' => ':Request cancelled.',
         // Depuis la page de la demande (décision 2026-11-21-annuler-depuis-le-detail).
         'button' => 'Cancel',
-        'submit' => 'Confirm',
         'message' => 'Message',
         'message_placeholder' => 'Explain why you are cancelling…',
     ],
@@ -339,12 +338,10 @@ return [
         'accept_submit' => 'Accept the booking',
         // Le panneau « Accepter » (décision 2026-12-10-accepter-visite-titre).
         'accept_panel' => ['stay' => 'Accept the stay', 'visit' => 'Accept the visit'],
-        'accept_confirm' => 'Confirm',
         'refuse_title' => 'Decline the booking',
         'refuse_submit' => 'Decline the booking',
         // Le panneau « Refuser » (décision 2026-12-10-refuser-visite-titre).
         'refuse_panel' => ['stay' => 'Decline the stay', 'visit' => 'Decline the visit'],
-        'refuse_confirm' => 'Confirm',
         'offer_status' => 'Status',
         'filter_booking_status' => 'Booking',
     ],

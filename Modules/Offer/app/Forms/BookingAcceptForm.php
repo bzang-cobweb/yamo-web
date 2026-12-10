@@ -171,9 +171,9 @@ class BookingAcceptForm extends Form
         );
     }
 
-    /** « Confirmer » (décision 2026-12-10-accepter-visite-titre). */
+    /** Le verbe et l'objet, comme la barre : « Accepter la visite » (décision 2026-12-10-boutons-verbe). */
     public function submitLabel(): string
     {
-        return __('offer::booking.profile.accept_confirm');
+        return (string) __('offer::booking.profile.accept_panel.'.($this->booking?->type->value ?? 'stay'));
     }
 }

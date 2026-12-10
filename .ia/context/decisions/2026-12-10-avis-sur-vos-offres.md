@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-avis-clients.md
+
 # `2026-12-10` — Côté annonceur, « Avis sur vos offres »
 
 - **Type** : décision

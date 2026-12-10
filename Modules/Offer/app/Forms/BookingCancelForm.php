@@ -83,9 +83,10 @@ class BookingCancelForm extends BookingEditForm
         return 'center';
     }
 
+    /** Le verbe et l'objet, comme la barre : « Annuler la visite » (décision 2026-12-10-boutons-verbe). */
     public function submitLabel(): string
     {
-        return __('offer::booking.cancel.submit');
+        return (string) __('offer::booking.cancel.panel.'.($this->editing?->type->value ?? 'stay'));
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

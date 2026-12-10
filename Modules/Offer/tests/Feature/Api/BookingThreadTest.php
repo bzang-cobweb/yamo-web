@@ -737,7 +737,7 @@ class BookingThreadTest extends TestCase
         $this->assertNull($ownerCard['quote']);
         // L'annonceur : « Avis sur vos offres », pas « sur vous » (décision 2026-12-10-avis-sur-vos-offres).
         $ownerReceived = $reviews($this->owner, 'received', 'advertiser');
-        $this->assertSame([[], 'Aucun avis sur vos offres', 'Avis sur vos offres'], [$ownerReceived['items'], $ownerReceived['heading']['title'], array_column(collect($ownerReceived['filters'])->firstWhere('name', 'view')['options'], 'label')[2]]);
+        $this->assertSame([[], 'Aucun avis client', 'Avis clients'], [$ownerReceived['items'], $ownerReceived['heading']['title'], array_column(collect($ownerReceived['filters'])->firstWhere('name', 'view')['options'], 'label')[2]]);
         $this->assertSame(['form', '/profile/offer.booking.review-guest?record='.$booking->getKey()], [$reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['name'], $reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['record']]);
         // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
         $this->assertSame('Le client a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
