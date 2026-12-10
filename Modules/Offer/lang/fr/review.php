@@ -39,9 +39,10 @@ return [
         'view' => 'Afficher',
         'empty' => 'Aucun avis pour l\'instant.',
         'count' => '{0} Aucun avis|{1} :count avis|[2,*] :count avis',
-        'to_give' => 'Avis en attente',
+        'received_count' => '{0} Aucun avis sur vous|{1} :count avis sur vous|[2,*] :count avis sur vous',
+        'to_give' => 'Avis à donner',
         'given' => 'Vos avis',
-        'received' => 'Avis à propos de vous',
+        'received' => 'Avis sur vous',
         'received_hidden' => 'Déjà donnée : elle s\'affichera quand vous aurez donné votre avis.',
     ],
 ];

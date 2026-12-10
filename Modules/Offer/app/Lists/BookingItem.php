@@ -23,7 +23,7 @@ final class BookingItem
      * 2026-11-21-reservations-type-de-location-titre, 2026-11-21-reservations-sans-nombre-personnes
      * et 2026-11-21-reservations-titres-inverses-sans-prix et 2026-11-21-reservations-prix-comme-accueil).
      */
-    public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false): ListItem
+    public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false, bool $withStatus = true): ListItem
     {
         $offer = $booking->offer;
         $built = app(DomainRegistry::class)->require()->itemTitle($offer) ?? (string) $offer->getTranslation('title', $locale);
@@ -59,9 +59,13 @@ final class BookingItem
                 $price,
             ])) ?: null)
             ->image(MediaUrl::onRequestHost($offer->photoUrl('list')))
-            ->tag(...$booking->statusTag())
             // « Séjour du 17 déc. 2026 au 20 déc. 2026 », « Visite le 2 déc. 2026 » (décision 2026-12-02-reservations-type-et-dates).
             ->highlight($booking->type->label().' '.$booking->period($locale));
+        // Son statut ; sans (« Avis à donner », tous terminés : le cœur des favoris à sa place, décision
+        // 2026-12-10-avis-a-donner-coeur).
+        if ($withStatus) {
+            $item->tag(...$booking->statusTag());
+        }
         // L'échéance d'une réservation acceptée, en pastille rouge en bas de la carte (décision
         // 2026-12-02-reservations-echeance-pastille).
         $when = self::when($booking, $locale);

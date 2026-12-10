@@ -84,6 +84,8 @@ final class ListItem
 
     private ?string $layout = null;
 
+    private bool $framed = false;
+
     /** Removal: label, confirmation question and submission (all null without removal). */
     private ?string $deleteLabel = null;
 
@@ -343,9 +345,12 @@ final class ListItem
      * (the first name), then the rating stars and the separate line (the date, formatted by the server) separated by a
      * dot, then the subtitle (the comment).
      */
-    public function reviewLayout(): self
+    public function reviewLayout(bool $framed = false): self
     {
         $this->layout = 'review';
+        // In a card, with its frame, like the other cards (« Vos avis », « Avis sur vous », decision
+        // 2026-12-10-avis-en-cartes); by default a line between reviews, as on an offer's page.
+        $this->framed = $framed;
 
         return $this;
     }
@@ -606,6 +611,8 @@ final class ListItem
             ...($this->imageLayout === null ? [] : ['image_layout' => $this->imageLayout]),
             ...($this->initials === null ? [] : ['initials' => $this->initials]),
             ...($this->layout === null ? [] : ['layout' => $this->layout]),
+            /** A review in a card, with its frame; absent: a line between reviews. */
+            ...($this->framed ? ['framed' => true] : []),
             'edit' => $this->edit,
             /** Card buttons: label, style, confirmation, and a submission, a form to open (bound to `record`) or an app screen (`link`). */
             'actions' => array_map(self::serializeAction(...), $this->actions),

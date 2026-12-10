@@ -669,11 +669,14 @@ class BookingThreadTest extends TestCase
         $this->assertSame(1, $attention($this->guest));
         $this->assertSame(0, $attention($this->owner));
         $list = $reviews($this->guest, 'pending');
+        // Sans statut, le cœur des favoris à la place (décision 2026-12-10-avis-a-donner-coeur).
+        $this->assertArrayNotHasKey('tag', array_filter($list['items'][0]));
+        $this->assertSame(false, $list['items'][0]['favorite']['active']);
         $this->assertSame(['Avis', '1 avis à donner', [(string) $booking->getKey()]], [$list['title'], $list['heading']['title'], array_column($list['items'], 'id')]);
         // La vue, un filtre servi en boutons au-dessus de la recherche (décision 2026-12-10-avis-filtre-en-haut) ; pas
         // d'onglets.
         $view = collect($list['filters'])->firstWhere('name', 'view');
-        $this->assertSame(['segmented', 'top', ['Avis en attente', 'Vos avis', 'Avis à propos de vous']], [$view['type'], $view['placement'], array_column($view['options'], 'label')]);
+        $this->assertSame(['segmented', 'top', ['Avis à donner', 'Vos avis', 'Avis sur vous']], [$view['type'], $view['placement'], array_column($view['options'], 'label')]);
         $this->assertArrayNotHasKey('section_tabs', $list);
         // Son formulaire, rien de l'autre encore : pas de note.
         $notice = fn (User $reader, string $form): ?string => $call($reader, 'GET', "/forms/{$form}?record={$booking->getKey()}")->assertOk()->json('data.notice');
@@ -696,14 +699,19 @@ class BookingThreadTest extends TestCase
         $this->assertSame(0, $attention($this->guest));
         $this->assertSame('1 avis', $reviews($this->guest, 'given')['heading']['title']);
         $given = $reviews($this->guest, 'given')['items'];
-        $this->assertSame([['Parfait.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['subtitle'], $item['link']], $given));
+        // En cartes, avec leur cadre (décision 2026-12-10-avis-en-cartes).
+        $this->assertSame(['review', true], [$given[0]['layout'], $given[0]['framed']]);
+        // L'offre ; « Séjour du … » dessous ; la note et la date ; le texte (décision 2026-12-10-vos-avis-carte).
+        $this->assertSame([$booking->offer->getTranslation('title', 'fr'), 'Séjour '.$booking->period('fr')], [$given[0]['title'], $given[0]['highlight']]);
+        $this->assertNotNull($given[0]['detail']);
+        $this->assertSame([['Parfait.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['quote'], $item['link']], $given));
         // Le propriétaire : sa note devient due, dans « Mes avis » aussi (décision 2026-12-10-mes-avis-proprietaire) ; l'avis
         // du membre dans ses « Reçus », encore caché.
         $this->assertSame(['1 avis à donner', ['role' => 'advertiser', 'view' => 'pending'], 1], [$entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['filter'], $attention($this->owner)]);
         $this->assertSame(['Avis clients', [(string) $booking->getKey()]], [$reviews($this->owner, 'pending', 'advertiser')['title'], array_column($reviews($this->owner, 'pending', 'advertiser')['items'], 'id')]);
         // Ses avis de client, à part : rien.
         $this->assertSame([], $reviews($this->owner, 'pending')['items']);
-        $this->assertSame("Déjà donné : il s'affichera quand vous aurez donné le vôtre.", $reviews($this->owner, 'received', 'advertiser')['items'][0]['subtitle']);
+        $this->assertSame("Déjà donné : il s'affichera quand vous aurez donné le vôtre.", $reviews($this->owner, 'received', 'advertiser')['items'][0]['quote']);
         // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
         $this->assertSame('Le membre a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
         // Le sien donné : plus de note.
@@ -715,11 +723,16 @@ class BookingThreadTest extends TestCase
         $this->assertNull($footer($this->guest));
         $this->assertNull($footer($this->owner));
         // « Reçus » : la note du propriétaire, lisible maintenant que le sien est donné (à l'aveugle).
+        $this->assertSame('1 avis sur vous', $reviews($this->guest, 'received')['heading']['title']);
         $received = $reviews($this->guest, 'received')['items'];
-        $this->assertSame([['Soigneuse.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['subtitle'], $item['link']], $received));
+        // L'auteur comme sur « Messages » : son nom, l'icône sans initiales, en ligne ; la date ; l'offre sur sa ligne dessous
+        // (décision 2026-12-10-avis-auteur-comme-messages).
+        $this->assertSame([(string) $this->owner->display_name, 'avatar_inline', '', $booking->offer->getTranslation('title', 'fr')], [$received[0]['title'], $received[0]['image_layout'], $received[0]['initials'], $received[0]['highlight']]);
+        $this->assertNotNull($received[0]['date_text']);
+        $this->assertSame([['Soigneuse.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['quote'], $item['link']], $received));
         // Le propriétaire : sa note dans ses « Donnés », l'avis du membre lisible dans ses « Reçus », plus rien à donner.
-        $this->assertSame('Soigneuse.', $reviews($this->owner, 'given', 'advertiser')['items'][0]['subtitle']);
-        $this->assertSame('Parfait.', $reviews($this->owner, 'received', 'advertiser')['items'][0]['subtitle']);
+        $this->assertSame('Soigneuse.', $reviews($this->owner, 'given', 'advertiser')['items'][0]['quote']);
+        $this->assertSame('Parfait.', $reviews($this->owner, 'received', 'advertiser')['items'][0]['quote']);
         $this->assertSame([], $reviews($this->owner, 'given')['items']);
         $this->assertSame(0, $attention($this->owner));
         // L'avis de l'autre, à lire, après le sien et avant « Discussion ».

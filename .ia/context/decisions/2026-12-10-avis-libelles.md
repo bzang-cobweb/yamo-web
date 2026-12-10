@@ -14,6 +14,11 @@ Complète : 2026-12-10-mes-avis.md, 2026-12-10-avis-par-role.md, 2026-12-10-avis
 - **Renommé ensuite** : « Avis sur vous » devient « Avis à propos de vous » (demande de l'humain : « renommer vos avis par
   avis à propos de vous », précisée : c'est « Avis sur vous » qui change, « Vos avis » reste). Plus long, il fait défiler
   la ligne des boutons sur un iPhone 17.
+- **Puis revenu** : « Avis à propos de vous » redevient « Avis sur vous » (demande de l'humain : « renommer avis à
+  propos de vous par avis sur vous »). La ligne des boutons défile toujours si elle ne tient pas.
+- **Puis** : « Avis en attente » devient « Avis à donner » (Reviews to give, Offene Bewertungen) : « en attente » se lit
+  aussi « en attente de publication » ; « à donner » est le mot de l'en-tête et de la ligne sous l'entrée (« 1 avis à
+  donner ») (demande de l'humain : « oui renomme en avis à donner »).
 - **Pas changé** : « Avis clients » (côté annonceur), « N avis à donner » sous l'entrée et en tête de la liste.
 - **Portée** : web (textes) seulement.
 - **Tranché par** : l'humain

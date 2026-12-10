@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Lists;
 
+use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
+use Modules\Notification\Support\ActorData;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Support\BookingSpaceMenu;
@@ -124,11 +126,16 @@ class MyReviewsListing extends BookingListing
         ));
     }
 
-    /** « 2 avis à donner » en attente ; sinon « 3 avis ». */
+    /** « 2 avis à donner » à donner ; « 3 avis » pour les siens ; « 1 avis sur vous » sur lui. */
     public function headingFor(array $filters, ?string $search = null): array
     {
         $count = $this->countFor($search, $filters);
-        $key = self::view($filters) === self::PENDING ? 'offer::guest_review.to_review' : 'offer::review.mine.count';
+        // « 2 avis à donner », « 3 avis », « 1 avis sur vous » (demande du 2026-12-10).
+        $key = match (self::view($filters)) {
+            self::PENDING => 'offer::guest_review.to_review',
+            self::RECEIVED => 'offer::review.mine.received_count',
+            default => 'offer::review.mine.count',
+        };
 
         return ['title' => $count === 0 && self::view($filters) === self::PENDING ? null : trans_choice($key, $count, ['count' => $count]), 'subtitle' => null];
     }
@@ -148,7 +155,16 @@ class MyReviewsListing extends BookingListing
     {
         /** @var Booking $record */
         if ($this->view === self::PENDING) {
-            return parent::item($record);
+            // La carte d'une réservation, sans son statut (tous terminés) : à sa place, le cœur des favoris, comme sur les
+            // cartes d'offres, jamais sur ses propres offres (demande du 2026-12-10, décision 2026-12-10-avis-a-donner-coeur).
+            $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
+            $item = BookingItem::make($record, $locale, mine: true, withStatus: false)->link(BookingSpaceMenu::link($record));
+            $offer = $record->offer;
+            if ($offer !== null && $this->user !== null && (int) $offer->user_id !== (int) $this->user->getAuthIdentifier()) {
+                $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
+            }
+
+            return $item;
         }
         $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
@@ -156,11 +172,16 @@ class MyReviewsListing extends BookingListing
 
         if ($this->view === self::GIVEN) {
             $review = $owner ? $record->guestReview : $record->offerReview;
+            // L'offre ; dessous, « Séjour du … au … » (et le membre noté, côté annonceur) ; puis la note et la date de
+            // l'avis ; enfin le texte, en italique (décision 2026-12-10-vos-avis-carte).
+            $stay = $record->type->label().' '.$record->period($locale);
 
-            return ListItem::make($record->getKey(), $title, $review?->comment)
-                ->detail(implode(' · ', array_filter([$owner ? (string) $record->user?->display_name : null, $record->period($locale)])))
+            return ListItem::make($record->getKey(), $title)
+                ->highlight($owner ? $stay.' · '.$record->user?->display_name : $stay)
                 ->rating($review?->rating, 1)
-                ->reviewLayout()
+                ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
+                ->quote($review?->comment, 1000)
+                ->reviewLayout(framed: true)
                 ->link(BookingSpaceMenu::link($record));
         }
 
@@ -168,11 +189,19 @@ class MyReviewsListing extends BookingListing
         $review = $owner ? $record->offerReview : $record->guestReview;
         $from = $owner ? $record->user : $record->offer?->user;
         $readable = $this->user instanceof User && app(BookingSpaceMenu::class)->readsOtherReview($record, $this->user);
-        $item = ListItem::make($record->getKey(), $title, $readable ? $review?->comment : (string) __($owner ? 'offer::booking.space.review_hidden' : 'offer::review.mine.received_hidden'))
-            ->detail(implode(' · ', array_filter([(string) $from?->display_name, $record->period($locale)])))
+        // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
+        // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
+        $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
+        $item = ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
+            // Le texte en citation, en italique comme un message (décision 2026-12-10-avis-italique).
+            ->quote($readable ? $review?->comment : (string) __($owner ? 'offer::booking.space.review_hidden' : 'offer::review.mine.received_hidden'), 1000)
+            ->avatar($actor['photo'] ?? null, '', inline: true)
+            ->date($review?->created_at?->toIso8601String())
+            // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
+            ->highlight($title)
             ->link(BookingSpaceMenu::link($record));
 
-        return ($readable ? $item->rating($review?->rating, 1) : $item)->reviewLayout();
+        return ($readable ? $item->rating($review?->rating, 1) : $item)->reviewLayout(framed: true);
     }
 
     /**
