@@ -317,7 +317,7 @@ class OfferCalendarApiTest extends TestCase
 
         $page = $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$pending->getKey().'.calendar')->assertOk()->json();
         $this->assertSame([(string) $pending->user->display_name, 'En attente', []], [$page['header']['title'], $page['header']['tags'][0]['label'], $page['data']]);
-        $this->assertStringStartsWith('du ', $page['header']['subtitle']);
+        $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         $this->assertSame(['Accepter', 'Refuser'], [$page['footer']['label'], $page['footer']['secondary']['label']]);
         $this->assertSame('/profile/menu/booking.'.$pending->getKey(), $page['menu'][0]['link']);
 

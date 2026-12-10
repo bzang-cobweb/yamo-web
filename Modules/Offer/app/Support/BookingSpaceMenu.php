@@ -93,7 +93,8 @@ final class BookingSpaceMenu
                 // La photo comme dans les panneaux d'avis : un rectangle aux coins arrondis (décision 2026-12-10-avis-photo-et-regle).
                 'image_shape' => 'rounded',
                 'title' => (string) $booking->offer->getTranslation('title', $locale) ?: $title,
-                'subtitle' => $booking->type->label().' · '.$booking->period($locale),
+                // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
+                'subtitle' => $booking->threadSubtitle($locale),
                 'subtitle_lines' => 1,
                 'tags' => [$booking->statusTag()],
                 // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
@@ -125,7 +126,8 @@ final class BookingSpaceMenu
                 'image_placeholder' => true,
                 'title' => (string) $booking->user?->display_name,
                 'subtitle' => implode(' · ', array_filter([
-                    $booking->period($locale),
+                    // « Séjour du … au … », comme partout (décision 2026-12-10-page-reservation-dates).
+                    $booking->threadSubtitle($locale),
                     $booking->guests === null ? null : __('offer::booking.list.guests', ['count' => $booking->guests]),
                 ])),
                 'subtitle_lines' => 2,

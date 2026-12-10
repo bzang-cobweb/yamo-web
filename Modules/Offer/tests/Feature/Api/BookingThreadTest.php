@@ -578,7 +578,7 @@ class BookingThreadTest extends TestCase
         // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
         $page = $space($this->owner);
         $this->assertSame(['Réservation de séjour', 'En attente'], [$page['title'], $page['header']['tags'][0]['label']]);
-        $this->assertStringStartsWith('Séjour · du ', $page['header']['subtitle']);
+        $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).
         $this->assertSame(['discussion', 'Discussion', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum']], [$page['bar_action']['key'], $page['bar_action']['label'], $page['bar_action']['icon']]);
