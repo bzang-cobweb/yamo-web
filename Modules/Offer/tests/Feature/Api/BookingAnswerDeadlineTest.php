@@ -12,9 +12,11 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Services\BookingService;
+use Modules\Offer\Services\MemberProfile;
 use Tests\TestCase;
 
 /**
@@ -168,5 +170,18 @@ class BookingAnswerDeadlineTest extends TestCase
         // Tout répondu : elle s'ouvre sur « À venir ».
         app(BookingService::class)->answer($pending, false, 'Complet.');
         $this->assertSame('upcoming', collect($list()['filters'])->firstWhere('name', 'period')['default']);
+    }
+
+    public function test_the_client_summary_gives_the_rating_and_identified(): void
+    {
+        // Décision 2026-12-10-repondre-profil-client : la note comme voyageur, les séjours, « Identifié », l'ancienneté.
+        $guest = $this->member();
+        $guest->forceFill(['identified_at' => now()])->save();
+        $stay = $this->request($guest);
+        $stay->forceFill(['status' => BookingStatusEnum::COMPLETED])->save();
+        GuestReview::query()->create(['booking_id' => $stay->getKey(), 'user_id' => $stay->offer->user_id, 'rating' => 4.5, 'comment' => 'Soigneux.']);
+
+        $summary = app(MemberProfile::class)->summary($guest->refresh(), 'fr');
+        $this->assertSame('4,5 (1) comme voyageur · 1 séjour · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);
     }
 }
