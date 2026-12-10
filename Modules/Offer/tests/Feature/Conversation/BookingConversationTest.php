@@ -228,9 +228,10 @@ class BookingConversationTest extends TestCase
         $this->assertNull($api($guest, '/conversations/'.$conversation->uuid)->json('data.link'));
     }
 
-    public function test_the_card_says_where_the_request_stands(): void
+    public function test_the_card_gives_the_offer_and_the_dates(): void
     {
-        // Décision 2026-12-09-carte-demande-statut : la ligne grise de sa carte, son statut, puis l'offre.
+        // La ligne grise de sa carte : l'offre, puis le type et ses dates, quel que soit le statut (décision
+        // 2026-12-10-demande-carte-comme-fil, qui remplace 2026-12-09-carte-demande-statut).
         $offer = $this->home();
         $offer->update(['title' => ['fr' => 'Studio Bastos']]);
         $owner = $offer->user;
@@ -244,19 +245,19 @@ class BookingConversationTest extends TestCase
         $service = app(BookingService::class);
 
         $pending = $this->stay($offer, User::factory()->create(), 10, 12);
-        $this->assertSame('Demande de séjour · Studio Bastos', $line($pending));
+        $this->assertSame("Studio Bastos\nSéjour ".$pending->period('fr'), $line($pending));
         $accepted = $service->answer($this->stay($offer, User::factory()->create(), 20, 22), true);
-        $this->assertSame('Demande de séjour acceptée · Studio Bastos', $line($accepted));
+        $this->assertSame("Studio Bastos\nSéjour ".$accepted->period('fr').' · Acceptée', $line($accepted));
         $refused = $service->answer($this->stay($offer, User::factory()->create(), 30, 32), false, 'Complet');
-        $this->assertSame('Demande de séjour refusée · Studio Bastos', $line($refused));
+        $this->assertSame("Studio Bastos\nSéjour ".$refused->period('fr').' · Refusée', $line($refused));
         $cancelled = $service->cancel($this->stay($offer, User::factory()->create(), 40, 42));
-        $this->assertSame('Demande de séjour annulée · Studio Bastos', $line($cancelled));
+        $this->assertSame("Studio Bastos\nSéjour ".$cancelled->period('fr').' · Annulée', $line($cancelled));
         $expired = $this->stay($offer, User::factory()->create(), 50, 52);
         $expired->forceFill(['status' => BookingStatusEnum::EXPIRED])->save();
-        $this->assertSame('Demande de séjour expirée · Studio Bastos', $line($expired));
+        $this->assertSame("Studio Bastos\nSéjour ".$expired->period('fr').' · Expirée', $line($expired));
         // Acceptée et passée : terminée.
         $this->travel(25)->days();
-        $this->assertSame('Séjour terminé · Studio Bastos', $line($accepted));
+        $this->assertSame("Studio Bastos\nSéjour ".$accepted->period('fr').' · Terminée', $line($accepted));
     }
 
     public function test_a_long_conversation_opens_on_its_last_page_and_serves_the_earlier_ones(): void

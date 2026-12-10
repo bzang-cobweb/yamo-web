@@ -197,7 +197,7 @@ class OfferCalendar
         return [
             'title' => ucfirst($day->copy()->locale($locale)->isoFormat('dddd LL')),
             /** Toutes les demandes à plat, avec le titre de l'offre : pour une app qui ne connaît pas `offers`. */
-            'items' => $this->cards($listing, $all->sortBy('check_in')->values(), $locale, withOffer: true),
+            'items' => $this->cards($listing, $all->sortBy('check_in')->values(), $locale),
             /**
              * Une ligne par offre concernée ce jour-là, à la place des demandes (décision 2026-12-02-calendrier-offres-du-jour) :
              * sa photo, son titre, ses pastilles ; elle ouvre son calendrier sur ce jour.
@@ -361,7 +361,7 @@ class OfferCalendar
      * @param  Collection<int, Booking>  $bookings
      * @return list<array<string, mixed>>
      */
-    private function cards(ReceivedBookingListing $listing, Collection $bookings, string $locale, bool $withOffer = false): array
+    private function cards(ReceivedBookingListing $listing, Collection $bookings, string $locale): array
     {
         $current = app()->getLocale();
         app()->setLocale($locale);
@@ -374,12 +374,9 @@ class OfferCalendar
             // Sans la pastille des non lues, ni le message, ni le lien du membre (décisions 2026-11-22-calendrier-sans-non-lues,
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
             // Ni la date de sa dernière notification (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
-            // Le statut à droite, centré en hauteur (décision 2026-12-07-calendrier-statut-a-droite).
-            $item = $listing->item($row)->unreadCount(0)->quote(null)->titleLink(null)->date(null)->tagRight();
-            // Toutes ses offres : le titre de l'offre de la demande, en ligne grise (décision 2026-12-02-calendrier-mes-offres).
-            if ($withOffer && $booking->offer !== null) {
-                $item->detail((string) $booking->offer->getTranslation('title', $locale));
-            }
+            // Comme dans la liste, en carte de « Messages » : le statut et l'offre dans la ligne sous le membre (décision
+            // 2026-12-10-demandes-comme-messages).
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->date(null);
             // La carte n'ouvre plus rien : elle porte les boutons de la demande (décisions
             // 2026-12-07-calendrier-boutons-sur-les-cartes et 2026-12-08-calendrier-cartes-sans-lien).
             $item->link(null);

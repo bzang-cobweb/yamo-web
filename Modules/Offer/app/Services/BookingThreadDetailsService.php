@@ -60,7 +60,9 @@ class BookingThreadDetailsService
         // Sous le titre de la barre : « Demande · Séjour », « Demande · Visite » (décisions 2026-12-04-type-sous-le-titre et
         // 2026-12-08-notification-demande-sans-menu).
         if ($booking !== null) {
-            $data['type_label'] = __('offer::booking.thread_type').' · '.$booking->type->label();
+            // Le type et ses dates, sans « Demande · » pour tenir sur la ligne (« Séjour du 1 déc. 2026 au 4 déc. 2026 »,
+            // décision 2026-12-10-fil-demande-dates).
+            $data['type_label'] = $booking->threadSubtitle(app()->getLocale());
         }
 
         // L'en-tête de la page : le nom du logement, en lien vers sa fiche, et son titre composé (« Location meublée ·

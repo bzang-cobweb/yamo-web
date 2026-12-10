@@ -297,7 +297,6 @@ return [
         'filter_period' => 'Zeitraum',
         // D'après les dates seulement (décision 2026-11-21-reservations-periode-dates).
         'period_upcoming' => 'Bevorstehend',
-        'period_ongoing' => 'Laufend',
         'period_past' => 'Vergangen',
         'filter_any' => 'Alle',
         'filter_upcoming' => 'Bevorstehend',

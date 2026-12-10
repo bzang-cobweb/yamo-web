@@ -689,8 +689,8 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     }
 
     /**
-     * « sa dernière étape · le titre de l'offre » (« Abonnement validé · 3 mois · … »), le sujet d'abord comme pour une
-     * demande ; « Abonnement » tant qu'il n'y a pas d'étape (décision 2026-12-09-carte-abonnement).
+     * Comme pour une demande (décision 2026-12-10-carte-abonnement-comme-fil) : le titre de l'offre, puis le sous-titre du
+     * fil et le statut (« Abonnement · 3 mois · Validé »).
      */
     public function conversationCard(string $topic, User $reader): array
     {
@@ -698,7 +698,7 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
         $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
         $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
 
-        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->photoUrl('list'), 'kind' => $kind];
+        return ['context' => implode("\n", array_filter([$name, $this->subscriptionCardLine()])), 'name' => $name, 'photo' => $this->photoUrl('list'), 'kind' => $kind];
     }
 
     /** « Mes offres ». */

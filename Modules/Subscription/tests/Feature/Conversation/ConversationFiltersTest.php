@@ -10,6 +10,7 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\BookingService;
 use Modules\Partner\Enums\PartnerStatusEnum;
@@ -51,7 +52,8 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(4, $cards(''));
         $this->assertCount(2, $cards('?filter[about]=offers'));
         $this->assertCount(2, $cards('?filter[about]=partners'));
-        $this->assertSame([(string) $owner->display_name], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
+        // Un abonnement, comme une demande : le sous-titre du fil et le statut (décision 2026-12-10-carte-abonnement-comme-fil).
+        $this->assertSame(['Abonnement · 6 mois · Paiement en attente'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription'));
         $this->assertSame(['Stay'], $cards('?filter[about]=partners&filter[topic][]=validation'));
         $this->assertCount(1, $cards('?filter[about]=offers&filter[topic][]=offer_subscription'));
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription'));
@@ -61,7 +63,7 @@ class ConversationFiltersTest extends TestCase
 
         // Lues ou non, pour lui : la demande reçue et la validation sont non lues, les deux abonnements qu'il a demandés lus
         // (décision 2026-12-09-filtre-messages-lus) ; avec « Concerne ».
-        $this->assertEqualsCanonicalizing(['Demande de séjour · '.$offer->getTranslation('title', 'fr'), 'Stay'], $cards('?filter[read]=unread'));
+        $this->assertEqualsCanonicalizing([$offer->getTranslation('title', 'fr')."\nSéjour ".Booking::query()->latest('id')->firstOrFail()->period('fr'), 'Stay'], $cards('?filter[read]=unread'));
         $this->assertCount(2, $cards('?filter[read]=read'));
         $this->assertCount(4, $cards('?filter[read]=any'));
         $this->assertSame(['Stay'], $cards('?filter[about]=partners&filter[read]=unread'));
@@ -82,7 +84,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertCount(0, $cards('?filter[about]=offers&filter[topic][]=offer_subscription&filter[status_offer_subscription][]=validated'));
         $this->assertSame(['Stay'], $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=published'));
         $this->assertCount(0, $cards('?filter[about]=partners&filter[topic][]=validation&filter[status_validation][]=pending'));
-        $this->assertSame([(string) $owner->display_name], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
+        $this->assertSame(['Abonnement · 6 mois · Paiement en attente'], $cards('?filter[about]=partners&filter[topic][]=partner_subscription&filter[status_partner_subscription][]=pending'));
         // Deux sujets cochés : le statut, caché dans l'app, ne filtre pas.
         $this->assertCount(2, $cards('?filter[about]=offers&filter[topic][]=booking&filter[topic][]=offer_subscription&filter[status_booking][]=accepted'));
         $status = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'status_booking');
@@ -102,11 +104,11 @@ class ConversationFiltersTest extends TestCase
         // Celles du partenaire sont des groupes : le partenaire en tête, puis « l'auteur : l'étape », le texte envoyé dessous
         // (décisions 2026-12-09-conversation-groupe, 2026-12-09-carte-groupe-auteur).
         $all = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy($line);
-        $this->assertSame((string) $guest->display_name, $all['Demande de séjour · '.$offer->getTranslation('title', 'fr')]['title']);
+        $this->assertSame((string) $guest->display_name, $all[$offer->getTranslation('title', 'fr')."\nSéjour ".Booking::query()->latest('id')->firstOrFail()->period('fr')]['title']);
         $this->assertSame($partnerName, $all['Stay']['title']);
         $this->assertStringStartsWith('Stay : ', $all['Stay']['subtitle']);
-        $this->assertSame($partnerName, $all[(string) $owner->display_name]['title']);
-        $this->assertSame((string) $owner->display_name, $all["Demande d'abonnement · 6 mois · ".$offer->getTranslation('title', 'fr')]['title']);
+        $this->assertSame($partnerName, $all['Abonnement · 6 mois · Paiement en attente']['title']);
+        $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr')."\nAbonnement · 6 mois · Paiement en attente"]['title']);
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.

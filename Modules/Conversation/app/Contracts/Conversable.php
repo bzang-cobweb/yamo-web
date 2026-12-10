@@ -52,7 +52,7 @@ interface Conversable
      * lecteur compris (décision 2026-12-09-cartes-messages-expediteur). Pour une conversation de groupe, la carte porte à
      * la place sa photo et son nom (`photo`, `name`), et `kind` en gris (décision 2026-12-09-conversation-groupe).
      *
-     * @return array{context: string|null, name: string, photo: string|null, kind: string}
+     * @return array{context: string|null, name: string, photo: string|null, kind: string, line?: string}
      */
     public function conversationCard(string $topic, User $reader): array;
 

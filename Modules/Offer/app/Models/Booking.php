@@ -171,13 +171,16 @@ class Booking extends Model implements Conversable
     /** Les regroupements de statuts des filtres : à venir, en attente, passées. */
     public const STATUS_GROUPS = ['upcoming', 'pending', 'past'];
 
-    /** Les périodes d'une demande, d'après ses dates seulement (décision 2026-11-21-reservations-periode-dates). */
-    public const PERIODS = ['upcoming', 'ongoing', 'past'];
+    /**
+     * Les périodes d'une demande, d'après ses dates seulement (décision 2026-11-21-reservations-periode-dates) : à venir
+     * (en cours et du jour comprises) ou passée (décision 2026-12-10-periode-en-haut).
+     */
+    public const PERIODS = ['upcoming', 'past'];
 
     /**
      * Restreint à une période, d'après les dates seulement, quel que soit le statut (décision
-     * 2026-11-21-reservations-periode-dates) : `upcoming` (pas encore commencée), `ongoing`
-     * (commencée, pas finie ; le jour du départ compris), `past` (finie). Un séjour va de
+     * 2026-11-21-reservations-periode-dates) : `upcoming` (pas encore finie : à venir, en cours ou du jour ; le jour du
+     * départ compris, décision 2026-12-10-periode-en-haut), `past` (finie). Un séjour va de
      * l'arrivée au départ ; une visite, de la première à la dernière de ses dates proposées.
      *
      * @param  Builder<self>  $query
@@ -186,12 +189,10 @@ class Booking extends Model implements Conversable
     {
         $today = today()->toDateString();
         // `date()` : une date enregistrée avec son heure (« 2026-11-21 00:00:00 ») se compare au jour.
-        $start = 'date(case when check_out is not null and check_out < check_in then check_out else check_in end)';
         $end = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
         match ($period) {
-            'upcoming' => $query->whereRaw("{$start} > ?", [$today]),
-            'ongoing' => $query->whereRaw("{$start} <= ?", [$today])->whereRaw("{$end} >= ?", [$today]),
+            'upcoming' => $query->whereRaw("{$end} >= ?", [$today]),
             'past' => $query->whereRaw("{$end} < ?", [$today]),
             default => null,
         };
@@ -486,14 +487,27 @@ class Booking extends Model implements Conversable
         return false;
     }
 
-    /** « Demande de séjour · le logement » (décision 2026-12-09-cartes-messages-expediteur). */
+    /**
+     * Sur sa carte (« Messages », « Demandes reçues ») : le titre de l'offre, puis le type et ses dates, comme le sous-titre
+     * de son fil, et son statut (« Séjour du 1 déc. 2026 au 4 déc. 2026 · Acceptée », décision
+     * 2026-12-10-demande-carte-comme-fil).
+     */
     public function conversationCard(string $topic, User $reader): array
     {
         $kind = $this->cardStatusLabel();
-
         $name = (string) $this->offer?->getTranslation('title', app()->getLocale());
 
-        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
+        // Le statut en texte au bout, comme la pastille du fil, sans pastille ; rien en attente de réponse (décision
+        // 2026-12-10-demande-carte-comme-fil).
+        $dates = $this->threadSubtitle(app()->getLocale()).($this->isAwaitingAnswer() ? '' : ' · '.$this->statusTag()['label']);
+
+        return ['context' => implode("\n", array_filter([$name, $dates])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
+    }
+
+    /** Le sous-titre de son fil et la ligne de sa carte : « Séjour du … au … », « Visite le … » (décision 2026-12-10-fil-demande-dates). */
+    public function threadSubtitle(string $locale): string
+    {
+        return $this->type->label().' '.$this->period($locale);
     }
 
     /**

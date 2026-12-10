@@ -4,6 +4,8 @@
 return [
     'navigation_group' => 'Zahlungen',
     'label' => 'Abonnement',
+    // Sur sa carte de « Messages », en attente de paiement (décision 2026-12-10-carte-abonnement-comme-fil).
+    'card_pending' => 'Zahlung ausstehend',
     'plural' => 'Abonnements',
     'free' => 'Kostenlos',
     'status' => [

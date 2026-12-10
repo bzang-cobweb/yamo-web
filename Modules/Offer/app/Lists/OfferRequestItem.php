@@ -3,24 +3,25 @@
 namespace Modules\Offer\Lists;
 
 use Bza\Form\Support\ListItem;
+use Modules\Auth\Models\User;
+use Modules\Notification\Support\ActorData;
 use Modules\Offer\Models\Booking;
 
 /**
- * Une carte de « Demandes » d'une offre (décision 2026-11-21-demandes-d-une-offre), à elle, sans reprendre
- * celle de « Mes réservations » : le logement est déjà nommé sous les filtres, la carte ne le répète pas.
- * Le statut, puis en titre le nom du membre, en lien vers sa page (décisions 2026-11-21-demandes-nom-membre et
- * 2026-11-21-demandes-lien-membre) ; dessous, le type de
- * demande et les dates (« Visite · le 23 nov. 2026 ») ; sans total (décision 2026-11-22-demandes-sans-total). Sans photo : la même sur toutes les cartes (décision 2026-11-21-demandes-sans-photo).
+ * Une carte de « Demandes reçues » (décision 2026-11-21-demandes-d-une-offre), comme une carte de « Messages » (décision
+ * 2026-12-10-demandes-comme-messages) : en tête, le membre (sa photo selon sa confidentialité, sinon l'icône
+ * d'utilisateur) et son nom, la date dessous ; puis le titre de l'offre, et le type et ses dates comme le sous-titre de son
+ * fil (`Booking::conversationCard`, décision 2026-12-10-demande-carte-comme-fil). Sans statut ni total.
  */
 final class OfferRequestItem
 {
-    public static function make(Booking $booking, string $locale): ListItem
+    public static function make(Booking $booking, string $locale, ?User $reader = null): ListItem
     {
-        $when = implode(' · ', array_filter([$booking->type->label(), $booking->period($locale)]));
-        $member = (string) $booking->user?->display_name;
+        $actor = $booking->user instanceof User ? ActorData::forNotification($booking->user, $reader, initials: false) : null;
+        $card = $reader === null ? null : $booking->conversationCard('', $reader);
 
-        return ListItem::make($booking->getKey(), $member !== '' ? $member : $when, $member !== '' ? $when : null)
-            ->titleLink($member !== '' && $booking->user !== null ? '/members/'.$booking->user->getKey() : null)
-            ->tag(...$booking->statusTag());
+        // La carte de « Messages » : l'offre, puis le type et ses dates (décision 2026-12-10-demande-carte-comme-fil).
+        return ListItem::make($booking->getKey(), (string) ($actor['name'] ?? ''), $card['context'] ?? null)
+            ->avatar($actor['photo'] ?? null, '', inline: true);
     }
 }

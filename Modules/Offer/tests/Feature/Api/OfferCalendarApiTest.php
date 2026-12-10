@@ -209,10 +209,12 @@ class OfferCalendarApiTest extends TestCase
         // Le jour : les demandes de toutes ses offres, avec le titre de l'offre ; ni bloquer ni débloquer.
         $panel = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar/'.$this->date($b + 6))->assertOk()->json('data');
         $this->assertCount(2, $panel['items']);
-        $this->assertEqualsCanonicalizing([$studio->getTranslation('title', 'fr'), 'Maison Bonapriso'], array_column($panel['items'], 'detail'));
+        // L'offre dans la ligne sous le membre, après où en est la demande (décision 2026-12-10-demandes-comme-messages).
+        $offerOf = fn (array $item): string => (string) str($item['subtitle'])->before("\n");
+        $this->assertEqualsCanonicalizing([$studio->getTranslation('title', 'fr'), 'Maison Bonapriso'], array_map($offerOf, $panel['items']));
         $this->assertNull($panel['action']);
         // Les boutons de la demande sur sa carte (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
-        $this->assertNotSame([], collect($panel['items'])->firstWhere('detail', 'Maison Bonapriso')['actions']);
+        $this->assertNotSame([], collect($panel['items'])->first(fn (array $item): bool => $offerOf($item) === 'Maison Bonapriso')['actions']);
         // Une ligne par offre (décision 2026-12-02-calendrier-offres-du-jour) : d'abord celle qui attend une réponse ; ses
         // pastilles ; elle ouvre son calendrier sur ce jour.
         $this->assertSame([(string) $house->getKey(), (string) $studio->getKey()], array_column($panel['offers'], 'id'));
@@ -386,13 +388,14 @@ class OfferCalendarApiTest extends TestCase
         }
         // Sans la date de la dernière notification ; le statut à droite (décision 2026-12-07-calendrier-statut-a-droite).
         $this->assertNull($day['items'][0]['date'] ?? null);
-        $this->assertSame('right', $day['items'][0]['tag']['position']);
+        // Le statut dans la ligne sous le membre, plus en pastille (décision 2026-12-10-demandes-comme-messages).
+        $this->assertNull($day['items'][0]['tag'] ?? null);
         // La carte de « Demandes reçues », la même que dans la liste (décision 2026-11-22-calendrier-carte-demandes-recues) :
         // le statut, le nom du membre, le type et les dates.
         $card = $day['items'][0];
         $received = collect($this->asUser($offer->user)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->firstWhere('id', (string) $pending->getKey());
         // Le même statut, placé à droite dans le calendrier (décision 2026-12-07-calendrier-statut-a-droite).
-        $this->assertSame([$received['title'], $received['subtitle'], [...$received['tag'], 'position' => 'right']], [$card['title'], $card['subtitle'], $card['tag']]);
+        $this->assertSame([$received['title'], $received['subtitle'], $received['detail'] ?? null, $received['image_layout']], [$card['title'], $card['subtitle'], $card['detail'] ?? null, $card['image_layout']]);
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).
@@ -403,7 +406,7 @@ class OfferCalendarApiTest extends TestCase
         // Sans le message (décision 2026-11-22-calendrier-sans-message).
         $pending->update(['message' => 'J’arrive tard.']);
         $this->assertNull($this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(41)}")->json('data.items.0.quote'));
-        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'position' => 'right'], $card['tag']);
+        $this->assertNull($card['tag'] ?? null);
         // Le jour en toutes lettres (décision 2026-12-02-calendrier-sans-erreur).
         $long = today()->addDays(41)->locale('fr')->isoFormat('dddd D MMMM');
         // « Indisponible » plutôt que « bloquer » (décision 2026-12-02-jour-indisponible).

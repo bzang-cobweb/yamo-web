@@ -390,17 +390,11 @@ class BookingApiTest extends TestCase
         $this->assertContains('offer.bookings.received', array_column($this->asUser($owner)->getJson('/api/v1/auth/me/menu/space')->json('data'), 'list'));
         // Sur la carte : « Accepter » (confirmation, envoi) et « Refuser » (formulaire du refus).
         $item = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
-        // Sa carte à elle (décision 2026-11-21-demandes-d-une-offre) : le statut en pastille orange sur la photo ;
-        // sans le logement ; le total en gras ; les actions en menu.
-        // Sans photo, le statut au-dessus du titre (décision 2026-11-21-demandes-sans-photo), sans texte avant.
-        $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $item['tag']);
-        $this->assertArrayNotHasKey('tag_text', $item);
-        $this->assertNull($item['image']);
-        // Après le statut, le nom du membre ; dessous, le type de demande et les dates (décision 2026-11-21-demandes-nom-membre).
-        $this->assertSame((string) $guest->display_name, $item['title']);
-        // En lien vers sa page (décision 2026-11-21-demandes-lien-membre).
-        $this->assertSame('/members/'.$guest->getKey(), $item['title_link']);
-        $this->assertSame($booking->type->label().' · '.$booking->period('fr'), $item['subtitle']);
+        // Comme une carte de « Messages » (décision 2026-12-10-demandes-comme-messages) : le membre en tête, sa photo ou
+        // l'icône, son nom ; dessous, où en est la demande et le logement ; puis les dates. Sans pastille de statut.
+        $this->assertNull($item['tag'] ?? null);
+        $this->assertSame([(string) $guest->display_name, 'avatar_inline', '', $offer->getTranslation('title', 'fr')."\nSéjour ".$booking->period('fr'), null], [$item['title'], $item['image_layout'], $item['initials'], $item['subtitle'], $item['detail'] ?? null]);
+        $this->assertArrayNotHasKey('title_link', $item);
         $this->assertNull($item['rating']);
         // Sans total (décision 2026-11-22-demandes-sans-total).
         $this->assertNull($item['highlight']);
@@ -454,7 +448,8 @@ class BookingApiTest extends TestCase
         $done = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
             ->create(['check_in' => today()->subDays(5), 'check_out' => today()->subDays(2)]);
 
-        $items = fn (): Collection => collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data.items'))->keyBy('id');
+        // À venir et passées (décision 2026-12-10-periode-en-haut).
+        $items = fn (): Collection => collect(['upcoming', 'past'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->assertOk()->json('data.items'))->keyBy('id');
         // L'échéance d'une réservation acceptée, en pastille verte en bas de la carte (décision
         // 2026-12-02-reservations-echeance-pastille) ; rien pour une demande en attente ni une terminée.
         $when = fn (Booking $booking): array => array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $items()[(string) $booking->getKey()]['counters']);
@@ -510,9 +505,12 @@ class BookingApiTest extends TestCase
         $done = $make(-10, BookingStatusEnum::ACCEPTED);
         $older = $make(-30, BookingStatusEnum::REFUSED);
 
-        $ids = array_column($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data.items'), 'id');
-        // En cours d'abord, la plus proche arrivée en tête ; puis les autres, la plus récente arrivée en tête.
-        $this->assertSame(array_map(fn (Booking $booking): string => (string) $booking->getKey(), [$soon, $later, $cancelled, $done, $older]), $ids);
+        $ids = fn (string $query = ''): array => array_column($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings'.$query)->assertOk()->json('data.items'), 'id');
+        $keys = fn (Booking ...$bookings): array => array_map(fn (Booking $booking): string => (string) $booking->getKey(), $bookings);
+        // Ouverte sur « À venir » (décision 2026-12-10-periode-en-haut) : la plus proche arrivée en tête ; « Passées » : la
+        // plus récente arrivée en tête.
+        $this->assertSame($keys($soon, $later, $cancelled), $ids());
+        $this->assertSame($keys($done, $older), $ids('?filter[period]=past'));
     }
 
     public function test_the_guest_follows_and_cancels_their_bookings(): void
@@ -686,7 +684,7 @@ class BookingApiTest extends TestCase
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
         $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
-        $this->assertSame(['status', 'period', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['period', 'status', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
         // Depuis la page d'une offre : l'offre en champ caché, pas de choix (décision
         // 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
@@ -820,7 +818,7 @@ class BookingApiTest extends TestCase
         $cancelled = Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::CANCELLED)->create();
         $filters = collect($data['filters'])->keyBy('name');
         // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
-        $this->assertSame(['status', 'period', 'booking_type', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
+        $this->assertSame(['period', 'status', 'booking_type', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
         // Décision 2026-11-21-reservations-filtre-logement : les logements qu'il a demandés, par leur titre.
         $this->assertSame(['Offre', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
         $this->assertSame(array_map('strval', [$pending->offer_id, $upcoming->offer_id, $refused->offer_id]), array_column($filters['offer']['options'], 'value'));
@@ -843,8 +841,10 @@ class BookingApiTest extends TestCase
         // En puces (décision 2026-11-26-reservations-filtres-en-puces).
         $this->assertSame(['Statut', 'chips'], [$filters['status']['label'], $filters['status']['type']]);
         $this->assertSame(['En attente', 'Acceptée', 'Refusée', 'Annulée', 'Terminée', 'Expirée'], array_column($filters['status']['options'], 'label'));
-        $this->assertSame(['Période', 'chips'], [$filters['period']['label'], $filters['period']['type']]);
-        $this->assertSame(['upcoming', 'ongoing', 'past'], array_column($filters['period']['options'], 'value'));
+        // La période en boutons au-dessus de la recherche, en premier (décision 2026-12-10-periode-en-haut).
+        $this->assertSame(['Période', 'segmented', 'top', 'upcoming'], [$filters['period']['label'], $filters['period']['type'], $filters['period']['placement'] ?? null, $filters['period']['default']]);
+        $this->assertSame(['upcoming', 'past'], array_column($filters['period']['options'], 'value'));
+        $this->assertSame('period', $filters->keys()->first());
 
         $this->assertSame([(string) $pending->getKey()], $ids('?filter[status][]=pending'));
         $this->assertSame([(string) $upcoming->getKey()], $ids('?filter[status][]=accepted'));
@@ -859,8 +859,8 @@ class BookingApiTest extends TestCase
         $late = Booking::factory()->for($this->home(true), 'offer')->for($guest)
             ->create(['check_in' => today()->subDays(6), 'check_out' => today()->subDays(3)]);
         $this->assertSame([(string) $upcoming->getKey()], $ids('?filter[status][]=accepted'));
-        $this->assertSame([(string) $done->getKey()], $ids('?filter[status][]=completed'));
-        $this->assertSame([(string) $late->getKey()], $ids('?filter[status][]=expired'));
+        $this->assertSame([(string) $done->getKey()], $ids('?filter[status][]=completed&filter[period]=past'));
+        $this->assertSame([(string) $late->getKey()], $ids('?filter[status][]=expired&filter[period]=past'));
         $this->assertSame([(string) $pending->getKey()], $ids('?filter[status][]=pending'));
         $done->delete();
         $late->delete();
@@ -893,14 +893,15 @@ class BookingApiTest extends TestCase
         $done = $make(-6, -2, BookingStatusEnum::PENDING);
         // Une visite : de sa première à sa dernière date proposée.
         $visit = (string) Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(3), 'check_out' => today()->subDay()])->getKey();
-        $ids = fn (string $period): array => collect($this->asUser($guest)->getJson("/api/v1/lists/offer.bookings?filter[period][]={$period}")->json('data.items'))->pluck('id')->sort()->values()->all();
+        $ids = fn (string $period): array => collect($this->asUser($guest)->getJson("/api/v1/lists/offer.bookings?filter[period]={$period}")->json('data.items'))->pluck('id')->sort()->values()->all();
         $sorted = fn (string ...$keys): array => collect($keys)->sort()->values()->all();
 
         $filter = collect($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->json('data.filters'))->firstWhere('name', 'period');
-        $this->assertSame(['À venir', 'En cours', 'Passées'], array_column($filter['options'], 'label'));
-        $this->assertSame([$future], $ids('upcoming'));
-        $this->assertSame($sorted($ongoing, $leavingToday, $arrivingToday, $visit), $ids('ongoing'));
+        $this->assertSame(['À venir', 'Passées', 'upcoming'], [...array_column($filter['options'], 'label'), $filter['default']]);
+        // À venir : celles du jour et en cours comprises (décision 2026-12-10-periode-en-haut).
+        $this->assertSame($sorted($future, $ongoing, $leavingToday, $arrivingToday, $visit), $ids('upcoming'));
         $this->assertSame([$done], $ids('past'));
+
     }
 
     public function test_my_homes_are_filtered_like_the_home_plus_their_status(): void

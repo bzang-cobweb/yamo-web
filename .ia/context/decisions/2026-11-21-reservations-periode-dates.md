@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-periode-en-haut.md
+
 # « Mes réservations » : la Période d'après les dates seulement
 
 - **Date** : 2026-11-21

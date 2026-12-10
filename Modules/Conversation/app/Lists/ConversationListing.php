@@ -262,7 +262,10 @@ class ConversationListing extends Listing
         // pour un message ; dessous, le texte envoyé (décisions 2026-12-09-conversation-groupe, 2026-12-09-carte-groupe-auteur).
         if ($card !== null && $card['name'] !== '' && $record->is_group) {
             $step = $last !== null && $last->isEvent() && $subject instanceof Conversable ? $subject->conversationStepLabel($last) : null;
-            $item = ListItem::make($record->uuid, $card['name'], $step === null ? (string) $actor['name'] : (string) __('conversation::list.author_quote', ['name' => $actor['name'], 'message' => $step]))
+            // Sa ligne, si le sujet en sert une (un abonnement, décision 2026-12-10-carte-abonnement-comme-fil), à la place
+            // de « l'auteur : l'étape ».
+            $line = is_string($card['line'] ?? null) ? $card['line'] : null;
+            $item = ListItem::make($record->uuid, $card['name'], $line ?? ($step === null ? (string) $actor['name'] : (string) __('conversation::list.author_quote', ['name' => $actor['name'], 'message' => $step])))
                 ->avatar(MediaUrl::onRequestHost($card['photo']), ActorData::nameInitials($card['name']), inline: true)
                 ->quote($quote);
         } else {

@@ -84,9 +84,10 @@ class ReceivedBookingListing extends Listing
     public function filters(): array
     {
         return [
-            // Statut et période en puces, comme dans « Mes réservations » (décision 2026-11-27-statuts-en-puces).
+            // La période d'abord, en boutons au-dessus de la recherche, comme dans « Mes réservations » (décision
+            // 2026-12-10-periode-en-haut) ; le statut en puces (décision 2026-11-27-statuts-en-puces).
+            BookingFilters::period(),
             BookingFilters::statuses(),
-            BookingFilters::period(chips: true),
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).
             BookingFilters::bookingType(),
@@ -129,7 +130,10 @@ class ReceivedBookingListing extends Listing
     protected function applyFilters(Builder $query, array $filters): void
     {
         BookingFilters::applyStatuses($query, $filters);
-        BookingFilters::applyPeriod($query, $filters);
+        // « Avis » : ses séjours terminés, sans la période, donnée par défaut (« À venir », décision 2026-12-10-periode-en-haut).
+        if (! self::forReviews($filters)) {
+            BookingFilters::applyPeriod($query, $filters);
+        }
         BookingFilters::applyBookingType($query, $filters);
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
@@ -221,7 +225,7 @@ class ReceivedBookingListing extends Listing
         // à défaut, celui de la demande.
         $message = $record->getAttribute('conversation_text');
         $message = is_string($message) && trim($message) !== '' ? $message : $record->message;
-        $item = OfferRequestItem::make($record, $locale)
+        $item = OfferRequestItem::make($record, $locale, $this->user instanceof User ? $this->user : null)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);

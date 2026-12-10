@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-periode-en-haut.md
+
 # `2026-11-26` — Mes réservations : statut, période, région, type et type de location en puces
 
 Complète : 2026-11-21-reservations-filtre-statut.md, 2026-11-21-reservations-periode-dates.md, 2026-11-21-reservations-filtre-type.md, 2026-11-26-filtres-en-puces.md

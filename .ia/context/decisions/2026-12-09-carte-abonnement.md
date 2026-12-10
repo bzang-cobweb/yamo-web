@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-10-carte-abonnement-comme-fil.md
+
 # `2026-12-09` — Carte d'un abonnement : « sa dernière étape · l'offre »
 
 Remplace (en partie) : 2026-12-09-cartes-messages-expediteur.md (l'ordre de la ligne grise d'un abonnement)

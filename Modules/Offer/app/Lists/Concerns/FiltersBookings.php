@@ -38,8 +38,9 @@ trait FiltersBookings
     public function filters(): array
     {
         return [
+            // La période d'abord, en boutons au-dessus de la recherche (décision 2026-12-10-periode-en-haut).
+            BookingFilters::period(),
             BookingFilters::statuses(),
-            BookingFilters::period(chips: true),
             // Séjour ou visite (décision 2026-12-05-filtre-sejour-visite).
             BookingFilters::bookingType(),
             // Les types de l'offre, puis la région, la ville et le logement à la fin (décision

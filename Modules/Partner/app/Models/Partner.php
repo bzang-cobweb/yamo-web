@@ -347,7 +347,11 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
 
         $name = (string) $this->getTranslation('name', app()->getLocale());
 
-        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->logoUrl('list'), 'kind' => $kind];
+        // Son abonnement, comme une demande : sous le partenaire, le sous-titre du fil et le statut (décision
+        // 2026-12-10-carte-abonnement-comme-fil).
+        $line = $topic === Conversation::TOPIC_SUBSCRIPTION ? ['line' => $this->subscriptionCardLine()] : [];
+
+        return ['context' => implode(' · ', array_filter([$kind, $name])), 'name' => $name, 'photo' => $this->logoUrl('list'), 'kind' => $kind, ...$line];
     }
 
     public function conversationPage(string $topic, User $reader): array

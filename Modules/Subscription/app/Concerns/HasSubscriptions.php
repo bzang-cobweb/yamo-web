@@ -35,6 +35,23 @@ trait HasSubscriptions
     }
 
     /**
+     * La ligne de sa carte dans « Messages », comme pour une demande (décision 2026-12-10-carte-abonnement-comme-fil) : le
+     * sous-titre de son fil (« Abonnement · 3 mois »), puis le statut de son dernier abonnement en texte (« · Validé »,
+     * « · Refusé », « · Paiement en attente »).
+     */
+    public function subscriptionCardLine(): string
+    {
+        $latest = $this->subscriptions()->latest('id')->first();
+        $label = (string) __('subscription::subscription.label');
+        if ($latest === null) {
+            return $label;
+        }
+        $line = $label.' · '.trans_choice('subscription::subscription.months', $latest->months, ['count' => $latest->months]);
+
+        return $line.' · '.($latest->status === SubscriptionStatusEnum::PENDING ? (string) __('subscription::subscription.card_pending') : $latest->status->label());
+    }
+
+    /**
      * Une ligne de sa conversation d'abonnement : « Message », ou l'étape (« Demande d'abonnement · 6 mois »).
      */
     public function subscriptionStepLabel(ConversationMessage $step): string

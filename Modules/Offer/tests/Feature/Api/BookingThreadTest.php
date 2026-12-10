@@ -122,7 +122,7 @@ class BookingThreadTest extends TestCase
         // Sous le titre de la barre, le type du fil (décision 2026-12-04-type-sous-le-titre).
         // Avec le type de la demande, séjour ou visite.
         $page = $this->page($this->owner, $booking);
-        $this->assertSame('Demande · Séjour', $page['type_label']);
+        $this->assertSame('Séjour '.$booking->period('fr'), $page['type_label']);
         $history = $page['history'];
 
         $this->assertSame(['Demande de séjour envoyée', 'Demande de séjour refusée'], array_column($history, 'label'));

@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-10-demande-carte-comme-fil.md
+
 # `2026-12-09` — Carte d'une demande dans « Messages » : où elle en est
 
 Remplace (en partie) : 2026-12-09-cartes-messages-expediteur.md (« Demande de séjour · le logement » pour toute demande)
