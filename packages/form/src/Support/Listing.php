@@ -398,15 +398,6 @@ abstract class Listing
     }
 
     /**
-     * The section tabs as a row of labelled buttons above the search instead of the icon bar at the bottom (« Mes
-     * avis », decision 2026-12-10-avis-onglets-en-haut); off by default.
-     */
-    public function sectionTabsOnTop(): bool
-    {
-        return false;
-    }
-
-    /**
      * The actions of each card (View, Edit, its buttons, Remove) grouped in an « Actions »
      * dropdown menu (decision 2026-11-21-actions-en-menu); off by default.
      */

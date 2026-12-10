@@ -232,8 +232,8 @@ return [
     'edit' => 'Bearbeiten',
     // Groupes du menu du profil (décision 2026-11-19-contrat-reservations-logements-profil).
     'profile_groups' => [
-        'traveler' => 'Kunde',
-        'host' => 'Anbieter',
+        'traveler' => 'Kundenbereich',
+        'host' => 'Anbieterbereich',
     ],
     // Die Seite eines Angebots, geöffnet über seine Karte in « Meine Angebote » (Entscheidung 2026-12-05-page-offre).
     'space' => [

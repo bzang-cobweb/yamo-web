@@ -1,3 +1,6 @@
+Remplacée par : 2026-12-10-avis-filtre-en-haut.md
+
+
 # `2026-12-10` — Les onglets de « Mes avis » et « Avis clients » : des boutons libellés au-dessus de la recherche
 
 Complète : 2026-12-10-mes-avis.md, 2026-12-10-avis-par-role.md

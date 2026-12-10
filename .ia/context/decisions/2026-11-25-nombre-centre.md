@@ -1,3 +1,6 @@
+Remplacée par : 2026-12-10-nombre-a-gauche.md
+
+
 # `2026-11-25` — Le nombre d'éléments trouvés, centré partout
 
 - **Type** : décision

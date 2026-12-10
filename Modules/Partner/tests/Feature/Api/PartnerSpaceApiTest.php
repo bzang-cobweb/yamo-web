@@ -230,6 +230,9 @@ class PartnerSpaceApiTest extends TestCase
         $members = fn (User $reader): array => $this->asUser($reader)->getJson('/api/v1/lists/partner.members?'.http_build_query(['filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $list = $members($admin);
         $this->assertSame(['2 membres', ['Awa Diallo', 'Bertrand Mbia']], [$list['heading']['title'], array_column($list['items'], 'title')]);
+        // Le nombre suit la recherche, comme toutes les listes (demande du 2026-12-10).
+        $found = $this->asUser($admin)->getJson('/api/v1/lists/partner.members?'.http_build_query(['search' => 'Bertrand', 'filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
+        $this->assertSame(['1 membre', ['Bertrand Mbia']], [$found['heading']['title'], array_column($found['items'], 'title')]);
         $this->assertSame('Administrateur', $list['items'][0]['tag']['label']);
         // Sans photo : ses initiales, dans un cercle (décision 2026-12-05-membres-initiales).
         $this->assertSame([null, 'avatar', 'AD'], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);

@@ -232,8 +232,8 @@ return [
     'edit' => 'Modifier',
     // Groupes du menu du profil (décision 2026-11-19-contrat-reservations-logements-profil).
     'profile_groups' => [
-        'traveler' => 'Client',
-        'host' => 'Annonceur',
+        'traveler' => 'Espace client',
+        'host' => 'Espace annonceur',
     ],
     // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
     'space' => [

@@ -61,6 +61,8 @@ final class Field
     /** A country-specific filter (region, city…), reset when the country changes (decision 2026-11-25-region-en-tete-recherche). */
     private bool $countryScoped = false;
 
+    private bool $onTop = false;
+
     /** Dependent list: name of the parent field (e.g. the country of a region). */
     private ?string $dependsOn = null;
 
@@ -634,6 +636,18 @@ final class Field
     public function withoutAllOption(bool $without = true): self
     {
         $this->withoutAllOption = $without;
+
+        return $this;
+    }
+
+    /**
+     * A filter of a list drawn as buttons above the search instead of in the filters panel (« Avis en attente », « Vos
+     * avis », « Avis sur vous », decision 2026-12-10-avis-filtre-en-haut); like a hidden filter, it never counts in the
+     * badge and stays when the filters are reset.
+     */
+    public function onTop(bool $onTop = true): self
+    {
+        $this->onTop = $onTop;
 
         return $this;
     }
@@ -1419,6 +1433,8 @@ final class Field
             ...($this->withoutAllOption ? ['all_option' => false] : []),
             /** A country-specific filter, reset when the country changes; absent: no. */
             ...($this->countryScoped ? ['country_scoped' => true] : []),
+            /** A list filter drawn as buttons above the search; absent: in the filters panel. */
+            ...($this->onTop ? ['placement' => 'top'] : []),
             /** Single option, selected automatically: not editable, but sent. */
             'locked' => $this->isLocked(),
             'depends_on' => $this->dependsOn,

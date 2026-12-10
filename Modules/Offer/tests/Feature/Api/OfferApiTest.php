@@ -106,13 +106,13 @@ class OfferApiTest extends TestCase
         $this->assertSame('Mon espace', $space['title']);
         // Titré par groupe (décision 2026-12-10-mon-espace-groupes).
         $this->assertTrue($space['grouped']);
-        $traveler = ['key' => 'traveler', 'label' => 'Client'];
+        $traveler = ['key' => 'traveler', 'label' => 'Espace client'];
         $this->assertSame([
             ['key' => 'bookings', 'label' => 'Mes réservations', 'icon' => ['ios' => 'calendar', 'android' => 'event'], 'description' => null, 'list' => 'offer.bookings', 'group' => $traveler],
             // « Mes avis », toujours là, ouvert sur « Donnés » sans avis à donner (contrat 2026-12-10-mes-avis).
-            ['key' => 'reviews', 'label' => 'Mes avis', 'icon' => ['ios' => 'star', 'android' => 'star'], 'description' => null, 'list' => 'offer.reviews.given', 'group' => $traveler, 'filter' => ['role' => 'client']],
+            ['key' => 'reviews', 'label' => 'Avis', 'icon' => ['ios' => 'star', 'android' => 'star'], 'description' => null, 'list' => 'offer.my_reviews', 'group' => $traveler, 'filter' => ['role' => 'client', 'view' => 'given']],
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
-            ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Annonceur']],
+            ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Espace annonceur']],
         ], array_slice($menu, 0, 4));
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
         // 2026-12-05-tarifs-hors-mon-espace).
@@ -128,7 +128,7 @@ class OfferApiTest extends TestCase
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'advertiser_reviews', 'partners'], array_column($menu, 'key'));
         $this->assertSame(
-            ['key' => 'received_bookings', 'label' => 'Demandes reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Annonceur'], 'filter' => ['offer' => '']],
+            ['key' => 'received_bookings', 'label' => 'Demandes reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
             $menu[4],
         );
     }

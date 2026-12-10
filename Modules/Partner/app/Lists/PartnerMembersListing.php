@@ -72,7 +72,8 @@ class PartnerMembersListing extends Listing
         if ($partner === null) {
             return null;
         }
-        $count = $partner->users()->count();
+        // Recherche comprise, comme toutes les listes (demande du 2026-12-10).
+        $count = $this->countFor($search, $filters);
 
         return ['title' => trans_choice('partner::partner.member.members_count', $count, ['count' => $count])];
     }

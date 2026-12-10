@@ -72,7 +72,7 @@ return [
         'steps' => [
             'presentation' => 'Presentation',
         ],
-        'group' => 'Partners',
+        'group' => 'Partner area',
         'count' => '{0} No partner|{1} :count partner|[2,*] :count partners',
         // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
         'views' => '{0} 0 views|{1} :count view|[2,*] :count views',

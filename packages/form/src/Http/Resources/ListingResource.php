@@ -46,8 +46,6 @@ class ListingResource extends JsonResource
             'menu' => $this->resource->actionsMenu(),
             /** The bar fixed at the bottom: tabs between this list and related views; absent: none (decision 2026-12-02-barre-mes-offres). */
             ...($sectionTabs === [] ? [] : ['section_tabs' => $sectionTabs]),
-            // Where the tabs go: `top`, a row of labelled buttons above the search; absent, the bar fixed at the bottom.
-            ...($sectionTabs !== [] && $this->resource->sectionTabsOnTop() ? ['section_tabs_position' => 'top'] : []),
             /** In a panel: `true`, the height of the list; `false`, the maximum height (decision 2026-12-01-panneau-hauteur-servie). */
             'fit_content' => $this->resource->fitsContent(),
             /** The cross of the panel; `false`: none (decision 2026-12-01-sans-croix-servi). */

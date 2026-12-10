@@ -34,14 +34,14 @@ return [
     'other_given' => 'Le propriétaire a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
-        'title' => 'Mes avis',
+        'title' => 'Avis',
         'advertiser_title' => 'Avis clients',
-        'to_give' => 'À donner',
-        'given' => 'Donnés',
-        'received' => 'Reçus',
-        'to_give_empty' => 'Aucun avis à donner.',
-        'given_empty' => 'Vous n\'avez pas encore donné d\'avis.',
-        'received_empty' => 'Aucune note reçue pour l\'instant.',
+        'view' => 'Afficher',
+        'empty' => 'Aucun avis pour l\'instant.',
+        'count' => '{0} Aucun avis|{1} :count avis|[2,*] :count avis',
+        'to_give' => 'Avis en attente',
+        'given' => 'Vos avis',
+        'received' => 'Avis à propos de vous',
         'received_hidden' => 'Déjà donnée : elle s\'affichera quand vous aurez donné votre avis.',
     ],
 ];

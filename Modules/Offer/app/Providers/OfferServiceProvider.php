@@ -37,10 +37,8 @@ use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
 use Modules\Offer\Lists\MemberOffersListing;
-use Modules\Offer\Lists\MyGivenReviewsListing;
 use Modules\Offer\Lists\MyOfferConversationListing;
-use Modules\Offer\Lists\MyReceivedRatingsListing;
-use Modules\Offer\Lists\MyReviewsToGiveListing;
+use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\OfferReviewListing;
@@ -139,10 +137,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         // « Mes favoris » : ses listes de favoris, les offres d'une liste, et renommer une liste (décision
         // 2026-11-27-listes-de-favoris).
         $this->app->make(ListingRegistry::class)->register(WishlistListing::class);
-        // « Mes avis » (contrat 2026-12-10-mes-avis).
-        $this->app->make(ListingRegistry::class)->register(MyReviewsToGiveListing::class);
-        $this->app->make(ListingRegistry::class)->register(MyGivenReviewsListing::class);
-        $this->app->make(ListingRegistry::class)->register(MyReceivedRatingsListing::class);
+        // « Avis » et « Avis clients » (décision 2026-12-10-avis-filtre-en-haut).
+        $this->app->make(ListingRegistry::class)->register(MyReviewsListing::class);
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
         $this->app->make(ListingRegistry::class)->register(MemberOffersListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
@@ -241,15 +237,15 @@ class OfferServiceProvider extends ModuleServiceProvider
         $links->addList(
             'reviews',
             fn (): string => __('offer::review.mine.title'),
-            fn (?User $user = null): ?string => match (true) {
-                ! MyReviewsToGiveListing::isAvailable() => null,
-                $user !== null && app(ReviewsToGive::class)->asMember($user) !== [] => MyReviewsToGiveListing::name(),
-                default => MyGivenReviewsListing::name(),
-            },
+            fn (): ?string => MyReviewsListing::isAvailable() ? MyReviewsListing::name() : null,
             group: 'traveler',
             icon: ['ios' => 'star', 'android' => 'star'],
             description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asMember($user))),
-            filter: [MyReviewsToGiveListing::ROLE => MyReviewsToGiveListing::CLIENT],
+            // Ouvert sur « Avis en attente » s'il y en a, sinon sur « Vos avis ».
+            filter: fn (User $user): array => [
+                MyReviewsListing::ROLE => MyReviewsListing::CLIENT,
+                MyReviewsListing::VIEW => app(ReviewsToGive::class)->asMember($user) !== [] ? MyReviewsListing::PENDING : MyReviewsListing::GIVEN,
+            ],
             attention: fn (User $user): int => count(app(ReviewsToGive::class)->asMember($user)),
         );
         $links->addList(
@@ -291,16 +287,16 @@ class OfferServiceProvider extends ModuleServiceProvider
         $links->addList(
             'advertiser_reviews',
             fn (): string => __('offer::review.mine.advertiser_title'),
-            fn (?User $user = null): ?string => match (true) {
-                ! MyReviewsToGiveListing::isAvailable() => null,
-                $user !== null && app(ReviewsToGive::class)->asOwner($user) !== [] => MyReviewsToGiveListing::name(),
-                default => MyReceivedRatingsListing::name(),
-            },
+            fn (): ?string => MyReviewsListing::isAvailable() ? MyReviewsListing::name() : null,
             available: fn (User $user): bool => $received($user)->exists(),
             group: 'host',
             icon: ['ios' => 'star.bubble', 'android' => 'reviews'],
             description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asOwner($user))),
-            filter: [MyReviewsToGiveListing::ROLE => MyReviewsToGiveListing::ADVERTISER],
+            // Ouvert sur « Avis en attente » s'il y en a, sinon sur « Avis sur vous ».
+            filter: fn (User $user): array => [
+                MyReviewsListing::ROLE => MyReviewsListing::ADVERTISER,
+                MyReviewsListing::VIEW => app(ReviewsToGive::class)->asOwner($user) !== [] ? MyReviewsListing::PENDING : MyReviewsListing::RECEIVED,
+            ],
             attention: fn (User $user): int => count(app(ReviewsToGive::class)->asOwner($user)),
         );
     }

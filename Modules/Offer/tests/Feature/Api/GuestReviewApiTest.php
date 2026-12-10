@@ -138,7 +138,7 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        $item = fn (): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.reviews.received')->assertOk()->json('data.items.0');
+        $item = fn (): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.my_reviews?'.http_build_query(['filter' => ['view' => 'received']]))->assertOk()->json('data.items.0');
         $this->assertSame("Déjà donnée : elle s'affichera quand vous aurez donné votre avis.", $item()['subtitle']);
         $this->assertArrayNotHasKey('rating', array_filter($item()));
 

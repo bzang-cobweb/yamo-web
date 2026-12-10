@@ -121,7 +121,7 @@ class MyPartnerApiTest extends TestCase
         $menu = $this->asUser($this->member())->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $entry = collect($menu)->firstWhere('key', 'partners');
 
-        $this->assertSame(['Mes partenaires', 'partner.mine', 'Partenaires'], [$entry['label'], $entry['list'], $entry['group']['label']]);
+        $this->assertSame(['Mes partenaires', 'partner.mine', 'Espace partenaire'], [$entry['label'], $entry['list'], $entry['group']['label']]);
     }
 
     public function test_a_logo_smaller_than_the_largest_conversion_is_refused(): void

@@ -660,19 +660,21 @@ class BookingThreadTest extends TestCase
         // un point sur l'onglet ; rien chez le propriétaire tant que le membre n'a pas donné le sien.
         $entry = fn (User $reader, string $key = 'reviews'): ?array => collect($call($reader, 'GET', '/auth/me/menu/space')->assertOk()->json('data'))->firstWhere('key', $key);
         // Les listes de « Mes avis » selon le rôle (décision 2026-12-10-avis-par-role).
-        $reviews = fn (User $reader, string $tab, string $role = 'client'): array => $call($reader, 'GET', "/lists/offer.reviews.{$tab}?".http_build_query(['filter' => ['role' => $role]]))->assertOk()->json('data');
+        $reviews = fn (User $reader, string $view, string $role = 'client'): array => $call($reader, 'GET', '/lists/offer.my_reviews?'.http_build_query(['filter' => ['role' => $role, 'view' => $view]]))->assertOk()->json('data');
         $attention = fn (User $reader): int => $call($reader, 'GET', '/auth/me/attention')->assertOk()->json('data.count');
-        $this->assertSame(['Mes avis', '1 avis à donner', 'offer.reviews.to_give', ['role' => 'client'], 'traveler'], [$entry($this->guest)['label'], $entry($this->guest)['description'], $entry($this->guest)['list'], $entry($this->guest)['filter'], $entry($this->guest)['group']['key']]);
+        $this->assertSame(['Avis', '1 avis à donner', 'offer.my_reviews', ['role' => 'client', 'view' => 'pending'], 'traveler'], [$entry($this->guest)['label'], $entry($this->guest)['description'], $entry($this->guest)['list'], $entry($this->guest)['filter'], $entry($this->guest)['group']['key']]);
         // « Avis clients » chez le propriétaire, dans « Annonceur » ; rien à donner tant que le membre n'a pas donné le sien.
-        $this->assertSame(['Avis clients', null, 'offer.reviews.received', ['role' => 'advertiser'], 'host'], [$entry($this->owner, 'advertiser_reviews')['label'], $entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['list'], $entry($this->owner, 'advertiser_reviews')['filter'], $entry($this->owner, 'advertiser_reviews')['group']['key']]);
+        $this->assertSame(['Avis clients', null, 'offer.my_reviews', ['role' => 'advertiser', 'view' => 'received'], 'host'], [$entry($this->owner, 'advertiser_reviews')['label'], $entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['list'], $entry($this->owner, 'advertiser_reviews')['filter'], $entry($this->owner, 'advertiser_reviews')['group']['key']]);
         $this->assertNull($entry($this->guest, 'advertiser_reviews'));
         $this->assertSame(1, $attention($this->guest));
         $this->assertSame(0, $attention($this->owner));
-        $list = $reviews($this->guest, 'to_give');
-        // Les onglets en haut, libellés (décision 2026-12-10-avis-onglets-en-haut).
-        $this->assertSame('top', $list['section_tabs_position']);
-        $this->assertSame(['Mes avis', '1 avis à donner', [(string) $booking->getKey()], ['hidden']], [$list['title'], $list['heading']['title'], array_column($list['items'], 'id'), array_column($list['filters'], 'type')]);
-        $this->assertSame([['to_give', 'offer.reviews.to_give', true, ['role' => 'client']], ['given', 'offer.reviews.given', false, ['role' => 'client']], ['received', 'offer.reviews.received', false, ['role' => 'client']]], array_map(fn (array $tab): array => [$tab['key'], $tab['list'], $tab['dot'] ?? false, $tab['filter']], $list['section_tabs']));
+        $list = $reviews($this->guest, 'pending');
+        $this->assertSame(['Avis', '1 avis à donner', [(string) $booking->getKey()]], [$list['title'], $list['heading']['title'], array_column($list['items'], 'id')]);
+        // La vue, un filtre servi en boutons au-dessus de la recherche (décision 2026-12-10-avis-filtre-en-haut) ; pas
+        // d'onglets.
+        $view = collect($list['filters'])->firstWhere('name', 'view');
+        $this->assertSame(['segmented', 'top', ['Avis en attente', 'Vos avis', 'Avis à propos de vous']], [$view['type'], $view['placement'], array_column($view['options'], 'label')]);
+        $this->assertArrayNotHasKey('section_tabs', $list);
         // Son formulaire, rien de l'autre encore : pas de note.
         $notice = fn (User $reader, string $form): ?string => $call($reader, 'GET', "/forms/{$form}?record={$booking->getKey()}")->assertOk()->json('data.notice');
         $this->assertNull($notice($this->guest, 'offer.review'));
@@ -690,16 +692,17 @@ class BookingThreadTest extends TestCase
         $this->assertNull($other($this->guest));
         // Son avis donné : « Mes avis » s'ouvre sur « Donnés », plus de nombre ni de point ; l'avis y est, ouvert sur la
         // réservation.
-        $this->assertSame([null, 'offer.reviews.given'], [$entry($this->guest)['description'], $entry($this->guest)['list']]);
+        $this->assertSame([null, ['role' => 'client', 'view' => 'given']], [$entry($this->guest)['description'], $entry($this->guest)['filter']]);
         $this->assertSame(0, $attention($this->guest));
+        $this->assertSame('1 avis', $reviews($this->guest, 'given')['heading']['title']);
         $given = $reviews($this->guest, 'given')['items'];
         $this->assertSame([['Parfait.', BookingSpaceMenu::link($booking)]], array_map(fn (array $item): array => [$item['subtitle'], $item['link']], $given));
         // Le propriétaire : sa note devient due, dans « Mes avis » aussi (décision 2026-12-10-mes-avis-proprietaire) ; l'avis
         // du membre dans ses « Reçus », encore caché.
-        $this->assertSame(['1 avis à donner', 'offer.reviews.to_give', 1], [$entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['list'], $attention($this->owner)]);
-        $this->assertSame(['Avis clients', [(string) $booking->getKey()]], [$reviews($this->owner, 'to_give', 'advertiser')['title'], array_column($reviews($this->owner, 'to_give', 'advertiser')['items'], 'id')]);
+        $this->assertSame(['1 avis à donner', ['role' => 'advertiser', 'view' => 'pending'], 1], [$entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['filter'], $attention($this->owner)]);
+        $this->assertSame(['Avis clients', [(string) $booking->getKey()]], [$reviews($this->owner, 'pending', 'advertiser')['title'], array_column($reviews($this->owner, 'pending', 'advertiser')['items'], 'id')]);
         // Ses avis de client, à part : rien.
-        $this->assertSame([], $reviews($this->owner, 'to_give')['items']);
+        $this->assertSame([], $reviews($this->owner, 'pending')['items']);
         $this->assertSame("Déjà donné : il s'affichera quand vous aurez donné le vôtre.", $reviews($this->owner, 'received', 'advertiser')['items'][0]['subtitle']);
         // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
         $this->assertSame('Le membre a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
