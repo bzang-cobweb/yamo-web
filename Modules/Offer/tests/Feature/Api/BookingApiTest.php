@@ -336,6 +336,22 @@ class BookingApiTest extends TestCase
         $this->asUser($this->member())->putJson('/api/v1/bookings/'.$pending->getKey(), $this->stay())->assertNotFound();
     }
 
+    public function test_the_booking_form_details_the_price_before_sending(): void
+    {
+        // Décision 2026-12-10-prix-des-reserver.
+        $guest = $this->member();
+        $furnished = $this->home(true);
+        $furnished->update(['details' => [...$furnished->details, 'deposit' => 100000]]);
+        $fields = collect($this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$furnished->getKey())->assertOk()->json('data.fields'))->keyBy('name');
+        $plain = fn (string $text): string => str_replace(["\u{202F}", "\u{00A0}"], ' ', $text);
+        $this->assertSame($plain(app(DomainRegistry::class)->require()->formattedPrice($furnished, 'fr').' · Caution : 100 000 FCFA. Total : prix × durée + caution, dans le détail une fois envoyée.'), $plain((string) $fields['check_out']['help']));
+
+        $monthly = $this->home(false);
+        $monthly->update(['price' => '180000', 'details' => [...$monthly->details, 'deposit_months' => 2, 'advance_months' => 6]]);
+        $visit = collect($this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$monthly->getKey())->assertOk()->json('data.fields'))->firstWhere('type', 'date');
+        $this->assertStringEndsWith("à l'entrée : 2 mois de caution et 6 mois d’avance, soit 1 440 000 FCFA.", $plain((string) $visit['help']));
+    }
+
     public function test_the_booking_forms_note_the_cancel_rule(): void
     {
         // Décision 2026-12-10-reservation-regle-annulation : à l'envoi comme à la modification, selon le réglage.

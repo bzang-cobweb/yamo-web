@@ -12,6 +12,7 @@ use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -113,6 +114,8 @@ class OfferBookingForm extends Form
             ->label(__('offer::booking.form.visit_date'))
             ->dateRange($today->toDateString(), $latest)
             ->calendar($unavailable(BookingTypeEnum::VISIT))
+            // Une location au mois : ce qu'il faudra payer à l'entrée (décision 2026-12-10-prix-des-reserver).
+            ->help($this->moveInHelp())
             ->required()
             ->rules([...$dates, $this->onePending()]);
 
@@ -164,11 +167,56 @@ class OfferBookingForm extends Form
                 ->label(__('offer::booking.form.check_out'))
                 ->dateRange($today->copy()->addDay()->toDateString(), $latest)
                 ->calendar($unavailable, after: 'check_in')
-                ->help($price === null ? null : __('offer::booking.form.price_help', ['price' => $price]))
+                ->help($price === null ? null : $this->stayPriceHelp($price))
                 ->required()
                 ->rules(['date', 'after:check_in', $this->withinMaxDays($tooFar)]),
             $this->guests(__('offer::booking.form.guests')),
         ];
+    }
+
+    /**
+     * Le prix d'un séjour, avant l'envoi (décision 2026-12-10-prix-des-reserver) : le prix à l'unité, la caution s'il y en
+     * a une, et comment se fait le total — « 25 000 FCFA / jour · Caution : 100 000 FCFA. Total : prix × durée +
+     * caution, dans le détail une fois envoyée. »
+     */
+    private function stayPriceHelp(string $price): string
+    {
+        $deposit = is_numeric($value = $this->offer?->detail('deposit')) ? (float) $value : 0.0;
+
+        return $deposit <= 0
+            ? (string) __('offer::booking.form.price_help', ['price' => $price])
+            : (string) __('offer::booking.form.price_help_deposit', ['price' => $price, 'deposit' => Number::currency($deposit, (string) $this->offer?->currency, app()->getLocale())]);
+    }
+
+    /**
+     * Une location au mois, sous la date de visite : ce qu'il faudra payer à l'entrée — « Loyer : 180 000 FCFA / mois ·
+     * à l'entrée : 2 mois de caution et 6 mois d'avance, soit 1 440 000 FCFA. » (décision 2026-12-10-prix-des-reserver) ;
+     * `null` sans caution ni avance.
+     */
+    private function moveInHelp(): ?string
+    {
+        $offer = $this->offer;
+        if ($offer === null || ! is_numeric($offer->price) || (float) $offer->price <= 0) {
+            return null;
+        }
+        $months = fn (string $key): int => is_numeric($value = $offer->detail($key)) ? (int) $value : 0;
+        [$deposit, $advance] = [$months('deposit_months'), $months('advance_months')];
+        if ($deposit + $advance <= 0) {
+            return null;
+        }
+        $locale = app()->getLocale();
+        $parts = array_filter([
+            $deposit > 0 ? trans_choice('offer::booking.lines.deposit_months', $deposit, ['count' => $deposit]) : null,
+            $advance > 0 ? trans_choice('offer::booking.lines.advance_months', $advance, ['count' => $advance]) : null,
+        ]);
+
+        return (string) __('offer::booking.form.move_in_help', [
+            'rent' => (string) app(DomainRegistry::class)->require()->formattedPrice($offer, $locale),
+            'parts' => implode((string) __('offer::booking.form.and'), $parts),
+            // Avec des charges, comme sur la page : le total sans elles (décision 2026-11-20-total-sans-charges).
+            'total' => Number::currency((float) $offer->price * ($deposit + $advance), (string) $offer->currency, $locale)
+                .($months('charges') > 0 ? (string) __('offer::booking.form.without_charges') : ''),
+        ]);
     }
 
     /**

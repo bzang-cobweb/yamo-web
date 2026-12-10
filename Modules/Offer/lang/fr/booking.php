@@ -101,6 +101,11 @@ return [
         'message' => 'Message',
         'message_placeholder' => 'Présentez-vous, précisez vos besoins…',
         'price_help' => ':price ; le total figure dans le détail de la réservation une fois envoyée.',
+        // Le prix avant l'envoi (décision 2026-12-10-prix-des-reserver).
+        'price_help_deposit' => ':price · Caution : :deposit. Total : prix × durée + caution, dans le détail une fois envoyée.',
+        'move_in_help' => 'Loyer : :rent · à l\'entrée : :parts, soit :total.',
+        'and' => ' et ',
+        'without_charges' => ' (sans charges)',
         'submit_stay' => 'Envoyer la réservation',
         'submit_visit' => 'Envoyer la réservation',
         'sent_stay' => 'Réservation de séjour envoyée. Retrouvez-la, avec son total, dans « Mes réservations ».',

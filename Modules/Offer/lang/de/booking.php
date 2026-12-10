@@ -101,6 +101,11 @@ return [
         'message' => 'Nachricht',
         'message_placeholder' => 'Stellen Sie sich vor, nennen Sie Ihre Wünsche…',
         'price_help' => ':price; der Gesamtbetrag steht nach dem Senden in den Buchungsdetails.',
+        // Le prix avant l'envoi (décision 2026-12-10-prix-des-reserver).
+        'price_help_deposit' => ':price · Kaution: :deposit. Gesamt: Preis × Dauer + Kaution, nach dem Senden in den Details.',
+        'move_in_help' => 'Miete: :rent · beim Einzug: :parts, also :total.',
+        'and' => ' und ',
+        'without_charges' => ' (ohne Nebenkosten)',
         'submit_stay' => 'Buchung senden',
         'submit_visit' => 'Buchung senden',
         'sent_stay' => 'Aufenthaltsbuchung gesendet. Sie finden sie mit dem Gesamtbetrag unter „Meine Buchungen“.',

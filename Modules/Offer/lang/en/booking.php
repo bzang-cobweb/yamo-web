@@ -101,6 +101,11 @@ return [
         'message' => 'Message',
         'message_placeholder' => 'Introduce yourself, tell them what you need…',
         'price_help' => ':price; the total appears in the booking details once sent.',
+        // Le prix avant l'envoi (décision 2026-12-10-prix-des-reserver).
+        'price_help_deposit' => ':price · Deposit: :deposit. Total: price × length + deposit, in the details once sent.',
+        'move_in_help' => 'Rent: :rent · on moving in: :parts, that is :total.',
+        'and' => ' and ',
+        'without_charges' => ' (excluding charges)',
         'submit_stay' => 'Send booking',
         'submit_visit' => 'Send booking',
         'sent_stay' => 'Stay booking sent. Find it, with its total, under “My bookings”.',
