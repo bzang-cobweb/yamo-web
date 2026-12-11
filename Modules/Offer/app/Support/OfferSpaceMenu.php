@@ -7,6 +7,7 @@ use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
@@ -20,6 +21,7 @@ use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Services\OfferCalendar;
+use Modules\Offer\Services\OfferStatistics;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
 
@@ -273,11 +275,30 @@ final class OfferSpaceMenu
      */
     private function statistics(Offer $offer): array
     {
+        $stats = app(OfferStatistics::class);
+        $locale = app()->getLocale();
+        // Le total, puis les 7 et 30 derniers jours (décision 2026-12-11-statistiques-offre).
+        $recent = fn (string $column, int $total): string => (string) __('offer::offer.stats.recent', [
+            'total' => Number::format($total, locale: $locale),
+            'week' => Number::format($stats->last($offer, $column, 7), locale: $locale),
+            'month' => Number::format($stats->last($offer, $column, 30), locale: $locale),
+        ]);
         $rows = [
-            $this->row('views', __('offer::offer.space.views'), (string) (int) $offer->views_count, ['ios' => 'eye', 'android' => 'visibility']),
-            $this->row('clicks', __('offer::offer.space.clicks'), (string) (int) $offer->clicks_count, ['ios' => 'hand.tap', 'android' => 'touch_app']),
+            $this->row('views', __('offer::offer.space.views'), $recent('views', (int) $offer->views_count), ['ios' => 'eye', 'android' => 'visibility']),
+            $this->row('clicks', __('offer::offer.space.clicks'), $recent('clicks', (int) $offer->clicks_count), ['ios' => 'hand.tap', 'android' => 'touch_app']),
             $this->row('saves', __('offer::offer.space.saves'), (string) $this->saves($offer), ['ios' => 'heart', 'android' => 'favorite']),
         ];
+        // Les réservations reçues sur 30 jours, et pour combien d'ouvertures de la fiche.
+        $bookings = $stats->bookingsSince($offer, 30);
+        $opened = $stats->last($offer, 'clicks', 30);
+        $rows[] = $this->row('conversion', __('offer::offer.stats.conversion'), trans_choice('offer::offer.stats.bookings', $bookings, ['count' => $bookings]).($opened === 0 ? '' : ' · '.__('offer::offer.stats.rate', ['percent' => Number::format(100 * $bookings / $opened, maxPrecision: 1, locale: $locale)])), ['ios' => 'arrow.right.circle', 'android' => 'trending_up']);
+        // Un meublé : l'occupation et les revenus du mois.
+        if (in_array(BookingTypeEnum::STAY, app(DomainRegistry::class)->require()->bookingTypes($offer), true)) {
+            $month = today()->locale($locale);
+            [$taken, $days] = $stats->occupancy($offer, $month);
+            $rows[] = $this->row('occupancy', __('offer::offer.stats.occupancy', ['month' => $month->isoFormat('MMMM')]), __('offer::offer.stats.occupancy_value', ['percent' => (int) round(100 * $taken / $days), 'taken' => $taken, 'days' => $days]), ['ios' => 'bed.double', 'android' => 'hotel']);
+            $rows[] = $this->row('revenue', __('offer::offer.stats.revenue', ['month' => $month->isoFormat('MMMM')]), $stats->revenue($offer, $month, $locale) ?? __('offer::offer.stats.no_revenue'), ['ios' => 'banknote', 'android' => 'payments']);
+        }
         // Sa note, quand elle montre ses avis, comme sa carte (`showsReviews`).
         if ($offer->showsReviews()) {
             $rating = $offer->reviews_avg_rating === null

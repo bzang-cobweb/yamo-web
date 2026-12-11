@@ -268,6 +268,17 @@ return [
         'deleted' => 'Period deleted.',
         'overlap' => 'This period overlaps the one of :period: delete it first.',
     ],
+    // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
+    'stats' => [
+        'recent' => ':total in all · :week over 7 days · :month over 30 days',
+        'conversion' => 'Bookings over 30 days',
+        'bookings' => '{0} None|{1} 1 booking|[2,*] :count bookings',
+        'rate' => ':percent% of page openings',
+        'occupancy' => 'Occupancy in :month',
+        'occupancy_value' => ':percent% (:taken days out of :days)',
+        'revenue' => 'Revenue for :month',
+        'no_revenue' => 'No accepted stay',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplicate',

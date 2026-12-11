@@ -268,6 +268,17 @@ return [
         'deleted' => 'Période supprimée.',
         'overlap' => 'Cette période chevauche celle du :period : supprimez-la d\'abord.',
     ],
+    // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
+    'stats' => [
+        'recent' => ':total au total · :week sur 7 jours · :month sur 30 jours',
+        'conversion' => 'Réservations sur 30 jours',
+        'bookings' => '{0} Aucune|{1} 1 réservation|[2,*] :count réservations',
+        'rate' => ':percent % des ouvertures de la fiche',
+        'occupancy' => 'Occupation en :month',
+        'occupancy_value' => ':percent % (:taken jours sur :days)',
+        'revenue' => 'Revenus de :month',
+        'no_revenue' => 'Aucun séjour accepté',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Dupliquer',

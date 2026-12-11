@@ -11,7 +11,8 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
   lit à l'annulation). À confirmer.
 - **Prix par période (7)** : **pas depuis le calendrier** (le panneau d'un jour n'a qu'un bouton servi ; il faudrait
   changer l'app) mais depuis la page de l'offre. La fiche et les cartes montrent toujours le prix de base.
-- **Deux migrations additives appliquées en local** : `offer_prices` et `bookings.discount`.
+- **Trois migrations additives appliquées en local** : `offer_prices`, `bookings.discount`, `offer_daily_stats`.
+- **Statistiques (3)** : les 7 et 30 jours partent de zéro au déploiement.
 - **Calendrier exporté (9)** : lien signé **sans échéance** (pour qu'un agenda le suive), non révocable.
 
 ## Fait
@@ -41,10 +42,13 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
   (`StayPricing`) jour par jour, réduction déduite et figée (`bookings.discount`) ; « Prix par période » sur la page de
   l'offre (liste et formulaire servis). Décisions `2026-12-11-reductions-semaine-mois` et `2026-12-11-prix-par-periode`.
   Suite 1255 tests verts ; calcul vérifié sur la base MariaDB locale.
+- **3 Statistiques** : vues et clics jour par jour (à partir de maintenant), 7 et 30 jours ; réservations sur 30 jours et
+  taux des ouvertures de la fiche ; occupation et revenus du mois d'un meublé. Décision `2026-12-11-statistiques-offre`.
+  Suite 1256 tests verts ; enregistrement par jour vérifié sur MariaDB.
 
 ## Reste à faire
 
-- Point 3 (voir le contrat).
+- Vérification indépendante finale, contrat et bilan.
 
 ## Décidé seul
 

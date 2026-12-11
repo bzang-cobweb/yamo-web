@@ -268,6 +268,17 @@ return [
         'deleted' => 'Zeitraum gelöscht.',
         'overlap' => 'Dieser Zeitraum überschneidet sich mit dem vom :period: Löschen Sie ihn zuerst.',
     ],
+    // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
+    'stats' => [
+        'recent' => ':total insgesamt · :week in 7 Tagen · :month in 30 Tagen',
+        'conversion' => 'Buchungen in 30 Tagen',
+        'bookings' => '{0} Keine|{1} 1 Buchung|[2,*] :count Buchungen',
+        'rate' => ':percent % der Seitenaufrufe',
+        'occupancy' => 'Belegung im :month',
+        'occupancy_value' => ':percent % (:taken von :days Tagen)',
+        'revenue' => 'Einnahmen im :month',
+        'no_revenue' => 'Kein angenommener Aufenthalt',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplizieren',

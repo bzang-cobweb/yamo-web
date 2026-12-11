@@ -35,6 +35,8 @@ class OfferCounterService
         }
 
         Offer::query()->whereKey($ids)->increment('views_count');
+        // Et jour par jour, pour les 7 et 30 derniers jours (décision 2026-12-11-statistiques-offre).
+        OfferStatistics::record($ids, 'views');
     }
 
     /**
@@ -54,6 +56,7 @@ class OfferCounterService
         }
 
         $offer->increment('clicks_count');
+        OfferStatistics::record([(int) $offer->getKey()], 'clicks');
         // Un membre connecté : l'offre entre en tête de ses « Récemment consultés » (décision 2026-11-27-listes-de-favoris).
         if ($viewer !== null) {
             app(WishlistService::class)->recordView($viewer, $offer);

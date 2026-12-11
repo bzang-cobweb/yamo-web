@@ -133,7 +133,7 @@ class OfferSpaceApiTest extends TestCase
         // Dans un panneau (décision 2026-12-07-statistiques-en-panneau).
         $this->assertSame('sheet', $links['statistics']['opens_in']);
         $stats = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
-        $this->assertSame(['12', '3', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
+        $this->assertSame(['12 au total · 0 sur 7 jours · 0 sur 30 jours', '3 au total · 0 sur 7 jours · 0 sur 30 jours', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
         $this->assertTrue($stats['views']['info']);
         // Une note : la moyenne et le nombre d'avis ; une offre qui ne montre pas ses avis (brouillon) : pas de note.
         $offer->forceFill(['reviews_avg_rating' => 4.5, 'reviews_count' => 3])->save();
