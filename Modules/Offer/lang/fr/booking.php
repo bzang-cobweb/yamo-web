@@ -72,6 +72,7 @@ return [
     'not_cancellable' => 'Cette réservation ne peut plus être annulée.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’une heure de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count heures de l’arrivée.',
+    'cancel_too_late_days' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’un jour de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count jours de l’arrivée.',
     'already_answered' => 'Cette réservation a déjà une réponse.',
     'not_editable' => 'Cette réservation a déjà une réponse : elle ne se modifie plus.',
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
@@ -84,6 +85,7 @@ return [
         'edit_panel' => ['stay' => 'Modifier le séjour', 'visit' => 'Modifier la visite'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule' => '{1} Vous pourrez l\'annuler jusqu\'à :hours heure avant :start.|[2,*] Vous pourrez l\'annuler jusqu\'à :hours heures avant :start.',
+        'cancel_rule_days' => '{1} Vous pourrez l\'annuler jusqu\'à 1 jour avant :start.|[2,*] Vous pourrez l\'annuler jusqu\'à :hours jours avant :start.',
         'cancel_rule_eve' => 'Vous pourrez l\'annuler jusqu\'à la veille de :start.',
         'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite', 'any' => "l'arrivée ou la visite"],
         'stay_title' => 'Réserver',

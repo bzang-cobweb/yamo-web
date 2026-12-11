@@ -72,6 +72,7 @@ return [
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',
+    'cancel_too_late_days' => '{1} Eine angenommene Buchung kann weniger als einen Tag vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Tage vor der Ankunft nicht mehr storniert werden.',
     'already_answered' => 'Diese Buchung wurde bereits beantwortet.',
     'not_editable' => 'Diese Buchung wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
@@ -84,6 +85,7 @@ return [
         'edit_panel' => ['stay' => 'Aufenthalt ändern', 'visit' => 'Besichtigung ändern'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule' => '{1} Sie können sie bis :hours Stunde vor :start stornieren.|[2,*] Sie können sie bis :hours Stunden vor :start stornieren.',
+        'cancel_rule_days' => '{1} Sie können sie bis 1 Tag vor :start stornieren.|[2,*] Sie können sie bis :hours Tage vor :start stornieren.',
         'cancel_rule_eve' => 'Sie können sie bis zum Vortag :start stornieren.',
         'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung', 'any' => 'der Ankunft oder Besichtigung'],
         'stay_title' => 'Buchen',

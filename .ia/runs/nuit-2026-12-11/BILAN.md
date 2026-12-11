@@ -7,6 +7,8 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **Partager (1)** : le lien partagé ouvre la fiche **dans l'app** (`stay://`) ; sans l'app, il n'arrive sur rien
   d'utile — il n'existe pas de fiche web publique. À trancher : une fiche web, ou un renvoi vers les stores. La feuille
   de partage native (tous les canaux) demanderait un changement de l'app.
+- **Règle d'annulation (10)** : changer la règle d'une offre vaut aussi pour ses réservations déjà acceptées (le délai se
+  lit à l'annulation). À confirmer.
 - **Calendrier exporté (9)** : lien signé **sans échéance** (pour qu'un agenda le suive), non révocable.
 
 ## Fait
@@ -29,10 +31,13 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **4, 5 Durée minimum et délai de prévenance** d'un meublé : saisis dans « Prix et disponibilité », appliqués et
   rappelés dans « Réserver », montrés sur la fiche. Décision `2026-12-11-duree-minimum-et-prevenance`. Suite 1252 tests
   verts.
+- **10 Règle d'annulation par offre** : souple (24 h), modérée (5 jours), stricte (14 jours) ; vide, le délai du
+  back-office comme avant. Règle l'annulation, son refus et la note de « Réserver » ; sur la fiche. Décision
+  `2026-12-11-regle-d-annulation-par-offre`. Suite 1253 tests verts.
 
 ## Reste à faire
 
-- Points 10, 6, 7, 3 (voir le contrat).
+- Points 6, 7, 3 (voir le contrat).
 
 ## Décidé seul
 

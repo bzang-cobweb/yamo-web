@@ -241,7 +241,7 @@ class OfferSpaceApiTest extends TestCase
         // Le formulaire de « Prix » : le prix de vente et « Négociable », la valeur actuelle.
         $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey().'.5')->assertOk()->json('data');
         $fields = collect($form['fields'])->keyBy('name');
-        $this->assertSame(['sale_price', 'negotiable', 'status'], $fields->keys()->all());
+        $this->assertSame(['sale_price', 'negotiable', 'cancellation', 'status'], $fields->keys()->all());
         $this->assertEquals(45000000, $fields['sale_price']['default']);
         // « Louer ou vendre » n'est pas dans l'étape : sa condition est tranchée par le serveur, sinon l'app, qui ne la
         // lit pas, cacherait le prix et « Négociable » (décision 2026-12-06-etape-seule-conditions).
@@ -251,7 +251,7 @@ class OfferSpaceApiTest extends TestCase
         // Une location meublée : sa caution, pas les charges d'une longue durée ; le loyer au jour.
         $furnished = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 1]]);
         $rent = collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$furnished->getKey().'.4')->assertOk()->json('data.fields'))->keyBy('name');
-        $this->assertSame(['price', 'deposit', 'min_days', 'notice_days', 'show_taken_dates', 'status'], $rent->keys()->all());
+        $this->assertSame(['price', 'deposit', 'min_days', 'notice_days', 'cancellation', 'show_taken_dates', 'status'], $rent->keys()->all());
         $this->assertSame([], array_filter($rent->pluck('visible_when')->all()));
         $this->assertStringEndsWith('/ jour', (string) $rent['price']['suffix']);
         $this->assertNull($rent['price']['suffix_when']);

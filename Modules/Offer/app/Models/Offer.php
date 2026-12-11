@@ -812,6 +812,18 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     /**
      * Valeur brute d'un attribut du domaine (par langue s'il est traduisible).
      */
+    /**
+     * Les règles d'annulation qu'une offre peut choisir et leur délai, en heures avant le jour de l'arrivée ou de la
+     * visite (décision 2026-12-11-regle-d-annulation-par-offre).
+     */
+    public const CANCELLATION_POLICIES = ['flexible' => 24, 'moderate' => 120, 'strict' => 336];
+
+    /** Le délai d'annulation de l'offre : sa règle, sinon celle de l'application (décision 2026-12-11-regle-d-annulation-par-offre). */
+    public function cancelNoticeHours(): int
+    {
+        return self::CANCELLATION_POLICIES[$this->detail('cancellation')] ?? Setting::cancelNoticeHours();
+    }
+
     public function detail(string $name): mixed
     {
         return ($this->details ?? [])[$name] ?? null;

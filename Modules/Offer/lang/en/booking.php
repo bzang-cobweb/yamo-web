@@ -72,6 +72,7 @@ return [
     'not_cancellable' => 'This booking can no longer be cancelled.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} An accepted booking can no longer be cancelled less than one hour before arrival.|[2,*] An accepted booking can no longer be cancelled less than :count hours before arrival.',
+    'cancel_too_late_days' => '{1} An accepted booking can no longer be cancelled less than a day before arrival.|[2,*] An accepted booking can no longer be cancelled less than :count days before arrival.',
     'already_answered' => 'This booking has already been answered.',
     'not_editable' => 'This booking already has an answer: it can no longer be edited.',
     'unavailable' => 'These dates are not available: please choose other days.',
@@ -84,6 +85,7 @@ return [
         'edit_panel' => ['stay' => 'Edit the stay', 'visit' => 'Edit the visit'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule' => '{1} You can cancel it up to :hours hour before :start.|[2,*] You can cancel it up to :hours hours before :start.',
+        'cancel_rule_days' => '{1} You can cancel it up to 1 day before :start.|[2,*] You can cancel it up to :hours days before :start.',
         'cancel_rule_eve' => 'You can cancel it until the day before :start.',
         'cancel_rule_start' => ['stay' => 'arrival', 'visit' => 'the visit', 'any' => 'arrival or the visit'],
         'stay_title' => 'Book',

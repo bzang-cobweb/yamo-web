@@ -66,6 +66,14 @@ return [
     'months' => 'Monate',
     // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'Tage',
+    // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
+    'cancellation' => 'Stornierungsregel',
+    'cancellation_help' => 'Leer: die Regel der App, angezeigt unter „Buchen“.',
+    'cancellations' => [
+        'flexible' => 'Flexibel: bis 24 Stunden vorher',
+        'moderate' => 'Moderat: bis 5 Tage vorher',
+        'strict' => 'Streng: bis 14 Tage vorher',
+    ],
     'days_count' => '{1} 1 Tag|[2,*] :count Tage',
     'min_days' => 'Mindestaufenthalt',
     'min_days_help' => 'Leer lassen für 1 Tag.',

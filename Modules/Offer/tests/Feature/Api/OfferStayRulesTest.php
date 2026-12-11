@@ -9,12 +9,15 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Tests\TestCase;
 
 /**
  * La durée minimum d'un séjour et le délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance) :
- * saisis dans « Prix et disponibilité », rappelés et appliqués dans « Réserver », montrés sur la fiche.
+ * saisis dans « Prix et disponibilité », rappelés et appliqués dans « Réserver », montrés sur la fiche. La règle
+ * d'annulation de l'offre (décision 2026-12-11-regle-d-annulation-par-offre).
  */
 class OfferStayRulesTest extends TestCase
 {
@@ -83,5 +86,27 @@ class OfferStayRulesTest extends TestCase
         $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay(0, 1))->assertNoContent();
         $facts = collect(collect($this->asUser($this->member())->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.sections'))->firstWhere('key', 'facts')['rows'])->pluck('value', 'label');
         $this->assertFalse($facts->has("Durée minimum d'un séjour") || $facts->has('Délai de prévenance'));
+    }
+
+    public function test_the_offer_cancellation_policy_sets_the_notice(): void
+    {
+        // Décision 2026-12-11-regle-d-annulation-par-offre : modérée, 5 jours ; sans règle, celle de l'application (48 h).
+        $offer = Offer::factory()->for($this->member(), 'user')->create([
+            'status' => 'published', 'price' => '45000',
+            'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'cancellation' => 'moderate'],
+        ]);
+        $guest = $this->member();
+
+        $this->assertSame("Vous pourrez l'annuler jusqu'à 5 jours avant l'arrivée ou la visite.", $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.description'));
+        $facts = collect(collect($this->asUser($guest)->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.sections'))->firstWhere('key', 'facts')['rows'])->pluck('value', 'label');
+        $this->assertSame("Modérée : jusqu'à 5 jours avant", $facts["Règle d'annulation"] ?? null);
+
+        // Acceptée, l'arrivée dans 4 jours : trop tard pour une règle modérée, pas pour celle de l'application.
+        $booking = Booking::factory()->for($offer)->for($guest)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(4), 'check_out' => today()->addDays(6)]);
+        $this->assertTrue($booking->isTooLateToCancel());
+        $this->asUser($guest)->postJson("/api/v1/bookings/{$booking->getKey()}/cancel")->assertForbidden()
+            ->assertJsonPath('message', 'Une réservation acceptée ne peut plus être annulée à moins de 5 jours de l’arrivée.');
+        $offer->forceFill(['details' => [...$offer->details, 'cancellation' => null]])->save();
+        $this->assertFalse($booking->refresh()->isTooLateToCancel());
     }
 }

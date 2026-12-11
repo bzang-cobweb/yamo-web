@@ -324,14 +324,31 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Acceptée, trop près de l'arrivée pour être annulée : moins que le délai réglé dans le back-office (48 heures par
-     * défaut, décision 2026-12-02-annulation-48-heures) avant le début du jour d'arrivée, ou ce jour atteint.
+     * Acceptée, trop près de l'arrivée pour être annulée : moins que le délai de l'offre (sa règle d'annulation, sinon
+     * celui du back-office, 48 heures par défaut : décisions 2026-12-02-annulation-48-heures et
+     * 2026-12-11-regle-d-annulation-par-offre) avant le début du jour d'arrivée, ou ce jour atteint.
      */
     public function isTooLateToCancel(): bool
     {
         $start = $this->check_in->copy()->startOfDay();
 
-        return ! $start->isAfter(today()) || now()->greaterThan($start->copy()->subHours(Setting::cancelNoticeHours()));
+        return ! $start->isAfter(today()) || now()->greaterThan($start->copy()->subHours($this->cancelNoticeHours()));
+    }
+
+    /** Le délai d'annulation de son offre (décision 2026-12-11-regle-d-annulation-par-offre). */
+    public function cancelNoticeHours(): int
+    {
+        return $this->offer?->cancelNoticeHours() ?? Setting::cancelNoticeHours();
+    }
+
+    /**
+     * Le délai d'annulation dit en heures jusqu'à 48, en jours au-delà quand il en fait un compte rond : « 5 jours ».
+     *
+     * @return array{0: string, 1: int} le suffixe de la clé de texte (`''` ou `_days`) et le nombre
+     */
+    public static function noticeWording(int $hours): array
+    {
+        return $hours > 48 && $hours % 24 === 0 ? ['_days', intdiv($hours, 24)] : ['', $hours];
     }
 
     /**

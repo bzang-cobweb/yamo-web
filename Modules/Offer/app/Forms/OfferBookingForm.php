@@ -415,17 +415,19 @@ class OfferBookingForm extends Form
 
     /**
      * La règle d'annulation, en note grise sous l'en-tête, à l'envoi comme à la modification (décision
-     * 2026-12-10-reservation-regle-annulation) : jusqu'au délai réglé au back-office avant le jour de l'arrivée ou de la
-     * visite (`Booking::isTooLateToCancel`).
+     * 2026-12-10-reservation-regle-annulation) : jusqu'au délai de l'offre (sa règle d'annulation, sinon celui du
+     * back-office : décision 2026-12-11-regle-d-annulation-par-offre) avant le jour de l'arrivée ou de la visite
+     * (`Booking::isTooLateToCancel`).
      */
     public function description(): ?string
     {
-        $hours = Setting::cancelNoticeHours();
+        $hours = $this->offer?->cancelNoticeHours() ?? Setting::cancelNoticeHours();
         $start = (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value));
+        [$unit, $count] = Booking::noticeWording($hours);
 
         return $hours === 0
             ? (string) __('offer::booking.form.cancel_rule_eve', ['start' => $start])
-            : (string) trans_choice('offer::booking.form.cancel_rule', $hours, ['hours' => $hours, 'start' => $start]);
+            : (string) trans_choice('offer::booking.form.cancel_rule'.$unit, $count, ['hours' => $count, 'start' => $start]);
     }
 
     /**

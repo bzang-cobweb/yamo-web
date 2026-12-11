@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Policies;
 
-use App\Models\Setting;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
@@ -77,7 +76,9 @@ class BookingPolicy
         }
         // Acceptée, trop près de l'arrivée : le délai le dit (décision 2026-12-02-annulation-48-heures).
         if ($booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in->copy()->startOfDay()->isAfter(today())) {
-            return Response::deny(trans_choice('offer::booking.cancel_too_late', Setting::cancelNoticeHours(), ['count' => Setting::cancelNoticeHours()]));
+            [$unit, $count] = Booking::noticeWording($booking->cancelNoticeHours());
+
+            return Response::deny(trans_choice('offer::booking.cancel_too_late'.$unit, $count, ['count' => $count]));
         }
 
         return Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.not_cancellable'));

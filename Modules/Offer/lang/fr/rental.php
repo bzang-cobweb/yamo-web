@@ -66,6 +66,14 @@ return [
     'months' => 'mois',
     // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'jours',
+    // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
+    'cancellation' => 'Règle d\'annulation',
+    'cancellation_help' => 'Vide : la règle de l\'application, rappelée dans « Réserver ».',
+    'cancellations' => [
+        'flexible' => 'Souple : jusqu\'à 24 heures avant',
+        'moderate' => 'Modérée : jusqu\'à 5 jours avant',
+        'strict' => 'Stricte : jusqu\'à 14 jours avant',
+    ],
     'days_count' => '{1} 1 jour|[2,*] :count jours',
     'min_days' => 'Durée minimum d\'un séjour',
     'min_days_help' => 'Laissez vide pour 1 jour.',
