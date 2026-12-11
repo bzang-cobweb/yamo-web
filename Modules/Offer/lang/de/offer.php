@@ -237,6 +237,10 @@ return [
     ],
     // Die Seite eines Angebots, geöffnet über seine Karte in « Meine Angebote » (Entscheidung 2026-12-05-page-offre).
     'space' => [
+        // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
+        'duplicate' => 'Duplizieren',
+        'duplicated' => 'Angebot dupliziert: Die Kopie ist ein Entwurf in „Meine Angebote“.',
+        'copy_suffix' => '(Kopie)',
         'remove' => 'Löschen',
         'remove_confirm' => 'Dieses Angebot löschen?',
         'removed' => 'Angebot gelöscht.',

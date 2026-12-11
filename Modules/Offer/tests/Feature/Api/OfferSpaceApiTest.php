@@ -146,8 +146,9 @@ class OfferSpaceApiTest extends TestCase
         $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
         config(['offer.domain' => 'rental']);
 
-        // Le menu ⋮ : sa fiche, « Dépublier » non (une demande en cours), « Supprimer » non (une demande en cours).
-        $this->assertSame(['public'], array_column($page['menu'], 'key'));
+        // Le menu ⋮ : sa fiche, « Dépublier » non (une demande en cours), « Dupliquer », « Supprimer » non (une demande en
+        // cours).
+        $this->assertSame(['public', 'duplicate'], array_column($page['menu'], 'key'));
     }
 
     public function test_a_draft_offers_publish_and_delete_and_no_subscription(): void
@@ -160,7 +161,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertNotContains('subscription', array_column($page['data'], 'key'));
         $this->assertNull($page['footer']);
         $menu = collect($page['menu'])->keyBy('key');
-        $this->assertSame(['public', 'publish', 'remove'], $menu->keys()->all());
+        $this->assertSame(['public', 'publish', 'duplicate', 'remove'], $menu->keys()->all());
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'reload'], [$menu['publish']['method'], $menu['publish']['endpoint'], $menu['publish']['success']['action']]);
         $this->assertSame(['Supprimer', 'Supprimer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
 

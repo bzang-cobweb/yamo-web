@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     Route::delete('{offer}', [OfferController::class, 'destroy'])->can('delete', 'offer')->name('destroy');
     // Publier ou repasser en brouillon, depuis le menu de « Mes logements » (décision 2026-11-23-publier-depublier-menu).
     Route::post('{offer}/publish', [OfferController::class, 'publish'])->can('publish', 'offer')->name('publish');
+    // Dupliquer son offre, en brouillon (décision 2026-12-11-dupliquer-une-offre).
+    Route::post('{offer}/duplicate', [OfferController::class, 'duplicate'])->can('duplicate', 'offer')->name('duplicate');
     Route::post('{offer}/unpublish', [OfferController::class, 'unpublish'])->can('unpublish', 'offer')->name('unpublish');
     // Prolonger sa période d'affichage, depuis le menu de « Mes offres » (décision 2026-12-03-prolonger-offre).
     Route::post('{offer}/extend', [OfferController::class, 'extend'])->can('extend', 'offer')->name('extend');

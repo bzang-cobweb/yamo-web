@@ -237,6 +237,10 @@ return [
     ],
     // An offer's page, opened from its « My offers » card (decision 2026-12-05-page-offre).
     'space' => [
+        // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
+        'duplicate' => 'Duplicate',
+        'duplicated' => 'Offer duplicated: the copy is a draft in “My offers”.',
+        'copy_suffix' => '(copy)',
         'remove' => 'Delete',
         'remove_confirm' => 'Delete this offer?',
         'removed' => 'Offer deleted.',

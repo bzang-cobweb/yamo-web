@@ -237,6 +237,10 @@ return [
     ],
     // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
     'space' => [
+        // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
+        'duplicate' => 'Dupliquer',
+        'duplicated' => 'Offre dupliquée : la copie est en brouillon dans « Mes offres ».',
+        'copy_suffix' => '(copie)',
         'remove' => 'Supprimer',
         'remove_confirm' => 'Supprimer cette offre ?',
         'removed' => 'Offre supprimée.',

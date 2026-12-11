@@ -103,6 +103,14 @@ class OfferController
     /**
      * Publier son brouillon (décision 2026-11-23-publier-depublier-menu).
      */
+    /** Une copie de son offre, en brouillon (décision 2026-12-11-dupliquer-une-offre). */
+    public function duplicate(Offer $offer, OfferService $offerService): Response
+    {
+        $offerService->duplicate($offer);
+
+        return response()->noContent();
+    }
+
     public function publish(Offer $offer, OfferService $offerService): Response
     {
         $offerService->changeStatus($offer, OfferStatusEnum::PUBLISHED);

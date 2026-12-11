@@ -164,6 +164,12 @@ final class OfferSpaceMenu
                     'label' => __('offer::offer.list.unpublish'),
                     ...Submission::toRoute('api.v1.offers.unpublish', SuccessAction::RELOAD, __('offer::offer.list.unpublished'), parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
+                // « Dupliquer » : une copie en brouillon, de retour dans « Mes offres » (décision 2026-12-11-dupliquer-une-offre).
+                $gate->allows('duplicate', $offer) ? [
+                    'key' => 'duplicate',
+                    'label' => __('offer::offer.space.duplicate'),
+                    ...Submission::toRoute('api.v1.offers.duplicate', SuccessAction::BACK, __('offer::offer.space.duplicated'), parameters: ['offer' => $offer->getKey()])->toArray(),
+                ] : null,
                 $gate->allows('delete', $offer) ? [
                     'key' => 'remove',
                     // « Supprimer », comme la page d'un partenaire (décision 2026-12-05-page-offre-titre).

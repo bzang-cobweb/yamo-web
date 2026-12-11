@@ -4,6 +4,7 @@ namespace Modules\Offer\Services;
 
 use Bza\Form\Enums\FieldType;
 use Bza\Form\Support\Field;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\PhoneNumbers;
@@ -66,6 +67,35 @@ class OfferService
     public function changeStatus(Offer $offer, OfferStatusEnum $status): void
     {
         $offer->update(['status' => $status]);
+    }
+
+    /**
+     * Une copie de l'offre, en brouillon, pour en créer une proche (décision 2026-12-11-dupliquer-une-offre) : ses textes
+     * (titre suivi de « (copie) »), ses caractéristiques, son prix, ses règles, son adresse et son indication, ses blocs
+     * d'informations et ses photos ; ni réservations, ni avis, ni jours bloqués, ni abonnement ni dates d'affichage, ni
+     * compteurs.
+     */
+    public function duplicate(Offer $offer): Offer
+    {
+        return DB::transaction(function () use ($offer): Offer {
+            $copy = $offer->replicate(['url', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at', 'views_count', 'clicks_count', 'reviews_avg_rating', 'reviews_count']);
+            $copy->status = OfferStatusEnum::DRAFT;
+            $copy->setTranslations('title', collect($offer->getTranslations('title'))
+                ->map(fn (string $title, string $locale): string => $title.' '.__('offer::offer.space.copy_suffix', [], $locale))->all());
+            $copy->save();
+
+            if ($offer->offerAddress !== null) {
+                $copy->offerAddress()->save($offer->offerAddress->replicate(['offer_id']));
+            }
+            foreach ($offer->informations as $information) {
+                $copy->informations()->save($information->replicate(['offer_id']));
+            }
+            foreach ($offer->getMedia(Offer::PHOTOS) as $photo) {
+                $photo->copy($copy, Offer::PHOTOS);
+            }
+
+            return $copy;
+        });
     }
 
     /**

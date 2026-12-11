@@ -237,6 +237,12 @@ class OfferPolicy
         return $this->owns($user, $offer);
     }
 
+    /** Dupliquer son offre : la sienne, et le droit d'en ajouter une (décision 2026-12-11-dupliquer-une-offre). */
+    public function duplicate(User $user, Offer $offer): bool
+    {
+        return $this->owns($user, $offer) && $this->create($user);
+    }
+
     /** Publier son brouillon, depuis le menu de « Mes logements » (décision 2026-11-23-publier-depublier-menu). */
     public function publish(User $user, Offer $offer): Response
     {
