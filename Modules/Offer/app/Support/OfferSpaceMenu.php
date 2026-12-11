@@ -51,6 +51,22 @@ final class OfferSpaceMenu
         return self::PREFIX.'.'.($offer instanceof Offer ? $offer->getKey() : $offer);
     }
 
+    /**
+     * « Annonce complète à 60 % · Ajoutez encore 2 photos » : le pourcentage des critères remplis et le premier qui manque ;
+     * `null` quand tout est rempli ou que le domaine n'a pas de critère (décision 2026-12-11-qualite-de-l-annonce).
+     */
+    public static function quality(Offer $offer, string $locale): ?string
+    {
+        $checks = collect(app(DomainRegistry::class)->require()->qualityChecks($offer, $locale));
+        $missing = $checks->where('ok', false);
+        if ($missing->isEmpty()) {
+            return null;
+        }
+        $percent = (int) floor(100 * ($checks->count() - $missing->count()) / $checks->count());
+
+        return __('offer::offer.quality.title', ['percent' => $percent], $locale).' · '.$missing->first()['missing'];
+    }
+
     /** Le chemin de l'app qui l'ouvre. */
     public static function link(Offer $offer): string
     {
@@ -102,8 +118,10 @@ final class OfferSpaceMenu
         $gate = Gate::forUser($user);
         $links = [];
 
-        // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
-        $links[] = $this->entry('information', __('offer::offer.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('offer::offer.space.information_description'), ['menu' => self::name($offer).'.info']);
+        // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes). Incomplète,
+        // en deuxième ligne : « Annonce complète à 60 % · <la première chose à faire> » (décision
+        // 2026-12-11-qualite-de-l-annonce).
+        $links[] = $this->entry('information', __('offer::offer.space.information'), ['ios' => 'info.circle', 'android' => 'info'], self::quality($offer, $locale) ?? __('offer::offer.space.information_description'), ['menu' => self::name($offer).'.info']);
         // « Calendrier » : ses demandes en attente en deuxième ligne, ouvert sur la première à traiter.
         $pending = $offer->bookings()->awaitingAnswer()->count();
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
@@ -214,6 +232,7 @@ final class OfferSpaceMenu
         // Les étapes que l'offre affiche : pas « Règles » ni « Prix et disponibilité » pour une vente (décision
         // 2026-12-06-contrat-vente) ; le rang reste celui du formulaire entier.
         $values = app(DomainRegistry::class)->require()->detailValues($offer);
+        $checks = collect(app(DomainRegistry::class)->require()->qualityChecks($offer, $user->preferredLocale()));
         foreach ($form->allSteps() as $index => $step) {
             if ($step->fields === [OfferForm::CONTENT_LOCALE] || ! $step->isVisibleFor($values)) {
                 continue;
@@ -225,6 +244,12 @@ final class OfferSpaceMenu
                 ['informations'] => (string) __('offer::offer.informations.help'),
                 default => implode(', ', array_values(array_unique(array_filter(array_map(fn (string $name): string => $labels[$name] ?? '', $step->fields))))),
             };
+            // Ce qui manque à l'étape pour une annonce complète, à la place de ses champs ; après le nombre de photos
+            // (décision 2026-12-11-qualite-de-l-annonce).
+            $missing = $checks->whereIn('field', $step->fields)->where('ok', false)->pluck('missing')->implode(' · ');
+            if ($missing !== '') {
+                $description = $step->fields === ['photos'] ? $description.' · '.$missing : $missing;
+            }
             $links[] = $this->entry('step-'.($index + 1), (string) $step->title, ['ios' => 'square.and.pencil', 'android' => 'edit'], $description === '' ? null : $description, ['form' => OfferForm::name(), 'record' => OfferForm::record($offer, $index + 1)]);
         }
 

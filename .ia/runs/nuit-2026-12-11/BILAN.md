@@ -20,10 +20,13 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **9 Exporter le calendrier** : « Exporter le calendrier » dans le menu ⋮ : `.ics` signé sans échéance (réservations
   acceptées, jours bloqués, sans donnée du client). La mise en forme iCalendar est désormais partagée (`Support\Ics`)
   avec le calendrier d'une réservation. Décision `2026-12-11-exporter-le-calendrier`. Suite 1248 tests verts.
+- **2 Qualité** : sous « Informations », « Annonce complète à 60 % · <première chose à faire> » ; dans « Informations »,
+  ce qui manque sous chaque étape (5 photos, 150 caractères de description, adresse, surface et équipements pour un
+  bien bâti). Décision `2026-12-11-qualite-de-l-annonce`. Suite 1249 tests verts.
 
 ## Reste à faire
 
-- Points 2, 4, 5, 10, 6, 7, 3 (voir le contrat).
+- Points 4, 5, 10, 6, 7, 3 (voir le contrat).
 
 ## Décidé seul
 

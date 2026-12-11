@@ -489,6 +489,30 @@ class RentalDomain extends Domain
         return ['category_id'];
     }
 
+    /** Le nombre de photos et la longueur de description d'une annonce complète (décision 2026-12-11-qualite-de-l-annonce). */
+    public const QUALITY_PHOTOS = 5;
+
+    public const QUALITY_DESCRIPTION = 150;
+
+    /**
+     * Au moins 5 photos, une description de 150 caractères, l'adresse ; pour un bien bâti, la surface et les équipements
+     * (décision 2026-12-11-qualite-de-l-annonce).
+     */
+    public function qualityChecks(Offer $offer, string $locale): array
+    {
+        $photos = $offer->getMedia(Offer::PHOTOS)->count();
+        $building = in_array($this->detailValues($offer)['property_type'] ?? null, self::buildingTypes(), true);
+        $check = fn (string $field, bool $ok, string $missing): array => ['field' => $field, 'ok' => $ok, 'missing' => $missing];
+
+        return array_values(array_filter([
+            $check('photos', $photos >= self::QUALITY_PHOTOS, trans_choice('offer::offer.quality.photos', max(1, self::QUALITY_PHOTOS - $photos), ['count' => max(1, self::QUALITY_PHOTOS - $photos)], $locale)),
+            $check('description', mb_strlen(trim((string) $offer->getTranslation('description', $locale))) >= self::QUALITY_DESCRIPTION, (string) __('offer::offer.quality.description', ['count' => self::QUALITY_DESCRIPTION], $locale)),
+            $building ? $check('surface', filled($offer->detail('surface')), (string) __('offer::offer.quality.surface', [], $locale)) : null,
+            $building ? $check('feature_flags', $this->checkedFlags($offer, 'feature_flags') !== [], (string) __('offer::offer.quality.features', [], $locale)) : null,
+            $check('street', filled($offer->address?->street), (string) __('offer::offer.quality.address', [], $locale)),
+        ]));
+    }
+
     public function formSteps(): array
     {
         return [

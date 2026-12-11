@@ -242,6 +242,15 @@ return [
         'visit' => 'Visit',
         'blocked' => 'Unavailable',
     ],
+    // La qualité de l'annonce (décision 2026-12-11-qualite-de-l-annonce).
+    'quality' => [
+        'title' => 'Listing :percent% complete',
+        'photos' => '{1} Add 1 more photo|[2,*] Add :count more photos',
+        'description' => 'Describe the place in more detail (at least :count characters)',
+        'surface' => 'Give the surface area',
+        'features' => 'List the amenities',
+        'address' => 'Give the address',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplicate',

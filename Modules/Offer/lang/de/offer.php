@@ -242,6 +242,15 @@ return [
         'visit' => 'Besichtigung',
         'blocked' => 'Nicht verfügbar',
     ],
+    // La qualité de l'annonce (décision 2026-12-11-qualite-de-l-annonce).
+    'quality' => [
+        'title' => 'Anzeige zu :percent % vollständig',
+        'photos' => '{1} Noch 1 Foto hinzufügen|[2,*] Noch :count Fotos hinzufügen',
+        'description' => 'Beschreiben Sie die Unterkunft ausführlicher (mindestens :count Zeichen)',
+        'surface' => 'Geben Sie die Fläche an',
+        'features' => 'Geben Sie die Ausstattung an',
+        'address' => 'Geben Sie die Adresse an',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplizieren',

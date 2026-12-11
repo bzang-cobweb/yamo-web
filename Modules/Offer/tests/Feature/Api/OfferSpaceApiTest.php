@@ -294,8 +294,9 @@ class OfferSpaceApiTest extends TestCase
         $offer->addMedia(UploadedFile::fake()->image('salon.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
         $block = $offer->informations()->create(['title' => ['fr' => 'Parking'], 'description' => ['fr' => 'Deux places'], 'position' => 0]);
         $steps = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->json('data'))->keyBy('label');
-        // « Photos » : leur nombre en deuxième ligne ; « Informations » : la description du champ.
-        $this->assertSame('1 photo', $steps['Photos']['description']);
+        // « Photos » : leur nombre en deuxième ligne, et ce qui manque (décision 2026-12-11-qualite-de-l-annonce) ;
+        // « Informations » : la description du champ.
+        $this->assertSame('1 photo · Ajoutez encore 4 photos', $steps['Photos']['description']);
         $this->assertStringStartsWith("Des blocs d'informations pratiques", $steps['Informations']['description']);
 
         // Comme « Présentation » : le formulaire de l'étape, la langue de saisie en tête, puis les blocs, chacun dans un

@@ -118,6 +118,17 @@ abstract class Domain
         return [];
     }
 
+    /**
+     * La qualité de l'annonce (décision 2026-12-11-qualite-de-l-annonce) : chaque critère, le champ de l'étape où le
+     * compléter, s'il est rempli et ce qu'il faut faire sinon. Aucun par défaut.
+     *
+     * @return list<array{field: string, ok: bool, missing: string}>
+     */
+    public function qualityChecks(Offer $offer, string $locale): array
+    {
+        return [];
+    }
+
     /** L'offre a-t-elle des règles (sa section « Règles », l'âge minimum) ? Oui par défaut. */
     public function hasRules(Offer $offer): bool
     {
