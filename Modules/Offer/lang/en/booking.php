@@ -30,6 +30,7 @@ return [
         'total' => 'Total',
         'total_without_charges' => 'Total (excl. charges)',
         'charges' => 'Monthly charges',
+        'discount' => 'Discount',
         'deposit' => 'Deposit',
         'deposit_months' => '{0} :count months of deposit|{1} :count month of deposit|[2,*] :count months of deposit',
         'advance_months' => '{0} :count months in advance|{1} :count month in advance|[2,*] :count months in advance',
@@ -119,6 +120,9 @@ return [
         'updated' => ':Request updated.',
         'edit' => 'Edit',
         'too_far' => 'Choose a date within the next :days days.',
+        // Réductions (décision 2026-12-11-reductions-semaine-mois).
+        'discount' => 'Discount: :list.',
+        'discount_from' => ':percent% from :days days',
         // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Stay of at least :days days.',
         'notice_days' => '{1} Book at least 1 day in advance.|[2,*] Book at least :days days in advance.',

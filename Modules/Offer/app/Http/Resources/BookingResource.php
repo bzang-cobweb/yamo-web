@@ -211,6 +211,8 @@ class BookingResource extends JsonResource
         $money = fn (float $amount): string => Number::currency($amount, (string) $booking->currency, $locale);
 
         return [
+            // La réduction à la semaine ou au mois, figée à l'envoi (décision 2026-12-11-reductions-semaine-mois).
+            ...((float) $booking->discount > 0 ? [['key' => 'discount', 'label' => __('offer::booking.lines.discount'), 'value' => '−'.$money((float) $booking->discount)]] : []),
             // Toujours, 0 sans montant (décision 2026-11-20-caution-meuble-toujours).
             ['key' => 'deposit', 'label' => __('offer::booking.lines.deposit'), 'value' => $money($deposit)],
             // Le total, seulement s'il dépasse 0 (décision 2026-11-20-total-positif).

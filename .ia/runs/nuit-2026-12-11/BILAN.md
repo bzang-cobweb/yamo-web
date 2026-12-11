@@ -9,6 +9,9 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
   de partage native (tous les canaux) demanderait un changement de l'app.
 - **Règle d'annulation (10)** : changer la règle d'une offre vaut aussi pour ses réservations déjà acceptées (le délai se
   lit à l'annulation). À confirmer.
+- **Prix par période (7)** : **pas depuis le calendrier** (le panneau d'un jour n'a qu'un bouton servi ; il faudrait
+  changer l'app) mais depuis la page de l'offre. La fiche et les cartes montrent toujours le prix de base.
+- **Deux migrations additives appliquées en local** : `offer_prices` et `bookings.discount`.
 - **Calendrier exporté (9)** : lien signé **sans échéance** (pour qu'un agenda le suive), non révocable.
 
 ## Fait
@@ -34,10 +37,14 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **10 Règle d'annulation par offre** : souple (24 h), modérée (5 jours), stricte (14 jours) ; vide, le délai du
   back-office comme avant. Règle l'annulation, son refus et la note de « Réserver » ; sur la fiche. Décision
   `2026-12-11-regle-d-annulation-par-offre`. Suite 1253 tests verts.
+- **6 Réductions** (semaine dès 7 jours, mois dès 28) et **7 Prix par période** : un même calcul du séjour
+  (`StayPricing`) jour par jour, réduction déduite et figée (`bookings.discount`) ; « Prix par période » sur la page de
+  l'offre (liste et formulaire servis). Décisions `2026-12-11-reductions-semaine-mois` et `2026-12-11-prix-par-periode`.
+  Suite 1255 tests verts ; calcul vérifié sur la base MariaDB locale.
 
 ## Reste à faire
 
-- Points 6, 7, 3 (voir le contrat).
+- Point 3 (voir le contrat).
 
 ## Décidé seul
 

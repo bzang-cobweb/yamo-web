@@ -191,7 +191,7 @@ final class BookingSpaceMenu
     private const CONTACT = ['member', 'phone', 'email', 'contact'];
 
     /** Les lignes d'un bloc « Prix ». */
-    private const PRICE = ['price', 'rent', 'charges', 'deposit', 'advance', 'total'];
+    private const PRICE = ['price', 'rent', 'charges', 'discount', 'deposit', 'advance', 'total'];
 
     /** Des lignes qui n'apparaissent pas : l'offre (dans l'en-tête), WhatsApp (le téléphone suffit). */
     private const SKIPPED = [OfferInfoLine::KEY, 'whatsapp', 'review'];

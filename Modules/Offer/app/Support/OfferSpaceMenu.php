@@ -11,9 +11,11 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\OfferCardTitle;
+use Modules\Offer\Lists\OfferPriceListing;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
@@ -125,6 +127,14 @@ final class OfferSpaceMenu
         // « Calendrier » : ses demandes en attente en deuxième ligne, ouvert sur la première à traiter.
         $pending = $offer->bookings()->awaitingAnswer()->count();
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
+        // « Prix par période » : une meublée, ses périodes à venir en deuxième ligne (décision 2026-12-11-prix-par-periode).
+        if (in_array(BookingTypeEnum::STAY, app(DomainRegistry::class)->require()->bookingTypes($offer), true)) {
+            $periods = $offer->prices()->whereDate('ends_on', '>=', today()->toDateString())->count();
+            $links[] = $this->entry('prices', __('offer::offer.prices.title'), ['ios' => 'tag', 'android' => 'sell'], $periods === 0 ? __('offer::offer.prices.none') : trans_choice('offer::offer.prices.count', $periods, ['count' => $periods]), [
+                'list' => OfferPriceListing::name(),
+                'filter' => [OfferPriceListing::OFFER => (string) $offer->getKey()],
+            ]);
+        }
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification ; ses non lues en
         // deuxième ligne (décision 2026-12-05-page-offre-reservations-abonnement).
         // Ses conversations non lues (chantier 2026-12-08-conversations).

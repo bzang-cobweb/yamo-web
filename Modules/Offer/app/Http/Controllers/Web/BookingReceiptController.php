@@ -15,7 +15,7 @@ use Modules\Offer\Models\Booking;
 final class BookingReceiptController
 {
     /** Les lignes du prix, comme le bloc « Prix » de la page de la réservation. */
-    private const PRICE = ['price', 'rent', 'charges', 'deposit', 'advance', 'total'];
+    private const PRICE = ['price', 'rent', 'charges', 'discount', 'deposit', 'advance', 'total'];
 
     public function __invoke(Request $request, Booking $booking): View
     {

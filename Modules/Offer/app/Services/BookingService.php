@@ -40,7 +40,25 @@ class BookingService
     /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
     public const REMINDER = 'reminder';
 
-    public function __construct(private readonly OfferAvailability $availability) {}
+    public function __construct(private readonly OfferAvailability $availability, private readonly StayPricing $pricing) {}
+
+    /**
+     * Le total et la réduction d'un séjour modifié, au prix par jour figé à l'envoi ; une visite : rien.
+     *
+     * @return array{total?: string|null, discount?: string|null}
+     */
+    private function totals(Booking $booking, Carbon $checkIn, ?Carbon $checkOut, ?int $days): array
+    {
+        if ($booking->unit_price === null || $days === null || $checkOut === null || $booking->offer === null) {
+            return ['total' => null, 'discount' => null];
+        }
+        $quote = $this->pricing->quote($booking->offer, $checkIn, $checkOut, (float) $booking->unit_price);
+
+        return [
+            'total' => number_format($quote['total'], 2, '.', ''),
+            'discount' => $quote['discount'] <= 0 ? null : number_format($quote['discount'], 2, '.', ''),
+        ];
+    }
 
     /**
      * Une demande validée par `OfferBookingForm` : séjour (arrivée, départ,
@@ -64,7 +82,9 @@ class BookingService
         $unitPrice = $type === BookingTypeEnum::STAY ? $offer->price : null;
         $guests = $type === BookingTypeEnum::STAY ? (int) ($data['guests'] ?? 1) : null;
 
-        return DB::transaction(function () use ($user, $offer, $type, $checkIn, $checkOut, $days, $guests, $message, $unitPrice): Booking {
+        $quote = $unitPrice === null || $days === null || $checkOut === null ? null : $this->pricing->quote($offer, $checkIn, $checkOut);
+
+        return DB::transaction(function () use ($user, $offer, $type, $checkIn, $checkOut, $guests, $message, $unitPrice, $quote): Booking {
             // Un jour bloqué ou une nuit déjà prise : refusé (décision 2026-11-19-contrat-calendrier-offre).
             $this->lock($offer);
             if ($this->availability->conflicts($offer, $type, $checkIn, $checkOut)) {
@@ -79,7 +99,10 @@ class BookingService
                 'guests' => $guests,
                 'message' => $message === '' ? null : $message,
                 'unit_price' => $unitPrice,
-                'total' => $unitPrice === null || $days === null ? null : number_format((float) $unitPrice * $days, 2, '.', ''),
+                // Le total au prix de chaque jour (sa période, sinon celui de l'offre), réduction déduite (décisions
+                // 2026-12-11-prix-par-periode et 2026-12-11-reductions-semaine-mois).
+                'total' => $quote === null ? null : number_format($quote['total'], 2, '.', ''),
+                'discount' => $quote === null || $quote['discount'] <= 0 ? null : number_format($quote['discount'], 2, '.', ''),
                 'currency' => $unitPrice === null ? null : $offer->currency,
                 'status' => BookingStatusEnum::PENDING,
                 // L'échéance de réponse, fixée à l'envoi (décision 2026-12-10-delai-de-reponse) ; sans délai réglé, aucune.
@@ -126,7 +149,9 @@ class BookingService
                 'check_out' => $checkOut,
                 'guests' => $stay ? (int) ($data['guests'] ?? $booking->guests ?? 1) : null,
                 'message' => $message === '' ? null : $message,
-                'total' => $booking->unit_price === null || $days === null ? null : number_format((float) $booking->unit_price * $days, 2, '.', ''),
+                // Recalculé au prix figé, les périodes et la réduction de l'offre comprises (décisions
+                // 2026-12-11-prix-par-periode et 2026-12-11-reductions-semaine-mois).
+                ...$this->totals($booking, $checkIn, $checkOut, $days),
             ])->save();
 
             // « Demande modifiée » : ce qui a changé, avant et après ; le message, s'il a changé (amendement A).

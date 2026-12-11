@@ -97,7 +97,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame([$title, $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
 
         $links = collect($page['data'])->keyBy('key');
-        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
+        $this->assertSame(['information', 'calendar', 'prices', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         // « Messages » : ses échanges dans la liste des conversations, l'offre et le sujet choisis (chantier 2026-12-08-conversations).
@@ -251,7 +251,7 @@ class OfferSpaceApiTest extends TestCase
         // Une location meublée : sa caution, pas les charges d'une longue durée ; le loyer au jour.
         $furnished = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 1]]);
         $rent = collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$furnished->getKey().'.4')->assertOk()->json('data.fields'))->keyBy('name');
-        $this->assertSame(['price', 'deposit', 'min_days', 'notice_days', 'cancellation', 'show_taken_dates', 'status'], $rent->keys()->all());
+        $this->assertSame(['price', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'show_taken_dates', 'status'], $rent->keys()->all());
         $this->assertSame([], array_filter($rent->pluck('visible_when')->all()));
         $this->assertStringEndsWith('/ jour', (string) $rent['price']['suffix']);
         $this->assertNull($rent['price']['suffix_when']);

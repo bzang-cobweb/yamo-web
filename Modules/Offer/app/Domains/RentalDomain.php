@@ -344,6 +344,20 @@ class RentalDomain extends Domain
                 ->suffix(__('offer::rental.days'))
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
                 ->rules(['integer', 'min:0', 'max:60']),
+            // Les réductions d'un séjour meublé à la semaine (7 jours et plus) et au mois (28 jours et plus), en pour cent,
+            // facultatives (décision 2026-12-11-reductions-semaine-mois).
+            Field::number('weekly_discount')
+                ->label(__('offer::rental.weekly_discount'))
+                ->help(__('offer::rental.weekly_discount_help'))
+                ->suffix('%')
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->rules(['integer', 'min:0', 'max:90']),
+            Field::number('monthly_discount')
+                ->label(__('offer::rental.monthly_discount'))
+                ->help(__('offer::rental.monthly_discount_help'))
+                ->suffix('%')
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->rules(['integer', 'min:0', 'max:90']),
             // La règle d'annulation de l'offre, facultative : vide, celle de l'application (décision
             // 2026-12-11-regle-d-annulation-par-offre).
             Field::select('cancellation')
@@ -455,7 +469,7 @@ class RentalDomain extends Domain
 
         // La caution d'un meublé, elle, s'affiche toujours, 0 sans montant (décision 2026-11-20-caution-meuble-toujours).
         // Sans durée minimum (1 jour) ni délai de prévenance : rien à dire (décision 2026-12-11-duree-minimum-et-prevenance).
-        foreach (['charges', 'deposit_months', 'advance_months', 'notice_days'] as $name) {
+        foreach (['charges', 'deposit_months', 'advance_months', 'notice_days', 'weekly_discount', 'monthly_discount'] as $name) {
             if (! is_numeric($value = $offer->detail($name)) || (float) $value <= 0) {
                 unset($facts[$name]);
             }
@@ -552,7 +566,7 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
             ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'cancellation', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).

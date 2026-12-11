@@ -66,6 +66,11 @@ return [
     'months' => 'mois',
     // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'jours',
+    // Réductions à la semaine et au mois (décision 2026-12-11-reductions-semaine-mois).
+    'weekly_discount' => 'Réduction à la semaine',
+    'weekly_discount_help' => 'Pour un séjour de 7 jours ou plus, en pour cent.',
+    'monthly_discount' => 'Réduction au mois',
+    'monthly_discount_help' => 'Pour un séjour de 28 jours ou plus, en pour cent.',
     // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
     'cancellation' => 'Règle d\'annulation',
     'cancellation_help' => 'Vide : la règle de l\'application, rappelée dans « Réserver ».',

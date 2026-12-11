@@ -251,6 +251,23 @@ return [
         'features' => 'List the amenities',
         'address' => 'Give the address',
     ],
+    // Les prix par période (décision 2026-12-11-prix-par-periode).
+    'prices' => [
+        'title' => 'Prices by period',
+        'none' => 'The same price every day',
+        'count' => '{1} 1 upcoming period|[2,*] :count upcoming periods',
+        'empty' => 'No prices by period: the offer\'s price applies every day.',
+        'create' => 'Add a period',
+        'add' => 'Add',
+        'starts_on' => 'From',
+        'ends_on' => 'To (included)',
+        'price' => 'Price per day',
+        'created' => 'Period added.',
+        'delete' => 'Delete',
+        'delete_confirm' => 'Delete this period?',
+        'deleted' => 'Period deleted.',
+        'overlap' => 'This period overlaps the one of :period: delete it first.',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplicate',

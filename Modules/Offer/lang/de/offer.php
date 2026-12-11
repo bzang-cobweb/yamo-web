@@ -251,6 +251,23 @@ return [
         'features' => 'Geben Sie die Ausstattung an',
         'address' => 'Geben Sie die Adresse an',
     ],
+    // Les prix par période (décision 2026-12-11-prix-par-periode).
+    'prices' => [
+        'title' => 'Preise nach Zeitraum',
+        'none' => 'Jeden Tag derselbe Preis',
+        'count' => '{1} 1 kommender Zeitraum|[2,*] :count kommende Zeiträume',
+        'empty' => 'Keine Preise nach Zeitraum: Der Preis des Angebots gilt jeden Tag.',
+        'create' => 'Zeitraum hinzufügen',
+        'add' => 'Hinzufügen',
+        'starts_on' => 'Vom',
+        'ends_on' => 'Bis (einschließlich)',
+        'price' => 'Preis pro Tag',
+        'created' => 'Zeitraum hinzugefügt.',
+        'delete' => 'Löschen',
+        'delete_confirm' => 'Diesen Zeitraum löschen?',
+        'deleted' => 'Zeitraum gelöscht.',
+        'overlap' => 'Dieser Zeitraum überschneidet sich mit dem vom :period: Löschen Sie ihn zuerst.',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplizieren',

@@ -30,6 +30,7 @@ return [
         'total' => 'Gesamt',
         'total_without_charges' => 'Gesamt (ohne Nebenkosten)',
         'charges' => 'Monatliche Nebenkosten',
+        'discount' => 'Rabatt',
         'deposit' => 'Kaution',
         'deposit_months' => '{0} :count Monate Kaution|{1} :count Monat Kaution|[2,*] :count Monate Kaution',
         'advance_months' => '{0} :count Monate Vorauszahlung|{1} :count Monat Vorauszahlung|[2,*] :count Monate Vorauszahlung',
@@ -119,6 +120,9 @@ return [
         'updated' => ':Request geändert.',
         'edit' => 'Ändern',
         'too_far' => 'Wählen Sie ein Datum innerhalb der nächsten :days Tage.',
+        // Réductions (décision 2026-12-11-reductions-semaine-mois).
+        'discount' => 'Rabatt: :list.',
+        'discount_from' => ':percent % ab :days Tagen',
         // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Aufenthalt von mindestens :days Tagen.',
         'notice_days' => '{1} Buchen Sie mindestens 1 Tag im Voraus.|[2,*] Buchen Sie mindestens :days Tage im Voraus.',

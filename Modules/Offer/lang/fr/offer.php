@@ -251,6 +251,23 @@ return [
         'features' => 'Indiquez les équipements',
         'address' => 'Précisez l\'adresse',
     ],
+    // Les prix par période (décision 2026-12-11-prix-par-periode).
+    'prices' => [
+        'title' => 'Prix par période',
+        'none' => 'Le même prix tous les jours',
+        'count' => '{1} 1 période à venir|[2,*] :count périodes à venir',
+        'empty' => 'Aucun prix par période : le prix de l\'offre vaut tous les jours.',
+        'create' => 'Ajouter une période',
+        'add' => 'Ajouter',
+        'starts_on' => 'Du',
+        'ends_on' => 'Au (compris)',
+        'price' => 'Prix par jour',
+        'created' => 'Période ajoutée.',
+        'delete' => 'Supprimer',
+        'delete_confirm' => 'Supprimer cette période ?',
+        'deleted' => 'Période supprimée.',
+        'overlap' => 'Cette période chevauche celle du :period : supprimez-la d\'abord.',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Dupliquer',

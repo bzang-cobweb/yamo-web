@@ -66,6 +66,11 @@ return [
     'months' => 'Monate',
     // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'Tage',
+    // Réductions à la semaine et au mois (décision 2026-12-11-reductions-semaine-mois).
+    'weekly_discount' => 'Wochenrabatt',
+    'weekly_discount_help' => 'Für einen Aufenthalt ab 7 Tagen, in Prozent.',
+    'monthly_discount' => 'Monatsrabatt',
+    'monthly_discount_help' => 'Für einen Aufenthalt ab 28 Tagen, in Prozent.',
     // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
     'cancellation' => 'Stornierungsregel',
     'cancellation_help' => 'Leer: die Regel der App, angezeigt unter „Buchen“.',

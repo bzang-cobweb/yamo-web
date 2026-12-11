@@ -19,6 +19,7 @@ use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferAvailability;
+use Modules\Offer\Services\StayPricing;
 
 /**
  * Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations),
@@ -161,6 +162,7 @@ class OfferBookingForm extends Form
         $help = array_filter([
             $price === null ? null : $this->stayPriceHelp($price),
             $minDays > 1 ? (string) __('offer::booking.form.min_days', ['days' => $minDays]) : null,
+            $this->discountHelp(),
         ]);
 
         return [
@@ -317,6 +319,23 @@ class OfferBookingForm extends Form
     /**
      * Un départ au plus `MAX_DAYS` jours après aujourd'hui.
      */
+    /**
+     * Les réductions de l'offre, sous le départ : « Réduction : 10 % dès 7 jours, 20 % dès 28 jours. » ; `null` sans
+     * réduction (décision 2026-12-11-reductions-semaine-mois).
+     */
+    private function discountHelp(): ?string
+    {
+        if ($this->offer === null) {
+            return null;
+        }
+        $parts = array_filter([
+            ($week = StayPricing::discountPercent($this->offer, StayPricing::WEEK_DAYS)) > 0 ? (string) __('offer::booking.form.discount_from', ['percent' => $week, 'days' => StayPricing::WEEK_DAYS]) : null,
+            ($month = StayPricing::discountPercent($this->offer, StayPricing::MONTH_DAYS)) > 0 && $month !== $week ? (string) __('offer::booking.form.discount_from', ['percent' => $month, 'days' => StayPricing::MONTH_DAYS]) : null,
+        ]);
+
+        return $parts === [] ? null : (string) __('offer::booking.form.discount', ['list' => implode(', ', $parts)]);
+    }
+
     /** Le délai de prévenance d'un séjour, en jours : 0 sans réglage (décision 2026-12-11-duree-minimum-et-prevenance). */
     private function noticeDays(): int
     {

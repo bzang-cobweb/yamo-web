@@ -37,6 +37,7 @@ use Modules\Offer\Notifications\BookingNotification;
  * @property int|null $guests
  * @property string|null $message
  * @property string|null $unit_price
+ * @property string|null $discount
  * @property string|null $total
  * @property string|null $currency
  * @property BookingStatusEnum $status
@@ -51,7 +52,7 @@ use Modules\Offer\Notifications\BookingNotification;
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'answer_due_at', 'answer_reminded_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
+#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'answer_due_at', 'answer_reminded_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -121,6 +122,7 @@ class Booking extends Model implements Conversable
             'guests' => 'integer',
             'unit_price' => 'decimal:2',
             'total' => 'decimal:2',
+            'discount' => 'decimal:2',
             'answered_at' => 'datetime',
             'answer_due_at' => 'datetime',
             'answer_reminded_at' => 'datetime',

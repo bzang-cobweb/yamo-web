@@ -32,6 +32,7 @@ use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
+use Modules\Offer\Forms\OfferPriceForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Forms\WishlistCreateForm;
@@ -43,6 +44,7 @@ use Modules\Offer\Lists\MyOfferConversationListing;
 use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
+use Modules\Offer\Lists\OfferPriceListing;
 use Modules\Offer\Lists\OfferReviewListing;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Lists\WishlistListing;
@@ -135,6 +137,9 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(ReviewShowForm::class);
         // Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur).
         $this->app->make(FormRegistry::class)->register(OfferMessageForm::class);
+        // Les prix par période d'une offre meublée (décision 2026-12-11-prix-par-periode).
+        $this->app->make(FormRegistry::class)->register(OfferPriceForm::class);
+        $this->app->make(ListingRegistry::class)->register(OfferPriceListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferListing::class);
         // La vitrine de l'accueil, ouverte sans connexion (décision 2026-11-18-accueil-offres-du-pays).
         $this->app->make(ListingRegistry::class)->register(OfferBrowseListing::class);
