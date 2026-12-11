@@ -4,7 +4,10 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 
 ## Ce qui attend votre attention
 
-- Rien pour l'instant.
+- **Partager (1)** : le lien partagé ouvre la fiche **dans l'app** (`stay://`) ; sans l'app, il n'arrive sur rien
+  d'utile — il n'existe pas de fiche web publique. À trancher : une fiche web, ou un renvoi vers les stores. La feuille
+  de partage native (tous les canaux) demanderait un changement de l'app.
+- **Calendrier exporté (9)** : lien signé **sans échéance** (pour qu'un agenda le suive), non révocable.
 
 ## Fait
 
@@ -12,10 +15,15 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **8 Dupliquer** : « Dupliquer » dans le menu ⋮ de la page d'une offre ; une copie en brouillon (titre « (copie) »,
   prix, caractéristiques, adresse, informations, photos ; sans réservations ni compteurs). Décision
   `2026-12-11-dupliquer-une-offre` ; suite 1246 tests verts.
+- **1 Partager** : « Partager sur WhatsApp » dans le menu ⋮ (offre que les autres peuvent ouvrir) : titre et lien
+  `/open/offers/<id>`. Décision `2026-12-11-partager-une-offre`.
+- **9 Exporter le calendrier** : « Exporter le calendrier » dans le menu ⋮ : `.ics` signé sans échéance (réservations
+  acceptées, jours bloqués, sans donnée du client). La mise en forme iCalendar est désormais partagée (`Support\Ics`)
+  avec le calendrier d'une réservation. Décision `2026-12-11-exporter-le-calendrier`. Suite 1248 tests verts.
 
 ## Reste à faire
 
-- Points 1, 9, 2, 4, 5, 10, 6, 7, 3 (voir le contrat).
+- Points 2, 4, 5, 10, 6, 7, 3 (voir le contrat).
 
 ## Décidé seul
 

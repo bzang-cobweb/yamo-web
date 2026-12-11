@@ -7,6 +7,7 @@ use Illuminate\Http\Response;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Support\Ics;
 
 /**
  * « Ajouter au calendrier » : le fichier `.ics` d'une réservation acceptée, sur un lien signé (décision
@@ -26,48 +27,15 @@ final class BookingCalendarController
         $address = $booking->show_address ? collect((new BookingResource($booking))->resolve($request)['lines'] ?? [])->firstWhere('key', 'address')['value'] ?? null : null;
         $title = (string) $offer?->getTranslation('title', $locale);
 
-        $lines = array_filter([
-            'BEGIN:VCALENDAR',
-            'VERSION:2.0',
-            'PRODID:-//'.self::escape((string) config('app.name')).'//Réservations//'.strtoupper($locale),
-            'CALSCALE:GREGORIAN',
-            'METHOD:PUBLISH',
-            'BEGIN:VEVENT',
+        return Ics::response('Réservations', $locale, [[
             'UID:booking-'.$booking->getKey().'@'.$request->getHost(),
-            'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
+            Ics::stamp(),
             'DTSTART;VALUE=DATE:'.$booking->check_in->format('Ymd'),
             'DTEND;VALUE=DATE:'.$end->format('Ymd'),
-            'SUMMARY:'.self::escape($booking->type->label().' — '.$title),
-            is_string($address) && $address !== '' ? 'LOCATION:'.self::escape($address) : null,
-            'DESCRIPTION:'.self::escape($booking->threadSubtitle($locale)),
-            'END:VEVENT',
-            'END:VCALENDAR',
-        ]);
-
-        return response(implode("\r\n", array_map(self::fold(...), $lines))."\r\n", 200, [
-            'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'inline; filename="reservation-'.$booking->getKey().'.ics"',
-        ]);
-    }
-
-    /** Une ligne pliée à 75 octets, sans couper un caractère (RFC 5545, 3.1). */
-    private static function fold(string $line): string
-    {
-        $parts = [];
-        while (strlen($line) > 75) {
-            $cut = mb_strcut($line, 0, count($parts) === 0 ? 75 : 74, 'UTF-8');
-            $parts[] = $cut;
-            $line = substr($line, strlen($cut));
-        }
-        $parts[] = $line;
-
-        return implode("\r\n ", $parts);
-    }
-
-    /** Les caractères réservés d'une valeur iCalendar (RFC 5545, 3.3.11). */
-    private static function escape(string $value): string
-    {
-        return str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\;', '\,', '\n', '\n'], $value);
+            'SUMMARY:'.Ics::escape($booking->type->label().' — '.$title),
+            is_string($address) && $address !== '' ? 'LOCATION:'.Ics::escape($address) : null,
+            'DESCRIPTION:'.Ics::escape($booking->threadSubtitle($locale)),
+        ]], 'reservation-'.$booking->getKey().'.ics');
     }
 
     public static function locale(Request $request): string

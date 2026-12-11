@@ -236,11 +236,22 @@ return [
         'host' => 'Anbieterbereich',
     ],
     // Die Seite eines Angebots, geöffnet über seine Karte in « Meine Angebote » (Entscheidung 2026-12-05-page-offre).
+    // Les événements du calendrier exporté d'une offre (décision 2026-12-11-exporter-le-calendrier).
+    'calendar_export' => [
+        'stay' => 'Aufenthalt gebucht',
+        'visit' => 'Besichtigung',
+        'blocked' => 'Nicht verfügbar',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplizieren',
         'duplicated' => 'Angebot dupliziert: Die Kopie ist ein Entwurf in „Meine Angebote“.',
         'copy_suffix' => '(Kopie)',
+        // Partager une offre (décision 2026-12-11-partager-une-offre).
+        'share' => 'Auf WhatsApp teilen',
+        'share_text' => '„:title“ auf :app: :link',
+        // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
+        'calendar_export' => 'Kalender exportieren',
         'remove' => 'Löschen',
         'remove_confirm' => 'Dieses Angebot löschen?',
         'removed' => 'Angebot gelöscht.',

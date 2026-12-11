@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Support;
 
+use App\Support\AppLink;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
@@ -33,6 +34,18 @@ final class OfferSpaceMenu
     public const PREFIX = 'offer';
 
     /** Le nom du sous-menu de la page de l'offre `$offer`. */
+    /** Le lien WhatsApp qui partage l'offre : son titre et son lien d'ouverture dans l'app (décision 2026-12-11-partager-une-offre). */
+    public static function shareLink(Offer $offer, string $locale): string
+    {
+        $text = __('offer::offer.space.share_text', [
+            'title' => $offer->getTranslation('title', $locale),
+            'app' => config('app.name'),
+            'link' => AppLink::to('offers/'.$offer->getKey()),
+        ], $locale);
+
+        return 'https://wa.me/?text='.rawurlencode($text);
+    }
+
     public static function name(Offer|int|string $offer): string
     {
         return self::PREFIX.'.'.($offer instanceof Offer ? $offer->getKey() : $offer);
@@ -154,6 +167,9 @@ final class OfferSpaceMenu
             // confirmation, puis retour à « Mes offres ».
             'menu' => array_values(array_filter([
                 ['key' => 'public', 'label' => __('offer::offer.space.public'), 'link' => '/offers/'.$offer->getKey()],
+                // « Partager sur WhatsApp » : quand les autres peuvent ouvrir sa fiche, son titre et le lien qui ouvre sa fiche dans l'app (décision
+                // 2026-12-11-partager-une-offre).
+                $offer->isViewableByOthers() ? ['key' => 'share', 'label' => __('offer::offer.space.share'), 'link' => self::shareLink($offer, $locale)] : null,
                 $gate->allows('publish', $offer) ? [
                     'key' => 'publish',
                     'label' => __('offer::offer.list.publish'),
@@ -164,6 +180,8 @@ final class OfferSpaceMenu
                     'label' => __('offer::offer.list.unpublish'),
                     ...Submission::toRoute('api.v1.offers.unpublish', SuccessAction::RELOAD, __('offer::offer.list.unpublished'), parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
+                // « Exporter le calendrier » : ses réservations et jours bloqués en `.ics` (décision 2026-12-11-exporter-le-calendrier).
+                ['key' => 'calendar_export', 'label' => __('offer::offer.space.calendar_export'), 'link' => OfferLinks::calendar($offer, $locale)],
                 // « Dupliquer » : une copie en brouillon, de retour dans « Mes offres » (décision 2026-12-11-dupliquer-une-offre).
                 $gate->allows('duplicate', $offer) ? [
                     'key' => 'duplicate',

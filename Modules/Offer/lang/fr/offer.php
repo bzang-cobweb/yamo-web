@@ -236,11 +236,22 @@ return [
         'host' => 'Espace annonceur',
     ],
     // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
+    // Les événements du calendrier exporté d'une offre (décision 2026-12-11-exporter-le-calendrier).
+    'calendar_export' => [
+        'stay' => 'Séjour réservé',
+        'visit' => 'Visite',
+        'blocked' => 'Indisponible',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Dupliquer',
         'duplicated' => 'Offre dupliquée : la copie est en brouillon dans « Mes offres ».',
         'copy_suffix' => '(copie)',
+        // Partager une offre (décision 2026-12-11-partager-une-offre).
+        'share' => 'Partager sur WhatsApp',
+        'share_text' => '« :title » sur :app : :link',
+        // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
+        'calendar_export' => 'Exporter le calendrier',
         'remove' => 'Supprimer',
         'remove_confirm' => 'Supprimer cette offre ?',
         'removed' => 'Offre supprimée.',

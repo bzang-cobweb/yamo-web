@@ -26,6 +26,7 @@ class RouteGuardTest extends TestCase
         'api/v1/auth/codes/resend' => 'publique : renvoi de code, limité par throttle:auth-codes ; un défi de changement exige son compte (service)',
         'bookings/{booking}/calendar.ics' => "le calendrier d'une réservation acceptée par son lien signé de 30 jours (signed:relative), servi au seul client et au seul propriétaire sur la page de la réservation (décision 2026-12-10-calendrier-et-recu)",
         'bookings/{booking}/receipt' => "le reçu d'une réservation acceptée par son lien signé de 30 jours (signed:relative), servi au seul client et au seul propriétaire sur la page de la réservation (décision 2026-12-10-calendrier-et-recu)",
+        'offers/{offer}/calendar.ics' => "le calendrier d'une offre (jours réservés et bloqués, sans donnée du client) par son lien signé sans échéance (signed:relative), servi au seul propriétaire sur la page de l'offre (décision 2026-12-11-exporter-le-calendrier)",
         'api/v1/auth/identity-documents/{uuid}' => "une photo d'identité par son lien signé de quelques minutes (signed:relative), servi au seul compte dans son formulaire (décision 2026-11-25-identite-plusieurs-photos)",
         'api/v1/auth/logout' => 'agit sur le jeton de la requête, pas sur un modèle : gardée par auth:sanctum',
         'api/v1/app' => "publique : nom et description de l'application (page d'accueil)",

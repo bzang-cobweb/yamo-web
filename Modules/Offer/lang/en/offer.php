@@ -236,11 +236,22 @@ return [
         'host' => 'Advertiser area',
     ],
     // An offer's page, opened from its « My offers » card (decision 2026-12-05-page-offre).
+    // Les événements du calendrier exporté d'une offre (décision 2026-12-11-exporter-le-calendrier).
+    'calendar_export' => [
+        'stay' => 'Stay booked',
+        'visit' => 'Visit',
+        'blocked' => 'Unavailable',
+    ],
     'space' => [
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplicate',
         'duplicated' => 'Offer duplicated: the copy is a draft in “My offers”.',
         'copy_suffix' => '(copy)',
+        // Partager une offre (décision 2026-12-11-partager-une-offre).
+        'share' => 'Share on WhatsApp',
+        'share_text' => '“:title” on :app: :link',
+        // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
+        'calendar_export' => 'Export the calendar',
         'remove' => 'Delete',
         'remove_confirm' => 'Delete this offer?',
         'removed' => 'Offer deleted.',
