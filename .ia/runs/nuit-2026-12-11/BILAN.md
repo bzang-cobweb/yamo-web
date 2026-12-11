@@ -1,8 +1,14 @@
 # Nuit du 2026-12-11 — yamo (web)
 Branche : nuit/2026-12-11 (depuis main@7635b624)
-État : en cours
+État : terminée avec réserves
 
 ## Ce qui attend votre attention
+
+- **Branche `nuit/2026-12-11`, rien de poussé.** À relire, puis à fusionner dans `main` (ou à jeter) d'un seul geste.
+  Les dix points demandés sont faits (contrat `specs/2026-12-11-mes-offres-ameliorations.md`), deux vérifications
+  indépendantes **GO**.
+- **Rien n'a été vu dans l'app** (simulateur non utilisé la nuit) : menu ⋮ (Partager, Exporter, Dupliquer), « Prix par
+  période », nouveaux champs de « Prix et disponibilité », statistiques.
 
 - **Partager (1)** : le lien partagé ouvre la fiche **dans l'app** (`stay://`) ; sans l'app, il n'arrive sur rien
   d'utile — il n'existe pas de fiche web publique. À trancher : une fiche web, ou un renvoi vers les stores. La feuille
@@ -45,10 +51,13 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **3 Statistiques** : vues et clics jour par jour (à partir de maintenant), 7 et 30 jours ; réservations sur 30 jours et
   taux des ouvertures de la fiche ; occupation et revenus du mois d'un meublé. Décision `2026-12-11-statistiques-offre`.
   Suite 1256 tests verts ; enregistrement par jour vérifié sur MariaDB.
+- **Vérification indépendante 2** (points 4, 5, 10, 6, 7, 3) : **GO**, 3 mineurs (`qa-2.md`) ; traité : tests de la
+  suppression d'une période par un autre membre et par une autre offre. Notés : voir « Défauts trouvés ».
 
 ## Reste à faire
 
-- Vérification indépendante finale, contrat et bilan.
+- Rien des points demandés. En suspens, à décider de jour : voir « Ce qui reste en suspens » du contrat
+  `specs/2026-12-11-mes-offres-ameliorations.md`.
 
 ## Décidé seul
 
@@ -58,4 +67,8 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 
 ## Défauts trouvés
 
-- Aucun pour l'instant.
+- Les listes et statistiques de l'offre (périodes à venir, 7/30 jours, mois d'occupation et de revenus) prennent le jour
+  du serveur, « Réserver » celui du pays de l'offre : sans effet tant que le serveur est à l'heure du pays. Noté.
+- À la modification d'une réservation, le total suit les périodes et réductions **actuelles** de l'offre (seul le prix
+  de base est figé) : conforme à la décision, à confirmer.
+- Docblocks orphelins anciens dans `OfferController` (« Retirer une de ses offres ») : non touchés.

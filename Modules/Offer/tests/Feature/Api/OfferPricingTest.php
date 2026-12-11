@@ -94,8 +94,14 @@ class OfferPricingTest extends TestCase
         $this->assertSame([], $this->asUser($other)->getJson('/api/v1/lists/offer.prices?filter[offer]='.$offer->getKey())->json('data.items'));
         $this->asUser($other)->postJson("/api/v1/offers/{$offer->getKey()}/prices", $period)->assertNotFound();
 
-        // Supprimer.
+        // Ni un autre membre, ni par une autre offre (même la sienne) : la période reste.
         $price = $offer->prices()->sole();
+        $this->asUser($other)->deleteJson("/api/v1/offers/{$offer->getKey()}/prices/{$price->getKey()}")->assertNotFound();
+        $hisOffer = $this->home($other);
+        $this->asUser($other)->deleteJson("/api/v1/offers/{$hisOffer->getKey()}/prices/{$price->getKey()}")->assertNotFound();
+        $this->assertSame(1, $offer->prices()->count());
+
+        // Supprimer.
         $this->asUser($owner)->deleteJson("/api/v1/offers/{$offer->getKey()}/prices/{$price->getKey()}")->assertNoContent();
         $this->assertSame(0, $offer->prices()->count());
     }

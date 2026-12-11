@@ -31,16 +31,49 @@ Hors périmètre : 11 (taux et temps de réponse).
 
 ## Ce que j'ai décidé seul
 
-(complété au fil de la nuit)
+- **8** : la copie est un brouillon, titre suivi de « (copie) » (raccourci pour tenir dans 50 caractères) ; proposée même
+  avec des réservations en cours (la copie n'en a pas).
+- **1** : WhatsApp seulement (le canal du pays) ; le lien ouvre la fiche **dans l'app** (`/open/offers/<id>`) ; proposé
+  quand les autres peuvent ouvrir la fiche (publiée, auteur identifié).
+- **9** : lien signé **sans échéance** (un agenda le relit), sans aucune donnée du client ; depuis 30 jours.
+- **2** : critères du domaine — 5 photos, 150 caractères de description, adresse, et pour un bien bâti surface et
+  équipements ; en deuxième ligne de « Informations » plutôt qu'un bloc nouveau.
+- **4, 5** : meublés seulement (les seuls réservés par séjour) ; « Modifier » une réservation suit les mêmes règles.
+- **10** : trois paliers ramenés au délai existant (24 h, 5 j, 14 j) ; aussi pour les visites d'une vente.
+- **6** : au mois dès 28 jours, à défaut la semaine ; réduction figée dans la réservation (`bookings.discount`).
+- **7** : **depuis la page de l'offre, pas depuis le calendrier** (le panneau d'un jour n'a qu'un bouton servi) ; pas de
+  chevauchement de périodes.
+- **3** : conversion rapportée aux ouvertures de la fiche (pas aux vues en liste) ; revenus = séjours acceptés ou
+  terminés qui commencent dans le mois.
 
 ## Ce qui a été fait
 
-(complété au fil de la nuit)
+| # | Commit | Décision |
+|---|---|---|
+| 8 | `94a7301e`, `f73ef769` | `2026-12-11-dupliquer-une-offre` |
+| 1, 9 | `67e649ad` | `2026-12-11-partager-une-offre`, `2026-12-11-exporter-le-calendrier` |
+| 2 | `987fc7d5` | `2026-12-11-qualite-de-l-annonce` |
+| 4, 5 | `d31899cc` | `2026-12-11-duree-minimum-et-prevenance` |
+| 10 | `d90d8718` | `2026-12-11-regle-d-annulation-par-offre` |
+| 6, 7 | `f3f0243e` | `2026-12-11-reductions-semaine-mois`, `2026-12-11-prix-par-periode` |
+| 3 | `5c4660f3` | `2026-12-11-statistiques-offre` |
+
+Suite web : 1256 tests verts. Vérifications indépendantes (`bza-dev:qa-check`) : `.ia/runs/nuit-2026-12-11/qa-*.md`.
+Trois migrations additives : `offer_prices`, `bookings.discount`, `offer_daily_stats`.
 
 ## Ce que je n'ai pas vérifié
 
-(complété au fil de la nuit)
+- Le rendu dans l'app (simulateur non utilisé la nuit) : les nouvelles entrées du menu ⋮, « Prix par période » (liste,
+  formulaire, pied de page), les champs de « Prix et disponibilité », les lignes des statistiques.
+- L'ouverture de WhatsApp et du `.ics` depuis l'app ; le suivi du `.ics` par un agenda réel.
+- Le back-office Filament (les nouveaux attributs dans l'onglet de l'offre).
+- La conversion des photos copiées (media conversions de la copie).
 
 ## Ce qui reste en suspens
 
-(complété au fil de la nuit)
+- Un lien partagé utile **sans l'app** : une fiche web publique, ou un renvoi vers les stores.
+- Révoquer un lien `.ics` (un jeton à renouveler).
+- Prix par période **depuis le calendrier** et prix « dès … » sur la fiche et les cartes : demandent un changement de
+  l'app.
+- Changer la règle d'annulation d'une offre vaut-il pour ses réservations déjà acceptées ? (oui aujourd'hui)
+- Le point 11 (taux et temps de réponse), hors périmètre.
