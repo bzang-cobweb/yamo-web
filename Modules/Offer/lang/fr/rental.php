@@ -64,6 +64,13 @@ return [
     'deposit_months' => 'Caution',
     'advance_months' => 'Avance de loyer',
     'months' => 'mois',
+    // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
+    'days' => 'jours',
+    'days_count' => '{1} 1 jour|[2,*] :count jours',
+    'min_days' => 'Durée minimum d\'un séjour',
+    'min_days_help' => 'Laissez vide pour 1 jour.',
+    'notice_days' => 'Délai de prévenance',
+    'notice_days_help' => 'Combien de jours avant l\'arrivée une réservation doit arriver. Laissez vide pour aucun.',
     'deposit' => 'Caution',
     'price' => 'Loyer',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

@@ -81,7 +81,12 @@ class OfferService
             $copy = $offer->replicate(['url', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at', 'views_count', 'clicks_count', 'reviews_avg_rating', 'reviews_count']);
             $copy->status = OfferStatusEnum::DRAFT;
             $copy->setTranslations('title', collect($offer->getTranslations('title'))
-                ->map(fn (string $title, string $locale): string => $title.' '.__('offer::offer.space.copy_suffix', [], $locale))->all());
+                ->map(function (string $title, string $locale): string {
+                    // Dans la longueur permise : le titre raccourci avant « (copie) » s'il le faut.
+                    $suffix = ' '.__('offer::offer.space.copy_suffix', [], $locale);
+
+                    return rtrim(mb_substr($title, 0, Offer::TITLE_MAX_LENGTH - mb_strlen($suffix))).$suffix;
+                })->all());
             $copy->save();
 
             if ($offer->offerAddress !== null) {

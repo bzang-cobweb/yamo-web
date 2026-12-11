@@ -251,7 +251,7 @@ class OfferSpaceApiTest extends TestCase
         // Une location meublée : sa caution, pas les charges d'une longue durée ; le loyer au jour.
         $furnished = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 1]]);
         $rent = collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$furnished->getKey().'.4')->assertOk()->json('data.fields'))->keyBy('name');
-        $this->assertSame(['price', 'deposit', 'show_taken_dates', 'status'], $rent->keys()->all());
+        $this->assertSame(['price', 'deposit', 'min_days', 'notice_days', 'show_taken_dates', 'status'], $rent->keys()->all());
         $this->assertSame([], array_filter($rent->pluck('visible_when')->all()));
         $this->assertStringEndsWith('/ jour', (string) $rent['price']['suffix']);
         $this->assertNull($rent['price']['suffix_when']);

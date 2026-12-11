@@ -9,6 +9,7 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
 
@@ -329,6 +330,20 @@ class RentalDomain extends Domain
                 ->money()
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
                 ->rules(['integer', 'min:0', 'max:100000000']),
+            // La durée minimum d'un séjour et le délai de prévenance d'un meublé, en jours, facultatifs (décision
+            // 2026-12-11-duree-minimum-et-prevenance) : appliqués à « Réserver ».
+            Field::number('min_days')
+                ->label(__('offer::rental.min_days'))
+                ->help(__('offer::rental.min_days_help'))
+                ->suffix(__('offer::rental.days'))
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->rules(['integer', 'min:1', 'max:'.Booking::MAX_DAYS]),
+            Field::number('notice_days')
+                ->label(__('offer::rental.notice_days'))
+                ->help(__('offer::rental.notice_days_help'))
+                ->suffix(__('offer::rental.days'))
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->rules(['integer', 'min:0', 'max:60']),
             // Règles, toutes facultatives (décision 2026-11-19-contrat-regles-informations). Pas d'âge
             // minimum propre à l'offre : celui de l'application vaut pour toutes (décision
             // 2026-11-19-age-minimum-de-l-app).
@@ -433,9 +448,19 @@ class RentalDomain extends Domain
         unset($facts['negotiable']);
 
         // La caution d'un meublé, elle, s'affiche toujours, 0 sans montant (décision 2026-11-20-caution-meuble-toujours).
-        foreach (['charges', 'deposit_months', 'advance_months'] as $name) {
+        // Sans durée minimum (1 jour) ni délai de prévenance : rien à dire (décision 2026-12-11-duree-minimum-et-prevenance).
+        foreach (['charges', 'deposit_months', 'advance_months', 'notice_days'] as $name) {
             if (! is_numeric($value = $offer->detail($name)) || (float) $value <= 0) {
                 unset($facts[$name]);
+            }
+        }
+        if (! is_numeric($value = $offer->detail('min_days')) || (int) $value <= 1) {
+            unset($facts['min_days']);
+        }
+        // « 1 jour », « 3 jours » : au singulier comme au pluriel.
+        foreach (['min_days', 'notice_days'] as $name) {
+            if (isset($facts[$name])) {
+                $facts[$name]['value'] = trans_choice('offer::rental.days_count', (int) $offer->detail($name), ['count' => (int) $offer->detail($name)], $locale);
             }
         }
 
@@ -521,7 +546,7 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
             ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).

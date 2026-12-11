@@ -23,10 +23,16 @@ Branche : nuit/2026-12-11 (depuis main@7635b624)
 - **2 Qualité** : sous « Informations », « Annonce complète à 60 % · <première chose à faire> » ; dans « Informations »,
   ce qui manque sous chaque étape (5 photos, 150 caractères de description, adresse, surface et équipements pour un
   bien bâti). Décision `2026-12-11-qualite-de-l-annonce`. Suite 1249 tests verts.
+- **Vérification indépendante 1** (points 8, 1, 9, 2) : **GO**, 4 mineurs (`qa-1.md`) ; traités : titre de la copie
+  raccourci à 50 caractères, commentaires remis à leur place, test de la copie (adresse, informations, jours bloqués) ;
+  le lien `.ics` sans échéance est un risque accepté (décision).
+- **4, 5 Durée minimum et délai de prévenance** d'un meublé : saisis dans « Prix et disponibilité », appliqués et
+  rappelés dans « Réserver », montrés sur la fiche. Décision `2026-12-11-duree-minimum-et-prevenance`. Suite 1252 tests
+  verts.
 
 ## Reste à faire
 
-- Points 4, 5, 10, 6, 7, 3 (voir le contrat).
+- Points 10, 6, 7, 3 (voir le contrat).
 
 ## Décidé seul
 

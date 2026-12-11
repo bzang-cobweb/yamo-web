@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -59,6 +60,9 @@ class OfferMenuActionsTest extends TestCase
         ]);
         $offer->setTranslation('title', 'fr', 'Studio lumineux')->setTranslation('title', 'en', 'Bright studio')->save();
         $offer->addMedia(UploadedFile::fake()->image('salon.jpg'))->toMediaCollection(Offer::PHOTOS);
+        $offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey(), 'indication' => ['fr' => 'Portail vert']]);
+        $offer->informations()->create(['title' => ['fr' => 'Parking'], 'description' => ['fr' => 'Deux places'], 'position' => 0]);
+        $offer->blockedDates()->create(['date' => today()->addDays(20)]);
         Booking::factory()->for($offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(3), 'check_out' => today()->addDays(5)]);
 
         // Dans le menu ⋮ de sa page : « Dupliquer », qui revient à « Mes offres » avec un message.
@@ -74,6 +78,9 @@ class OfferMenuActionsTest extends TestCase
         $this->assertNull($copy->published_at);
         $this->assertSame([0, 0, 0], [(int) $copy->views_count, (int) $copy->clicks_count, $copy->bookings()->count()]);
         $this->assertCount(1, $copy->getMedia(Offer::PHOTOS));
+        $this->assertSame(['Rue Joss', 'Portail vert'], [$copy->address?->street, $copy->offerAddress?->getTranslation('indication', 'fr')]);
+        $this->assertSame(['Parking' => 'Deux places'], $copy->informations->mapWithKeys(fn ($block): array => [$block->getTranslation('title', 'fr') => $block->getTranslation('description', 'fr')])->all());
+        $this->assertSame(0, $copy->blockedDates()->count());
         // L'original ne bouge pas.
         $this->assertCount(1, $offer->refresh()->getMedia(Offer::PHOTOS));
         $this->assertSame('Studio lumineux', $offer->getTranslation('title', 'fr'));
@@ -122,6 +129,18 @@ class OfferMenuActionsTest extends TestCase
 
         // Sans signature : refusé.
         $this->get("/offers/{$offer->getKey()}/calendar.ics")->assertForbidden();
+    }
+
+    public function test_a_long_title_is_shortened_before_copy(): void
+    {
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'draft', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+        $offer->setTranslation('title', 'fr', str_repeat('Studio ', 7))->save();
+
+        $this->asUser($owner)->postJson("/api/v1/offers/{$offer->getKey()}/duplicate")->assertNoContent();
+        $title = Offer::query()->whereKeyNot($offer->getKey())->sole()->getTranslation('title', 'fr');
+        $this->assertLessThanOrEqual(Offer::TITLE_MAX_LENGTH, mb_strlen($title));
+        $this->assertStringEndsWith(' (copie)', $title);
     }
 
     public function test_another_member_cannot_duplicate(): void

@@ -153,23 +153,33 @@ class OfferBookingForm extends Form
         $today = $this->today();
         // Le prix par jour, rappelé sous le départ (« 45 000 FCFA / jour »).
         $price = $this->offer === null ? null : app(DomainRegistry::class)->require()->formattedPrice($this->offer, app()->getLocale());
+        // Le délai de prévenance et la durée minimum de l'offre (décision 2026-12-11-duree-minimum-et-prevenance) : la
+        // première arrivée possible et le premier départ sur la grille, vérifiés à l'envoi.
+        $notice = $this->noticeDays();
+        $minDays = $this->minDays();
+        $firstArrival = $today->copy()->addDays($notice);
+        $help = array_filter([
+            $price === null ? null : $this->stayPriceHelp($price),
+            $minDays > 1 ? (string) __('offer::booking.form.min_days', ['days' => $minDays]) : null,
+        ]);
 
         return [
             Field::date('check_in')
                 ->label(__('offer::booking.form.check_in'))
-                ->dateRange($today->toDateString(), $latest)
+                ->dateRange($firstArrival->toDateString(), $latest)
                 ->calendar($unavailable)
+                ->help($notice > 0 ? (string) trans_choice('offer::booking.form.notice_days', $notice, ['days' => $notice]) : null)
                 ->required()
                 // Un meublé se réserve encore à d'autres dates : seules ses propres demandes qui chevauchent
                 // sont refusées (décision 2026-11-21-meuble-plusieurs-reservations).
-                ->rules([...$dates, $this->noOwnOverlap()]),
+                ->rules([...$dates, $this->noOwnOverlap(), $this->notBefore($firstArrival, $notice)]),
             Field::date('check_out')
                 ->label(__('offer::booking.form.check_out'))
-                ->dateRange($today->copy()->addDay()->toDateString(), $latest)
+                ->dateRange($firstArrival->copy()->addDays($minDays)->toDateString(), $latest)
                 ->calendar($unavailable, after: 'check_in')
-                ->help($price === null ? null : $this->stayPriceHelp($price))
+                ->help($help === [] ? null : implode(' ', $help))
                 ->required()
-                ->rules(['date', 'after:check_in', $this->withinMaxDays($tooFar)]),
+                ->rules(['date', 'after:check_in', $this->withinMaxDays($tooFar), $this->atLeastDays($minDays)]),
             $this->guests(__('offer::booking.form.guests')),
         ];
     }
@@ -307,6 +317,72 @@ class OfferBookingForm extends Form
     /**
      * Un départ au plus `MAX_DAYS` jours après aujourd'hui.
      */
+    /** Le délai de prévenance d'un séjour, en jours : 0 sans réglage (décision 2026-12-11-duree-minimum-et-prevenance). */
+    private function noticeDays(): int
+    {
+        return max(0, (int) ($this->offer?->detail('notice_days') ?? 0));
+    }
+
+    /** La durée minimum d'un séjour, en jours : 1 sans réglage (décision 2026-12-11-duree-minimum-et-prevenance). */
+    private function minDays(): int
+    {
+        return max(1, (int) ($this->offer?->detail('min_days') ?? 1));
+    }
+
+    /** L'arrivée, pas avant le délai de prévenance : « Réservez au moins 2 jours à l'avance. » */
+    private function notBefore(Carbon $first, int $notice): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($first, $notice): void {
+            if ($notice <= 0) {
+                return;
+            }
+            try {
+                $date = Carbon::parse((string) $value)->startOfDay();
+            } catch (\Throwable) {
+                return;
+            }
+            if ($date->lessThan($first->copy()->startOfDay())) {
+                $fail((string) trans_choice('offer::booking.form.notice_days', $notice, ['days' => $notice]));
+            }
+        };
+    }
+
+    /** Le départ, au moins la durée minimum après l'arrivée : « Séjour de 3 jours au moins. » */
+    private function atLeastDays(int $minDays): ValidationRule
+    {
+        return new class($minDays) implements DataAwareRule, ValidationRule
+        {
+            /** @var array<string, mixed> */
+            private array $data = [];
+
+            public function __construct(private readonly int $minDays) {}
+
+            /** @param  array<string, mixed>  $data */
+            public function setData(array $data): static
+            {
+                $this->data = $data;
+
+                return $this;
+            }
+
+            public function validate(string $attribute, mixed $value, Closure $fail): void
+            {
+                $in = $this->data['check_in'] ?? null;
+                if ($this->minDays <= 1 || ! is_string($in) || ! is_string($value)) {
+                    return;
+                }
+                try {
+                    $days = (int) Carbon::parse($in)->startOfDay()->diffInDays(Carbon::parse($value)->startOfDay());
+                } catch (\Throwable) {
+                    return;
+                }
+                if ($days < $this->minDays) {
+                    $fail((string) __('offer::booking.form.min_days', ['days' => $this->minDays]));
+                }
+            }
+        };
+    }
+
     private function withinMaxDays(string $message): Closure
     {
         $today = $this->today();

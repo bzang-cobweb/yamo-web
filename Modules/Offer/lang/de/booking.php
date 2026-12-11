@@ -117,6 +117,9 @@ return [
         'updated' => ':Request geändert.',
         'edit' => 'Ändern',
         'too_far' => 'Wählen Sie ein Datum innerhalb der nächsten :days Tage.',
+        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        'min_days' => 'Aufenthalt von mindestens :days Tagen.',
+        'notice_days' => '{1} Buchen Sie mindestens 1 Tag im Voraus.|[2,*] Buchen Sie mindestens :days Tage im Voraus.',
     ],
     'answer' => [
         'title' => 'Auf die Buchung antworten',

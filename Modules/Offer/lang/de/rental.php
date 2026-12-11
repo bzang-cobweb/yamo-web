@@ -64,6 +64,13 @@ return [
     'deposit_months' => 'Kaution',
     'advance_months' => 'Mietvorauszahlung',
     'months' => 'Monate',
+    // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
+    'days' => 'Tage',
+    'days_count' => '{1} 1 Tag|[2,*] :count Tage',
+    'min_days' => 'Mindestaufenthalt',
+    'min_days_help' => 'Leer lassen für 1 Tag.',
+    'notice_days' => 'Vorlaufzeit',
+    'notice_days_help' => 'Wie viele Tage vor der Anreise eine Buchung eingehen muss. Leer lassen für keine.',
     'deposit' => 'Kaution',
     'price' => 'Miete',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

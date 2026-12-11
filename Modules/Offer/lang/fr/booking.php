@@ -117,6 +117,9 @@ return [
         'updated' => ':Request modifiée.',
         'edit' => 'Modifier',
         'too_far' => 'Choisissez une date dans les :days prochains jours.',
+        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        'min_days' => 'Séjour de :days jours au moins.',
+        'notice_days' => '{1} Réservez au moins 1 jour à l\'avance.|[2,*] Réservez au moins :days jours à l\'avance.',
     ],
     'answer' => [
         'title' => 'Répondre à la réservation',

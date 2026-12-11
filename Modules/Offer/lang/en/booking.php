@@ -117,6 +117,9 @@ return [
         'updated' => ':Request updated.',
         'edit' => 'Edit',
         'too_far' => 'Choose a date within the next :days days.',
+        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        'min_days' => 'Stay of at least :days days.',
+        'notice_days' => '{1} Book at least 1 day in advance.|[2,*] Book at least :days days in advance.',
     ],
     'answer' => [
         'title' => 'Reply to the booking',

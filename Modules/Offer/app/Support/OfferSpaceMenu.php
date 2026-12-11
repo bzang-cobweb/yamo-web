@@ -33,7 +33,6 @@ final class OfferSpaceMenu
 {
     public const PREFIX = 'offer';
 
-    /** Le nom du sous-menu de la page de l'offre `$offer`. */
     /** Le lien WhatsApp qui partage l'offre : son titre et son lien d'ouverture dans l'app (décision 2026-12-11-partager-une-offre). */
     public static function shareLink(Offer $offer, string $locale): string
     {
@@ -46,6 +45,7 @@ final class OfferSpaceMenu
         return 'https://wa.me/?text='.rawurlencode($text);
     }
 
+    /** Le nom du sous-menu de la page de l'offre `$offer`. */
     public static function name(Offer|int|string $offer): string
     {
         return self::PREFIX.'.'.($offer instanceof Offer ? $offer->getKey() : $offer);
@@ -185,8 +185,8 @@ final class OfferSpaceMenu
             // confirmation, puis retour à « Mes offres ».
             'menu' => array_values(array_filter([
                 ['key' => 'public', 'label' => __('offer::offer.space.public'), 'link' => '/offers/'.$offer->getKey()],
-                // « Partager sur WhatsApp » : quand les autres peuvent ouvrir sa fiche, son titre et le lien qui ouvre sa fiche dans l'app (décision
-                // 2026-12-11-partager-une-offre).
+                // « Partager sur WhatsApp » : quand les autres peuvent ouvrir sa fiche ; son titre et le lien qui l'ouvre dans
+                // l'app (décision 2026-12-11-partager-une-offre).
                 $offer->isViewableByOthers() ? ['key' => 'share', 'label' => __('offer::offer.space.share'), 'link' => self::shareLink($offer, $locale)] : null,
                 $gate->allows('publish', $offer) ? [
                     'key' => 'publish',
