@@ -603,7 +603,9 @@ class BookingThreadTest extends TestCase
         // Adresse, membre ou hôte, dates, prix, discussion (décision 2026-12-08-page-demande-ordre-blocs) ; sans adresse
         // dans l'offre de ce test, pas de bloc d'adresse.
         // Le membre ou l'hôte après le prix (décision 2026-12-08-membre-apres-prix).
-        $this->assertSame(['group-dates', 'group-price', 'group-contact'], array_column($page['data'], 'key'));
+        // La référence en premier, comme en tête du reçu (décision 2026-12-12-reference-en-premier).
+        $this->assertSame(['group-reference', 'group-dates', 'group-price', 'group-contact'], array_column($page['data'], 'key'));
+        $this->assertSame(['Référence', $booking->refresh()->reference], [$page['data'][0]['label'], $page['data'][0]['description']]);
         // Les boutons s'ouvrent en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
         $this->assertSame(['sheet', 'sheet'], [$footer($this->owner)['opens_in'], $footer($this->owner)['secondary']['opens_in']]);
         // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
@@ -945,7 +947,11 @@ class BookingThreadTest extends TestCase
         $this->assertStringContainsString('SUMMARY:Séjour — ', (string) $ics);
 
         // Le reçu : la référence et les dates.
-        $this->get($page['receipt']['link'])->assertOk()->assertSee('Réservation n° '.$booking->getKey())->assertSee('Séjour '.$booking->period('fr'), false);
+        // Sa référence, à part de son identifiant : « STAY-CMBK-… », le pays de l'offre (décision 2026-12-12-references).
+        $this->assertMatchesRegularExpression('/^STAY-'.$booking->offer->country->code.'BK-[A-HJ-NP-Z2-9]{6}$/', (string) $booking->refresh()->reference);
+        $this->get($page['receipt']['link'])->assertOk()->assertSee('Réservation n° '.$booking->refresh()->reference)->assertSee('Séjour '.$booking->period('fr'), false)
+            // Le logo en tête (décision 2026-12-12-recu-logo).
+            ->assertSee('images/logo/stay-mot-couleur.svg', false);
 
         // Sans signature, ou modifié : refusé.
         $this->get('/bookings/'.$booking->getKey().'/receipt')->assertForbidden();

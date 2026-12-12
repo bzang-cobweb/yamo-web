@@ -3,6 +3,7 @@
 namespace Modules\Offer\Models;
 
 use App\Models\Setting;
+use App\Support\Reference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,7 +53,7 @@ use Modules\Offer\Notifications\BookingNotification;
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'answer_due_at', 'answer_reminded_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
+#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'answer_due_at', 'answer_reminded_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -161,6 +162,20 @@ class Booking extends Model implements Conversable
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class)->withTrashed();
+    }
+
+    /**
+     * Sa référence, à la création : « STAY-CMBK-7K3F9Q », le pays de l'offre (décision 2026-12-12-references).
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $booking): void {
+            if (($booking->reference ?? '') !== '') {
+                return;
+            }
+            $country = Offer::query()->withTrashed()->with('country')->find($booking->offer_id)?->country?->code;
+            $booking->reference = Reference::make($country, Reference::BOOKING, fn (string $reference): bool => self::query()->where('reference', $reference)->exists());
+        });
     }
 
     /**

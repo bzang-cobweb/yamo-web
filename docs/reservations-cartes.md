@@ -31,8 +31,9 @@ réservations de la période : « 3 réservations aujourd'hui », « 5 réservat
   « Arrivée dans 5 jours », « Arrivée demain », « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui ». Pour une
   visite : « Visite dans 3 jours », « Visite demain », « Visite aujourd'hui ».
 - **Les messages non lus** : un rond vert avec leur nombre, posé sur la carte.
-- **L'avis** : une fois un séjour terminé, chacun peut laisser un avis sur l'autre. Le client note le logement ;
-  l'annonceur note le client, après que le client a donné le sien. Une visite ne donne pas lieu à un avis.
+- **L'avis** : une fois un séjour terminé, chacun peut laisser un avis sur l'autre, dans l'ordre qu'il veut. Le client
+  note le logement, l'annonceur note le client ; chacun ne lit l'avis de l'autre qu'une fois le sien donné. Une visite
+  ne donne pas lieu à un avis.
 
 ## L'annonceur — « Réservations reçues »
 

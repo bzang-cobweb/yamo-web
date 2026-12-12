@@ -189,6 +189,8 @@ abstract class BookingNotification extends Notification implements ShouldQueue
             ->line(__("offer::booking.notify.{$this->key()}.body", $replace))
             ->lineIf($note !== null, __('offer::booking.notify.message', ['message' => (string) $note]))
             ->line(__('offer::booking.notify.open_app', ['section' => __('offer::booking.list.'.$this->section($notifiable))]))
+            // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
+            ->lineIf(BookingText::referenceLine($this->booking) !== null, (string) BookingText::referenceLine($this->booking))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

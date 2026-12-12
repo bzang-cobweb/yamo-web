@@ -173,9 +173,9 @@ class OfferCalendar
                 continue;
             }
             $all = $all->merge($bookings);
-            // Ses pastilles du jour : chevauchement, en attente, acceptées, bloqué.
+            // Ses pastilles du jour : en attente, acceptées, bloqué ; plus « En conflit », le chevauchement la classe seulement
+            // en tête (décision 2026-12-12-calendrier-sans-pastille-conflit).
             $tags = array_values(array_filter([
-                $state === 'conflict' ? ['label' => __('offer::booking.calendar.legend.conflict', [], $locale), 'tone' => 'danger'] : null,
                 $awaiting > 0 ? ['label' => trans_choice('offer::booking.calendar.offer_tags.pending', $awaiting, ['count' => $awaiting], $locale), 'tone' => BookingStatusEnum::PENDING->tone()] : null,
                 $accepted > 0 ? ['label' => trans_choice('offer::booking.calendar.offer_tags.accepted', $accepted, ['count' => $accepted], $locale), 'tone' => 'success'] : null,
                 $state === 'blocked' || $offer->blockedDates()->whereDate('date', $day->toDateString())->exists() ? ['label' => __('offer::booking.calendar.legend.blocked', [], $locale), 'tone' => 'blocked'] : null,
@@ -382,11 +382,14 @@ class OfferCalendar
             $item->link(null);
             $reader = request()->user();
             if ($reader instanceof User) {
-                foreach (app(BookingSpaceMenu::class)->buttons($booking, $reader) as $button) {
-                    // « Laisser un avis » : déjà posé par la carte de la liste.
-                    if (BookingSpaceMenu::isReviewForm($button['form'])) {
-                        continue;
-                    }
+                $buttons = array_values(array_filter(app(BookingSpaceMenu::class)->buttons($booking, $reader), fn (array $button): bool => ! BookingSpaceMenu::isReviewForm($button['form'])));
+                // Accepter, refuser ou annuler sur la carte : pas de pastilles, le bouton dit ce qu'il reste à faire (décision
+                // 2026-12-12-calendrier-pastilles-sans-boutons).
+                if ($buttons !== []) {
+                    $item->clearCounters();
+                }
+                foreach ($buttons as $button) {
+                    // « Laisser un avis » : déjà posé par la carte de la liste, retiré plus haut.
                     // Dans un panneau à sa hauteur (décision 2026-12-07-calendrier-boutons-en-panneau).
                     $item->action($button['label'], ($button['destructive'] ?? false) ? 'destructive' : 'primary', form: $button['form'], record: $button['record'], opensIn: 'sheet');
                 }

@@ -564,6 +564,15 @@ final class ListItem
      *
      * @param  array<string, string>  $filter
      */
+    /** Removes the counters set so far (the calendar's cards with buttons, decision 2026-12-12-calendrier-pastilles-sans-boutons). */
+    public function clearCounters(): self
+    {
+        $this->counters = [];
+        $this->counter = null;
+
+        return $this;
+    }
+
     public function counter(string $label, string $list, array $filter = [], ?string $link = null, ?string $tone = null, bool $atBottom = false): self
     {
         // Several counters possible, in call order (`counters`); `counter` stays the first one,

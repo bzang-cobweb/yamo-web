@@ -79,7 +79,7 @@ class SubscriptionService
             $subscription = $target->subscriptions()->create([
                 'user_id' => $user?->getKey(),
                 'subscription_id' => $plan->getKey(),
-                'reference' => UserSubscription::newReference(),
+                'reference' => UserSubscription::newReference($plan->country?->code, $target::class),
                 'status' => SubscriptionStatusEnum::PENDING,
                 'months' => $plan->months,
                 'amount' => $plan->price,

@@ -92,6 +92,9 @@ interface Subscribable
      */
     public static function subscriptionKeysOf(User $user): array;
 
+    /** Ses deux lettres dans la référence d'un abonnement : « OF » une offre, « PA » un partenaire (décision 2026-12-12-references). */
+    public static function subscriptionReferenceCode(): string;
+
     /** L'écran de l'app où il se gère (« /lists/offer.mine »), ouvert depuis une notification. */
     public function subscriptionLink(): string;
 }

@@ -48,6 +48,9 @@ final class BookingReminder extends Notification implements ShouldQueue
             $mail->line(__('offer::booking.notify.reminder.arrival', ['instructions' => $arrival]));
         }
 
+        // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
+        $mail->lineIf(BookingText::referenceLine($this->booking) !== null, (string) BookingText::referenceLine($this->booking));
+
         return $mail->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

@@ -128,7 +128,7 @@ class OfferApiTest extends TestCase
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
         $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'advertiser_reviews', 'partners'], array_column($menu, 'key'));
         $this->assertSame(
-            ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 réservations en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
+            ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
             $menu[4],
         );
     }
@@ -840,7 +840,8 @@ class OfferApiTest extends TestCase
         // Le nombre, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         $this->assertSame(['title' => '1 offre', 'subtitle' => null], $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->json('data.heading'));
         // En titre, la ligne du type ; dessous, le titre saisi (décision 2026-11-21-cartes-titre-compose-en-tete).
-        $this->assertSame(OfferCardTitle::composedFirst($mine->fresh(), 'fr'), [$data[0]['title'], $data[0]['subtitle']]);
+        // Le titre saisi en tête, la ligne du type dessous (décision 2026-12-12-mes-offres-titre-saisi-en-tete).
+        $this->assertSame(OfferCardTitle::of($mine->fresh(), 'fr'), [$data[0]['title'], $data[0]['subtitle']]);
         // Statut, détails et prix en gras ; le titre saisi en sous-titre s'il diffère.
         // Le statut en pastille verte ; plus dans la ligne en gras (décision 2026-11-19-statut-carte-logement).
         // Sur la photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur).
@@ -874,7 +875,7 @@ class OfferApiTest extends TestCase
         Offer::factory()->for($user)->create(['title' => 'D', 'status' => 'published', 'expires_at' => today()->addDays(3)]);
         Offer::factory()->for($user)->create(['title' => 'E', 'status' => 'published', 'expires_at' => today()]);
 
-        $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('subtitle');
+        $items = collect($this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->keyBy('title');
 
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : le statut seul ; publiée, son affichage à côté.
         $this->assertSame(['Publiée', 'Publiée', 'Brouillon', 'Publiée', 'Publiée'], array_map(fn (string $title): string => $items[$title]['tag']['label'], ['A', 'B', 'C', 'D', 'E']));

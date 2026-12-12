@@ -585,6 +585,12 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     }
 
     /** Ses offres, supprimées comprises : il lit leur fil d'abonnement (décision 2026-12-04-fil-abonnement-partenaire-a-part). */
+    /** « OF » dans la référence de ses abonnements, « STAY-CMOFSB-… » (décision 2026-12-12-references). */
+    public static function subscriptionReferenceCode(): string
+    {
+        return 'OF';
+    }
+
     public static function subscriptionKeysOf(User $user): array
     {
         return array_values(self::query()->withTrashed()->where('user_id', $user->getKey())->pluck('id')->all());

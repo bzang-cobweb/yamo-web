@@ -12,6 +12,17 @@ use Modules\Offer\Models\Booking;
 final class BookingText
 {
     /**
+     * « Réservation n° STAY-CMBK-7K3F9Q », la ligne de sa référence dans ses e-mails, comme sur son reçu (décision
+     * 2026-12-12-reference-page-et-mails) ; `null` sans référence.
+     */
+    public static function referenceLine(?Booking $booking): ?string
+    {
+        $reference = (string) ($booking?->reference ?? '');
+
+        return $reference === '' ? null : (string) __('offer::booking.receipt.reference', ['reference' => $reference]);
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function replacements(Booking $booking): array

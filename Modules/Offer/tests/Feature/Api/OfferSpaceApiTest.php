@@ -143,7 +143,9 @@ class OfferSpaceApiTest extends TestCase
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
-        $this->assertSame('1 réservation en attente', $links['calendar']['description']);
+        // La même deuxième ligne que « Réservations » (décision 2026-12-12-calendrier-comme-reservations).
+        $this->assertSame('1 en attente', $links['calendar']['description']);
+        $this->assertSame($links['bookings']['description'], $links['calendar']['description']);
         $this->assertStringStartsWith("/offers/{$offer->getKey()}/calendar?day=", $links['calendar']['link']);
         // « Statistiques » : ses vues et ses favoris, puis la sous-page.
         $this->assertSame('12 vues · Aucun favori', $links['statistics']['description']);

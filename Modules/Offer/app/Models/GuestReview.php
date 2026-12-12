@@ -12,7 +12,7 @@ use Modules\Auth\Models\User;
 /**
  * La note qu'un propriétaire donne au membre après un séjour ou une visite terminé (décision 2026-12-07-noter-le-membre) :
  * de 1 à 5 au dixième, un commentaire facultatif. Une par demande ; modifiable pendant le délai des avis, puis figée.
- * Leur moyenne est « Note comme voyageur » sur la page du membre.
+ * Leur moyenne est « Note comme client » sur la page du membre.
  *
  * @property int $booking_id le séjour ; le membre noté est son voyageur (décision 2026-12-08-avis-offre-par-sejour)
  * @property int $user_id l'auteur, le propriétaire qui note

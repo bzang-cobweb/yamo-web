@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-mes-offres-titre-saisi-en-tete.md
+
 # Cartes : la ligne du type en titre, le titre saisi dessous
 
 Remplace : 2026-11-21-cartes-titre-saisi-ligne-type.md (pour l'ordre)

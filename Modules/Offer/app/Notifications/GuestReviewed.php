@@ -41,6 +41,8 @@ final class GuestReviewed extends Notification implements ShouldQueue
             ->subject(__('offer::guest_review.notify.subject', $this->replacements()))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
+            // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
+            ->lineIf(BookingText::referenceLine($this->rating->booking) !== null, (string) BookingText::referenceLine($this->rating->booking))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

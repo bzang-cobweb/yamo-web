@@ -190,7 +190,8 @@ class SubscriptionTest extends TestCase
         $taken = UserSubscription::query()->sole();
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, 0, 3, $plan->getKey(), $owner->getKey()], [$taken->status, $taken->amount, $taken->months, $taken->subscription_id, $taken->user_id]);
         $this->assertSame($end, $taken->expires_at->toDateString());
-        $this->assertMatchesRegularExpression('/^STAY-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
+        // « STAY-CMSB-… » : le pays de la formule et le type (décision 2026-12-12-references).
+        $this->assertMatchesRegularExpression('/^STAY-[A-Z]{2}(OF|PA)SB-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
         // Gratuit : pas d'alerte, le message de l'app suffit.
         Notification::assertNothingSentTo($owner);
     }

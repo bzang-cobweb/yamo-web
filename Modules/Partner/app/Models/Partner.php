@@ -257,6 +257,12 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
      * Les partenaires qu'il administre : il lit leur fil d'abonnement, pas un simple membre (décision
      * 2026-12-04-fil-abonnement-partenaire-a-part).
      */
+    /** « PA » dans la référence de ses abonnements, « STAY-CMPASB-… » (décision 2026-12-12-references). */
+    public static function subscriptionReferenceCode(): string
+    {
+        return 'PA';
+    }
+
     public static function subscriptionKeysOf(User $user): array
     {
         return array_values(self::query()->whereHas('users', fn (Builder $users) => $users->whereKey($user->getKey())->where('is_admin', true))->pluck('id')->all());

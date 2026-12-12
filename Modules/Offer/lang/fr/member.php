@@ -9,15 +9,15 @@ return [
     'city' => 'Ville',
     'country' => 'Pays',
     'stays' => 'Séjours',
-    // Les deux notes du membre (décision 2026-12-07-noter-le-membre).
-    'guest_rating' => 'Note comme voyageur',
-    'host_rating' => 'Note comme propriétaire',
+    // Les deux notes du membre (décisions 2026-12-07-noter-le-membre et 2026-12-12-notes-client-annonceur).
+    'guest_rating' => 'Note comme client',
+    'host_rating' => 'Note comme annonceur',
     // Ses biens, en carrousel puis en liste (décision 2026-12-07-afficher-mes-biens).
     'offers' => 'Biens',
     'offers_of' => 'Biens de :name',
     'offers_empty' => 'Aucun bien publié.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
-    'summary_rating' => ':rating comme voyageur',
+    'summary_rating' => ':rating comme client',
     'summary_stays' => '{0} Aucun séjour|{1} :count séjour|[2,*] :count séjours',
     'summary_identified' => 'Identifié',
     'summary_since' => 'Membre depuis :date',

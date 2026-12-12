@@ -1034,9 +1034,9 @@ class BookingApiTest extends TestCase
 
         $data = $this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data');
         $this->assertSame('status', $data['filters'][0]['name']);
-        // En titre, la ligne du type ; dessous, le titre saisi, comme à l'accueil (décision 2026-11-21-cartes-titre-compose-en-tete).
+        // En titre, le titre saisi ; dessous, la ligne du type (décision 2026-12-12-mes-offres-titre-saisi-en-tete).
         $card = collect($data['items'])->firstWhere('id', (string) $draft->getKey());
-        $this->assertSame(['Location meublée · Studio', $draft->getTranslation('title', 'fr')], [$card['title'], $card['subtitle']]);
+        $this->assertSame([$draft->getTranslation('title', 'fr'), 'Location meublée · Studio'], [$card['title'], $card['subtitle']]);
         // Le statut, les demandes, la région, le type de bien et le type de location ; plus les autres filtres de la
         // Recherche (décision 2026-12-02-mes-offres-filtres). La recherche reste.
         $this->assertSame(['status', 'booking_status', 'region', 'property_type', 'rental_type'], array_column($data['filters'], 'name'));

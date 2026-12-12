@@ -258,7 +258,8 @@ final class BookingSpaceMenu
                 continue;
             }
             $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink : null;
-            $opens = $link === null ? ['info' => true] : ['link' => $link];
+            // Le client : sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
+            $opens = $link === null ? ['info' => true] : ['link' => $link, ...(str_starts_with($link, '/members/') ? ['opens_in' => 'sheet'] : [])];
             // Les dates de sa demande en attente : le bloc ouvre « Modifier » dans un panneau (décision
             // 2026-12-08-bloc-dates-modifier).
             if ($group === 'dates' && ! $owner && $booking->isAwaitingAnswer()) {
@@ -271,8 +272,11 @@ final class BookingSpaceMenu
         // (décision 2026-12-10-instructions-d-arrivee).
         $after = array_search('group-address', array_column($entries, 'key'), true);
         $at = $after === false ? 0 : $after + 1;
+        // Sa référence, en premier, comme en tête de son reçu (décisions 2026-12-12-reference-page-et-mails et
+        // 2026-12-12-reference-en-premier).
+        $reference = ($booking->reference ?? '') === '' ? [] : [['key' => 'group-reference', 'label' => (string) __('offer::booking.space.reference'), 'description' => (string) $booking->reference, 'info' => true]];
 
-        return [...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+        return [...$reference, ...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
     }
 
     /**
@@ -323,7 +327,8 @@ final class BookingSpaceMenu
         }
         $visible = Gate::forUser($user)->allows('viewMember', $host);
 
-        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey()] : ['info' => true])]];
+        // Sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
+        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey(), 'opens_in' => 'sheet'] : ['info' => true])]];
     }
 
     /**

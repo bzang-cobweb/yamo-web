@@ -128,17 +128,19 @@ final class OfferSpaceMenu
         // en deuxième ligne : « Annonce complète à 60 % · <la première chose à faire> » (décision
         // 2026-12-11-qualite-de-l-annonce).
         $links[] = $this->entry('information', __('offer::offer.space.information'), ['ios' => 'info.circle', 'android' => 'info'], self::quality($offer, $locale) ?? __('offer::offer.space.information_description'), ['menu' => self::name($offer).'.info']);
-        // « Calendrier » : ses demandes en attente en deuxième ligne, ouvert sur la première à traiter.
+        // « 2 en attente · 1 en cours » (décision 2026-12-12-en-attente-en-cours), en deuxième ligne de « Calendrier » et de
+        // « Réservations » (décision 2026-12-12-calendrier-comme-reservations).
         $pending = $offer->bookings()->awaitingAnswer()->count();
-        $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
-        // « Réservations » : la liste « Réservations reçues », limitée à cette offre par un filtre caché (décision
-        // 2026-12-12-reservations-d-une-offre-liste-recues) ; en deuxième ligne, comme sur sa carte de « Mes offres » :
-        // « 2 en attente · 1 en cours » (décision 2026-12-12-en-attente-en-cours).
         $ongoing = $offer->bookings()->ongoing()->count();
         $bookingsLine = implode(' · ', array_filter([
             $pending === 0 ? null : trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
             $ongoing === 0 ? null : trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),
         ]));
+        // « Calendrier » : ouvert sur la première demande à traiter.
+        $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $bookingsLine === '' ? null : $bookingsLine, ['link' => self::calendarLink($offer, $pending)]);
+        // « Réservations » : la liste « Réservations reçues », limitée à cette offre par un filtre caché (décision
+        // 2026-12-12-reservations-d-une-offre-liste-recues) ; en deuxième ligne, comme sur sa carte de « Mes offres » :
+        // « 2 en attente · 1 en cours » (décision 2026-12-12-en-attente-en-cours).
         $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $bookingsLine === '' ? null : $bookingsLine, [
             'list' => OfferSpaceBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],

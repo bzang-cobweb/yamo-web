@@ -217,6 +217,6 @@ class BookingAnswerDeadlineTest extends TestCase
         OfferReview::query()->create(['booking_id' => $stay->getKey(), 'user_id' => $guest->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $summary = app(MemberProfile::class)->summary($guest->refresh(), 'fr');
-        $this->assertSame('4,5 (1) comme voyageur · 1 séjour · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);
+        $this->assertSame('4,5 (1) comme client · 1 séjour · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);
     }
 }

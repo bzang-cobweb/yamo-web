@@ -14,6 +14,7 @@
             * { box-sizing: border-box; }
             body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }
             main { max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+            .logo { display: block; width: 7rem; height: auto; margin: 0 0 1.5rem; }
             h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
             .muted { color: var(--muted); font-size: .9rem; margin: 0; }
             h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
@@ -26,6 +27,11 @@
     </head>
     <body>
         <main>
+            {{-- Le logo, comme la page d'accueil ; en couleur à l'impression (décision 2026-12-12-recu-logo). --}}
+            <picture>
+                <source srcset="{{ asset('images/logo/stay-mot-inverse.svg') }}" media="screen and (prefers-color-scheme: dark)">
+                <img class="logo" src="{{ asset('images/logo/stay-mot-couleur.svg') }}" alt="{{ config('app.name') }}" width="165" height="69">
+            </picture>
             <h1>{{ __('offer::booking.receipt.title') }}</h1>
             <p class="muted">{{ __('offer::booking.receipt.reference', ['reference' => $reference]) }} · {{ __('offer::booking.receipt.issued', ['date' => $issued]) }}</p>
 

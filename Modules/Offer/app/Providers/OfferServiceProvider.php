@@ -288,10 +288,17 @@ class OfferServiceProvider extends ModuleServiceProvider
             available: fn (User $user): bool => $received($user)->exists(),
             group: 'host',
             icon: ['ios' => 'calendar.badge.clock', 'android' => 'event_available'],
+            // « 2 en attente · 1 en cours », comme sous « Réservations » de la page d'une offre (décision
+            // 2026-12-12-en-attente-en-cours).
             description: function (User $user) use ($received): ?string {
                 $pending = $received($user)->awaitingAnswer()->count();
+                $ongoing = $received($user)->ongoing()->count();
+                $line = implode(' · ', array_filter([
+                    $pending === 0 ? null : trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
+                    $ongoing === 0 ? null : trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),
+                ]));
 
-                return $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]);
+                return $line === '' ? null : $line;
             },
             // Toutes ses offres : l'app oublie l'offre gardée depuis « Réservations » de la page d'une offre, qui ouvre la
             // même liste (décision 2026-12-08-demandes-recues-sans-filtre-garde). Sans filtre de statut (décision

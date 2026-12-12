@@ -443,6 +443,8 @@ return [
         'print' => 'Drucken',
     ],
     'space' => [
+        // La référence de la réservation (décision 2026-12-12-reference-page-et-mails).
+        'reference' => 'Referenz',
         'discussion' => 'Unterhaltung',
         'dates' => 'Daten',
         'price' => 'Preis',

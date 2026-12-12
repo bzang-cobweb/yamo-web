@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Models;
 
+use App\Support\Reference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Database\Factories\UserSubscriptionFactory;
@@ -49,9 +49,6 @@ class UserSubscription extends Model
 
     protected $table = 'user_subscriptions';
 
-    /** Le préfixe des références (« STAY-4821 »). */
-    public const REFERENCE_PREFIX = 'STAY';
-
     protected static function newFactory(): UserSubscriptionFactory
     {
         return UserSubscriptionFactory::new();
@@ -70,7 +67,6 @@ class UserSubscription extends Model
         ];
     }
 
-    /** Une référence courte et libre : « STAY- » et six caractères sans ambiguïté (ni 0/O ni 1/I). */
     /**
      * Les cibles `$class` (une offre, un partenaire) dont le dernier abonnement a l'un des statuts `$statuses` : leurs
      * identifiants, en sous-requête (le filtre « Statut » de leur conversation d'abonnement, décision
@@ -90,13 +86,17 @@ class UserSubscription extends Model
             ->whereIn('id', self::query()->selectRaw('max(id)')->where('subscribable_type', $type)->groupBy('subscribable_id'));
     }
 
-    public static function newReference(): string
+    /**
+     * Une référence libre, « STAY-CMOFSB-4H8KQ2 » : le pays de la formule, le type de la cible (`OF` une offre, `PA` un
+     * partenaire), `SB` (décision 2026-12-12-references) ; celles d'avant gardent leur forme « STAY-4H8KQ2 ».
+     *
+     * @param  class-string<Subscribable>|null  $target
+     */
+    public static function newReference(?string $country = null, ?string $target = null): string
     {
-        do {
-            $reference = self::REFERENCE_PREFIX.'-'.Str::upper(Str::of(Str::random(12))->replaceMatches('/[^A-HJ-NP-Z2-9]/i', '')->substr(0, 6)->value());
-        } while (strlen($reference) < strlen(self::REFERENCE_PREFIX) + 7 || self::query()->where('reference', $reference)->exists());
+        $kind = ($target === null ? '' : $target::subscriptionReferenceCode()).Reference::SUBSCRIPTION;
 
-        return $reference;
+        return Reference::make($country, $kind, fn (string $reference): bool => self::query()->where('reference', $reference)->exists());
     }
 
     /** @return MorphTo<Model, $this> */

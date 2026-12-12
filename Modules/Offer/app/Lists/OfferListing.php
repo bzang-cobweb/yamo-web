@@ -292,10 +292,10 @@ class OfferListing extends Listing
 
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
 
-        // Le titre saisi ; dessous, la ligne du type (« Location meublée · Studio · Douala »), comme à
-        // l'accueil (décision 2026-11-21-cartes-titre-saisi-ligne-type).
+        // Le titre saisi en tête ; dessous, la ligne du type (« Location meublée · Studio · Douala ») (décisions
+        // 2026-11-21-cartes-titre-saisi-ligne-type et 2026-12-12-mes-offres-titre-saisi-en-tete).
         $domain = app(DomainRegistry::class)->require();
-        [$title, $line] = OfferCardTitle::composedFirst($record, $locale);
+        [$title, $line] = OfferCardTitle::of($record, $locale);
 
         // Sa période d'affichage est dans la pastille, plus dans la ligne (décisions 2026-12-03-offre-publiee-jusqu-au et
         // 2026-12-03-mes-offres-periode-affichage).

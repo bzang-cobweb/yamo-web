@@ -228,6 +228,11 @@ class OfferCalendarApiTest extends TestCase
         // Un jour bloqué pour une offre seulement : sa ligne, « Bloqué ».
         $blocked = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar/'.$this->date($b + 15))->json('data.offers');
         $this->assertSame([[(string) $studio->getKey(), [['label' => 'Indisponible', 'tone' => 'blocked']]]], array_map(fn (array $row): array => [$row['id'], $row['tags']], $blocked));
+        // Un chevauchement : plus de pastille « En conflit », seulement ses demandes en attente (décision
+        // 2026-12-12-calendrier-sans-pastille-conflit).
+        $conflict = $this->asUser($owner)->getJson('/api/v1/my-offers/calendar/'.$this->date($b + 20))->json('data.offers');
+        $this->assertNotContains('En conflit', collect($conflict)->flatMap(fn (array $row): array => array_column($row['tags'], 'label'))->all());
+        $this->assertNotSame([], $conflict);
     }
 
     public function test_each_day_shows_accepted_pending_overlap_blocked_past_and_free(): void
@@ -379,6 +384,11 @@ class OfferCalendarApiTest extends TestCase
         // 2026-12-07-calendrier-boutons-sur-les-cartes) ; plus de lignes d'agenda.
         $this->assertSame([['Accepter', 'primary', 'offer.booking.accept'], ['Refuser', 'destructive', 'offer.booking.refuse']], array_map(fn (array $action): array => [$action['label'], $action['style'], $action['form']['form']], $day['items'][0]['actions']));
         $this->assertArrayNotHasKey('entries', $day);
+        // Avec ses boutons, pas de pastilles (décision 2026-12-12-calendrier-pastilles-sans-boutons) ; une acceptée, sans
+        // bouton chez l'hôte : ses pastilles, le statut et l'échéance.
+        $this->assertSame([], $day['items'][0]['counters']);
+        $later = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(51)}")->assertOk()->json('data.items.0');
+        $this->assertSame([[], ['Acceptée', 'Arrivée dans 50 jours']], [$later['actions'], array_column($later['counters'], 'label')]);
         // Ouverts dans un panneau (décision 2026-12-07-calendrier-boutons-en-panneau).
         $this->assertSame(['sheet', 'sheet'], array_column($day['items'][0]['actions'], 'opens_in'));
         // « Accepter » et « Refuser » : le membre dans la barre, la demande en titre, les dates dessous (décision

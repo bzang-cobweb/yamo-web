@@ -48,6 +48,8 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
             // Le bouton ouvre la page de la réservation dans l'app, où « Laisser un avis » est en bas (décision
             // 2026-12-09-avis-lien-direct-email, contrat 2026-12-09-avis-sans-conversation).
             ->action(__('offer::booking.review_cta'), AppLink::to(BookingSpaceMenu::link($this->booking)))
+            // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
+            ->lineIf(BookingText::referenceLine($this->booking) !== null, (string) BookingText::referenceLine($this->booking))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 

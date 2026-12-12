@@ -135,24 +135,24 @@ class GuestReviewApiTest extends TestCase
         $line = fn (User $member, string $label): ?string => collect($this->api($this->guest, 'GET', '/api/v1/members/'.$member->getKey())->assertOk()->json('data.facts'))->firstWhere('label', $label)['value'] ?? null;
 
         // Sans note : aucune ligne.
-        $this->assertNull($line($this->guest, 'Note comme voyageur'));
-        $this->assertNull($line($this->owner, 'Note comme propriétaire'));
+        $this->assertNull($line($this->guest, 'Note comme client'));
+        $this->assertNull($line($this->owner, 'Note comme annonceur'));
 
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
         // À l'aveugle : pas encore lisible, le membre n'a pas donné son avis (décision 2026-12-12-noter-le-client-en-premier).
-        $this->assertNull($line($this->guest, 'Note comme voyageur'));
+        $this->assertNull($line($this->guest, 'Note comme client'));
         OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
-        $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
+        $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme client'));
         // Le délai passé, lisible même sans son avis.
         $other = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$other->getKey().'/guest-review', ['rating' => '3.5', 'comment' => 'Discrète.'])->assertNoContent();
-        $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
+        $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme client'));
         $this->travel(15)->days();
-        $this->assertSame('4,0 (2)', $line($this->guest, 'Note comme voyageur'));
+        $this->assertSame('4,0 (2)', $line($this->guest, 'Note comme client'));
 
         // Comme propriétaire : la moyenne des avis publiés sur ses offres.
         OfferReview::factory()->forOffer(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
-        $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme propriétaire'));
+        $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme annonceur'));
     }
 
     public function test_my_received_ratings_stay_hidden_until_i_give_my_review(): void

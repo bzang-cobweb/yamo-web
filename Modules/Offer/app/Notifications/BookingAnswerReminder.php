@@ -43,6 +43,8 @@ final class BookingAnswerReminder extends Notification implements ShouldQueue
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line(__('offer::booking.notify.answer_reminder.body', $this->replacements()))
             ->action(__('offer::booking.notify.answer_reminder.button'), AppLink::to(BookingSpaceMenu::link($this->booking)))
+            // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
+            ->lineIf(BookingText::referenceLine($this->booking) !== null, (string) BookingText::referenceLine($this->booking))
             ->salutation(__('offer::booking.notify.salutation', ['app' => (string) config('app.name')]));
     }
 
