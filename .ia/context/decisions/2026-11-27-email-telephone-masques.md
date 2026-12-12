@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-profil-email-telephone-entiers.md
+
 # `2026-11-27` — E-mail et téléphone masqués partout où ils s'affichent
 
 - **Type** : décision

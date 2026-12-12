@@ -25,6 +25,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
 use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Auth\Support\PrivacySettings;
 use Modules\Location\Models\Country;
 
@@ -245,8 +246,9 @@ enum ProfileMenuKey: string
         $value = match ($this) {
             self::DETAILS => trim($user->first_name.' '.$user->last_name),
             self::PREFERRED_NAME => (string) $user->name,
-            self::EMAIL => self::withState(Masks::email($user->email), $user->email_verified_at !== null, 'emailNotVerified'),
-            self::PHONE => self::withState(Masks::phone($user->phone), $user->phone_verified_at !== null, 'phoneNotVerified'),
+            // En entier : son propre compte, connecté (décision 2026-12-12-profil-email-telephone-entiers).
+            self::EMAIL => self::withState($user->email, $user->email_verified_at !== null, 'emailNotVerified'),
+            self::PHONE => self::withState($user->phone === null ? null : PhoneNumbers::international($user->phone), $user->phone_verified_at !== null, 'phoneNotVerified'),
             // Un compte connecté a toujours un mot de passe (décision 2026-11-29-mot-de-passe-toujours-renseigne).
             self::PASSWORD => '••••••••',
             self::RESIDENCE => self::residence($user),
@@ -270,17 +272,17 @@ enum ProfileMenuKey: string
     /**
      * La valeur masquée, suivie de « · non vérifiée » s'il y a lieu ; vide sans valeur.
      */
-    private static function withState(?string $masked, bool $verified, string $notVerified): string
+    private static function withState(?string $value, bool $verified, string $notVerified): string
     {
-        if ($masked === null || $masked === '') {
+        if ($value === null || $value === '') {
             return '';
         }
 
         if ($verified) {
-            return $masked;
+            return $value;
         }
 
-        return $masked.' · '.__('auth::mobile.profile.'.$notVerified);
+        return $value.' · '.__('auth::mobile.profile.'.$notVerified);
     }
 
     /**

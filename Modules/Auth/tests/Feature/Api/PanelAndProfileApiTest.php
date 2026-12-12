@@ -7,6 +7,7 @@ use Modules\Auth\Enums\IdentityDocumentType;
 use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
 use Modules\Auth\Tests\Concerns\SignsUpWithCode;
 use Modules\Location\Models\Country;
@@ -233,7 +234,8 @@ class PanelAndProfileApiTest extends TestCase
         $this->assertSame('lealune', $links['preferred-name']['description']);
         $this->assertSame('auth.profile.preferred-name', $links['preferred-name']['form']);
         $this->assertSame('Adresse e-mail', $links['email']['label']);
-        $this->assertSame('l•••@example.com · non vérifiée', $links['email']['description']);
+        // En entier : son propre compte (décision 2026-12-12-profil-email-telephone-entiers).
+        $this->assertSame('lea@example.com · non vérifiée', $links['email']['description']);
         $this->assertSame('Numéro de téléphone', $links['phone']['label']);
         $this->assertSame('Non renseigné', $links['phone']['description']);
         // Plus de lien « Numéros supplémentaires » (décision 2026-11-29-sans-lien-numeros-supplementaires).
@@ -261,8 +263,8 @@ class PanelAndProfileApiTest extends TestCase
         ])->assertNoContent();
 
         $links = $this->personalLinks($user->fresh());
-        $this->assertSame('l•••@example.com', $links['email']['description']);
-        $this->assertSame('+41 ••• 67 · non vérifié', $links['phone']['description']);
+        $this->assertSame('lea@example.com', $links['email']['description']);
+        $this->assertSame(PhoneNumbers::international('+41791234567').' · non vérifié', $links['phone']['description']);
         $this->assertSame('••••••••', $links['password']['description']);
         $this->assertSame('Genève, '.$this->switzerland->label(), $links['residence']['description']);
         $this->assertSame('+41 ••• 21', $links['emergency-contact']['description']);
