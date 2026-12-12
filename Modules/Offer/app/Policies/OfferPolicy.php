@@ -16,7 +16,7 @@ use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 
 /**
  * Offres (décision 2026-11-18-offres-et-domaines). Back-office : permissions
@@ -173,9 +173,9 @@ class OfferPolicy
 
         // Le membre a écrit le premier, dans son échange sur cette offre (chantier 2026-12-08-conversations).
         $started = ConversationMessage::query()
-            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_OFFER_MESSAGE)
-                ->where('subject_type', (new OfferMessage)->getMorphClass())
-                ->whereIn('subject_id', OfferMessage::query()->select('id')->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())))
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_QUESTION)
+                ->where('subject_type', (new OfferQuestion)->getMorphClass())
+                ->whereIn('subject_id', OfferQuestion::query()->select('id')->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())))
             ->where('user_id', $member->getKey())
             ->exists();
 

@@ -7,7 +7,9 @@ return [
     'about' => 'Concerne',
     'abouts' => ['offers' => 'Offres', 'partners' => 'Partenaires'],
     'topic' => 'Sujet',
-    'topics' => ['booking' => 'Réservations', 'offer_message' => 'Messages sur une offre', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation'],
+    // Au singulier ; « Question » : ce qu'un visiteur demande sur une offre avant de réserver (décision
+    // 2026-12-12-sujets-des-messages).
+    'topics' => ['booking' => 'Réservation', 'question' => 'Question', 'offer_subscription' => 'Abonnement', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation'],
     // Lues ou non (décision 2026-12-09-filtre-messages-lus).
     'read' => 'Lecture',
     'reads' => ['any' => 'Tous', 'unread' => 'Non lus', 'read' => 'Lus'],

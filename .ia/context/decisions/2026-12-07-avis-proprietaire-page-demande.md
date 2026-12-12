@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-11-avis-d-une-offre-comme-la-liste.md
+
 # `2026-12-07` — « Avis » de la page d'une offre : ses séjours terminés ; sur la page d'un séjour, son avis
 
 Remplace (en partie) : 2026-12-07-invitations-avis-sejour.md (« Avis » de la page d'une offre ouvrait les

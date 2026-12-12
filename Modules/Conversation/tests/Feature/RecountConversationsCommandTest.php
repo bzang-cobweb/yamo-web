@@ -9,7 +9,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Tests\TestCase;
 
 /** `conversations:recount` : les non lues recalculées (décision 2026-12-08-conversations-nettoyage). */
@@ -26,10 +26,10 @@ class RecountConversationsCommandTest extends TestCase
     {
         Notification::fake();
         $offer = Offer::factory()->create(['status' => 'published']);
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
         $visitor = $exchange->user;
         $owner = $offer->user;
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         $messageService = app(MessageService::class);
 
         $messageService->send($conversation, $visitor, 'Bonjour');

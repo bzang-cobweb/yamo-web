@@ -27,7 +27,7 @@ use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestCancelled;
@@ -702,10 +702,11 @@ class BookingApiTest extends TestCase
 
         // Le compteur des demandes en attente, sur la carte du logement.
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
-        // Il ouvre « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications).
+        // Il ouvre « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications), la liste de la page
+        // de l'offre (décision 2026-12-12-listes-de-la-page-offre).
         $this->assertSame([
             'label' => '2 réservations en attente',
-            'list' => 'offer.bookings.received',
+            'list' => 'offer.space.bookings',
             'filter' => ['offer' => (string) $offer->getKey(), 'status' => ['pending']],
             'link' => null,
             // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la carte : le statut
@@ -724,9 +725,10 @@ class BookingApiTest extends TestCase
         // 2026-11-21-demandes-titre-sous-filtres et 2026-11-21-demandes-d-une-offre).
         // Le titre du logement dans la barre du haut (décision 2026-11-21-demandes-titre-logement-barre) ; sous les
         // filtres, le nombre de demandes, filtres compris, sans la ligne du type (décision 2026-11-21-demandes-nombre).
-        // Depuis la page de l'offre : « Réservations », « 2 réservations » (décision 2026-12-05-page-offre-reservations-abonnement).
+        // Depuis la page de l'offre : « Réservations », et le titre par période comme la liste de toutes ses offres
+        // (décisions 2026-12-05-page-offre-reservations-abonnement et 2026-12-11-reservations-d-une-offre-comme-la-liste).
         $this->assertSame('Réservations', $requests['title']);
-        $this->assertSame(['title' => '2 réservations', 'subtitle' => null], $requests['heading']);
+        $this->assertSame(['title' => '2 réservations à venir', 'subtitle' => null], $requests['heading']);
         // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
         $none = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data');
         $this->assertSame([null, "Aucune réservation reçue pour l'instant."], [$none['heading'], $none['empty']]);
@@ -738,13 +740,16 @@ class BookingApiTest extends TestCase
         $this->assertSame([], $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=travail")->json('data.items'));
         $found = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=".urlencode((string) $first->user->last_name))->json('data');
         $this->assertContains((string) $first->getKey(), array_column($found['items'], 'id'));
-        $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation' : ' réservations', $found['heading']['title']);
+        $this->assertStringEndsWith(count($found['items']) === 1 ? ' réservation à venir' : ' réservations à venir', $found['heading']['title']);
         // La période, puis le statut (décision 2026-12-10-periode-aujourd-hui) ; plus de « À répondre ».
-        $this->assertSame(['period', 'status', 'booking_type', 'offer', 'reviews'], array_column($requests['filters'], 'name'));
+        $this->assertSame(['period', 'status', 'booking_type', 'offer'], array_column($requests['filters'], 'name'));
         $this->assertSame(['today', 'upcoming', 'past'], array_column(collect($requests['filters'])->firstWhere('name', 'period')['options'], 'value'));
-        // Depuis la page d'une offre : l'offre en champ caché, pas de choix (décision
-        // 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
+        // Depuis la page d'une offre : la liste « Réservations reçues », l'offre en filtre caché, ni visible ni effaçable
+        // (décision 2026-12-12-reservations-d-une-offre-liste-recues).
         $this->assertSame('hidden', collect($requests['filters'])->keyBy('name')['offer']['type']);
+        // Une offre sans réservation : sa valeur acceptée, sa liste vide et non celle de toutes ses offres.
+        $empty = Offer::factory()->for($owner, 'user')->create(['status' => 'published']);
+        $this->assertSame([], $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$empty->getKey()}&filter[period]=upcoming")->json('data.items'));
         // Sans offre : « Offre », ses offres réservées, en liste déroulante toujours visible (décision
         // 2026-12-08-filtre-offre-reservations).
         $offerFilter = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->keyBy('name')['offer'];
@@ -797,8 +802,8 @@ class BookingApiTest extends TestCase
         $notify($first, false, $this->member());
         // Un message d'un visiteur sur l'offre, non lu : sa conversation compte aussi (décision
         // 2026-12-09-conversation-par-pages-et-mes-offres).
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
-        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE), $exchange->user, 'Encore libre ?', alert: false);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION), $exchange->user, 'Encore libre ?', alert: false);
 
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         $this->assertSame([[
@@ -839,8 +844,8 @@ class BookingApiTest extends TestCase
         $request = Booking::factory()->for($offer)->create();
         $requestConversation = app(ConversationService::class)->for($request, Conversation::TOPIC_BOOKING);
         app(MessageService::class)->record($requestConversation, $request->user, 'requested', null, null, [$owner]);
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
-        $exchangeConversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        $exchangeConversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         app(MessageService::class)->send($exchangeConversation, $exchange->user, 'Encore libre ?', alert: false);
         // Sa propre demande chez un autre : pas dans « Messages » de ses offres.
         $own = Booking::factory()->for($this->home(true))->for($owner)->create();

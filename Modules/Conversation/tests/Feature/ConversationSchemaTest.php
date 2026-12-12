@@ -9,7 +9,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Tests\TestCase;
 
 /** Le schéma des conversations (chantier 2026-12-08-conversations, étape 1). */
@@ -41,16 +41,16 @@ class ConversationSchemaTest extends TestCase
         Conversation::factory()->create(['subject_type' => Booking::class, 'subject_id' => $booking->getKey()]);
     }
 
-    public function test_an_offer_message_is_one_per_offer_and_visitor_and_names_its_participants(): void
+    public function test_an_offer_question_is_one_per_offer_and_visitor_and_names_its_participants(): void
     {
         $offer = Offer::factory()->create(['status' => 'published']);
         $visitor = User::factory()->create();
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $visitor->getKey()]);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $visitor->getKey()]);
 
-        $this->assertSame([(int) $visitor->getKey() => 'member', (int) $offer->user_id => 'owner'], $exchange->conversationParticipants(Conversation::TOPIC_OFFER_MESSAGE));
-        $this->assertNull($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE));
+        $this->assertSame([(int) $visitor->getKey() => 'member', (int) $offer->user_id => 'owner'], $exchange->conversationParticipants(Conversation::TOPIC_QUESTION));
+        $this->assertNull($exchange->conversation(Conversation::TOPIC_QUESTION));
 
         $this->expectException(QueryException::class);
-        OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $visitor->getKey()]);
+        OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $visitor->getKey()]);
     }
 }

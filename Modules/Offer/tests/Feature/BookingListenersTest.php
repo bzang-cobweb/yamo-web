@@ -76,7 +76,7 @@ class BookingListenersTest extends TestCase
     {
         $this->mock(BookingThreadDetailsService::class, fn (MockInterface $bookingThreadDetailsService) => $bookingThreadDetailsService->shouldNotReceive('forThread'));
         // Une autre conversation, ou une conversation de demande sans sa demande.
-        $other = (new Conversation)->forceFill(['topic' => Conversation::TOPIC_OFFER_MESSAGE]);
+        $other = (new Conversation)->forceFill(['topic' => Conversation::TOPIC_QUESTION]);
         $other->setRelation('subject', (new Booking)->forceFill(['id' => 3]));
         $orphan = (new Conversation)->forceFill(['topic' => Conversation::TOPIC_BOOKING]);
         $orphan->setRelation('subject', null);

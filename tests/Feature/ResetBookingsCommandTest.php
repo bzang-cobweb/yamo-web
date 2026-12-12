@@ -14,7 +14,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
 use Tests\TestCase;
 
@@ -56,8 +56,8 @@ class ResetBookingsCommandTest extends TestCase
         // 2026-12-09-contrat-sans-notifications).
         $other = Booking::factory()->for(Offer::factory()->create())->create();
         $otherConversation = app(ConversationService::class)->for($other, Conversation::TOPIC_BOOKING);
-        $exchange = OfferMessage::query()->create(['offer_id' => $other->offer_id, 'user_id' => $member->getKey()]);
-        $kept = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $other->offer_id, 'user_id' => $member->getKey()]);
+        $kept = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
 
         // Son avis sur Bastos, donné en essayant la démo : retiré, pour qu'il soit de nouveau invité.
         $bastos = Offer::query()->where('title->fr', 'Maison meublée à Bastos')->firstOrFail();

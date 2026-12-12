@@ -625,7 +625,7 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     }
 
     /**
-     * Les conversations de ses demandes et de ses échanges avec des visiteurs (chantier 2026-12-08-conversations).
+     * Les conversations de ses demandes, de ses échanges avec des visiteurs et de son abonnement (chantier 2026-12-08-conversations).
      *
      * @param  Builder<Conversation>  $query
      */
@@ -635,9 +635,14 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
             ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
                 ->where('conversations.subject_type', (new Booking)->getMorphClass())
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->where('offer_id', $offerId)))
-            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
-                ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
-                ->whereIn('conversations.subject_id', OfferMessage::query()->select('id')->where('offer_id', $offerId))));
+            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
+                ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->where('offer_id', $offerId)))
+            // Le fil de son abonnement, pour le sujet « Abonnement » de « Messages » de sa page (décision
+            // 2026-12-12-sujets-des-messages).
+            ->orWhere(fn (Builder $subscription) => $subscription->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)
+                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->where('conversations.subject_id', $offerId)));
     }
 
     /**
@@ -651,9 +656,9 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
             ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
                 ->where('conversations.subject_type', (new Booking)->getMorphClass())
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
-            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
-                ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
-                ->whereIn('conversations.subject_id', OfferMessage::query()->select('id')->whereIn('offer_id', $offers))));
+            ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
+                ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->whereIn('offer_id', $offers))));
     }
 
     /** Ses conversations `$topic` (demandes, messages) non lues par `$user` : une conversation compte pour une. */
@@ -669,6 +674,17 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
         }
 
         return $query->count();
+    }
+
+    /** Le nombre de messages non lus de `$user` dans les conversations de l'offre, tous sujets (décision 2026-12-12-messages-d-une-offre-liste-messages). */
+    public function unreadMessages(User $user): int
+    {
+        $query = Conversation::query()
+            ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
+            ->where('reader.user_id', $user->getKey());
+        self::aboutOffer($query, $this->getKey());
+
+        return (int) $query->sum('reader.unread_count');
     }
 
     /** Sa conversation d'abonnement, pour tous ses abonnements (chantier 2026-12-08-conversations). */

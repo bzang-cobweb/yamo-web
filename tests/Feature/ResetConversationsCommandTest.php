@@ -12,7 +12,7 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
@@ -43,7 +43,7 @@ class ResetConversationsCommandTest extends TestCase
         $subscriptionService->refuse($subscription, $team, 'Paiement introuvable');
         $subscription->forceFill(['created_at' => now()->subDays(3), 'processed_at' => now()->subDays(2)])->save();
         $subscriptionService->message($subscription->refresh(), $offer->user, 'Je renvoie le reçu', false);
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
         // Un second abonnement, validé, sur une autre offre.
         $other = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
         $subscriptionService->validate($subscriptionService->request($other, $plan, $other->user), $team);

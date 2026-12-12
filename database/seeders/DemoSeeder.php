@@ -24,7 +24,7 @@ use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Services\BookingService;
@@ -149,7 +149,7 @@ class DemoSeeder extends Seeder
     private function offerMessages(User $member): void
     {
         $offers = Offer::query()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::PUBLISHED)->orderBy('id')->get()->values();
-        if ($offers->count() < 2 || OfferMessage::query()->whereIn('offer_id', $offers->modelKeys())->exists()) {
+        if ($offers->count() < 2 || OfferQuestion::query()->whereIn('offer_id', $offers->modelKeys())->exists()) {
             return;
         }
 
@@ -158,8 +158,8 @@ class DemoSeeder extends Seeder
         try {
             foreach (self::OFFER_MESSAGES as [$visitor, $offerIndex, $lines]) {
                 $author = User::query()->where('email', 'demo-visiteur-'.$visitor.'@example.test')->firstOrFail();
-                $exchange = OfferMessage::query()->create(['offer_id' => $offers->get($offerIndex)->getKey(), 'user_id' => $author->getKey()]);
-                $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+                $exchange = OfferQuestion::query()->create(['offer_id' => $offers->get($offerIndex)->getKey(), 'user_id' => $author->getKey()]);
+                $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
                 foreach ($lines as [$fromVisitor, $text]) {
                     $clock = $clock->copy()->addMinutes(43);
                     Carbon::setTestNow($clock);

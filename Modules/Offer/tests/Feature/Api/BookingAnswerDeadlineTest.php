@@ -180,6 +180,18 @@ class BookingAnswerDeadlineTest extends TestCase
         $this->assertSame([(string) $pending->getKey()], array_column($upcoming['items'], 'id'));
 
         $this->assertSame(['1 réservation à venir', null], [$upcoming['heading']['title'], $upcoming['heading']['subtitle']]);
+
+        // « Réservations » de la page d'une offre : la même présentation, d'après cette offre seule (décision
+        // 2026-12-11-reservations-d-une-offre-comme-la-liste).
+        $mine = $list('?filter[offer]='.$pending->offer_id);
+        $this->assertSame('today', collect($mine['filters'])->firstWhere('name', 'period')['default']);
+        $this->assertSame(["4 réservations aujourd'hui", '1 arrivée · 1 départ · 1 en cours · 1 visite'], [$mine['heading']['title'], $mine['heading']['subtitle']]);
+        // Une autre de ses offres, rien aujourd'hui : ouverte sur « À venir », même si ses autres offres ont du monde.
+        $quiet = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+        Booking::factory()->for($quiet)->for($this->member())->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        $other = $list('?filter[offer]='.$quiet->getKey());
+        $this->assertSame('upcoming', collect($other['filters'])->firstWhere('name', 'period')['default']);
+        $this->assertSame(['1 réservation à venir', null], [$other['heading']['title'], $other['heading']['subtitle']]);
     }
 
     public function test_the_client_summary_gives_the_rating_and_identified(): void

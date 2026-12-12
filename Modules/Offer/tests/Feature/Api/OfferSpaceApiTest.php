@@ -18,7 +18,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
@@ -89,27 +89,44 @@ class OfferSpaceApiTest extends TestCase
         $bookingConversation = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
         app(MessageService::class)->record($bookingConversation, null, 'updated', null, null, [$owner]);
         app(MessageService::class)->record($bookingConversation, null, 'updated', null, null, [$owner]);
-        $exchange = OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
-        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE), $exchange->user, 'Bonjour', [$owner], alert: false);
+        $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $this->member()->getKey()]);
+        app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION), $exchange->user, 'Bonjour', [$owner], alert: false);
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json();
         [$title, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
         $this->assertSame([$title, $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
+        // La photo en rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
+        $this->assertSame('rounded', $page['header']['image_shape']);
 
         $links = collect($page['data'])->keyBy('key');
         $this->assertSame(['information', 'calendar', 'prices', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
-        // « Messages » : ses échanges dans la liste des conversations, l'offre et le sujet choisis (chantier 2026-12-08-conversations).
-        $this->assertSame(['Messages', '1 notification non lue', 'conversations', ['offer' => (string) $offer->getKey(), 'about' => 'offers', 'topic' => ['offer_message']]], [$links['messages']['label'], $links['messages']['description'], $links['messages']['list'], $links['messages']['filter']]);
-        $listed = $this->asUser($owner)->getJson('/api/v1/lists/conversations?'.http_build_query(['filter' => $links['messages']['filter']]))->assertOk()->json('data.items');
-        $this->assertSame([$exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->appLink()], array_column($listed, 'link'));
+        // « Messages » : la liste « Messages », limitée à l'offre par un filtre caché, ni visible ni effaçable, qui fixe
+        // « Concerne » ; « 3 messages non lus » en deuxième ligne (décision 2026-12-12-messages-d-une-offre-liste-messages).
+        $this->assertSame(['Messages', '3 messages non lus', 'offer.space.messages', ['offer' => (string) $offer->getKey(), 'about' => 'offers']], [$links['messages']['label'], $links['messages']['description'], $links['messages']['list'], $links['messages']['filter']]);
+        $list = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.messages?'.http_build_query(['filter' => $links['messages']['filter']]))->assertOk()->json('data');
+        $this->assertEqualsCanonicalizing([$exchange->conversation(Conversation::TOPIC_QUESTION)->appLink(), $bookingConversation->appLink()], array_column($list['items'], 'link'));
+        // « Concerne » et l'offre cachés ; les sujets des offres et leurs statuts proposés, comme dans « Messages » du profil.
+        $filters = collect($list['filters'])->keyBy('name');
+        $this->assertSame(['hidden', 'hidden', 'chips'], [$filters['offer']['type'], $filters['about']['type'], $filters['topic']['type']]);
+        // Ses sujets au singulier, « Abonnement » avant « Question » (décision 2026-12-12-sujets-des-messages).
+        $this->assertSame(['Réservation', 'Abonnement', 'Question'], array_column(array_values(array_filter($filters['topic']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'offers')), 'label'));
+        // Sous un nom à elle : ses filtres ne passent pas à « Messages » du profil, ni l'inverse (décision
+        // 2026-12-12-listes-de-la-page-offre).
+        $general = $this->asUser($owner)->getJson('/api/v1/lists/conversations')->json('data');
+        $this->assertNotSame($general['name'], $list['name']);
+        $this->assertSame([$general['title'], array_column($general['filters'], 'name')], [$list['title'], array_column($list['filters'], 'name')]);
+        $this->assertSame('select', collect($general['filters'])->keyBy('name')['about']['type']);
+        // Un sujet coché, avec les filtres du lien : ceux de cette offre seulement.
+        $messagesOnly = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.messages?'.http_build_query(['filter' => [...$links['messages']['filter'], 'topic' => [Conversation::TOPIC_QUESTION]]]))->json('data.items');
+        $this->assertSame([$exchange->conversation(Conversation::TOPIC_QUESTION)->appLink()], array_column($messagesOnly, 'link'));
         // « Avis » : ses invitations à noter le membre, l'offre et le type fixés (décision 2026-12-07-invitations-avis-sejour).
         // « Avis » : ses séjours terminés (décision 2026-12-07-avis-proprietaire-page-demande).
-        $this->assertSame(['Avis', 'offer.bookings.received', ['offer' => (string) $offer->getKey(), 'reviews' => '1']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
+        $this->assertSame(['Avis', 'offer.space.reviews', ['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'received']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification (décision
         // 2026-12-05-page-offre-reservations-abonnement).
-        $this->assertSame(['Réservations', '1 notification non lue', 'offer.bookings.received', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
+        $this->assertSame(['Réservations', '1 notification non lue', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
         $this->assertArrayNotHasKey('link', $links['bookings']);
         // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
         // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.

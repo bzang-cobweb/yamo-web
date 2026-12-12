@@ -13,12 +13,12 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Tests\TestCase;
 
 /**
  * Écrire à l'éditeur d'une offre, et lui répondre (décision 2026-11-26-messages-editeur) : chaque message est une
- * notification envoyée à l'autre partie, dans le fil `offer_message:{offre}:{membre}`.
+ * notification envoyée à l'autre partie, dans le fil `question:{offre}:{membre}`.
  */
 class OfferMessageApiTest extends TestCase
 {
@@ -71,7 +71,7 @@ class OfferMessageApiTest extends TestCase
 
     private function thread(): string
     {
-        return 'offer_message:'.$this->offer->getKey().':'.$this->member->getKey();
+        return 'question:'.$this->offer->getKey().':'.$this->member->getKey();
     }
 
     /** @return array<string, mixed>|null */
@@ -101,12 +101,12 @@ class OfferMessageApiTest extends TestCase
         $this->send($this->member, 'Encore une question')->assertNoContent();
 
         // Sa conversation (chantier 2026-12-08-conversations).
-        $exchange = OfferMessage::query()->where('offer_id', $this->offer->getKey())->where('user_id', $this->member->getKey())->sole();
-        $this->assertSame($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->appLink(), $this->publisherSection($this->member)['action']['link']);
+        $exchange = OfferQuestion::query()->where('offer_id', $this->offer->getKey())->where('user_id', $this->member->getKey())->sole();
+        $this->assertSame($exchange->conversation(Conversation::TOPIC_QUESTION)->appLink(), $this->publisherSection($this->member)['action']['link']);
         // La conversation déjà ouverte : sa page.
         $this->assertSame('page', $this->publisherSection($this->member)['action']['opens_in']);
         // La page s'ouvre pour lui.
-        $this->api($this->member, 'GET', '/api/v1/conversations/'.$exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->uuid)->assertOk();
+        $this->api($this->member, 'GET', '/api/v1/conversations/'.$exchange->conversation(Conversation::TOPIC_QUESTION)->uuid)->assertOk();
         // Un autre membre, qui n'a rien écrit : le formulaire.
         $other = User::factory()->create();
         $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $this->publisherSection($other)['action']['link']);
@@ -154,8 +154,8 @@ class OfferMessageApiTest extends TestCase
         $this->travelTo(now()->setTime(9, 0));
         $this->send($this->member, '  Le studio est-il libre en décembre ?  ')->assertNoContent();
 
-        $exchange = OfferMessage::query()->sole();
-        $conversation = $exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE);
+        $exchange = OfferQuestion::query()->sole();
+        $conversation = $exchange->conversation(Conversation::TOPIC_QUESTION);
         $first = $conversation->messages()->sole();
         $this->assertSame([(int) $this->member->getKey(), 'Le studio est-il libre en décembre ?'], [(int) $first->user_id, $first->body]);
 
@@ -186,7 +186,7 @@ class OfferMessageApiTest extends TestCase
         // L'éditeur répond : dans la même conversation.
         $this->travel(5)->minutes();
         $this->send($this->publisher, 'Oui, à partir du 3.', ['member' => (string) $this->member->getKey()])->assertNoContent();
-        $this->assertSame(1, OfferMessage::query()->count());
+        $this->assertSame(1, OfferQuestion::query()->count());
 
         foreach ([$this->member, $this->publisher] as $reader) {
             $history = $this->api($reader, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data.history');

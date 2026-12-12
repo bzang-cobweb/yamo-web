@@ -388,8 +388,8 @@ class OfferCalendarApiTest extends TestCase
         // « Refuser » : l'action dans la barre, le client en tête (décision 2026-12-10-refuser-visite-titre).
         $form = $this->asUser($offer->user)->getJson("/api/v1/forms/offer.booking.refuse?record={$pending->getKey()}")->assertOk()->json('data');
         $this->assertSame(['Refuser le séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
-        // Sans la date de la dernière notification ; le statut à droite (décision 2026-12-07-calendrier-statut-a-droite).
-        $this->assertNull($day['items'][0]['date'] ?? null);
+        // Sous le membre, la date de la réservation, comme partout (décision 2026-12-11-calendrier-date-de-la-reservation).
+        $this->assertSame($pending->created_at->toIso8601String(), $day['items'][0]['date']);
         // Le statut dans la ligne sous le membre, plus en pastille (décision 2026-12-10-demandes-comme-messages).
         $this->assertNull($day['items'][0]['tag'] ?? null);
         // La carte de « Demandes reçues », la même que dans la liste (décision 2026-11-22-calendrier-carte-demandes-recues) :

@@ -21,7 +21,7 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferInformation;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
 
 /**
@@ -450,7 +450,7 @@ class OfferDetailResource extends JsonResource
 
         // Son échange sur cette offre, s'il en a un (chantier 2026-12-08-conversations).
         $conversation = $reader instanceof User
-            ? OfferMessage::query()->where('offer_id', $offer->getKey())->where('user_id', $reader->getKey())->first()?->conversationLinkFor(Conversation::TOPIC_OFFER_MESSAGE, $reader)
+            ? OfferQuestion::query()->where('offer_id', $offer->getKey())->where('user_id', $reader->getKey())->first()?->conversationLinkFor(Conversation::TOPIC_QUESTION, $reader)
             : null;
 
         // La conversation déjà ouverte : sa page ; sinon le formulaire, dans un panneau (décision 2026-12-06-ouverture-servie).

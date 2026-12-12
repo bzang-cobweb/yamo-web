@@ -23,7 +23,7 @@ use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\Concerns\FiltersOffers;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -265,9 +265,9 @@ class OfferListing extends Listing
                     ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
                         ->where('conversations.subject_type', (new Booking)->getMorphClass())
                         ->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereColumn('bookings.offer_id', 'offers.id')))
-                    ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_OFFER_MESSAGE)
-                        ->where('conversations.subject_type', (new OfferMessage)->getMorphClass())
-                        ->whereIn('conversations.subject_id', OfferMessage::query()->select('offer_messages.id')->whereColumn('offer_messages.offer_id', 'offers.id'))))])
+                    ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
+                        ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                        ->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereColumn('offer_questions.offer_id', 'offers.id'))))])
             // Les membres qui l'ont gardée dans une liste nommée, chacun une fois (décision 2026-12-02-mes-offres-avis-favoris).
             ->addSelect(['saved_count' => WishlistItem::query()
                 ->join('wishlists', 'wishlists.id', '=', 'wishlist_items.wishlist_id')
@@ -342,7 +342,9 @@ class OfferListing extends Listing
         if ($pending > 0) {
             $item->counter(
                 trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]),
-                ReceivedBookingListing::name(),
+                // La liste de la page de l'offre, pas celle du profil : leurs filtres restent à part (décision
+                // 2026-12-12-listes-de-la-page-offre).
+                OfferSpaceBookingListing::name(),
                 ['offer' => (string) $record->getKey(), 'status' => [BookingStatusEnum::PENDING->value]],
                 // Une pastille orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la
                 // carte avec les notifications non lues : le statut reste sur la photo (décision

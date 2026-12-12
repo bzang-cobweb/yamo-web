@@ -14,7 +14,7 @@ use Modules\Offer\Forms\OfferMessageForm;
 
 /**
  * L'échange d'un visiteur avec le propriétaire d'une offre (« Envoyer un message ») : une ligne par offre et visiteur,
- * créée au premier message, sujet de sa conversation `offer_message` (chantier 2026-12-08-conversations).
+ * créée au premier message, sujet de sa conversation `question` (décision 2026-12-12-sujet-question) (chantier 2026-12-08-conversations).
  *
  * @property int $id
  * @property int $offer_id
@@ -23,7 +23,7 @@ use Modules\Offer\Forms\OfferMessageForm;
  * @property-read User $user
  */
 #[Fillable(['offer_id', 'user_id'])]
-class OfferMessage extends Model implements Conversable
+class OfferQuestion extends Model implements Conversable
 {
     use HasConversation;
 
@@ -81,6 +81,6 @@ class OfferMessage extends Model implements Conversable
     /** Tant que l'offre s'ouvre aux autres. */
     public function acceptsMessages(string $topic): bool
     {
-        return $topic === Conversation::TOPIC_OFFER_MESSAGE && $this->offer !== null && ! $this->offer->trashed() && $this->offer->isViewableByOthers();
+        return $topic === Conversation::TOPIC_QUESTION && $this->offer !== null && ! $this->offer->trashed() && $this->offer->isViewableByOthers();
     }
 }

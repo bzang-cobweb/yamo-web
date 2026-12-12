@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-11-calendrier-date-de-la-reservation.md
+
 # `2026-12-07` — Calendrier : des cartes avec leurs boutons, à la place des lignes d'agenda
 
 Remplace (en partie) :

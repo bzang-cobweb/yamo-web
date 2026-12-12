@@ -6,7 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
 
@@ -47,7 +47,7 @@ class ResetConversationsCommand extends Command
         DB::transaction(function (): void {
             // Participants et messages partent avec leur conversation (clés en cascade).
             Conversation::query()->delete();
-            OfferMessage::query()->delete();
+            OfferQuestion::query()->delete();
         });
 
         $this->callSilently('booking:reset', ['--force' => true]);

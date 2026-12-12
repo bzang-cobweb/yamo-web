@@ -44,6 +44,9 @@ class MyReviewsListing extends BookingListing
 
     public const RECEIVED = 'received';
 
+    /** Caché : une offre seule, « Avis » de sa page (décision 2026-12-11-avis-d-une-offre-comme-la-liste). */
+    public const OFFER = 'offer';
+
     /** La vue des filtres de la requête en cours : les cartes en dépendent. */
     private string $view = self::PENDING;
 
@@ -78,6 +81,7 @@ class MyReviewsListing extends BookingListing
     {
         return [
             Field::hidden(self::ROLE),
+            Field::hidden(self::OFFER),
             Field::segmented(self::VIEW)
                 ->label(__('offer::review.mine.view'))
                 ->options([
@@ -123,6 +127,12 @@ class MyReviewsListing extends BookingListing
         $advertiser = self::advertiser($filters);
         $user = $this->user?->getAuthIdentifier();
         $owned = fn (Builder $bookings) => $bookings->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('user_id', $user));
+
+        // « Avis » de la page d'une offre : ses séjours seulement, la même liste (décision 2026-12-11-avis-d-une-offre-comme-la-liste).
+        $offer = $filters[self::OFFER] ?? null;
+        if (is_scalar($offer) && (string) $offer !== '') {
+            $query->where('offer_id', (string) $offer);
+        }
 
         match ($this->view) {
             self::PENDING => $query->whereKey($this->pending($advertiser)),

@@ -46,6 +46,9 @@ use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\OfferPriceListing;
 use Modules\Offer\Lists\OfferReviewListing;
+use Modules\Offer\Lists\OfferSpaceBookingListing;
+use Modules\Offer\Lists\OfferSpaceConversationListing;
+use Modules\Offer\Lists\OfferSpaceReviewListing;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Lists\WishlistListing;
 use Modules\Offer\Lists\WishlistOffersListing;
@@ -53,7 +56,7 @@ use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Policies\BookingPolicy;
@@ -182,14 +185,15 @@ class OfferServiceProvider extends ModuleServiceProvider
         // La page d'une demande (décision 2026-12-07-page-demande).
         $this->app->make(ProfileSubMenus::class)->add(BookingSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(BookingSpaceMenu::class)->resolve($user, $rest));
 
-        // « Messages » d'une offre : les conversations de ses demandes et de ses échanges (chantier 2026-12-08-conversations).
-        ConversationListing::filterUsing('offer', fn ($query, string $offer) => Offer::aboutOffer($query, $offer));
+        // « Messages » d'une offre : les conversations de ses demandes et de ses échanges (chantier 2026-12-08-conversations),
+        // « Concerne » fixé sur les offres (décision 2026-12-12-messages-d-une-offre-liste-messages).
+        ConversationListing::filterUsing('offer', fn ($query, string $offer) => Offer::aboutOffer($query, $offer), about: 'offers');
         // La recherche de « Messages » trouve le titre de l'offre d'une demande, d'un échange ou d'un abonnement (décision
         // 2026-12-09-recherche-messages).
         ConversationListing::searchUsing('offers', function ($query, string $term): void {
             $offers = Offer::query()->withTrashed()->select('offers.id')->where(fn ($title) => ContainsSearch::orWhere($title, ['offers.title'], $term));
             $query->orWhere(fn ($booking) => $booking->where('conversations.subject_type', (new Booking)->getMorphClass())->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereIn('offer_id', $offers)))
-                ->orWhere(fn ($exchange) => $exchange->where('conversations.subject_type', (new OfferMessage)->getMorphClass())->whereIn('conversations.subject_id', OfferMessage::query()->select('offer_messages.id')->whereIn('offer_id', $offers)))
+                ->orWhere(fn ($exchange) => $exchange->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereIn('offer_id', $offers)))
                 ->orWhere(fn ($offer) => $offer->where('conversations.subject_type', (new Offer)->getMorphClass())->whereIn('conversations.subject_id', $offers));
         });
 
@@ -198,7 +202,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         ConversationListing::about(
             'offers',
             fn (): string => (string) __('conversation::list.abouts.offers'),
-            fn ($query) => $query->whereIn('conversations.subject_type', [(new Booking)->getMorphClass(), (new OfferMessage)->getMorphClass(), (new Offer)->getMorphClass()]),
+            fn ($query) => $query->whereIn('conversations.subject_type', [(new Booking)->getMorphClass(), (new OfferQuestion)->getMorphClass(), (new Offer)->getMorphClass()]),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),
@@ -214,7 +218,6 @@ class OfferServiceProvider extends ModuleServiceProvider
                         },
                     ],
                 ],
-                Conversation::TOPIC_OFFER_MESSAGE => ['label' => fn (): string => (string) __('conversation::list.topics.offer_message'), 'apply' => $topic(Conversation::TOPIC_OFFER_MESSAGE, OfferMessage::class)],
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
                     'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, Offer::class),
@@ -224,11 +227,17 @@ class OfferServiceProvider extends ModuleServiceProvider
                         'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(Offer::class, $statuses)),
                     ],
                 ],
+                // « Question » après « Abonnement » (décision 2026-12-12-sujets-des-messages).
+                Conversation::TOPIC_QUESTION => ['label' => fn (): string => (string) __('conversation::list.topics.question'), 'apply' => $topic(Conversation::TOPIC_QUESTION, OfferQuestion::class)],
             ],
         );
         // « Messages » de la barre de « Mes offres » : les conversations de toutes ses offres (décision
         // 2026-12-09-contrat-sans-notifications).
         $this->app->make(ListingRegistry::class)->register(MyOfferConversationListing::class);
+        // Les listes de la page d'une offre, sous leurs noms à elles (décision 2026-12-12-listes-de-la-page-offre).
+        $this->app->make(ListingRegistry::class)->register(OfferSpaceBookingListing::class);
+        $this->app->make(ListingRegistry::class)->register(OfferSpaceConversationListing::class);
+        $this->app->make(ListingRegistry::class)->register(OfferSpaceReviewListing::class);
 
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('traveler', fn (): string => __('offer::offer.profile_groups.traveler'), 20);

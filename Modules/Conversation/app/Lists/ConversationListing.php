@@ -45,14 +45,49 @@ class ConversationListing extends Listing
     /** @var array<string, Closure(Builder<Conversation>, string): void> les filtres cachés des modules (`offer` : ses demandes et messages) */
     private static array $hidden = [];
 
+    /** @var array<string, string> le « Concerne » que fixe un filtre caché (`offer` : « offers ») */
+    private static array $hiddenAbouts = [];
+
     /**
-     * Un filtre caché, posé par un lien (« Messages » de la page d'une offre) : son module dit quelles conversations il garde.
+     * Un filtre caché, posé par un lien (« Messages » de la page d'une offre) : son module dit quelles conversations il garde
+     * et, avec `$about`, le « Concerne » qu'il fixe : caché aussi, ses sujets restent proposés (décision
+     * 2026-12-12-messages-d-une-offre-liste-messages).
      *
      * @param  Closure(Builder<Conversation>, string): void  $apply
      */
-    public static function filterUsing(string $name, Closure $apply): void
+    public static function filterUsing(string $name, Closure $apply, ?string $about = null): void
     {
         self::$hidden[$name] = $apply;
+        if ($about !== null) {
+            self::$hiddenAbouts[$name] = $about;
+        }
+    }
+
+    /**
+     * Le « Concerne » fixé par un filtre caché posé, sinon `null`.
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    private static function fixedAbout(array $filters): ?string
+    {
+        foreach (self::$hiddenAbouts as $name => $about) {
+            if (isset($filters[$name]) && is_scalar($filters[$name]) && (string) $filters[$name] !== '' && isset(self::$abouts[$about])) {
+                return $about;
+            }
+        }
+
+        return null;
+    }
+
+    /** Un filtre caché qui fixe « Concerne » : « Concerne » caché, ses sujets et leurs statuts visibles. */
+    public function filtersFor(array $filters): array
+    {
+        $fields = $this->filters();
+        if (self::fixedAbout($filters) === null) {
+            return $fields;
+        }
+
+        return array_map(fn (Field $field): Field => $field->name === self::ABOUT ? Field::hidden(self::ABOUT) : $field, $fields);
     }
 
     /**
@@ -190,7 +225,8 @@ class ConversationListing extends Listing
         if ($read === 'read') {
             $query->where('reader.unread_count', 0);
         }
-        $about = self::$abouts[(string) ($filters[self::ABOUT] ?? '')] ?? null;
+        // Fixé par un filtre caché (l'offre), sinon choisi.
+        $about = self::$abouts[self::fixedAbout($filters) ?? (string) ($filters[self::ABOUT] ?? '')] ?? null;
         if ($about !== null) {
             ($about['apply'])($query);
         }

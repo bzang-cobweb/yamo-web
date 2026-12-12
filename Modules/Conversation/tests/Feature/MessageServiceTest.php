@@ -15,7 +15,7 @@ use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Tests\TestCase;
 
 /** Créer, écrire, lire une conversation (chantier 2026-12-08-conversations, étape 2). */
@@ -23,11 +23,11 @@ class MessageServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function exchange(): OfferMessage
+    private function exchange(): OfferQuestion
     {
         $offer = Offer::factory()->create(['status' => 'published']);
 
-        return OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
+        return OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
     }
 
     private function unread(Conversation $conversation, User $user): int
@@ -40,13 +40,13 @@ class MessageServiceTest extends TestCase
         $exchange = $this->exchange();
         $conversationService = app(ConversationService::class);
 
-        $first = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
-        $again = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $first = $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
+        $again = $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
 
         $this->assertTrue($first->is($again));
         $this->assertSame(1, Conversation::query()->count());
         $this->assertEqualsCanonicalizing(['member', 'owner'], $first->participants()->pluck('role')->all());
-        $this->assertTrue($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->is($first));
+        $this->assertTrue($exchange->conversation(Conversation::TOPIC_QUESTION)->is($first));
     }
 
     public function test_sending_writes_one_row_counts_unread_for_the_others_and_alerts_them_without_a_notification_row(): void
@@ -55,7 +55,7 @@ class MessageServiceTest extends TestCase
         $exchange = $this->exchange();
         $visitor = $exchange->user;
         $owner = $exchange->offer->user;
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         $messageService = app(MessageService::class);
 
         $messageService->send($conversation, $visitor, '  Bonjour, encore libre ?  ');
@@ -84,10 +84,10 @@ class MessageServiceTest extends TestCase
     {
         $exchange = $this->exchange();
         $conversationService = app(ConversationService::class);
-        $conversation = $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
         app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour.');
 
-        $conversationService->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
 
         $this->assertSame(1, $this->unread($conversation, $exchange->offer->user));
         $this->assertNotNull($conversation->participants()->newPivotQuery()->where('user_id', $exchange->user_id)->value('last_read_at'));
@@ -96,7 +96,7 @@ class MessageServiceTest extends TestCase
     public function test_an_event_is_written_once_with_its_word_and_details(): void
     {
         $exchange = $this->exchange();
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
 
         $event = app(MessageService::class)->record($conversation, $exchange->offer->user, 'accepted', 'À bientôt !', ['guests' => 2]);
 
@@ -107,7 +107,7 @@ class MessageServiceTest extends TestCase
     public function test_an_empty_message_is_refused(): void
     {
         $exchange = $this->exchange();
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
 
         $this->expectException(ValidationException::class);
         app(MessageService::class)->send($conversation, $exchange->user, '   ');
@@ -116,7 +116,7 @@ class MessageServiceTest extends TestCase
     public function test_only_participants_read_and_write_while_the_subject_accepts_messages(): void
     {
         $exchange = $this->exchange();
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         $stranger = User::factory()->create();
 
         $this->assertTrue(Gate::forUser($exchange->user)->allows('view', $conversation));
@@ -134,7 +134,7 @@ class MessageServiceTest extends TestCase
     {
         Queue::fake();
         $exchange = $this->exchange();
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
 
         app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour');
 

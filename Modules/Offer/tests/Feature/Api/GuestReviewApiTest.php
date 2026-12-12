@@ -157,30 +157,37 @@ class GuestReviewApiTest extends TestCase
         $this->assertNotNull($item()['rating'] ?? null);
     }
 
-    public function test_the_reviews_link_of_the_offer_page_lists_its_completed_stays(): void
+    public function test_the_reviews_link_of_the_offer_page_opens_the_reviews_list_of_this_offer(): void
     {
-        // Décision 2026-12-07-avis-proprietaire-page-demande.
+        // Décisions 2026-12-07-avis-proprietaire-page-demande et 2026-12-11-avis-d-une-offre-comme-la-liste.
         $stay = $this->booking();
         $offer = $stay->offer;
         Booking::factory()->for($this->guest)->for($offer)->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(10), 'check_out' => today()->addDays(12)]);
         Booking::factory()->for($this->guest)->for($offer)->visit()->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(4)]);
+        // Un séjour terminé d'une autre de ses offres, avis du membre donné : pas dans la liste de celle-ci.
+        $elsewhere = Booking::factory()->for($this->guest)->for(Offer::factory()->for($this->owner, 'user')->create(['status' => 'published']))->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(9), 'check_out' => today()->subDays(7)]);
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $elsewhere->getKey(), 'rating' => 3, 'comment' => 'Correct.']);
 
         // Le compte suit la règle des avis : rien tant que le membre n'a pas donné le sien (contrat
         // 2026-12-09-avis-sans-conversation, décision 2026-12-08-laisser-avis-apres-le-membre).
-        $link = collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
-        $this->assertSame(['Avis', null, 'offer.bookings.received'], [$link['label'], $link['description'], $link['list']]);
+        $link = fn (): array => collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
+        // La liste « Avis clients », comme depuis le profil, limitée à l'offre : rien à donner, ouverte sur « Reçus ».
+        $this->assertSame(['Avis', null, 'offer.space.reviews'], [$link()['label'], $link()['description'], $link()['list']]);
+        $this->assertSame(['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'received'], $link()['filter']);
         OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
-        $link = collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
-        $this->assertSame('1 avis à donner', $link['description']);
+        $this->assertSame(['1 avis à donner', 'pending'], [$link()['description'], $link()['filter']['view']]);
 
-        $list = $this->api($this->owner, 'GET', '/api/v1/lists/offer.bookings.received?'.http_build_query(['filter' => $link['filter']]))->assertOk()->json('data');
-        $this->assertSame('Avis', $list['title']);
-        $this->assertSame('1 séjour terminé', $list['heading']['title']);
-        $this->assertSame([(string) $stay->getKey()], array_column($list['items'], 'id'));
-        $this->assertSame(['hidden', 'hidden'], array_column($list['filters'], 'type'));
+        $list = fn (array $filter): array => $this->api($this->owner, 'GET', '/api/v1/lists/offer.space.reviews?'.http_build_query(['filter' => $filter]))->assertOk()->json('data');
+        $pending = $list($link()['filter']);
+        $this->assertSame((string) __('offer::review.mine.advertiser_title'), $pending['title']);
+        $this->assertSame('1 avis à donner', $pending['heading']['title']);
+        $this->assertSame([(string) $stay->getKey()], array_column($pending['items'], 'id'));
+        // Les mêmes filtres que la liste du profil : le rôle et l'offre cachés, la vue en boutons.
+        $this->assertSame(['hidden', 'hidden', 'segmented'], array_column($pending['filters'], 'type'));
 
-        // Son avis donné : plus rien à donner.
+        // Son avis donné : plus rien à donner ; « Reçus » : l'avis du membre sur cette offre seule.
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$stay->getKey().'/guest-review', ['rating' => '4', 'comment' => 'Bien.'])->assertNoContent();
-        $this->assertNull(collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'reviews')['description']);
+        $this->assertSame([null, 'received'], [$link()['description'], $link()['filter']['view']]);
+        $this->assertSame([(string) $stay->getKey()], array_column($list($link()['filter'])['items'], 'id'));
     }
 }

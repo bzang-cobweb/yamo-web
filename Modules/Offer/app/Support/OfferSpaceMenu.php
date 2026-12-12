@@ -15,9 +15,12 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
+use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferPriceListing;
-use Modules\Offer\Lists\ReceivedBookingListing;
+use Modules\Offer\Lists\OfferSpaceBookingListing;
+use Modules\Offer\Lists\OfferSpaceConversationListing;
+use Modules\Offer\Lists\OfferSpaceReviewListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Services\OfferCalendar;
@@ -137,27 +140,36 @@ final class OfferSpaceMenu
                 'filter' => [OfferPriceListing::OFFER => (string) $offer->getKey()],
             ]);
         }
-        // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification ; ses non lues en
-        // deuxième ligne (décision 2026-12-05-page-offre-reservations-abonnement).
+        // « Réservations » : la liste « Réservations reçues », limitée à cette offre par un filtre caché (décision
+        // 2026-12-12-reservations-d-une-offre-liste-recues) ; ses non lues en deuxième ligne (décision
+        // 2026-12-05-page-offre-reservations-abonnement).
         // Ses conversations non lues (chantier 2026-12-08-conversations).
         $unread = $offer->unreadConversations($user, Conversation::TOPIC_BOOKING);
         $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $this->unreadLine($unread), [
-            'list' => ReceivedBookingListing::name(),
+            'list' => OfferSpaceBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],
         ]);
-        // « Messages » : ses échanges avec des visiteurs, dans la liste des conversations, l'offre et le sujet choisis
-        // (chantier 2026-12-08-conversations).
-        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($offer->unreadConversations($user, Conversation::TOPIC_OFFER_MESSAGE)), [
-            'list' => ConversationListing::name(),
-            'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers', ConversationListing::TOPIC => [Conversation::TOPIC_OFFER_MESSAGE]],
+        // « Messages » : la liste « Messages », limitée à cette offre par son filtre caché, ni visible ni effaçable, qui fixe
+        // « Concerne » ; en deuxième ligne, « 3 messages non lus », comme le titre de la liste (décision
+        // 2026-12-12-messages-d-une-offre-liste-messages).
+        $unreadMessages = $offer->unreadMessages($user);
+        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unreadMessages === 0 ? null : trans_choice('conversation::list.unread_heading', $unreadMessages, ['count' => $unreadMessages]), [
+            'list' => OfferSpaceConversationListing::name(),
+            'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers'],
         ]);
-        // « Avis » : ses séjours terminés, chacun ouvert sur sa page, où il laisse ou modifie son avis ; en deuxième ligne,
+        // « Avis » : en deuxième ligne,
         // le nombre d'avis qu'il peut donner, selon la règle des avis : une fois l'avis du membre donné (décision
         // 2026-12-07-avis-proprietaire-page-demande, contrat 2026-12-09-avis-sans-conversation).
         $toReview = count(app(ReviewsToGive::class)->asOwner($user, $offer));
         $links[] = $this->entry('reviews', __('offer::offer.space.reviews_link'), ['ios' => 'star', 'android' => 'star'], $toReview === 0 ? null : trans_choice('offer::guest_review.to_review', $toReview, ['count' => $toReview]), [
-            'list' => ReceivedBookingListing::name(),
-            'filter' => ['offer' => (string) $offer->getKey(), ReceivedBookingListing::REVIEWS => '1'],
+            // La liste « Avis clients », limitée à cette offre, ouverte sur « À donner » s'il y en a, sinon sur « Reçus », comme
+            // depuis le profil (décision 2026-12-11-avis-d-une-offre-comme-la-liste).
+            'list' => OfferSpaceReviewListing::name(),
+            'filter' => [
+                MyReviewsListing::ROLE => MyReviewsListing::ADVERTISER,
+                MyReviewsListing::OFFER => (string) $offer->getKey(),
+                MyReviewsListing::VIEW => $toReview === 0 ? MyReviewsListing::RECEIVED : MyReviewsListing::PENDING,
+            ],
         ]);
         // « Abonnement », publiée, son affichage en deuxième ligne : le même lien que la page d'un partenaire
         // (`ExtendAction::pageTarget`) — le fil de son abonnement ouvert sur sa dernière notification, sinon le formulaire
@@ -179,6 +191,8 @@ final class OfferSpaceMenu
                 'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
                 // Sans photo, sa place avec l'icône d'image manquante, comme la page d'un partenaire.
                 'image_placeholder' => true,
+                // En rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
+                'image_shape' => 'rounded',
                 'title' => $title,
                 'subtitle' => $line,
                 'subtitle_lines' => 1,

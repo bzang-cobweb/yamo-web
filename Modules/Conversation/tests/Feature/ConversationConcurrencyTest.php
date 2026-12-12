@@ -12,7 +12,7 @@ use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Tests\TestCase;
 
 /**
@@ -23,11 +23,11 @@ class ConversationConcurrencyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function exchange(): OfferMessage
+    private function exchange(): OfferQuestion
     {
         $offer = Offer::factory()->create(['status' => 'published']);
 
-        return OfferMessage::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
+        return OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
     }
 
     public function test_two_first_messages_at_once_on_one_subject_make_one_conversation(): void
@@ -38,11 +38,11 @@ class ConversationConcurrencyTest extends TestCase
         // l'index unique, et `createOrFirst` relit la sienne (une insertion glissée dans notre propre point de sauvegarde
         // serait annulée avec lui, d'où une ligne posée avant).
         $theirs = DB::table('conversations')->insertGetId([
-            'uuid' => (string) Str::uuid(), 'topic' => Conversation::TOPIC_OFFER_MESSAGE, 'subject_type' => $exchange->getMorphClass(),
+            'uuid' => (string) Str::uuid(), 'topic' => Conversation::TOPIC_QUESTION, 'subject_type' => $exchange->getMorphClass(),
             'subject_id' => $exchange->getKey(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         app(MessageService::class)->send($conversation, $exchange->user, 'Bonjour');
 
         $this->assertSame($theirs, $conversation->getKey());
@@ -58,7 +58,7 @@ class ConversationConcurrencyTest extends TestCase
         $exchange = $this->exchange();
         $visitor = $exchange->user;
         $owner = $exchange->offer->user;
-        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_OFFER_MESSAGE);
+        $conversation = app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION);
         $messageService = app(MessageService::class);
         $raced = false;
         // L'autre message part pendant l'insertion du premier.

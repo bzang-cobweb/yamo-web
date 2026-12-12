@@ -43,16 +43,17 @@ class ReceivedBookingListing extends Listing
     }
 
     /**
-     * Un logement choisi (« Réservations » de la page de l'offre) : « Réservations », le nom du lien (décision
-     * 2026-12-05-page-offre-reservations-abonnement) ; sans logement, « Demandes ».
+     * « Réservations » de la page d'une offre : l'offre cachée, ni visible ni effaçable ; le reste comme « Réservations
+     * reçues » (décision 2026-12-12-reservations-d-une-offre-liste-recues).
      */
-    public function titleFor(array $filters): string
+    public function filtersFor(array $filters): array
     {
-        if ($this->chosenOffer($filters) !== null && self::forReviews($filters)) {
-            return (string) __('offer::offer.space.reviews_link', [], $this->locale());
+        $fields = $this->filters();
+        if ($this->chosenOffer($filters) === null) {
+            return $fields;
         }
 
-        return $this->chosenOffer($filters) === null ? $this->title() : (string) __('offer::offer.space.bookings', [], $this->locale());
+        return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $fields);
     }
 
     /**
@@ -65,41 +66,39 @@ class ReceivedBookingListing extends Listing
     {
         $count = $this->countFor($search, $filters);
 
-        // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre) ; depuis la page d'une offre, « 3 réservations »
-        // (décision 2026-12-05-page-offre-reservations-abonnement).
-        $key = match (true) {
-            self::forReviews($filters) => 'offer::guest_review.stays_count',
-            $this->chosenOffer($filters) !== null => 'offer::offer.space.bookings_count',
-            default => null,
-        };
-        $period = BookingFilters::periodOf($filters, $this->defaultPeriod());
+        // En titre, en gras (décision 2026-11-21-demandes-nombre-en-titre).
+        $offer = $this->chosenOffer($filters);
+        $period = BookingFilters::periodOf($filters, $this->defaultPeriod($offer));
 
         return [
-            // Toutes ses offres : « 3 réservations aujourd'hui », « 5 réservations à venir » (décision
-            // 2026-12-11-titres-par-periode).
-            'title' => $key === null ? BookingFilters::countTitle($period, $count) : trans_choice($key, $count, ['count' => $count], $this->locale()),
+            // « 3 réservations aujourd'hui », « 5 réservations à venir » (décision 2026-12-11-titres-par-periode), depuis la page
+            // d'une offre comme ailleurs (décision 2026-12-11-reservations-d-une-offre-comme-la-liste).
+            'title' => BookingFilters::countTitle($period, $count),
             // Sous « Aujourd'hui » seulement, le résumé du jour : « 1 arrivée · 1 départ · 2 en cours » (décisions
             // 2026-12-10-vue-aujourd-hui-hote et 2026-12-11-titres-par-periode).
-            'subtitle' => $this->chosenOffer($filters) === null && $period === 'today' ? $this->today() : null,
+            'subtitle' => $period === 'today' ? $this->today($offer) : null,
         ];
     }
 
-    /** « Aujourd'hui » s'il s'y passe quelque chose sur ses offres, sinon « À venir » (décision 2026-12-10-periode-aujourd-hui). */
-    private function defaultPeriod(): string
+    /**
+     * « Aujourd'hui » s'il s'y passe quelque chose sur ses offres, ou sur `$offer` seule, sinon « À venir » (décision
+     * 2026-12-10-periode-aujourd-hui).
+     */
+    private function defaultPeriod(?Offer $offer = null): string
     {
-        return $this->user !== null && $this->owned()->inPeriod('today')->exists() ? 'today' : 'upcoming';
+        return $this->user !== null && $this->owned($offer)->inPeriod('today')->exists() ? 'today' : 'upcoming';
     }
 
     /**
-     * Le résumé du jour de l'hôte, sur ses réservations acceptées : arrivées et départs du jour, séjours en cours ;
-     * `null` s'il n'y a rien.
+     * Le résumé du jour de l'hôte, sur ses réservations acceptées, ou celles de `$offer` seule : arrivées et départs du
+     * jour, séjours en cours ; `null` s'il n'y a rien.
      */
-    private function today(): ?string
+    private function today(?Offer $offer = null): ?string
     {
         if ($this->user === null) {
             return null;
         }
-        $accepted = fn () => $this->owned()->where('status', BookingStatusEnum::ACCEPTED);
+        $accepted = fn () => $this->owned($offer)->where('status', BookingStatusEnum::ACCEPTED);
         $today = today()->toDateString();
         // Arrivées, départs et séjours en cours : des séjours ; les visites du jour à part (décision
         // 2026-12-11-resume-avec-visites).
@@ -118,12 +117,18 @@ class ReceivedBookingListing extends Listing
         return $parts === [] ? null : (string) __('offer::booking.profile.today.summary', ['parts' => implode(' · ', $parts)], $this->locale());
     }
 
-    /** @return Builder<Booking> */
-    private function owned(): Builder
+    /**
+     * Ses réservations, toutes offres, ou celles de `$offer`.
+     *
+     * @return Builder<Booking>
+     */
+    private function owned(?Offer $offer = null): Builder
     {
-        return Booking::query()->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()
-            ->where('user_id', $this->user?->getAuthIdentifier())
-            ->where('country_id', CurrentCountry::require()->getKey()));
+        return Booking::query()
+            ->when($offer !== null, fn (Builder $query) => $query->where('offer_id', $offer?->getKey()))
+            ->whereHas('offer', fn (Builder $query) => $query->withTrashed()
+                ->where('user_id', $this->user?->getAuthIdentifier())
+                ->where('country_id', CurrentCountry::require()->getKey()));
     }
 
     /**
@@ -134,67 +139,38 @@ class ReceivedBookingListing extends Listing
      */
     public function filters(): array
     {
+        // « Réservations » de la page d'une offre : cette liste, l'offre fixée par un filtre caché (décision
+        // 2026-12-12-reservations-d-une-offre-liste-recues), connu ici seulement par la requête.
+        $chosen = $this->chosenOffer((array) request()->query('filter', []));
+
         return [
             // La période d'abord, en boutons au-dessus de la recherche, comme dans « Mes réservations » (décision
             // 2026-12-10-periode-en-haut) ; le statut en puces (décision 2026-11-27-statuts-en-puces).
             // Ouverte sur « Aujourd'hui » s'il s'y passe quelque chose, sinon sur « À venir » (décision
             // 2026-12-10-periode-aujourd-hui).
-            BookingFilters::period(default: $this->defaultPeriod()),
+            // Une offre choisie : d'après cette offre seule (décision 2026-12-11-reservations-d-une-offre-comme-la-liste).
+            BookingFilters::period(default: $this->defaultPeriod($chosen)),
             BookingFilters::statuses(),
             // Séjour ou visite, toujours : une meublée reçoit les deux (décisions 2026-12-05-filtre-sejour-visite et
             // 2026-12-06-contrat-vente).
             BookingFilters::bookingType(),
-            // Ses offres réservées, toujours visible (décision 2026-12-08-filtre-offre-reservations).
+            // Ses offres réservées, toujours visible (décision 2026-12-08-filtre-offre-reservations) ; l'offre de la page aussi,
+            // même sans réservation, pour que sa valeur soit acceptée.
             BookingFilters::offer(Offer::query()->withTrashed()
                 ->where('user_id', $this->user?->getAuthIdentifier())
-                ->whereIn('id', Booking::query()->select('offer_id'))
+                ->where(fn (Builder $query) => $query->whereIn('id', Booking::query()->select('offer_id'))
+                    ->when($chosen !== null, fn (Builder $or) => $or->orWhereKey($chosen?->getKey())))
                 ->where('country_id', CurrentCountry::require()->getKey()), $this->locale()),
-            // Caché : ses séjours terminés, « Avis » de la page de l'offre (décision 2026-12-07-avis-proprietaire-page-demande).
-            Field::hidden(self::REVIEWS),
         ];
-    }
-
-    /** Le filtre caché de « Avis » de la page d'une offre : ses séjours terminés. */
-    public const REVIEWS = 'reviews';
-
-    /**
-     * « Avis » de la page d'une offre : seulement le logement et ce filtre, cachés ; ni statut, ni période, ni type.
-     * « Réservations » de la page d'une offre : l'offre cachée, pas de choix d'offre (décision
-     * 2026-12-08-reservations-d-une-offre-sans-filtre-offre).
-     */
-    public function filtersFor(array $filters): array
-    {
-        if (self::forReviews($filters)) {
-            return [Field::hidden('offer'), Field::hidden(self::REVIEWS)];
-        }
-        $fields = $this->filters();
-        if ($this->chosenOffer($filters) !== null) {
-            return array_map(fn (Field $field): Field => $field->name === 'offer' ? Field::hidden('offer') : $field, $fields);
-        }
-
-        return $fields;
-    }
-
-    /** @param  array<array-key, mixed>  $filters */
-    private static function forReviews(array $filters): bool
-    {
-        return ($filters[self::REVIEWS] ?? null) === '1';
     }
 
     protected function applyFilters(Builder $query, array $filters): void
     {
         BookingFilters::applyStatuses($query, $filters);
-        // « Avis » : ses séjours terminés, sans la période, donnée par défaut (« À venir », décision 2026-12-10-periode-en-haut).
-        if (! self::forReviews($filters)) {
-            BookingFilters::applyPeriod($query, $filters);
-        }
+        BookingFilters::applyPeriod($query, $filters);
         BookingFilters::applyBookingType($query, $filters);
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
-        }
-        // « Avis » : ses séjours terminés, dans l'ordre de la liste.
-        if (self::forReviews($filters)) {
-            $query->where('type', BookingTypeEnum::STAY)->completed();
         }
     }
 

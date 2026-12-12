@@ -74,7 +74,7 @@ final class MemberVisibility
         return ConversationMessage::query()
             ->where('user_id', $member->getKey())
             ->where('type', ConversationMessage::TYPE_MESSAGE)
-            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_OFFER_MESSAGE)
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_QUESTION)
                 ->whereHas('participants', fn ($participants) => $participants->whereKey($viewer->getKey())))
             ->exists();
     }

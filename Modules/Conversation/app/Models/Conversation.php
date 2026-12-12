@@ -37,7 +37,7 @@ class Conversation extends Model
 
     public const TOPIC_BOOKING = 'booking';
 
-    public const TOPIC_OFFER_MESSAGE = 'offer_message';
+    public const TOPIC_QUESTION = 'question';
 
     public const TOPIC_SUBSCRIPTION = 'subscription';
 

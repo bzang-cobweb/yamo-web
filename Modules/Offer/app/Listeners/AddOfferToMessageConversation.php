@@ -5,7 +5,7 @@ namespace Modules\Offer\Listeners;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Support\OfferHeading;
 use Modules\Offer\Support\OfferInfoLine;
 
@@ -19,7 +19,7 @@ final class AddOfferToMessageConversation
     public function handle(ConversationSerializing $event): void
     {
         $exchange = $event->conversation->subject;
-        if ($event->conversation->topic !== Conversation::TOPIC_OFFER_MESSAGE || ! $exchange instanceof OfferMessage) {
+        if ($event->conversation->topic !== Conversation::TOPIC_QUESTION || ! $exchange instanceof OfferQuestion) {
             return;
         }
         $offer = Offer::query()->withTrashed()->find((int) $exchange->offer_id);

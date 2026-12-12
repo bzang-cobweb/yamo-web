@@ -355,7 +355,7 @@ class OfferCalendar
     /**
      * Les demandes en cartes de « Demandes reçues », les mêmes que dans la liste (décision
      * 2026-11-22-calendrier-carte-demandes-recues) : le nom du membre (sans lien), le statut, le type de demande
-     * et les dates, la date de la dernière notification (sans le message ni la pastille des non lues) ; la carte ouvre la page de
+     * et les dates, la date de la réservation (sans le message ni la pastille des non lues) ; la carte ouvre la page de
      * la demande. Avec « Accepter » et « Refuser » tant qu'elle attend, puis afficher ou masquer l'adresse.
      *
      * @param  Collection<int, Booking>  $bookings
@@ -373,10 +373,10 @@ class OfferCalendar
             $row = $rows->get((int) $booking->getKey()) ?? $booking;
             // Sans la pastille des non lues, ni le message, ni le lien du membre (décisions 2026-11-22-calendrier-sans-non-lues,
             // 2026-11-22-calendrier-sans-message et 2026-11-22-calendrier-membre-sans-lien).
-            // Ni la date de sa dernière notification (décision 2026-12-07-calendrier-boutons-sur-les-cartes).
             // Comme dans la liste, en carte de « Messages » : le statut et l'offre dans la ligne sous le membre (décision
-            // 2026-12-10-demandes-comme-messages).
-            $item = $listing->item($row)->unreadCount(0)->quote(null)->date(null);
+            // 2026-12-10-demandes-comme-messages). Sous le nom du membre, la date de la réservation, comme partout, plutôt que
+            // celle de sa dernière notification (décision 2026-12-11-calendrier-date-de-la-reservation).
+            $item = $listing->item($row)->unreadCount(0)->quote(null)->date($booking->created_at?->toIso8601String());
             // La carte n'ouvre plus rien : elle porte les boutons de la demande (décisions
             // 2026-12-07-calendrier-boutons-sur-les-cartes et 2026-12-08-calendrier-cartes-sans-lien).
             $item->link(null);

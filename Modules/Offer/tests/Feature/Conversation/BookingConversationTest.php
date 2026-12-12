@@ -16,7 +16,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferMessage;
+use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Services\BookingService;
 use Tests\TestCase;
 
@@ -177,10 +177,10 @@ class BookingConversationTest extends TestCase
         $send('Encore libre ?')->assertNoContent();
         $send('Pour trois nuits.')->assertNoContent();
 
-        $exchange = OfferMessage::query()->sole();
+        $exchange = OfferQuestion::query()->sole();
         $this->assertSame([(int) $offer->getKey(), (int) $visitor->getKey()], [(int) $exchange->offer_id, (int) $exchange->user_id]);
-        $this->assertSame(['Encore libre ?', 'Pour trois nuits.'], $exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE)->messages()->pluck('body')->all());
-        $this->assertSame(2, $this->unread($exchange->conversation(Conversation::TOPIC_OFFER_MESSAGE), $offer->user_id));
+        $this->assertSame(['Encore libre ?', 'Pour trois nuits.'], $exchange->conversation(Conversation::TOPIC_QUESTION)->messages()->pluck('body')->all());
+        $this->assertSame(2, $this->unread($exchange->conversation(Conversation::TOPIC_QUESTION), $offer->user_id));
     }
 
     public function test_the_conversation_page_list_and_unread_count_are_served_to_participants_only(): void

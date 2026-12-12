@@ -309,7 +309,6 @@ return [
         'messages' => 'Messages',
         // Ses notifications d'avis (décision 2026-12-07-invitations-avis-sejour).
         'reviews_link' => 'Reviews',
-        'bookings_count' => '{0} No bookings|{1} :count booking|[2,*] :count bookings',
         'messages_count' => '{0} No messages|{1} :count message|[2,*] :count messages',
     ],
     // La ligne en tête de « Info » d'une notification qui concerne une offre (décision 2026-12-06-info-lien-offre-partout).
