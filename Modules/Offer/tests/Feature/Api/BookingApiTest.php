@@ -519,7 +519,8 @@ class BookingApiTest extends TestCase
 
         // L'hôte : la même pastille, rouge, en bas de la carte de « Réservations reçues ».
         $hostCard = collect($this->asUser($soon->offer->user)->getJson('/api/v1/lists/offer.bookings.received?filter[period]=upcoming')->assertOk()->json('data.items'))->firstWhere('id', (string) $soon->getKey());
-        $this->assertSame([['Arrivée dans 5 jours', 'danger', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $hostCard['counters']));
+        // Le statut d'abord, en pastille (décision 2026-12-12-statut-en-pastille-hote).
+        $this->assertSame([['Acceptée', 'success', true], ['Arrivée dans 5 jours', 'danger', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $hostCard['counters']));
         $this->assertStringNotContainsString(' · ', (string) $items()[(string) $soon->getKey()]['highlight']);
 
         // « Laisser un avis » sur la carte du séjour passé, en panneau (décision 2026-12-12-laisser-un-avis-sur-les-cartes) ;
@@ -665,7 +666,9 @@ class BookingApiTest extends TestCase
         $this->assertSame($pending->offer->getTranslation('title', 'fr'), $card['subtitle']);
         // Le statut sur la photo, sans texte avant (décisions 2026-11-21-reservations-statut-coeur et
         // 2026-12-08-cartes-sans-texte-avant-statut).
-        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'on_image' => true], $items[(string) $pending->getKey()]['tag']);
+        // En haut à gauche de la photo, le haut à droite au rond vert des non lus (décision
+        // 2026-12-12-statut-a-gauche-non-lus-a-droite).
+        $this->assertSame(['label' => 'En attente', 'tone' => 'warning', 'on_image' => true, 'position' => 'left'], $items[(string) $pending->getKey()]['tag']);
         $this->assertArrayNotHasKey('tag_text', $items[(string) $pending->getKey()]);
         // Le nombre, sous les filtres, filtres compris (décision 2026-11-22-listes-nombre-en-tete).
         // Ouverte sur « Aujourd'hui » : celle qui commence aujourd'hui (décision 2026-12-10-periode-aujourd-hui).
@@ -852,7 +855,8 @@ class BookingApiTest extends TestCase
         // Dans « Demandes » du logement, plus de pastille des non lues (décision 2026-11-22-demandes-sans-pastille-non-lues).
         $cards = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->keyBy('id');
         $firstCard = $cards[(string) $first->getKey()];
-        $this->assertSame([], $firstCard['counters']);
+        // En bas, seulement son statut, en pastille (décision 2026-12-12-statut-en-pastille-hote).
+        $this->assertSame(['En attente'], array_column($firstCard['counters'], 'label'));
         // À la place, le nombre en pastille à droite du message (décision 2026-11-22-demandes-pastille-nombre-message).
         $this->assertSame(2, $firstCard['unread_count']);
         $this->assertSame(1, $cards[(string) $second->getKey()]['unread_count']);

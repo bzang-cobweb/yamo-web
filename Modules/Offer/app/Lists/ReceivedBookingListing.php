@@ -264,7 +264,11 @@ class ReceivedBookingListing extends Listing
         // à défaut, celui de la demande.
         $message = $record->getAttribute('conversation_text');
         $message = is_string($message) && trim($message) !== '' ? $message : $record->message;
-        $item = OfferRequestItem::make($record, $locale, $this->user instanceof User ? $this->user : null)
+        $reader = $this->user instanceof User ? $this->user : null;
+        // « Laisser votre avis » sur la carte : sans la pastille « Terminée », qui le dit déjà (décision
+        // 2026-12-12-avis-sans-pastille-terminee).
+        $reviewable = $reader !== null && app(BookingSpaceMenu::class)->reviewButton($record, $reader) !== null;
+        $item = OfferRequestItem::make($record, $locale, $reader, withStatus: ! $reviewable)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);

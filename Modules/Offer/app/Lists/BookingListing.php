@@ -122,7 +122,9 @@ class BookingListing extends Listing
         // (décision 2026-12-02-reservations-carte-recentree).
         // Le statut sur la photo, en haut à gauche (décisions 2026-11-21-reservations-statut-coeur et
         // 2026-12-08-cartes-sans-texte-avant-statut).
-        $item->tag(...[...$record->statusTag(), 'onImage' => true]);
+        $item->tag(...[...$record->statusTag(), 'onImage' => true])
+            // À gauche, le haut à droite au rond vert des non lus (décision 2026-12-12-statut-a-gauche-non-lus-a-droite).
+            ->tagLeft();
         // Le titre de l'offre n'est pas un lien : la carte ouvre la page de la demande. Ni menu ni cœur : « Modifier » et
         // « Annuler » sont sur la page de la demande, l'offre est déjà réservée (décisions 2026-11-22-reservations-coeur
         // et 2026-12-02-reservations-carte-recentree).

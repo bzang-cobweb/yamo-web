@@ -99,8 +99,9 @@ class BookingAnswerDeadlineTest extends TestCase
         // Rangée par sa date (décision 2026-12-10-periodes-par-date) : toujours dans « À venir », « Expirée », sans délai.
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0');
         $this->assertSame((string) $booking->getKey(), $card['id']);
-        $this->assertStringEndsWith(' · Expirée', (string) $card['subtitle']);
-        $this->assertSame([], $card['counters']);
+        // Le statut en pastille en bas, plus au bout des dates (décision 2026-12-12-statut-en-pastille-hote).
+        $this->assertStringNotContainsString('Expirée', (string) $card['subtitle']);
+        $this->assertSame([['Expirée', 'neutral', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
         // La tâche d'expiration l'enregistre.
         $this->artisan('booking:expire')->assertSuccessful();
         $this->assertSame(BookingStatusEnum::EXPIRED, $booking->refresh()->status);

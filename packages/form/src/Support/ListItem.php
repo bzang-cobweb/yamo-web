@@ -540,6 +540,20 @@ final class ListItem
     }
 
     /**
+     * The status badge set by `tag(onImage: true)`, at the top left of the photo rather than the top right, which then
+     * holds the unread badge (« Mes réservations », decision 2026-12-12-statut-a-gauche-non-lus-a-droite). No effect
+     * without a badge.
+     */
+    public function tagLeft(): self
+    {
+        if ($this->tag !== null) {
+            $this->tag['position'] = 'left';
+        }
+
+        return $this;
+    }
+
+    /**
      * A counter on the card (« 2 demandes en attente ») that opens the list `$list`
      * with these filters already chosen; nothing without a counter. With `$link`, it opens this
      * app screen (« /notifications ») and `$list` names its filters. With `$tone`

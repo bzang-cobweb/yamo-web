@@ -708,6 +708,10 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['Votre avis (5)', 'Parfait.', 'offer.review', (string) $booking->getKey(), 'sheet'], [$alone['label'], $alone['description'], $alone['form'], $alone['record'], $alone['opens_in']]);
         // Son avis donné : « Laisser votre avis » en bas chez le propriétaire, plus d'invitation.
         $this->assertSame(['Laisser votre avis', 'offer.booking.review-guest'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
+        // Sur sa carte des réservations passées : le bouton, sans la pastille « Terminée » (décision
+        // 2026-12-12-avis-sans-pastille-terminee).
+        $card = collect($this->api($this->owner, 'GET', '/lists/offer.bookings.received?filter[period]=past')->assertOk()->json('data.items'))->firstWhere('id', (string) $booking->getKey());
+        $this->assertSame([['Laisser votre avis'], []], [array_column($card['actions'], 'label'), array_column($card['counters'], 'label')]);
         $this->assertSame(['Avis du client', "Déjà donné : il s'affichera quand vous aurez donné le vôtre.", true], [$other($this->owner)['label'], $other($this->owner)['description'], $other($this->owner)['info']]);
         $this->assertNull($other($this->guest));
         // Son avis donné : « Mes avis » s'ouvre sur « Donnés », plus de nombre ni de point ; l'avis y est, ouvert sur la
