@@ -233,7 +233,7 @@ class ReceivedBookingListing extends Listing
     public function query(): Builder
     {
         return Booking::query()
-            ->with(['offer.country', 'user'])
+            ->with(['offer.country', 'user', 'offerReview', 'guestReview'])
             ->addSelect(['bookings.*'])
             // Sa conversation : sa dernière activité, son dernier message, ses non lues, pour la carte (décisions
             // 2026-11-22-demandes-date-derniere-notification, 2026-11-22-demandes-dernier-message,
@@ -260,15 +260,18 @@ class ReceivedBookingListing extends Listing
             ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);
         // La date de sa dernière notification, à droite du nom (décisions 2026-11-22-demandes-date-derniere-notification et 2026-11-22-demandes-date-chiffres).
+        // Sans fil encore, la date de la réservation : une date sous le nom sur toutes les cartes (décision
+        // 2026-12-12-date-sous-le-nom-toujours).
         $last = $record->getAttribute('conversation_at');
-        $item->date($last === null ? null : Carbon::parse((string) $last)->toIso8601String());
+        $item->date($last === null ? $record->created_at?->toIso8601String() : Carbon::parse((string) $last)->toIso8601String());
 
         // Ses notifications non lues : le nombre, en pastille à droite du message (décision
         // 2026-11-22-demandes-pastille-nombre-message).
         $item->unreadCount((int) ($record->getAttribute('conversation_unread') ?? 0));
 
-        // Pas de bouton sur la carte : la toucher ouvre le détail de la demande, où l'on répond (décision
-        // 2026-11-22-demandes-carte-seule).
-        return $item;
+        // Pas de bouton pour répondre : la toucher ouvre le détail de la demande, où l'on répond (décision
+        // 2026-11-22-demandes-carte-seule). Un séjour passé : « Laisser un avis » quand il est dû (décision
+        // 2026-12-12-laisser-un-avis-sur-les-cartes).
+        return app(BookingSpaceMenu::class)->addReviewAction($item, $record, $this->user instanceof User ? $this->user : null);
     }
 }

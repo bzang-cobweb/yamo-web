@@ -8,7 +8,6 @@ use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Lists\ConversationListing;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -87,7 +86,7 @@ class BookingListing extends Listing
         return Booking::query()
             // La note et le nombre d'avis du logement, comme à l'accueil (décision 2026-11-21-reservations-note).
             // Et s'il est en favori, pour le cœur de la carte (décision 2026-11-22-reservations-coeur).
-            ->with(['offer' => fn ($offer) => $offer->with(['media', 'address', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier())])
+            ->with(['offer' => fn ($offer) => $offer->with(['media', 'address', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier()), 'offerReview', 'guestReview'])
             // Sa dernière notification du fil de la demande, reçue ou de lui : la carte ouvre sa page, même tant que le
             // propriétaire n'a pas répondu (décisions 2026-11-21-reservation-comme-notification et
             // 2026-11-24-reservations-lien-demande-envoyee).
@@ -138,14 +137,11 @@ class BookingListing extends Listing
         // « Annuler » sont sur la page de la demande, l'offre est déjà réservée (décisions 2026-11-22-reservations-coeur
         // et 2026-12-02-reservations-carte-recentree).
 
-        // Ses notifications non lues : un compteur en bas de la carte, qui ouvre la page de la demande, comme dans
-        // « Mes logements » (décision 2026-11-22-reservations-non-lues).
-        $unread = (int) ($record->getAttribute('conversation_unread') ?? 0);
-        $uuid = $record->getAttribute('conversation_uuid');
-        if ($unread > 0 && is_string($uuid) && $uuid !== '') {
-            $item->counter(trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread], $locale), ConversationListing::name(), link: '/conversations/'.$uuid);
-        }
+        // Ses messages non lus : le nombre en rond vert, comme sur les cartes de l'hôte et de « Messages », pas en pastille
+        // de texte qui se confondrait avec un bouton (décision 2026-12-12-non-lus-en-rond-voyageur).
+        $item->unreadCount((int) ($record->getAttribute('conversation_unread') ?? 0));
 
-        return $item;
+        // Un séjour passé : « Laisser un avis » quand il est dû (décision 2026-12-12-laisser-un-avis-sur-les-cartes).
+        return app(BookingSpaceMenu::class)->addReviewAction($item, $record, $this->user instanceof User ? $this->user : null);
     }
 }

@@ -383,6 +383,10 @@ class OfferCalendar
             $reader = request()->user();
             if ($reader instanceof User) {
                 foreach (app(BookingSpaceMenu::class)->buttons($booking, $reader) as $button) {
+                    // « Laisser un avis » : déjà posé par la carte de la liste.
+                    if (BookingSpaceMenu::isReviewForm($button['form'])) {
+                        continue;
+                    }
                     // Dans un panneau à sa hauteur (décision 2026-12-07-calendrier-boutons-en-panneau).
                     $item->action($button['label'], ($button['destructive'] ?? false) ? 'destructive' : 'primary', form: $button['form'], record: $button['record'], opensIn: 'sheet');
                 }

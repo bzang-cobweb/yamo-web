@@ -3,6 +3,7 @@
 namespace Modules\Offer\Support;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\ListItem;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
@@ -451,6 +452,26 @@ final class BookingSpaceMenu
     public function reviewButton(Booking $booking, User $user): ?array
     {
         return $this->leaveReview($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+    }
+
+    /**
+     * « Laisser un avis » sur la carte d'un séjour passé, quand `$user` peut le donner, selon la même règle que le bouton
+     * de sa page ; ouvre le formulaire dans un panneau (décision 2026-12-12-laisser-un-avis-sur-les-cartes).
+     */
+    public function addReviewAction(ListItem $item, Booking $booking, ?User $user): ListItem
+    {
+        $button = $user instanceof User ? $this->reviewButton($booking, $user) : null;
+        if ($button !== null) {
+            $item->action($button['label'], 'primary', form: $button['form'], record: (string) $booking->getKey(), opensIn: 'sheet');
+        }
+
+        return $item;
+    }
+
+    /** Un formulaire d'avis : celui de l'hôte sur le membre, ou du membre sur l'offre. */
+    public static function isReviewForm(string $form): bool
+    {
+        return in_array($form, [BookingReviewGuestForm::name(), OfferReviewForm::name()], true);
     }
 
     /** @return array{label: string, form: string, link: string}|null */

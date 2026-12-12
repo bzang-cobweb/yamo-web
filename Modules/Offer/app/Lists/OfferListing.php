@@ -254,20 +254,23 @@ class OfferListing extends Listing
             // Une demande en cours bloque « Dépublier » (décision 2026-11-23-publier-depublier-menu), sans requête par carte.
             ->withExists(['bookings as has_open_bookings' => fn (Builder $bookings) => $bookings->open()])
             ->withCount(['bookings as pending_bookings_count' => fn (Builder $bookings) => $bookings->awaitingAnswer()])
-            // Ses conversations non lues sur ce logement, ses demandes et ses messages sur l'offre, une conversation comptant
-            // pour une (décision 2026-12-09-conversation-par-pages-et-mes-offres) : le second compteur.
-            ->addSelect(['unread_conversations_count' => Conversation::query()
-                ->selectRaw('count(*)')
+            // Ses messages non lus sur ce logement, dans les conversations de ses demandes, de ses questions et de son
+            // abonnement, comme « Messages » de sa page (décisions 2026-12-09-conversation-par-pages-et-mes-offres et
+            // 2026-12-12-message-non-lu) : le second compteur.
+            ->addSelect(['unread_messages_count' => Conversation::query()
+                ->selectRaw('coalesce(sum(reader.unread_count), 0)')
                 ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
                 ->where('reader.user_id', (int) $this->user?->getAuthIdentifier())
-                ->where('reader.unread_count', '>', 0)
                 ->where(fn (Builder $about) => $about
                     ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
                         ->where('conversations.subject_type', (new Booking)->getMorphClass())
                         ->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereColumn('bookings.offer_id', 'offers.id')))
                     ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
                         ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
-                        ->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereColumn('offer_questions.offer_id', 'offers.id'))))])
+                        ->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereColumn('offer_questions.offer_id', 'offers.id')))
+                    ->orWhere(fn (Builder $subscription) => $subscription->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)
+                        ->where('conversations.subject_type', (new Offer)->getMorphClass())
+                        ->whereColumn('conversations.subject_id', 'offers.id')))])
             // Les membres qui l'ont gardée dans une liste nommée, chacun une fois (décision 2026-12-02-mes-offres-avis-favoris).
             ->addSelect(['saved_count' => WishlistItem::query()
                 ->join('wishlists', 'wishlists.id', '=', 'wishlist_items.wishlist_id')
@@ -354,14 +357,14 @@ class OfferListing extends Listing
             );
         }
 
-        // Ses conversations non lues : un second compteur, vers « Messages » filtré sur ce logement (décision
-        // 2026-12-09-conversation-par-pages-et-mes-offres).
-        $unread = (int) ($record->unread_conversations_count ?? 0);
+        // Ses messages non lus : un second compteur, vers « Messages » de sa page (décisions
+        // 2026-12-09-conversation-par-pages-et-mes-offres, 2026-12-12-listes-de-la-page-offre et 2026-12-12-message-non-lu).
+        $unread = (int) ($record->unread_messages_count ?? 0);
         if ($unread > 0) {
             $item->counter(
                 trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]),
-                ConversationListing::name(),
-                ['offer' => (string) $record->getKey()],
+                OfferSpaceConversationListing::name(),
+                ['offer' => (string) $record->getKey(), ConversationListing::ABOUT => 'offers'],
             );
         }
 

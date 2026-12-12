@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-12-laisser-un-avis-sur-les-cartes.md
+
 # `2026-12-02` — « Laisser un avis » sur la page de la demande seulement
 
 - **Type** : décision

@@ -502,16 +502,30 @@ class BookingApiTest extends TestCase
         // L'échéance d'une réservation acceptée, en pastille verte en bas de la carte (décision
         // 2026-12-02-reservations-echeance-pastille) ; rien pour une demande en attente ni une terminée.
         $when = fn (Booking $booking): array => array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $items()[(string) $booking->getKey()]['counters']);
-        $this->assertSame([['Dans 5 jours', 'danger', true]], $when($soon));
-        $this->assertSame([['Demain', 'danger', true]], $when($tomorrow));
+        // Arrivée, départ ou visite (décision 2026-12-12-pastille-echeance-hote-voyageur).
+        $this->assertSame([['Arrivée dans 5 jours', 'danger', true]], $when($soon));
+        $this->assertSame([['Arrivée demain', 'danger', true]], $when($tomorrow));
         $this->assertSame([['En cours', 'danger', true]], $when($ongoing));
         $this->assertSame([], $when($pending));
         $this->assertSame([], $when($done));
+        $accepted = fn (int $in, ?int $out, bool $visit = false): Booking => ($visit ? Booking::factory()->visit() : Booking::factory())
+            ->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
+            ->create(['check_in' => today()->addDays($in), 'check_out' => $out === null ? null : today()->addDays($out)]);
+        $this->assertSame('Arrivée aujourd’hui', $accepted(0, 2)->countdown('fr'));
+        $this->assertSame('Départ aujourd’hui', $accepted(-2, 0)->countdown('fr'));
+        $this->assertSame('Visite aujourd’hui', $accepted(0, null, true)->countdown('fr'));
+        $this->assertSame('Visite demain', $accepted(1, null, true)->countdown('fr'));
+        $this->assertSame('Visite dans 3 jours', $accepted(3, null, true)->countdown('fr'));
+
+        // L'hôte : la même pastille, rouge, en bas de la carte de « Réservations reçues ».
+        $hostCard = collect($this->asUser($soon->offer->user)->getJson('/api/v1/lists/offer.bookings.received?filter[period]=upcoming')->assertOk()->json('data.items'))->firstWhere('id', (string) $soon->getKey());
+        $this->assertSame([['Arrivée dans 5 jours', 'danger', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $hostCard['counters']));
         $this->assertStringNotContainsString(' · ', (string) $items()[(string) $soon->getKey()]['highlight']);
 
-        // Pas de « Laisser un avis » sur la carte : il est sur la page de la demande, où mène la carte (décision
-        // 2026-12-02-reservations-avis-sur-la-page).
-        $this->assertSame([], $items()[(string) $done->getKey()]['actions']);
+        // « Laisser un avis » sur la carte du séjour passé, en panneau (décision 2026-12-12-laisser-un-avis-sur-les-cartes) ;
+        // aucun sur les autres.
+        $this->assertSame([['Laisser un avis', 'offer.review', (string) $done->getKey(), 'sheet']], array_map(fn (array $action): array => [$action['label'], $action['form']['form'] ?? null, (string) ($action['form']['record'] ?? ''), $action['opens_in'] ?? null], $items()[(string) $done->getKey()]['actions']));
+        $this->assertSame([], $items()[(string) $soon->getKey()]['actions']);
     }
 
     public function test_an_accepted_booking_is_cancelled_up_to_48_hours_before_arrival(): void
@@ -595,14 +609,14 @@ class BookingApiTest extends TestCase
         $this->travel(1)->minutes();
         // Avec une étape reçue, plus récente : toujours la page de la demande.
         $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
-        // Une étape non lue de sa conversation : « 1 notification non lue », vers la conversation (décision
-        // 2026-11-22-reservations-non-lues ; chantier 2026-12-08-conversations) ; lue : pas de compteur.
+        // Une étape non lue de sa conversation : le nombre en rond vert, plus en pastille de texte (décision
+        // 2026-12-12-non-lus-en-rond-voyageur) ; lue : rien.
         $conversation = app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING);
         app(MessageService::class)->record($conversation, $pending->offer->user, 'accepted', null, null, [$guest]);
         $card = collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()];
-        $this->assertSame([['label' => '1 notification non lue', 'list' => 'conversations', 'filter' => [], 'link' => $conversation->appLink()]], $card['counters']);
+        $this->assertSame([[], 1], [$card['counters'], $card['unread_count']]);
         app(MessageService::class)->markRead($conversation, $guest);
-        $this->assertSame([], collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
+        $this->assertArrayNotHasKey('unread_count', collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]);
         // Acceptée et commencée : plus annulable, plus de « Annuler ».
         $this->assertNotContains('Annuler', array_column($items[(string) $started->getKey()]['actions'], 'label'));
         // En titre, la ligne du type ; dessous, le titre saisi puis la demande (décision 2026-11-21-cartes-titre-compose-en-tete).
@@ -807,10 +821,11 @@ class BookingApiTest extends TestCase
 
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         $this->assertSame([[
-            // Ses conversations non lues sur ce logement, une par conversation, quel que soit le statut de la demande.
-            'label' => '4 notifications non lues',
-            'list' => 'conversations',
-            'filter' => ['offer' => (string) $offer->getKey()],
+            // Ses messages non lus sur ce logement, quel que soit le statut de la demande (2 + 1 + 1 + 1), vers « Messages »
+            // de sa page (décisions 2026-12-12-message-non-lu et 2026-12-12-listes-de-la-page-offre).
+            'label' => '5 messages non lus',
+            'list' => 'offer.space.messages',
+            'filter' => ['offer' => (string) $offer->getKey(), 'about' => 'offers'],
             'link' => null,
         ]], array_slice($items[(string) $offer->getKey()]['counters'], 1));
         $this->assertSame([], $items[(string) $other->getKey()]['counters']);
@@ -823,6 +838,10 @@ class BookingApiTest extends TestCase
         $this->assertSame(2, $firstCard['unread_count']);
         $this->assertSame(1, $cards[(string) $second->getKey()]['unread_count']);
         $this->assertArrayNotHasKey('unread_count', $cards[(string) $read->getKey()]);
+        // Sans fil encore : la date de la réservation sous le nom (décision 2026-12-12-date-sous-le-nom-toujours).
+        $silent = Booking::factory()->for($offer)->create(['check_in' => today()->addDays(50), 'check_out' => today()->addDays(52)]);
+        $silentCard = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.space.bookings?filter[offer]={$offer->getKey()}&filter[period]=upcoming")->json('data.items'))->firstWhere('id', (string) $silent->getKey());
+        $this->assertSame($silent->created_at->toIso8601String(), $silentCard['date']);
         // La page de la demande (décision 2026-12-07-page-demande).
         $this->assertSame('/profile/menu/booking.'.$first->getKey(), $firstCard['link']);
 

@@ -661,28 +661,16 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
                 ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->whereIn('offer_id', $offers))));
     }
 
-    /** Ses conversations `$topic` (demandes, messages) non lues par `$user` : une conversation compte pour une. */
-    public function unreadConversations(User $user, ?string $topic = null): int
-    {
-        $query = Conversation::query()
-            ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
-            ->where('reader.user_id', $user->getKey())
-            ->where('reader.unread_count', '>', 0);
-        self::aboutOffer($query, $this->getKey());
-        if ($topic !== null) {
-            $query->where('conversations.topic', $topic);
-        }
-
-        return $query->count();
-    }
-
-    /** Le nombre de messages non lus de `$user` dans les conversations de l'offre, tous sujets (décision 2026-12-12-messages-d-une-offre-liste-messages). */
-    public function unreadMessages(User $user): int
+    /** Le nombre de messages non lus de `$user` dans les conversations de l'offre, d'un sujet ou de tous (décisions 2026-12-12-messages-d-une-offre-liste-messages et 2026-12-12-message-non-lu). */
+    public function unreadMessages(User $user, ?string $topic = null): int
     {
         $query = Conversation::query()
             ->join('conversation_participants as reader', 'reader.conversation_id', '=', 'conversations.id')
             ->where('reader.user_id', $user->getKey());
         self::aboutOffer($query, $this->getKey());
+        if ($topic !== null) {
+            $query->where('conversations.topic', $topic);
+        }
 
         return (int) $query->sum('reader.unread_count');
     }

@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-non-lus-en-rond-voyageur.md
+
 # Mes réservations : le nombre de notifications non lues sur chaque carte
 
 - **Date** : 2026-11-22

@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-pastille-echeance-hote-voyageur.md
+
 # `2026-12-02` — « Mes réservations » : l'échéance d'une réservation acceptée ; « Laisser un avis » sur la carte
 
 - **Type** : décision

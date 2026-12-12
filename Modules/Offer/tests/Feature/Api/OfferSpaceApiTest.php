@@ -126,7 +126,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Avis', 'offer.space.reviews', ['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'received']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification (décision
         // 2026-12-05-page-offre-reservations-abonnement).
-        $this->assertSame(['Réservations', '1 notification non lue', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
+        $this->assertSame(['Réservations', '2 messages non lus', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
         $this->assertArrayNotHasKey('link', $links['bookings']);
         // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
         // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.

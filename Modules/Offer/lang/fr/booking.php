@@ -164,10 +164,17 @@ return [
         'received_empty' => 'Aucune réservation reçue pour l\'instant.',
         'guests' => ':count voyageur(s)',
         'guests_count' => '{1} :count voyageur|[2,*] :count voyageurs',
-        'when_today' => 'Aujourd’hui',
-        'when_tomorrow' => 'Demain',
-        'when_in' => '[2,*] Dans :count jours',
-        'when_ongoing' => 'En cours',
+        // L'échéance d'une réservation acceptée, en pastille (décision 2026-12-12-pastille-echeance-hote-voyageur).
+        'when' => [
+            'arrival_today' => 'Arrivée aujourd’hui',
+            'arrival_tomorrow' => 'Arrivée demain',
+            'arrival_in' => '[2,*] Arrivée dans :count jours',
+            'departure_today' => 'Départ aujourd’hui',
+            'ongoing' => 'En cours',
+            'visit_today' => 'Visite aujourd’hui',
+            'visit_tomorrow' => 'Visite demain',
+            'visit_in' => '[2,*] Visite dans :count jours',
+        ],
     ],
     // Le suivi d'une demande (décision 2026-11-20-suivi-demande).
     'history' => [
@@ -350,7 +357,7 @@ return [
         'received_link' => 'Réservations reçues',
         'requests_count' => '{0} Aucune réservation reçue|{1} :count réservation reçue|[2,*] :count réservations reçues',
         'pending_count' => '{1} :count réservation en attente|[2,*] :count réservations en attente',
-        'unread_count' => '{1} :count notification non lue|[2,*] :count notifications non lues',
+        'unread_count' => '{1} :count message non lu|[2,*] :count messages non lus',
         'show_address' => 'Afficher l\'adresse',
         'hide_address' => 'Masquer l\'adresse',
         'address_shown' => 'Adresse affichée au voyageur.',

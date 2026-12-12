@@ -518,27 +518,33 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Où en est une réservation acceptée, pas encore terminée : « Aujourd'hui », « Demain », « Dans 5 jours »,
-     * « En cours » (décision 2026-12-02-reservations-echeance-avis) ; `null` pour les autres. Sur sa carte et en tête de
-     * sa page (décision 2026-12-10-compte-a-rebours).
+     * Où en est une réservation acceptée, pas encore terminée, la même pour le voyageur et l'hôte (décision
+     * 2026-12-12-pastille-echeance-hote-voyageur) : un séjour, « Arrivée demain », « Arrivée dans 5 jours », « Arrivée
+     * aujourd'hui », « En cours », « Départ aujourd'hui » ; une visite, « Visite demain », « Visite dans 5 jours », « Visite
+     * aujourd'hui » ; `null` pour les autres. En pastille sur sa carte et en tête de sa page (décisions
+     * 2026-12-02-reservations-echeance-avis et 2026-12-10-compte-a-rebours).
      */
     public function countdown(string $locale): ?string
     {
         if ($this->status !== BookingStatusEnum::ACCEPTED || $this->isCompleted()) {
             return null;
         }
+        $kind = $this->type === BookingTypeEnum::VISIT ? 'visit' : 'arrival';
         $start = $this->check_in->copy()->startOfDay();
         if ($start->greaterThan(today())) {
             $days = (int) today()->diffInDays($start);
 
             return $days === 1
-                ? __('offer::booking.list.when_tomorrow', [], $locale)
-                : trans_choice('offer::booking.list.when_in', $days, ['count' => $days], $locale);
+                ? (string) __('offer::booking.list.when.'.$kind.'_tomorrow', [], $locale)
+                : trans_choice('offer::booking.list.when.'.$kind.'_in', $days, ['count' => $days], $locale);
+        }
+        if ($start->isSameDay(today())) {
+            return (string) __('offer::booking.list.when.'.$kind.'_today', [], $locale);
         }
 
-        return $start->isSameDay(today())
-            ? __('offer::booking.list.when_today', [], $locale)
-            : __('offer::booking.list.when_ongoing', [], $locale);
+        return $this->lastDay()->isSameDay(today())
+            ? (string) __('offer::booking.list.when.departure_today', [], $locale)
+            : (string) __('offer::booking.list.when.ongoing', [], $locale);
     }
 
     /**

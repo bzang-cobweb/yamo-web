@@ -144,7 +144,8 @@ final class OfferSpaceMenu
         // 2026-12-12-reservations-d-une-offre-liste-recues) ; ses non lues en deuxième ligne (décision
         // 2026-12-05-page-offre-reservations-abonnement).
         // Ses conversations non lues (chantier 2026-12-08-conversations).
-        $unread = $offer->unreadConversations($user, Conversation::TOPIC_BOOKING);
+        // Ses messages non lus dans les fils de ses réservations (décision 2026-12-12-message-non-lu).
+        $unread = $offer->unreadMessages($user, Conversation::TOPIC_BOOKING);
         $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $this->unreadLine($unread), [
             'list' => OfferSpaceBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],
@@ -153,7 +154,7 @@ final class OfferSpaceMenu
         // « Concerne » ; en deuxième ligne, « 3 messages non lus », comme le titre de la liste (décision
         // 2026-12-12-messages-d-une-offre-liste-messages).
         $unreadMessages = $offer->unreadMessages($user);
-        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unreadMessages === 0 ? null : trans_choice('conversation::list.unread_heading', $unreadMessages, ['count' => $unreadMessages]), [
+        $links[] = $this->entry('messages', __('offer::offer.space.messages'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $this->unreadLine($unreadMessages), [
             'list' => OfferSpaceConversationListing::name(),
             'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers'],
         ]);
