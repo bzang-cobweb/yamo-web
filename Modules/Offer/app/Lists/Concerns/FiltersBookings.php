@@ -79,6 +79,18 @@ trait FiltersBookings
      * @param  Builder<Booking>  $query
      * @param  array<string, mixed>  $filters
      */
+    /**
+     * Dans l'ordre de la période (décision 2026-12-12-tri-par-periode) : ici, sur la requête elle-même ; les filtres sont
+     * appliqués dans un groupe, où un ordre se perdrait.
+     *
+     * @param  Builder<Booking>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    protected function constrain(Builder $query, array $filters): void
+    {
+        BookingFilters::orderByPeriod($query, $filters, $this->defaultPeriod());
+    }
+
     protected function applyFilters(Builder $query, array $filters): void
     {
         BookingFilters::applyStatuses($query, $filters);

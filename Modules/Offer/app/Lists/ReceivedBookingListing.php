@@ -164,6 +164,15 @@ class ReceivedBookingListing extends Listing
         ];
     }
 
+    /**
+     * Dans l'ordre de la période, comme « Mes réservations » (décision 2026-12-12-tri-par-periode) : sur la requête
+     * elle-même, les filtres étant appliqués dans un groupe.
+     */
+    protected function constrain(Builder $query, array $filters): void
+    {
+        BookingFilters::orderByPeriod($query, $filters, $this->defaultPeriod($this->chosenOffer($filters)));
+    }
+
     protected function applyFilters(Builder $query, array $filters): void
     {
         BookingFilters::applyStatuses($query, $filters);

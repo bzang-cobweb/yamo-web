@@ -104,6 +104,20 @@ final class BookingFilters
         return is_string($period) && in_array($period, Booking::PERIODS, true) ? $period : $default;
     }
 
+    /**
+     * L'ordre d'une liste de réservations selon sa période, le même pour l'hôte et le voyageur (décision
+     * 2026-12-12-tri-par-periode) : « Aujourd'hui » et « À venir », la plus proche en premier ; « Passées », la plus récente
+     * en premier. Sur des colonnes, pour la pagination par curseur.
+     *
+     * @param  Builder<Booking>  $query
+     * @param  array<array-key, mixed>  $filters
+     */
+    public static function orderByPeriod(Builder $query, array $filters, string $default, string $name = 'period'): void
+    {
+        $direction = self::periodOf($filters, $default, $name) === 'past' ? 'desc' : 'asc';
+        $query->reorder()->orderBy('bookings.check_in', $direction)->orderBy('bookings.id', $direction);
+    }
+
     /** « 3 réservations aujourd'hui », « 5 réservations à venir », « 2 réservations passées » (décision 2026-12-11-titres-par-periode). */
     public static function countTitle(string $period, int $count): string
     {

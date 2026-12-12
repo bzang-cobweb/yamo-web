@@ -556,9 +556,9 @@ class BookingApiTest extends TestCase
         $this->assertFalse($accepted(0)->isCancellable());
     }
 
-    public function test_my_bookings_list_the_upcoming_ones_first_by_arrival(): void
+    public function test_bookings_are_sorted_by_period_for_guest_and_host(): void
     {
-        // Décision 2026-12-02-reservations-tri-arrivee.
+        // Décision 2026-12-12-tri-par-periode (remplace 2026-12-02-reservations-tri-arrivee).
         $guest = $this->member();
         $make = fn (int $in, BookingStatusEnum $status = BookingStatusEnum::PENDING): Booking => Booking::factory()->for($this->home(true), 'offer')->for($guest)->status($status)
             ->create(['check_in' => today()->addDays($in), 'check_out' => today()->addDays($in + 2)]);
@@ -570,10 +570,29 @@ class BookingApiTest extends TestCase
 
         $ids = fn (string $query = ''): array => array_column($this->asUser($guest)->getJson('/api/v1/lists/offer.bookings'.$query)->assertOk()->json('data.items'), 'id');
         $keys = fn (Booking ...$bookings): array => array_map(fn (Booking $booking): string => (string) $booking->getKey(), $bookings);
-        // Ouverte sur « À venir » (décision 2026-12-10-periode-en-haut) : la plus proche arrivée en tête ; « Passées » : la
-        // plus récente arrivée en tête.
-        $this->assertSame($keys($soon, $later, $cancelled), $ids());
+        // « À venir » : la plus proche en tête, quel que soit le statut ; « Passées » : la plus récente en tête.
+        $this->assertSame($keys($soon, $cancelled, $later), $ids());
         $this->assertSame($keys($done, $older), $ids('?filter[period]=past'));
+
+        // L'hôte, de même : une visite du 17 après celle du 13, même demandée après.
+        $owner = $soon->offer->user;
+        $visit = fn (int $in): Booking => Booking::factory()->for($soon->offer)->for($this->member())->visit()->create(['check_in' => today()->addDays($in)]);
+        $first = $visit(1);
+        $second = $visit(5);
+        $third = $visit(2);
+        $host = fn (string $query): array => array_column($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received'.$query)->assertOk()->json('data.items'), 'id');
+        $this->assertSame($keys($first, $third, $soon, $second), $host('?filter[period]=upcoming&filter[offer]='.$soon->offer_id));
+
+        // Au-delà d'une page (20), la suite garde l'ordre, sans doublon ni manque.
+        $many = collect(range(1, 24))->map(fn (int $day): Booking => $visit(30 + $day));
+        $all = [];
+        $cursor = null;
+        do {
+            $page = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received?filter[period]=upcoming&filter[offer]='.$soon->offer_id.($cursor === null ? '' : '&cursor='.urlencode($cursor)))->assertOk()->json('data');
+            $all = [...$all, ...array_column($page['items'], 'id')];
+            $cursor = $page['next_cursor'] ?? null;
+        } while ($cursor !== null);
+        $this->assertSame([...$keys($first, $third, $soon, $second), ...$keys(...$many->all())], $all);
     }
 
     public function test_the_guest_follows_and_cancels_their_bookings(): void

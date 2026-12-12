@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-12-tri-par-periode.md
+
 # `2026-12-02` — « Mes réservations » : les réservations en cours d'abord, par arrivée
 
 - **Type** : décision

@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\Concerns\FiltersBookings;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -96,18 +95,9 @@ class BookingListing extends Listing
             ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
             ->where('user_id', $this->user?->getAuthIdentifier())
             ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('country_id', CurrentCountry::require()->getKey()))
-            // D'abord celles encore en cours (en attente ou acceptées, pas passées), la plus proche arrivée en premier ;
-            // puis les autres, la plus récente arrivée en premier (décision 2026-12-02-reservations-tri-arrivee).
-            ->orderByRaw(
-                'case when status in (?, ?) and date(case when check_out is not null and check_out > check_in then check_out else check_in end) >= ? then 0 else 1 end',
-                [BookingStatusEnum::PENDING->value, BookingStatusEnum::ACCEPTED->value, today()->toDateString()],
-            )
-            ->orderByRaw(
-                'case when status in (?, ?) and date(case when check_out is not null and check_out > check_in then check_out else check_in end) >= ? then check_in end asc',
-                [BookingStatusEnum::PENDING->value, BookingStatusEnum::ACCEPTED->value, today()->toDateString()],
-            )
-            ->orderByDesc('check_in')
-            ->orderByDesc('id');
+            // L'ordre de la période, posé par les filtres (décision 2026-12-12-tri-par-periode) ; sans période, la plus récente.
+            ->orderByDesc('bookings.check_in')
+            ->orderByDesc('bookings.id');
     }
 
     protected function search(Builder $query, string $term): void
