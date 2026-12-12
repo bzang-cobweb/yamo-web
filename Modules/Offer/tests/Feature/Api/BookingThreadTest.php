@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Support\MediaUrl;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -571,6 +572,8 @@ class BookingThreadTest extends TestCase
             $this->assertArrayNotHasKey('secondary_link', $thread($reader));
             $this->assertSame([BookingSpaceMenu::link($booking)], array_column($thread($reader)['menu'], 'link'));
         }
+        // « Ma réservation » pour le membre, « Réservation » pour le propriétaire (décision 2026-12-12-menu-fil-reservation).
+        $this->assertSame(['Ma réservation', 'Réservation'], [$thread($this->guest)['menu'][0]['label'], $thread($this->owner)['menu'][0]['label']]);
 
         // En attente : « Annuler » pour le membre, « Accepter » et « Refuser » pour le propriétaire.
         // « Modifier » passe par le bloc « Dates » ; en bas, « Annuler » seul (décision 2026-12-08-modifier-par-le-bloc-dates).
@@ -729,6 +732,10 @@ class BookingThreadTest extends TestCase
         $given = $reviews($this->guest, 'given')['items'];
         // En cartes, avec leur cadre (décision 2026-12-10-avis-en-cartes).
         $this->assertSame(['review', true], [$given[0]['layout'], $given[0]['framed']]);
+        // La photo de l'offre en tête (décision 2026-12-12-vos-avis-photo).
+        $this->assertSame(MediaUrl::onRequestHost($booking->offer->photoUrl('list')), $given[0]['image']);
+        // Et le cœur des favoris, comme « Avis à donner ».
+        $this->assertFalse($given[0]['favorite']['active']);
         // L'offre ; « Séjour du … » dessous ; la note et la date ; le texte (décision 2026-12-10-vos-avis-carte).
         // Le titre composé, le titre saisi dessous en gris (décision 2026-12-10-avis-titre-compose).
         [$composed, $entered] = OfferCardTitle::of($booking->offer, 'fr');

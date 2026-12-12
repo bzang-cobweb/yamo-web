@@ -190,7 +190,7 @@ return [
     'card_completed' => ['stay' => 'Aufenthalt beendet', 'visit' => 'Besichtigung beendet'],
     'card_expired' => ['stay' => 'Aufenthaltsbuchung abgelaufen', 'visit' => 'Besichtigungsbuchung abgelaufen'],
     // Le titre de la barre du haut de la page d'une demande (décision 2026-11-22-detail-titre-compose-et-dates).
-    'detail' => ['mine' => 'Meine Buchung', 'received' => ':Request erhalten', 'lines_title' => 'Details der :request'],
+    'detail' => ['mine' => 'Meine Buchung', 'menu_owner' => 'Buchung', 'received' => ':Request erhalten', 'lines_title' => 'Details der :request'],
     // Les messages dans le fil d'une demande (décision 2026-12-04-messages-demande).
     'message' => [
         'write' => 'Schreiben',
@@ -212,6 +212,8 @@ return [
             'sms_host' => ':app: Die :request von :guest für „:offer“ ist ohne Ihre Antwort abgelaufen.',
             'button' => 'Buchung ansehen',
         ],
+        // À la fin d'un SMS de réservation, sa référence (décision 2026-12-12-reference-sms).
+        'sms_reference' => 'Ref. :reference',
         'answer_reminder' => [
             'subject' => 'Nur noch :left, um :guest zu antworten',
             'body' => 'Die Buchung von :guest für „:offer“ (:period) wartet auf Ihre Antwort. Ohne Antwort innerhalb von :left läuft sie ab.',

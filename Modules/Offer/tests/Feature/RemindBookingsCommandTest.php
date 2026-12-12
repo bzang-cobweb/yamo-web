@@ -125,7 +125,8 @@ class RemindBookingsCommandTest extends TestCase
         $booking->refresh();
         $guest = new BookingReminder($booking);
         $this->assertContains('Instructions d’arrivée : Code 4521, clés chez le gardien.', $guest->toMail($booking->user)->introLines);
-        $this->assertStringEndsWith('Les instructions d’arrivée sont dans l’app.', $guest->toSms($booking->user));
+        // Puis sa référence (décision 2026-12-12-reference-sms).
+        $this->assertStringEndsWith('Les instructions d’arrivée sont dans l’app. Réf. '.$booking->refresh()->reference, $guest->toSms($booking->user));
         $this->assertStringNotContainsString('4521', $guest->toSms($booking->user));
         $host = new BookingReminder($booking, host: true);
         $this->assertStringNotContainsString('4521', implode("\n", $host->toMail($booking->offer->user)->introLines));

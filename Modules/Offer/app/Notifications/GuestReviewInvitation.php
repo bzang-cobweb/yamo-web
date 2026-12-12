@@ -52,7 +52,7 @@ final class GuestReviewInvitation extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::guest_review.invite.sms', BookingText::replacements($this->booking));
+        return BookingText::withSmsReference(__('offer::guest_review.invite.sms', BookingText::replacements($this->booking)), $this->booking);
     }
 
     private function body(): string

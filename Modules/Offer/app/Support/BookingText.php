@@ -22,6 +22,14 @@ final class BookingText
         return $reference === '' ? null : (string) __('offer::booking.receipt.reference', ['reference' => $reference]);
     }
 
+    /** `$sms` suivi de « Réf. STAY-CMBK-7K3F9Q » (décision 2026-12-12-reference-sms) ; tel quel sans référence. */
+    public static function withSmsReference(string $sms, ?Booking $booking): string
+    {
+        $reference = (string) ($booking?->reference ?? '');
+
+        return $reference === '' ? $sms : $sms.' '.__('offer::booking.notify.sms_reference', ['reference' => $reference]);
+    }
+
     /**
      * @return array<string, string>
      */

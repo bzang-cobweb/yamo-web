@@ -190,7 +190,7 @@ return [
     'card_completed' => ['stay' => 'Séjour terminé', 'visit' => 'Visite terminée'],
     'card_expired' => ['stay' => 'Réservation de séjour expirée', 'visit' => 'Réservation de visite expirée'],
     // Le titre de la barre du haut de la page d'une demande (décision 2026-11-22-detail-titre-compose-et-dates).
-    'detail' => ['mine' => 'Ma réservation', 'received' => ':Request reçue', 'lines_title' => 'Détail :request'],
+    'detail' => ['mine' => 'Ma réservation', 'menu_owner' => 'Réservation', 'received' => ':Request reçue', 'lines_title' => 'Détail :request'],
     // Les messages dans le fil d'une demande (décision 2026-12-04-messages-demande).
     'message' => [
         'write' => 'Écrire',
@@ -212,6 +212,8 @@ return [
             'sms_host' => ':app : la :request de :guest pour « :offer » a expiré sans votre réponse.',
             'button' => 'Voir la réservation',
         ],
+        // À la fin d'un SMS de réservation, sa référence (décision 2026-12-12-reference-sms).
+        'sms_reference' => 'Réf. :reference',
         'answer_reminder' => [
             'subject' => 'Plus que :left pour répondre à :guest',
             'body' => 'La réservation de :guest pour « :offer » (:period) attend votre réponse. Sans réponse d\'ici :left, elle expire.',

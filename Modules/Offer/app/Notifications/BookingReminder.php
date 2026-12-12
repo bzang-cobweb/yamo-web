@@ -59,7 +59,7 @@ final class BookingReminder extends Notification implements ShouldQueue
         $sms = __('offer::booking.notify.reminder.sms'.$this->key(), BookingText::replacements($this->booking));
 
         // Les instructions d'arrivée : dans l'app, pas dans le SMS (un digicode n'a pas à y passer).
-        return $this->arrival() === null ? $sms : $sms.' '.__('offer::booking.notify.reminder.sms_arrival');
+        return BookingText::withSmsReference($this->arrival() === null ? $sms : $sms.' '.__('offer::booking.notify.reminder.sms_arrival'), $this->booking);
     }
 
     /** Les instructions d'arrivée de l'offre, au client seulement ; `null` sans texte ou pour l'hôte. */

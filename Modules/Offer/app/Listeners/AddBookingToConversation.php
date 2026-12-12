@@ -5,7 +5,6 @@ namespace Modules\Offer\Listeners;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Services\BookingThreadDetailsService;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
@@ -32,13 +31,10 @@ final class AddBookingToConversation
         // Le sujet, déjà lu par la page : la demande n'est pas relue (décision 2026-11-20-cache-fil).
         $this->bookingCache->remember($booking);
         $event->data = $this->bookingThreadDetailsService->forThread((int) $booking->getKey(), $event->data, $event->reader);
-        // Son menu ⋮ : la page de la réservation, « Ma réservation » pour le
-        // membre, « Demande de séjour reçue » pour le propriétaire, comme dans leurs listes (décision
-        // 2026-12-09-avis-lien-reservation).
+        // Son menu ⋮ : la page de la réservation, « Ma réservation » pour le membre, « Réservation » pour le propriétaire
+        // (décisions 2026-12-09-avis-lien-reservation et 2026-12-12-menu-fil-reservation).
         $owner = $event->reader !== null && (int) $booking->offer?->user_id === (int) $event->reader->getKey();
-        $label = $owner
-            ? __('offer::booking.detail.received', ['request' => BookingNotification::requestLabel($booking->type)])
-            : __('offer::booking.detail.mine');
+        $label = $owner ? __('offer::booking.detail.menu_owner') : __('offer::booking.detail.mine');
         $event->data['menu'] = [['key' => 'booking', 'label' => (string) $label, 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null]];
     }
 }

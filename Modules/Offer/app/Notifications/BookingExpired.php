@@ -51,7 +51,7 @@ final class BookingExpired extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::booking.notify.expired.sms'.$this->key(), BookingText::replacements($this->booking));
+        return BookingText::withSmsReference(__('offer::booking.notify.expired.sms'.$this->key(), BookingText::replacements($this->booking)), $this->booking);
     }
 
     /** `_host` pour l'hôte. */

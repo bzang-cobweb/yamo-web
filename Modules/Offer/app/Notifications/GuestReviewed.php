@@ -48,7 +48,7 @@ final class GuestReviewed extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::guest_review.notify.sms'.$this->hidden().$this->suffix(), $this->replacements());
+        return BookingText::withSmsReference(__('offer::guest_review.notify.sms'.$this->hidden().$this->suffix(), $this->replacements()), $this->rating->booking);
     }
 
     private function body(): string

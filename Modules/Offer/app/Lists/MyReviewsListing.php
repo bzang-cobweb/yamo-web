@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Lists;
 
+use App\Support\MediaUrl;
 use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\ListItem;
@@ -222,9 +223,19 @@ class MyReviewsListing extends BookingListing
                     ->line($stay)
                     ->date(($review?->updated_at ?? $review?->created_at)?->toIso8601String())
                 : ListItem::make($record->getKey(), $title)
+                    // La photo de l'offre en tête, comme les cartes de ses réservations (décision
+                    // 2026-12-12-vos-avis-photo).
+                    ->image(MediaUrl::onRequestHost($record->offer?->photoUrl('list')))
                     ->highlight($stay)
                     ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
                     ->reviewLayout(framed: true);
+
+            // Le cœur des favoris sur la photo, comme « Avis à donner », jamais sur ses propres offres (décision
+            // 2026-12-12-vos-avis-photo).
+            $offer = $record->offer;
+            if (! $owner && $offer !== null) {
+                $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
+            }
 
             return $item
                 ->rating($review?->rating, 1)

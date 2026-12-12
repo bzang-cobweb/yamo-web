@@ -196,7 +196,7 @@ abstract class BookingNotification extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __("offer::booking.notify.{$this->key()}.sms", $this->replacements());
+        return BookingText::withSmsReference(__("offer::booking.notify.{$this->key()}.sms", $this->replacements()), $this->booking);
     }
 
     /**

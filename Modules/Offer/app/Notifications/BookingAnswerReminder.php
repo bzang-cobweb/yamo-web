@@ -50,7 +50,7 @@ final class BookingAnswerReminder extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::booking.notify.answer_reminder.sms', $this->replacements());
+        return BookingText::withSmsReference(__('offer::booking.notify.answer_reminder.sms', $this->replacements()), $this->booking);
     }
 
     /** @return array<string, string> */

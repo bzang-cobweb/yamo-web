@@ -55,7 +55,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return __('offer::booking.notify.review.sms'.$this->suffix(), BookingText::replacements($this->booking));
+        return BookingText::withSmsReference(__('offer::booking.notify.review.sms'.$this->suffix(), BookingText::replacements($this->booking)), $this->booking);
     }
 
     private function body(): string
