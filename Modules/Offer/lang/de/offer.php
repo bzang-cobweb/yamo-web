@@ -73,6 +73,9 @@ return [
         'empty' => 'In diesem Land wurde noch kein Angebot veröffentlicht.',
     ],
     'list' => [
+        // Sur la carte de « Mes offres » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
+        'pending_short' => '{1} :count ausstehend|[2,*] :count ausstehend',
+        'ongoing_short' => '{1} :count laufend|[2,*] :count laufend',
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} Keine Angebote|{1} :count Angebot|[2,*] :count Angebote',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
@@ -250,23 +253,6 @@ return [
         'surface' => 'Geben Sie die Fläche an',
         'features' => 'Geben Sie die Ausstattung an',
         'address' => 'Geben Sie die Adresse an',
-    ],
-    // Les prix par période (décision 2026-12-11-prix-par-periode).
-    'prices' => [
-        'title' => 'Preise nach Zeitraum',
-        'none' => 'Jeden Tag derselbe Preis',
-        'count' => '{1} 1 kommender Zeitraum|[2,*] :count kommende Zeiträume',
-        'empty' => 'Keine Preise nach Zeitraum: Der Preis des Angebots gilt jeden Tag.',
-        'create' => 'Zeitraum hinzufügen',
-        'add' => 'Hinzufügen',
-        'starts_on' => 'Vom',
-        'ends_on' => 'Bis (einschließlich)',
-        'price' => 'Preis pro Tag',
-        'created' => 'Zeitraum hinzugefügt.',
-        'delete' => 'Löschen',
-        'delete_confirm' => 'Diesen Zeitraum löschen?',
-        'deleted' => 'Zeitraum gelöscht.',
-        'overlap' => 'Dieser Zeitraum überschneidet sich mit dem vom :period: Löschen Sie ihn zuerst.',
     ],
     // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
     'stats' => [

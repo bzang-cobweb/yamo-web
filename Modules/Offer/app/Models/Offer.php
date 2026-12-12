@@ -297,16 +297,6 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
      *
      * @return HasMany<OfferBlockedDate, $this>
      */
-    /**
-     * Ses prix par période (décision 2026-12-11-prix-par-periode), dans l'ordre des dates.
-     *
-     * @return HasMany<OfferPrice, $this>
-     */
-    public function prices(): HasMany
-    {
-        return $this->hasMany(OfferPrice::class)->orderBy('starts_on');
-    }
-
     public function blockedDates(): HasMany
     {
         return $this->hasMany(OfferBlockedDate::class);

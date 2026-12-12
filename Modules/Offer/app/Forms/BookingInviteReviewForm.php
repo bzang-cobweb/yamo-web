@@ -9,6 +9,7 @@ use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Inviter le membre à donner son avis, depuis la page d'une demande terminée (décision
@@ -48,20 +49,24 @@ class BookingInviteReviewForm extends Form
         ];
     }
 
+    /** Le membre en tête, comme « Laisser votre avis » : pas de titre à part (décision 2026-12-12-inviter-avis-comme-laisser). */
     public function title(): string
     {
-        return __('offer::booking.invite_review.title');
+        return $this->booking === null ? (string) __('offer::booking.invite_review.title') : '';
     }
 
-    /** Le membre, dans la barre du panneau (décision 2026-12-08-inviter-avis-membre-en-titre). */
+    /** Le membre invité, l'offre et le séjour dessous, comme « Laisser votre avis » (décision 2026-12-12-inviter-avis-comme-laisser). */
+    public function avatar(): ?array
+    {
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
+    }
+
+    /** L'action, « Inviter à donner un avis », dans la barre du panneau, comme « Laisser votre avis ». */
     public function navigationTitle(): ?string
     {
-        $name = (string) $this->booking?->user?->display_name;
-
-        return $name !== '' ? $name : __('offer::booking.invite_review.title');
+        return (string) __('offer::booking.invite_review.title');
     }
 
-    /** Sans sous-titre (décision 2026-12-08-inviter-avis-membre-en-titre). */
     public function subtitle(): ?string
     {
         return null;

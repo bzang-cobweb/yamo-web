@@ -202,6 +202,16 @@ return [
     ],
     'notify' => [
         // Le rappel à l'hôte d'une réservation sans réponse (décision 2026-12-10-delai-de-reponse).
+        // Une demande expirée sans réponse, au membre et à l'hôte (décision 2026-12-12-avertir-expiration).
+        'expired' => [
+            'subject' => 'Votre :request pour « :offer » a expiré',
+            'body' => 'L\'hôte n\'a pas répondu à temps à votre :request pour « :offer » (:period) : elle a expiré. Vous pouvez en faire une autre.',
+            'sms' => ':app : votre :request pour « :offer » a expiré, l\'hôte n\'a pas répondu à temps.',
+            'subject_host' => 'La :request de :guest a expiré',
+            'body_host' => 'Vous n\'avez pas répondu à temps à la :request de :guest pour « :offer » (:period) : elle a expiré.',
+            'sms_host' => ':app : la :request de :guest pour « :offer » a expiré sans votre réponse.',
+            'button' => 'Voir la réservation',
+        ],
         'answer_reminder' => [
             'subject' => 'Plus que :left pour répondre à :guest',
             'body' => 'La réservation de :guest pour « :offer » (:period) attend votre réponse. Sans réponse d\'ici :left, elle expire.',

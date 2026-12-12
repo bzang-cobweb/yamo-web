@@ -17,7 +17,6 @@ use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferCardTitle;
-use Modules\Offer\Lists\OfferPriceListing;
 use Modules\Offer\Lists\OfferSpaceBookingListing;
 use Modules\Offer\Lists\OfferSpaceConversationListing;
 use Modules\Offer\Lists\OfferSpaceReviewListing;
@@ -132,21 +131,15 @@ final class OfferSpaceMenu
         // « Calendrier » : ses demandes en attente en deuxième ligne, ouvert sur la première à traiter.
         $pending = $offer->bookings()->awaitingAnswer()->count();
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $pending === 0 ? null : trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]), ['link' => self::calendarLink($offer, $pending)]);
-        // « Prix par période » : une meublée, ses périodes à venir en deuxième ligne (décision 2026-12-11-prix-par-periode).
-        if (in_array(BookingTypeEnum::STAY, app(DomainRegistry::class)->require()->bookingTypes($offer), true)) {
-            $periods = $offer->prices()->whereDate('ends_on', '>=', today()->toDateString())->count();
-            $links[] = $this->entry('prices', __('offer::offer.prices.title'), ['ios' => 'tag', 'android' => 'sell'], $periods === 0 ? __('offer::offer.prices.none') : trans_choice('offer::offer.prices.count', $periods, ['count' => $periods]), [
-                'list' => OfferPriceListing::name(),
-                'filter' => [OfferPriceListing::OFFER => (string) $offer->getKey()],
-            ]);
-        }
         // « Réservations » : la liste « Réservations reçues », limitée à cette offre par un filtre caché (décision
-        // 2026-12-12-reservations-d-une-offre-liste-recues) ; ses non lues en deuxième ligne (décision
-        // 2026-12-05-page-offre-reservations-abonnement).
-        // Ses conversations non lues (chantier 2026-12-08-conversations).
-        // Ses messages non lus dans les fils de ses réservations (décision 2026-12-12-message-non-lu).
-        $unread = $offer->unreadMessages($user, Conversation::TOPIC_BOOKING);
-        $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $this->unreadLine($unread), [
+        // 2026-12-12-reservations-d-une-offre-liste-recues) ; en deuxième ligne, comme sur sa carte de « Mes offres » :
+        // « 2 en attente · 1 en cours » (décision 2026-12-12-en-attente-en-cours).
+        $ongoing = $offer->bookings()->ongoing()->count();
+        $bookingsLine = implode(' · ', array_filter([
+            $pending === 0 ? null : trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
+            $ongoing === 0 ? null : trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),
+        ]));
+        $links[] = $this->entry('bookings', __('offer::offer.space.bookings'), ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], $bookingsLine === '' ? null : $bookingsLine, [
             'list' => OfferSpaceBookingListing::name(),
             'filter' => ['offer' => (string) $offer->getKey()],
         ]);

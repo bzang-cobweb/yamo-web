@@ -37,9 +37,10 @@ class ReceivedBookingListing extends Listing
         return app(DomainRegistry::class)->active() !== null;
     }
 
+    /** Le nom du lien qui l'ouvre, « Réservations reçues » (décision 2026-12-12-titre-reservations-recues). */
     public function title(): string
     {
-        return __('offer::booking.profile.requests_all');
+        return __('offer::booking.profile.received_link');
     }
 
     /**

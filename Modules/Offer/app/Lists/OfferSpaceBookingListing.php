@@ -12,4 +12,10 @@ final class OfferSpaceBookingListing extends ReceivedBookingListing
     {
         return 'offer.space.bookings';
     }
+
+    /** Le nom du lien de la page de l'offre qui l'ouvre, « Réservations » (décision 2026-12-12-titre-reservations-recues). */
+    public function title(): string
+    {
+        return __('offer::offer.space.bookings');
+    }
 }

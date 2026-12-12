@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-en-attente-en-cours.md
+
 # `2026-12-12` — « x messages non lus » au lieu de « x notifications non lues »
 
 - **Type** : décision

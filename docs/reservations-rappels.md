@@ -1,0 +1,48 @@
+# Les rappels des réservations
+
+> Quels messages le système envoie-t-il de lui-même autour d'une réservation, à qui et quand ?
+
+En plus des messages envoyés quand quelqu'un agit (une demande, une réponse, une annulation), le système envoie de
+lui-même des rappels et des avertissements, au client qui a fait la demande et à l'annonceur qui la reçoit.
+
+## Comment ils arrivent
+
+Chaque rappel part par **e-mail** et par **SMS**, mais seulement sur les canaux que la personne a confirmés (une adresse
+ou un numéro vérifié) et qu'elle a gardés dans ses réglages de notifications. Chaque rappel part **une seule fois** pour
+une réservation donnée. Son lien ouvre l'app au bon endroit.
+
+## Avant la réponse de l'annonceur
+
+| Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
+|---|---|---|---|---|
+| **Répondre avant l'échéance** | quand il reste douze heures ou moins pour répondre à une demande | l'annonceur | qu'une demande attend sa réponse, le temps qui reste, et qu'elle expirera sans réponse | la page de la réservation, pour accepter ou refuser |
+| **Demande expirée** | dès qu'une demande expire : son délai de réponse est passé, ou sa date est arrivée, sans réponse | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
+| | | l'annonceur | qu'il n'a pas répondu à temps et que la demande a expiré | la page de la réservation |
+
+## La veille
+
+| Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
+|---|---|---|---|---|
+| **C'est demain** | le matin de la veille d'un séjour ou d'une visite acceptés | le client | que son séjour commence demain, ou que sa visite a lieu demain ; l'e-mail contient les instructions d'arrivée du logement, le SMS renvoie à l'app pour les lire | ses réservations |
+| | | l'annonceur | que le client arrive demain, ou vient visiter demain | le calendrier de l'offre, ouvert sur ce jour |
+
+Ce rappel apparaît aussi dans la discussion de la réservation, chez les deux.
+
+## Après un séjour
+
+Une visite ne donne pas lieu à un avis : ces invitations ne concernent que les séjours.
+
+| Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
+|---|---|---|---|---|
+| **Votre avis** | le matin du lendemain de la fin d'un séjour, tant que l'offre est publiée et que le client n'a pas donné son avis | le client | que son séjour est terminé et qu'il peut laisser un avis sur le logement | la page de la réservation |
+| **Noter le client** | au même moment, tant que l'annonceur n'a pas noté le client | l'annonceur | que le séjour est terminé et qu'il peut noter le client | la page de la réservation |
+| **Invitation de l'annonceur** | quand l'annonceur la déclenche, depuis la page d'un séjour terminé dont le client n'a pas encore donné son avis | le client | l'invitation à laisser un avis, avec le mot de l'annonceur s'il en a écrit un | la page de la réservation |
+| **Vous avez été noté** | quand l'annonceur note le client pour la première fois | le client | tant que le client n'a pas donné son avis, que l'annonceur l'a noté et qu'il lira la note une fois le sien donné ; ensuite, la note | — |
+
+Les invitations automatiques ne partent pas pour un séjour terminé depuis plus d'une semaine : il n'y a pas de
+rattrapage.
+
+## Ce qui change sans message
+
+- **La fin d'un séjour** : la nuit qui suit le dernier jour, une réservation acceptée devient « Terminée ». Personne
+  n'est prévenu à ce moment ; les invitations à donner son avis partent le lendemain matin.

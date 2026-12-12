@@ -480,9 +480,8 @@ final class BookingSpaceMenu
         if (($owner ? $booking->guestReview : $booking->offerReview) !== null) {
             return null;
         }
-        if ($owner && $booking->offerReview === null) {
-            return null;
-        }
+        // Le propriétaire note le membre quand il veut, même le premier : chacun ne lit l'avis de l'autre qu'une fois le
+        // sien donné (décision 2026-12-12-noter-le-client-en-premier).
         $form = $this->reviewForm($booking, $mine, $owner);
         if ($form === null) {
             return null;

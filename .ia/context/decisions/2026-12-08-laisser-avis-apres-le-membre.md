@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-12-noter-le-client-en-premier.md
+
 # `2026-12-08` — Chez le propriétaire, « Laisser votre avis » en bas seulement après l'avis du membre
 
 Remplace (en partie) : 2026-12-08-inviter-avis-prioritaire.md (« Laisser votre avis » à côté de l'invitation)

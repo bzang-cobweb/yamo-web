@@ -741,7 +741,8 @@ class BookingApiTest extends TestCase
         // Il ouvre « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications), la liste de la page
         // de l'offre (décision 2026-12-12-listes-de-la-page-offre).
         $this->assertSame([
-            'label' => '2 réservations en attente',
+            // « 2 en attente » (décision 2026-12-12-en-attente-en-cours).
+            'label' => '2 en attente',
             'list' => 'offer.space.bookings',
             'filter' => ['offer' => (string) $offer->getKey(), 'status' => ['pending']],
             'link' => null,
@@ -750,6 +751,17 @@ class BookingApiTest extends TestCase
             'tone' => 'warning',
             'at_bottom' => true,
         ], $items[(string) $offer->getKey()]['counter']);
+        // Une réservation en cours aujourd'hui : « 1 en cours », en vert, vers celles d'aujourd'hui ; les deux sous
+        // « Réservations » de la page de l'offre (décision 2026-12-12-en-attente-en-cours).
+        $guestNow = $this->member();
+        $ongoingBooking = Booking::factory()->for($offer)->for($guestNow)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDay()]);
+        $now = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id')[(string) $offer->getKey()];
+        $this->assertSame([['2 en attente', 'warning'], ['1 en cours', 'success']], array_map(fn (array $counter): array => [$counter['label'], $counter['tone']], array_slice($now['counters'], 0, 2)));
+        $this->assertSame(['offer' => (string) $offer->getKey(), 'period' => 'today', 'status' => ['accepted']], $now['counters'][1]['filter']);
+        $bookingsLink = collect($this->asUser($owner)->getJson('/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'bookings');
+        $this->assertSame('2 en attente · 1 en cours', $bookingsLink['description']);
+        // La suite du test sans elle : la liste s'ouvrirait sur « Aujourd'hui ».
+        $ongoingBooking->delete();
         $this->assertNull($items[(string) $other->getKey()]['counter']);
         // Le même, premier de la liste des compteurs (décision 2026-11-21-compteur-non-lues).
         $this->assertSame($items[(string) $offer->getKey()]['counter'], $items[(string) $offer->getKey()]['counters'][0]);
@@ -763,14 +775,17 @@ class BookingApiTest extends TestCase
         // filtres, le nombre de demandes, filtres compris, sans la ligne du type (décision 2026-11-21-demandes-nombre).
         // Depuis la page de l'offre : « Réservations », et le titre par période comme la liste de toutes ses offres
         // (décisions 2026-12-05-page-offre-reservations-abonnement et 2026-12-11-reservations-d-une-offre-comme-la-liste).
-        $this->assertSame('Réservations', $requests['title']);
+        // Le titre de la page, le nom du lien qui l'ouvre : « Réservations reçues » ; depuis la page d'une offre,
+        // « Réservations » (décision 2026-12-12-titre-reservations-recues).
+        $this->assertSame('Réservations reçues', $requests['title']);
+        $this->assertSame('Réservations', $this->asUser($owner)->getJson("/api/v1/lists/offer.space.bookings?filter[offer]={$offer->getKey()}")->json('data.title'));
         $this->assertSame(['title' => '2 réservations à venir', 'subtitle' => null], $requests['heading']);
         // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
         $none = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data');
         $this->assertSame([null, "Aucune réservation reçue pour l'instant."], [$none['heading'], $none['empty']]);
         $all = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data');
         // « À venir », toutes les réservations à venir, quel que soit leur statut (décision 2026-12-10-periodes-par-date).
-        $this->assertSame(['Réservations', '3 réservations à venir'], [$all['title'], $all['heading']['title']]);
+        $this->assertSame(['Réservations reçues', '3 réservations à venir'], [$all['title'], $all['heading']['title']]);
         // Une recherche sur le nom du membre seul, comptée dans le nombre (décision 2026-11-21-demandes-recherche-nom).
         $this->assertSame('Rechercher…', $requests['search']);
         $this->assertSame([], $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&search=travail")->json('data.items'));
@@ -804,7 +819,7 @@ class BookingApiTest extends TestCase
         $this->asUser($owner)->postJson("/api/v1/bookings/{$first->getKey()}/accept")->assertNoContent();
         $this->assertSame(BookingStatusEnum::ACCEPTED, $first->fresh()->status);
         Notification::assertSentTo($first->user, BookingRequestAccepted::class, fn (BookingRequestAccepted $notification): bool => $notification->step === BookingStepEnum::ACCEPTED);
-        $this->assertSame('1 réservation en attente', collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id')[(string) $offer->getKey()]['counter']['label']);
+        $this->assertSame('1 en attente', collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id')[(string) $offer->getKey()]['counter']['label']);
     }
 
     public function test_each_home_card_counts_its_unread_notifications_a_request_counting_as_one(): void
@@ -842,14 +857,9 @@ class BookingApiTest extends TestCase
         app(MessageService::class)->send(app(ConversationService::class)->for($exchange, Conversation::TOPIC_QUESTION), $exchange->user, 'Encore libre ?', alert: false);
 
         $items = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
-        $this->assertSame([[
-            // Ses messages non lus sur ce logement, quel que soit le statut de la demande (2 + 1 + 1 + 1), vers « Messages »
-            // de sa page (décisions 2026-12-12-message-non-lu et 2026-12-12-listes-de-la-page-offre).
-            'label' => '5 messages non lus',
-            'list' => 'offer.space.messages',
-            'filter' => ['offer' => (string) $offer->getKey(), 'about' => 'offers'],
-            'link' => null,
-        ]], array_slice($items[(string) $offer->getKey()]['counters'], 1));
+        // Ses messages non lus sur ce logement, quel que soit le statut (2 + 1 + 1 + 1), en rond vert, plus en pastille de
+        // texte (décisions 2026-12-12-message-non-lu et 2026-12-12-mes-offres-non-lus-en-rond).
+        $this->assertSame([1, 5], [count($items[(string) $offer->getKey()]['counters']), $items[(string) $offer->getKey()]['unread_count']]);
         $this->assertSame([], $items[(string) $other->getKey()]['counters']);
 
         // Dans « Demandes » du logement, plus de pastille des non lues (décision 2026-11-22-demandes-sans-pastille-non-lues).

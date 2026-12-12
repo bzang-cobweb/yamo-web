@@ -20,6 +20,11 @@ return [
         'body_visit' => ':author rated you :rating/5 after your visit of “:offer” (:period).',
         'sms' => ':app: :author rated you :rating/5 after your stay at “:offer”.',
         'sms_visit' => ':app: :author rated you :rating/5 after your visit of “:offer”.',
+        // Tant que le membre peut encore donner son avis : sans la note (décision 2026-12-12-noter-le-client-en-premier).
+        'body_hidden' => ':author reviewed you after your stay at “:offer” (:period). Leave yours to read it.',
+        'body_hidden_visit' => ':author reviewed you after your visit of “:offer” (:period). Leave yours to read it.',
+        'sms_hidden' => ':app: :author reviewed you after your stay at “:offer”. Leave yours in the app to read it.',
+        'sms_hidden_visit' => ':app: :author reviewed you after your visit of “:offer”. Leave yours in the app to read it.',
     ],
     // L'invitation du propriétaire, le lendemain d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour).
     'invite' => [

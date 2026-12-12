@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
@@ -117,8 +118,15 @@ class GuestReviewApiTest extends TestCase
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse et ponctuelle.'])->assertNoContent();
         $this->assertSame(0, Conversation::query()->count());
         app()->setLocale('fr');
-        $mail = (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
-        $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail->introLines[0]);
+        $mail = fn (): MailMessage => (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
+        // Le membre n'a pas encore donné son avis : sans la note, à l'aveugle (décision 2026-12-12-noter-le-client-en-premier).
+        $this->assertStringStartsWith($this->owner->display_name.' vous a donné son avis après votre séjour à « Studio » (', $mail()->introLines[0]);
+        $this->assertStringEndsWith('Donnez le vôtre pour le lire.', $mail()->introLines[0]);
+        $this->assertStringNotContainsString('4,5', $mail()->introLines[0]);
+        // Son avis donné : la note.
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
+        $booking->unsetRelation('offerReview');
+        $this->assertStringStartsWith($this->owner->display_name.' vous a donné la note de 4,5/5 après votre séjour à « Studio » (', $mail()->introLines[0]);
     }
 
     public function test_the_member_page_shows_both_ratings_when_there_are_some(): void
@@ -131,10 +139,18 @@ class GuestReviewApiTest extends TestCase
         $this->assertNull($line($this->owner, 'Note comme propriétaire'));
 
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
+        // À l'aveugle : pas encore lisible, le membre n'a pas donné son avis (décision 2026-12-12-noter-le-client-en-premier).
+        $this->assertNull($line($this->guest, 'Note comme voyageur'));
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
         $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
+        // Le délai passé, lisible même sans son avis.
+        $other = $this->booking();
+        $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$other->getKey().'/guest-review', ['rating' => '3.5', 'comment' => 'Discrète.'])->assertNoContent();
+        $this->assertSame('4,5 (1)', $line($this->guest, 'Note comme voyageur'));
+        $this->travel(15)->days();
+        $this->assertSame('4,0 (2)', $line($this->guest, 'Note comme voyageur'));
 
-        // Comme propriétaire : la moyenne des avis sur ses offres.
-        OfferReview::factory()->forOffer($booking->offer)->create(['rating' => 4]);
+        // Comme propriétaire : la moyenne des avis publiés sur ses offres.
         OfferReview::factory()->forOffer(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
         $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme propriétaire'));
     }
@@ -168,12 +184,12 @@ class GuestReviewApiTest extends TestCase
         $elsewhere = Booking::factory()->for($this->guest)->for(Offer::factory()->for($this->owner, 'user')->create(['status' => 'published']))->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(9), 'check_out' => today()->subDays(7)]);
         OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $elsewhere->getKey(), 'rating' => 3, 'comment' => 'Correct.']);
 
-        // Le compte suit la règle des avis : rien tant que le membre n'a pas donné le sien (contrat
-        // 2026-12-09-avis-sans-conversation, décision 2026-12-08-laisser-avis-apres-le-membre).
+        // Le compte suit la règle des avis : le propriétaire peut noter le premier (décision
+        // 2026-12-12-noter-le-client-en-premier).
         $link = fn (): array => collect($this->api($this->owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->assertOk()->json('data'))->firstWhere('key', 'reviews');
-        // La liste « Avis clients », comme depuis le profil, limitée à l'offre : rien à donner, ouverte sur « Reçus ».
-        $this->assertSame(['Avis', null, 'offer.space.reviews'], [$link()['label'], $link()['description'], $link()['list']]);
-        $this->assertSame(['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'received'], $link()['filter']);
+        // La liste « Avis clients », comme depuis le profil, limitée à l'offre : un avis à donner, ouverte sur « À donner ».
+        $this->assertSame(['Avis', '1 avis à donner', 'offer.space.reviews'], [$link()['label'], $link()['description'], $link()['list']]);
+        $this->assertSame(['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'pending'], $link()['filter']);
         OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $stay->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
         $this->assertSame(['1 avis à donner', 'pending'], [$link()['description'], $link()['filter']['view']]);
 

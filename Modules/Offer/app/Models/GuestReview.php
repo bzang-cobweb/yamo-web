@@ -4,6 +4,7 @@ namespace Modules\Offer\Models;
 
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Auth\Models\User;
@@ -42,6 +43,20 @@ class GuestReview extends Model
         }
 
         return $this->created_at === null || ! $this->created_at->copy()->addDays(Setting::reviewEditDays())->isPast();
+    }
+
+    /**
+     * Lisible par les autres que son auteur (à l'aveugle, décision 2026-12-12-noter-le-client-en-premier) : quand le membre a
+     * donné son avis sur ce séjour, ou quand le délai des avis est passé depuis qu'elle a été donnée, comme
+     * `OfferReview::scopeRevealed`.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeRevealed(Builder $query): void
+    {
+        $query->where(fn (Builder $revealed) => $revealed
+            ->whereHas('booking', fn (Builder $stay) => $stay->whereHas('offerReview'))
+            ->orWhere('guest_reviews.created_at', '<=', now()->subDays(Setting::reviewEditDays())));
     }
 
     /** Donnée, elle publie l'avis du membre sur ce séjour : la note de l'offre se recalcule (décision 2026-12-08-avis-publie-apres-le-proprietaire). */

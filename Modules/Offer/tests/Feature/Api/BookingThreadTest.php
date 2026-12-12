@@ -638,10 +638,11 @@ class BookingThreadTest extends TestCase
         // pour le propriétaire ; « Inviter à donner un avis » dans son menu ⋮.
         $this->travel(10)->days();
         $this->assertSame(['Laisser un avis', 'offer.review', 'sheet'], [$footer($this->guest)['label'], $footer($this->guest)['form'], $footer($this->guest)['opens_in']]);
-        // Chez le propriétaire, tant que le membre n'a pas donné son avis : « Inviter à donner un avis » seul ; « Laisser
-        // votre avis » ensuite (décisions 2026-12-08-inviter-avis-prioritaire et 2026-12-08-laisser-avis-apres-le-membre).
+        // Chez le propriétaire, tant que le membre n'a pas donné son avis : « Inviter à donner un avis », et « Laisser votre
+        // avis » à côté, il peut noter le premier (décisions 2026-12-08-inviter-avis-prioritaire et
+        // 2026-12-12-noter-le-client-en-premier).
         $this->assertSame(['Inviter à donner un avis', 'offer.booking.invite-review'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
-        $this->assertArrayNotHasKey('secondary', $footer($this->owner));
+        $this->assertSame('Laisser votre avis', $footer($this->owner)['secondary']['label']);
         // Terminée : plus d'« Écrire » sur la page de sa conversation (décision 2026-12-08-notification-terminee-sans-ecrire).
         $this->assertSame([null, null], [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
         $this->assertSame([null, null], [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);
@@ -657,10 +658,13 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['Avis du client', 'Inviter à donner un avis', 'offer.booking.invite-review', 'sheet'], [$other($this->owner)['label'], $other($this->owner)['description'], $other($this->owner)['form'], $other($this->owner)['opens_in']]);
         $this->assertArrayNotHasKey('invite_review', $menu($this->owner));
         $this->assertNull($other($this->guest));
-        // Son formulaire : le membre dans la barre, « Inviter à donner un avis » en titre, centré, sans sous-titre
-        // (décision 2026-12-08-inviter-avis-membre-en-titre).
+        // Son formulaire, comme « Laisser votre avis » : l'action dans la barre, le membre en tête avec l'offre et le séjour
+        // dessous, pas de titre à part (décision 2026-12-12-inviter-avis-comme-laisser).
         $invite = $call($this->owner, 'GET', "/forms/offer.booking.invite-review?record={$booking->getKey()}")->assertOk()->json('data');
-        $this->assertSame([(string) $this->guest->display_name, 'Inviter à donner un avis', null, 'center'], [$invite['navigation_title'], $invite['title'], $invite['subtitle'], $invite['title_align']]);
+        $leave = $call($this->owner, 'GET', "/forms/offer.booking.review-guest?record={$booking->getKey()}")->assertOk()->json('data');
+        $this->assertSame(['Inviter à donner un avis', null, null, 'center'], [$invite['navigation_title'], $invite['title'], $invite['subtitle'], $invite['title_align']]);
+        $this->assertSame($leave['avatar'], $invite['avatar']);
+        $this->assertSame((string) $this->guest->display_name, $invite['avatar']['name']);
         // Un message facultatif, cité dans l'invitation (décision 2026-12-08-inviter-avis-message).
         $this->assertSame(['message', 'textarea', false], [$invite['fields'][0]['name'], $invite['fields'][0]['type'], (bool) ($invite['fields'][0]['required'] ?? false)]);
         Notification::fake();
@@ -676,11 +680,12 @@ class BookingThreadTest extends TestCase
         $reviews = fn (User $reader, string $view, string $role = 'client'): array => $call($reader, 'GET', '/lists/offer.my_reviews?'.http_build_query(['filter' => ['role' => $role, 'view' => $view]]))->assertOk()->json('data');
         $attention = fn (User $reader): int => $call($reader, 'GET', '/auth/me/attention')->assertOk()->json('data.count');
         $this->assertSame(['Avis', '1 avis à donner', 'offer.my_reviews', ['role' => 'client', 'view' => 'pending'], 'traveler'], [$entry($this->guest)['label'], $entry($this->guest)['description'], $entry($this->guest)['list'], $entry($this->guest)['filter'], $entry($this->guest)['group']['key']]);
-        // « Avis clients » chez le propriétaire, dans « Annonceur » ; rien à donner tant que le membre n'a pas donné le sien.
-        $this->assertSame(['Avis', null, 'offer.my_reviews', ['role' => 'advertiser', 'view' => 'received'], 'host'], [$entry($this->owner, 'advertiser_reviews')['label'], $entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['list'], $entry($this->owner, 'advertiser_reviews')['filter'], $entry($this->owner, 'advertiser_reviews')['group']['key']]);
+        // « Avis clients » chez le propriétaire, dans « Annonceur » ; un avis à donner, même avant celui du membre (décision
+        // 2026-12-12-noter-le-client-en-premier).
+        $this->assertSame(['Avis', '1 avis à donner', 'offer.my_reviews', ['role' => 'advertiser', 'view' => 'pending'], 'host'], [$entry($this->owner, 'advertiser_reviews')['label'], $entry($this->owner, 'advertiser_reviews')['description'], $entry($this->owner, 'advertiser_reviews')['list'], $entry($this->owner, 'advertiser_reviews')['filter'], $entry($this->owner, 'advertiser_reviews')['group']['key']]);
         $this->assertNull($entry($this->guest, 'advertiser_reviews'));
         $this->assertSame(1, $attention($this->guest));
-        $this->assertSame(0, $attention($this->owner));
+        $this->assertSame(1, $attention($this->owner));
         $list = $reviews($this->guest, 'pending');
         // Le titre de l'offre d'abord, le titre composé dessous, seulement dans « Avis » (décision 2026-12-10-avis-titre-compose).
         $this->assertSame(OfferCardTitle::of($booking->offer, 'fr'), [$list['items'][0]['title'], $list['items'][0]['subtitle']]);

@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-12-inviter-avis-comme-laisser.md
+
 # `2026-12-08` — « Inviter à donner un avis » : le membre dans la barre du panneau
 
 - **Type** : décision

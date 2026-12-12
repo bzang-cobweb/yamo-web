@@ -207,6 +207,17 @@ class Booking extends Model implements Conversable
     }
 
     /**
+     * En cours : acceptées, et leurs dates couvrent aujourd'hui (une arrivée, un départ, un séjour en cours, une visite du
+     * jour) (décision 2026-12-12-en-attente-en-cours).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOngoing(Builder $query): void
+    {
+        $query->where('status', BookingStatusEnum::ACCEPTED)->inPeriod('today');
+    }
+
+    /**
      * Restreint à un regroupement de statuts (décision
      * 2026-11-19-contrat-reservations-logements-profil) : `upcoming` (acceptées, pas
      * terminées), `pending` (en attente), `past` (refusées, annulées, ou terminées).

@@ -12,7 +12,6 @@ use Modules\Offer\Http\Controllers\Api\OfferCalendarController;
 use Modules\Offer\Http\Controllers\Api\OfferController;
 use Modules\Offer\Http\Controllers\Api\OfferFavoriteController;
 use Modules\Offer\Http\Controllers\Api\OfferMessageController;
-use Modules\Offer\Http\Controllers\Api\OfferPriceController;
 use Modules\Offer\Http\Controllers\Api\OfferReviewController;
 use Modules\Offer\Http\Controllers\Api\WishlistController;
 use Modules\Offer\Http\Middleware\RequireOfferDomain;
@@ -63,9 +62,6 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     Route::get('{offer}/calendar', [OfferCalendarController::class, 'month'])->can('update', 'offer')->name('calendar.month');
     Route::get('{offer}/calendar/{date}', [OfferCalendarController::class, 'day'])->can('update', 'offer')->where('date', '\d{4}-\d{2}-\d{2}')->name('calendar.day');
     Route::put('{offer}/blocked-dates/{date}', [OfferCalendarController::class, 'block'])->can('update', 'offer')->where('date', '\d{4}-\d{2}-\d{2}')->name('blocked-dates.save');
-    // Ses prix par période (décision 2026-12-11-prix-par-periode).
-    Route::post('{offer}/prices', [OfferPriceController::class, 'store'])->can('update', 'offer')->name('prices.store');
-    Route::delete('{offer}/prices/{price}', [OfferPriceController::class, 'destroy'])->can('update', 'offer')->whereNumber('price')->name('prices.destroy');
     Route::delete('{offer}/blocked-dates/{date}', [OfferCalendarController::class, 'unblock'])->can('update', 'offer')->where('date', '\d{4}-\d{2}-\d{2}')->name('blocked-dates.destroy');
 
     // Ses favoris (décision 2026-11-19-contrat-vedette-favoris), rangés dans ses listes (décision

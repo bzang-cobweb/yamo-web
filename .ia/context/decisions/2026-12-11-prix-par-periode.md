@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-12-retrait-prix-par-periode.md
+
 # `2026-12-11` — Prix par période d'une offre meublée
 
 - **Type** : décision

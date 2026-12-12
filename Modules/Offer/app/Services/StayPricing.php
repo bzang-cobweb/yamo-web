@@ -4,11 +4,10 @@ namespace Modules\Offer\Services;
 
 use Illuminate\Support\Carbon;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferPrice;
 
 /**
- * Le prix d'un séjour : chaque jour au prix de sa période s'il en a un, sinon au prix de l'offre (décision
- * 2026-12-11-prix-par-periode) ; puis la réduction à la semaine (7 jours et plus) ou au mois (28 jours et plus), en pour
+ * Le prix d'un séjour : le prix d'un jour multiplié par le nombre de jours (plus de prix par période, décision
+ * 2026-12-12-retrait-prix-par-periode) ; puis la réduction à la semaine (7 jours et plus) ou au mois (28 jours et plus), en pour
  * cent (décision 2026-12-11-reductions-semaine-mois).
  */
 final class StayPricing
@@ -18,7 +17,7 @@ final class StayPricing
     public const MONTH_DAYS = 28;
 
     /**
-     * @param  float|null  $base  le prix d'un jour hors période : celui de l'offre, ou celui figé à l'envoi d'une réservation
+     * @param  float|null  $base  le prix d'un jour : celui de l'offre, ou celui figé à l'envoi d'une réservation
      * @return array{days: int, subtotal: float, percent: int, discount: float, total: float}
      */
     public function quote(Offer $offer, Carbon $checkIn, Carbon $checkOut, ?float $base = null): array
@@ -26,18 +25,8 @@ final class StayPricing
         $in = $checkIn->copy()->startOfDay();
         $out = $checkOut->copy()->startOfDay();
         $base ??= (float) $offer->price;
-        $periods = $offer->prices()
-            ->whereDate('starts_on', '<', $out->toDateString())
-            ->whereDate('ends_on', '>=', $in->toDateString())
-            ->get();
-
-        $days = 0;
-        $subtotal = 0.0;
-        for ($day = $in->copy(); $day->lessThan($out); $day->addDay()) {
-            $days++;
-            $period = $periods->first(fn (OfferPrice $price): bool => $price->covers($day));
-            $subtotal += $period === null ? $base : (float) $period->price;
-        }
+        $days = max(0, (int) $in->diffInDays($out));
+        $subtotal = $base * $days;
         $percent = self::discountPercent($offer, $days);
         $discount = round($subtotal * $percent / 100, 2);
 

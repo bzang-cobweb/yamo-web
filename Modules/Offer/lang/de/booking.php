@@ -202,6 +202,16 @@ return [
     ],
     'notify' => [
         // Le rappel à l'hôte d'une réservation sans réponse (décision 2026-12-10-delai-de-reponse).
+        // Eine unbeantwortet abgelaufene Anfrage, an das Mitglied und den Gastgeber (Entscheidung 2026-12-12-avertir-expiration).
+        'expired' => [
+            'subject' => 'Ihre :request für „:offer“ ist abgelaufen',
+            'body' => 'Der Gastgeber hat Ihre :request für „:offer“ (:period) nicht rechtzeitig beantwortet: Sie ist abgelaufen. Sie können eine neue stellen.',
+            'sms' => ':app: Ihre :request für „:offer“ ist abgelaufen, der Gastgeber hat nicht rechtzeitig geantwortet.',
+            'subject_host' => 'Die :request von :guest ist abgelaufen',
+            'body_host' => 'Sie haben die :request von :guest für „:offer“ (:period) nicht rechtzeitig beantwortet: Sie ist abgelaufen.',
+            'sms_host' => ':app: Die :request von :guest für „:offer“ ist ohne Ihre Antwort abgelaufen.',
+            'button' => 'Buchung ansehen',
+        ],
         'answer_reminder' => [
             'subject' => 'Nur noch :left, um :guest zu antworten',
             'body' => 'Die Buchung von :guest für „:offer“ (:period) wartet auf Ihre Antwort. Ohne Antwort innerhalb von :left läuft sie ab.',

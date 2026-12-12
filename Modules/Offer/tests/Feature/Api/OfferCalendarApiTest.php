@@ -325,9 +325,10 @@ class OfferCalendarApiTest extends TestCase
         $done = $this->stay($offer, -6, -3, BookingStatusEnum::COMPLETED);
         $page = $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$done->getKey().'.calendar')->json();
         $this->assertSame(['Votre avis', 'Laisser votre avis', 'offer.booking.review-guest', 'sheet'], [$page['data'][0]['label'], $page['data'][0]['description'], $page['data'][0]['form'], $page['data'][0]['opens_in']]);
-        // Le membre n'a pas donné son avis : « Inviter à donner un avis » seul (décision 2026-12-08-laisser-avis-apres-le-membre).
+        // Le membre n'a pas donné son avis : « Inviter à donner un avis », et « Laisser votre avis » à côté (décision
+        // 2026-12-12-noter-le-client-en-premier).
         $this->assertSame('Inviter à donner un avis', $page['footer']['label']);
-        $this->assertArrayNotHasKey('secondary', $page['footer']);
+        $this->assertSame('Laisser votre avis', $page['footer']['secondary']['label']);
         // Une autre page que `calendar` : 404.
         $this->asUser($offer->user)->getJson('/api/v1/auth/me/menu/booking.'.$pending->getKey().'.autre')->assertNotFound();
     }

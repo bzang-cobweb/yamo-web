@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
@@ -69,15 +68,6 @@ class OfferListing extends Listing
     public function emptyText(): string
     {
         return __('offer::offer.list.empty');
-    }
-
-    /**
-     * Plus d'actions sur la carte : elles sont sur la page de l'offre (décision 2026-12-05-page-offre) ; le menu reste
-     * déclaré, sans entrée, comme « Mes partenaires ».
-     */
-    public function actionsMenu(): bool
-    {
-        return true;
     }
 
     /**
@@ -254,6 +244,8 @@ class OfferListing extends Listing
             // Une demande en cours bloque « Dépublier » (décision 2026-11-23-publier-depublier-menu), sans requête par carte.
             ->withExists(['bookings as has_open_bookings' => fn (Builder $bookings) => $bookings->open()])
             ->withCount(['bookings as pending_bookings_count' => fn (Builder $bookings) => $bookings->awaitingAnswer()])
+            // Ses réservations en cours : acceptées, dont les dates couvrent aujourd'hui (décision 2026-12-12-en-attente-en-cours).
+            ->withCount(['bookings as ongoing_bookings_count' => fn (Builder $bookings) => $bookings->ongoing()])
             // Ses messages non lus sur ce logement, dans les conversations de ses demandes, de ses questions et de son
             // abonnement, comme « Messages » de sa page (décisions 2026-12-09-conversation-par-pages-et-mes-offres et
             // 2026-12-12-message-non-lu) : le second compteur.
@@ -320,6 +312,9 @@ class OfferListing extends Listing
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
             ->tag($status, $tone, onImage: true)
+            // En haut à gauche de la photo, le haut à droite au rond vert des non lus ; plus de menu ⋮, ses actions sont sur
+            // la page de l'offre (décision 2026-12-12-mes-offres-non-lus-en-rond).
+            ->tagLeft()
             ->highlight(implode(' · ', array_filter([...$domain->itemDetails($record), $price])))
             // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
             // 2026-11-25-vues-oeil).
@@ -337,36 +332,38 @@ class OfferListing extends Listing
         if ($record->isPublishedForDisplay()) {
             $item->secondTag(...$record->displayTag($locale));
         }
-        // Ses demandes en attente : un compteur (décision 2026-11-19-contrat-reservations-logements-profil).
+        // Ses réservations en attente, puis en cours, en pastilles en bas de la carte : « 2 en attente », « 1 en cours » ;
+        // chacune ouvre ses réservations de la page de l'offre, ainsi filtrées (décisions
+        // 2026-11-19-contrat-reservations-logements-profil et 2026-12-12-en-attente-en-cours).
         $pending = (int) ($record->pending_bookings_count ?? 0);
-
-        // Il désigne « Demandes reçues » de ce logement (décision 2026-12-09-contrat-sans-notifications : plus de liste de
-        // notifications filtrée).
         if ($pending > 0) {
             $item->counter(
-                trans_choice('offer::booking.profile.pending_count', $pending, ['count' => $pending]),
+                trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
                 // La liste de la page de l'offre, pas celle du profil : leurs filtres restent à part (décision
                 // 2026-12-12-listes-de-la-page-offre).
                 OfferSpaceBookingListing::name(),
                 ['offer' => (string) $record->getKey(), 'status' => [BookingStatusEnum::PENDING->value]],
-                // Une pastille orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la
-                // carte avec les notifications non lues : le statut reste sur la photo (décision
-                // 2026-12-02-demandes-en-bas-de-carte).
+                // Orange, comme « En attente » (décision 2026-11-21-pastille-demandes-en-attente), en bas de la carte : le
+                // statut reste sur la photo (décision 2026-12-02-demandes-en-bas-de-carte).
                 tone: BookingStatusEnum::PENDING->tone(),
                 atBottom: true,
             );
         }
-
-        // Ses messages non lus : un second compteur, vers « Messages » de sa page (décisions
-        // 2026-12-09-conversation-par-pages-et-mes-offres, 2026-12-12-listes-de-la-page-offre et 2026-12-12-message-non-lu).
-        $unread = (int) ($record->unread_messages_count ?? 0);
-        if ($unread > 0) {
+        $ongoing = (int) ($record->ongoing_bookings_count ?? 0);
+        if ($ongoing > 0) {
             $item->counter(
-                trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]),
-                OfferSpaceConversationListing::name(),
-                ['offer' => (string) $record->getKey(), ConversationListing::ABOUT => 'offers'],
+                trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),
+                OfferSpaceBookingListing::name(),
+                ['offer' => (string) $record->getKey(), 'period' => 'today', 'status' => [BookingStatusEnum::ACCEPTED->value]],
+                // Vert, comme « Acceptée ».
+                tone: BookingStatusEnum::ACCEPTED->tone(),
+                atBottom: true,
             );
         }
+
+        // Ses messages non lus : le rond vert, en haut à droite de la photo, comme les autres cartes (décision
+        // 2026-12-12-mes-offres-non-lus-en-rond) ; toucher la carte ouvre sa page, où « Messages » les liste.
+        $item->unreadCount((int) ($record->unread_messages_count ?? 0));
 
         return $item;
     }

@@ -14,7 +14,9 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingAnswerReminder;
+use Modules\Offer\Notifications\BookingExpired;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\MemberProfile;
 use Tests\TestCase;
@@ -105,6 +107,14 @@ class BookingAnswerDeadlineTest extends TestCase
         // La tâche d'expiration l'enregistre.
         $this->artisan('booking:expire')->assertSuccessful();
         $this->assertSame(BookingStatusEnum::EXPIRED, $booking->refresh()->status);
+        // Le membre et l'hôte sont prévenus, une fois (décision 2026-12-12-avertir-expiration).
+        Notification::assertSentToTimes($guest, BookingExpired::class, 1);
+        Notification::assertSentTo($owner, BookingExpired::class, fn (BookingExpired $notice): bool => $notice->host);
+        $this->artisan('booking:expire')->assertSuccessful();
+        Notification::assertSentToTimes($guest, BookingExpired::class, 1);
+        app()->setLocale('fr');
+        $this->assertStringStartsWith("L'hôte n'a pas répondu à temps à votre réservation de séjour pour « ", (new BookingExpired($booking))->toMail($guest)->introLines[0]);
+        $this->assertStringStartsWith('Vous n\'avez pas répondu à temps à la réservation de séjour de ', (new BookingExpired($booking, host: true))->toMail($owner)->introLines[0]);
     }
 
     public function test_a_booking_without_a_deadline_keeps_the_date_rule(): void
@@ -203,6 +213,8 @@ class BookingAnswerDeadlineTest extends TestCase
         $stay = $this->request($guest);
         $stay->forceFill(['status' => BookingStatusEnum::COMPLETED])->save();
         GuestReview::query()->create(['booking_id' => $stay->getKey(), 'user_id' => $stay->offer->user_id, 'rating' => 4.5, 'comment' => 'Soigneux.']);
+        // Lisible une fois l'avis du membre donné (décision 2026-12-12-noter-le-client-en-premier).
+        OfferReview::query()->create(['booking_id' => $stay->getKey(), 'user_id' => $guest->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $summary = app(MemberProfile::class)->summary($guest->refresh(), 'fr');
         $this->assertSame('4,5 (1) comme voyageur · 1 séjour · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);

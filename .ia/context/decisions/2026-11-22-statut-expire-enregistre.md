@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-12-avertir-expiration.md
+
 # « Expirée » devient un statut enregistré
 
 - **Date** : 2026-11-22

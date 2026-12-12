@@ -830,8 +830,8 @@ class OfferApiTest extends TestCase
                 'key' => 'messages', 'label' => 'Messages', 'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
                 'list' => 'offer.messages', 'filter' => [], 'dot' => false,
             ])
-            // Les actions des cartes dans un menu déroulant (décision 2026-11-21-actions-en-menu).
-            ->assertJsonPath('data.menu', true)
+            // Plus de menu ⋮ : les actions sont sur la page de l'offre (décision 2026-12-12-mes-offres-non-lus-en-rond).
+            ->assertJsonPath('data.menu', false)
             ->assertJsonPath('data.search', 'Rechercher…')
             ->json('data.items');
 
@@ -846,7 +846,7 @@ class OfferApiTest extends TestCase
         // Sur la photo, à la place du cœur (décision 2026-11-21-statut-a-la-place-du-coeur).
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : son statut seul sur la photo ; publiée, son affichage à
         // côté, la période de la fabrique (comme après un abonnement validé), en vert.
-        $this->assertSame(['label' => 'Publiée', 'tone' => 'success', 'on_image' => true], $data[0]['tag']);
+        $this->assertSame(['label' => 'Publiée', 'tone' => 'success', 'on_image' => true, 'position' => 'left'], $data[0]['tag']);
         $this->assertSame(['label' => "Affichée jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $data[0]['second_tag']);
         $this->assertNull($data[0]['favorite']);
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);

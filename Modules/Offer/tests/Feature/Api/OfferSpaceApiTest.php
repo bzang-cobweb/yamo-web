@@ -77,7 +77,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame("/profile/menu/offer.{$offer->getKey()}", $card['link']);
         $this->assertSame([], $card['actions']);
         // Ses compteurs restent : une demande en attente.
-        $this->assertSame('1 réservation en attente', collect($card['counters'])->first()['label']);
+        $this->assertSame('1 en attente', collect($card['counters'])->first()['label']);
 
         // Un autre compte : introuvable.
         $this->asUser($this->member())->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertNotFound();
@@ -99,7 +99,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame('rounded', $page['header']['image_shape']);
 
         $links = collect($page['data'])->keyBy('key');
-        $this->assertSame(['information', 'calendar', 'prices', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
+        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         // « Messages » : la liste « Messages », limitée à l'offre par un filtre caché, ni visible ni effaçable, qui fixe
@@ -126,7 +126,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Avis', 'offer.space.reviews', ['role' => 'advertiser', 'offer' => (string) $offer->getKey(), 'view' => 'received']], [$links['reviews']['label'], $links['reviews']['list'], $links['reviews']['filter']]);
         // « Réservations » : la liste de ses réservations, chacune ouverte sur sa dernière notification (décision
         // 2026-12-05-page-offre-reservations-abonnement).
-        $this->assertSame(['Réservations', '2 messages non lus', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
+        $this->assertSame(['Réservations', '1 en attente', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
         $this->assertArrayNotHasKey('link', $links['bookings']);
         // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
         // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.

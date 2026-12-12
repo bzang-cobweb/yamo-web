@@ -33,7 +33,8 @@ final class ReviewsToGive
     }
 
     /**
-     * Le propriétaire : les séjours terminés sur ses offres (ou sur `$offer`), l'avis du membre donné, sans sa note.
+     * Le propriétaire : les séjours terminés sur ses offres (ou sur `$offer`), sans sa note, l'avis du membre donné ou non
+     * (décision 2026-12-12-noter-le-client-en-premier).
      *
      * @return list<int>
      */
@@ -42,7 +43,6 @@ final class ReviewsToGive
         $candidates = $this->stays()
             ->whereHas('offer', fn (Builder $offers) => $offers->withTrashed()->where('user_id', $user->getKey()))
             ->when($offer !== null, fn (Builder $query) => $query->where('offer_id', $offer->getKey()))
-            ->whereHas('offerReview')
             ->whereDoesntHave('guestReview');
 
         return $this->keep($candidates, $user);

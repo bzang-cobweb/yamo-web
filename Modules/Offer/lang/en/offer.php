@@ -73,6 +73,9 @@ return [
         'empty' => 'No offers published in this country yet.',
     ],
     'list' => [
+        // Sur la carte de « Mes offres » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
+        'pending_short' => '{1} :count pending|[2,*] :count pending',
+        'ongoing_short' => '{1} :count ongoing|[2,*] :count ongoing',
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} No offers|{1} :count offer|[2,*] :count offers',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
@@ -250,23 +253,6 @@ return [
         'surface' => 'Give the surface area',
         'features' => 'List the amenities',
         'address' => 'Give the address',
-    ],
-    // Les prix par période (décision 2026-12-11-prix-par-periode).
-    'prices' => [
-        'title' => 'Prices by period',
-        'none' => 'The same price every day',
-        'count' => '{1} 1 upcoming period|[2,*] :count upcoming periods',
-        'empty' => 'No prices by period: the offer\'s price applies every day.',
-        'create' => 'Add a period',
-        'add' => 'Add',
-        'starts_on' => 'From',
-        'ends_on' => 'To (included)',
-        'price' => 'Price per day',
-        'created' => 'Period added.',
-        'delete' => 'Delete',
-        'delete_confirm' => 'Delete this period?',
-        'deleted' => 'Period deleted.',
-        'overlap' => 'This period overlaps the one of :period: delete it first.',
     ],
     // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
     'stats' => [
