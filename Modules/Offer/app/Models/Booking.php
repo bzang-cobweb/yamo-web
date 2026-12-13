@@ -18,6 +18,7 @@ use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
+use Modules\Notification\Support\ActorData;
 use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
@@ -641,7 +642,26 @@ class Booking extends Model implements Conversable
         // 2026-12-10-demande-carte-comme-fil).
         $dates = $this->threadSubtitle(app()->getLocale()).($this->isAwaitingAnswer() ? '' : ' · '.$this->statusTag()['label']);
 
-        return ['context' => implode("\n", array_filter([$name, $dates])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
+        // Pour l'annonceur, le client sur sa ligne, avant les dates : plusieurs visites acceptées le même jour ne se
+        // ressemblent plus (décision 2026-12-13-carte-message-nom-client).
+        return ['context' => implode("\n", array_filter([$name, $this->cardGuestLine($topic, $reader), $dates])), 'name' => $name, 'photo' => $this->offer?->photoUrl('list'), 'kind' => $kind];
+    }
+
+    /**
+     * Le nom du client (selon sa confidentialité) sur sa carte de « Messages », quand l'annonceur la lit et que le client
+     * n'est pas déjà en tête, auteur du dernier message ; sinon rien (décision 2026-12-13-carte-message-nom-client).
+     */
+    private function cardGuestLine(string $topic, User $reader): ?string
+    {
+        if ($this->offer?->user_id !== $reader->getKey() || ! $this->user instanceof User) {
+            return null;
+        }
+        $lastAuthor = $this->conversation($topic)?->messages()->reorder()->latest('created_at')->latest('id')->value('user_id');
+        if ($lastAuthor !== null && (int) $lastAuthor === (int) $this->user->getKey()) {
+            return null;
+        }
+
+        return (string) ActorData::forNotification($this->user, $reader, initials: false)['name'];
     }
 
     /** Le sous-titre de son fil et la ligne de sa carte : « Séjour du … au … », « Visite le … » (décision 2026-12-10-fil-demande-dates). */

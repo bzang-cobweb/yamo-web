@@ -36,7 +36,7 @@ class ConversationFiltersTest extends TestCase
         $owner = User::factory()->create(['locale' => 'fr', 'first_name' => 'Awa', 'last_name' => 'Qwxyzlecteur', 'name' => 'awa.lecteur']);
         $offer = Offer::factory()->for($owner)->create(['status' => 'published', 'country_id' => $cameroon->getKey(), 'title' => ['fr' => 'Studio Bastos Qwxyz'], 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
         // Une demande, l'abonnement de l'offre ; la validation et l'abonnement d'un partenaire.
-        app(BookingService::class)->request($guest = User::factory()->create(['first_name' => 'Zéphyrin', 'last_name' => 'Ondoua']), $offer, ['check_in' => today()->addDays(10)->toDateString(), 'check_out' => today()->addDays(12)->toDateString(), 'guests' => 1, 'message' => 'Arrivée par le train de nuit']);
+        app(BookingService::class)->request($guest = User::factory()->create(['first_name' => 'Zéphyrin', 'last_name' => 'Ondoua', 'name' => 'zephyrin']), $offer, ['check_in' => today()->addDays(10)->toDateString(), 'check_out' => today()->addDays(12)->toDateString(), 'guests' => 1, 'message' => 'Arrivée par le train de nuit']);
         app(SubscriptionService::class)->request($offer, Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
         $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Agence Ndogbong Qwxyz']]);
         $partner->users()->attach($owner->getKey(), ['is_admin' => true]);

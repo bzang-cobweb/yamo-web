@@ -172,9 +172,11 @@ class ConversationListing extends Listing
                 ->label((string) __('conversation::list.read'))
                 ->options(['any' => (string) __('conversation::list.reads.any'), 'unread' => (string) __('conversation::list.reads.unread'), 'read' => (string) __('conversation::list.reads.read')])
                 ->default('any'),
-            Field::select(self::ABOUT)
+            // En puces qui défilent, une seule choisie à la fois (décision 2026-12-12-radios-en-puces).
+            Field::radio(self::ABOUT)
                 ->label((string) __('conversation::list.about'))
-                ->options(array_map(fn (array $about): string => ($about['label'])(), self::$abouts)),
+                ->options(array_map(fn (array $about): string => ($about['label'])(), self::$abouts))
+                ->inChips(),
             // Ses sujets, ceux de « Concerne » choisi : demandes, messages sur une offre, abonnement d'une offre ; abonnement
             // d'un partenaire, validation.
             Field::chips(self::TOPIC)
@@ -285,6 +287,9 @@ class ConversationListing extends Listing
         // pas (décision 2026-12-09-carte-derniere-ligne-message) ; en entier, ses retours à la ligne en espaces, l'app le coupe
         // à la largeur de la carte (décision 2026-12-09-carte-message-entier).
         $quote = $last === null || blank($last->body) ? null : Str::squish((string) $last->body);
+        // Toujours une dernière ligne : une étape sans texte, l'administrateur compris (le rappel « C'est demain »), y met
+        // son nom, comme dans le fil (décision 2026-12-13-carte-toujours-derniere-ligne).
+        $stepName = $last !== null && $last->isEvent() && $subject instanceof Conversable ? $subject->conversationStepLabel($last) : null;
 
         // En tête, l'auteur du dernier message, le lecteur compris : sa photo (selon sa confidentialité), sinon ses initiales,
         // son nom et, dessous, la date ; une étape sans auteur (l'équipe, le système) est « Administrateur » ; dessous, ce
@@ -297,17 +302,18 @@ class ConversationListing extends Listing
         // du sujet, la date dessous ; puis « l'auteur : l'étape » (« Administrateur : Partenaire accepté »), ou l'auteur seul
         // pour un message ; dessous, le texte envoyé (décisions 2026-12-09-conversation-groupe, 2026-12-09-carte-groupe-auteur).
         if ($card !== null && $card['name'] !== '' && $record->is_group) {
-            $step = $last !== null && $last->isEvent() && $subject instanceof Conversable ? $subject->conversationStepLabel($last) : null;
+            $step = $stepName;
             // Sa ligne, si le sujet en sert une (un abonnement, décision 2026-12-10-carte-abonnement-comme-fil), à la place
             // de « l'auteur : l'étape ».
             $line = is_string($card['line'] ?? null) ? $card['line'] : null;
             $item = ListItem::make($record->uuid, $card['name'], $line ?? ($step === null ? (string) $actor['name'] : (string) __('conversation::list.author_quote', ['name' => $actor['name'], 'message' => $step])))
                 ->avatar(MediaUrl::onRequestHost($card['photo']), ActorData::nameInitials($card['name']), inline: true)
-                ->quote($quote);
+                // L'étape déjà dite dans « l'auteur : l'étape » ne se répète pas dessous.
+                ->quote($quote ?? ($line === null ? null : $stepName));
         } else {
             $item = ListItem::make($record->uuid, (string) $actor['name'], $context)
                 ->avatar($actor['photo'], $actor['initials'], inline: true)
-                ->quote($quote);
+                ->quote($quote ?? $stepName);
         }
 
         return $item

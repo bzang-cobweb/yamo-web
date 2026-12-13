@@ -110,6 +110,14 @@ class FieldTest extends TestCase
         $this->assertTrue(Validator::make(['file' => UploadedFile::fake()->image('small.png', 400, 300)], $rule)->fails());
     }
 
+    public function test_radio_buttons_can_be_shown_as_chips_and_nothing_else_can(): void
+    {
+        $this->assertSame('chips', Field::radio('about')->options(['a' => 'A'])->inChips()->toArray()['display']);
+
+        $this->expectException(LogicException::class);
+        Field::select('about')->inChips();
+    }
+
     public function test_the_contains_pattern_matches_wildcards_literally(): void
     {
         $this->assertSame('%50!% off!_now!!%', ContainsSearch::pattern('50% OFF_now!'));

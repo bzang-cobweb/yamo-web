@@ -547,6 +547,20 @@ final class Field
         return $this;
     }
 
+    /**
+     * Radio buttons shown as chips on a scrolling row, like `chips`, but one option at most: touching another chip
+     * moves the choice, touching the chosen one clears it unless required (decision 2026-12-12-radios-en-puces).
+     */
+    public function inChips(): self
+    {
+        if ($this->type !== FieldType::RADIO) {
+            throw new LogicException("Champ « {$this->name} » : seuls des boutons radio se présentent en puces.");
+        }
+        $this->display = 'chips';
+
+        return $this;
+    }
+
     public function hideLabel(bool $hidden = true): self
     {
         $this->labelHidden = $hidden;

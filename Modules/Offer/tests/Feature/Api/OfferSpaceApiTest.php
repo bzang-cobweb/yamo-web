@@ -117,7 +117,8 @@ class OfferSpaceApiTest extends TestCase
         $general = $this->asUser($owner)->getJson('/api/v1/lists/conversations')->json('data');
         $this->assertNotSame($general['name'], $list['name']);
         $this->assertSame([$general['title'], array_column($general['filters'], 'name')], [$list['title'], array_column($list['filters'], 'name')]);
-        $this->assertSame('select', collect($general['filters'])->keyBy('name')['about']['type']);
+        $about = collect($general['filters'])->keyBy('name')['about'];
+        $this->assertSame(['radio', 'chips'], [$about['type'], $about['display']]);
         // Un sujet coché, avec les filtres du lien : ceux de cette offre seulement.
         $messagesOnly = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.messages?'.http_build_query(['filter' => [...$links['messages']['filter'], 'topic' => [Conversation::TOPIC_QUESTION]]]))->json('data.items');
         $this->assertSame([$exchange->conversation(Conversation::TOPIC_QUESTION)->appLink()], array_column($messagesOnly, 'link'));
