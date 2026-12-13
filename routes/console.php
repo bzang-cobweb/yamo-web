@@ -10,6 +10,7 @@ use Modules\Offer\Console\InviteReviewsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
+use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -18,6 +19,9 @@ Artisan::command('inspire', function () {
 // Fichiers envoyés pour un formulaire et jamais utilisés : supprimés après 24 h
 // (décision 2026-11-19-contrat-champ-upload-photos).
 Schedule::command('model:prune', ['--model' => [FormUpload::class]])->hourly();
+
+// Chaque nuit, les invitations de partenaire expirées sont supprimées (décision 2026-12-14-purge-invitations).
+Schedule::command(PurgeExpiredInvitationsCommand::class)->dailyAt('00:20');
 
 // Chaque nuit, les demandes acceptées dont le dernier jour est passé deviennent « Terminée »
 // (décision 2026-11-22-statut-termine-enregistre).

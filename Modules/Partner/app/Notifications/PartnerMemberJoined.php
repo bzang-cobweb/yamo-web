@@ -13,14 +13,16 @@ use Modules\Partner\Models\Partner;
 /**
  * Un invité a accepté de rejoindre le partenaire (décision 2026-12-05-invitation-acceptee-administrateurs) : dans son fil,
  * « Nouveau membre » et « Jean Mbarga a rejoint « Yamo » sur invitation de Awa Ngono. » (décision
- * 2026-12-05-nouveau-membre-invite-par), en bulle de son auteur, le nouveau membre. Comme les autres
- * notifications du fil : une seule dans l'onglet (un administrateur), les autres administrateurs par e-mail et SMS ;
- * tous les membres la lisent dans le fil.
+ * 2026-12-05-nouveau-membre-invite-par), en bulle de son auteur, le nouveau membre, lu par tous les membres ;
+ * l'alerte, par e-mail et SMS, à celui qui l'a invité seulement (décision 2026-12-13-nouveau-membre-dans-le-fil).
  */
 class PartnerMemberJoined extends Notification implements ShouldQueue
 {
     use Queueable;
     use RetriesDelivery;
+
+    /** Le préfixe de ses textes (`invitation.joined_*`) ; `declined` pour un refus (`PartnerMemberDeclined`). */
+    protected const KEY = 'joined';
 
     public function __construct(
         public readonly Partner $partner,
@@ -58,15 +60,15 @@ class PartnerMemberJoined extends Notification implements ShouldQueue
         $replace = $this->replacements();
 
         return (new MailMessage)
-            ->subject(__('partner::partner.invitation.joined_subject', $replace))
+            ->subject(__('partner::partner.invitation.'.static::KEY.'_subject', $replace))
             ->greeting(__('partner::partner.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
-            ->line(self::body($this->partner, (string) $this->member->full_name, $this->inviter))
+            ->line(static::body($this->partner, (string) $this->member->full_name, $this->inviter))
             ->salutation(__('partner::partner.notify.salutation', $replace));
     }
 
     public function toSms(object $notifiable): string
     {
-        return (string) __('partner::partner.invitation.joined_sms', $this->replacements());
+        return (string) __('partner::partner.invitation.'.static::KEY.'_sms', $this->replacements());
     }
 
     /** @return array{app: string, name: string, partner: string} */

@@ -145,7 +145,8 @@ final class ConversationPage
                 // Une étape sans auteur : « Administrateur », comme sur les cartes de « Messages » (décision 2026-12-09-fil-entete-auteur).
                 // Hors d'un groupe, pas d'initiales : une icône d'utilisateur (décision 2026-12-09-icone-utilisateur).
                 'actor' => $actor === null ? ActorData::administrator() : ActorData::forNotification($actor, $reader, initials: (bool) $conversation->is_group),
-                'message' => $row->body,
+                // Son message, ou la phrase d'une étape qui n'en a pas (décision 2026-12-13-nouveau-membre-dans-le-fil).
+                'message' => $subject instanceof Conversable ? $subject->conversationStepText($row) : $row->body,
                 'created_at' => $row->created_at?->toIso8601String(),
                 'stamp' => DisplayTime::stamp($row->created_at),
                 'edited' => false,

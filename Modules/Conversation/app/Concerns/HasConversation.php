@@ -5,6 +5,7 @@ namespace Modules\Conversation\Concerns;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 
 /**
  * Ce que partagent les sujets de conversation (`Conversable`) : la relation et la conversation d'une sorte. Les
@@ -46,6 +47,12 @@ trait HasConversation
         $conversation = $this->conversation($topic);
 
         return $conversation === null ? 0 : (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+    }
+
+    /** Le texte d'une ligne : son message (décision 2026-12-13-nouveau-membre-dans-le-fil). */
+    public function conversationStepText(ConversationMessage $step): ?string
+    {
+        return $step->body;
     }
 
     /** Sa conversation `$topic`, si elle existe déjà. */

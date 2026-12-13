@@ -111,10 +111,9 @@ final class PartnerInvitationService
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages(['answer' => __('partner::partner.invitation.closed')]);
             }
-            $locked->forceFill([
-                'status' => $accept ? PartnerInvitationStatusEnum::ACCEPTED : PartnerInvitationStatusEnum::DECLINED,
-                'responded_at' => now(),
-            ])->save();
+            // Répondue, elle n'a plus d'utilité : supprimée (décision 2026-12-13-invitations-supprimees) ; la réponse
+            // reste dans le fil du partenaire.
+            $locked->delete();
             // Déjà rattaché entre-temps (back-office) : son rôle reste.
             if ($accept && ! $locked->partner->isAdministeredBy($user->getKey())) {
                 $locked->partner->users()->attach($user->getKey(), ['is_admin' => false]);
@@ -125,18 +124,23 @@ final class PartnerInvitationService
             return false;
         });
 
-        // Ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
+        // Ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs), d'un refus aussi
+        // (décision 2026-12-13-invitation-refusee-signalee).
         if ($joined) {
             $this->partnerNotifierService->memberJoined($invitation->partner, $user, $invitation->invited_by);
         }
+        if (! $accept) {
+            $this->partnerNotifierService->memberDeclined($invitation->partner, $user, $invitation->invited_by);
+        }
     }
 
-    /** Annule une invitation de `$partner` qui attend encore (404 sinon). */
+    /** Annule une invitation de `$partner` qui attend encore (404 sinon) : elle est supprimée. */
     public function cancel(Partner $partner, PartnerInvitation $invitation): void
     {
         abort_unless($invitation->partner_id === $partner->getKey() && $invitation->isOpen(), 404);
 
-        $invitation->forceFill(['status' => PartnerInvitationStatusEnum::CANCELLED, 'responded_at' => now()])->save();
+        // Annulée : supprimée (décision 2026-12-13-invitations-supprimees).
+        $invitation->delete();
     }
 
     /** Le compte dont ce contact est vérifié, s'il y en a un. */

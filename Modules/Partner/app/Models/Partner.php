@@ -25,6 +25,8 @@ use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
 use Modules\Partner\Lists\MyPartnerListing;
+use Modules\Partner\Notifications\PartnerMemberDeclined;
+use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Subscription\Concerns\HasSubscriptions;
@@ -157,6 +159,19 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         }
 
         return $this->users()->whereKey($userId)->wherePivot('is_admin', true)->exists();
+    }
+
+    /**
+     * « Depuis le 14 déc. 2026 » (le jour, le mois court, l'année) : l'arrivée d'un compte dans un partenaire, sur sa carte de « Membres » et dans son
+     * panneau (décisions 2026-12-05-avatar-sous-titre et 2026-12-14-membres-depuis) ; sans date, `null`.
+     */
+    public static function memberSince(mixed $joinedAt): ?string
+    {
+        if ($joinedAt === null || $joinedAt === '') {
+            return null;
+        }
+
+        return (string) __('partner::partner.member.since', ['date' => Carbon::parse($joinedAt)->locale(app()->getLocale())->isoFormat('ll')]);
     }
 
     /**
@@ -357,6 +372,10 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         if ($step->event === 'member_joined') {
             return (string) __('partner::partner.invitation.joined_title');
         }
+        // Un invité a refusé (décision 2026-12-13-invitation-refusee-signalee).
+        if ($step->event === 'member_declined') {
+            return (string) __('partner::partner.invitation.declined_title');
+        }
         $status = PartnerStatusEnum::tryFrom((string) $step->event);
         if ($status !== null) {
             return PartnerNotification::title($status, null);
@@ -364,6 +383,26 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         $action = str_ends_with((string) $step->event, '_created') ? PartnerNotification::CREATED : PartnerNotification::UPDATED;
 
         return PartnerNotification::title($this->status, $action);
+    }
+
+    /**
+     * Le texte d'une ligne : son message ; un nouveau membre ou un refus, la phrase dans la langue de celui qui lit, pour
+     * tous les membres : « Awa Ngono a rejoint « Yamo » sur invitation de Paul Etoa. », « Awa Ngono a refusé de rejoindre
+     * « Yamo ». » (décision 2026-12-13-nouveau-membre-dans-le-fil).
+     */
+    public function conversationStepText(ConversationMessage $step): ?string
+    {
+        if (! in_array($step->event, ['member_joined', 'member_declined'], true)) {
+            return $step->body;
+        }
+        $member = User::query()->find($step->data['member_id'] ?? $step->user_id);
+        $inviterId = $step->data['inviter_id'] ?? null;
+        $inviter = $inviterId === null ? null : User::query()->find($inviterId);
+        $name = $member instanceof User ? (string) $member->full_name : '';
+
+        return $step->event === 'member_joined'
+            ? PartnerMemberJoined::body($this, $name, $inviter)
+            : PartnerMemberDeclined::body($this, $name, $inviter);
     }
 
     /** Toutes ses conversations sont des groupes (ses membres, l'équipe) (décision 2026-12-09-conversation-groupe). */

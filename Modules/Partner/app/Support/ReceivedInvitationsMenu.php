@@ -52,7 +52,7 @@ final class ReceivedInvitationsMenu
             $rows[] = [
                 'key' => 'invitation-'.$invitation->getKey(),
                 'label' => (string) $invitation->partner->getTranslation('name', $locale),
-                'icon' => ['ios' => 'envelope', 'android' => 'mail'],
+                'icon' => ['ios' => 'tray.and.arrow.down', 'android' => 'move_to_inbox'],
                 'description' => (string) __('partner::partner.invitation.expires_on', ['date' => $invitation->expires_at->copy()->locale($locale)->isoFormat('ll')]),
                 'form' => PartnerInvitationAnswerForm::name(),
                 'record' => (string) $invitation->getKey(),

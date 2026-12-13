@@ -62,7 +62,7 @@ return [
     ],
     'member' => [
         // Sous le nom, dans le panneau d'un membre : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
-        'since' => 'Member since :date',
+        'since' => 'Since :date',
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Become a partner',
         'add' => 'Add a partner',
@@ -212,12 +212,19 @@ return [
         // décision 2026-12-13-invitations-recues).
         'received' => 'Invitations received',
         'received_none' => 'No invitations received.',
+        // La recherche d'« Invitations reçues » (décision 2026-12-14-invitations-recues-liste).
+        'received_search' => 'Search a partner',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'New member',
         'joined_body' => ':name joined “:partner”.',
         'joined_body_by' => ':name joined “:partner” at the invitation of :inviter.',
         'joined_subject' => ':name joined “:partner” on :app',
         'joined_sms' => ':app: :name joined “:partner”.',
+        // Un invité a refusé, signalé comme une acceptation (décision 2026-12-13-invitation-refusee-signalee).
+        'declined_title' => 'Invitation declined',
+        'declined_body' => ':name declined to join “:partner”.',
+        'declined_subject' => ':name declined to join “:partner” on :app',
+        'declined_sms' => ':app: :name declined to join “:partner”.',
         'body' => 'You are invited to join the partner “:partner”.',
         'subject' => 'Invitation to join “:partner” on :app',
         'greeting' => 'Hello,',
@@ -236,15 +243,25 @@ return [
         'decline' => 'Decline',
         'accept_title' => 'Accept the invitation',
         // Le titre du panneau d'une invitation reçue (décision 2026-12-13-invitation-recue-formulaire).
-        'join_title' => 'Become a member',
+        'join_title' => 'Invitation received',
         'decline_title' => 'Decline the invitation',
-        'accept_description' => "As a member, you'll read its messages and its members will see your name, email and phone number.",
+        'accept_description' => "By agreeing to become a member, you'll read its messages and its members will see your name, email and phone number.",
         'decline_description' => "The invitation will be declined; you won't join this partner.",
         'accept_done' => "You're a member.",
         'decline_done' => 'Invitation declined.',
         'contact' => 'Contact',
         'expires' => 'Expires on',
         'expires_on' => 'Expires on :date',
+        // Sous le contact d'une invitation en attente (décision 2026-12-13-invitation-invitee-par).
+        'invited_by' => 'Invited by :name',
+        // La recherche d'« Invitations en attente » (décision 2026-12-13-invitations-recherche).
+        'search' => 'Search an email or phone number',
+        // En tête d'« Invitations en attente » (décision 2026-12-13-invitations-nombre).
+        'pending_heading' => '{1} :count pending invitation|[2,*] :count pending invitations',
+        // La deuxième ligne du bloc « Invitations en attente », sans invitation (décision 2026-12-14-bloc-invitations).
+        'none_short' => 'No pending invitations',
+        // `partner:purge-invitations` (décision 2026-12-14-purge-invitations).
+        'purged' => '{0} No expired invitation.|{1} :count expired invitation deleted.|[2,*] :count expired invitations deleted.',
         'pending' => 'Pending invitations',
         'pending_one' => 'Pending invitation',
         'none' => 'No pending invitations.',

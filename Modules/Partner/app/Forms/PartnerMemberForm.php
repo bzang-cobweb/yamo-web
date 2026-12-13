@@ -8,7 +8,6 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\FormAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\PhoneNumbers;
@@ -122,13 +121,7 @@ class PartnerMemberForm extends Form
     /** « Membre depuis décembre 2026 », la date de son rattachement au partenaire ; `null` sans date. */
     private function since(): ?string
     {
-        $joined = $this->member?->getRelationValue('pivot')?->getAttribute('created_at');
-        if ($joined === null) {
-            return null;
-        }
-        $locale = app()->getLocale();
-
-        return (string) __('partner::partner.member.since', ['date' => Carbon::parse($joined)->locale($locale)->isoFormat('MMMM YYYY')]);
+        return Partner::memberSince($this->member?->getRelationValue('pivot')?->getAttribute('created_at'));
     }
 
     /** @return list<FormAction> */

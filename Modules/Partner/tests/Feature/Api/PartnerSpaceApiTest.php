@@ -230,6 +230,8 @@ class PartnerSpaceApiTest extends TestCase
         $members = fn (User $reader): array => $this->asUser($reader)->getJson('/api/v1/lists/partner.members?'.http_build_query(['filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $list = $members($admin);
         $this->assertSame(['2 membres', ['Awa Diallo', 'Bertrand Mbia']], [$list['heading']['title'], array_column($list['items'], 'title')]);
+        // Sous le nom, depuis quand il est membre (décision 2026-12-14-membres-depuis).
+        $this->assertSame('Depuis le '.now()->locale('fr')->isoFormat('ll'), $list['items'][0]['subtitle']);
         // Le nombre suit la recherche, comme toutes les listes (demande du 2026-12-10).
         $found = $this->asUser($admin)->getJson('/api/v1/lists/partner.members?'.http_build_query(['search' => 'Bertrand', 'filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $this->assertSame(['1 membre', ['Bertrand Mbia']], [$found['heading']['title'], array_column($found['items'], 'title')]);
@@ -277,7 +279,7 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame('', (string) $data['title']);
         $this->assertSame(['Bertrand Mbia', '', null, true, true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['submit']['hidden']]);
         // Sous son nom, son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
-        $this->assertSame('Membre depuis '.now()->locale('fr')->isoFormat('MMMM YYYY'), $data['avatar']['subtitle']);
+        $this->assertSame('Depuis le '.now()->locale('fr')->isoFormat('ll'), $data['avatar']['subtitle']);
         $actions = collect($data['after_submit'])->keyBy('key');
         // Son e-mail en entier, qui ouvre l'e-mail ; pas de champ (décision 2026-12-13-membre-coordonnees-entieres) ;
         // pas de téléphone, il n'en a pas.

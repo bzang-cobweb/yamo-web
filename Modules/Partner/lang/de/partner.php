@@ -62,7 +62,7 @@ return [
     ],
     'member' => [
         // Sous le nom, dans le panneau d'un membre : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
-        'since' => 'Mitglied seit :date',
+        'since' => 'Seit :date',
         // La barre fixe de « Partenaires » et « Mes partenaires » (décision 2026-11-24-devenir-partenaire).
         'become' => 'Partner werden',
         'add' => 'Partner hinzufügen',
@@ -212,12 +212,19 @@ return [
         // décision 2026-12-13-invitations-recues).
         'received' => 'Erhaltene Einladungen',
         'received_none' => 'Keine erhaltenen Einladungen.',
+        // La recherche d'« Invitations reçues » (décision 2026-12-14-invitations-recues-liste).
+        'received_search' => 'Partner suchen',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'Neues Mitglied',
         'joined_body' => ':name ist „:partner“ beigetreten.',
         'joined_body_by' => ':name ist „:partner“ auf Einladung von :inviter beigetreten.',
         'joined_subject' => ':name ist „:partner“ auf :app beigetreten',
         'joined_sms' => ':app: :name ist „:partner“ beigetreten.',
+        // Un invité a refusé, signalé comme une acceptation (décision 2026-12-13-invitation-refusee-signalee).
+        'declined_title' => 'Einladung abgelehnt',
+        'declined_body' => ':name hat abgelehnt, „:partner“ beizutreten.',
+        'declined_subject' => ':name hat abgelehnt, „:partner“ auf :app beizutreten',
+        'declined_sms' => ':app: :name hat abgelehnt, „:partner“ beizutreten.',
         'body' => 'Sie sind eingeladen, dem Partner „:partner“ beizutreten.',
         'subject' => 'Einladung zu „:partner“ auf :app',
         'greeting' => 'Hallo,',
@@ -236,15 +243,25 @@ return [
         'decline' => 'Ablehnen',
         'accept_title' => 'Einladung annehmen',
         // Le titre du panneau d'une invitation reçue (décision 2026-12-13-invitation-recue-formulaire).
-        'join_title' => 'Mitglied werden',
+        'join_title' => 'Erhaltene Einladung',
         'decline_title' => 'Einladung ablehnen',
-        'accept_description' => 'Als Mitglied lesen Sie seine Nachrichten und seine Mitglieder sehen Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer.',
+        'accept_description' => 'Wenn Sie zustimmen, Mitglied zu werden, lesen Sie seine Nachrichten und seine Mitglieder sehen Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer.',
         'decline_description' => 'Die Einladung wird abgelehnt; Sie treten diesem Partner nicht bei.',
         'accept_done' => 'Sie sind Mitglied.',
         'decline_done' => 'Einladung abgelehnt.',
         'contact' => 'Kontakt',
         'expires' => 'Läuft ab am',
         'expires_on' => 'Läuft ab am :date',
+        // Sous le contact d'une invitation en attente (décision 2026-12-13-invitation-invitee-par).
+        'invited_by' => 'Eingeladen von :name',
+        // La recherche d'« Invitations en attente » (décision 2026-12-13-invitations-recherche).
+        'search' => 'E-Mail oder Telefonnummer suchen',
+        // En tête d'« Invitations en attente » (décision 2026-12-13-invitations-nombre).
+        'pending_heading' => '{1} :count ausstehende Einladung|[2,*] :count ausstehende Einladungen',
+        // La deuxième ligne du bloc « Invitations en attente », sans invitation (décision 2026-12-14-bloc-invitations).
+        'none_short' => 'Keine ausstehenden Einladungen',
+        // `partner:purge-invitations` (décision 2026-12-14-purge-invitations).
+        'purged' => '{0} Keine abgelaufene Einladung.|{1} :count abgelaufene Einladung gelöscht.|[2,*] :count abgelaufene Einladungen gelöscht.',
         'pending' => 'Ausstehende Einladungen',
         'pending_one' => 'Ausstehende Einladung',
         'none' => 'Keine ausstehenden Einladungen.',

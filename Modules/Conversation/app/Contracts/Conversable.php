@@ -61,4 +61,11 @@ interface Conversable
 
     /** Le libellé d'une ligne de sa conversation, dans la langue courante : « Message », « Demande de séjour acceptée »… */
     public function conversationStepLabel(ConversationMessage $step): string;
+
+    /**
+     * Le texte d'une ligne de sa conversation, dans la langue courante : son message, ou, pour une étape qui n'en a pas,
+     * une phrase composée à la lecture (« Awa Ngono a rejoint « Yamo » sur invitation de Paul Etoa. », décision
+     * 2026-12-13-nouveau-membre-dans-le-fil) ; `null` : aucun.
+     */
+    public function conversationStepText(ConversationMessage $step): ?string;
 }

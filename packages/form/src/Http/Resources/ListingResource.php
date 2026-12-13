@@ -44,8 +44,8 @@ class ListingResource extends JsonResource
             'heading' => $silent ? null : $this->resource->headingFor($filters, is_string($search) ? $search : null),
             /** Text displayed when the list is empty; then no heading. */
             'empty' => $empty,
-            /** Create button: label and form opened; absent for a read-only list. */
-            'create' => $this->resource->create(),
+            /** Create button: label and form opened (bound to `record`, with an `icon`, if any); absent for a read-only list. */
+            'create' => $this->resource->createFor($filters),
             /** A link under the search field that opens an app screen; absent: none (decision 2026-12-05-lien-sous-la-recherche). */
             ...(($topLink = $this->resource->topLinkFor($filters)) === null ? [] : ['top_link' => $topLink]),
             /** Button of the fixed bottom bar: label, form (bound to `record`, if any) or app screen opened; `null`: none. */

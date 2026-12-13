@@ -16,7 +16,7 @@ use Modules\Partner\Models\PartnerInvitation;
 /**
  * Une invitation en attente, pour un administrateur du partenaire, dans un panneau (décision
  * 2026-12-05-invitations-partenaire) ; l'enregistrement « 12.7 » (le partenaire, puis l'invitation). Le contact saisi,
- * masqué, et l'expiration, à lire ; « Annuler l'invitation », en rouge, après confirmation. Jamais un nom.
+ * en entier (décision 2026-12-13-invitations-contact-entier), et l'expiration, à lire ; « Annuler l'invitation », en rouge, après confirmation. Jamais un nom.
  */
 class PartnerInvitationForm extends Form
 {
@@ -67,7 +67,7 @@ class PartnerInvitationForm extends Form
         }
 
         return [
-            Field::text('contact')->label(__('partner::partner.invitation.contact'))->default($invitation->maskedContact())->readonly(),
+            Field::text('contact')->label(__('partner::partner.invitation.contact'))->default($invitation->displayContact())->readonly(),
             Field::text('expires_at')->label(__('partner::partner.invitation.expires'))->default($invitation->expires_at->copy()->locale(app()->getLocale())->isoFormat('ll'))->readonly(),
         ];
     }

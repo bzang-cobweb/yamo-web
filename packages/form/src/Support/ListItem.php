@@ -423,15 +423,22 @@ final class ListItem
      * form `$form` bound to `$record`, or opens the app screen `$link`
      * (« /offers/12/calendar »). Style: `primary`, `destructive` or `default`. With
      * `$filter`, the screen `$link` opens with these filters already chosen, stored under the name
-     * `$list` (« notifications »), like a counter (decision 2026-11-21-lien-notifications).
+     * `$list` (« notifications »), like a counter (decision 2026-11-21-lien-notifications). With `$icon` (per platform),
+     * a text link with that icon rather than a bordered button, red when `destructive` (« Annuler l'invitation », decision
+     * 2026-12-13-annuler-invitation-sur-la-carte).
      *
      * @param  array<string, string>|null  $filter
+     * @param  array{ios: string, android: string}|null  $icon
      */
-    public function action(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null): self
+    public function action(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null, ?array $icon = null): self
     {
         // `$opensIn` with `$form`: `sheet`, the form opens in a panel at the height it serves (the calendar's cards,
         // decision 2026-12-07-calendrier-boutons-en-panneau).
-        $this->actions[] = [...$this->describeAction($label, $style, $confirm, $submission, $form, $record, $link, $filter, $list, $panel), ...($opensIn === null ? [] : ['opens_in' => $opensIn])];
+        $this->actions[] = [
+            ...$this->describeAction($label, $style, $confirm, $submission, $form, $record, $link, $filter, $list, $panel),
+            ...($opensIn === null ? [] : ['opens_in' => $opensIn]),
+            ...($icon === null ? [] : ['icon' => $icon]),
+        ];
 
         return $this;
     }
@@ -443,9 +450,11 @@ final class ListItem
      *
      * @param  array<string, string>|null  $filter
      */
-    public function tap(string $label, ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null): self
+    public function tap(string $label, ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null): self
     {
-        $this->tap = $this->describeAction($label, 'default', $confirm, $submission, $form, $record, $link, $filter, $list, $panel);
+        // `$opensIn` with `$form`: `sheet`, the form opens in a panel, like a button of the card (an invitation received,
+        // decision 2026-12-14-invitations-recues-liste).
+        $this->tap = [...$this->describeAction($label, 'default', $confirm, $submission, $form, $record, $link, $filter, $list, $panel), ...($opensIn === null ? [] : ['opens_in' => $opensIn])];
 
         return $this;
     }
@@ -489,6 +498,7 @@ final class ListItem
             ...(isset($action['filter']) ? ['list' => $action['list'], 'filter' => $action['filter']] : []),
             ...(isset($action['panel']) ? ['panel' => $action['panel']] : []),
             ...(isset($action['opens_in']) ? ['opens_in' => $action['opens_in']] : []),
+            ...(isset($action['icon']) ? ['icon' => $action['icon']] : []),
         ];
     }
 

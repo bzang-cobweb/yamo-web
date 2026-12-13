@@ -12,6 +12,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
+use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Enums\PartnerStatusEnum;
@@ -26,6 +27,7 @@ use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Lists\PartnerInvitationsListing;
 use Modules\Partner\Lists\PartnerListing;
 use Modules\Partner\Lists\PartnerMembersListing;
+use Modules\Partner\Lists\ReceivedInvitationsListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Policies\PartnerPolicy;
@@ -108,6 +110,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // Les membres d'un partenaire, depuis sa page (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
         $this->app->make(ListingRegistry::class)->register(PartnerMembersListing::class);
         $this->app->make(ListingRegistry::class)->register(PartnerInvitationsListing::class);
+        $this->app->make(ListingRegistry::class)->register(ReceivedInvitationsListing::class);
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('partner', fn (): string => __('partner::partner.member.group'), 40);
         // La page d'un partenaire, un sous-menu du profil (décision 2026-12-05-page-partenaire).
@@ -134,7 +137,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
      * @var string[]
      */
     /** @var list<class-string> */
-    protected array $commands = [StartPartnerThreadsCommand::class, ResetPartnersCommand::class];
+    protected array $commands = [StartPartnerThreadsCommand::class, ResetPartnersCommand::class, PurgeExpiredInvitationsCommand::class];
 
     /**
      * Provider classes to register.

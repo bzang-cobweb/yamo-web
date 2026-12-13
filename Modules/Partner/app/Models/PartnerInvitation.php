@@ -8,13 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
-use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Partner\Enums\PartnerInvitationStatusEnum;
 
 /**
  * Une invitation à rejoindre un partenaire (décision 2026-12-05-invitations-partenaire) : le contact saisi par un
  * administrateur (`channel` : `email` ou `phone`, `contact` normalisé), le compte rattaché (`user_id`) quand ce contact
- * est vérifié sur un compte, le statut, l'expiration (14 jours par défaut, réglable dans le back-office).
+ * est vérifié sur un compte, le statut, l'expiration (14 jours par défaut, réglable dans le back-office). Elle ne vit
+ * que tant qu'elle attend une réponse : acceptée, refusée ou annulée, elle est supprimée ; expirée, elle est purgée chaque
+ * jour par `partner:purge-invitations` (décisions 2026-12-13-invitations-supprimees et 2026-12-14-purge-invitations).
  *
  * @property int $id
  * @property int $partner_id
@@ -27,6 +29,7 @@ use Modules\Partner\Enums\PartnerInvitationStatusEnum;
  * @property Carbon|null $responded_at
  * @property-read Partner $partner
  * @property-read User|null $user
+ * @property-read User|null $inviter
  */
 class PartnerInvitation extends Model
 {
@@ -55,6 +58,12 @@ class PartnerInvitation extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
+    }
+
+    /** L'administrateur qui a invité ; `null` si son compte a été supprimé. @return BelongsTo<User, $this> */
+    public function inviter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_by');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -96,29 +105,12 @@ class PartnerInvitation extends Model
         return $this->status === PartnerInvitationStatusEnum::PENDING && $this->expires_at->isFuture();
     }
 
-    /** Le contact, masqué : « j•••@domaine », « +237 ••• 67 » ; jamais un nom. */
-    public function maskedContact(): string
-    {
-        return $this->channel === self::EMAIL ? Masks::email($this->contact) : Masks::phone($this->contact);
-    }
-
     /**
-     * Sa pastille : « En attente », « Acceptée », « Refusée », « Annulée » ou « Expirée ».
-     *
-     * @return array{label: string, tone: string}
+     * Le contact, en entier : l'e-mail, ou le téléphone au format international ; jamais un nom (décision
+     * 2026-12-13-invitations-contact-entier, comme les coordonnées des membres).
      */
-    public function statusTag(): array
+    public function displayContact(): string
     {
-        $key = $this->status === PartnerInvitationStatusEnum::PENDING && ! $this->isOpen() ? 'expired' : $this->status->value;
-
-        return [
-            'label' => (string) __('partner::partner.invitation.statuses.'.$key),
-            'tone' => match ($key) {
-                'pending' => 'warning',
-                'accepted' => 'success',
-                'declined' => 'danger',
-                default => 'neutral',
-            },
-        ];
+        return $this->channel === self::EMAIL ? $this->contact : PhoneNumbers::international($this->contact);
     }
 }

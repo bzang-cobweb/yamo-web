@@ -11,6 +11,7 @@ use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Notifications\PartnerMemberDeclined;
 use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerNotification;
 
@@ -115,19 +116,35 @@ class PartnerNotifierService
      */
     public function memberJoined(Partner $partner, User $member, int|string|null $inviterId): void
     {
-        $admins = $partner->users()->wherePivot('is_admin', true)->whereKeyNot($member->getKey())->orderBy('users.id')->get();
+        $this->invitationAnswered($partner, $member, $inviterId, 'member_joined', PartnerMemberJoined::class);
+    }
+
+    /** Un invité a refusé : signalé comme une acceptation (décision 2026-12-13-invitation-refusee-signalee). */
+    public function memberDeclined(Partner $partner, User $invitee, int|string|null $inviterId): void
+    {
+        $this->invitationAnswered($partner, $invitee, $inviterId, 'member_declined', PartnerMemberDeclined::class);
+    }
+
+    /**
+     * Une réponse à une invitation : l'étape dans le fil, de la part de l'invité, lue par tous les membres, non lue chez
+     * celui qui l'a invité (sinon le premier administrateur) ; l'alerte à lui seul.
+     *
+     * @param  class-string<PartnerMemberJoined>  $notification
+     */
+    private function invitationAnswered(Partner $partner, User $invitee, int|string|null $inviterId, string $event, string $notification): void
+    {
+        $admins = $partner->users()->wherePivot('is_admin', true)->whereKeyNot($invitee->getKey())->orderBy('users.id')->get();
         $recipient = $admins->first(fn (User $admin): bool => (string) $admin->getKey() === (string) $inviterId) ?? $admins->first();
         if ($recipient === null) {
             return;
         }
 
         $inviter = $inviterId === null ? null : User::query()->find($inviterId);
-        $this->step($partner, $member->getKey(), 'member_joined', null, [$recipient], ['member_id' => (int) $member->getKey(), 'inviter_id' => $inviterId === null ? null : (int) $inviterId]);
-        $recipient->notify(new PartnerMemberJoined($partner, $member, $inviter));
-        $others = $admins->reject(fn (User $admin): bool => $admin->is($recipient));
-        if ($others->isNotEmpty()) {
-            Notification::send($others, new PartnerMemberJoined($partner, $member, $inviter));
-        }
+        // L'étape, lue par tous les membres avec sa phrase ; non lue chez son destinataire.
+        $this->step($partner, $invitee->getKey(), $event, null, [$recipient], ['member_id' => (int) $invitee->getKey(), 'inviter_id' => $inviterId === null ? null : (int) $inviterId]);
+        // L'alerte : à celui qui l'a invité seulement (le premier administrateur s'il ne l'est plus) (décision
+        // 2026-12-13-nouveau-membre-dans-le-fil).
+        $recipient->notify(new $notification($partner, $invitee, $inviter));
     }
 
     /**
@@ -177,7 +194,7 @@ class PartnerNotifierService
      * Une étape du partenaire, une fois, dans sa conversation de validation (chantier 2026-12-08-conversations,
      * amendement A) : son statut (`pending`, `published`, `rejected`…), une modification ou un ajout de l'équipe
      * (`team_created`, `team_updated`), depuis l'app (`submitted_created`, `submitted_updated`, ses changements), un
-     * membre qui rejoint (`member_joined`). Une non lue pour le destinataire d'aujourd'hui seulement.
+     * membre qui rejoint (`member_joined`) ou un invité qui refuse (`member_declined`). Une non lue pour le destinataire d'aujourd'hui seulement.
      *
      * @param  list<User|null>  $recipients
      * @param  array<string, mixed>|null  $data

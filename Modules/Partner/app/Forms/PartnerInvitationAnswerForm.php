@@ -19,7 +19,7 @@ use Modules\Partner\Models\PartnerInvitation;
  * `PartnerInvitationDeclineForm`.
  *
  * Ouvert en panneau depuis « Invitations reçues », à la hauteur de son contenu (décision
- * 2026-12-13-invitation-recue-formulaire), titré « Devenir membre » : en tête le logo du partenaire, son nom et son slogan ; dessous ce
+ * 2026-12-13-invitation-recue-formulaire), titré « Invitation reçue » : en tête le logo du partenaire, son nom et son slogan ; dessous ce
  * que l'accepter implique, le bouton « Accepter », puis le lien rouge « Refuser », envoyé après confirmation.
  */
 class PartnerInvitationAnswerForm extends Form
@@ -69,13 +69,13 @@ class PartnerInvitationAnswerForm extends Form
         return $this->invitation === null || $this->answer() === self::ACCEPT ? '' : $this->partnerName();
     }
 
-    /** Pour l'accepter : « Devenir membre » (décision 2026-12-13-invitation-recue-formulaire). */
+    /** Pour l'accepter : « Invitation reçue » (décision 2026-12-13-invitation-recue-formulaire). */
     public function navigationTitle(): ?string
     {
         return (string) __('partner::partner.invitation.'.($this->answer() === self::ACCEPT ? 'join' : $this->answer()).'_title');
     }
 
-    /** Pour l'accepter : « Expire le 27 déc. 2026 » sous « Devenir membre » (décision 2026-12-13-panneau-sous-titre). */
+    /** Pour l'accepter : « Expire le 27 déc. 2026 » sous « Invitation reçue » (décision 2026-12-13-panneau-sous-titre). */
     public function navigationSubtitle(): ?string
     {
         if ($this->invitation === null || $this->answer() !== self::ACCEPT) {

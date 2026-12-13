@@ -336,13 +336,27 @@ abstract class Listing
     }
 
     /**
+     * The create link for these filters (`create()` by default): with `record`, its form is bound to it and opens in a
+     * panel, with `icon` (per platform) drawn before the label (« Inviter un membre » in a partner's pending invitations,
+     * decision 2026-12-14-inviter-sous-la-recherche).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{label: string, form: string, record?: string, icon?: array{ios: string, android: string}}|null
+     */
+    public function createFor(array $filters): ?array
+    {
+        return $this->create();
+    }
+
+    /**
      * A link under the search field, in the place of the create link, that opens an app screen (`link`: « Invitations
      * en attente » in « Mes partenaires », decision 2026-12-05-lien-sous-la-recherche); with an `icon` (per platform)
      * and a `count`, drawn like « Filtres » with the number in a badge (decision 2026-12-05-lien-invitations-icone-badge);
-     * none by default.
+     * none by default. With `list` and `filter`, the app opens that list with these filters already chosen (the pending
+     * invitations of a partner, decision 2026-12-13-membres-invitations-en-attente).
      *
      * @param  array<string, mixed>  $filters
-     * @return array{label: string, link: string, icon?: array{ios: string, android: string}, count?: int}|null
+     * @return array{label: string, link: string, icon?: array{ios: string, android: string}, count?: int, list?: string, filter?: array<string, string>}|null
      */
     public function topLinkFor(array $filters): ?array
     {

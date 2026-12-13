@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Partner\Forms\PartnerInviteForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Models\Partner;
 
@@ -79,23 +78,6 @@ class PartnerMembersListing extends Listing
     }
 
     /**
-     * Pour un administrateur : « Inviter un membre » (le formulaire `partner.invite`, en panneau) et « Invitations en
-     * attente » (la liste `partner.invitations`, en panneau) (décision 2026-12-05-invitations-partenaire).
-     */
-    public function headerActionsFor(array $filters): array
-    {
-        $partner = $this->chosen($filters);
-        if ($partner === null || ! $this->user instanceof User || Gate::forUser($this->user)->denies('manageMembers', $partner)) {
-            return [];
-        }
-
-        return [
-            $this->headerAction(__('partner::partner.invitation.invite'), form: PartnerInviteForm::name(), record: $partner->getKey()),
-            $this->headerAction(__('partner::partner.invitation.pending'), list: PartnerInvitationsListing::name(), filter: PartnerInvitationsListing::filterFor($partner)),
-        ];
-    }
-
-    /**
      * @return Builder<User>
      */
     public function query(): Builder
@@ -114,7 +96,7 @@ class PartnerMembersListing extends Listing
         }
         $query->join(Partner::MEMBERS_TABLE, 'partner_users.user_id', '=', 'users.id')
             ->where('partner_users.partner_id', $partner->getKey())
-            ->select('users.*', 'partner_users.is_admin as partner_is_admin')
+            ->select('users.*', 'partner_users.is_admin as partner_is_admin', 'partner_users.created_at as partner_joined_at')
             ->orderByDesc('partner_users.is_admin')
             ->orderBy('users.first_name')
             ->orderBy('users.id');
@@ -128,7 +110,8 @@ class PartnerMembersListing extends Listing
     public function item(Model $record): ListItem
     {
         /** @var User $record */
-        $item = ListItem::make($record->getKey(), (string) $record->full_name, null)
+        // Sous son nom, depuis quand il est membre (décision 2026-12-14-membres-depuis).
+        $item = ListItem::make($record->getKey(), (string) $record->full_name, Partner::memberSince($record->getAttribute('partner_joined_at')))
             // Sa photo ronde, sinon l'icône d'utilisateur, comme le profil (décision 2026-12-13-membres-partenaire-icone).
             ->avatar(MediaUrl::onRequestHost($record->publicAvatarUrl('list')), '');
         if ((bool) $record->getAttribute('partner_is_admin')) {
