@@ -141,14 +141,14 @@ class PartnerMemberForm extends Form
         }
 
         $actions = [];
-        // Son téléphone et son e-mail, en entier ; ils ouvrent l'appel et l'e-mail (décision
+        // Son téléphone et son e-mail, en entier, sans libellé ; ils ouvrent l'appel et l'e-mail (décision
         // 2026-12-13-membre-coordonnees-entieres).
         if ($member->phone !== null && $member->phone !== '') {
             $phone = PhoneNumbers::international($member->phone);
-            $actions[] = FormAction::link($phone)->key('phone')->prefix(__('partner::mobile.partners.phone'))->url('tel:'.preg_replace('/\s+/', '', $phone));
+            $actions[] = FormAction::link($phone)->key('phone')->url('tel:'.preg_replace('/\s+/', '', $phone));
         }
         if ($member->email !== null && $member->email !== '') {
-            $actions[] = FormAction::link((string) $member->email)->key('email')->prefix(__('partner::mobile.partners.email'))->url('mailto:'.$member->email);
+            $actions[] = FormAction::link((string) $member->email)->key('email')->url('mailto:'.$member->email);
         }
 
         // Un administrateur gère les autres comptes, pas le sien (décisions 2026-11-27-membre-administrateur et
