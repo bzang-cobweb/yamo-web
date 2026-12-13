@@ -233,8 +233,8 @@ class PartnerSpaceApiTest extends TestCase
         // Le nombre suit la recherche, comme toutes les listes (demande du 2026-12-10).
         $found = $this->asUser($admin)->getJson('/api/v1/lists/partner.members?'.http_build_query(['search' => 'Bertrand', 'filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $this->assertSame(['1 membre', ['Bertrand Mbia']], [$found['heading']['title'], array_column($found['items'], 'title')]);
-        // Sous son nom (décision 2026-12-13-pastille-sous-le-nom).
-        $this->assertSame(['Administrateur', 'below'], [$list['items'][0]['tag']['label'], $list['items'][0]['tag']['position']]);
+        // Flottante, en haut à droite (décision 2026-12-13-pastille-en-haut-a-droite).
+        $this->assertSame(['Administrateur', 'top_right'], [$list['items'][0]['tag']['label'], $list['items'][0]['tag']['position']]);
         // Sans photo : l'icône d'utilisateur, pas d'initiales (décision 2026-12-13-membres-partenaire-icone).
         $this->assertSame([null, 'avatar', ''], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
         // Le panneau d'un membre : le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi).

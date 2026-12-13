@@ -540,13 +540,14 @@ final class ListItem
     }
 
     /**
-     * The status badge set by `tag()`, right under the title rather than on its own line above it (the « Administrateur »
-     * badge of a partner's member, decision 2026-12-13-pastille-sous-le-nom). No effect without a badge.
+     * The status badge set by `tag()`, floating at the top right of the card rather than on its own line above the title
+     * (the « Administrateur » badge of a partner's member, decision 2026-12-13-pastille-en-haut-a-droite). No effect
+     * without a badge.
      */
-    public function tagBelow(): self
+    public function tagTopRight(): self
     {
         if ($this->tag !== null) {
-            $this->tag['position'] = 'below';
+            $this->tag['position'] = 'top_right';
         }
 
         return $this;
