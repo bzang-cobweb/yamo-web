@@ -70,7 +70,7 @@ final class PartnerSpaceMenu
         if (Gate::forUser($user)->allows('update', $partner)) {
             $links[] = $this->entry('information', __('partner::partner.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('partner::partner.space.information_description'), ['menu' => self::name($partner).'.info']);
         }
-        // « Membres » : la liste de ses comptes, avec « Administrateur » et « Retirer du groupe » pour un administrateur
+        // « Membres » : la liste de ses comptes, avec « Administrateur » et « Retirer membre » pour un administrateur
         // (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
         $members = $partner->users()->count();
         $links[] = $this->entry('members', __('partner::partner.member.members'), ['ios' => 'person.2', 'android' => 'group'], trans_choice('partner::partner.member.members_count', $members, ['count' => $members]), ['list' => PartnerMembersListing::name(), 'filter' => PartnerMembersListing::filterFor($partner)]);

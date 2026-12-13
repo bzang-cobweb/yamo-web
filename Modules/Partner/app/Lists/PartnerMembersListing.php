@@ -20,7 +20,7 @@ use Modules\Partner\Models\Partner;
  * par « Membres » de sa page ; le partenaire en champ caché (`partner`). Pour ses comptes rattachés seulement ; un autre
  * compte : aucun membre.
  * - Une carte par compte : sa photo (sinon ses initiales), son nom, « Administrateur » en pastille ; elle ouvre son
- *   panneau, celui du fil : téléphone, e-mail, « Administrateur » et « Retirer du groupe » pour un administrateur
+ *   panneau, celui du fil : téléphone, e-mail, « Administrateur » et « Retirer membre » pour un administrateur
  *   (décision 2026-12-05-membres-panneau).
  * - Les administrateurs d'abord, puis par nom.
  * - Pour un administrateur, le menu ⋮ : « Inviter un membre » et « Invitations en attente » (décision
@@ -136,13 +136,14 @@ class PartnerMembersListing extends Listing
             $item->tag(__('partner::partner.fields.is_admin'), 'success')->tagTopRight();
         }
         // Toucher un membre ouvre son panneau, le même que dans le fil : sa photo, son téléphone, son e-mail, et pour un
-        // administrateur « Administrateur » et « Retirer du groupe » (décision 2026-12-05-membres-panneau).
+        // administrateur « Administrateur » et « Retirer membre » (décision 2026-12-05-membres-panneau).
         $partner = $this->partner instanceof Partner ? $this->partner : null;
 
         return $partner === null
             ? $item->link('/members/'.$record->getKey())
-            // Le formulaire servi `partner.member`, dans le panneau `form` (décision 2026-12-05-membre-formulaire-servi).
-            : $item->tap((string) $record->full_name, panel: 'form', record: '/profile/'.PartnerMemberForm::name().'?record='.PartnerMemberForm::record($partner, $record));
+            // Le formulaire servi `partner.member`, dans le panneau `form` (décision 2026-12-05-membre-formulaire-servi) ;
+            // sans libellé, le panneau n'a pas de titre (décision 2026-12-13-panneau-sans-titre).
+            : $item->tap('', panel: 'form', record: '/profile/'.PartnerMemberForm::name().'?record='.PartnerMemberForm::record($partner, $record));
     }
 
     /** Le filtre d'un lien : la liste des membres de `$partner`. */

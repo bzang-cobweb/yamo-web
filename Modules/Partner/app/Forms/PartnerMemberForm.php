@@ -21,8 +21,8 @@ use Modules\Partner\Models\Partner;
  * - En tête : sa photo ronde (sinon ses initiales), bordée de vert s'il est en ligne, et son nom.
  * - Son téléphone et son e-mail, en entier, qui ouvrent l'appel et l'e-mail (entre comptes d'un même partenaire,
  *   décision 2026-12-13-membre-coordonnees-entieres).
- * - Pour un administrateur qui regarde un autre compte : « Faire administrateur » ou « Retirer l'administrateur »,
- *   enregistré aussitôt, puis « Retirer du groupe », en rouge, après confirmation.
+ * - Pour un administrateur qui regarde un autre compte : « Donner rôle administrateur » ou « Retirer rôle administrateur »,
+ *   enregistré aussitôt, puis « Retirer membre », en rouge, après confirmation.
  * Pas de bouton d'envoi.
  */
 class PartnerMemberForm extends Form
@@ -71,10 +71,10 @@ class PartnerMemberForm extends Form
         return [];
     }
 
-    /** Son nom, dans la barre du panneau. */
+    /** Pas de titre dans la barre du panneau : son nom est sous sa photo (décision 2026-12-13-panneau-sans-titre). */
     public function title(): string
     {
-        return (string) $this->member?->full_name;
+        return '';
     }
 
     public function titleAlign(): string
@@ -158,8 +158,11 @@ class PartnerMemberForm extends Form
         }
         $parameters = ['partner' => $partner->getKey(), 'user' => $member->getKey()];
         $admin = $partner->hasAdmin($member->getKey());
-        $actions[] = FormAction::button($admin ? __('partner::partner.member.unmake_admin') : __('partner::partner.member.make_admin'))
+        // Un lien, comme « Retirer membre », pas un bouton (décision 2026-12-13-membre-administrateur-en-lien).
+        $actions[] = FormAction::link($admin ? __('partner::partner.member.unmake_admin') : __('partner::partner.member.make_admin'))
             ->key('admin')
+            // En rouge, l'un comme l'autre (décision 2026-12-13-membre-administrateur-en-lien).
+            ->destructive()
             ->spaced()
             ->submission(Submission::toRoute('api.v1.partners.members.update', SuccessAction::RELOAD, $admin ? __('partner::partner.member.admin_unmade') : __('partner::partner.member.admin_made'), parameters: $parameters))
             ->body(['is_admin' => ! $admin]);

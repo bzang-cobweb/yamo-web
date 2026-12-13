@@ -23,7 +23,7 @@ return [
         // L'interrupteur du panneau d'un membre (décision 2026-11-27-membre-administrateur).
         'admin' => 'Administrator',
         // Retirer un membre, depuis son panneau (décision 2026-11-27-membre-retirer).
-        'member_remove' => 'Remove from group',
+        'member_remove' => 'Remove member',
         'member_remove_confirm' => 'Remove this member from the group?',
         'member_removed' => 'Member removed.',
         // Le titre de la bande des partenaires, sur l'accueil (décision 2026-11-23-module-partenaires).
