@@ -160,6 +160,32 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
     }
 
     /**
+     * Le compte `$userId` est son seul administrateur : il ne perd ce rôle ni n'est détaché tant que d'autres comptes y
+     * restent (décision 2026-12-13-partenaire-toujours-un-administrateur).
+     */
+    public function isLastAdmin(int|string $userId): bool
+    {
+        $admins = $this->users()->wherePivot('is_admin', true)->pluck('users.id')->map(fn ($id): int => (int) $id);
+
+        return $admins->count() === 1 && $admins->first() === (int) $userId;
+    }
+
+    /**
+     * Toujours un administrateur : sans aucun, le premier compte rattaché le devient (décision
+     * 2026-12-13-partenaire-toujours-un-administrateur).
+     */
+    public function ensureAdmin(): void
+    {
+        if ($this->users()->wherePivot('is_admin', true)->exists()) {
+            return;
+        }
+        $first = $this->users()->orderBy(self::MEMBERS_TABLE.'.created_at')->orderBy(self::MEMBERS_TABLE.'.id')->first();
+        if ($first !== null) {
+            $this->users()->updateExistingPivot($first->getKey(), ['is_admin' => true]);
+        }
+    }
+
+    /**
      * Le compte `$userId` lui est-il rattaché ?
      */
     public function isAdministeredBy(int|string|null $userId): bool

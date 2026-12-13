@@ -18,7 +18,8 @@ use Modules\Partner\Services\PartnerNotifierService;
 /**
  * Les comptes rattachés à un partenaire (décision 2026-11-24-partenaires-par-les-membres) : ils le modifient depuis
  * l'app ; un administrateur (`is_admin`) peut aussi le retirer. On les rattache et on les détache ici, et on coche
- * qui est administrateur ; il faut pouvoir modifier le partenaire.
+ * qui est administrateur ; il faut pouvoir modifier le partenaire. Toujours un administrateur : le premier rattaché le
+ * devient, le dernier ne perd ni son rôle ni son rattachement (décision 2026-12-13-partenaire-toujours-un-administrateur).
  */
 class UsersRelationManager extends RelationManager
 {
@@ -47,23 +48,47 @@ class UsersRelationManager extends RelationManager
                         $action->getRecordSelect(),
                         Toggle::make('is_admin')->label(__('partner::partner.fields.is_admin')),
                     ])
-                    // Le premier compte rattaché ouvre son fil, s'il n'en a pas (décision 2026-12-03-partenaire-fil-des-le-depart).
-                    ->after(fn () => app(PartnerNotifierService::class)->startThread($this->getOwnerRecord()))
+                    // Le premier compte rattaché ouvre son fil, s'il n'en a pas (décision 2026-12-03-partenaire-fil-des-le-depart) ;
+                    // sans administrateur encore, il le devient (décision 2026-12-13-partenaire-toujours-un-administrateur).
+                    ->after(function (): void {
+                        $this->partner()->ensureAdmin();
+                        app(PartnerNotifierService::class)->startThread($this->partner());
+                    })
                     ->visible(fn (): bool => $this->canManage()),
             ])
             ->recordActions([
                 // Administrateur ou pas : un geste.
                 Action::make('toggleAdmin')
                     ->label(fn (User $record): string => $record->pivot->is_admin ? __('partner::partner.fields.remove_admin') : __('partner::partner.fields.make_admin'))
-                    ->action(fn (User $record) => $this->getOwnerRecord()->users()->updateExistingPivot($record->getKey(), ['is_admin' => ! $record->pivot->is_admin]))
-                    ->visible(fn (): bool => $this->canManage()),
-                DetachAction::make()->visible(fn (): bool => $this->canManage()),
+                    ->action(function (User $record): void {
+                        // Le dernier administrateur garde son rôle (décision 2026-12-13-partenaire-toujours-un-administrateur).
+                        if ($this->keepsLastAdmin($record)) {
+                            return;
+                        }
+                        $this->partner()->users()->updateExistingPivot($record->getKey(), ['is_admin' => ! $record->pivot->is_admin]);
+                    })
+                    ->visible(fn (User $record): bool => $this->canManage() && ! $this->keepsLastAdmin($record)),
+                DetachAction::make()->visible(fn (User $record): bool => $this->canDetach($record)),
             ]);
     }
 
     private function canManage(): bool
     {
         return (bool) auth()->user()?->can('update', $this->getOwnerRecord());
+    }
+
+    private function partner(): Partner
+    {
+        /** @var Partner $partner */
+        $partner = $this->getOwnerRecord();
+
+        return $partner;
+    }
+
+    /** Son seul administrateur, avec d'autres comptes encore rattachés : ni son rôle ni son rattachement ne se retirent. */
+    private function keepsLastAdmin(User $record): bool
+    {
+        return $this->partner()->isLastAdmin($record->getKey()) && $this->partner()->users()->count() > 1;
     }
 
     /**
@@ -87,6 +112,6 @@ class UsersRelationManager extends RelationManager
 
     protected function canDetach(Model $record): bool
     {
-        return $this->canManage();
+        return $this->canManage() && ! ($record instanceof User && $this->keepsLastAdmin($record));
     }
 }

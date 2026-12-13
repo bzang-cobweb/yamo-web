@@ -124,6 +124,31 @@ class PartnerResourceTest extends AuthFilamentTestCase
         Livewire::test(ListPartners::class)->filterTable('proposed', true)->assertCanSeeTableRecords([$partner])->assertCanNotSeeTableRecords([$alone]);
     }
 
+    public function test_a_partner_always_keeps_an_admin_in_the_back_office(): void
+    {
+        // Décision 2026-12-13-partenaire-toujours-un-administrateur.
+        $this->actingAsUserWith(PermissionEnum::VIEW_PARTNERS, PermissionEnum::UPDATE_PARTNERS);
+        $partner = Partner::factory()->for(Country::factory()->create())->create();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $manager = fn () => Livewire::test(UsersRelationManager::class, ['ownerRecord' => $partner, 'pageClass' => EditPartner::class]);
+
+        // Sans administrateur, le premier rattaché le devient, même sans cocher la case ; le suivant non.
+        $manager()->callTableAction('attach', data: ['recordId' => $first->getKey(), 'is_admin' => false])->assertHasNoTableActionErrors();
+        $this->assertTrue($partner->hasAdmin($first->getKey()));
+        $manager()->callTableAction('attach', data: ['recordId' => $second->getKey(), 'is_admin' => false])->assertHasNoTableActionErrors();
+        $this->assertFalse($partner->hasAdmin($second->getKey()));
+
+        // Le dernier administrateur ne perd ni son rôle ni son rattachement.
+        $manager()->assertTableActionHidden('toggleAdmin', $first)->assertTableActionHidden('detach', $first)
+            ->assertTableActionVisible('toggleAdmin', $second)->assertTableActionVisible('detach', $second);
+
+        // Un second administrateur : le premier peut alors perdre son rôle.
+        $manager()->callTableAction('toggleAdmin', $second);
+        $manager()->assertTableActionVisible('toggleAdmin', $first)->callTableAction('toggleAdmin', $first);
+        $this->assertSame([false, true], [$partner->hasAdmin($first->getKey()), $partner->hasAdmin($second->getKey())]);
+    }
+
     public function test_the_phone_takes_the_partner_country_dial_code(): void
     {
         // Décision 2026-11-24-partenaire-telephone-pays.
