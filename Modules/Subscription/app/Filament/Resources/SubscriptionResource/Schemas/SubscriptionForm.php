@@ -12,7 +12,8 @@ use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * Un abonnement proposé (décision 2026-12-04-formules-abonnement) : pour quoi (offre, partenaire), son pays, sa durée en
- * mois, son prix dans la devise du pays (0 : gratuit), proposé ou non. Une seule durée par type et par pays.
+ * mois, son prix dans la devise du pays (0 : gratuit), proposé ou non, une seule fois par cible ou non. Une seule durée
+ * par type et par pays.
  */
 abstract class SubscriptionForm
 {
@@ -52,6 +53,11 @@ abstract class SubscriptionForm
                     ->label(__('subscription::subscription.plans.active'))
                     ->helperText(__('subscription::subscription.plans.help_active'))
                     ->default(true),
+                // Une seule fois par offre ou partenaire (décision 2026-12-13-formule-une-seule-fois).
+                Toggle::make('once_per_target')
+                    ->label(__('subscription::subscription.plans.once_per_target'))
+                    ->helperText(__('subscription::subscription.plans.help_once_per_target'))
+                    ->default(false),
             ]);
     }
 }

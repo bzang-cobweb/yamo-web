@@ -171,6 +171,13 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->call('save')
             ->assertHasNoFormErrors();
         $this->assertSame([55000, false], [$plan->fresh()->price, $plan->fresh()->active]);
-        Livewire::test(ListSubscriptions::class)->assertCanSeeTableRecords([$plan]);
+        // Une seule fois par offre ou partenaire : décochée par défaut, se coche (décision 2026-12-13-formule-une-seule-fois).
+        $this->assertFalse($plan->fresh()->once_per_target);
+        Livewire::test(EditSubscription::class, ['record' => $plan->getKey()])
+            ->fillForm(['once_per_target' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertTrue($plan->fresh()->once_per_target);
+        Livewire::test(ListSubscriptions::class)->assertCanSeeTableRecords([$plan])->assertTableColumnExists('once_per_target');
     }
 }

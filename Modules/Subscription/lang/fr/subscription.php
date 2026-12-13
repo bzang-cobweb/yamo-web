@@ -140,6 +140,10 @@ return [
         'active' => 'Proposé',
         'help_price' => 'Dans la devise du pays. 0 : gratuit, prolongé tout de suite.',
         'help_active' => "Décoché, il n'est plus proposé dans l'app ; les abonnements déjà pris le gardent.",
+        // Décision 2026-12-13-formule-une-seule-fois.
+        'once_per_target' => 'Une seule fois par offre ou partenaire',
+        'once_per_target_short' => 'Une seule fois',
+        'help_once_per_target' => "Coché, une offre ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
         'unique' => 'Un abonnement de cette durée existe déjà pour ce type et ce pays.',
     ],
     'user_plural' => 'Abonnements des membres',

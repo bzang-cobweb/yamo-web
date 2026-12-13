@@ -137,6 +137,10 @@ return [
         'active' => 'Angeboten',
         'help_price' => 'In der Währung des Landes. 0: kostenlos, sofort verlängert.',
         'help_active' => 'Nicht angehakt, wird es in der App nicht mehr angeboten; bereits genommene Abonnements behalten es.',
+        // Décision 2026-12-13-formule-une-seule-fois.
+        'once_per_target' => 'Nur einmal pro Angebot oder Partner',
+        'once_per_target_short' => 'Nur einmal',
+        'help_once_per_target' => 'Aktiviert: Ein Angebot oder Partner, der es schon hatte, sieht es nicht mehr unter den angebotenen Abonnements.',
         'unique' => 'Für diesen Typ und dieses Land gibt es bereits ein Abonnement dieser Dauer.',
     ],
     'user_plural' => 'Abonnements der Mitglieder',

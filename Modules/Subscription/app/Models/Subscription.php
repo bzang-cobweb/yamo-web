@@ -14,7 +14,9 @@ use Modules\Subscription\Database\Factories\SubscriptionFactory;
 /**
  * Une formule d'abonnement (table `subscriptions`, décision 2026-12-04-formules-abonnement) : ce qu'elle prolonge
  * (`type` : `offer`, `partner`), son pays, sa durée en mois et son prix dans la devise du pays (0 : gratuite), réglés au
- * back-office. L'app propose les formules actives du type et du pays de l'offre ou du partenaire à prolonger.
+ * back-office. L'app propose les formules actives du type et du pays de l'offre ou du partenaire à prolonger ; une
+ * formule « une seule fois » (`once_per_target`) ne l'est plus à une cible qui l'a déjà eue (décision
+ * 2026-12-13-formule-une-seule-fois).
  *
  * @property int $id
  * @property string $type
@@ -22,8 +24,9 @@ use Modules\Subscription\Database\Factories\SubscriptionFactory;
  * @property int $months
  * @property int $price
  * @property bool $active
+ * @property bool $once_per_target
  */
-#[Fillable(['type', 'country_id', 'months', 'price', 'active'])]
+#[Fillable(['type', 'country_id', 'months', 'price', 'active', 'once_per_target'])]
 class Subscription extends Model
 {
     /** @use HasFactory<SubscriptionFactory> */
@@ -40,6 +43,7 @@ class Subscription extends Model
             'months' => 'integer',
             'price' => 'integer',
             'active' => 'boolean',
+            'once_per_target' => 'boolean',
         ];
     }
 

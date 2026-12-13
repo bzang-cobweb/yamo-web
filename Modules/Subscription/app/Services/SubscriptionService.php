@@ -33,7 +33,8 @@ class SubscriptionService
     public function __construct(private readonly SubscribableTypes $types) {}
 
     /**
-     * Les formules proposées pour `$target` : celles de son type et de son pays, actives, la plus courte d'abord.
+     * Les formules proposées pour `$target` : celles de son type et de son pays, actives, la plus courte d'abord ; sans
+     * celles « une seule fois » qu'elle a déjà eues.
      *
      * @return Collection<int, Subscription>
      */
@@ -45,7 +46,13 @@ class SubscriptionService
             return new Collection;
         }
 
-        return Subscription::query()->offeredFor($type, $countryId)->with('country')->get();
+        // Une formule « une seule fois » déjà validée pour elle ne lui est plus proposée (décision
+        // 2026-12-13-formule-une-seule-fois).
+        $used = $target->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->pluck('subscription_id')->filter()->all();
+
+        return Subscription::query()->offeredFor($type, $countryId)
+            ->when($used !== [], fn ($query) => $query->where(fn ($query) => $query->where('once_per_target', false)->orWhereNotIn('id', $used)))
+            ->with('country')->get();
     }
 
     /** La formule `$planId` si elle est proposée pour `$target` ; sinon une erreur sur le champ `subscription`. */

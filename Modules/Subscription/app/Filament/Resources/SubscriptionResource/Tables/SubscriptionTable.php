@@ -38,6 +38,9 @@ abstract class SubscriptionTable
                 IconColumn::make('active')
                     ->label(__('subscription::subscription.plans.active'))
                     ->boolean(),
+                IconColumn::make('once_per_target')
+                    ->label(__('subscription::subscription.plans.once_per_target_short'))
+                    ->boolean(),
             ])
             ->filters([
                 SelectFilter::make('type')

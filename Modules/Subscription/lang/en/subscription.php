@@ -137,6 +137,10 @@ return [
         'active' => 'Offered',
         'help_price' => 'In the country currency. 0: free, extended at once.',
         'help_active' => 'Unchecked, it is no longer offered in the app; subscriptions already taken keep it.',
+        // Décision 2026-12-13-formule-une-seule-fois.
+        'once_per_target' => 'Once per offer or partner',
+        'once_per_target_short' => 'Once only',
+        'help_once_per_target' => 'When checked, an offer or partner that already had it no longer sees it among the subscriptions offered.',
         'unique' => 'A subscription of this duration already exists for this type and country.',
     ],
     'user_plural' => 'Member subscriptions',
