@@ -4,7 +4,6 @@ namespace Modules\Partner\Forms;
 
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
-use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\FormAction;
 use Bza\Form\Support\Submission;
@@ -12,7 +11,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Partner\Models\Partner;
 
 /**
@@ -20,8 +19,8 @@ use Modules\Partner\Models\Partner;
  * depuis la liste des membres et depuis le panneau « Membres » de son fil ; l'enregistrement « 12.5 » (le partenaire,
  * puis le compte). Pour les comptes rattachés au partenaire ; sinon 404.
  * - En tête : sa photo ronde (sinon ses initiales), bordée de vert s'il est en ligne, et son nom.
- * - Son téléphone et son e-mail, masqués, en champs à lire seulement (entre comptes d'un même partenaire, décisions
- *   2026-11-27-partenaire-membre-panneau et 2026-12-05-membre-coordonnees-lecture-seule).
+ * - Son téléphone et son e-mail, en entier, qui ouvrent l'appel et l'e-mail (entre comptes d'un même partenaire,
+ *   décision 2026-12-13-membre-coordonnees-entieres).
  * - Pour un administrateur qui regarde un autre compte : « Faire administrateur » ou « Retirer l'administrateur »,
  *   enregistré aussitôt, puis « Retirer du groupe », en rouge, après confirmation.
  * Pas de bouton d'envoi.
@@ -66,25 +65,10 @@ class PartnerMemberForm extends Form
         return $this;
     }
 
-    /**
-     * Son téléphone et son e-mail, masqués, en lecture seule : à lire, sans ouvrir l'appel ni l'e-mail (décision
-     * 2026-12-05-membre-coordonnees-lecture-seule) ; sans l'un ou l'autre, pas de champ.
-     */
+    /** Pas de champ : son téléphone et son e-mail sont des liens, sous l'en-tête (`afterSubmit`). */
     public function fields(): array
     {
-        $member = $this->member;
-        if ($member === null) {
-            return [];
-        }
-
-        return array_values(array_filter([
-            $member->phone !== null && $member->phone !== ''
-                ? Field::text('phone')->label(__('partner::mobile.partners.phone'))->default(Masks::phone($member->phone))->readonly()
-                : null,
-            $member->email !== null && $member->email !== ''
-                ? Field::text('email')->label(__('partner::mobile.partners.email'))->default(Masks::email($member->email))->readonly()
-                : null,
-        ]));
+        return [];
     }
 
     /** Son nom, dans la barre du panneau. */
@@ -157,6 +141,16 @@ class PartnerMemberForm extends Form
         }
 
         $actions = [];
+        // Son téléphone et son e-mail, en entier ; ils ouvrent l'appel et l'e-mail (décision
+        // 2026-12-13-membre-coordonnees-entieres).
+        if ($member->phone !== null && $member->phone !== '') {
+            $phone = PhoneNumbers::international($member->phone);
+            $actions[] = FormAction::link($phone)->key('phone')->prefix(__('partner::mobile.partners.phone'))->url('tel:'.preg_replace('/\s+/', '', $phone));
+        }
+        if ($member->email !== null && $member->email !== '') {
+            $actions[] = FormAction::link((string) $member->email)->key('email')->prefix(__('partner::mobile.partners.email'))->url('mailto:'.$member->email);
+        }
+
         // Un administrateur gère les autres comptes, pas le sien (décisions 2026-11-27-membre-administrateur et
         // 2026-11-27-membre-retirer).
         if (! $this->user instanceof User || $member->is($this->user) || Gate::forUser($this->user)->denies('manageMembers', $partner)) {

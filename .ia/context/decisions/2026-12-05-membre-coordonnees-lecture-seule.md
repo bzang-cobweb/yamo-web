@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-13-membre-coordonnees-entieres.md
+
 Remplace en partie : 2026-12-05-membre-formulaire-servi.md (le téléphone et l'e-mail en liens)
 
 # `2026-12-05` — Panneau d'un membre : téléphone et e-mail à lire, sans les ouvrir

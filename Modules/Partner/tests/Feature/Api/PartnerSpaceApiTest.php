@@ -277,12 +277,16 @@ class PartnerSpaceApiTest extends TestCase
         // Sous son nom, son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
         $this->assertSame('Membre depuis '.now()->locale('fr')->isoFormat('MMMM YYYY'), $data['avatar']['subtitle']);
         $actions = collect($data['after_submit'])->keyBy('key');
-        // Son e-mail, masqué, à lire seulement : un champ, pas un lien (décision 2026-12-05-membre-coordonnees-lecture-seule) ;
+        // Son e-mail en entier, qui ouvre l'e-mail ; pas de champ (décision 2026-12-13-membre-coordonnees-entieres) ;
         // pas de téléphone, il n'en a pas.
-        $this->assertSame([['email', 'E-mail', true]], array_map(fn (array $field): array => [$field['name'], $field['label'], $field['readonly']], $data['fields']));
-        $this->assertNotSame('bertrand@example.test', $data['fields'][0]['default']);
-        $this->assertStringContainsString('@example.test', (string) $data['fields'][0]['default']);
-        $this->assertSame([], $actions->only(['phone', 'email'])->all());
+        $this->assertSame([], $data['fields']);
+        $this->assertSame(['bertrand@example.test', 'E-mail', 'mailto:bertrand@example.test'], [$actions['email']['label'], $actions['email']['prefix'], $actions['email']['url']]);
+        $this->assertFalse($actions->has('phone'));
+        // Avec un téléphone : en entier, il ouvre l'appel.
+        $helper->update(['phone' => '+237670000005']);
+        $phone = collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'phone');
+        $this->assertSame(['Téléphone', 'tel:+237670000005'], [$phone['prefix'], $phone['url']]);
+        $this->assertStringNotContainsString('•', (string) $phone['label']);
         // Pour un administrateur : « Faire administrateur », enregistré aussitôt, puis rechargé.
         $this->assertSame(['button', 'Faire administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
         // « Retirer du groupe » : en rouge, après confirmation, puis le panneau se ferme.
