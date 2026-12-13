@@ -197,7 +197,6 @@ class OfferVisibilityApiTest extends TestCase
     {
         // Décisions 2026-12-03-prolonger-offre et 2026-12-04-formules-abonnement : « Prolonger » dans le menu de la carte
         // ouvre les abonnements proposés ; en prendre un, gratuit, prolonge de sa durée.
-        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 0]);
         $owner = $this->member();
         $soon = $this->home($owner, 'Douala', today()->addDays(3));
         $far = $this->home($owner, 'Kribi', today()->addMonth());
@@ -208,6 +207,9 @@ class OfferVisibilityApiTest extends TestCase
         $ended = $this->home($owner, 'Limbé', today()->subDays(2));
         $undated = $this->home($owner, 'Buéa', null);
         $undated->update(['starts_at' => null, 'expires_at' => null]);
+        // La formule gratuite après les offres : publiées avant elle, elles ne l'ont pas prise d'office (décision
+        // 2026-12-13-abonnement-gratuit-d-office).
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 0]);
         // « Prolonger » est le bouton du bas de la page de l'offre (décision 2026-12-05-page-offre).
         $actions = fn (Offer $offer): array => $this->api($owner, 'GET', "/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('footer') === null ? [] : ['Prolonger'];
         $extend = ['subscription' => $plan->getKey()];

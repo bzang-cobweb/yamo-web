@@ -76,8 +76,9 @@ class SubscriptionOncePerTargetTest extends TestCase
             ->postJson("/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $free->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->assertSame(1, UserSubscription::query()->count());
 
-        // Une autre offre la voit toujours.
-        $this->assertContains($free->getKey(), $this->offeredIds($this->endingOffer($owner)));
+        // Une autre offre, encore en brouillon, la voit toujours.
+        $draft = Offer::factory()->for($owner)->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()]);
+        $this->assertContains($free->getKey(), $this->offeredIds($draft));
     }
 
     public function test_an_unchecked_plan_stays_offered_after_being_taken(): void

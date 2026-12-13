@@ -67,6 +67,23 @@ class SubscriptionService
     }
 
     /**
+     * L'abonnement gratuit d'office (décision 2026-12-13-abonnement-gratuit-d-office) : à sa publication (une offre
+     * publiée, un partenaire accepté), une cible sans aucun abonnement prend la formule gratuite proposée pour son type et
+     * son pays, la plus longue s'il y en a plusieurs ; validée aussitôt, comme toute formule gratuite. Sans formule
+     * gratuite, rien : le propriétaire choisit sur la page de détail.
+     */
+    public function grantFreePlan(Subscribable&Model $target): ?UserSubscription
+    {
+        if (! $target->isPublishedForDisplay() || ! $target->hasNoSubscriptionYet()) {
+            return null;
+        }
+        $free = $this->plansFor($target)->where('price', 0)->sortBy('months')->last();
+
+        // Prise d'office, par personne : sans auteur.
+        return $free instanceof Subscription ? $this->request($target, $free, null) : null;
+    }
+
+    /**
      * Prend la formule `$plan` pour `$target`, par `$user`. Un abonnement déjà en attente est rendu tel quel. Gratuite :
      * validé aussitôt, sans notification (le message de l'app suffit) ; payante : ses propriétaires reçoivent le
      * montant, la référence et les instructions de paiement.

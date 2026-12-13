@@ -17,6 +17,20 @@ use Modules\Subscription\Services\SubscriptionService;
 trait HasSubscriptions
 {
     /**
+     * Publiée (une offre) ou acceptée (un partenaire), quel que soit le chemin (l'app, le back-office) : l'abonnement
+     * gratuit d'office, s'il y en a un et qu'elle n'en a encore aucun (décision 2026-12-13-abonnement-gratuit-d-office).
+     */
+    public static function bootHasSubscriptions(): void
+    {
+        static::saved(function (self $target): void {
+            if (! $target->wasRecentlyCreated && ! $target->wasChanged('status')) {
+                return;
+            }
+            app(SubscriptionService::class)->grantFreePlan($target);
+        });
+    }
+
+    /**
      * Le début de la page de sa conversation d'abonnement : son titre, son dernier abonnement et « Écrire » à son sujet.
      *
      * @return array<string, mixed>
