@@ -132,7 +132,8 @@ class PartnerMembersListing extends Listing
             // Sa photo ronde, sinon l'icône d'utilisateur, comme le profil (décision 2026-12-13-membres-partenaire-icone).
             ->avatar(MediaUrl::onRequestHost($record->publicAvatarUrl('list')), '');
         if ((bool) $record->getAttribute('partner_is_admin')) {
-            $item->tag(__('partner::partner.fields.is_admin'), 'success');
+            // Sous son nom (décision 2026-12-13-pastille-sous-le-nom).
+            $item->tag(__('partner::partner.fields.is_admin'), 'success')->tagBelow();
         }
         // Toucher un membre ouvre son panneau, le même que dans le fil : sa photo, son téléphone, son e-mail, et pour un
         // administrateur « Administrateur » et « Retirer du groupe » (décision 2026-12-05-membres-panneau).

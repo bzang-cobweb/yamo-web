@@ -540,6 +540,19 @@ final class ListItem
     }
 
     /**
+     * The status badge set by `tag()`, right under the title rather than on its own line above it (the « Administrateur »
+     * badge of a partner's member, decision 2026-12-13-pastille-sous-le-nom). No effect without a badge.
+     */
+    public function tagBelow(): self
+    {
+        if ($this->tag !== null) {
+            $this->tag['position'] = 'below';
+        }
+
+        return $this;
+    }
+
+    /**
      * The status badge set by `tag(onImage: true)`, at the top left of the photo rather than the top right, which then
      * holds the unread badge (« Mes réservations », decision 2026-12-12-statut-a-gauche-non-lus-a-droite). No effect
      * without a badge.
