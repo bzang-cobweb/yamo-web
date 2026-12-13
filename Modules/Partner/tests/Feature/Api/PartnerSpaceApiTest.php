@@ -234,8 +234,8 @@ class PartnerSpaceApiTest extends TestCase
         $found = $this->asUser($admin)->getJson('/api/v1/lists/partner.members?'.http_build_query(['search' => 'Bertrand', 'filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $this->assertSame(['1 membre', ['Bertrand Mbia']], [$found['heading']['title'], array_column($found['items'], 'title')]);
         $this->assertSame('Administrateur', $list['items'][0]['tag']['label']);
-        // Sans photo : ses initiales, dans un cercle (décision 2026-12-05-membres-initiales).
-        $this->assertSame([null, 'avatar', 'AD'], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
+        // Sans photo : l'icône d'utilisateur, pas d'initiales (décision 2026-12-13-membres-partenaire-icone).
+        $this->assertSame([null, 'avatar', ''], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
         // Le panneau d'un membre : le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi).
         $this->assertSame(['Bertrand Mbia', 'form', '/profile/partner.member?record='.$partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
         $this->assertSame([[], null], [$list['items'][1]['actions'], $list['items'][1]['delete']]);
@@ -270,9 +270,9 @@ class PartnerSpaceApiTest extends TestCase
         $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
         $form = fn (User $reader, User $member) => $this->asUser($reader)->getJson('/api/v1/forms/partner.member?record='.$partner->getKey().'.'.$member->getKey());
 
-        // En tête : son nom et ses initiales ; à la hauteur de son contenu ; sans champ ni bouton d'envoi.
+        // En tête : son nom et, sans photo, l'icône d'utilisateur ; à la hauteur de son contenu ; sans champ ni bouton d'envoi.
         $data = $form($admin, $helper)->assertOk()->json('data');
-        $this->assertSame(['Bertrand Mbia', 'BM', null, true, true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['submit']['hidden']]);
+        $this->assertSame(['Bertrand Mbia', '', null, true, true], [$data['avatar']['name'], $data['avatar']['initials'], $data['avatar']['photo'], $data['fit_content'], $data['submit']['hidden']]);
         // Sous son nom, son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).
         $this->assertSame('Membre depuis '.now()->locale('fr')->isoFormat('MMMM YYYY'), $data['avatar']['subtitle']);
         $actions = collect($data['after_submit'])->keyBy('key');

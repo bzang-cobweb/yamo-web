@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-13-membres-partenaire-icone.md
+
 # `2026-12-05` — Liste des membres : la photo ronde, sinon les initiales
 
 - **Type** : décision

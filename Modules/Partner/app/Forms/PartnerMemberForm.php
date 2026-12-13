@@ -126,7 +126,8 @@ class PartnerMemberForm extends Form
 
         return $member === null ? null : [
             'name' => (string) $member->full_name,
-            'initials' => (string) $member->initials,
+            // Sans photo : l'icône d'utilisateur (décision 2026-12-13-membres-partenaire-icone).
+            'initials' => '',
             'photo' => MediaUrl::onRequestHost($member->publicAvatarUrl('list')),
             'online' => (bool) $member->is_online,
             // « Membre depuis décembre 2026 » : son arrivée dans le partenaire (décision 2026-12-05-avatar-sous-titre).

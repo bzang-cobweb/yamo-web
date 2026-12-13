@@ -124,6 +124,8 @@ class PartnerResource extends JsonResource
             ...ActorData::from($user, $reader),
             // Entre membres d'un partenaire : « Prénom Nom » (décision 2026-12-07-nom-affiche-membre).
             'name' => (string) $user->full_name,
+            // Sans photo : l'icône d'utilisateur, pas d'initiales (décision 2026-12-13-membres-partenaire-icone).
+            'initials' => '',
             // Ses coordonnées, pour le panneau d'un membre : entre comptes d'un même partenaire (décision
             // 2026-11-27-partenaire-membre-panneau).
             'email' => $user->email,

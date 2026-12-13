@@ -129,8 +129,8 @@ class PartnerMembersListing extends Listing
     {
         /** @var User $record */
         $item = ListItem::make($record->getKey(), (string) $record->full_name, null)
-            // Sa photo ronde, sinon ses initiales, comme le profil (décision 2026-12-05-membres-initiales).
-            ->avatar(MediaUrl::onRequestHost($record->publicAvatarUrl('list')), (string) $record->initials);
+            // Sa photo ronde, sinon l'icône d'utilisateur, comme le profil (décision 2026-12-13-membres-partenaire-icone).
+            ->avatar(MediaUrl::onRequestHost($record->publicAvatarUrl('list')), '');
         if ((bool) $record->getAttribute('partner_is_admin')) {
             $item->tag(__('partner::partner.fields.is_admin'), 'success');
         }
