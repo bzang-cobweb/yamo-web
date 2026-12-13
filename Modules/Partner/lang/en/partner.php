@@ -207,7 +207,11 @@ return [
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partner invitation',
         // Sous « Mes partenaires », dans « Mon espace » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
-        'pending_count' => '{1} :count pending invitation|[2,*] :count pending invitations',
+        'received_count' => '{1} :count invitation received|[2,*] :count invitations received',
+        // Les invitations reçues par le compte, à part de celles envoyées par un partenaire (« Invitations en attente »,
+        // décision 2026-12-13-invitations-recues).
+        'received' => 'Invitations received',
+        'received_none' => 'No invitations received.',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'New member',
         'joined_body' => ':name joined “:partner”.',
@@ -231,8 +235,10 @@ return [
         'accept' => 'Accept',
         'decline' => 'Decline',
         'accept_title' => 'Accept the invitation',
+        // Le titre du panneau d'une invitation reçue (décision 2026-12-13-invitation-recue-formulaire).
+        'join_title' => 'Become a member',
         'decline_title' => 'Decline the invitation',
-        'accept_description' => "You'll become a member: you'll read its messages and its members will see your name.",
+        'accept_description' => "As a member, you'll read its messages and its members will see your name, email and phone number.",
         'decline_description' => "The invitation will be declined; you won't join this partner.",
         'accept_done' => "You're a member.",
         'decline_done' => 'Invitation declined.',

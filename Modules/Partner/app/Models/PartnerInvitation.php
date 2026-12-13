@@ -74,14 +74,14 @@ class PartnerInvitation extends Model
     }
 
     /**
-     * « 1 invitation en attente », les invitations ouvertes reçues par `$user` ; `null` sans invitation (décision
-     * 2026-12-05-invitations-en-attente-mes-partenaires).
+     * « 1 invitation reçue », les invitations ouvertes reçues par `$user` ; `null` sans invitation (décisions
+     * 2026-12-05-invitations-en-attente-mes-partenaires, 2026-12-13-invitations-recues).
      */
     public static function pendingLabel(User $user): ?string
     {
         $count = self::pendingCount($user);
 
-        return $count === 0 ? null : (string) trans_choice('partner::partner.invitation.pending_count', $count, ['count' => $count]);
+        return $count === 0 ? null : (string) trans_choice('partner::partner.invitation.received_count', $count, ['count' => $count]);
     }
 
     /** Le nombre d'invitations ouvertes reçues par `$user`. */

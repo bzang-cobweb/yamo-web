@@ -12,7 +12,8 @@ use Modules\Partner\Models\PartnerInvitation;
  * « Invitations en attente » (décision 2026-12-05-invitations-en-attente-liste) : un sous-menu du profil
  * (`/profile/menu/invitations.received`), ouvert par le bouton du bas de « Mes partenaires ». Une ligne par invitation
  * ouverte reçue par le compte, de la plus ancienne à la plus récente : le nom du partenaire, « Expire le … » ; elle
- * ouvre son sous-menu (`invitations.{id}`) : « Voir le partenaire » s'il peut voir sa fiche, « Accepter », « Refuser »
+ * ouvre son formulaire « Accepter » dans un panneau à sa hauteur, « Refuser » en lien dessous (décision
+ * 2026-12-13-invitation-recue-formulaire) ; son sous-menu (`invitations.{id}`) reste pour les liens déjà envoyés : « Voir le partenaire » s'il peut voir sa fiche, « Accepter », « Refuser »
  * (décision 2026-12-09-contrat-sans-notifications : plus de page de notification). Sans invitation, une ligne
  * « Aucune invitation en attente. ».
  */
@@ -47,20 +48,22 @@ final class ReceivedInvitationsMenu
             if ($invitation->partner === null) {
                 continue;
             }
-            $link = '/profile/menu/'.self::PREFIX.'.'.$invitation->getKey();
+            // Son formulaire « Accepter », dans un panneau à sa hauteur (décision 2026-12-13-invitation-recue-formulaire).
             $rows[] = [
                 'key' => 'invitation-'.$invitation->getKey(),
                 'label' => (string) $invitation->partner->getTranslation('name', $locale),
                 'icon' => ['ios' => 'envelope', 'android' => 'mail'],
                 'description' => (string) __('partner::partner.invitation.expires_on', ['date' => $invitation->expires_at->copy()->locale($locale)->isoFormat('ll')]),
-                'link' => $link,
+                'form' => PartnerInvitationAnswerForm::name(),
+                'record' => (string) $invitation->getKey(),
+                'opens_in' => 'sheet',
             ];
         }
         if ($rows === []) {
-            $rows[] = ['key' => 'none', 'label' => (string) __('partner::partner.invitation.none'), 'icon' => null, 'description' => null, 'info' => true];
+            $rows[] = ['key' => 'none', 'label' => (string) __('partner::partner.invitation.received_none'), 'icon' => null, 'description' => null, 'info' => true];
         }
 
-        return ['title' => (string) __('partner::partner.invitation.pending'), 'data' => $rows];
+        return ['title' => (string) __('partner::partner.invitation.received'), 'data' => $rows];
     }
 
     /**
@@ -89,8 +92,10 @@ final class ReceivedInvitationsMenu
                 Gate::forUser($user)->allows('view', $partner)
                     ? ['key' => 'partner', 'label' => (string) __('partner::partner.space.public'), 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'link' => '/partners/'.$partner->getKey()]
                     : null,
-                ['key' => 'accept', 'label' => (string) __('partner::partner.invitation.accept'), 'icon' => ['ios' => 'checkmark.circle', 'android' => 'check_circle'], 'description' => (string) __('partner::partner.invitation.accept_description'), 'link' => '/profile/'.PartnerInvitationAnswerForm::name().'?record='.$invitation->getKey()],
-                ['key' => 'decline', 'label' => (string) __('partner::partner.invitation.decline'), 'icon' => ['ios' => 'xmark.circle', 'android' => 'cancel'], 'description' => (string) __('partner::partner.invitation.decline_description'), 'link' => '/profile/'.PartnerInvitationDeclineForm::name().'?record='.$invitation->getKey()],
+                // Leur formulaire par-dessus, dans un panneau ; le lien reste pour une app qui ne l'ouvre pas ainsi (décision
+                // 2026-12-13-invitation-recue-en-panneau).
+                ['key' => 'accept', 'label' => (string) __('partner::partner.invitation.accept'), 'icon' => ['ios' => 'checkmark.circle', 'android' => 'check_circle'], 'description' => (string) __('partner::partner.invitation.accept_description'), 'link' => '/profile/'.PartnerInvitationAnswerForm::name().'?record='.$invitation->getKey(), 'form' => PartnerInvitationAnswerForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
+                ['key' => 'decline', 'label' => (string) __('partner::partner.invitation.decline'), 'icon' => ['ios' => 'xmark.circle', 'android' => 'cancel'], 'description' => (string) __('partner::partner.invitation.decline_description'), 'link' => '/profile/'.PartnerInvitationDeclineForm::name().'?record='.$invitation->getKey(), 'form' => PartnerInvitationDeclineForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
             ])),
         ];
     }

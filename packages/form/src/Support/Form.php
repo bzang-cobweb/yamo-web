@@ -129,6 +129,15 @@ abstract class Form
     }
 
     /**
+     * A grey line under the title of a panel's top bar, translated; `null`: none (the expiry date of an invitation,
+     * decision 2026-12-13-panneau-sous-titre).
+     */
+    public function navigationSubtitle(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Subtitle displayed below the title, translated; none by default.
      */
     public function subtitle(): ?string
@@ -170,7 +179,10 @@ abstract class Form
      * online; their name under it (decision 2026-12-05-membre-formulaire-servi), then an optional `subtitle` line
      * (« Membre depuis décembre 2026 », decision 2026-12-05-avatar-sous-titre). `null` by default: none.
      *
-     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle?: string|null}|null
+     * `shape`: `rounded` (a photo in a rounded rectangle, decision 2026-12-10-avis-photo-et-regle) or `square` (a logo,
+     * whole, in a rounded square, decision 2026-12-13-invitation-recue-formulaire); round by default.
+     *
+     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle?: string|null, shape?: string}|null
      */
     public function avatar(): ?array
     {

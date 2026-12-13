@@ -207,7 +207,11 @@ return [
         // Le titre de sa carte dans « Notifications », comme « Partenaire accepté » (demande du 2026-12-05).
         'card_title' => 'Partner-Einladung',
         // Sous « Mes partenaires », dans « Mon espace » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
-        'pending_count' => '{1} :count ausstehende Einladung|[2,*] :count ausstehende Einladungen',
+        'received_count' => '{1} :count erhaltene Einladung|[2,*] :count erhaltene Einladungen',
+        // Les invitations reçues par le compte, à part de celles envoyées par un partenaire (« Invitations en attente »,
+        // décision 2026-12-13-invitations-recues).
+        'received' => 'Erhaltene Einladungen',
+        'received_none' => 'Keine erhaltenen Einladungen.',
         // Un invité a accepté : ses administrateurs sont prévenus (décision 2026-12-05-invitation-acceptee-administrateurs).
         'joined_title' => 'Neues Mitglied',
         'joined_body' => ':name ist „:partner“ beigetreten.',
@@ -231,8 +235,10 @@ return [
         'accept' => 'Annehmen',
         'decline' => 'Ablehnen',
         'accept_title' => 'Einladung annehmen',
+        // Le titre du panneau d'une invitation reçue (décision 2026-12-13-invitation-recue-formulaire).
+        'join_title' => 'Mitglied werden',
         'decline_title' => 'Einladung ablehnen',
-        'accept_description' => 'Sie werden Mitglied: Sie lesen seine Nachrichten und seine Mitglieder sehen Ihren Namen.',
+        'accept_description' => 'Als Mitglied lesen Sie seine Nachrichten und seine Mitglieder sehen Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer.',
         'decline_description' => 'Die Einladung wird abgelehnt; Sie treten diesem Partner nicht bei.',
         'accept_done' => 'Sie sind Mitglied.',
         'decline_done' => 'Einladung abgelehnt.',

@@ -95,7 +95,7 @@ class MyPartnerListing extends Listing
     }
 
     /**
-     * Sous la recherche, le lien « 1 invitation en attente », qui ouvre la liste des invitations en attente
+     * Sous la recherche, le lien « Invitations reçues » (décision 2026-12-13-invitations-recues), qui ouvre la liste des invitations en attente
      * (`ReceivedInvitationsMenu`) ; aucun sans invitation ouverte (décisions 2026-12-05-invitations-en-attente-liste et
      * 2026-12-05-lien-sous-la-recherche).
      */
@@ -103,10 +103,10 @@ class MyPartnerListing extends Listing
     {
         $count = $this->user instanceof User ? PartnerInvitation::pendingCount($this->user) : 0;
 
-        // Comme « Filtres » : une enveloppe, « Invitations en attente », le nombre en pastille (décision
+        // Comme « Filtres » : une enveloppe, « Invitations reçues », le nombre en pastille (décision
         // 2026-12-05-lien-invitations-icone-badge).
         return $count === 0 ? null : [
-            'label' => (string) __('partner::partner.invitation.pending'),
+            'label' => (string) __('partner::partner.invitation.received'),
             'link' => ReceivedInvitationsMenu::link(),
             'icon' => ['ios' => 'envelope', 'android' => 'mail'],
             'count' => $count,

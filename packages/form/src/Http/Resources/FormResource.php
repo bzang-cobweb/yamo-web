@@ -29,6 +29,7 @@ class FormResource extends JsonResource
             'subtitle' => $this->resource->subtitle(),
             /** The top bar title; `null`: the title (decision 2026-11-22-formulaire-titre-navigation). */
             'navigation_title' => $this->resource->navigationTitle(),
+            'navigation_subtitle' => $this->resource->navigationSubtitle(),
             /** A description under the subtitle, in grey (an offer's title); `null`: none. */
             'description' => $this->resource->description(),
             /** A note under the title, set apart (a warning); `null`: none. */
