@@ -12,6 +12,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
+use Modules\Location\Support\CurrentCountry;
 use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
@@ -36,6 +37,7 @@ use Modules\Partner\Services\PartnerInvitationService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Lists\PartnerPricingListing;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -122,6 +124,9 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(ProfileSubMenus::class)->add(PartnerSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(PartnerSpaceMenu::class)->resolve($user, $rest));
         // Ses invitations ouvertes, en ligne grise sous « Mes partenaires » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
         $links->addList('partners', fn (): string => __('partner::partner.member.mine'), fn (): string => MyPartnerListing::name(), group: 'partner', icon: ['ios' => 'person.3', 'android' => 'groups'], description: fn (User $user): ?string => PartnerInvitation::pendingLabel($user));
+        // « Tarifs » des partenaires, sous « Mes partenaires » dans « Espace partenaire », plutôt que dans son menu ⋮ (décision
+        // 2026-12-14-tarifs-partenaires-espace-partenaire).
+        $links->addList('partner_pricing', fn (): string => __('subscription::subscription.pricing.menu'), fn (): string => PartnerPricingListing::name(), group: 'partner', icon: ['ios' => 'creditcard', 'android' => 'credit_card'], description: fn (User $user): ?string => PartnerPricingListing::summary(CurrentCountry::get(), app()->getLocale()));
     }
 
     /**

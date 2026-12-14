@@ -10,6 +10,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 use Tests\TestCase;
 
 /**
@@ -46,22 +47,32 @@ class SubscriptionPricingTest extends TestCase
         $plan('offer', 6, 25000, active: false);
         $plan('offer', 3, 13500, Country::factory()->create(['code' => 'GA']));
 
-        // Visiteur compris ; une liste par type, réunies par la barre du bas.
+        // Visiteur compris ; une liste par type.
         $offers = $this->pricing('offer')->json('data');
         $this->assertSame('Tarifs', $offers['title']);
         $this->assertSame([], $offers['filters']);
-        $this->assertSame([['offer', 'Offres', 'subscription.pricing.offer'], ['partner', 'Partenaires', 'subscription.pricing.partner']], array_map(fn (array $tab): array => [$tab['key'], $tab['label'], $tab['list']], $offers['section_tabs']));
+        // Un seul type par page, sans barre du bas (décision 2026-12-14-tarifs-un-seul-type).
+        $this->assertEmpty($offers['section_tabs'] ?? []);
         // Plus de jours gratuits à la publication : un abonnement validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
         $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement payé et validé pour être affiché.'], $offers['heading']);
         $this->assertSame([(string) $one->getKey(), (string) $twelve->getKey()], array_column($offers['items'], 'id'));
         // La durée en titre, le prix dessous en gris (décision 2026-12-05-tarifs-prix-en-gris).
-        $this->assertSame([['1 mois', 'Gratuit', null], ['12 mois', $twelve->priceLabel('fr'), null]], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['highlight'] ?? null], $offers['items']));
+        // Au-delà d'un mois, le prix par mois sur sa propre ligne (3 750) ; seule formule payante : pas d'économie à dire (décision
+        // 2026-12-14-tarifs-prix-mensuel).
+        $this->assertSame([null, null], array_map(fn (array $item): ?array => $item['tag'] ?? null, $offers['items']));
+        $this->assertSame([['1 mois', 'Gratuit', null], ['12 mois', $twelve->priceLabel('fr'), UserSubscription::formatAmount(3750, $this->cameroon->currency, 'fr').' par mois']], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['detail'] ?? null], $offers['items']));
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');
         $this->assertSame('Partenaires', $partners['heading']['title']);
+        $this->assertEmpty($partners['section_tabs'] ?? []);
         $this->assertSame('Un abonnement payé et validé pour être affiché.', $partners['heading']['subtitle']);
         $this->assertSame([(string) $partner->getKey()], array_column($partners['items'], 'id'));
+
+        // Une formule d'un mois plus chère par mois : la pastille verte de l'économie, à droite (10 000 → 9 000 : −10 %).
+        $plan('partner', 1, 10000);
+        $items = $this->pricing('partner')->json('data.items');
+        $this->assertSame([null, ['label' => '−10 %', 'tone' => 'success']], array_map(fn (array $item): ?array => isset($item['tag']) ? ['label' => $item['tag']['label'], 'tone' => $item['tag']['tone']] : null, $items));
     }
 
     public function test_my_space_no_longer_links_to_the_pricing(): void

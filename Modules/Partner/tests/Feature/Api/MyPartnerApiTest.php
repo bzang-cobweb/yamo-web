@@ -13,6 +13,8 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\UserSubscription;
 use Tests\Concerns\MakesFormUploads;
 use Tests\TestCase;
 
@@ -122,6 +124,34 @@ class MyPartnerApiTest extends TestCase
         $entry = collect($menu)->firstWhere('key', 'partners');
 
         $this->assertSame(['Mes partenaires', 'partner.mine', 'Espace partenaire'], [$entry['label'], $entry['list'], $entry['group']['label']]);
+        // Juste après, « Tarifs », les abonnements des partenaires (décision 2026-12-14-tarifs-partenaires-espace-partenaire).
+        $keys = array_column($menu, 'key');
+        $this->assertSame(array_search('partners', $keys, true) + 1, array_search('partner_pricing', $keys, true));
+        $pricing = collect($menu)->firstWhere('key', 'partner_pricing');
+        $this->assertSame(['Tarifs', 'subscription.pricing.partner', 'Espace partenaire'], [$pricing['label'], $pricing['list'], $pricing['group']['label']]);
+        // Sans formule de partenaire, pas de deuxième ligne.
+        $this->assertNull($pricing['description']);
+    }
+
+    public function test_the_pricing_link_says_the_lowest_monthly_price_or_the_free_trial(): void
+    {
+        // Décision 2026-12-14-tarifs-ligne-a-partir-de.
+        $this->cameroon->update(['currency' => 'XAF']);
+        $plan = fn (int $months, int $price, string $type = 'partner', bool $active = true): Subscription => Subscription::factory()->create(['type' => $type, 'country_id' => $this->cameroon->getKey(), 'months' => $months, 'price' => $price, 'active' => $active]);
+        $line = fn (): ?string => collect($this->asUser($this->member())->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data'))->firstWhere('key', 'partner_pricing')['description'];
+        $plan(3, 27000);
+        $plan(12, 90000);
+        // Ni une formule d'offre, ni une formule retirée.
+        $plan(1, 1000, 'offer');
+        $plan(6, 6000, active: false);
+
+        // Le plus bas prix par mois : 90 000 / 12 = 7 500, plus bas que 27 000 / 3 et que 10 000 pour un mois.
+        $plan(1, 10000);
+        $this->assertSame('À partir de '.UserSubscription::formatAmount(7500, 'XAF', 'fr').' par mois', $line());
+        // Une formule gratuite : l'essai, la plus longue.
+        $plan(2, 0);
+        $plan(4, 0);
+        $this->assertSame('Essai gratuit pendant 4 mois', $line());
     }
 
     public function test_a_logo_smaller_than_the_largest_conversion_is_refused(): void
@@ -239,8 +269,8 @@ class MyPartnerApiTest extends TestCase
         $mine = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk();
         $this->assertNull($mine->json('data.footer'));
         $this->assertSame(['Ajouter', '/profile/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
-        // Puis « Tarifs », la page des abonnements sur l'onglet des partenaires (décision 2026-12-04-menu-abonnements).
-        $this->assertSame(['Tarifs', null, 'subscription.pricing.partner'], [$mine->json('data.header_actions.1.label'), $mine->json('data.header_actions.1.link'), $mine->json('data.header_actions.1.list')]);
+        // Plus de « Tarifs » : il est dans « Espace partenaire » du profil (décision 2026-12-14-tarifs-partenaires-espace-partenaire).
+        $this->assertCount(1, $mine->json('data.header_actions'));
 
         // Invalides : un nom ou une description manquants, un lien qui n'en est pas un ; le logo est facultatif
         // (décision 2026-11-24-partenaire-description-obligatoire).

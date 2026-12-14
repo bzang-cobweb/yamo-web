@@ -81,6 +81,26 @@ class Subscription extends Model
         return UserSubscription::formatAmount($this->price, $this->country?->currency, $locale ?? app()->getLocale());
     }
 
+    /** Le prix par mois : son prix divisé par sa durée, arrondi (décision 2026-12-14-tarifs-ligne-a-partir-de). */
+    public function monthlyPrice(): int
+    {
+        return (int) round($this->price / max(1, (int) $this->months));
+    }
+
+    /**
+     * « 7 500 FCFA par mois », pour une formule de plus d'un mois ; `null` pour un mois ou gratuite (décision
+     * 2026-12-14-tarifs-prix-mensuel).
+     */
+    public function monthlyLabel(?string $locale = null): ?string
+    {
+        if ((int) $this->months <= 1 || (int) $this->price === 0) {
+            return null;
+        }
+        $locale ??= app()->getLocale();
+
+        return (string) __('subscription::subscription.pricing.per_month', ['price' => UserSubscription::formatAmount($this->monthlyPrice(), $this->country?->currency, $locale)], $locale);
+    }
+
     /** L'option de l'écran « Prolonger » : « 3 mois · 15 000 FCFA ». */
     public function optionLabel(?string $locale = null): string
     {

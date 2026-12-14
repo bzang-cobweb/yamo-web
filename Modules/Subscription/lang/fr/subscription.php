@@ -151,6 +151,11 @@ return [
     'pricing' => [
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Tarifs',
+        // La deuxième ligne du lien « Tarifs » (décision 2026-12-14-tarifs-ligne-a-partir-de).
+        'from' => 'À partir de :price par mois',
+        'per_month' => ':price par mois',
+        'saving' => '−:percent %',
+        'trial' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
         'title' => 'Tarifs',
         'type' => 'Pour',
         'types' => [

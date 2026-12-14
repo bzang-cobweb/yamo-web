@@ -16,7 +16,6 @@ use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Services\PartnerService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
-use Modules\Subscription\Lists\PartnerPricingListing;
 
 /**
  * « Mes partenaires » (décision 2026-11-24-partenaires-par-les-membres) : ceux qu'administre le compte, dans le
@@ -81,17 +80,16 @@ class MyPartnerListing extends Listing
     /**
      * « Ajouter » dans le menu ⋮ de la barre du haut, plus en bouton en bas (décision
      * 2026-12-03-mes-partenaires-ajouter-en-menu), comme « Mes offres » : le formulaire d'ajout en page entière. Pas
-     * proposé à qui ne peut pas créer.
+     * proposé à qui ne peut pas créer. « Tarifs » n'y est plus : il est dans « Espace partenaire » du profil (décision
+     * 2026-12-14-tarifs-partenaires-espace-partenaire).
      */
     public function headerActionsFor(array $filters): array
     {
-        // « Tarifs » : la page des abonnements dans un panneau (décision 2026-12-04-tarifs-en-panneau), sur l'onglet des partenaires (décision 2026-12-04-menu-abonnements).
-        $pricing = $this->headerAction(__('subscription::subscription.pricing.menu'), list: PartnerPricingListing::name());
         if ($this->user === null || ! $this->user->can('create', Partner::class)) {
-            return [$pricing];
+            return [];
         }
 
-        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name()), $pricing];
+        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name())];
     }
 
     /**

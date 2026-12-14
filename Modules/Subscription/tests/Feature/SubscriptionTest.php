@@ -501,7 +501,7 @@ class SubscriptionTest extends TestCase
         $heading = $this->api($admin, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'partner.'.$partner->getKey()]]))->assertOk()->json('data.heading');
         $this->assertSame([$partner->getTranslation('name', 'fr'), null], [$heading['title'], $heading['subtitle']]);
         $this->assertSame('Affiché, expire dans 2 jours', $heading['note']);
-        $this->assertSame($heading['note'], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.second_tag.label'));
+        $this->assertSame($heading['note'], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.tag.label'));
         $this->api($member, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         // Un abonnement d'offre ne prolonge pas un partenaire.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $offerPlan->getKey()])->assertUnprocessable();

@@ -7,30 +7,47 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Location\Models\Country;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Subscription\Models\Subscription;
-use Modules\Subscription\Support\SubscribableTypes;
+use Modules\Subscription\Models\UserSubscription;
 
 /**
  * « Tarifs » (décision 2026-12-04-page-tarifs) : les abonnements proposés dans le pays courant pour un type, une liste
- * par type (`OfferPricingListing`, `PartnerPricingListing`), réunies par une barre d'onglets en bas (« Offres »,
- * « Partenaires ») ; en tête, la période gratuite de chaque nouveau, puis une carte par abonnement : sa durée, son prix.
+ * par type (`OfferPricingListing`, `PartnerPricingListing`), sans barre d'onglets (décision 2026-12-14-tarifs-un-seul-type) ; en tête, la période gratuite de chaque nouveau, puis une carte par abonnement : sa durée, son prix.
  * Pour lire, sans rien choisir ; ouverte à tous, visiteur compris.
  */
 abstract class SubscriptionPricingListing extends Listing
 {
-    /** Les icônes des onglets, par type ; un autre type : une étiquette. */
-    private const ICONS = [
-        'offer' => ['ios' => 'building.2', 'android' => 'apartment'],
-        'partner' => ['ios' => 'person.3', 'android' => 'groups'],
-    ];
-
     /** Le type de ses abonnements (`offer`, `partner`). */
     abstract public static function type(): string;
 
     public static function name(): string
     {
         return 'subscription.pricing.'.static::type();
+    }
+
+    /**
+     * La deuxième ligne du lien « Tarifs » : avec une formule gratuite, « Essai gratuit pendant 3 mois » (la plus longue,
+     * celle prise d'office) ; sinon « À partir de 7 500 FCFA par mois », le plus bas prix par mois ; aucune formule :
+     * `null` (décision 2026-12-14-tarifs-ligne-a-partir-de).
+     */
+    public static function summary(?Country $country, string $locale): ?string
+    {
+        if ($country === null) {
+            return null;
+        }
+        $plans = Subscription::query()->where('type', static::type())->where('country_id', $country->getKey())->where('active', true)->get(['months', 'price']);
+        $free = $plans->where('price', 0)->max('months');
+        if ($free !== null) {
+            return trans_choice('subscription::subscription.pricing.trial', (int) $free, ['count' => $free], $locale);
+        }
+        // Le plus bas prix par mois : le prix d'une formule divisé par sa durée, arrondi (90 000 pour 12 mois : 7 500 par
+        // mois) ; un calcul voulu par l'humain, même si aucune formule n'affiche ce prix (décision
+        // 2026-12-14-tarifs-ligne-a-partir-de).
+        $monthly = $plans->where('months', '>', 0)->map(fn (Subscription $plan): int => $plan->monthlyPrice())->min();
+
+        return $monthly === null ? null : (string) __('subscription::subscription.pricing.from', ['price' => UserSubscription::formatAmount($monthly, $country->currency, $locale)], $locale);
     }
 
     public function title(): string
@@ -60,19 +77,12 @@ abstract class SubscriptionPricingListing extends Listing
     }
 
     /**
-     * La barre du bas : un onglet par type déclaré, chacun sa liste.
-     *
-     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}, list: string, filter: array<string, string>}>
+     * Plus de barre du bas : chaque page « Tarifs » ne montre que son type, celle des partenaires dans « Espace
+     * partenaire », celle des offres dans le menu ⋮ de « Mes offres » (décision 2026-12-14-tarifs-un-seul-type).
      */
     public function sectionTabsFor(array $filters): array
     {
-        return array_map(fn (string $type): array => [
-            'key' => $type,
-            'label' => (string) __('subscription::subscription.pricing.types.'.$type),
-            'icon' => self::ICONS[$type] ?? ['ios' => 'tag', 'android' => 'sell'],
-            'list' => 'subscription.pricing.'.$type,
-            'filter' => [],
-        ], app(SubscribableTypes::class)->keys());
+        return [];
     }
 
     /**
@@ -105,7 +115,24 @@ abstract class SubscriptionPricingListing extends Listing
         /** @var Subscription $record */
         $locale = app()->getLocale();
 
-        // La durée en titre, le prix dessous, en gris (décision 2026-12-05-tarifs-prix-en-gris).
-        return ListItem::make($record->getKey(), $record->durationLabel($locale), $record->priceLabel($locale));
+        // La durée en titre ; dessous, en gris, son prix ; au-delà d'un mois, sur sa propre ligne, « 7 500 FCFA par mois »,
+        // pour ne pas mélanger les deux prix ; à droite, en vert, ce qu'elle fait gagner par mois sur la plus chère par
+        // mois : « −25 % » (décision 2026-12-14-tarifs-prix-mensuel).
+        $item = ListItem::make($record->getKey(), $record->durationLabel($locale), $record->priceLabel($locale))->detail($record->monthlyLabel($locale));
+        $highest = $this->highestMonthlyPrice($record);
+        $saving = $highest > 0 && (int) $record->price > 0 ? (int) round(100 * (1 - $record->monthlyPrice() / $highest)) : 0;
+
+        return $saving > 0 ? $item->tag((string) __('subscription::subscription.pricing.saving', ['percent' => $saving], $locale), 'success')->tagRight() : $item;
+    }
+
+    /** @var array<string, int> le plus haut prix par mois, par pays */
+    private array $highest = [];
+
+    /** Le plus haut prix par mois des formules proposées du même type et du même pays. */
+    private function highestMonthlyPrice(Subscription $plan): int
+    {
+        return $this->highest[(string) $plan->country_id] ??= (int) Subscription::query()
+            ->where('type', static::type())->where('country_id', $plan->country_id)->where('active', true)->where('price', '>', 0)
+            ->get(['months', 'price'])->map(fn (Subscription $other): int => $other->monthlyPrice())->max();
     }
 }

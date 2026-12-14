@@ -148,6 +148,10 @@ return [
     'pricing' => [
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Preise',
+        'from' => 'Ab :price pro Monat',
+        'per_month' => ':price pro Monat',
+        'saving' => '−:percent %',
+        'trial' => '{1} Kostenlos testen für :count Monat|[2,*] Kostenlos testen für :count Monate',
         'title' => 'Preise',
         'type' => 'Für',
         'types' => [
