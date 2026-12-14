@@ -46,9 +46,9 @@ class FreePlanByDefaultTest extends TestCase
         return $user;
     }
 
-    private function plan(string $type, int $months, int $price, ?Country $country = null, bool $active = true): Subscription
+    private function plan(string $type, int $months, int $price, ?Country $country = null, bool $active = true, int $maxItems = 1): Subscription
     {
-        return Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active]);
+        return Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active, 'max_items' => $maxItems]);
     }
 
     private function draft(User $owner): Offer
@@ -62,15 +62,16 @@ class FreePlanByDefaultTest extends TestCase
             ->postJson("/api/v1/offers/{$offer->getKey()}/publish")->assertNoContent();
     }
 
-    public function test_publishing_an_offer_takes_the_longest_free_plan_of_its_country(): void
+    public function test_publishing_an_offer_takes_the_free_plan_of_its_country(): void
     {
         Notification::fake();
-        $this->plan('offer', 1, 0);
-        $longest = $this->plan('offer', 2, 0);
+        // Une formule d'offre dure un mois (décision 2026-12-14-packs-mensuels) : plus de « plus longue gratuite », la
+        // gratuite proposée ; les autres se distinguent par leur nombre d'offres.
+        $free = $this->plan('offer', 1, 0);
         // Ni payante, ni d'un autre pays, ni plus proposée, ni d'un partenaire.
-        $this->plan('offer', 12, 45000);
-        $this->plan('offer', 6, 0, Country::factory()->create(['code' => 'GA']));
-        $this->plan('offer', 3, 0, active: false);
+        $this->plan('offer', 1, 45000, maxItems: 2);
+        $this->plan('offer', 1, 0, Country::factory()->create(['code' => 'GA']));
+        $this->plan('offer', 1, 0, active: false, maxItems: 3);
         $this->plan('partner', 4, 0);
         $owner = $this->member();
         $offer = $this->draft($owner);
@@ -80,10 +81,10 @@ class FreePlanByDefaultTest extends TestCase
         $this->publish($owner, $offer);
 
         $taken = UserSubscription::query()->sole();
-        $this->assertSame([SubscriptionStatusEnum::VALIDATED, $longest->getKey(), 2, 0, null], [$taken->status, $taken->subscription_id, $taken->months, $taken->amount, $taken->user_id]);
+        $this->assertSame([SubscriptionStatusEnum::VALIDATED, $free->getKey(), 1, 0, null], [$taken->status, $taken->subscription_id, $taken->months, $taken->amount, $taken->user_id]);
         // Affichée dès aujourd'hui, pour la durée de la formule.
         $offer->refresh();
-        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(2)->subDay()->toDateString()], [$offer->starts_at->toDateString(), $offer->expires_at->toDateString()]);
+        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(1)->subDay()->toDateString()], [$offer->starts_at->toDateString(), $offer->expires_at->toDateString()]);
         Notification::assertNothingSent();
 
         // Dépubliée puis republiée : pas une seconde fois.
@@ -94,7 +95,7 @@ class FreePlanByDefaultTest extends TestCase
 
     public function test_without_a_free_plan_nothing_is_taken(): void
     {
-        $this->plan('offer', 3, 15000);
+        $this->plan('offer', 1, 15000);
         $owner = $this->member();
         $offer = $this->draft($owner);
 
@@ -109,7 +110,7 @@ class FreePlanByDefaultTest extends TestCase
         $owner = $this->member();
         $offer = $this->draft($owner);
         UserSubscription::factory()->for($offer, 'subscribable')->create(['status' => SubscriptionStatusEnum::REFUSED]);
-        $this->plan('offer', 3, 0);
+        $this->plan('offer', 1, 0);
 
         $this->publish($owner, $offer);
 
@@ -118,7 +119,7 @@ class FreePlanByDefaultTest extends TestCase
 
     public function test_an_offer_created_published_takes_it(): void
     {
-        $this->plan('offer', 3, 0);
+        $this->plan('offer', 1, 0);
 
         $offer = Offer::factory()->for($this->member())->create(['status' => 'published', 'country_id' => $this->cameroon->getKey(), 'starts_at' => null, 'expires_at' => null]);
 
@@ -129,7 +130,7 @@ class FreePlanByDefaultTest extends TestCase
     public function test_accepting_a_partner_takes_the_free_partner_plan(): void
     {
         $plan = $this->plan('partner', 6, 0);
-        $this->plan('offer', 12, 0);
+        $this->plan('offer', 1, 0);
         $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PENDING, 'starts_at' => null, 'expires_at' => null]);
         // En examen : rien.
         $this->assertSame(0, UserSubscription::query()->count());

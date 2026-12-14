@@ -15,6 +15,7 @@ use Modules\Offer\Services\WishlistService;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
@@ -209,7 +210,10 @@ class OfferVisibilityApiTest extends TestCase
         $undated->update(['starts_at' => null, 'expires_at' => null]);
         // La formule gratuite après les offres : publiées avant elle, elles ne l'ont pas prise d'office (décision
         // 2026-12-13-abonnement-gratuit-d-office).
-        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 0]);
+        // Payante, validée par l'équipe : un pack gratuit ne se prend qu'une fois par compte (décision
+        // 2026-12-14-pack-gratuit-en-mois).
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'price' => 5000]);
+        $validate = fn () => app(SubscriptionService::class)->validate(UserSubscription::query()->latest('id')->firstOrFail(), null);
         // « Prolonger » est le bouton du bas de la page de l'offre (décision 2026-12-05-page-offre).
         $actions = fn (Offer $offer): array => $this->api($owner, 'GET', "/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('footer') === null ? [] : ['Prolonger'];
         $extend = ['subscription' => $plan->getKey()];
@@ -224,14 +228,17 @@ class OfferVisibilityApiTest extends TestCase
         // Pas la sienne : introuvable, comme ses autres actions.
         $this->api($this->member(), 'POST', "/api/v1/offers/{$soon->getKey()}/extend", $extend)->assertNotFound();
 
-        // Qui court encore : sa fin s'allonge de 3 mois, son début gardé.
+        // Qui court encore : sa fin s'allonge d'un mois, la durée d'une formule d'offre (décision
+        // 2026-12-14-packs-mensuels), son début gardé.
         $start = $soon->starts_at->toDateString();
         $this->api($owner, 'POST', "/api/v1/offers/{$soon->getKey()}/extend", $extend)->assertNoContent();
-        $this->assertSame([$start, today()->addDays(3)->addMonthsNoOverflow(3)->toDateString()], [$soon->fresh()->starts_at->toDateString(), $soon->fresh()->expires_at->toDateString()]);
+        $validate();
+        $this->assertSame([$start, today()->addDays(3)->addMonthsNoOverflow(1)->toDateString()], [$soon->fresh()->starts_at->toDateString(), $soon->fresh()->expires_at->toDateString()]);
         // Finie ou sans dates : une nouvelle période d'aujourd'hui, de nouveau visible.
         foreach ([$ended, $undated] as $offer) {
             $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", $extend)->assertNoContent();
-            $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(3)->subDay()->toDateString()], [$offer->fresh()->starts_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
+            $validate();
+            $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(1)->subDay()->toDateString()], [$offer->fresh()->starts_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
             $this->assertTrue($offer->fresh()->isVisibleToOthers());
         }
     }

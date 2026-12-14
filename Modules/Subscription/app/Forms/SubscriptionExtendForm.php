@@ -8,8 +8,10 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -47,7 +49,11 @@ class SubscriptionExtendForm extends Form
     public function fields(): array
     {
         $locale = app()->getLocale();
-        $plans = $this->target === null ? collect() : app(SubscriptionService::class)->plansFor($this->target);
+        $service = app(SubscriptionService::class);
+        $plans = $this->target === null ? collect() : $service->plansFor($this->target);
+        // D'abord les packs de son compte qui ont une place, puis les formules (contrat 2026-12-14-abonnements-packs).
+        $packs = $this->target === null ? collect() : $service->packsFor($this->target);
+        $packed = $this->target instanceof Packable;
 
         return [
             // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
@@ -55,7 +61,13 @@ class SubscriptionExtendForm extends Form
                 ->label(__('subscription::subscription.form.field'))
                 // Pour l'accessibilité seulement : les cartes se suffisent (décision 2026-12-04-prolonger-note-par-type).
                 ->hideLabel()
-                ->options($plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => ['label' => $plan->durationLabel($locale), 'hint' => $plan->priceLabel($locale)]])->all())
+                // `+` garde les clés : celles des formules sont numériques.
+                ->options(
+                    // « Ajouter à mon pack de 5 offres » ; « 2 places libres · jusqu'au 4 déc. 2026 ».
+                    $packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->joinLabel($locale), 'hint' => $pack->placesLabel($locale)]])->all()
+                    // En packs, d'un mois : « 5 offres », « 20 000 FCFA par mois » (décision 2026-12-14-packs-mensuels).
+                    + $plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $packed ? ['label' => $plan->itemsLabel($locale), 'hint' => $plan->perMonthLabel($locale)] : ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all()
+                )
                 ->cards()
                 ->required(),
         ];

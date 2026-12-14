@@ -35,7 +35,7 @@ abstract class UserSubscriptionTable
 
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['subscribable', 'user', 'processor']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['subscribable', 'user', 'processor', 'pack.members']))
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('subscription::subscription.fields.reference'))
@@ -48,6 +48,12 @@ abstract class UserSubscriptionTable
                 TextColumn::make('subscribable')
                     ->label(__('subscription::subscription.fields.subscribable'))
                     ->state(fn (UserSubscription $record): string => $record->target()?->subscriptionTitle($locale) ?? '—')
+                    ->wrap(),
+                // Les offres de son pack, « 3 sur 5 offres » puis leurs titres (contrat 2026-12-14-abonnements-packs).
+                TextColumn::make('pack')
+                    ->label(__('subscription::subscription.pack.members'))
+                    ->state(fn (UserSubscription $record): ?string => $record->pack === null ? null : $record->pack->usedLabel($locale).' : '.$record->pack->members->map(fn ($member): string => $member->subscriptionTitle($locale))->implode(', '))
+                    ->placeholder('—')
                     ->wrap(),
                 TextColumn::make('user.name')
                     ->label(__('subscription::subscription.fields.user'))

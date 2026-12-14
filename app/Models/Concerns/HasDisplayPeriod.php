@@ -131,9 +131,16 @@ trait HasDisplayPeriod
         return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= static::extendDays();
     }
 
-    /** Aucun abonnement encore, quel que soit son statut : le prochain sera le premier. */
+    /**
+     * Aucun abonnement encore, quel que soit son statut : le prochain sera le premier. Dans un pack, il en a un : celui du
+     * pack (contrat 2026-12-14-abonnements-packs).
+     */
     public function hasNoSubscriptionYet(): bool
     {
+        if ($this->getAttribute('subscription_pack_id') !== null) {
+            return false;
+        }
+
         return method_exists($this, 'subscriptions') && $this->subscriptions()->doesntExist();
     }
 

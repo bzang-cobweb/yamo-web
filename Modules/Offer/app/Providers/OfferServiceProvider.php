@@ -12,6 +12,7 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
+use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
@@ -68,6 +69,7 @@ use Modules\Offer\Support\MemberVisibility;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -277,6 +279,16 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): ?string => OfferListing::isAvailable() ? OfferListing::name() : null,
             group: 'host',
             icon: ['ios' => 'building.2', 'android' => 'apartment'],
+        );
+        // « Tarifs » des offres, sous « Mes logements » dans « Espace annonceur », plutôt que dans son menu ⋮, comme celui des
+        // partenaires ; dessous, l'essai gratuit ou « À partir de … par mois » (décision 2026-12-14-tarifs-espace-annonceur).
+        $links->addList(
+            'offer_pricing',
+            fn (): string => __('subscription::subscription.pricing.menu'),
+            fn (): ?string => OfferListing::isAvailable() ? OfferPricingListing::name() : null,
+            group: 'host',
+            icon: ['ios' => 'creditcard', 'android' => 'credit_card'],
+            description: fn (User $user): ?string => OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale()),
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).

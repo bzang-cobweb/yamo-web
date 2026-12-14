@@ -116,7 +116,8 @@ class OfferApiTest extends TestCase
         ], array_slice($menu, 0, 4));
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
         // 2026-12-05-tarifs-hors-mon-espace).
-        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'partners', 'partner_pricing'], array_column($menu, 'key'));
+        // « Tarifs » sous « Mes offres » (décision 2026-12-14-tarifs-espace-annonceur).
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'partners', 'partner_pricing'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'received_bookings', 'partners', 'pricing'], array_column($profile, 'key'))));
@@ -126,10 +127,10 @@ class OfferApiTest extends TestCase
         $offer = Offer::factory()->for($user)->create(['status' => 'published']);
         Booking::factory()->for($offer)->count(2)->create();
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'received_bookings', 'advertiser_reviews', 'partners', 'partner_pricing'], array_column($menu, 'key'));
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'received_bookings', 'advertiser_reviews', 'partners', 'partner_pricing'], array_column($menu, 'key'));
         $this->assertSame(
             ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
-            $menu[4],
+            $menu[5],
         );
     }
 
@@ -655,11 +656,10 @@ class OfferApiTest extends TestCase
         // Pas encore identifié : l'ajout est refusé, et l'entrée du menu ⋮ de « Mes offres » ouvre l'identification
         // (décision 2026-12-02-mes-offres-ajouter-en-menu).
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertForbidden();
-        // Puis « Tarifs », la page des abonnements sur l'onglet des offres (décision 2026-12-04-menu-abonnements).
+        // Plus de « Tarifs » : il est dans « Espace annonceur » (décision 2026-12-14-tarifs-espace-annonceur).
         $this->assertSame(
             [
                 ['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/profile/auth.identity'],
-                ['label' => 'Tarifs', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => null, 'list' => 'subscription.pricing.offer', 'filter' => []],
             ],
             $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
         );

@@ -63,7 +63,9 @@ final class ExtendAction
             return null;
         }
         $type = app(SubscribableTypes::class)->typeOf($target);
-        if ($type === null || app(SubscriptionService::class)->plansFor($target)->isEmpty()) {
+        // Une formule proposée, ou un pack de son compte où entrer (contrat 2026-12-14-abonnements-packs).
+        $service = app(SubscriptionService::class);
+        if ($type === null || ($service->plansFor($target)->isEmpty() && $service->packsFor($target)->isEmpty())) {
             return null;
         }
 

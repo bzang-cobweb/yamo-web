@@ -135,7 +135,10 @@ class SubscriptionHistoryListing extends Listing
 
             return;
         }
-        $query->where('subscribable_type', $target->getMorphClass())->where('subscribable_id', $target->getKey());
+        // Dans un pack : aussi ceux de son pack, pris depuis une autre offre (contrat 2026-12-14-abonnements-packs).
+        $pack = $target->getAttribute('subscription_pack_id');
+        $query->where(fn (Builder $query) => $query->where(fn (Builder $own) => $own->where('subscribable_type', $target->getMorphClass())->where('subscribable_id', $target->getKey()))
+            ->when($pack !== null, fn (Builder $query) => $query->orWhere('subscription_pack_id', $pack)));
     }
 
     public function item(Model $record): ListItem

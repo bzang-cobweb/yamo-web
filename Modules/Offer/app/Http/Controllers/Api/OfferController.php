@@ -135,9 +135,9 @@ class OfferController
     public function extend(Request $request, Offer $offer, SubscriptionService $subscriptionService): Response
     {
         $user = $request->user();
-        // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
-        $plan = $subscriptionService->planFor($offer, $request->input(SubscriptionExtendForm::FIELD));
-        $subscriptionService->request($offer, $plan, $user instanceof User ? $user : null);
+        // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement), ou un pack
+        // de son compte qui a une place libre (contrat 2026-12-14-abonnements-packs).
+        $subscriptionService->choose($offer, $request->input(SubscriptionExtendForm::FIELD), $user instanceof User ? $user : null);
 
         return response()->noContent();
     }

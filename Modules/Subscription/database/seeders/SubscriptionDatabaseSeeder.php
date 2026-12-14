@@ -11,6 +11,8 @@ class SubscriptionDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // $this->call([]);
+        // Les packs d'offres et les abonnements de partenaires de départ (décisions 2026-12-14-seeder-packs et
+        // 2026-12-14-seeder-partenaires).
+        $this->call([OfferPackSeeder::class, PartnerPlanSeeder::class]);
     }
 }

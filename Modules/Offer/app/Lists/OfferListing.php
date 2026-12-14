@@ -25,7 +25,6 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Support\OfferSpaceMenu;
-use Modules\Subscription\Lists\OfferPricingListing;
 
 /**
  * Les offres du compte (« Mes logements »), ouvertes depuis le menu du profil :
@@ -118,15 +117,14 @@ class OfferListing extends Listing
     /**
      * « Ajouter » dans le menu ⋮ de la barre du haut, plus en bouton en bas (décision 2026-12-02-mes-offres-ajouter-en-menu) :
      * le formulaire en page entière, comme avant (il est long, à étapes). Pas proposé à qui ne peut pas créer, ni au-delà
-     * d'une offre quand le domaine l'impose ; pas encore identifié, l'identification.
+     * d'une offre quand le domaine l'impose ; pas encore identifié, l'identification. « Tarifs » n'y est plus : il est dans
+     * « Espace annonceur » du profil (décision 2026-12-14-tarifs-espace-annonceur).
      */
     public function headerActionsFor(array $filters): array
     {
         $form = $this->addForm();
-        // « Tarifs » : la page des abonnements dans un panneau (décision 2026-12-04-tarifs-en-panneau), sur l'onglet des offres (décision 2026-12-04-menu-abonnements).
-        $pricing = $this->headerAction(__('subscription::subscription.pricing.menu'), list: OfferPricingListing::name());
 
-        return $form === null ? [$pricing] : [$this->headerAction($form['label'], link: '/profile/'.$form['form']), $pricing];
+        return $form === null ? [] : [$this->headerAction($form['label'], link: '/profile/'.$form['form'])];
     }
 
     /**

@@ -139,14 +139,34 @@ return [
         'price' => 'Prix',
         'active' => 'Proposé',
         'help_price' => 'Dans la devise du pays. 0 : gratuit, prolongé tout de suite.',
-        'help_active' => "Décoché, il n'est plus proposé dans l'app ; les abonnements déjà pris le gardent.",
+        'help_active' => "Décoché, il n'apparaît plus dans « Tarifs » ni au choix d'un abonnement ; les abonnements et packs en cours restent visibles.",
+        'starts_at' => 'Proposé à partir du',
+        'expires_at' => "Proposé jusqu'au",
+        'help_period' => 'Proposé à partir de cette date.',
+        'help_expires_at' => "Vide : sans fin, proposé sans limite. Hors de la période, il n'apparaît plus dans « Tarifs » ni au choix d'un abonnement ; les abonnements et packs en cours restent visibles.",
+        'period' => 'Période',
+        'period_between' => 'Du :from au :until',
+        'period_from' => 'À partir du :date, sans fin',
+        'period_until' => "Jusqu'au :date",
         // Décision 2026-12-13-formule-une-seule-fois.
         'once_per_target' => 'Une seule fois par offre ou partenaire',
         'once_per_target_short' => 'Une seule fois',
         'help_once_per_target' => "Coché, une offre ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
-        'unique' => 'Un abonnement de cette durée existe déjà pour ce type et ce pays.',
+        'unique' => "Un abonnement de cette durée et de ce nombre d'offres existe déjà pour ce type et ce pays.",
     ],
     'user_plural' => 'Abonnements des membres',
+    // Les packs d'offres (contrat 2026-12-14-abonnements-packs).
+    'pack' => [
+        'free_for' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
+        'per_item' => 'Soit :price par offre',
+        'items' => '{1} :count offre|[2,*] :count offres',
+        'join' => '{1} Ajouter à mon pack d\'une offre|[2,*] Ajouter à mon pack de :count offres',
+        'places' => "{1} :count place libre · jusqu'au :date|[2,*] :count places libres · jusqu'au :date",
+        'used' => '{1} Pack · :used sur :count offre|[2,*] Pack · :used sur :count offres',
+        'max_items' => "Nombre d'offres",
+        'help_max_items' => "Combien d'offres un abonnement de cette formule couvre ; 1 pour un partenaire.",
+        'members' => 'Offres du pack',
+    ],
     // La page « Tarifs » (décision 2026-12-04-page-tarifs).
     'pricing' => [
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
@@ -154,6 +174,7 @@ return [
         // La deuxième ligne du lien « Tarifs » (décision 2026-12-14-tarifs-ligne-a-partir-de).
         'from' => 'À partir de :price par mois',
         'per_month' => ':price par mois',
+        'trial_short' => 'Essai gratuit',
         'saving' => '−:percent %',
         'trial' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
         'title' => 'Tarifs',

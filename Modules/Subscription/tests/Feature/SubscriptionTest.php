@@ -71,9 +71,9 @@ class SubscriptionTest extends TestCase
         return $request->json($method, $uri, $data);
     }
 
-    private function plan(string $type, int $months, int $price, ?Country $country = null, bool $active = true): Subscription
+    private function plan(string $type, int $months, int $price, ?Country $country = null, bool $active = true, int $maxItems = 1): Subscription
     {
-        return Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active]);
+        return Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active, 'max_items' => $maxItems]);
     }
 
     /** Une offre publiée de `$owner`, qui finit dans 3 jours : « Prolonger » est proposé. */
@@ -131,13 +131,14 @@ class SubscriptionTest extends TestCase
         // Sans abonnement proposé pour son type et son pays : pas de « Prolonger ».
         $this->assertNull($this->page($owner, $offer)['footer']);
 
-        $twelve = $this->plan('offer', 12, 45000);
+        // Une formule d'offre dure un mois ; elles diffèrent par leur nombre d'offres (décision 2026-12-14-packs-mensuels).
+        $three = $this->plan('offer', 1, 45000, maxItems: 3);
         $one = $this->plan('offer', 1, 5000);
-        $three = $this->plan('offer', 3, 0);
+        $two = $this->plan('offer', 1, 0, maxItems: 2);
         // Ni ceux d'un partenaire, ni ceux d'un autre pays, ni ceux qui ne sont plus proposés.
         $this->plan('partner', 1, 10000);
-        $this->plan('offer', 6, 25000, Country::factory()->create(['code' => 'GA']));
-        $this->plan('offer', 6, 25000, active: false);
+        $this->plan('offer', 1, 25000, Country::factory()->create(['code' => 'GA']));
+        $this->plan('offer', 1, 25000, active: false, maxItems: 4);
 
         // « Prolonger », en bas de la page de l'offre, ouvre le formulaire des abonnements, lié à l'offre.
         $extend = $this->page($owner, $offer)['footer'];
@@ -155,7 +156,8 @@ class SubscriptionTest extends TestCase
         $this->assertSame("Affichée jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $form['notice']);
         $this->assertStringStartsWith('Un abonnement payant se règle hors de', $form['description']);
         $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
-        // Un seul à choisir, le plus court d'abord : la durée et le prix.
+        // Un seul à choisir, le moins cher d'abord, le gratuit en tête (décision 2026-12-14-tarifs-prix-croissant) : le
+        // nombre d'offres et le prix par mois.
         $this->assertSame('radio', $field['type']);
         // Sans libellé affiché, lu par l'accessibilité seulement.
         $this->assertTrue($field['label_hidden']);
@@ -163,13 +165,14 @@ class SubscriptionTest extends TestCase
         // En cartes : la durée, le prix dessous (décision 2026-12-04-abonnements-en-cartes).
         $this->assertSame('cards', $field['display']);
         $this->assertSame([
-            ['value' => (string) $one->getKey(), 'label' => '1 mois', 'hint' => Number::currency(5000, 'XAF', 'fr')],
-            ['value' => (string) $three->getKey(), 'label' => '3 mois', 'hint' => 'Gratuit'],
-            ['value' => (string) $twelve->getKey(), 'label' => '12 mois', 'hint' => Number::currency(45000, 'XAF', 'fr')],
+            // Pour une offre, la taille du pack (contrat 2026-12-14-abonnements-packs).
+            ['value' => (string) $two->getKey(), 'label' => '2 offres', 'hint' => 'Essai gratuit pendant 1 mois'],
+            ['value' => (string) $one->getKey(), 'label' => '1 offre', 'hint' => Number::currency(5000, 'XAF', 'fr').' par mois'],
+            ['value' => (string) $three->getKey(), 'label' => '3 offres', 'hint' => Number::currency(45000, 'XAF', 'fr').' par mois'],
         ], array_map(fn (array $option): array => ['value' => (string) $option['value'], 'label' => $option['label'], 'hint' => $option['hint']], $field['options']));
 
         // Un abonnement d'ailleurs, ou aucun : refusé, rien n'est pris.
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $twelve->getKey() + 100])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $three->getKey() + 100])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend")->assertUnprocessable();
         $this->assertSame(0, UserSubscription::query()->count());
         // Pas la sienne : introuvable.
@@ -181,14 +184,14 @@ class SubscriptionTest extends TestCase
         Notification::fake();
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
-        $plan = $this->plan('offer', 3, 0);
+        $plan = $this->plan('offer', 1, 0);
 
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
 
-        $end = today()->addDays(3)->addMonthsNoOverflow(3)->toDateString();
+        $end = today()->addDays(3)->addMonthsNoOverflow(1)->toDateString();
         $this->assertSame($end, $offer->fresh()->expires_at->toDateString());
         $taken = UserSubscription::query()->sole();
-        $this->assertSame([SubscriptionStatusEnum::VALIDATED, 0, 3, $plan->getKey(), $owner->getKey()], [$taken->status, $taken->amount, $taken->months, $taken->subscription_id, $taken->user_id]);
+        $this->assertSame([SubscriptionStatusEnum::VALIDATED, 0, 1, $plan->getKey(), $owner->getKey()], [$taken->status, $taken->amount, $taken->months, $taken->subscription_id, $taken->user_id]);
         $this->assertSame($end, $taken->expires_at->toDateString());
         // « STAY-CMSB-… » : le pays de la formule et le type (décision 2026-12-12-references).
         $this->assertMatchesRegularExpression('/^STAY-[A-Z]{2}(OF|PA)SB-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
@@ -204,7 +207,7 @@ class SubscriptionTest extends TestCase
         $owner = $this->member();
         $first = $this->endingOffer($owner);
         $subscriptionService = app(SubscriptionService::class);
-        $plan = $this->plan('offer', 3, 13500);
+        $plan = $this->plan('offer', 1, 13500);
         $refused = $subscriptionService->request($first, $plan, $owner);
         $this->travel(1)->minutes();
         $subscriptionService->refuse($refused, null, 'Aucun paiement.');
@@ -225,11 +228,11 @@ class SubscriptionTest extends TestCase
         // En tête, l'offre, en lien vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
         $this->assertSame([
             ['key' => 'offer', 'label' => 'Offre', 'value' => $first->getTranslation('title', 'fr'), 'link' => '/offers/'.$first->getKey()],
-            ['key' => 'subscription', 'label' => 'Abonnement', 'value' => '3 mois · '.Number::currency(13500, 'XAF', 'fr')],
+            ['key' => 'subscription', 'label' => 'Abonnement', 'value' => '1 mois · '.Number::currency(13500, 'XAF', 'fr')],
             ['key' => 'reference', 'label' => 'Référence', 'value' => UserSubscription::query()->where('status', SubscriptionStatusEnum::REFUSED)->sole()->reference],
         ], $page->json('data.info_lines'));
         // Sous le titre de la barre, le type du fil, avec la durée de l'abonnement (décision 2026-12-04-type-sous-le-titre).
-        $this->assertSame('Abonnement · 3 mois', $page->json('data.type_label'));
+        $this->assertSame('Abonnement · 1 mois', $page->json('data.type_label'));
         // Dans le menu ⋮, « Info paiement » au lieu de « Info » (décision 2026-12-09-info-paiement).
         $this->assertSame('Info paiement', collect($page->json('data.menu'))->firstWhere('key', 'info')['label']);
         // Après « Offre », son adresse et ses indications, selon les règles de la fiche (décision
@@ -255,10 +258,10 @@ class SubscriptionTest extends TestCase
             'filled' => false,
         ], $page->json('data.boxes.0'));
         // L'abonnement en tête du texte de l'alerte (décision 2026-12-04-notification-abonnement).
-        $this->assertStringStartsWith('Abonnement : 3 mois', $this->alertText($owner, SubscriptionNotification::REFUSED));
+        $this->assertStringStartsWith('Abonnement : 1 mois', $this->alertText($owner, SubscriptionNotification::REFUSED));
         // Chaque étape et sa durée, le prix étant dans « Info » (`HasSubscriptions::subscriptionStepLabel`, chantier
         // 2026-12-08-conversations).
-        $this->assertSame(["Demande d'abonnement · 3 mois", 'Abonnement refusé · 3 mois'], array_column($page->json('data.history'), 'label'));
+        $this->assertSame(["Demande d'abonnement · 1 mois", 'Abonnement refusé · 1 mois'], array_column($page->json('data.history'), 'label'));
         $this->assertSame([(string) $owner->getKey(), ''], array_map(fn (array $step): ?string => $step['actor']['id'] ?? null, $page->json('data.history')));
         $this->assertSame('Stay', $page->json('data.history.1.actor.name'));
     }
@@ -272,7 +275,7 @@ class SubscriptionTest extends TestCase
         Setting::current()->update(['subscription_notify_user_id' => $team->getKey()]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 3, 13500)->getKey()])->assertNoContent();
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 1, 13500)->getKey()])->assertNoContent();
         $taken = UserSubscription::query()->sole();
 
         // « Écrire » à la place de « Voir » ; son formulaire, pour lui seul.
@@ -320,7 +323,7 @@ class SubscriptionTest extends TestCase
         $this->assertNull(Setting::paymentInstructions('en', (int) $offer->country_id));
         $this->assertNull(Setting::paymentInstructions('fr'));
 
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 6, 25000)->getKey()])->assertNoContent();
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $this->plan('offer', 1, 25000)->getKey()])->assertNoContent();
 
         $body = $this->alertText($owner, SubscriptionNotification::REQUESTED);
         $this->assertStringEndsWith("\n\nMTN MoMo : 6 70 00 00 00.", $body);
@@ -332,14 +335,14 @@ class SubscriptionTest extends TestCase
         Setting::current()->update(['country_payment_instructions' => [['country_id' => $this->cameroon->getKey(), 'text' => ['fr' => 'Orange Money : 6 99 00 00 00, au nom de Stay.']]]]);
         $owner = $this->member();
         $offer = $this->endingOffer($owner);
-        $plan = $this->plan('offer', 6, 25000);
+        $plan = $this->plan('offer', 1, 25000);
         $end = $offer->expires_at->toDateString();
 
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
 
         // En attente : la période ne bouge pas.
         $taken = UserSubscription::query()->sole();
-        $this->assertSame([SubscriptionStatusEnum::PENDING, 25000, 'XAF', 6], [$taken->status, $taken->amount, $taken->currency, $taken->months]);
+        $this->assertSame([SubscriptionStatusEnum::PENDING, 25000, 'XAF', 1], [$taken->status, $taken->amount, $taken->currency, $taken->months]);
         $this->assertSame($end, $offer->fresh()->expires_at->toDateString());
 
         // Son propriétaire reçoit la durée, le montant, la référence et les instructions.
@@ -348,7 +351,7 @@ class SubscriptionTest extends TestCase
         // SMS, plus dans l'onglet « Notifications » (contrat 2026-12-09-sans-notifications).
         $alert = Notification::sent($owner, SubscriptionNotification::class)->sole();
         $this->assertSame("Demande d'abonnement", $alert->toMail($owner)->subject);
-        $this->assertSame("Abonnement : 6 mois · {$amount}\n\n".'Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 6 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $alert->toSms($owner));
+        $this->assertSame("Abonnement : 1 mois · {$amount}\n\n".'Pour prolonger « '.$offer->getTranslation('title', 'fr')." » de 1 mois, payez {$amount} avec la référence {$taken->reference} en motif. L'affichage sera prolongé dès réception du paiement.\n\nOrange Money : 6 99 00 00 00, au nom de Stay.", $alert->toSms($owner));
         // L'étape dans la conversation des abonnements de l'offre (décision 2026-12-04-fil-des-abonnements, chantier
         // 2026-12-08-conversations).
         $step = $offer->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->sole();
@@ -371,13 +374,13 @@ class SubscriptionTest extends TestCase
         $admin = User::factory()->create(['first_name' => '', 'last_name' => '']);
         $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
         $subscriptionService = app(SubscriptionService::class);
-        $plan = $this->plan('offer', 3, 15000);
+        $plan = $this->plan('offer', 1, 15000);
 
         // Validé : prolongé après sa fin, qui court encore ; le moyen et la référence du paiement gardés.
         $offer = $this->endingOffer($owner);
         $pending = $subscriptionService->request($offer, $plan, $owner);
         $subscriptionService->validate($pending, $admin, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234');
-        $end = today()->addDays(3)->addMonthsNoOverflow(3);
+        $end = today()->addDays(3)->addMonthsNoOverflow(1);
         $this->assertSame($end->toDateString(), $offer->fresh()->expires_at->toDateString());
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::ORANGE_MONEY, 'MP2412.1234', $admin->getKey()], [$pending->status, $pending->payment_method, $pending->payment_reference, $pending->processed_by]);
         $this->assertStringContainsString($end->locale('fr')->isoFormat('LL'), $this->alertText($owner, SubscriptionNotification::VALIDATED, $pending));
@@ -397,7 +400,7 @@ class SubscriptionTest extends TestCase
         $validated = collect($history)->first(fn (array $step): bool => str_starts_with($step['label'], 'Abonnement validé'));
         $this->assertSame(['Stay', 'S', null, ''], [$validated['actor']['name'], $validated['actor']['initials'], $validated['actor']['photo'], $validated['actor']['link']]);
         // L'étape et sa durée ; jusqu'à quand, dans « Info » (`HasSubscriptions::subscriptionStepLabel`).
-        $this->assertSame('Abonnement validé · 3 mois', $validated['label']);
+        $this->assertSame('Abonnement validé · 1 mois', $validated['label']);
         // Traité : ne se traite plus.
         $subscriptionService->refuse($pending, $admin, 'Trop tard.');
         $this->assertSame(SubscriptionStatusEnum::VALIDATED, $pending->fresh()->status);
@@ -406,7 +409,7 @@ class SubscriptionTest extends TestCase
         $ended = $this->endingOffer($owner);
         $ended->update(['expires_at' => today()->subDays(5)]);
         $subscriptionService->validate($subscriptionService->request($ended, $plan, $owner), $admin, PaymentMethodEnum::CASH);
-        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(3)->subDay()->toDateString()], [$ended->fresh()->starts_at->toDateString(), $ended->fresh()->expires_at->toDateString()]);
+        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(1)->subDay()->toDateString()], [$ended->fresh()->starts_at->toDateString(), $ended->fresh()->expires_at->toDateString()]);
 
         // Refusé : le motif, la période inchangée, « Prolonger » de nouveau proposé.
         $refused = $this->endingOffer($owner);
@@ -448,7 +451,7 @@ class SubscriptionTest extends TestCase
         $this->assertSame($this->card($owner, $offer)['second_tag']['label'], $page->json('data.heading.note'));
         $this->assertStringContainsString('expire dans 3 jours', $page->json('data.heading.note'));
         // « Prolonger » en bas, les conditions réunies (décision 2026-12-04-page-abonnement-prolonger).
-        $plan = $this->plan('offer', 6, 25000);
+        $plan = $this->plan('offer', 1, 25000);
         // Une formule, aucun abonnement encore : « Abonnement » ajoute le premier.
         $first = $this->subscriptionEntry($owner, $offer);
         $this->assertSame(['subscription.extend', 'offer.'.$offer->getKey()], [$first['form'], $first['record']]);
@@ -466,7 +469,7 @@ class SubscriptionTest extends TestCase
         $menu = $this->subscriptionEntry($owner, $offer);
         // Sa conversation d'abonnement (chantier 2026-12-08-conversations).
         $this->assertSame($offer->conversation(Conversation::TOPIC_SUBSCRIPTION)->appLink(), $menu['link']);
-        $this->assertSame(['6 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
+        $this->assertSame(['1 mois', 'En attente de paiement', 'warning'], [$item['title'], $item['tag']['label'], $item['tag']['tone']]);
         $this->assertStringContainsString($taken->reference, $item['subtitle']);
         $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $item['subtitle']);
         $this->assertStringStartsWith('Référence '.$taken->reference, $item['detail']);

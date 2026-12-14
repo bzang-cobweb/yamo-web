@@ -72,13 +72,13 @@ class OfferService
     /**
      * Une copie de l'offre, en brouillon, pour en créer une proche (décision 2026-12-11-dupliquer-une-offre) : ses textes
      * (titre suivi de « (copie) »), ses caractéristiques, son prix, ses règles, son adresse et son indication, ses blocs
-     * d'informations et ses photos ; ni réservations, ni avis, ni jours bloqués, ni abonnement ni dates d'affichage, ni
-     * compteurs.
+     * d'informations et ses photos ; ni réservations, ni avis, ni jours bloqués, ni abonnement, ni pack, ni dates
+     * d'affichage, ni compteurs.
      */
     public function duplicate(Offer $offer): Offer
     {
         return DB::transaction(function () use ($offer): Offer {
-            $copy = $offer->replicate(['url', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at', 'views_count', 'clicks_count', 'reviews_avg_rating', 'reviews_count']);
+            $copy = $offer->replicate(['url', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at', 'subscription_pack_id', 'views_count', 'clicks_count', 'reviews_avg_rating', 'reviews_count']);
             $copy->status = OfferStatusEnum::DRAFT;
             $copy->setTranslations('title', collect($offer->getTranslations('title'))
                 ->map(function (string $title, string $locale): string {

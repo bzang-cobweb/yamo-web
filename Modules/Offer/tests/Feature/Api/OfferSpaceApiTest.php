@@ -132,7 +132,7 @@ class OfferSpaceApiTest extends TestCase
         // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
         // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.
         $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
-        Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 3, 'price' => 5000]);
+        Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'price' => 5000]);
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
         $this->assertSame(['Abonnement', 'subscription.extend', "offer.{$offer->getKey()}"], [$first['label'], $first['form'], $first['record']]);
         $this->assertSame('Choisir un abonnement', $pageOf()['footer']['label']);

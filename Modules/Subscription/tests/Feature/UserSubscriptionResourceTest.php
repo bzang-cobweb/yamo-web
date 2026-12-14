@@ -148,22 +148,41 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $this->get(SubscriptionResource::getUrl('create'))->assertForbidden();
 
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
+        // La durée, celle d'un partenaire : une formule d'offre dure un mois (décision 2026-12-14-packs-mensuels).
         Livewire::test(CreateSubscription::class)
-            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 60000, 'active' => true])
+            ->fillForm(['type' => 'partner', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 60000, 'active' => true])
             ->call('create')
             ->assertHasNoFormErrors();
         $plan = Subscription::query()->where('months', 18)->sole();
-        $this->assertSame(['offer', $cameroon->getKey(), 60000, true], [$plan->type, $plan->country_id, $plan->price, $plan->active]);
+        $this->assertSame(['partner', $cameroon->getKey(), 60000, true], [$plan->type, $plan->country_id, $plan->price, $plan->active]);
 
-        // La même durée pour le même type et pays : refusée ; pour un partenaire, acceptée.
-        Livewire::test(CreateSubscription::class)
-            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 1])
-            ->call('create')
-            ->assertHasFormErrors(['months' => 'unique']);
+        // La même durée pour le même type et pays : refusée.
         Livewire::test(CreateSubscription::class)
             ->fillForm(['type' => 'partner', 'country_id' => $cameroon->getKey(), 'months' => 18, 'price' => 1])
             ->call('create')
+            ->assertHasFormErrors(['months' => 'unique']);
+        // Pour une offre, la durée cachée et enregistrée à 1 mois, quelle qu'en soit la valeur ; son nombre d'offres ; le
+        // même nombre pour le même pays, refusé (décision 2026-12-14-packs-mensuels).
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 18, 'max_items' => 5, 'price' => 1])
+            ->call('create')
             ->assertHasNoFormErrors();
+        $pack = Subscription::query()->where('type', 'offer')->sole();
+        $this->assertSame([1, 5], [$pack->months, $pack->max_items]);
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'max_items' => 5, 'price' => 2])
+            ->call('create')
+            ->assertHasFormErrors(['max_items' => 'unique']);
+        // Sa période de proposition : une fin avant le début, refusée ; sinon enregistrée (décision 2026-12-14-formule-periode).
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'max_items' => 10, 'price' => 2000, 'starts_at' => '2027-03-31', 'expires_at' => '2027-01-01'])
+            ->call('create')
+            ->assertHasFormErrors(['expires_at']);
+        Livewire::test(CreateSubscription::class)
+            ->fillForm(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'max_items' => 10, 'price' => 2000, 'starts_at' => '2027-01-01', 'expires_at' => '2027-03-31'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame(['2027-01-01', '2027-03-31'], [Subscription::query()->where('max_items', 10)->sole()->starts_at->toDateString(), Subscription::query()->where('max_items', 10)->sole()->expires_at->toDateString()]);
 
         // Modifier son prix ; ne plus le proposer.
         Livewire::test(EditSubscription::class, ['record' => $plan->getKey()])

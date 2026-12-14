@@ -122,6 +122,9 @@ final class ListItem
     /** @var array{label: string, tone: string}|null A second pill, beside the status (decision 2026-12-05-deux-pastilles). */
     private ?array $secondTag = null;
 
+    /** Le ton d'une carte mise en avant (`success`, …) ; `null` : aucune. */
+    private ?string $emphasis = null;
+
     /** Plain text before the status pill, on its line (« Demande de séjour », decision 2026-12-08-cartes-type-avant-statut). */
     private ?string $tagText = null;
 
@@ -514,6 +517,17 @@ final class ListItem
         return $this;
     }
 
+    /**
+     * Mettre la carte en avant : sa bordure et un fond léger du ton `$tone` (`success`, `warning`, `danger`, `neutral`),
+     * comme une pastille (le pack gratuit de « Tarifs », décision 2026-12-14-carte-mise-en-avant).
+     */
+    public function emphasis(string $tone = 'success'): self
+    {
+        $this->emphasis = $tone;
+
+        return $this;
+    }
+
     public function secondTag(string $label, string $tone = 'neutral'): self
     {
         $this->secondTag = ['label' => $label, 'tone' => $tone];
@@ -697,6 +711,8 @@ final class ListItem
             /** Colored badge (a status): label and tone (`warning`, `success`, `danger`, `neutral`); `null`: none. */
             'tag' => $this->tag,
             'second_tag' => $this->secondTag,
+            /** A highlighted card: its border and a light background in this tone; absent: none. */
+            ...($this->emphasis === null ? [] : ['emphasis' => $this->emphasis]),
             /** Plain text before the status pill, on its line ; absent: none. */
             ...($this->tagText === null ? [] : ['tag_text' => $this->tagText]),
             /** Card counter: its label, the list it opens (or the `link` screen) and the already chosen filters; `null`: none. */

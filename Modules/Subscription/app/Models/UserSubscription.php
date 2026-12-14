@@ -28,6 +28,7 @@ use Modules\Subscription\Enums\SubscriptionStatusEnum;
  * @property int $subscribable_id
  * @property int|null $user_id
  * @property int|null $subscription_id
+ * @property int|null $subscription_pack_id
  * @property int $months
  * @property string $reference
  * @property SubscriptionStatusEnum $status
@@ -41,7 +42,7 @@ use Modules\Subscription\Enums\SubscriptionStatusEnum;
  * @property Carbon|null $processed_at
  * @property string|null $refusal_reason
  */
-#[Fillable(['user_id', 'subscription_id', 'months', 'reference', 'status', 'amount', 'currency', 'payment_method', 'payment_reference', 'starts_at', 'expires_at', 'processed_by', 'processed_at', 'refusal_reason'])]
+#[Fillable(['user_id', 'subscription_id', 'subscription_pack_id', 'months', 'reference', 'status', 'amount', 'currency', 'payment_method', 'payment_reference', 'starts_at', 'expires_at', 'processed_by', 'processed_at', 'refusal_reason'])]
 class UserSubscription extends Model
 {
     /** @use HasFactory<UserSubscriptionFactory> */
@@ -109,6 +110,12 @@ class UserSubscription extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    /** Le pack qu'il a ouvert ou prolongé (contrat 2026-12-14-abonnements-packs). @return BelongsTo<SubscriptionPack, $this> */
+    public function pack(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPack::class, 'subscription_pack_id');
     }
 
     /** @return BelongsTo<User, $this> */

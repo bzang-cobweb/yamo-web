@@ -11,6 +11,7 @@ use Modules\Location\Models\Country;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * « Tarifs » (décision 2026-12-04-page-tarifs) : les abonnements proposés dans le pays courant pour un type, une liste
@@ -37,7 +38,7 @@ abstract class SubscriptionPricingListing extends Listing
         if ($country === null) {
             return null;
         }
-        $plans = Subscription::query()->where('type', static::type())->where('country_id', $country->getKey())->where('active', true)->get(['months', 'price']);
+        $plans = Subscription::query()->offeredFor(static::type(), (int) $country->getKey())->get(['months', 'max_items', 'price']);
         $free = $plans->where('price', 0)->max('months');
         if ($free !== null) {
             return trans_choice('subscription::subscription.pricing.trial', (int) $free, ['count' => $free], $locale);
@@ -91,11 +92,8 @@ abstract class SubscriptionPricingListing extends Listing
     public function query(): Builder
     {
         return Subscription::query()
-            ->where('type', static::type())
-            ->where('country_id', CurrentCountry::require()->getKey())
-            ->where('active', true)
-            ->with('country')
-            ->orderBy('months');
+            ->offeredFor(static::type(), (int) CurrentCountry::require()->getKey())
+            ->with('country');
     }
 
     /**
@@ -116,23 +114,31 @@ abstract class SubscriptionPricingListing extends Listing
         $locale = app()->getLocale();
 
         // La durée en titre ; dessous, en gris, son prix ; au-delà d'un mois, sur sa propre ligne, « 7 500 FCFA par mois »,
-        // pour ne pas mélanger les deux prix ; à droite, en vert, ce qu'elle fait gagner par mois sur la plus chère par
-        // mois : « −25 % » (décision 2026-12-14-tarifs-prix-mensuel).
-        $item = ListItem::make($record->getKey(), $record->durationLabel($locale), $record->priceLabel($locale))->detail($record->monthlyLabel($locale));
-        $highest = $this->highestMonthlyPrice($record);
-        $saving = $highest > 0 && (int) $record->price > 0 ? (int) round(100 * (1 - $record->monthlyPrice() / $highest)) : 0;
+        // pour ne pas mélanger les deux prix (décision 2026-12-14-tarifs-prix-mensuel). Un pack d'offres dure un mois : le
+        // nombre d'offres en titre, « 20 000 FCFA par mois » dessous, puis « Soit 4 000 FCFA par offre » (décision
+        // 2026-12-14-packs-mensuels). À droite, en vert, ce qu'elle fait gagner par cible et par mois sur la plus chère :
+        // « −25 % ».
+        $item = app(SubscribableTypes::class)->isPacked($record->type)
+            ? ListItem::make($record->getKey(), $record->itemsLabel($locale), $record->perMonthLabel($locale))->detail($record->perItemLabel($locale))
+            : ListItem::make($record->getKey(), $record->durationLabel($locale), (int) $record->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $record->priceLabel($locale))->detail($record->monthlyLabel($locale));
+        $highest = $this->highestUnitPrice($record);
+        $saving = $highest > 0 && (int) $record->price > 0 ? (int) round(100 * (1 - $record->unitPrice() / $highest)) : 0;
+
+        // Gratuite : mise en avant, en vert, pour se voir (décision 2026-12-14-carte-mise-en-avant).
+        if ((int) $record->price === 0) {
+            $item->emphasis('success');
+        }
 
         return $saving > 0 ? $item->tag((string) __('subscription::subscription.pricing.saving', ['percent' => $saving], $locale), 'success')->tagRight() : $item;
     }
 
-    /** @var array<string, int> le plus haut prix par mois, par pays */
+    /** @var array<string, int> le plus haut prix par cible et par mois, par pays */
     private array $highest = [];
 
-    /** Le plus haut prix par mois des formules proposées du même type et du même pays. */
-    private function highestMonthlyPrice(Subscription $plan): int
+    /** Le plus haut prix par cible et par mois des formules proposées du même type et du même pays. */
+    private function highestUnitPrice(Subscription $plan): int
     {
-        return $this->highest[(string) $plan->country_id] ??= (int) Subscription::query()
-            ->where('type', static::type())->where('country_id', $plan->country_id)->where('active', true)->where('price', '>', 0)
-            ->get(['months', 'price'])->map(fn (Subscription $other): int => $other->monthlyPrice())->max();
+        return $this->highest[(string) $plan->country_id] ??= (int) Subscription::query()->offeredFor(static::type(), (int) $plan->country_id)->where('price', '>', 0)
+            ->get(['months', 'max_items', 'price'])->map(fn (Subscription $other): int => $other->unitPrice())->max();
     }
 }

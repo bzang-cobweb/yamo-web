@@ -173,7 +173,9 @@ final class OfferSpaceMenu
         // pour en choisir un (le premier, à tout moment), sinon son historique (décision 2026-12-05-page-offre-abonnement-fil).
         $subscription = ExtendAction::pageTarget($offer, $user, $gate->allows('extend', $offer));
         if ($subscription !== null) {
-            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $offer->displayTag($locale)['label'], $subscription);
+            // Dans un pack, après son affichage : « Pack · 3 sur 5 offres » (contrat 2026-12-14-abonnements-packs).
+            $subscriptionLine = implode(' · ', array_filter([$offer->displayTag($locale)['label'], $offer->subscriptionPack?->usedLabel($locale)]));
+            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $subscriptionLine, $subscription);
         }
         // « Statistiques » : ses vues, ses clics, ses favoris et sa note.
         $views = (int) $offer->views_count;

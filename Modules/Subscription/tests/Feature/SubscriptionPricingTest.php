@@ -39,13 +39,17 @@ class SubscriptionPricingTest extends TestCase
 
     public function test_the_pricing_lists_the_offered_subscriptions_of_each_type_without_a_free_period(): void
     {
-        $plan = fn (string $type, int $months, int $price, ?Country $country = null, bool $active = true): Subscription => Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'price' => $price, 'active' => $active]);
-        $twelve = $plan('offer', 12, 45000);
-        $one = $plan('offer', 1, 0);
+        $plan = fn (string $type, int $months, int $price, ?Country $country = null, bool $active = true, int $items = 1): Subscription => Subscription::factory()->create(['type' => $type, 'country_id' => ($country ?? $this->cameroon)->getKey(), 'months' => $months, 'max_items' => $items, 'price' => $price, 'active' => $active]);
+        // Des packs d'un mois, qui diffèrent par leur nombre d'offres (décision 2026-12-14-packs-mensuels).
+        $five = $plan('offer', 1, 15000, items: 5);
+        // Un pack à 0 dit ses mois (décision 2026-12-14-pack-gratuit-en-mois).
+        $free = $plan('offer', 2, 0);
+        $three = $plan('offer', 1, 12000, items: 3);
         $partner = $plan('partner', 3, 27000);
-        // Ni ceux qui ne sont plus proposés, ni ceux d'un autre pays.
-        $plan('offer', 6, 25000, active: false);
-        $plan('offer', 3, 13500, Country::factory()->create(['code' => 'GA']));
+        // Ni ceux qui ne sont plus proposés, ni ceux d'un autre pays, ni une formule d'offre de plusieurs mois.
+        $plan('offer', 1, 25000, active: false, items: 10);
+        $plan('offer', 1, 13500, Country::factory()->create(['code' => 'GA']));
+        $plan('offer', 12, 45000);
 
         // Visiteur compris ; une liste par type.
         $offers = $this->pricing('offer')->json('data');
@@ -55,12 +59,17 @@ class SubscriptionPricingTest extends TestCase
         $this->assertEmpty($offers['section_tabs'] ?? []);
         // Plus de jours gratuits à la publication : un abonnement validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
         $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement payé et validé pour être affiché.'], $offers['heading']);
-        $this->assertSame([(string) $one->getKey(), (string) $twelve->getKey()], array_column($offers['items'], 'id'));
-        // La durée en titre, le prix dessous en gris (décision 2026-12-05-tarifs-prix-en-gris).
-        // Au-delà d'un mois, le prix par mois sur sa propre ligne (3 750) ; seule formule payante : pas d'économie à dire (décision
-        // 2026-12-14-tarifs-prix-mensuel).
-        $this->assertSame([null, null], array_map(fn (array $item): ?array => $item['tag'] ?? null, $offers['items']));
-        $this->assertSame([['1 mois', 'Gratuit', null], ['12 mois', $twelve->priceLabel('fr'), UserSubscription::formatAmount(3750, $this->cameroon->currency, 'fr').' par mois']], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['detail'] ?? null], $offers['items']));
+        // Du plus petit pack au plus grand : le nombre d'offres en titre, « 12 000 FCFA par mois » dessous, puis le prix par
+        // offre ; l'économie par offre sur le plus cher par offre (4 000 → 3 000 : −25 %).
+        $this->assertSame([(string) $free->getKey(), (string) $three->getKey(), (string) $five->getKey()], array_column($offers['items'], 'id'));
+        $money = fn (int $amount): string => UserSubscription::formatAmount($amount, $this->cameroon->currency, 'fr');
+        $this->assertSame([
+            ['1 offre', 'Essai gratuit pendant 2 mois', null, null],
+            ['3 offres', $money(12000).' par mois', 'Soit '.$money(4000).' par offre', null],
+            ['5 offres', $money(15000).' par mois', 'Soit '.$money(3000).' par offre', '−25 %'],
+        ], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['detail'] ?? null, $item['tag']['label'] ?? null], $offers['items']));
+        // Le pack gratuit mis en avant, en vert ; les autres non (décision 2026-12-14-carte-mise-en-avant).
+        $this->assertSame(['success', null, null], array_map(fn (array $item): ?string => $item['emphasis'] ?? null, $offers['items']));
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');

@@ -39,8 +39,9 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\OfferPhotoService;
+use Modules\Subscription\Concerns\HasSubscriptionPack;
 use Modules\Subscription\Concerns\HasSubscriptions;
-use Modules\Subscription\Contracts\Subscribable;
+use Modules\Subscription\Contracts\Packable;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -82,13 +83,13 @@ use Spatie\Translatable\HasTranslations;
  */
 #[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
-class Offer extends Model implements Conversable, HasMedia, Subscribable
+class Offer extends Model implements Conversable, HasMedia, Packable
 {
     /** L'adresse affichée par défaut, comme la colonne (décision 2026-11-21-afficher-adresse). */
     protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
-    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptionPack, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
 
     use HasTranslations { normalizeLocale as translatableLocale; }
 
@@ -618,6 +619,12 @@ class Offer extends Model implements Conversable, HasMedia, Subscribable
     public function subscriptionOwners(): SupportCollection
     {
         return collect([$this->user])->filter()->values();
+    }
+
+    /** Ses packs sont ceux de son propriétaire (contrat 2026-12-14-abonnements-packs). */
+    public function packHolderId(): ?int
+    {
+        return $this->user_id === null ? null : (int) $this->user_id;
     }
 
     /**

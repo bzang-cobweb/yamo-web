@@ -262,7 +262,8 @@ class OfferPolicy
             return $owns;
         }
 
-        return $offer->canExtendDisplay() && $offer->pendingSubscription() === null ? $owns : Response::deny();
+        // Ni elle ni son pack n'attendent un paiement (contrat 2026-12-14-abonnements-packs).
+        return $offer->canExtendDisplay() && $offer->pendingSubscription() === null && $offer->subscriptionPack?->pendingSubscription() === null ? $owns : Response::deny();
     }
 
     /**

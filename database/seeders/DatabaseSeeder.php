@@ -6,6 +6,7 @@ use Illuminate\Database\Seeder;
 use Modules\Auth\Database\Seeders\AuthDatabaseSeeder;
 use Modules\Location\Database\Seeders\LocationDatabaseSeeder;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Subscription\Database\Seeders\SubscriptionDatabaseSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,6 +19,7 @@ class DatabaseSeeder extends Seeder
             AuthDatabaseSeeder::class,
             LocationDatabaseSeeder::class,
             OfferDatabaseSeeder::class,
+            SubscriptionDatabaseSeeder::class,
         ]);
     }
 }

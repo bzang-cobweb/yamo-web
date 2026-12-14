@@ -61,3 +61,28 @@ sur une seule période.
    propriétaire des offres ; les partenaires et leurs abonnements ne changent pas.
 2. ~~**Entrée d'office**~~ — tranché par l'humain : non, l'entrée dans un pack est toujours manuelle.
 3. ~~**Formule gratuite**~~ — validé : un pack gratuit couvre N offres aussi, une fois par compte.
+
+## Ce que j'ai décidé seul
+
+Voir `.ia/context/decisions/2026-12-14-packs-choix-de-mise-en-oeuvre.md` : pack en table à part ; un abonnement pris
+depuis une offre dans un pack le prolonge, son fil est celui de cette offre ; « une seule fois » et la formule gratuite
+d'office par compte ; une offre quitte aussi son pack si elle change de compte ou de pays.
+
+## Ce qui a été fait
+
+Base (`subscriptions.max_items`, `subscription_packs`, `offers.subscription_pack_id`,
+`user_subscriptions.subscription_pack_id`, reprise des abonnements existants en packs de 1) ; service (ouvrir,
+prolonger, entrer, quitter) ; formulaire « Prolonger » (packs puis formules) ; page d'une offre (« Pack · 3 sur 5
+offres ») ; historique ; « Tarifs » (« Jusqu'à N offres ») ; back-office (champ, colonnes). `SubscriptionPackTest` ;
+suite complète verte (1274). QA indépendante : GO (`.ia/runs/2026-12-14-abonnements-packs/02-qa-check.md`), son écart
+majeur corrigé.
+
+## Ce que je n'ai pas vérifié
+
+Le rendu dans l'app et au back-office ; une vraie concurrence de deux requêtes sur la dernière place ; les traductions
+anglaises et allemandes relues par un locuteur.
+
+## Ce qui reste en suspens
+
+Les écarts mineurs assumés de la décision ci-dessus (prise d'office non verrouillée par compte, abonnement validé après
+dépublication, passage d'un pack échu à un autre, jours perdus à la dépublication, dates modifiées à la main).
