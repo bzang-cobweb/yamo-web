@@ -130,8 +130,8 @@ class MyPartnerListing extends Listing
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
         // description) ; la carte ouvre la page du partenaire, « Modifier » et « Retirer » sont dans le menu (décisions
         // 2026-11-24-mes-partenaires-cartes et 2026-11-24-mes-partenaires-comme-partenaires).
-        // Sous le nom, le slogan seul ; sans slogan, rien (décision 2026-12-05-mes-partenaires-slogan-seul).
-        $item = ListItem::make($record->getKey(), (string) $record->getTranslation('name', $locale), $record->slogan($locale))
+        // Sous le nom, plus de slogan (décision 2026-12-14-mes-partenaires-sans-slogan).
+        $item = ListItem::make($record->getKey(), (string) $record->getTranslation('name', $locale), null)
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->imageSide()
             ->tag($status, $tone)

@@ -82,7 +82,8 @@ class PartnerSpaceApiTest extends TestCase
 
         // L'en-tête, comme le profil : le logo, le nom, le slogan.
         $page = $this->asUser($admin)->getJson($menu)->assertOk()->json();
-        $this->assertSame('Chez Awa', $page['title']);
+        // Dans la barre, « Partenaire » ; son nom dans l'en-tête (décision 2026-12-14-page-partenaire-titre).
+        $this->assertSame('Partenaire', $page['title']);
         $this->assertSame('Chez Awa', $page['header']['title']);
         // Le slogan seul, sur une seule ligne (décisions 2026-12-05-page-partenaire-ligne et
         // 2026-12-05-page-partenaire-slogan-seul) ; sans slogan, rien, pas la description.
@@ -315,5 +316,13 @@ class PartnerSpaceApiTest extends TestCase
         // Un compte qui ne lui est pas rattaché, ou un membre qui n'en est pas un : 404.
         $form($stranger, $helper)->assertNotFound();
         $form($admin, $stranger)->assertNotFound();
+
+        // Depuis le fil : le même panneau, sans actions, même pour un administrateur (décision
+        // 2026-12-14-fil-partenaire-panneau-membre).
+        $partner->users()->updateExistingPivot($admin->getKey(), ['is_admin' => true]);
+        $card = $this->asUser($admin)->getJson('/api/v1/forms/partner.member.card?record='.$partner->getKey().'.'.$helper->getKey())->assertOk()->json('data');
+        $this->assertSame(['Bertrand Mbia', 'Depuis le '.now()->locale('fr')->isoFormat('ll')], [$card['avatar']['name'], $card['avatar']['subtitle']]);
+        $this->assertSame(['phone', 'email'], array_column($card['after_submit'], 'key'));
+        $this->asUser($stranger)->getJson('/api/v1/forms/partner.member.card?record='.$partner->getKey().'.'.$helper->getKey())->assertNotFound();
     }
 }

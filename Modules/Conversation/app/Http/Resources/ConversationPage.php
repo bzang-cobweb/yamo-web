@@ -49,7 +49,7 @@ final class ConversationPage
             'tag' => null,
             'body' => '',
             // L'autre partie, pour l'en-tête de la barre ; plusieurs : la première.
-            'actor' => ($other = $others->first()) === null ? null : ActorData::forNotification($other, $reader, initials: false),
+            'actor' => ($other = $others->first()) === null ? null : ActorData::forNotification($other, $reader, initials: false, fullName: (bool) $conversation->is_group),
             'summary' => null,
             'message' => null,
             'link' => null,
@@ -135,7 +135,11 @@ final class ConversationPage
         $subject = $conversation->subject;
         $readUntil = $others->map(fn (User $user): ?Carbon => $user->pivot?->last_read_at === null ? null : Carbon::parse($user->pivot->last_read_at))->filter()->max();
 
-        return $rows->map(function (ConversationMessage $row) use ($subject, $reader, $others, $readUntil): array {
+        // Où mène chaque auteur, servi par le sujet (un membre d'un partenaire : son panneau, décision
+        // 2026-12-14-fil-partenaire-panneau-membre), une fois par auteur.
+        $links = [];
+
+        return $rows->map(function (ConversationMessage $row) use ($conversation, $subject, $reader, $others, $readUntil, &$links): array {
             $actor = $row->user_id === null ? null : ($this->users[(int) $row->user_id] ?? null);
             $mine = $row->user_id !== null && (int) $row->user_id === (int) $reader->getKey();
 
@@ -144,8 +148,8 @@ final class ConversationPage
                 'label' => $subject instanceof Conversable ? $subject->conversationStepLabel($row) : (string) $row->event,
                 // Une étape sans auteur : « Administrateur », comme sur les cartes de « Messages » (décision 2026-12-09-fil-entete-auteur).
                 // Pas d'initiales, groupe compris : une icône d'utilisateur (décisions 2026-12-09-icone-utilisateur et
-                // 2026-12-14-fil-partenaire-icone).
-                'actor' => $actor === null ? ActorData::administrator() : ActorData::forNotification($actor, $reader, initials: false),
+                // 2026-12-14-fil-partenaire-icone) ; dans un groupe, « Prénom Nom » (décision 2026-12-14-fil-partenaire-prenom-nom).
+                'actor' => $actor === null ? ActorData::administrator() : $this->actor($conversation, $subject, $actor, $reader, $links),
                 // Son message, ou la phrase d'une étape qui n'en a pas (décision 2026-12-13-nouveau-membre-dans-le-fil).
                 'message' => $subject instanceof Conversable ? $subject->conversationStepText($row) : $row->body,
                 'created_at' => $row->created_at?->toIso8601String(),
@@ -155,6 +159,26 @@ final class ConversationPage
                 'delivery' => $mine ? $this->delivery($row, $others, $readUntil) : null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * L'auteur d'une ligne ; son lien, celui que sert le sujet s'il en sert un.
+     *
+     * @param  array<int, string|null>  $links
+     * @return array<string, mixed>
+     */
+    private function actor(Conversation $conversation, mixed $subject, User $actor, User $reader, array &$links): array
+    {
+        $data = ActorData::forNotification($actor, $reader, initials: false, fullName: (bool) $conversation->is_group);
+        if (! $subject instanceof Conversable || ActorData::isBackOffice($actor)) {
+            return $data;
+        }
+        $key = (int) $actor->getKey();
+        if (! array_key_exists($key, $links)) {
+            $links[$key] = $subject->conversationActorLink((string) $conversation->topic, $actor, $reader);
+        }
+
+        return $links[$key] === null ? $data : ['link' => $links[$key]] + $data;
     }
 
     /** @param  Collection<int, User>  $others */

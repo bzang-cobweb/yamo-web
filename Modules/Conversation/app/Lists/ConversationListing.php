@@ -298,7 +298,8 @@ class ConversationListing extends Listing
         $author = $last?->user_id === null ? null : User::query()->find($last->user_id);
         // Pas d'initiales, groupe compris : une icône d'utilisateur (décisions 2026-12-09-icone-utilisateur et
         // 2026-12-14-fil-partenaire-icone).
-        $actor = $author instanceof User ? ActorData::forNotification($author, $reader, initials: false) : ActorData::administrator();
+        // Dans un groupe, « Prénom Nom » (décision 2026-12-14-fil-partenaire-prenom-nom).
+        $actor = $author instanceof User ? ActorData::forNotification($author, $reader, initials: false, fullName: (bool) $record->is_group) : ActorData::administrator();
 
         // Une conversation de groupe (celles d'un partenaire), quel que soit son nombre de participants : la photo et le nom
         // du sujet, la date dessous ; puis « l'auteur : l'étape » (« Administrateur : Partenaire accepté »), ou l'auteur seul

@@ -21,6 +21,7 @@ use Modules\Partner\Forms\PartnerInvitationAnswerForm;
 use Modules\Partner\Forms\PartnerInvitationDeclineForm;
 use Modules\Partner\Forms\PartnerInvitationForm;
 use Modules\Partner\Forms\PartnerInviteForm;
+use Modules\Partner\Forms\PartnerMemberCardForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Lists\MyPartnerListing;
@@ -100,6 +101,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
         // Un membre, en formulaire servi dans un panneau (décision 2026-12-05-membre-formulaire-servi).
         $this->app->make(FormRegistry::class)->register(PartnerMemberForm::class);
+        // Le même, depuis le fil, sans actions (décision 2026-12-14-fil-partenaire-panneau-membre).
+        $this->app->make(FormRegistry::class)->register(PartnerMemberCardForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerInviteForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerInvitationAnswerForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerInvitationDeclineForm::class);

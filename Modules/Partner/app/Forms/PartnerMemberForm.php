@@ -41,6 +41,18 @@ class PartnerMemberForm extends Form
         return $partner->getKey().'.'.($member instanceof User ? $member->getKey() : $member);
     }
 
+    /** Ouvert depuis le fil du partenaire : sans « Attribuer / Retirer rôle administrateur » ni « Retirer membre ». */
+    public static function threadLink(Partner $partner, User $member): string
+    {
+        return '/profile/'.PartnerMemberCardForm::name().'?record='.self::record($partner, $member);
+    }
+
+    /** Les actions d'un administrateur sur un autre compte : oui, ici ; pas dans le fil. */
+    protected function withActions(): bool
+    {
+        return true;
+    }
+
     public function canBeViewedBy(?Authenticatable $user): bool
     {
         return $user instanceof User;
@@ -145,8 +157,8 @@ class PartnerMemberForm extends Form
         }
 
         // Un administrateur gère les autres comptes, pas le sien (décisions 2026-11-27-membre-administrateur et
-        // 2026-11-27-membre-retirer).
-        if (! $this->user instanceof User || $member->is($this->user) || Gate::forUser($this->user)->denies('manageMembers', $partner)) {
+        // 2026-11-27-membre-retirer) ; jamais depuis le fil (`PartnerMemberCardForm`).
+        if (! $this->withActions() || ! $this->user instanceof User || $member->is($this->user) || Gate::forUser($this->user)->denies('manageMembers', $partner)) {
             return $actions;
         }
         $parameters = ['partner' => $partner->getKey(), 'user' => $member->getKey()];

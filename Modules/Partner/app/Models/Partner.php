@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -24,6 +25,7 @@ use Modules\Conversation\Models\ConversationMessage;
 use Modules\Partner\Database\Factories\PartnerFactory;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Events\PartnerStatusChanged;
+use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Lists\MyPartnerListing;
 use Modules\Partner\Notifications\PartnerMemberDeclined;
 use Modules\Partner\Notifications\PartnerMemberJoined;
@@ -403,6 +405,19 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
         return $step->event === 'member_joined'
             ? PartnerMemberJoined::body($this, $name, $inviter)
             : PartnerMemberDeclined::body($this, $name, $inviter);
+    }
+
+    /**
+     * Un membre, touché par un autre membre dans le fil : son panneau de membre, sans actions (décision
+     * 2026-12-14-fil-partenaire-panneau-membre) ; sinon sa page de membre.
+     */
+    public function conversationActorLink(string $topic, User $actor, User $reader): ?string
+    {
+        if (Gate::forUser($reader)->denies('space', $this) || ! $this->users()->whereKey($actor->getKey())->exists()) {
+            return null;
+        }
+
+        return PartnerMemberForm::threadLink($this, $actor);
     }
 
     /** Toutes ses conversations sont des groupes (ses membres, l'équipe) (décision 2026-12-09-conversation-groupe). */

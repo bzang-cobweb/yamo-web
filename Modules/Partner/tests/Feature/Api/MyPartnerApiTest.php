@@ -202,10 +202,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertSame([1, '/profile/menu/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
         // Le logo en entier, à gauche, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
         $this->assertSame(['contain', 'side'], [$item['image_fit'], $item['image_layout']]);
-        // Sous le nom, le slogan seul ; sans slogan, rien, pas la description (décision 2026-12-05-mes-partenaires-slogan-seul).
-        $this->assertSame('On porte, vous respirez.', $item['subtitle']);
-        $partner->forgetTranslation('slogan', 'fr')->save();
-        $this->assertNull($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0.subtitle'));
+        // Sous le nom, ni slogan ni description (décision 2026-12-14-mes-partenaires-sans-slogan).
+        $this->assertNull($item['subtitle']);
         // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
         // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
         $this->assertNull($item['edit']);

@@ -109,7 +109,7 @@ class StartPartnerThreadsTest extends TestCase
         $this->assertSame([1, 0], [$this->unread($conversation, $team), $this->unread($conversation, $admin)]);
         $card = collect($this->actingAs($team, 'sanctum')->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/lists/conversations')->assertOk()->json('data.items'))->firstWhere('id', $conversation->uuid);
-        $this->assertStringStartsWith((string) $admin->display_name.' : ', (string) $card['subtitle']);
+        $this->assertStringStartsWith((string) $admin->full_name.' : ', (string) $card['subtitle']);
     }
 
     public function test_the_card_shows_the_unread_messages_of_its_reader(): void

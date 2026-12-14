@@ -112,7 +112,8 @@ final class PartnerSpaceMenu
         $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), ['menu' => self::name($partner).'.stats', 'opens_in' => 'sheet']);
 
         return [
-            'title' => $name,
+            // Dans la barre, « Partenaire » ; son nom est dans l'en-tête, sous le logo (décision 2026-12-14-page-partenaire-titre).
+            'title' => (string) __('partner::partner.singular'),
             'header' => [
                 'image' => MediaUrl::onRequestHost($partner->logoUrl('list')),
                 // Sans logo, sa place avec l'icône d'image manquante, comme sa carte (décision 2026-12-05-page-partenaire-logo).

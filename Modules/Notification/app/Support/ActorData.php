@@ -46,16 +46,25 @@ final class ActorData
      *
      * @return array{id: string, name: string, initials: string, photo: string|null, online: bool, link: string}
      */
-    public static function forNotification(User $user, ?User $viewer = null, bool $initials = true): array
+    public static function forNotification(User $user, ?User $viewer = null, bool $initials = true, bool $fullName = false): array
     {
-        if (! $user->isSuperAdmin() && ! $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value)) {
+        if (! self::isBackOffice($user)) {
             // Dans les messages, les initiales du nom d'utilisateur, celui qui s'affiche (décision
             // 2026-12-09-messages-initiales-nom) ; sans (`$initials` faux, hors d'un groupe), l'app montre une icône
-            // d'utilisateur (décision 2026-12-09-icone-utilisateur).
-            return ['initials' => $initials ? self::nameInitials((string) $user->display_name) : ''] + self::from($user, $viewer);
+            // d'utilisateur (décision 2026-12-09-icone-utilisateur). `$fullName` : « Prénom Nom » plutôt que le nom
+            // d'utilisateur, entre membres d'un partenaire (décision 2026-12-14-fil-partenaire-prenom-nom).
+            $actor = ['initials' => $initials ? self::nameInitials((string) $user->display_name) : ''] + self::from($user, $viewer);
+
+            return $fullName && trim((string) $user->full_name) !== '' ? ['name' => (string) $user->full_name] + $actor : $actor;
         }
 
         return self::administrator((string) $user->getKey());
+    }
+
+    /** Un compte du back-office (super administrateur, accès au back-office) : il porte le nom de l'app, sans page. */
+    public static function isBackOffice(User $user): bool
+    {
+        return $user->isSuperAdmin() || $user->checkPermissionTo(PermissionEnum::ACCESS_ADMIN->value);
     }
 
     /**

@@ -68,4 +68,10 @@ interface Conversable
      * 2026-12-13-nouveau-membre-dans-le-fil) ; `null` : aucun.
      */
     public function conversationStepText(ConversationMessage $step): ?string;
+
+    /**
+     * Où mène l'auteur `$actor` d'une ligne de sa conversation `$topic`, touché par `$reader` ; `null` : sa page de membre,
+     * comme ailleurs (un membre d'un partenaire : son panneau de membre, décision 2026-12-14-fil-partenaire-panneau-membre).
+     */
+    public function conversationActorLink(string $topic, User $actor, User $reader): ?string;
 }

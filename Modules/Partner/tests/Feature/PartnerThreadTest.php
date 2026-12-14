@@ -151,6 +151,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
             // L'étape de l'équipe : « Administrateur » en tête de sa bulle, sans page (décision 2026-12-05-fil-equipe-administrateur).
             $accepted = collect($page['history'])->firstWhere('label', 'Partenaire accepté');
             $this->assertSame(['Stay', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
+            // Un membre touché dans le fil : son panneau de membre, sans actions (décision 2026-12-14-fil-partenaire-panneau-membre).
+            $this->assertSame('/profile/partner.member.card?record='.$partner->getKey().'.'.$author->getKey(), $page['history'][0]['actor']['link']);
             // Une conversation de groupe (décision 2026-11-27-notification-group).
             $this->assertTrue($page['group']);
             // Le menu ⋮ : « Info » seul, la fiche du partenaire (décisions 2026-11-27-info-partenaire-en-panneau et
@@ -192,6 +194,8 @@ class PartnerThreadTest extends AuthFilamentTestCase
         $this->assertSame([], $teamPage['boxes']);
         $this->assertNotContains('edit', array_column($teamPage['menu'], 'key'));
         $this->assertSame($labels, array_column($teamPage['history'], 'label'));
+        // Lui n'est pas un membre : pas de panneau de membre.
+        $this->assertStringStartsNotWith('/profile/', (string) $teamPage['history'][0]['actor']['link']);
         $this->api($stranger, 'GET', '/conversations/'.$conversation->uuid)->assertNotFound();
     }
 

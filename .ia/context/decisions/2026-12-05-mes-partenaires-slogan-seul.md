@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-14-mes-partenaires-sans-slogan.md
+
 Remplace en partie : 2026-11-24-mes-partenaires-slogan.md (pour « Mes partenaires »)
 
 # `2026-12-05` — « Mes partenaires » : le slogan seul sous le nom

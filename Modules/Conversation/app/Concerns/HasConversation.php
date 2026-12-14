@@ -55,6 +55,12 @@ trait HasConversation
         return $step->body;
     }
 
+    /** L'auteur d'une ligne mène à sa page de membre, comme ailleurs (décision 2026-12-14-fil-partenaire-panneau-membre). */
+    public function conversationActorLink(string $topic, User $actor, User $reader): ?string
+    {
+        return null;
+    }
+
     /** Sa conversation `$topic`, si elle existe déjà. */
     public function conversation(string $topic): ?Conversation
     {

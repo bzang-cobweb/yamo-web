@@ -318,6 +318,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
             $this->assertSame(['Nouveau membre', 'Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.'], [$row['label'], $row['message']]);
             // Comme dans les autres fils : pas d'initiales, l'icône d'utilisateur (décision 2026-12-14-fil-partenaire-icone).
             $this->assertSame('', $row['actor']['initials']);
+            // « Prénom Nom », pas le nom d'utilisateur (décision 2026-12-14-fil-partenaire-prenom-nom).
+            $this->assertSame('Awa Ngono', $row['actor']['name']);
         }
     }
 
