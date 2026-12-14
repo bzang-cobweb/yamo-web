@@ -94,7 +94,7 @@ class OfferSpaceApiTest extends TestCase
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json();
         [$title, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
-        $this->assertSame([$title, $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
+        $this->assertSame(['Offre', $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
         // La photo en rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
         $this->assertSame('rounded', $page['header']['image_shape']);
 

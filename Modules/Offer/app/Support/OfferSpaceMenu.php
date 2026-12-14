@@ -8,6 +8,7 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
@@ -182,7 +183,8 @@ final class OfferSpaceMenu
         $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
 
         return [
-            'title' => $title,
+            // Dans la barre, « Offre » ; son titre est dans l'en-tête, sous la photo (décision 2026-12-14-page-offre-titre).
+            'title' => Str::ucfirst((string) __('offer::offer.singular')),
             'header' => [
                 'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
                 // Sans photo, sa place avec l'icône d'image manquante, comme la page d'un partenaire.
