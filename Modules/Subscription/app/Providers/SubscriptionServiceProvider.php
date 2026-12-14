@@ -5,13 +5,16 @@ namespace Modules\Subscription\Providers;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
+use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Lists\PartnerPricingListing;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Policies\SubscriptionPackPolicy;
 use Modules\Subscription\Policies\SubscriptionPolicy;
 use Modules\Subscription\Policies\UserSubscriptionPolicy;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -66,6 +69,9 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(PartnerPricingListing::class);
         // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
         $this->app->make(ListingRegistry::class)->register(SubscriptionHistoryListing::class);
+        // Ajouter des offres à un pack (décision 2026-12-14-mes-packs) ; seul son détenteur le gère.
+        $this->app->make(FormRegistry::class)->register(PackAddForm::class);
+        Gate::policy(SubscriptionPack::class, SubscriptionPackPolicy::class);
         // Plus de « Tarifs » dans « Mon espace » : ceux de « Mes offres » et « Mes partenaires » suffisent (décision
         // 2026-12-05-tarifs-hors-mon-espace).
     }

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Subscription\Http\Controllers\Api\SubscriptionMessageController;
+use Modules\Subscription\Http\Controllers\Api\SubscriptionPackController;
 
 // Routes API du module Subscription. « Prolonger » est une route de l'offre et du partenaire, qui demande un abonnement
 // par `SubscriptionService` (décision 2026-12-03-abonnements). Écrire à l'équipe au sujet d'un abonnement (décision
@@ -10,3 +11,9 @@ Route::middleware(['auth:sanctum', 'throttle:20,1'])
     ->post('v1/subscriptions/{userSubscription}/messages', [SubscriptionMessageController::class, 'store'])
     ->whereNumber('userSubscription')
     ->name('v1.subscriptions.messages.store');
+
+// Ajouter des offres à un pack, ou en retirer une, depuis ses offres (décision 2026-12-14-mes-packs) ; son détenteur seul.
+Route::middleware(['auth:sanctum', 'throttle:30,1', 'can:manage,pack'])->group(function (): void {
+    Route::post('v1/subscription-packs/{pack}/offers', [SubscriptionPackController::class, 'store'])->whereNumber('pack')->name('v1.subscription-packs.offers.store');
+    Route::delete('v1/subscription-packs/{pack}/offers/{offer}', [SubscriptionPackController::class, 'destroy'])->whereNumber(['pack', 'offer'])->name('v1.subscription-packs.offers.destroy');
+});

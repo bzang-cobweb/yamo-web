@@ -93,6 +93,64 @@ class SubscriptionService
     }
 
     /**
+     * Les cibles que le détenteur de `$pack` peut y ajouter (« Mes packs », décision 2026-12-14-mes-packs) : les siennes,
+     * de son type et de son pays, publiées, dans aucun pack ; aucune si le pack est fini.
+     *
+     * @return \Illuminate\Support\Collection<int, Model&Packable>
+     */
+    public function candidatesFor(SubscriptionPack $pack): \Illuminate\Support\Collection
+    {
+        $class = $this->types->models()[$pack->type] ?? null;
+        if ($class === null || ! $pack->isRunning()) {
+            return collect();
+        }
+
+        return $class::query()->where('user_id', $pack->user_id)->where('country_id', $pack->country_id)->whereNull('subscription_pack_id')->latest('id')->get()
+            ->filter(fn (Model $target): bool => $target instanceof Packable && $target->isPublishedForDisplay())->values();
+    }
+
+    /**
+     * Ajoute à `$pack` les cibles `$ids` choisies par son détenteur `$user`, dans la limite de ses places libres ; sinon une
+     * erreur sur le champ `offers`.
+     *
+     * @param  list<int|string>  $ids
+     */
+    public function addToPack(SubscriptionPack $pack, array $ids, User $user): void
+    {
+        DB::transaction(function () use ($pack, $ids, $user): void {
+            // Verrouillé : deux ajouts au même instant ne dépassent pas ses places.
+            $pack = SubscriptionPack::query()->lockForUpdate()->findOrFail($pack->getKey());
+            abort_unless((int) $pack->user_id === (int) $user->getKey(), 404);
+            $candidates = $this->candidatesFor($pack)->keyBy(fn (Model $target): int => (int) $target->getKey());
+            $chosen = collect($ids)->map(fn (mixed $id): int => (int) $id)->unique()->values();
+            if ($chosen->isEmpty() || $chosen->contains(fn (int $id): bool => ! $candidates->has($id))) {
+                throw ValidationException::withMessages(['offers' => __('subscription::subscription.pack.choose')]);
+            }
+            $free = $pack->freePlaces();
+            if ($chosen->count() > $free) {
+                throw ValidationException::withMessages(['offers' => trans_choice('subscription::subscription.pack.too_many', $free, ['count' => $free])]);
+            }
+            $chosen->each(fn (int $id) => $candidates[$id]->joinPack($pack));
+        });
+    }
+
+    /**
+     * Retire de `$pack` les cibles `$ids` choisies par son détenteur `$user` : leur place se libère, leurs dates s'effacent.
+     *
+     * @param  list<int|string>  $ids
+     */
+    public function removeFromPack(SubscriptionPack $pack, array $ids, User $user): void
+    {
+        abort_unless((int) $pack->user_id === (int) $user->getKey(), 404);
+        $members = $pack->members()->get()->keyBy(fn (Model $target): int => (int) $target->getKey());
+        $chosen = collect($ids)->map(fn (mixed $id): int => (int) $id)->unique()->values();
+        if ($chosen->isEmpty() || $chosen->contains(fn (int $id): bool => ! $members->has($id))) {
+            throw ValidationException::withMessages(['offers' => __('subscription::subscription.pack.choose')]);
+        }
+        $chosen->each(fn (int $id) => $members[$id]->leavePack());
+    }
+
+    /**
      * Le choix du formulaire « Prolonger » d'une cible : `pack.{id}`, elle entre dans ce pack ; sinon l'identifiant d'une
      * formule, qu'elle prend (`request`).
      */

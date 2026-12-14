@@ -41,9 +41,11 @@ use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Lists\MyOfferConversationListing;
+use Modules\Offer\Lists\MyPackListing;
 use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferListing;
+use Modules\Offer\Lists\OfferPackListing;
 use Modules\Offer\Lists\OfferReviewListing;
 use Modules\Offer\Lists\OfferSpaceBookingListing;
 use Modules\Offer\Lists\OfferSpaceConversationListing;
@@ -236,6 +238,9 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(OfferSpaceBookingListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceConversationListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceReviewListing::class);
+        // « Mes packs » et les offres d'un pack (décision 2026-12-14-mes-packs).
+        $this->app->make(ListingRegistry::class)->register(MyPackListing::class);
+        $this->app->make(ListingRegistry::class)->register(OfferPackListing::class);
 
         $links = $this->app->make(ProfileMenuLinks::class);
         $links->addGroup('traveler', fn (): string => __('offer::offer.profile_groups.traveler'), 20);
@@ -289,6 +294,15 @@ class OfferServiceProvider extends ModuleServiceProvider
             group: 'host',
             icon: ['ios' => 'creditcard', 'android' => 'credit_card'],
             description: fn (User $user): ?string => OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale()),
+        );
+        // « Mes packs », sous « Tarifs », dès qu'il a un pack ; dessous, « 2 packs en cours » (décision 2026-12-14-mes-packs).
+        $links->addList(
+            'my_packs',
+            fn (): string => __('subscription::subscription.pack.mine'),
+            fn (User $user): ?string => MyPackListing::hasPacks($user) ? MyPackListing::name() : null,
+            group: 'host',
+            icon: ['ios' => 'square.stack.3d.up', 'android' => 'layers'],
+            description: fn (User $user): string => MyPackListing::runningLine($user),
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).

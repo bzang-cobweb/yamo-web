@@ -98,6 +98,8 @@ final class ListItem
     /** Removal as a cross on the photo, without confirmation (decision 2026-11-27-listes-de-favoris). */
     private bool $deleteOnImage = false;
 
+    private bool $deleteConfirmOnImage = false;
+
     /** @var list<array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string|null, filter?: array<string, string>}> */
     private array $actions = [];
 
@@ -638,14 +640,16 @@ final class ListItem
     /**
      * Removal button: label, confirmation question, and submission; with `$onImage`, a cross on the photo instead.
      */
-    public function delete(string $label, string $confirm, Submission $submission, bool $onImage = false): self
+    public function delete(string $label, string $confirm, Submission $submission, bool $onImage = false, bool $confirmOnImage = false): self
     {
         $this->deleteLabel = $label;
         $this->deleteConfirm = $confirm;
         $this->deleteSubmission = $submission;
         // `$onImage`: a cross on the photo, top right, which removes at once (« Récemment consultés », decision
-        // 2026-11-27-listes-de-favoris).
+        // 2026-11-27-listes-de-favoris) ; with `$confirmOnImage`, after `$confirm` (removing an offer from a pack, decision
+        // 2026-12-14-mes-packs).
         $this->deleteOnImage = $onImage;
+        $this->deleteConfirmOnImage = $onImage && $confirmOnImage;
 
         return $this;
     }
@@ -723,6 +727,7 @@ final class ListItem
                 'confirm' => (string) $this->deleteConfirm,
                 ...$this->deleteSubmission->toArray(),
                 ...($this->deleteOnImage ? ['on_image' => true] : []),
+                ...($this->deleteConfirmOnImage ? ['confirm_on_image' => true] : []),
             ],
         ];
     }

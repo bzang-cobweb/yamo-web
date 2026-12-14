@@ -151,4 +151,27 @@ class SubscriptionPack extends Model
     {
         return trans_choice('subscription::subscription.pack.used', $this->max_items, ['used' => $this->usedPlaces(), 'count' => $this->max_items], $locale);
     }
+
+    /** « Pack 10 offres » (décision 2026-12-14-mes-packs). */
+    public function titleLabel(?string $locale = null): string
+    {
+        return trans_choice('subscription::subscription.pack.title', $this->max_items, ['count' => $this->max_items], $locale);
+    }
+
+    /** « 4/10 offres » ; `$used` : ses places occupées, déjà comptées, sinon comptées ici. */
+    public function occupiedLabel(?string $locale = null, ?int $used = null): string
+    {
+        return trans_choice('subscription::subscription.pack.occupied', $this->max_items, ['used' => $used ?? $this->usedPlaces(), 'count' => $this->max_items], $locale);
+    }
+
+    /** « Jusqu'au 13 janv. 2027 » ; fini, « Terminé le 2 déc. 2026 » ; sans dates, `null`. */
+    public function periodLabel(?string $locale = null): ?string
+    {
+        if ($this->expires_at === null) {
+            return null;
+        }
+        $locale ??= app()->getLocale();
+
+        return (string) __('subscription::subscription.pack.'.($this->isRunning() ? 'until' : 'ended_on'), ['date' => $this->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale);
+    }
 }
