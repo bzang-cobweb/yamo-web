@@ -85,6 +85,8 @@ class PartnerSpaceApiTest extends TestCase
         // Dans la barre, « Partenaire » ; son nom dans l'en-tête (décision 2026-12-14-page-partenaire-titre).
         $this->assertSame('Partenaire', $page['title']);
         $this->assertSame('Chez Awa', $page['header']['title']);
+        // Le logo dans un carré (décision 2026-12-14-page-partenaire-logo-carre).
+        $this->assertSame('square', $page['header']['image_shape']);
         // Le slogan seul, sur une seule ligne (décisions 2026-12-05-page-partenaire-ligne et
         // 2026-12-05-page-partenaire-slogan-seul) ; sans slogan, rien, pas la description.
         $this->assertSame(['Le goût du Wouri', 1], [$page['header']['subtitle'], $page['header']['subtitle_lines']]);

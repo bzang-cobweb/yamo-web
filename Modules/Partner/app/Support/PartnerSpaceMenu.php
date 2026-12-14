@@ -118,6 +118,8 @@ final class PartnerSpaceMenu
                 'image' => MediaUrl::onRequestHost($partner->logoUrl('list')),
                 // Sans logo, sa place avec l'icône d'image manquante, comme sa carte (décision 2026-12-05-page-partenaire-logo).
                 'image_placeholder' => true,
+                // Dans un carré aux coins arrondis, entier (décision 2026-12-14-page-partenaire-logo-carre).
+                'image_shape' => 'square',
                 'title' => $name,
                 // Le slogan seul, sur une seule ligne ; sans slogan, rien (décisions 2026-12-05-page-partenaire-ligne et
                 // 2026-12-05-page-partenaire-slogan-seul).

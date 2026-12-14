@@ -364,8 +364,9 @@ class MyPartnerApiTest extends TestCase
         $this->assertArrayNotHasKey('image_initials', $card());
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : « Validé », et validé sans dates, plus de période posée à
         // sa validation (décision 2026-12-05-sans-abonnement-gratuit) : « Pas affiché », en gris ; pas de ligne de période.
-        $this->assertSame(['Validé', 'success'], [$card()['tag']['label'], $card()['tag']['tone']]);
-        $this->assertSame(['label' => 'Pas affiché', 'tone' => 'neutral'], $card()['second_tag']);
+        // Validé : plus de « Validé », son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
+        $this->assertSame(['Pas affiché', 'neutral', 'bottom'], [$card()['tag']['label'], $card()['tag']['tone'], $card()['tag']['position']]);
+        $this->assertNull($card()['second_tag'] ?? null);
         $this->assertNull($card()['detail'] ?? null);
         // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).
         $this->assertSame(['count' => 3, 'label' => '3 clics', 'beside_rating' => true], $card()['clicks']);
@@ -378,9 +379,8 @@ class MyPartnerApiTest extends TestCase
         // et 2026-12-04-partenaire-pastille-sans-paiement).
         foreach ([0 => "Affiché, expire aujourd'hui", 1 => 'Affiché, expire demain', 5 => 'Affiché, expire dans 5 jours', 7 => 'Affiché, expire dans 7 jours', 8 => $until(8), -1 => 'Expiré le '.today()->subDay()->locale('fr')->isoFormat('ll')] as $days => $label) {
             $partner->update(['expires_at' => today()->addDays($days)]);
-            $this->assertSame(['label' => $label, 'tone' => $days < 0 ? 'neutral' : 'success'], $card()['second_tag']);
-            // La première reste sa validation.
-            $this->assertSame('Validé', $card()['tag']['label']);
+            $this->assertSame([$label, $days < 0 ? 'neutral' : 'success'], [$card()['tag']['label'], $card()['tag']['tone']]);
+            $this->assertNull($card()['second_tag'] ?? null);
             $this->assertSame([], $card()['counters'] ?? []);
         }
     }
@@ -401,20 +401,18 @@ class MyPartnerApiTest extends TestCase
 
         $items = collect($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items'))->keyBy('title');
         $tags = $items->map(fn (array $item): array => [$item['tag']['label'], $item['tag']['tone']])->all();
-        $displays = $items->map(fn (array $item): ?array => $item['second_tag'])->all();
+        $displays = $items->map(fn (array $item): ?array => $item['second_tag'] ?? null)->all();
 
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : sa validation ; validé, son affichage à côté.
         $this->assertSame(['Refusé', 'danger'], $tags['Refusé']);
         // Plus de paiement dans la pastille : une ancienne attente se lit « En validation » (décision
         // 2026-12-04-partenaire-pastille-sans-paiement).
         $this->assertSame(['En validation', 'warning'], $tags['Paiement']);
-        $this->assertSame(['Validé', 'success'], $tags['Affiché']);
-        $this->assertSame(['Validé', 'success'], $tags['À venir']);
-        // Pas validé : pas de seconde pastille.
-        $this->assertNull($displays['Refusé']);
-        $this->assertNull($displays['Paiement']);
-        $this->assertSame(['label' => "Affiché jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $displays['Affiché']);
-        $this->assertSame(['label' => 'Affiché à partir du '.now()->addMonth()->locale('fr')->isoFormat('ll'), 'tone' => 'neutral'], $displays['À venir']);
+        // Validé : plus de « Validé », son affichage à sa place (décision 2026-12-14-mes-partenaires-sans-valide).
+        $this->assertSame(["Affiché jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'success'], $tags['Affiché']);
+        $this->assertSame(['Affiché à partir du '.now()->addMonth()->locale('fr')->isoFormat('ll'), 'neutral'], $tags['À venir']);
+        // Plus de seconde pastille.
+        $this->assertSame([null, null, null, null], array_values($displays));
         // Plus d'« Abonnement » sur les cartes : il est sur la page du partenaire, une fois validé (décision
         // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
         $actions = collect($this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items'))

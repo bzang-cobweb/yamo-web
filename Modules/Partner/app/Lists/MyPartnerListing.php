@@ -121,7 +121,8 @@ class MyPartnerListing extends Listing
         // Le statut (décision 2026-11-24-partenaires-statuts) ; publié, s'il est affiché maintenant ou pas (campagne).
         // En ligne, avec sa fin d'affichage : « En ligne jusqu'au 23 févr. 2027 » (décision 2026-12-03-statut-en-ligne-jusqu-au).
         // Deux pastilles : sa validation, et validé, son affichage (décision 2026-12-05-deux-pastilles).
-        ['label' => $status, 'tone' => $tone] = $record->statusTag();
+        // Validé, plus de « Validé » : son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
+        ['label' => $status, 'tone' => $tone] = $record->isPublishedForDisplay() ? $record->displayTag() : $record->statusTag();
         $locale = app()->getLocale();
         // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
         // Sa conversation de validation (chantier 2026-12-08-conversations).
@@ -143,9 +144,6 @@ class MyPartnerListing extends Listing
             // Plus de « Voir » dans le menu : « Page publique » est sur la page du partenaire (décision
             // 2026-12-05-page-partenaire-page-publique).
             ->link(PartnerSpaceMenu::link($record));
-        if ($record->isPublishedForDisplay()) {
-            $item->secondTag(...$record->displayTag());
-        }
         // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
         // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
 
