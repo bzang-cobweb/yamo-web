@@ -1,0 +1,672 @@
+{
+ "concept": "subscription",
+ "chantier": "2026-12-14-abonnements-packs",
+ "tache": "01 (audit)",
+ "date": "2026-12-14",
+ "resume": "État actuel du module Subscription (formules `subscriptions`, souscriptions polymorphes `user_subscriptions`, SubscriptionService, écrans servis, back-office Filament, conversation d'abonnement, notifications) et de l'abonnement d'une offre (HasSubscriptions + HasDisplayPeriod sur Offer, publication/dépublication/suppression, OfferSpaceMenu, pastilles), avec ce qui est partagé avec Partner. Une souscription couvre aujourd'hui exactement une cible (offre ou partenaire) via morph `subscribable`.",
+ "sources": {
+  "subscription": [
+   "Modules/Subscription/app/Concerns/HasSubscriptions.php",
+   "Modules/Subscription/app/Contracts/Subscribable.php",
+   "Modules/Subscription/app/Enums/PaymentMethodEnum.php",
+   "Modules/Subscription/app/Enums/SubscriptionStatusEnum.php",
+   "Modules/Subscription/app/Models/Subscription.php",
+   "Modules/Subscription/app/Models/UserSubscription.php",
+   "Modules/Subscription/app/Services/SubscriptionService.php",
+   "Modules/Subscription/app/Support/ExtendAction.php",
+   "Modules/Subscription/app/Support/SubscribableTypes.php",
+   "Modules/Subscription/app/Support/SubscriptionMessages.php",
+   "Modules/Subscription/app/Forms/SubscriptionExtendForm.php",
+   "Modules/Subscription/app/Forms/SubscriptionMessageForm.php",
+   "Modules/Subscription/app/Lists/SubscriptionPricingListing.php",
+   "Modules/Subscription/app/Lists/OfferPricingListing.php",
+   "Modules/Subscription/app/Lists/PartnerPricingListing.php",
+   "Modules/Subscription/app/Lists/SubscriptionHistoryListing.php",
+   "Modules/Subscription/app/Listeners/AddSubscriptionToConversation.php",
+   "Modules/Subscription/app/Notifications/SubscriptionNotification.php",
+   "Modules/Subscription/app/Policies/SubscriptionPolicy.php",
+   "Modules/Subscription/app/Policies/UserSubscriptionPolicy.php",
+   "Modules/Subscription/app/Providers/SubscriptionServiceProvider.php",
+   "Modules/Subscription/app/Providers/EventServiceProvider.php",
+   "Modules/Subscription/app/Providers/RouteServiceProvider.php",
+   "Modules/Subscription/app/Http/Controllers/Api/SubscriptionMessageController.php",
+   "Modules/Subscription/routes/api.php",
+   "Modules/Subscription/routes/web.php",
+   "Modules/Subscription/app/Filament/Resources/SubscriptionResource.php (+ Pages/*, Schemas/SubscriptionForm.php, Tables/SubscriptionTable.php)",
+   "Modules/Subscription/app/Filament/Resources/UserSubscriptionResource.php (+ Pages/ListUserSubscriptions.php, Tables/UserSubscriptionTable.php)",
+   "Modules/Subscription/database/migrations/* (4 fichiers)",
+   "Modules/Subscription/database/factories/SubscriptionFactory.php",
+   "Modules/Subscription/database/factories/UserSubscriptionFactory.php",
+   "Modules/Subscription/database/seeders/SubscriptionDatabaseSeeder.php",
+   "Modules/Subscription/config/config.php",
+   "Modules/Subscription/tests/Feature/FreePlanByDefaultTest.php",
+   "Modules/Subscription/tests/Feature/SubscriptionOncePerTargetTest.php (l.55-94)",
+   "tests : noms et assertions repérés par grep pour SubscriptionTest, SubscriptionPricingTest, UserSubscriptionResourceTest, Conversation/*"
+  ],
+  "offer": [
+   "Modules/Offer/app/Models/Offer.php (entier)",
+   "Modules/Offer/app/Services/OfferService.php (entier)",
+   "Modules/Offer/app/Http/Controllers/Api/OfferController.php (entier)",
+   "Modules/Offer/app/Support/OfferSpaceMenu.php (entier)",
+   "Modules/Offer/app/Policies/OfferPolicy.php (l.230-330)",
+   "Modules/Offer/app/Lists/OfferListing.php (l.100-140, 230-345)",
+   "Modules/Offer/app/Listeners/AddOfferToSubscriptionConversation.php",
+   "Modules/Offer/app/Providers/EventServiceProvider.php",
+   "Modules/Offer/app/Providers/OfferServiceProvider.php (l.120-140, 205-235)",
+   "Modules/Offer/app/Enums/OfferStatusEnum.php",
+   "Modules/Offer/routes/api.php (l.35-50)",
+   "Modules/Offer/app/Filament/Resources/OfferResource/Schemas/OfferForm.php (l.220-265)",
+   "Modules/Offer/database/migrations : starts_at / paid_until / expires_at (grep)"
+  ],
+  "partage": [
+   "app/Models/Concerns/HasDisplayPeriod.php (entier)",
+   "app/Console/Commands/ResetConversationsCommand.php (l.57, grep)",
+   "Modules/Conversation/app/Services/ConversationService.php (l.16-28)"
+  ],
+  "partner": [
+   "Modules/Partner/app/Models/Partner.php (l.61-125, 263-345, grep)",
+   "Modules/Partner/app/Policies/PartnerPolicy.php (l.98-110)",
+   "Modules/Partner/app/Http/Controllers/Api/MyPartnerController.php (l.55-75)",
+   "Modules/Partner/app/Support/PartnerSpaceMenu.php (grep l.98-139)",
+   "Modules/Partner/app/Providers/PartnerServiceProvider.php (grep l.69, 111)",
+   "Modules/Partner/app/Lists/MyPartnerListing.php (grep l.47, 89)",
+   "Modules/Partner/routes/api.php (l.30)"
+  ]
+ },
+ "1_schema": {
+  "subscriptions (formules)": {
+   "modele": "Modules/Subscription/app/Models/Subscription.php (Fillable l.29 ; casts l.40-48)",
+   "creation": "Modules/Subscription/database/migrations/2026_12_14_100000_create_subscription_plans.php:24-35",
+   "colonnes": [
+    {
+     "nom": "id",
+     "type": "bigint auto",
+     "source": "l.25"
+    },
+    {
+     "nom": "type",
+     "type": "string(30)",
+     "nullable": false,
+     "commentaire": "`offer` ou `partner`",
+     "source": "l.27"
+    },
+    {
+     "nom": "country_id",
+     "type": "foreignId -> countries",
+     "nullable": false,
+     "on_delete": "cascade",
+     "source": "l.28"
+    },
+    {
+     "nom": "months",
+     "type": "unsignedTinyInteger",
+     "nullable": false,
+     "source": "l.29 ; Filament min 1 max 60 (SubscriptionForm.php:36-43)"
+    },
+    {
+     "nom": "price",
+     "type": "unsignedInteger",
+     "default": 0,
+     "commentaire": "dans la devise du pays ; 0 = gratuite",
+     "source": "l.31"
+    },
+    {
+     "nom": "active",
+     "type": "boolean",
+     "default": true,
+     "source": "l.32"
+    },
+    {
+     "nom": "once_per_target",
+     "type": "boolean",
+     "default": false,
+     "after": "active",
+     "source": "2026_12_23_100300_add_once_per_target_to_subscriptions.php:16"
+    },
+    {
+     "nom": "created_at / updated_at",
+     "type": "timestamps",
+     "source": "l.33"
+    }
+   ],
+   "index": [
+    "unique(type, country_id, months) — l.34",
+    "FK country_id"
+   ],
+   "relations": [
+    "country() BelongsTo (Subscription.php:51-54)",
+    "userSubscriptions() HasMany (l.57-60)"
+   ],
+   "scopes_methodes": [
+    "scopeOfferedFor(type, countryId) : type + pays + active, orderBy months (l.67-70)",
+    "durationLabel (l.73-76)",
+    "priceLabel (l.79-82, via UserSubscription::formatAmount)",
+    "optionLabel (l.85-88)"
+   ],
+   "donnees_initiales": "la migration insère pour chaque pays actif 8 formules gratuites : offer et partner × 1, 3, 6, 12 mois (l.49-56)",
+   "factory": "SubscriptionFactory : type offer, 3 mois, prix 0, active (pas de once_per_target) — database/factories/SubscriptionFactory.php:21-30"
+  },
+  "user_subscriptions (souscriptions)": {
+   "modele": "Modules/Subscription/app/Models/UserSubscription.php (table l.50, Fillable l.44 — sans subscribable_type/id, remplis par morphMany()->create ; casts l.57-68)",
+   "historique": "créée sous le nom `subscriptions` (2026_12_13_100000_create_subscriptions_table.php:16-38), renommée `user_subscriptions` par 2026_12_14_100000:22 ; `days` remplacé par `months` (l.37-47)",
+   "colonnes": [
+    {
+     "nom": "id",
+     "type": "bigint auto"
+    },
+    {
+     "nom": "subscribable_type",
+     "type": "string (morphs)",
+     "nullable": false,
+     "source": "create_subscriptions_table.php:18",
+     "valeurs": "FQCN du modèle (aucune morphMap trouvée par grep `morphMap|enforceMorphMap|Relation::morph`) : `Modules\\Offer\\Models\\Offer`, `Modules\\Partner\\Models\\Partner`"
+    },
+    {
+     "nom": "subscribable_id",
+     "type": "unsignedBigInteger (morphs)",
+     "nullable": false,
+     "source": "l.18"
+    },
+    {
+     "nom": "user_id",
+     "type": "foreignId -> users",
+     "nullable": true,
+     "on_delete": "set null",
+     "commentaire": "qui l'a demandé ; null pour la formule gratuite d'office",
+     "source": "l.20"
+    },
+    {
+     "nom": "subscription_id",
+     "type": "foreignId -> subscriptions",
+     "nullable": true,
+     "on_delete": "set null",
+     "after": "user_id",
+     "source": "2026_12_14_100000:38"
+    },
+    {
+     "nom": "reference",
+     "type": "string(20)",
+     "unique": true,
+     "source": "l.22 ; format STAY-{pays}{OF|PA}SB-XXXXXX (UserSubscription::newReference l.95-100, Reference::SUBSCRIPTION='SB' app/Support/Reference.php:20)"
+    },
+    {
+     "nom": "status",
+     "type": "string(20)",
+     "default": "pending",
+     "index": true,
+     "values": [
+      "pending",
+      "validated",
+      "refused"
+     ],
+     "source": "l.23 ; SubscriptionStatusEnum.php:11-13"
+    },
+    {
+     "nom": "months",
+     "type": "unsignedTinyInteger",
+     "default": 0,
+     "after": "status",
+     "source": "2026_12_14_100000:39"
+    },
+    {
+     "nom": "amount",
+     "type": "unsignedInteger",
+     "default": 0,
+     "source": "l.26"
+    },
+    {
+     "nom": "currency",
+     "type": "string(3)",
+     "nullable": true,
+     "commentaire": "null si gratuit (SubscriptionService.php:110)",
+     "source": "l.27"
+    },
+    {
+     "nom": "payment_method",
+     "type": "string(30)",
+     "nullable": true,
+     "values": [
+      "orange_money",
+      "mtn_momo",
+      "bank_transfer",
+      "cash",
+      "other"
+     ],
+     "source": "l.29 ; PaymentMethodEnum.php:8-12"
+    },
+    {
+     "nom": "payment_reference",
+     "type": "string(100)",
+     "nullable": true,
+     "source": "l.30"
+    },
+    {
+     "nom": "starts_at",
+     "type": "date",
+     "nullable": true,
+     "commentaire": "copie de offers/partners.starts_at à la validation",
+     "source": "l.32"
+    },
+    {
+     "nom": "expires_at",
+     "type": "date",
+     "nullable": true,
+     "commentaire": "copie de la cible à la validation",
+     "source": "l.33"
+    },
+    {
+     "nom": "processed_by",
+     "type": "foreignId -> users",
+     "nullable": true,
+     "on_delete": "set null",
+     "source": "l.34"
+    },
+    {
+     "nom": "processed_at",
+     "type": "timestamp",
+     "nullable": true,
+     "source": "l.35"
+    },
+    {
+     "nom": "refusal_reason",
+     "type": "text",
+     "nullable": true,
+     "source": "l.36"
+    },
+    {
+     "nom": "created_at / updated_at",
+     "type": "timestamps",
+     "source": "l.37"
+    }
+   ],
+   "index": [
+    "morphs : index (subscribable_type, subscribable_id)",
+    "unique(reference)",
+    "index(status)",
+    "FK user_id, processed_by, subscription_id"
+   ],
+   "polymorphisme": "morphTo `subscribable` (UserSubscription.php:103-106) ; côté cible morphMany (HasSubscriptions.php:103-106). Une ligne = une seule cible. `target()` (l.132-137) rend la cible si elle implémente Subscribable.",
+   "methodes_statiques": [
+    "targetsWhoseLatestIs(class, statuses) : sous-requête des subscribable_id dont le dernier abonnement (max id) a l'un des statuts (l.79-87) — utilisé par les filtres « Statut » des conversations OfferServiceProvider.php:223 et PartnerServiceProvider.php:69",
+    "newReference(country, targetClass) (l.95-100)",
+    "formatAmount (l.146-156)"
+   ],
+   "factory": "UserSubscriptionFactory : pending, 3 mois, 5000 XAF ; cible via for($offre, 'subscribable') — database/factories/UserSubscriptionFactory.php:21-30"
+  },
+  "offers (dates d'affichage)": {
+   "colonnes": [
+    "starts_at : ajoutée timestamp (2026_11_23_240000_add_starts_at_to_offers.php:16), passée en date nullable (2026_12_05_150000_make_payment_range_dates_on_offers.php:16)",
+    "expires_at : ajoutée `paid_until` timestamp nullable indexé (2026_11_27_100000_add_paid_until_to_offers.php:17), renommée (2026_11_29_120000:16), passée en date nullable (2026_12_05_150000:17)"
+   ],
+   "casts": "date, posé par HasDisplayPeriod::initializeHasDisplayPeriod (HasDisplayPeriod.php:43-46)",
+   "fillable": "Offer.php:83 inclut starts_at, expires_at"
+  }
+ },
+ "2_subscription_service": {
+  "fichier": "Modules/Subscription/app/Services/SubscriptionService.php",
+  "constructeur": "SubscribableTypes injecté (l.33)",
+  "methodes": [
+   {
+    "nom": "plansFor(target)",
+    "lignes": "41-56",
+    "comportement": "type via SubscribableTypes::typeOf + country_id de la cible ; vide si l'un manque ; Subscription::offeredFor(type, pays) sans les formules once_per_target déjà VALIDÉES pour cette cible (target->subscriptions() validated, pluck subscription_id)",
+    "appelants": [
+     "planFor (l.61)",
+     "grantFreePlan (l.80)",
+     "ExtendAction::record (ExtendAction.php:66)",
+     "SubscriptionExtendForm::fields (SubscriptionExtendForm.php:50)",
+     "tests SubscriptionOncePerTargetTest.php:57"
+    ]
+   },
+   {
+    "nom": "planFor(target, planId)",
+    "lignes": "59-67",
+    "comportement": "la formule si elle est dans plansFor, sinon ValidationException sur le champ `subscription`",
+    "appelants": [
+     "OfferController::extend (Modules/Offer/app/Http/Controllers/Api/OfferController.php:139)",
+     "MyPartnerController::extend (Modules/Partner/app/Http/Controllers/Api/MyPartnerController.php:65)"
+    ]
+   },
+   {
+    "nom": "grantFreePlan(target)",
+    "lignes": "75-84",
+    "comportement": "si publiée (isPublishedForDisplay) ET hasNoSubscriptionYet : la formule gratuite (price 0) la plus longue de plansFor, prise par request(target, free, null) ; sinon null",
+    "appelants": [
+     "HasSubscriptions::bootHasSubscriptions, événement Eloquent `saved` quand wasRecentlyCreated ou wasChanged('status') (HasSubscriptions.php:23-31) — donc Offer ET Partner, quel que soit le chemin (API, back-office, factory)"
+    ]
+   },
+   {
+    "nom": "request(target, plan, user)",
+    "lignes": "91-120",
+    "comportement": "transaction ; verrou lockForUpdate sur la ligne de la cible (l.95) ; un abonnement PENDING existant est rendu tel quel (l.96-99) ; sinon création via target->subscriptions()->create (user_id, subscription_id, reference, PENDING, months, amount=price, currency null si gratuit) ; prix 0 → validate(notify:false) ; sinon notify REQUESTED",
+    "appelants": [
+     "OfferController::extend (OfferController.php:140)",
+     "MyPartnerController::extend (MyPartnerController.php:66)",
+     "grantFreePlan (l.83)",
+     "test SubscriptionOncePerTargetTest.php:89"
+    ]
+   },
+   {
+    "nom": "validate(subscription, by, method, paymentReference, notify=true)",
+    "lignes": "126-134 (+ validateLocked 136-159)",
+    "comportement": "transaction ; relit la souscription lockForUpdate ; si non PENDING ou cible disparue : rien ; sinon target->extendDisplay(months), target->refresh(), update status VALIDATED + payment_method/reference + starts_at/expires_at recopiés DE LA CIBLE + processed_by/at ; notify VALIDATED si notify",
+    "appelants": [
+     "request (l.114, formule gratuite)",
+     "UserSubscriptionTable action `validate` (Modules/Subscription/app/Filament/Resources/UserSubscriptionResource/Tables/UserSubscriptionTable.php:146-155)"
+    ]
+   },
+   {
+    "nom": "refuse(subscription, by, reason)",
+    "lignes": "162-170 (+ refuseLocked 172-190)",
+    "comportement": "transaction + verrou ; si PENDING : REFUSED + refusal_reason + processed_by/at ; notify REFUSED. Aucune date de la cible touchée.",
+    "appelants": [
+     "UserSubscriptionTable action `refuse` (UserSubscriptionTable.php:169-173)"
+    ]
+   },
+   {
+    "nom": "message(subscription, sender, text, fromTeam)",
+    "lignes": "198-207",
+    "comportement": "envoie dans la conversation d'abonnement de la cible (MessageService::send) avec data subscription_id + from_team ; destinataire : ownerRecipient si équipe, sinon team()",
+    "appelants": [
+     "SubscriptionMessageController::store (app/Http/Controllers/Api/SubscriptionMessageController.php:26)",
+     "UserSubscriptionTable action `messages` (UserSubscriptionTable.php:127)"
+    ]
+   },
+   {
+    "nom": "team() static",
+    "lignes": "210-218",
+    "comportement": "Setting::subscriptionNotifyUser() sinon premier super admin",
+    "appelants": [
+     "HasSubscriptions::subscriptionParticipants (l.95)",
+     "message (l.200)",
+     "recordStep (l.276)"
+    ]
+   },
+   {
+    "nom": "replay(subscription)",
+    "lignes": "244-256",
+    "comportement": "rejoue les étapes REQUESTED/VALIDATED/REFUSED dans la conversation à leurs dates, sans notifier",
+    "appelants": [
+     "app/Console/Commands/ResetConversationsCommand.php:57 (conversations:reset)"
+    ]
+   },
+   {
+    "nom": "ownerRecipient (privée)",
+    "lignes": "221-226",
+    "comportement": "parmi target->subscriptionOwners(), celui qui a pris l'abonnement (user_id), sinon le premier"
+   },
+   {
+    "nom": "notify (privée)",
+    "lignes": "233-238",
+    "comportement": "recordStep puis SubscriptionNotification au destinataire"
+   },
+   {
+    "nom": "recordStep (privée)",
+    "lignes": "262-278",
+    "comportement": "MessageService::record dans la conversation de la cible, data subscription_id + months"
+   },
+   {
+    "nom": "conversation (privée)",
+    "lignes": "281-286",
+    "comportement": "ConversationService::for(target, TOPIC_SUBSCRIPTION) — une conversation par (topic, subject_type, subject_id), unique (Modules/Conversation/app/Services/ConversationService.php:16-25)"
+   }
+  ]
+ },
+ "3_dates_affichage": {
+  "chaine": "SubscriptionService::validateLocked (l.143) → target->extendDisplay(months) (HasDisplayPeriod.php:159-167) → target->save() ; puis la souscription recopie target.starts_at / target.expires_at (SubscriptionService.php:149-150)",
+  "regle_extendDisplay": "extendedDisplayEnd (HasDisplayPeriod.php:145-152) : months = max(1, months) ; si période valide et en cours (hasDisplayPeriod && isDisplayRunning) : expires_at + months (addMonthsNoOverflow), starts_at gardé ; sinon starts_at = today et expires_at = today + months - 1 jour",
+  "visibilite": "Offer::scopeVisibleToOthers = viewableByOthers + inDisplayPeriod (Offer.php:505-508 ; HasDisplayPeriod.php:53-66) ; isVisibleToOthers (Offer.php:764-771). Aucune tâche planifiée de fin d'abonnement : la fin est purement la date expires_at de l'offre.",
+  "canExtendDisplay": "HasDisplayPeriod.php:116-132 : publiée ; sans aucun abonnement → oui ; période invalide ou finie → oui ; pas commencée → non ; sinon dans les extendDays() derniers jours (Offer::extendDays = Setting::offerExtendDays, Offer.php:517-520 ; app/Models/Setting.php:87)",
+  "hasNoSubscriptionYet": "HasDisplayPeriod.php:135-138 : subscriptions()->doesntExist() de la cible, tous statuts",
+  "pastilles": [
+   "Offer::statusTag (Offer.php:533-536) : Brouillon/Publiée/Archivée",
+   "Offer::displayTag (Offer.php:546-560) : Pas affichée / Affichée à partir du / Expirée le / displayUntilLabel (vert)",
+   "Offer::subscriptionStatusLabel et subscriptionDisplayTag = displayTag (l.563-571)",
+   "displayUntilLabel / displayUntilDateLabel (HasDisplayPeriod.php:93-109, 174-182) avec les clés offer::offer.list.published_until/expires_in/expires_tomorrow/expires_today (Offer.php:726-734)",
+   "OfferListing : tag statut l.303/314 ; secondTag displayTag si publiée l.332-334"
+  ],
+  "ecritures_directes_hors_abonnement": [
+   "Back-office Offre : DatePicker starts_at / expires_at modifiables à la main (Modules/Offer/app/Filament/Resources/OfferResource/Schemas/OfferForm.php:249-257)",
+   "OfferService::duplicate n'en copie pas (OfferService.php:81)"
+  ]
+ },
+ "4_ecrans_servis": {
+  "FormRegistry": [
+   {
+    "classe": "Modules/Subscription/app/Forms/SubscriptionExtendForm.php",
+    "nom": "subscription.extend (l.30-33)",
+    "record": "`{type}.{id}` (offer.3, partner.5) parsé par explode('.', 2) + ctype_digit(id), sinon 404 (l.35-45) ; Gate extend sur la cible (l.40)",
+    "champ": "radio `subscription` en cartes, options = plansFor : durationLabel + hint priceLabel (l.47-62)",
+    "titres": "navigationTitle = history.title (l.65-68) ; title = nom de la cible (l.74-79) ; subtitle = subscriptionSubtitle (l.82-85) ; notice = displayUntilDateLabel / form.never / form.not_subscribed / form.ended (l.92-115) ; description form.payment (l.118-121)",
+    "soumission": "Submission::toRoute(route du type, BACK) avec paramètre (l.135-143) → api.v1.offers.extend / api.v1.partners.extend",
+    "enregistrement": "SubscriptionServiceProvider.php:61"
+   },
+   {
+    "classe": "Modules/Subscription/app/Forms/SubscriptionMessageForm.php",
+    "nom": "subscription.message (l.29-32)",
+    "lien": "/profile/subscription.message?record={userSubscriptionId} (l.20-23)",
+    "record": "id de UserSubscription, Gate message (l.34-42)",
+    "soumission": "api.v1.subscriptions.messages.store (l.73-81)",
+    "enregistrement": "SubscriptionServiceProvider.php:63"
+   }
+  ],
+  "ListingRegistry": [
+   {
+    "classe": "Modules/Subscription/app/Lists/SubscriptionHistoryListing.php",
+    "nom": "subscription.history (l.41-44)",
+    "filtre": "champ caché `target` = « offer.3 » (filterFor l.47-52)",
+    "requete": "UserSubscription orderByDesc created_at, id (l.124-127) contraint à subscribable_type/subscribable_id = la cible, si le compte est parmi subscriptionOwners (l.130-139, 197-210)",
+    "entete": "nom, subscriptionLocation, subscriptionStatusLabel (l.87-100)",
+    "pied": "« Prolonger » → subscription.extend avec ExtendAction::record (l.108-119)",
+    "item": "durée, note (instructions de paiement / période starts_at→expires_at de la souscription / motif), tag statut, montant, détail référence+date, lien vers le fil (l.141-169, 172-190)",
+    "enregistrement": "SubscriptionServiceProvider.php:68"
+   },
+   {
+    "classe": "Modules/Subscription/app/Lists/SubscriptionPricingListing.php (abstraite) + OfferPricingListing (type offer) + PartnerPricingListing (type partner)",
+    "nom": "subscription.pricing.offer / subscription.pricing.partner (l.31-34)",
+    "requete": "Subscription type, pays courant (CurrentCountry::require), active, orderBy months (l.81-90) — n'applique pas once_per_target",
+    "onglets": "un par type déclaré (l.67-76)",
+    "item": "durée + prix (l.103-110)",
+    "public": "canBeViewedBy true (l.42-45)",
+    "enregistrement": "SubscriptionServiceProvider.php:65-66",
+    "liens": "OfferListing::headerActionsFor « Tarifs » (Modules/Offer/app/Lists/OfferListing.php:127) ; MyPartnerListing.php:89"
+   }
+  ],
+  "ExtendAction": {
+   "fichier": "Modules/Subscription/app/Support/ExtendAction.php",
+   "pageTarget": "l.30-45 : non publiée → null ; propriétaire avec fil → ['link' => fil] ; propriétaire sans fil et prolongeable → ['form' => subscription.extend, 'record'] ; propriétaire → ['list' => subscription.history, 'filter'] ; autre → ['info' => true]",
+   "threadPage": "l.48-52 : conversationLinkFor(TOPIC_SUBSCRIPTION, user)",
+   "record": "l.60-71 : `{type}.{id}` si allowed (Gate extend) et plansFor non vide, sinon null",
+   "appelants": [
+    "OfferSpaceMenu.php:174, 183",
+    "PartnerSpaceMenu.php:99, 135",
+    "SubscriptionHistoryListing.php:111, 168",
+    "AddSubscriptionToConversation.php:98"
+   ]
+  },
+  "OfferSpaceMenu": {
+   "fichier": "Modules/Offer/app/Support/OfferSpaceMenu.php",
+   "entree_abonnement": "l.171-177 : clé `subscription`, libellé subscription::subscription.history.menu, description = displayTag label, cible = ExtendAction::pageTarget (absente si non publiée)",
+   "pied": "l.183, 199-206 : si ExtendAction::record non null : libellé offer::offer.space.choose si expires_at null ou hasNoSubscriptionYet, sinon offer::offer.space.extend ; form subscription.extend + record",
+   "menu": "publish (api.v1.offers.publish, l.215-219), unpublish (l.220-224), remove (api.v1.offers.destroy, l.233-239)"
+  },
+  "conversation_abonnement": {
+   "listener_module": "Modules/Subscription/app/Listeners/AddSubscriptionToConversation.php (branché EventServiceProvider.php:19 sur ConversationSerializing) : topic subscription seulement ; « Info paiement » ; lignes valid_until (validé), subscription (durée · montant), reference (l.57-63) ; summary = instructions de paiement du pays de la cible (l.67-73) ; type_label « Abonnement · N mois » (l.75-76) ; lien Écrire si Gate message (l.79-84) ; tag : displayTag de la cible si validé sinon statut (l.88-93) ; menu `extend` → /profile/subscription.extend?record=… (l.97-105). La souscription vient de event->context['subscription_id'] (l.45).",
+   "listener_offre": "Modules/Offer/app/Listeners/AddOfferToSubscriptionConversation.php : en-tête de l'offre et lignes Offre/adresse/indication si conversation->subject est une Offer (l.22-51) ; branché Modules/Offer/app/Providers/EventServiceProvider.php:33",
+   "HasSubscriptions": "subscriptionPage (l.38-49), subscriptionCardLine (l.56-66), subscriptionStepLabel (l.71-80), subscriptionParticipants (l.88-100) ; appelés par Offer::conversationPage/conversationStepLabel/conversationCard/conversationParticipants (Offer.php:675-712)",
+   "fil": "SubscriptionNotification::threadOf = subscription:{type}:{id} (SubscriptionNotification.php:69-75) ; cardTitle (l.56-66)"
+  },
+  "routes_api": [
+   "POST api/v1/offers/{offer}/extend — can extend — OfferController::extend (Modules/Offer/routes/api.php:48 ; group auth:sanctum + RequireOfferDomain l.37)",
+   "POST api/v1/partners/{partner}/extend — can extend, throttle 10,1 (Modules/Partner/routes/api.php:30)",
+   "POST api/v1/subscriptions/{userSubscription}/messages — auth:sanctum, throttle 20,1 (Modules/Subscription/routes/api.php:9-12)"
+  ],
+  "policies": [
+   "OfferPolicy::extend : propriétaire + canExtendDisplay + pendingSubscription()===null (Modules/Offer/app/Policies/OfferPolicy.php:258-266)",
+   "PartnerPolicy::extend : admin + mêmes conditions (Modules/Partner/app/Policies/PartnerPolicy.php:102-110)",
+   "UserSubscriptionPolicy::message : parmi subscriptionOwners de la cible (UserSubscriptionPolicy.php:46-51)"
+  ],
+  "notifications": "Modules/Subscription/app/Notifications/SubscriptionNotification.php : REQUESTED/VALIDATED/REFUSED (l.29-33), via notificationChannels du User (mail, sms) (l.43-50), corps avec titre de la cible, durée, montant, référence, date = expires_at de la souscription, instructions de paiement du pays de la cible pour REQUESTED (l.101-129) ; ShouldQueue + afterCommit (l.24, 37)"
+ },
+ "5_back_office": {
+  "SubscriptionResource (formules)": {
+   "fichier": "Modules/Subscription/app/Filament/Resources/SubscriptionResource.php",
+   "pages": "index, create, edit (l.53-60)",
+   "formulaire": "Schemas/SubscriptionForm.php:24-60 : type (Select des clés SubscribableTypes), country_id, months (1-60, unique par type+pays l.41-42), price (0-100000000), active, once_per_target",
+   "table": "Tables/SubscriptionTable.php:22-56 : colonnes type, pays, months, price, active, once_per_target ; filtres type, country_id ; EditAction",
+   "policy": "SubscriptionPolicy.php : view = subscriptions.view, create/update = subscriptions.update, delete interdit (l.20-53)"
+  },
+  "UserSubscriptionResource (souscriptions)": {
+   "fichier": "Modules/Subscription/app/Filament/Resources/UserSubscriptionResource.php",
+   "pages": "index seule (l.76-81)",
+   "badge": "en attente + messages sans réponse (l.46-64)",
+   "table": "Tables/UserSubscriptionTable.php : colonnes reference, type (class_basename du subscribable_type, l.197-203), subscribable (subscriptionTitle de la cible, l.48-51), user, amount, months, status, période starts_at→expires_at (l.67-70), payment_reference, created_at, processed_at ; filtres awaiting_reply, status (défaut pending) ; actions messages (l.100-129), validate (l.130-155), refuse (l.156-173)",
+   "policy": "UserSubscriptionPolicy.php : view, update si pending ; ni create ni delete"
+  }
+ },
+ "6_distinction_offre_partenaire": {
+  "type_formule": "colonne subscriptions.type `offer`/`partner` ; le type d'une cible vient de SubscribableTypes::typeOf (instanceof du modèle enregistré) — Offer enregistré OfferServiceProvider.php:134 (route api.v1.offers.extend, param offer), Partner PartnerServiceProvider.php:111 (api.v1.partners.extend, param partner)",
+  "plansFor": "filtre par type ET country_id de la cible (SubscriptionService.php:43-55) ; once_per_target lu par cible (target->subscriptions()), pas par compte",
+  "once_per_target": "colonne booléenne par formule ; appliquée seulement dans plansFor (donc planFor, grantFreePlan, ExtendAction::record, SubscriptionExtendForm) ; pas dans SubscriptionPricingListing",
+  "grantFreePlan": "même code pour les deux ; déclencheur commun HasSubscriptions::saved (offre publiée / partenaire accepté = status PUBLISHED, Partner.php:265-268)",
+  "points_propres_a_chaque_cible": {
+   "Offer": "isPublishedForDisplay status PUBLISHED (Offer.php:511-514) ; subscriptionOwners = [user] (l.618-621) ; subscriptionKeysOf = offres du compte withTrashed (l.594-597) ; referenceCode OF (l.589-592) ; subscriptionNotificationData offer_id (l.600-603) ; conversation non groupe (l.696-699) ; subscriptionLink = OfferListing::link (l.715-718)",
+   "Partner": "subscriptionOwners = admins pivot is_admin (Partner.php:333-336) ; referenceCode PA (l.304-307) ; extendDays Setting::partnerExtendDays (l.271-274) ; subscriptionDisplayTag via displayTag() sans locale (l.287-297)"
+  },
+  "partage_avec_partner_a_ne_pas_casser": [
+   "Contrat Subscribable (Contracts/Subscribable.php) et trait HasSubscriptions (utilisé Partner.php:68)",
+   "HasDisplayPeriod (app/Models/Concerns/HasDisplayPeriod.php) utilisé par Partner.php:68",
+   "SubscriptionService entier (request/validate/refuse/plansFor/grantFreePlan)",
+   "SubscriptionExtendForm, SubscriptionHistoryListing, SubscriptionPricingListing, ExtendAction (PartnerSpaceMenu.php:99, 135-139)",
+   "AddSubscriptionToConversation, SubscriptionNotification",
+   "Back-office : les deux ressources Filament listent offre et partenaire ensemble",
+   "UserSubscription::targetsWhoseLatestIs (PartnerServiceProvider.php:69)",
+   "MyPartnerListing eager-load pendingSubscriptions (MyPartnerListing.php:47)",
+   "Partner::booted updated → PartnerStatusChanged, indépendant du saved de HasSubscriptions (Partner.php:105-110)"
+  ]
+ },
+ "7_cycle_de_vie_offre": {
+  "publication": "OfferController::publish (l.114-119) → OfferService::changeStatus (OfferService.php:67-70) → update status → Offer::booted saving pose published_at (Offer.php:153-162) → HasSubscriptions saved → grantFreePlan. Il n'existe pas de méthode OfferService::publish : la formule gratuite d'office passe par l'événement saved du trait. Création directe en publiée (factory, back-office) déclenche aussi (wasRecentlyCreated).",
+  "depublication": "OfferController::unpublish (l.124-129) → changeStatus(DRAFT). saved → grantFreePlan qui ne fait rien (non publiée). Aucun effet sur user_subscriptions ni sur starts_at/expires_at. Policy unpublish : publiée et sans demande en cours (OfferPolicy.php:272-283).",
+  "archivage": "statut ARCHIVED (OfferStatusEnum.php:12) : aucun chemin de l'app ne le pose (grep ARCHIVED) ; seulement le Select status du back-office (OfferForm.php:230-234). Aucun effet sur les abonnements.",
+  "suppression": "OfferController::destroy (l.145-150) → OfferService::delete = soft delete (OfferService.php:109-112) ; Offer SoftDeletes (Offer.php:91). Aucun hook deleting/deleted sur Offer (grep `static::deleting|deleted`). user_subscriptions et la conversation restent ; policy delete : sans demande en cours (OfferPolicy.php:285-298). Back-office : DeleteAction/RestoreAction (EditOffer.php:22-23, OfferTable.php:114-115), forceDelete interdit (OfferPolicy.php:319-327).",
+  "suppression_compte": "offers.user_id cascadeOnDelete en base (create_offers_tables.php:26) : une suppression dure du compte supprime ses offres sans événement Eloquent ; user_subscriptions.subscribable_* n'a pas de FK (morphs) — lignes orphelines possibles ; user_id/processed_by passent à null.",
+  "republication": "hasNoSubscriptionYet faux → pas de seconde gratuite (test FreePlanByDefaultTest.php:85-92)",
+  "evenements": "Aucun événement métier (Event class) de publication/dépublication/suppression d'offre trouvé ; seuls les événements Eloquent saving (Offer.php:155) et saved (HasSubscriptions.php:25)."
+ },
+ "8_tests": {
+  "subscription": [
+   "Modules/Subscription/tests/Feature/FreePlanByDefaultTest.php : gratuite la plus longue du pays à la publication et pas de seconde après dépublier/republier (l.65-93) ; sans gratuite rien (l.95-105) ; déjà abonnée rien (l.107-117) ; créée publiée (l.119-127) ; partenaire accepté prend la formule partner (l.129-142)",
+   "Modules/Subscription/tests/Feature/SubscriptionOncePerTargetTest.php : une fois prise, plus proposée ni acceptée à cette offre, toujours proposée à une autre offre du même compte (l.60-82) ; décochée reste proposée (l.84-93)",
+   "Modules/Subscription/tests/Feature/SubscriptionTest.php (544 l.) : écran des formules (l.127) ; gratuite prolonge (l.179) ; conversation (l.199) ; messages (l.266) ; instructions par pays (l.305) ; payante en attente (l.329) ; valider/refuser (l.366) ; page subscription.history depuis la carte, pied Prolonger, record offer.{id} (l.424) ; partenaire admin vs membre, record partner.{id} (l.480)",
+   "Modules/Subscription/tests/Feature/SubscriptionPricingTest.php : tarifs par type (l.39), plus dans Mon espace (l.67)",
+   "Modules/Subscription/tests/Feature/UserSubscriptionResourceTest.php : permission de liste (l.45), valider/refuser (l.63), messages équipe (l.92), formules au back-office + unicité months (l.142)",
+   "Modules/Subscription/tests/Feature/Conversation/SubscriptionConversationTest.php : étapes et messages dans le fil de l'offre (l.45), gratuite sans étape (l.69), partenaire (l.79, 100, 124)",
+   "Modules/Subscription/tests/Feature/Conversation/ConversationFiltersTest.php (l.28, 125)"
+  ],
+  "offer": [
+   "Modules/Offer/tests/Feature/Api/OfferSpaceApiTest.php : page de l'offre (l.69, souscription validée l.140) ; brouillon publier/supprimer sans abonnement (l.174)",
+   "Modules/Offer/tests/Feature/Api/OfferVisibilityApiTest.php : expirée hors listes (l.83, canExtendDisplay l.96), l.122, visible dès starts_at (l.166), le propriétaire prolonge (l.196, souscription l.206)",
+   "Modules/Offer/tests/Feature/Api/OfferApiTest.php : l.649 (canExtendDisplay / extendDisplay l.675-677), pastille « jusqu'au » (l.866)",
+   "Modules/Offer/tests/Feature/Filament/OfferResourceTest.php (l.115, 148 : dates au back-office, repéré par grep)"
+  ],
+  "partner": [
+   "Modules/Partner/tests/Feature/Api/PartnerSpaceApiTest.php (l.73 ; souscription l.126-128)",
+   "Modules/Partner/tests/Feature/Api/MyPartnerApiTest.php (l.118, 149, 261, 358, 393 — repérés par grep sur subscri/extend/expires_at)"
+  ],
+  "methode": "repérage par grep (subscri|extend|expires_at|starts_at|displayTag|Prolonger|choose) ; seuls FreePlanByDefaultTest et la fin de SubscriptionOncePerTargetTest ont été lus en entier"
+ },
+ "9_risques_packs": [
+  "Polymorphisme 1 souscription = 1 cible : user_subscriptions.subscribable_* porte l'offre ; un pack de N offres demande une liaison offre↔pack ailleurs (aucune colonne ni table existante). Les partenaires doivent garder subscribable_* tel quel.",
+  "Index unique subscriptions(type, country_id, months) (2026_12_14_100000:34) et règle Filament unique (SubscriptionForm.php:41) : deux formules d'offre de même durée et même pays mais de nombres d'offres différents sont aujourd'hui impossibles.",
+  "validateLocked recopie les dates DE LA CIBLE vers la souscription (SubscriptionService.php:143-150) : pour un pack il faut l'inverse (dates du pack recopiées sur chaque offre) ; extendDisplay calcule depuis les dates de l'offre, pas d'un pack.",
+  "request() verrouille la cible et réutilise un abonnement PENDING par cible (l.95-99) ; OfferPolicy::extend exige pendingSubscription()===null par offre (OfferPolicy.php:265).",
+  "grantFreePlan et hasNoSubscriptionYet raisonnent par cible (HasSubscriptions.php:23-31, HasDisplayPeriod.php:135-138) ; once_per_target aussi (SubscriptionService.php:51) : le contrat veut « une fois par compte » pour les offres seulement — Partner partage ces chemins.",
+  "canExtendDisplay retourne vrai sans abonnement (HasDisplayPeriod.php:121-123) : une offre ajoutée à la main à un pack doit compter comme abonnée, sinon « Choisir un abonnement » reste proposé (OfferSpaceMenu.php:203).",
+  "Format record `{type}.{id}` parsé par explode('.', 2) + ctype_digit (SubscriptionExtendForm.php:37-38 ; SubscriptionHistoryListing.php:203) : un record enrichi (offre + pack) casserait ce parseur partagé avec partner.",
+  "SubscriptionHistoryListing filtre sur subscribable_type/id de l'offre (l.138) : une offre entrée dans un pack pris depuis une autre offre n'y verrait pas ce pack.",
+  "SubscriptionExtendForm ne propose que des formules (radio `subscription` = id de Subscription, l.54-61) ; proposer aussi des packs existants change la valeur du champ et planFor (ValidationException sur `subscription`).",
+  "Aucun hook de dépublication/suppression d'offre (sections 7) : libérer une place demande un nouveau point d'accroche ; soft delete et changeStatus passent par saved (HasSubscriptions) — tout ajout dans ce trait touche aussi Partner.",
+  "Back-office : dates starts_at/expires_at éditables à la main sur l'offre (OfferForm.php:249-257) : désynchronisation possible avec le pack.",
+  "Fil d'abonnement = conversation (topic subscription, subject = offre) unique par offre (ConversationService.php:21-25) ; recordStep/notify écrivent dans la conversation de target() — avec un pack, `target()` doit rester l'offre d'origine pour que le fil reste celui-là (contrat).",
+  "AddSubscriptionToConversation montre le displayTag de la cible validée et propose `extend` via ExtendAction::record de la cible (l.88-105) ; SubscriptionNotification parle de « prolonger « titre » » d'une seule cible (l.101-129) ; libellés/textes au singulier.",
+  "SubscriptionPricingListing n'affiche que durée et prix (l.103-110) : « Jusqu'à N offres » serait à ajouter côté offre sans toucher l'onglet partner (même classe abstraite).",
+  "UserSubscriptionFactory/SubscriptionFactory : defaults sans nombre d'offres ; les tests existants créent des formules via factory (FreePlanByDefaultTest.php:52-55) — une colonne obligatoire sans défaut les casserait.",
+  "Mémoire projet : agrégats testés sous SQLite, servis sous MariaDB — compter les offres d'un pack (places) est un agrégat à vérifier sur MariaDB."
+ ],
+ "incertitudes": [
+  "Le skill bza-dev:audit-source (enveloppe) n'a pas été trouvé sur la machine : enveloppe reconstituée sur le modèle de .ia/memory/spec_mes_offres.json ; section `stack` selon id-laravel/audit-laravel.",
+  "Nom réel de l'index morphs et de l'index status après Schema::rename('subscriptions','user_subscriptions') : non vérifié en base (le renommage de table ne renomme pas forcément les index).",
+  "L'index de `paid_until` (2026_11_27_100000:17) a-t-il survécu au renommage en expires_at puis au change() en date ? non vérifié en base.",
+  "UserSubscription::target() sur une offre supprimée (soft delete) : morphTo applique a priori le scope SoftDeletes, donc null — non vérifié à l'exécution ; conséquence : validateLocked ne prolongerait rien pour une offre supprimée (SubscriptionService.php:138-141).",
+  "Les tests SubscriptionTest, UserSubscriptionResourceTest, SubscriptionConversationTest, ConversationFiltersTest, SubscriptionPricingTest et les tests Offer/Partner n'ont été lus que par grep (noms + assertions) ; leur couverture exacte n'est pas garantie.",
+  "PartnerSpaceMenu, MyPartnerListing, PartnerService::accept et Partner::displayTag non lus en entier.",
+  "Fichiers de langue (lang/*/subscription.php, offer.php) non lus : libellés cités par leurs clés seulement.",
+  "Contrat : « OfferService::publish » n'existe pas ; la publication passe par OfferService::changeStatus et la formule gratuite par HasSubscriptions::bootHasSubscriptions.",
+  "App mobile non auditée (périmètre web)."
+ ],
+ "stack": {
+  "tables": [
+   "subscriptions",
+   "user_subscriptions",
+   "offers (starts_at, expires_at, status)",
+   "conversations (topic subscription)",
+   "countries",
+   "users"
+  ],
+  "routes": {
+   "offers.extend": {
+    "methode": "POST",
+    "uri": "api/v1/offers/{offer}/extend",
+    "parametres": [
+     "subscription"
+    ],
+    "comportement": "planFor + request ; 204",
+    "source": "Modules/Offer/routes/api.php:48 ; OfferController.php:135-143"
+   },
+   "offers.publish": {
+    "methode": "POST",
+    "uri": "api/v1/offers/{offer}/publish",
+    "comportement": "changeStatus PUBLISHED → grantFreePlan via saved",
+    "source": "api.php:43 ; OfferController.php:114-119"
+   },
+   "offers.unpublish": {
+    "methode": "POST",
+    "uri": "api/v1/offers/{offer}/unpublish",
+    "comportement": "changeStatus DRAFT",
+    "source": "api.php:46 ; OfferController.php:124-129"
+   },
+   "offers.destroy": {
+    "methode": "DELETE",
+    "uri": "api/v1/offers/{offer}",
+    "comportement": "soft delete",
+    "source": "api.php:41 ; OfferController.php:145-150"
+   },
+   "partners.extend": {
+    "methode": "POST",
+    "uri": "api/v1/partners/{partner}/extend",
+    "parametres": [
+     "subscription"
+    ],
+    "source": "Modules/Partner/routes/api.php:30 ; MyPartnerController.php:61-69"
+   },
+   "subscriptions.messages.store": {
+    "methode": "POST",
+    "uri": "api/v1/subscriptions/{userSubscription}/messages",
+    "parametres": [
+     "message (max 1000)"
+    ],
+    "source": "Modules/Subscription/routes/api.php:9-12"
+   }
+  },
+  "dependances": [
+   "Modules/Conversation (ConversationService, MessageService, ConversationSerializing)",
+   "Modules/Location (Country, CurrentCountry)",
+   "App\\Models\\Setting (subscriptionNotifyUser, paymentInstructions, offerExtendDays, partnerExtendDays)",
+   "App\\Support\\Reference",
+   "Modules/Notification (RetriesDelivery, StatusBox)",
+   "Bza\\Form (Form, Listing, FormRegistry, ListingRegistry)",
+   "Filament"
+  ]
+ }
+}
