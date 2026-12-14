@@ -198,6 +198,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertTrue($list['menu']);
         // Le statut au-dessus du nom, pas sur le logo (décision 2026-11-24-mes-partenaires-comme-partenaires).
         $this->assertSame(['Déménageurs du Wouri', 'En validation', 'warning', false], [$item['title'], $item['tag']['label'], $item['tag']['tone'], $item['tag']['on_image'] ?? false]);
+        // Après le nom (décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
+        $this->assertSame('bottom', $item['tag']['position'] ?? null);
         // La carte ouvre la page du partenaire (décision 2026-12-05-page-partenaire).
         $this->assertSame([1, '/profile/menu/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
         // Le logo en entier, à gauche, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).

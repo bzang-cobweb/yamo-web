@@ -135,6 +135,8 @@ class MyPartnerListing extends Listing
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->imageSide()
             ->tag($status, $tone)
+            // Le statut après le nom, l'affichage à côté (décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
+            ->tagBottom()
             ->subtitleLines(1)
             // Toucher la carte ouvre sa page, présentée comme le profil : ses pastilles, puis « Informations », « Validation »,
             // « Abonnement » (décision 2026-12-05-page-partenaire, à la place des messages).
