@@ -316,6 +316,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         foreach ([$member, $otherAdmin, $invitee] as $reader) {
             $row = collect($this->api($reader, 'GET', '/conversations/'.$conversation->uuid)->json('data.history'))->firstWhere('id', (string) $joined->getKey());
             $this->assertSame(['Nouveau membre', 'Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.'], [$row['label'], $row['message']]);
+            // Comme dans les autres fils : pas d'initiales, l'icône d'utilisateur (décision 2026-12-14-fil-partenaire-icone).
+            $this->assertSame('', $row['actor']['initials']);
         }
     }
 
@@ -477,6 +479,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         // Qui l'a envoyée, puis son expiration (décision 2026-12-13-invitation-invitee-par).
         $this->assertSame('Invitée par '.$admin->full_name."\nExpire le ".$invitation->expires_at->copy()->locale('fr')->isoFormat('ll'), $items[0]['subtitle']);
         $this->assertNull($items[0]['tag'] ?? null);
+        // Plus de panneau en touchant la carte : l'annulation est dessus (décision 2026-12-14-invitation-en-attente-sans-panneau).
+        $this->assertArrayNotHasKey('tap', $items[0]);
         // « Annuler l'invitation » sur la carte : un lien rouge avec son icône, après confirmation (décision
         // 2026-12-13-annuler-invitation-sur-la-carte).
         $cancel = $items[0]['actions'][0];

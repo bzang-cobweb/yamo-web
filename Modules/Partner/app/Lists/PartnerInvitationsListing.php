@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Partner\Forms\PartnerInvitationForm;
 use Modules\Partner\Forms\PartnerInviteForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
@@ -20,7 +19,7 @@ use Modules\Partner\Models\PartnerInvitation;
 /**
  * « Invitations en attente » d'un partenaire (décision 2026-12-05-invitations-partenaire), pour ses administrateurs ;
  * le partenaire en champ caché (`partner`), un autre compte : aucune. Une carte par invitation ouverte : le contact
- * saisi, en entier, jamais un nom, sans pastille (décision 2026-12-13-invitations-contact-entier), et son expiration ; elle ouvre son panneau (« Annuler l'invitation »).
+ * saisi, en entier, jamais un nom, sans pastille (décision 2026-12-13-invitations-contact-entier), et son expiration ; plus de panneau, l'annulation est sur la carte (décision 2026-12-14-invitation-en-attente-sans-panneau).
  */
 class PartnerInvitationsListing extends Listing
 {
@@ -140,8 +139,7 @@ class PartnerInvitationsListing extends Listing
                 __('partner::partner.invitation.cancelled'),
                 destructive: true,
                 parameters: ['partner' => $record->partner_id, 'invitation' => $record->getKey()],
-            ), icon: ['ios' => 'xmark.circle', 'android' => 'cancel'])
-            ->tap($record->displayContact(), panel: 'form', record: '/profile/'.PartnerInvitationForm::name().'?record='.PartnerInvitationForm::record($record));
+            ), icon: ['ios' => 'xmark.circle', 'android' => 'cancel']);
     }
 
     /** Le filtre d'un lien : les invitations de `$partner`. */

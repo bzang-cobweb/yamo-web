@@ -120,9 +120,11 @@ class PartnerForm extends Form
                 ->help(__('partner::partner.member.cta_help'))
                 ->maxLength(60)
                 ->default($text('cta_label')),
-            // Le logo, dernière étape (décision 2026-12-09-logo-derniere-etape).
+            // Le logo, dernière étape (décision 2026-12-09-logo-derniere-etape) ; son libellé n'est pas affiché, le titre le
+            // dit déjà, il reste lu par l'accessibilité (décision 2026-12-14-logo-sans-libelle).
             Field::upload(PartnerLogoService::FIELD)
                 ->label(__('partner::partner.fields.logo'))
+                ->hideLabel()
                 ->accept(PartnerLogoService::acceptedMimeTypes())
                 ->maxSize(PartnerLogoService::maxUploadKb())
                 ->maxFiles(1)

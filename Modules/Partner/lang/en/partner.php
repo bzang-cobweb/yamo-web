@@ -104,7 +104,7 @@ return [
         'remove' => 'Delete',
         // Le panneau « Membres » d'une notification de partenaire (décision 2026-11-27-partenaire-membres).
         // Le panneau d'un membre, formulaire servi (décision 2026-12-05-membre-formulaire-servi).
-        'make_admin' => 'Give administrator role',
+        'make_admin' => 'Assign administrator role',
         'unmake_admin' => 'Remove administrator role',
         'admin_made' => 'Administrator added.',
         'admin_unmade' => 'Administrator removed.',

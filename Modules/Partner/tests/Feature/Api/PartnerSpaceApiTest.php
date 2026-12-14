@@ -130,6 +130,8 @@ class PartnerSpaceApiTest extends TestCase
         // Le formulaire du logo seul : le champ du logo, sans langue de saisie (le logo n'est pas traduit), titré « Logo ».
         $logo = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.logo')->assertOk()->json('data');
         $this->assertSame(['Logo', ['logo'], '/v1/partners/'.$partner->getKey().'/logo'], [$logo['title'], collect($logo['fields'])->pluck('name')->all(), $logo['submit']['endpoint']]);
+        // Le libellé du champ n'est pas affiché, le titre le dit déjà (décision 2026-12-14-logo-sans-libelle).
+        $this->assertTrue($logo['fields'][0]['label_hidden'] ?? false);
         // Une seule étape : servie sans étapes, sans « Étape 1 sur 1 » (décision 2026-12-05-une-etape-sans-etapes).
         $this->assertSame([], $logo['steps']);
 
@@ -205,9 +207,10 @@ class PartnerSpaceApiTest extends TestCase
     {
         // Décision 2026-12-05-page-partenaire-membres-historique-statistiques.
         $admin = $this->member();
-        $admin->update(['first_name' => 'Awa', 'last_name' => 'Diallo']);
+        // Des noms d'utilisateur fixés : la recherche « Bertrand » ne doit trouver qu'un membre.
+        $admin->update(['first_name' => 'Awa', 'last_name' => 'Diallo', 'name' => 'awa.diallo']);
         $helper = $this->member();
-        $helper->update(['first_name' => 'Bertrand', 'last_name' => 'Mbia']);
+        $helper->update(['first_name' => 'Bertrand', 'last_name' => 'Mbia', 'name' => 'bertrand.mbia']);
         $stranger = $this->member();
         $partner = $this->partner();
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
@@ -235,8 +238,8 @@ class PartnerSpaceApiTest extends TestCase
         // Le nombre suit la recherche, comme toutes les listes (demande du 2026-12-10).
         $found = $this->asUser($admin)->getJson('/api/v1/lists/partner.members?'.http_build_query(['search' => 'Bertrand', 'filter' => ['partner' => (string) $partner->getKey()]]))->assertOk()->json('data');
         $this->assertSame(['1 membre', ['Bertrand Mbia']], [$found['heading']['title'], array_column($found['items'], 'title')]);
-        // Flottante, en haut à droite (décision 2026-12-13-pastille-en-haut-a-droite).
-        $this->assertSame(['Administrateur', 'top_right'], [$list['items'][0]['tag']['label'], $list['items'][0]['tag']['position']]);
+        // En bas, sous la date (décision 2026-12-14-pastille-administrateur-en-bas).
+        $this->assertSame(['Administrateur', 'bottom'], [$list['items'][0]['tag']['label'], $list['items'][0]['tag']['position']]);
         // Sans photo : l'icône d'utilisateur, pas d'initiales (décision 2026-12-13-membres-partenaire-icone).
         $this->assertSame([null, 'avatar', ''], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
         // Le panneau d'un membre : le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi).
@@ -292,16 +295,16 @@ class PartnerSpaceApiTest extends TestCase
         $phone = collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'phone');
         $this->assertSame([null, 'tel:+237670000005'], [$phone['prefix'] ?? null, $phone['url']]);
         $this->assertStringNotContainsString('•', (string) $phone['label']);
-        // Pour un administrateur : « Donner rôle administrateur », un lien (décision 2026-12-13-membre-administrateur-en-lien),
+        // Pour un administrateur : « Attribuer rôle administrateur », un lien (décision 2026-12-13-membre-administrateur-en-lien),
         // enregistré aussitôt, puis rechargé.
-        $this->assertSame(['link', 'Donner rôle administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
+        $this->assertSame(['link', 'Attribuer rôle administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
         // « Retirer membre » : en rouge, après confirmation, puis le panneau se ferme.
         $this->assertSame(['Retirer membre', 'Retirer ce membre du groupe ?', true, 'DELETE', 'back'], [$actions['remove']['label'], $actions['remove']['confirm'], $actions['remove']['destructive'], $actions['remove']['submission']['method'], $actions['remove']['submission']['success']['action']]);
 
         // Fait administrateur : « Retirer rôle administrateur ».
         $this->asUser($admin)->patchJson('/api'.$actions['admin']['submission']['endpoint'], $actions['admin']['submission']['body'])->assertNoContent();
         $unmake = collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'admin');
-        // En rouge, comme « Donner rôle administrateur ».
+        // En rouge, comme « Attribuer rôle administrateur ».
         $this->assertSame(['Retirer rôle administrateur', true], [$unmake['label'], $unmake['destructive'] ?? false]);
         $this->assertTrue($actions['admin']['destructive'] ?? false);
 

@@ -49,7 +49,7 @@ final class ConversationPage
             'tag' => null,
             'body' => '',
             // L'autre partie, pour l'en-tête de la barre ; plusieurs : la première.
-            'actor' => ($other = $others->first()) === null ? null : ActorData::forNotification($other, $reader, initials: (bool) $conversation->is_group),
+            'actor' => ($other = $others->first()) === null ? null : ActorData::forNotification($other, $reader, initials: false),
             'summary' => null,
             'message' => null,
             'link' => null,
@@ -135,7 +135,7 @@ final class ConversationPage
         $subject = $conversation->subject;
         $readUntil = $others->map(fn (User $user): ?Carbon => $user->pivot?->last_read_at === null ? null : Carbon::parse($user->pivot->last_read_at))->filter()->max();
 
-        return $rows->map(function (ConversationMessage $row) use ($conversation, $subject, $reader, $others, $readUntil): array {
+        return $rows->map(function (ConversationMessage $row) use ($subject, $reader, $others, $readUntil): array {
             $actor = $row->user_id === null ? null : ($this->users[(int) $row->user_id] ?? null);
             $mine = $row->user_id !== null && (int) $row->user_id === (int) $reader->getKey();
 
@@ -143,8 +143,9 @@ final class ConversationPage
                 'id' => (string) $row->getKey(),
                 'label' => $subject instanceof Conversable ? $subject->conversationStepLabel($row) : (string) $row->event,
                 // Une étape sans auteur : « Administrateur », comme sur les cartes de « Messages » (décision 2026-12-09-fil-entete-auteur).
-                // Hors d'un groupe, pas d'initiales : une icône d'utilisateur (décision 2026-12-09-icone-utilisateur).
-                'actor' => $actor === null ? ActorData::administrator() : ActorData::forNotification($actor, $reader, initials: (bool) $conversation->is_group),
+                // Pas d'initiales, groupe compris : une icône d'utilisateur (décisions 2026-12-09-icone-utilisateur et
+                // 2026-12-14-fil-partenaire-icone).
+                'actor' => $actor === null ? ActorData::administrator() : ActorData::forNotification($actor, $reader, initials: false),
                 // Son message, ou la phrase d'une étape qui n'en a pas (décision 2026-12-13-nouveau-membre-dans-le-fil).
                 'message' => $subject instanceof Conversable ? $subject->conversationStepText($row) : $row->body,
                 'created_at' => $row->created_at?->toIso8601String(),

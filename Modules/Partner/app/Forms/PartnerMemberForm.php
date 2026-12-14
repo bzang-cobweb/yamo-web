@@ -20,7 +20,7 @@ use Modules\Partner\Models\Partner;
  * - En tête : sa photo ronde (sinon ses initiales), bordée de vert s'il est en ligne, et son nom.
  * - Son téléphone et son e-mail, en entier, qui ouvrent l'appel et l'e-mail (entre comptes d'un même partenaire,
  *   décision 2026-12-13-membre-coordonnees-entieres).
- * - Pour un administrateur qui regarde un autre compte : « Donner rôle administrateur » ou « Retirer rôle administrateur »,
+ * - Pour un administrateur qui regarde un autre compte : « Attribuer rôle administrateur » ou « Retirer rôle administrateur »,
  *   enregistré aussitôt, puis « Retirer membre », en rouge, après confirmation.
  * Pas de bouton d'envoi.
  */

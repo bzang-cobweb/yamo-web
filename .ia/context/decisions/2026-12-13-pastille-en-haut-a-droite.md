@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-14-pastille-administrateur-en-bas.md (pour les membres)
+
 # `2026-12-13` — Membres d'un partenaire : la pastille « Administrateur » flottante en haut à droite
 
 - **Type** : décision
