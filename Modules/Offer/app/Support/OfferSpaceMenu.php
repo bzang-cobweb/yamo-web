@@ -173,17 +173,15 @@ final class OfferSpaceMenu
                 MyReviewsListing::VIEW => $toReview === 0 ? MyReviewsListing::RECEIVED : MyReviewsListing::PENDING,
             ],
         ]);
-        // « Pack » (contrat 2026-12-14-acheter-un-pack) : dans un pack, son affichage et ses places, vers la page du pack ;
-        // sinon « Pas dans un pack », vers « Choisir un pack » si un de ses packs a une place, sinon vers « Tarifs ».
+        // « Pack » (contrat 2026-12-14-acheter-un-pack) : dans un pack, son affichage et ses places ; sinon « Dans aucun
+        // pack ». Un pack du compte a une place : « Choisir un pack », son pack actuel coché ; sinon « Tarifs » (« page offre
+        // lien pack : si il y a au moins 1 pack avec de la place, proposer le formulaire […] si non choix depuis tarifs »).
         $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
         $pack = $offer->subscriptionPack;
-        if ($pack !== null) {
-            $packLine = implode(' · ', array_filter([$offer->displayTag($locale)['label'], $pack->usedLabel($locale)]));
-            // Vers la page du pack (« page pack faire une page comme page d'une offre »).
-            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, ['menu' => PackSpaceMenu::name($pack)]);
-        } elseif ($offer->canHoldPackPlace()) {
-            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend] : ['list' => OfferPricingListing::name(), 'filter' => []];
-            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], (string) __('subscription::subscription.pack.none'), $target);
+        if ($pack !== null || $offer->canHoldPackPlace()) {
+            $packLine = $pack === null ? (string) __('subscription::subscription.pack.none') : implode(' · ', array_filter([$offer->displayTag($locale)['label'], $pack->usedLabel($locale)]));
+            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferPricingListing::name(), 'filter' => []];
+            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
         }
         // « Statistiques » : ses vues, ses clics, ses favoris et sa note.
         $views = (int) $offer->views_count;
@@ -217,7 +215,8 @@ final class OfferSpaceMenu
             ],
             'data' => $links,
             // En bas, « Choisir un pack » quand un de ses packs a une place (contrat 2026-12-14-acheter-un-pack).
-            'footer' => $extend === null ? null : [
+            // « Choisir un pack » en bas, seulement hors pack ; dedans, son lien « Pack » le propose.
+            'footer' => $extend === null || $pack !== null ? null : [
                 'label' => __('subscription::subscription.pack.choose_title'),
                 'form' => SubscriptionExtendForm::name(),
                 'record' => $extend,

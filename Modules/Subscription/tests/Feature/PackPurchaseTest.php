@@ -256,11 +256,29 @@ class PackPurchaseTest extends TestCase
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $two->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
 
-        // Dans un pack : sa ligne mène à la page du pack ; plus de « Choisir un pack ».
-        $this->assertSame('pack.'.$pack->getKey(), $entry($offer)['menu']);
+        // Dans un pack, aucun autre avec une place : sa ligne mène à « Tarifs » ; plus de « Choisir un pack » en bas
+        // (« page offre lien pack : […] si non choix depuis tarifs »). Son pack, renvoyé, ne change rien.
+        $this->assertSame('subscription.pricing.offer', $entry($offer)['list']);
+        $this->assertStringEndsWith('1 sur 2 offres', $entry($offer)['description']);
         $this->assertNull($footer($offer));
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertForbidden();
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
+        $this->assertSame((int) $pack->getKey(), (int) $offer->fresh()->subscription_pack_id);
         $this->assertSame(1, UserSubscription::query()->count());
+
+        // Un autre pack avec une place : sa ligne ouvre « Choisir un pack » dans un panneau, son pack actuel en premier et
+        // coché, l'autre ensuite ; toujours rien en bas.
+        $other = $service->buyPack((int) $owner->getKey(), $two, $owner);
+        $service->validate($other, null);
+        $second = SubscriptionPack::query()->whereKeyNot($pack->getKey())->sole();
+        $this->assertSame(['subscription.extend', 'offer.'.$offer->getKey(), 'sheet'], [$entry($offer)['form'], $entry($offer)['record'], $entry($offer)['opens_in']]);
+        $this->assertNull($footer($offer));
+        $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->json('data.fields'))->firstWhere('name', 'subscription');
+        $this->assertSame(['pack.'.$pack->getKey(), 'pack.'.$second->getKey()], array_column($field['options'], 'value'));
+        $this->assertSame('pack.'.$pack->getKey(), $field['default']);
+        // Cocher l'autre : elle y passe, aux dates de ce pack ; sa place dans le premier se libère.
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$second->getKey()])->assertNoContent();
+        $this->assertSame([(int) $second->getKey(), $second->fresh()->expires_at->toDateString()], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at->toDateString()]);
+        $this->assertSame([0, 1], [$pack->fresh()->usedPlaces(), $second->fresh()->usedPlaces()]);
     }
 
     public function test_a_pack_is_extended_from_its_page_and_refused_purchases_tell_the_reason(): void

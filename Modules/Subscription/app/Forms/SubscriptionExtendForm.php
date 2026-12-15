@@ -53,7 +53,9 @@ class SubscriptionExtendForm extends Form
         // Une offre choisit seulement un pack de son compte qui a une place ; un pack, une formule de sa taille (contrat
         // 2026-12-14-acheter-un-pack) ; un partenaire, ses formules.
         $plans = $this->target === null || $this->target instanceof Packable ? collect() : $service->plansFor($this->target);
-        $packs = $this->target === null ? collect() : $service->packsFor($this->target);
+        // Son pack actuel coché, s'il en a un (« pack actuel coché si l'offre est déjà dans un pack »).
+        $packs = $this->target === null ? collect() : $service->packChoicesFor($this->target);
+        $current = $this->target instanceof Packable ? $this->target->getAttribute('subscription_pack_id') : null;
         $packed = $this->target instanceof SubscriptionPack;
 
         return [
@@ -70,6 +72,7 @@ class SubscriptionExtendForm extends Form
                     + $plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $packed ? ['label' => $plan->itemsLabel($locale), 'hint' => $plan->perMonthLabel($locale)] : ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all()
                 )
                 ->cards()
+                ->default($current === null || ! $packs->contains('id', (int) $current) ? null : 'pack.'.$current)
                 ->required(),
         ];
     }

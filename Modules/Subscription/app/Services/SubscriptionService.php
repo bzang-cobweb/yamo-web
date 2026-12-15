@@ -113,8 +113,9 @@ class SubscriptionService
 
     /**
      * Les packs où `$target` peut entrer, à la main (contrat 2026-12-14-abonnements-packs) : ceux de son compte, de son
-     * type et de son pays, qui courent encore et ont une place libre, le plus ancien d'abord ; aucun si elle est déjà dans
-     * un pack, ou si ce n'est pas une cible en packs.
+     * type et de son pays, qui courent encore et ont une place libre, le plus ancien d'abord, sauf le sien ; aucun si ce
+     * n'est pas une cible en packs. Déjà dans un pack, elle peut passer dans un autre (« page offre lien pack : si il y a au
+     * moins 1 pack avec de la place, proposer le formulaire qui permet de cocher un pack »).
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
@@ -122,12 +123,27 @@ class SubscriptionService
     {
         $type = $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
-        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $countryId === 0 || $target->packHolderId() === null || $target->getAttribute('subscription_pack_id') !== null) {
+        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $countryId === 0 || $target->packHolderId() === null) {
             return collect();
         }
+        $current = (int) $target->getAttribute('subscription_pack_id');
 
         return SubscriptionPack::query()->runningFor($type, $target->packHolderId(), $countryId)->withCount('members')->oldest('id')->get()
-            ->filter(fn (SubscriptionPack $pack): bool => $pack->members_count < $pack->max_items)->values();
+            ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items)->values();
+    }
+
+    /**
+     * Les packs à cocher dans « Choisir un pack » : son pack actuel en premier, s'il en a un, puis ceux où elle peut entrer
+     * (`packsFor`).
+     *
+     * @return \Illuminate\Support\Collection<int, SubscriptionPack>
+     */
+    public function packChoicesFor(Subscribable&Model $target): \Illuminate\Support\Collection
+    {
+        $others = $this->packsFor($target);
+        $current = $target instanceof Packable ? SubscriptionPack::query()->find($target->getAttribute('subscription_pack_id')) : null;
+
+        return $current === null || $others->isEmpty() ? $others : collect([$current])->merge($others)->values();
     }
 
     /**
@@ -231,6 +247,11 @@ class SubscriptionService
         return DB::transaction(function () use ($target, $packId): SubscriptionPack {
             // Verrouillé : deux offres ne prennent pas la même dernière place.
             $pack = is_numeric($packId) ? SubscriptionPack::query()->lockForUpdate()->find((int) $packId) : null;
+            // Son pack actuel, laissé coché : rien ne change.
+            if ($pack instanceof SubscriptionPack && $target instanceof Packable && (int) $target->getAttribute('subscription_pack_id') === (int) $pack->getKey()) {
+                return $pack;
+            }
+            // Un autre pack avec une place : elle y passe, sa place dans l'ancien libérée (`joinPack` remplace son pack).
             if (! $pack instanceof SubscriptionPack || ! $target instanceof Packable || ! $this->packsFor($target)->contains('id', $pack->getKey())) {
                 throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
             }

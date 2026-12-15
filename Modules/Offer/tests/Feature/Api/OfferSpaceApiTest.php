@@ -135,7 +135,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Réservations', '1 en attente', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
         $this->assertArrayNotHasKey('link', $links['bookings']);
         // « Pack » (contrat 2026-12-14-acheter-un-pack) : sans pack, « Dans aucun pack » vers « Tarifs » ; un pack du compte
-        // avec une place, « Choisir un pack » ; dedans, la page du pack.
+        // avec une place, « Choisir un pack » ; dedans, « Choisir un pack » si un autre a une place, sinon « Tarifs ».
         $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 2, 'price' => 5000]);
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
@@ -147,8 +147,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['subscription.extend', "offer.{$offer->getKey()}"], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['form'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['record']]);
         $this->assertSame('Choisir un pack', $pageOf()['footer']['label']);
         $service->join($offer, $pack->getKey());
-        // Vers la page du pack (« page pack faire une page comme page d'une offre »).
-        $this->assertSame('pack.'.$pack->getKey(), collect($pageOf()['data'])->firstWhere('key', 'subscription')['menu']);
+        // Dedans, sans autre pack avec une place : « Tarifs » (« page offre lien pack : […] si non choix depuis tarifs »).
+        $this->assertSame('subscription.pricing.offer', collect($pageOf()['data'])->firstWhere('key', 'subscription')['list']);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.

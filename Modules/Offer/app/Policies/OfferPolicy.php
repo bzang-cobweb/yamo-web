@@ -252,8 +252,8 @@ class OfferPolicy
     }
 
     /**
-     * « Choisir un pack » pour son offre (contrat 2026-12-14-acheter-un-pack) : elle n'est dans aucun pack et peut y avoir
-     * une place.
+     * « Choisir un pack » pour son offre (contrat 2026-12-14-acheter-un-pack) : elle peut avoir une place dans un pack ;
+     * déjà dans un pack, elle peut passer dans un autre (« page offre lien pack »).
      */
     public function extend(User $user, Offer $offer): Response
     {
@@ -262,9 +262,9 @@ class OfferPolicy
             return $owns;
         }
 
-        // « Choisir un pack » (contrat 2026-12-14-acheter-un-pack) : pas encore dans un pack, publiée ou en brouillon
-        // (décision 2026-12-14-brouillon-dans-un-pack) ; un pack se prolonge depuis sa page.
-        return $offer->subscription_pack_id === null && $offer->canHoldPackPlace() ? $owns : Response::deny();
+        // « Choisir un pack » (contrat 2026-12-14-acheter-un-pack) : publiée ou en brouillon (décision
+        // 2026-12-14-brouillon-dans-un-pack), dans un pack ou non ; un pack se prolonge depuis sa page.
+        return $offer->canHoldPackPlace() ? $owns : Response::deny();
     }
 
     /**
