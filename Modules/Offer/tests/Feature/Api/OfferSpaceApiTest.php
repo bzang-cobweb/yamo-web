@@ -5,6 +5,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Number;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -14,6 +15,7 @@ use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
@@ -98,6 +100,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Offre', $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
         // La photo en rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
         $this->assertSame('rounded', $page['header']['image_shape']);
+        // Ses deux pastilles, comme sur sa carte de « Mes offres » : son statut, puis, publiée, son affichage.
+        $this->assertSame([['label' => 'Publiée', 'tone' => 'success'], $offer->fresh()->displayTag('fr')], $page['header']['tags']);
 
         $links = collect($page['data'])->keyBy('key');
         $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
@@ -181,6 +185,8 @@ class OfferSpaceApiTest extends TestCase
         $draft = $this->home($owner, 'draft');
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$draft->getKey()}")->assertOk()->json();
+        // Un brouillon : sa seule pastille de statut, pas d'affichage.
+        $this->assertSame([['label' => 'Brouillon', 'tone' => 'warning']], $page['header']['tags']);
         // Un brouillon peut avoir sa place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) : « Pack » ; aucun pack
         // du compte, pas de « Choisir un pack ».
         $this->assertSame('Dans aucun pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);
@@ -216,6 +222,12 @@ class OfferSpaceApiTest extends TestCase
         $offer->offerAddress()->create(['address_id' => Address::factory()->for(Country::query()->where('code', 'CM')->sole())->create(['street' => 'Rue Njo-Njo 12', 'zip' => '00237', 'city' => 'Douala'])->getKey()]);
         $offer->addMedia(UploadedFile::fake()->image('salon.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
         $offer->addMedia(UploadedFile::fake()->image('cuisine.jpg', 1600, 1200))->toMediaCollection(Offer::PHOTOS);
+
+        // Avec une adresse : sous la ligne du type, sur sa ligne, dans l'en-tête de la page.
+        $header = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('header');
+        [, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
+        // Sans le pays.
+        $this->assertSame([$line."\nRue Njo-Njo 12, 00237 Douala", 3], [$header['subtitle'], $header['subtitle_lines']]);
 
         // « Informations » de la page : sa page, une étape par lien.
         $info = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('data'))->firstWhere('key', 'information');
@@ -274,7 +286,15 @@ class OfferSpaceApiTest extends TestCase
         // chaque lien garde le rang de son étape dans le formulaire entier (« Langue » en premier).
         $owner = $this->member();
         $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'price' => '45000000', 'details' => ['rental_type' => 'sale', 'property_type' => 'house', 'bedrooms' => 3]]);
-        $steps = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json('data'));
+        $info = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json();
+        $steps = collect($info['data']);
+        // D'abord sa progression : la barre seule, le pourcentage écrit dedans, sans titre ni ligne ; puis ses étapes.
+        $checks = collect(app(DomainRegistry::class)->require()->qualityChecks($offer->fresh(), 'fr'));
+        $percent = (int) floor(100 * $checks->where('ok', true)->count() / $checks->count());
+        $this->assertLessThan(100, $percent);
+        $this->assertSame(['progress'], array_keys($info['header']));
+        $this->assertEqualsWithDelta($percent / 100, $info['header']['progress']['value'], 0.0001);
+        $this->assertSame([Number::percentage($percent, locale: 'fr'), 'primary'], [$info['header']['progress']['label'], $info['header']['progress']['tone']]);
         $this->assertSame(['Présentation', 'Caractéristiques', 'Prix', 'Informations', 'Localisation', 'Photos'], $steps->pluck('label')->all());
         $this->assertSame($offer->getKey().'.5', $steps->firstWhere('label', 'Prix')['record']);
         // Le formulaire de « Prix » : le prix de vente et « Négociable », la valeur actuelle.

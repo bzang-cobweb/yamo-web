@@ -50,18 +50,18 @@ class OfferQualityTest extends TestCase
         $page = fn (): array => collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json('data'))->keyBy('key')->all();
         $steps = fn (): array => collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.info")->assertOk()->json('data'))->keyBy('label')->all();
 
-        // Rien : 0 %, la première chose à faire, les photos.
-        $this->assertSame('Annonce complète à 0 % · Ajoutez encore 5 photos', $page()['information']['description']);
+        // Rien : 0 % sur le lien, seul ; ce qui manque est sous chaque étape.
+        $this->assertSame('Annonce complète à 0 %', $page()['information']['description']);
         $this->assertSame('Aucune photo · Ajoutez encore 5 photos', $steps()['Photos']['description']);
         $this->assertSame('Indiquez la surface · Indiquez les équipements', $steps()['Caractéristiques']['description']);
 
-        // Photos, surface, équipements : 60 %, puis la description.
+        // Photos, surface, équipements : 60 %.
         foreach (range(1, 5) as $index) {
             $offer->addMedia(UploadedFile::fake()->image("photo-{$index}.jpg"))->toMediaCollection(Offer::PHOTOS);
         }
         $feature = (string) array_key_first(OfferCategory::childrenOf(app(DomainRegistry::class)->require()->flagGroups()['feature_flags']));
         $offer->forceFill(['details' => [...$offer->details, 'surface' => 30, 'feature_flags' => [$feature]]])->save();
-        $this->assertSame('Annonce complète à 60 % · Décrivez davantage le logement (150 caractères au moins)', $page()['information']['description']);
+        $this->assertSame('Annonce complète à 60 %', $page()['information']['description']);
 
         // Tout : la description habituelle.
         $offer->setTranslation('description', 'fr', str_repeat('Lumineux et calme. ', 10))->save();

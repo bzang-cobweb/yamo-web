@@ -61,8 +61,9 @@ final class OfferSpaceMenu
     }
 
     /**
-     * « Annonce complète à 60 % · Ajoutez encore 2 photos » : le pourcentage des critères remplis et le premier qui manque ;
-     * `null` quand tout est rempli ou que le domaine n'a pas de critère (décision 2026-12-11-qualite-de-l-annonce).
+     * « Annonce complète à 60 % » : le pourcentage des critères remplis, seul ; ce qui manque est dans « Informations », sous
+     * chaque étape (« lien informations mettre juste le texte sur le pourcentage dans la 2eme ligne ») ; `null` quand tout
+     * est rempli ou que le domaine n'a pas de critère (décision 2026-12-11-qualite-de-l-annonce).
      */
     public static function quality(Offer $offer, string $locale): ?string
     {
@@ -73,7 +74,7 @@ final class OfferSpaceMenu
         }
         $percent = (int) floor(100 * ($checks->count() - $missing->count()) / $checks->count());
 
-        return __('offer::offer.quality.title', ['percent' => $percent], $locale).' · '.$missing->first()['missing'];
+        return (string) __('offer::offer.quality.title', ['percent' => $percent], $locale);
     }
 
     /** Le chemin de l'app qui l'ouvre. */
@@ -124,6 +125,8 @@ final class OfferSpaceMenu
         $locale = $user->preferredLocale();
         // Le titre saisi de l'offre en titre de la page ; dessous, la ligne du type (décision 2026-12-05-page-offre-titre).
         [$title, $line] = OfferCardTitle::of($offer, $locale);
+        // Sans le pays, comme sur sa carte de « Mes offres ».
+        $address = $offer->addressLine();
         $gate = Gate::forUser($user);
         $links = [];
 
@@ -203,8 +206,14 @@ final class OfferSpaceMenu
                 // En rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
                 'image_shape' => 'rounded',
                 'title' => $title,
-                'subtitle' => $line,
-                'subtitle_lines' => 1,
+                // La ligne du type, puis son adresse sur sa ligne, comme sur sa fiche (décision
+                // 2026-12-15-fiche-offre-adresse-sous-titre-compose) : le propriétaire la voit toujours.
+                'subtitle' => implode("\n", array_filter([$line, $address])) ?: null,
+                // Une ligne pour le type ; l'adresse, longue, peut en prendre deux.
+                'subtitle_lines' => $address === null ? 1 : 3,
+                // Ses pastilles, comme sur sa carte de « Mes offres » (décision 2026-12-05-deux-pastilles) : son statut,
+                // « Brouillon », « Publiée », « Archivée » ; publiée, son affichage (« Affichée jusqu'au … », « Pas affichée »).
+                'tags' => array_values(array_filter([$offer->statusTag(), $offer->isPublishedForDisplay() ? $offer->displayTag($locale) : null])),
             ],
             'data' => $links,
             // En bas, « Choisir un pack » quand un de ses packs a une place (contrat 2026-12-14-acheter-un-pack).
@@ -280,7 +289,24 @@ final class OfferSpaceMenu
             $links[] = $this->entry('step-'.($index + 1), (string) $step->title, null, $description === '' ? null : $description, ['form' => OfferForm::name(), 'record' => OfferForm::record($offer, $index + 1)]);
         }
 
-        return ['title' => __('offer::offer.space.information'), 'data' => $links];
+        // D'abord, la progression de l'annonce : la barre seule, le pourcentage écrit dedans, sans titre ni ligne (« ne pas
+        // passer le titre et le sous titre de la progression ») ; ce qui manque est sous chaque étape.
+        $done = $checks->where('ok', true)->count();
+        $percent = $checks->isEmpty() ? 100 : (int) floor(100 * $done / $checks->count());
+
+        return [
+            'title' => __('offer::offer.space.information'),
+            'header' => [
+                // La barre : sa part remplie (0 à 1), et le pourcentage écrit dedans (« 60 % », au format de la langue) ;
+                // verte une fois complète, couleur de l'app sinon.
+                'progress' => [
+                    'value' => $percent / 100,
+                    'label' => (string) Number::percentage($percent, locale: $user->preferredLocale()),
+                    'tone' => $done === $checks->count() ? 'success' : 'primary',
+                ],
+            ],
+            'data' => $links,
+        ];
     }
 
     /**
