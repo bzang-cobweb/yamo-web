@@ -15,10 +15,10 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
+use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferCardTitle;
-use Modules\Offer\Lists\OfferPackListing;
 use Modules\Offer\Lists\OfferSpaceBookingListing;
 use Modules\Offer\Lists\OfferSpaceConversationListing;
 use Modules\Offer\Lists\OfferSpaceReviewListing;
@@ -176,7 +176,8 @@ final class OfferSpaceMenu
         $pack = $offer->subscriptionPack;
         if ($pack !== null) {
             $packLine = implode(' · ', array_filter([$offer->displayTag($locale)['label'], $pack->usedLabel($locale)]));
-            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, ['list' => OfferPackListing::name(), 'filter' => [OfferPackListing::PACK => (string) $pack->getKey()]]);
+            // Vers la page du pack (« page pack faire une page comme page d'une offre »).
+            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, ['menu' => PackSpaceMenu::name($pack)]);
         } elseif ($offer->canHoldPackPlace()) {
             $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend] : ['list' => OfferPricingListing::name(), 'filter' => []];
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], (string) __('subscription::subscription.pack.none'), $target);
@@ -185,6 +186,12 @@ final class OfferSpaceMenu
         $views = (int) $offer->views_count;
         $saves = $this->saves($offer);
         $links[] = $this->entry('statistics', __('offer::offer.space.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('offer::offer.list.views', $views, ['count' => $views], $locale).' · '.trans_choice('offer::offer.list.saves', $saves, ['count' => $saves], $locale), ['menu' => self::name($offer).'.stats', 'opens_in' => 'sheet']);
+
+        // « Supprimer » : un simple lien rouge, en bas, qui ouvre son formulaire dans un panneau, comme pour un pack (« lien
+        // supprimer en rouge en bas faire la même chose pour supprimer une offre avec un formulaire ») ; plus dans le menu ⋮.
+        if ($gate->allows('delete', $offer)) {
+            $links[] = ['key' => 'remove', 'label' => __('offer::offer.space.remove'), 'icon' => null, 'description' => null, 'form' => OfferDeleteForm::name(), 'record' => (string) $offer->getKey(), 'opens_in' => 'sheet', 'destructive' => true];
+        }
 
         return [
             // Dans la barre, « Offre » ; son titre est dans l'en-tête, sous la photo (décision 2026-12-14-page-offre-titre).
@@ -208,7 +215,7 @@ final class OfferSpaceMenu
             ],
             // Le menu ⋮ : sa fiche comme la voient les visiteurs ; « Publier » un brouillon ou « Dépublier » sans demande en
             // cours (décision 2026-11-23-publier-depublier-menu) ; « Supprimer », sans demande en cours, en rouge, après
-            // confirmation, puis retour à « Mes offres ».
+            // confirmation, puis retour à « Mes offres » : « Supprimer » est maintenant un lien rouge en bas de la page.
             'menu' => array_values(array_filter([
                 ['key' => 'public', 'label' => __('offer::offer.space.public'), 'link' => '/offers/'.$offer->getKey()],
                 // « Partager sur WhatsApp » : quand les autres peuvent ouvrir sa fiche ; son titre et le lien qui l'ouvre dans
@@ -231,13 +238,6 @@ final class OfferSpaceMenu
                     'key' => 'duplicate',
                     'label' => __('offer::offer.space.duplicate'),
                     ...Submission::toRoute('api.v1.offers.duplicate', SuccessAction::BACK, __('offer::offer.space.duplicated'), parameters: ['offer' => $offer->getKey()])->toArray(),
-                ] : null,
-                $gate->allows('delete', $offer) ? [
-                    'key' => 'remove',
-                    // « Supprimer », comme la page d'un partenaire (décision 2026-12-05-page-offre-titre).
-                    'label' => __('offer::offer.space.remove'),
-                    'confirm' => __('offer::offer.space.remove_confirm'),
-                    ...Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, __('offer::offer.space.removed'), destructive: true, parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
             ])),
         ];

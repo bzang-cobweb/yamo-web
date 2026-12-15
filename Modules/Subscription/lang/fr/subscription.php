@@ -21,8 +21,9 @@ return [
         'other' => 'Autre',
     ],
     'fields' => [
+        'name' => 'Nom',
+        'member' => 'Membre',
         'reference' => 'Référence',
-        'subscribable' => 'Pour',
         'type' => 'Type',
         'user' => 'Demandé par',
         'status' => 'Statut',
@@ -92,7 +93,7 @@ return [
     // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
     'info' => [
         // Le menu ⋮ d'une conversation d'abonnement, et le titre de son panneau (décision 2026-12-09-info-paiement).
-        'menu' => 'Info paiement',
+        'menu' => 'Paiement',
         'valid_until' => 'Valable jusqu\'au',
     ],
     // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).
@@ -158,9 +159,13 @@ return [
         'help_once_per_target' => "Coché, une offre ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
         'unique' => "Un abonnement de cette durée et de ce nombre d'offres existe déjà pour ce type et ce pays.",
     ],
-    'user_plural' => 'Abonnements des membres',
+    'user_plural' => 'Abonnements membres',
     // Les packs d'offres (contrat 2026-12-14-abonnements-packs).
     'pack' => [
+        'delete_title' => 'Supprimer le pack',
+        'offers_link' => 'Offres',
+        'members' => 'Offres du pack',
+        'offers' => '{1} :count offre|[2,*] :count offres',
         'open' => 'Voir ses offres',
         'no_offer' => 'Aucune offre dans ce pack : ajoutez-en.',
         'remove_one' => 'Retirer du pack',
@@ -197,7 +202,6 @@ return [
         'used' => '{1} Pack · :used sur :count offre|[2,*] Pack · :used sur :count offres',
         'max_items' => "Nombre d'offres",
         'help_max_items' => "Combien d'offres un abonnement de cette formule couvre ; 1 pour un partenaire.",
-        'members' => 'Offres du pack',
         // Acheter un pack (contrat 2026-12-14-acheter-un-pack).
         'awaiting_payment' => 'Paiement en attente',
         'refused' => 'Refusé',
@@ -212,7 +216,7 @@ return [
         'choose_title' => 'Choisir un pack',
         'choose_submit' => 'Ajouter au pack',
         'extend' => 'Prolonger ce pack',
-        'thread' => 'Paiement et messages',
+        'thread' => 'Messages',
         'none' => 'Dans aucun pack',
         'menu_rename' => 'Renommer',
         'menu_delete' => 'Supprimer',

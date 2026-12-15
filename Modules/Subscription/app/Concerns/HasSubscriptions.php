@@ -50,19 +50,27 @@ trait HasSubscriptions
 
     /**
      * La ligne de sa carte dans « Messages », comme pour une demande (décision 2026-12-10-carte-abonnement-comme-fil) : le
-     * sous-titre de son fil (« Abonnement · 3 mois »), puis le statut de son dernier abonnement en texte (« · Validé »,
+     * sous-titre de son fil (« Abonnement · 3 mois », `subscriptionKindLine`), puis le statut de son dernier abonnement en texte (« · Validé »,
      * « · Refusé », « · Paiement en attente »).
      */
     public function subscriptionCardLine(): string
     {
         $latest = $this->subscriptions()->latest('id')->first();
-        $label = (string) __('subscription::subscription.label');
         if ($latest === null) {
-            return $label;
+            return (string) __('subscription::subscription.label');
         }
-        $line = $label.' · '.trans_choice('subscription::subscription.months', $latest->months, ['count' => $latest->months]);
+        $line = $this->subscriptionKindLine($latest);
 
         return $line.' · '.($latest->status === SubscriptionStatusEnum::PENDING ? (string) __('subscription::subscription.card_pending') : $latest->status->label());
+    }
+
+    /**
+     * Le type de `$subscription` dans « Messages » et sous le titre de son fil : « Abonnement · 3 mois ». Un pack le
+     * remplace par « Pack 5 offres · 1 mois » (« messages et fils pack: pack x offres . x mois »).
+     */
+    public function subscriptionKindLine(UserSubscription $subscription, ?string $locale = null): string
+    {
+        return __('subscription::subscription.label', [], $locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
     }
 
     /**

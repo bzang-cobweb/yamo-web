@@ -3,10 +3,13 @@
 namespace Modules\Subscription\Filament\Resources;
 
 use App\Filament\AbstractResource;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\InfoLists\UserSubscriptionInfolist;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ViewUserSubscription;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Tables\UserSubscriptionTable;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscriptionMessages;
@@ -23,6 +26,8 @@ class UserSubscriptionResource extends AbstractResource
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
     protected static ?int $navigationSort = 20;
+
+    protected static ?string $recordTitleAttribute = 'reference';
 
     public static function getNavigationGroup(): ?string
     {
@@ -68,6 +73,11 @@ class UserSubscriptionResource extends AbstractResource
         return 'warning';
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return UserSubscriptionInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return UserSubscriptionTable::configure($table);
@@ -77,6 +87,7 @@ class UserSubscriptionResource extends AbstractResource
     {
         return [
             'index' => ListUserSubscriptions::route('/'),
+            'view' => ViewUserSubscription::route('/{record}'),
         ];
     }
 }

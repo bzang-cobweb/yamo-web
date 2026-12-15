@@ -13,6 +13,7 @@ use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\ExtendAction;
 
@@ -22,7 +23,7 @@ use Modules\Subscription\Support\ExtendAction;
  *   abonnement, en note centrée sans cadre (décision 2026-12-04-encadre-note-centree) : son statut réel en pastille, seul
  *   (décision 2026-12-04-encadre-statut-seul) ;
  * - en bas, « Écrire » à l'équipe, plus « Voir » (décision 2026-12-04-messages-abonnement) ;
- * - « Info paiement » (décision 2026-12-09-info-paiement) : les lignes « Valable jusqu'au » (validé), « Abonnement », « Référence » (décision
+ * - « Paiement » (décision 2026-12-09-info-paiement) : les lignes « Valable jusqu'au » (validé), « Abonnement », « Référence » (décision
  *   2026-12-04-info-reference-abonnement) ;
  * - « Info » garde un texte sous l'en-tête de l'offre ou du partenaire (décision 2026-12-04-info-texte-abonnement) :
  *   toujours les indications de paiement de son pays (Orange Money, MTN MoMo…), à la place du message (décision
@@ -36,7 +37,7 @@ final class AddSubscriptionToConversation
             return;
         }
         $event->data['info_text'] = true;
-        // « Info paiement » au lieu de « Info », le titre de son panneau compris (décision 2026-12-09-info-paiement).
+        // « Paiement » au lieu de « Info », le titre de son panneau compris (décision 2026-12-09-info-paiement).
         $event->data['menu'] = array_map(
             fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'label' => (string) __('subscription::subscription.info.menu')] : $entry,
             (array) ($event->data['menu'] ?? []),
@@ -57,7 +58,10 @@ final class AddSubscriptionToConversation
         if ($subscription->status === SubscriptionStatusEnum::VALIDATED && $subscription->expires_at !== null) {
             $lines[] = ['key' => 'valid_until', 'label' => (string) __('subscription::subscription.info.valid_until'), 'value' => $subscription->expires_at->copy()->locale($locale)->isoFormat('ll')];
         }
-        $lines[] = ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
+        // Un pack : « Pack : 10 offres · 2 000 FCFA / mois » (« ligne abonnement devient: pack: x offres . xxx / mois »).
+        $lines[] = $subscription->target() instanceof SubscriptionPack
+            ? ['key' => 'subscription', 'label' => (string) __('subscription::subscription.pack.page_title', [], $locale), 'value' => $subscription->target()->infoLine($subscription, $locale)]
+            : ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
         // Après les lignes déjà posées par le module de la cible (« Offre » en tête, décision 2026-12-06-info-lien-offre-partout).
         $event->data['info_lines'] = [...(array) ($event->data['info_lines'] ?? []), ...$lines];
@@ -71,9 +75,12 @@ final class AddSubscriptionToConversation
             $event->data['summary'] = $instructions;
             $event->data['text_links'] = [];
         }
-        // Sous le titre de la barre, le type et la durée : « Abonnement · 3 mois » (décision 2026-12-04-type-sous-le-titre).
+        // Sous le titre de la barre, le type et la durée : « Abonnement · 3 mois » (décision 2026-12-04-type-sous-le-titre) ;
+        // un pack, « Pack 5 offres · 1 mois » (`subscriptionKindLine`).
         $months = (string) trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
-        $event->data['type_label'] = trim(((string) ($event->data['type_label'] ?? __('subscription::subscription.label'))).' · '.$months);
+        $event->data['type_label'] = $target instanceof SubscriptionPack
+            ? $target->subscriptionKindLine($subscription, $locale)
+            : trim(((string) ($event->data['type_label'] ?? __('subscription::subscription.label'))).' · '.$months);
         // En bas, « Écrire » à l'équipe à la place de « Voir », pour qui le gère (décision 2026-12-04-messages-abonnement).
         $reader = $event->reader;
         if ($reader instanceof User && Gate::forUser($reader)->allows('message', $subscription)) {

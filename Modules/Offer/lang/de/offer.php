@@ -275,6 +275,9 @@ return [
         'share_text' => '„:title“ auf :app: :link',
         // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
         'calendar_export' => 'Kalender exportieren',
+        // Les conséquences de la suppression (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
+        'remove_text' => 'Es erscheint nicht mehr in « Meine Angebote », in Suchen oder Favoriten: Niemand kann es mehr sehen oder buchen. Ist es in einem Paket, wird sein Platz frei. Sie können es nicht wiederherstellen.',
+        'remove_title' => 'Angebot löschen',
         'remove' => 'Löschen',
         'remove_confirm' => 'Dieses Angebot löschen?',
         'removed' => 'Angebot gelöscht.',

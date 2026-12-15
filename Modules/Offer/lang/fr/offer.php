@@ -275,6 +275,9 @@ return [
         'share_text' => '« :title » sur :app : :link',
         // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
         'calendar_export' => 'Exporter le calendrier',
+        // Les conséquences de la suppression (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
+        'remove_text' => 'Elle n\'apparaîtra plus dans « Mes offres », les recherches ni les favoris : personne ne pourra plus la voir ni la réserver. Si elle est dans un pack, sa place se libère. Vous ne pourrez pas la récupérer.',
+        'remove_title' => 'Supprimer l\'offre',
         'remove' => 'Supprimer',
         'remove_confirm' => 'Supprimer cette offre ?',
         'removed' => 'Offre supprimée.',

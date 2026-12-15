@@ -16,6 +16,7 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Forms\PackAddForm;
+use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -131,8 +132,8 @@ class OfferPackListing extends Listing
 
     /**
      * Le menu ⋮ (décision 2026-12-14-page-pack-liste) : « Prolonger ce pack » quand c'est permis ; « Renommer » ;
-     * « Paiement et messages », sa conversation ; « Supprimer », pas en cours, en rouge, après confirmation (décision
-     * 2026-12-14-supprimer-un-pack).
+     * « Paiement » ; « Supprimer », pas en cours, en rouge, après confirmation (décision 2026-12-14-supprimer-un-pack).
+     * « Messages » est sous la recherche (`topLinkFor`).
      */
     public function headerActionsFor(array $filters): array
     {
@@ -141,21 +142,43 @@ class OfferPackListing extends Listing
             return [];
         }
         $extend = $this->extendRecord($pack);
-        $thread = $this->thread($pack);
 
         return array_values(array_filter([
             // « Ajouter des offres » n'est que le bouton du bas (« pack page menu enlever lien ajouter des offres »).
             $extend === null ? null : $this->headerAction((string) __('subscription::subscription.pack.extend'), form: SubscriptionExtendForm::name(), record: $extend),
             // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
             $this->headerAction((string) __('subscription::subscription.pack.menu_rename'), form: PackRenameForm::name(), record: $pack->getKey()),
-            $thread === null ? null : $this->headerAction((string) __('subscription::subscription.pack.thread'), link: $thread),
+            // « Paiement » : son abonnement, sa référence, les indications de paiement (« mettre le lien info paiement dans
+            // menu page pack », « renommer lien info paiement par paiement partout »).
+            $pack->subscriptions()->exists() ? $this->headerAction((string) __('subscription::subscription.info.menu'), form: PackPaymentForm::name(), record: $pack->getKey()) : null,
             $pack->isRunning() ? null : $this->headerAction((string) __('subscription::subscription.pack.menu_delete'), 'destructive', (string) __('subscription::subscription.pack.delete_confirm'), MyPackListing::deletion($pack)),
         ]));
     }
 
     /**
+     * Sous la recherche, « Messages » : sa conversation avec l'équipe, l'icône des messages et ses non lus en pastille,
+     * comme « Filtres » (« déplacer le lien messages en dessous de la recherche avec son icone et le nombre de messages
+     * non lus »).
+     */
+    public function topLinkFor(array $filters): ?array
+    {
+        $pack = $this->chosenPack($filters);
+        $thread = $pack === null ? null : $this->thread($pack);
+        if ($pack === null || $thread === null || ! $this->user instanceof User) {
+            return null;
+        }
+
+        return [
+            'label' => (string) __('subscription::subscription.pack.thread'),
+            'link' => $thread,
+            'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
+            'count' => $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $this->user),
+        ];
+    }
+
+    /**
      * En bas : « Ajouter des offres » quand il a une place, paiement en attente compris (décision
-     * 2026-12-14-offres-avant-paiement) ; sinon « Prolonger ce pack » quand c'est permis. « Paiement et messages » est
+     * 2026-12-14-offres-avant-paiement) ; sinon « Prolonger ce pack » quand c'est permis. « Messages » est
      * dans le menu ⋮.
      */
     public function footerFor(array $filters): ?array

@@ -858,10 +858,12 @@ class OfferApiTest extends TestCase
         $this->assertSame([], $data[0]['actions']);
         $this->assertNull($data[0]['delete']);
         $this->assertNull($data[0]['edit']);
-        // « Supprimer » est dans le menu ⋮ de la page.
-        $menu = collect($this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json('menu'))->keyBy('key');
+        // « Supprimer » est un lien rouge en bas de la page, qui ouvre son formulaire (« lien supprimer en rouge en bas faire
+        // la même chose pour supprimer une offre avec un formulaire »).
+        $page = $this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json();
+        $menu = collect($page['menu'])->keyBy('key');
         $this->assertSame(['Voir la page publique', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
-        $this->assertSame(['Supprimer', 'DELETE', true], [$menu['remove']['label'], $menu['remove']['method'], $menu['remove']['destructive']]);
+        $this->assertSame(['Supprimer', 'offer.delete', true], [collect($page['data'])->last()['label'], collect($page['data'])->last()['form'], collect($page['data'])->last()['destructive']]);
     }
 
     public function test_a_published_offer_shows_until_when_in_its_status(): void

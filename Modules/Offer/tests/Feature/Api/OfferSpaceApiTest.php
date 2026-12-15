@@ -110,8 +110,8 @@ class OfferSpaceApiTest extends TestCase
         // « Concerne » et l'offre cachés ; les sujets des offres et leurs statuts proposés, comme dans « Messages » du profil.
         $filters = collect($list['filters'])->keyBy('name');
         $this->assertSame(['hidden', 'hidden', 'chips'], [$filters['offer']['type'], $filters['about']['type'], $filters['topic']['type']]);
-        // Ses sujets au singulier, « Abonnement » avant « Question » (décision 2026-12-12-sujets-des-messages).
-        $this->assertSame(['Réservation', 'Abonnement', 'Question'], array_column(array_values(array_filter($filters['topic']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'offers')), 'label'));
+        // Ses sujets au singulier, « Pack » avant « Question » (décision 2026-12-12-sujets-des-messages ; « renommer le filtre sujet abonnement par pack »).
+        $this->assertSame(['Réservation', 'Pack', 'Question'], array_column(array_values(array_filter($filters['topic']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'offers')), 'label'));
         // Sous un nom à elle : ses filtres ne passent pas à « Messages » du profil, ni l'inverse (décision
         // 2026-12-12-listes-de-la-page-offre).
         $general = $this->asUser($owner)->getJson('/api/v1/lists/conversations')->json('data');
@@ -142,7 +142,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['subscription.extend', "offer.{$offer->getKey()}"], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['form'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['record']]);
         $this->assertSame('Choisir un pack', $pageOf()['footer']['label']);
         $service->join($offer, $pack->getKey());
-        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()]], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['list'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['filter']]);
+        // Vers la page du pack (« page pack faire une page comme page d'une offre »).
+        $this->assertSame('pack.'.$pack->getKey(), collect($pageOf()['data'])->firstWhere('key', 'subscription')['menu']);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
@@ -184,9 +185,21 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame('Dans aucun pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);
         $this->assertNull($page['footer']);
         $menu = collect($page['menu'])->keyBy('key');
-        $this->assertSame(['public', 'publish', 'calendar_export', 'duplicate', 'remove'], $menu->keys()->all());
+        $this->assertSame(['public', 'publish', 'calendar_export', 'duplicate'], $menu->keys()->all());
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'reload'], [$menu['publish']['method'], $menu['publish']['endpoint'], $menu['publish']['success']['action']]);
-        $this->assertSame(['Supprimer', 'Supprimer cette offre ?', true, 'back'], [$menu['remove']['label'], $menu['remove']['confirm'], $menu['remove']['destructive'], $menu['remove']['success']['action']]);
+        // « Supprimer » : un lien rouge en bas de la page, qui ouvre son formulaire en panneau (« lien supprimer en rouge en
+        // bas faire la même chose pour supprimer une offre avec un formulaire »).
+        $remove = collect($page['data'])->last();
+        $this->assertSame(['remove', 'Supprimer', 'offer.delete', (string) $draft->getKey(), 'sheet', true], [$remove['key'], $remove['label'], $remove['form'], $remove['record'], $remove['opens_in'], $remove['destructive']]);
+        $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.delete?record='.$draft->getKey())->assertOk()->json('data');
+        // « Supprimer l'offre » dans la barre, le titre de l'offre en titre du formulaire (« titre du formulaire le titre de
+        // l'offre », « pas du panel »).
+        $this->assertSame([OfferCardTitle::of($draft, 'fr')[0], implode("\n", array_filter([OfferCardTitle::of($draft, 'fr')[1], $draft->addressLine()]))], [$form['title'], $form['subtitle']]);
+        $this->assertSame(["Supprimer l'offre", 'Supprimer', 'DELETE', true, 'back'], [$form['navigation_title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
+        // Ses conséquences : disparue de « Mes offres », des recherches et des favoris, sa place de pack libérée, sans retour.
+        $this->assertStringStartsWith("Elle n'apparaîtra plus dans « Mes offres »", $form['description']);
+        $this->assertStringContainsString('Vous ne pourrez pas la récupérer.', $form['description']);
+        $this->asUser($this->member())->getJson('/api/v1/forms/offer.delete?record='.$draft->getKey())->assertNotFound();
 
         // Publiée, sans demande : « Dépublier ».
         $this->asUser($owner)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertNoContent();

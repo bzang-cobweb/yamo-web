@@ -1,0 +1,91 @@
+<?php
+
+namespace Modules\Subscription\Forms;
+
+use App\Models\Setting;
+use Bza\Form\Support\Field;
+use Bza\Form\Support\Form;
+use Illuminate\Support\Facades\Gate;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Models\UserSubscription;
+
+/**
+ * « Paiement » depuis le menu ⋮ de la page d'un pack (« mettre le lien info paiement dans menu page pack »), comme
+ * dans son fil : `?record={pack}` ; en lecture seule, le pack (« 10 offres · 2 000 FCFA / mois »), la référence et le
+ * statut de son abonnement à payer (sinon le dernier), puis les indications de paiement de son pays. Son détenteur seul.
+ */
+final class PackPaymentForm extends Form
+{
+    private ?SubscriptionPack $pack = null;
+
+    private ?UserSubscription $subscription = null;
+
+    public static function name(): string
+    {
+        return 'subscription.pack.payment';
+    }
+
+    public function forRecord(string $key): static
+    {
+        abort_unless(ctype_digit($key), 404);
+        $pack = SubscriptionPack::query()->find((int) $key) ?? abort(404);
+        Gate::forUser($this->user)->authorize('manage', $pack);
+        $this->pack = $pack;
+        $this->subscription = $pack->pendingSubscription() ?? $pack->subscriptions()->latest('id')->first();
+
+        return $this;
+    }
+
+    public function fields(): array
+    {
+        if ($this->pack === null || $this->subscription === null) {
+            return [];
+        }
+        $locale = app()->getLocale();
+        $status = $this->subscription->status;
+
+        return [
+            Field::text('pack')
+                ->label(__('subscription::subscription.pack.page_title'))
+                ->default($this->pack->infoLine($this->subscription, $locale))
+                ->readonly(),
+            Field::text('reference')
+                ->label(__('subscription::subscription.fields.reference'))
+                ->default($this->subscription->reference)
+                ->readonly(),
+            Field::text('status')
+                ->label(__('subscription::subscription.fields.status'))
+                ->default($status === SubscriptionStatusEnum::PENDING ? (string) __('subscription::subscription.card_pending') : $status->label())
+                ->readonly(),
+        ];
+    }
+
+    public function navigationTitle(): string
+    {
+        return (string) __('subscription::subscription.info.menu');
+    }
+
+    /** Les indications de paiement du pays du pack, comme dans « Paiement » de son fil. */
+    public function description(): ?string
+    {
+        $instructions = $this->pack === null ? null : Setting::paymentInstructions(app()->getLocale(), (int) $this->pack->country_id);
+
+        return $instructions === null || trim($instructions) === '' ? null : $instructions;
+    }
+
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
+    public function hidesSubmit(): bool
+    {
+        return true;
+    }
+
+    public function submitLabel(): string
+    {
+        return (string) __('subscription::subscription.info.menu');
+    }
+}

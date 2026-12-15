@@ -103,11 +103,29 @@ class MyPacksTest extends TestCase
         // Un pack en attente de paiement : « 1 en attente · 1 en cours ».
         app(SubscriptionService::class)->buyPack((int) $owner->getKey(), Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 7, 'price' => 7000]), $owner);
         $this->assertSame('1 en attente · 1 en cours', collect($menu())->firstWhere('key', 'my_packs')['description']);
+        // Son prix par mois sur sa carte, comme le prix d'une offre (« mettre prix dans cards mes packs »).
+        $bought = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('title', 'Pack 7 offres');
+        $this->assertSame('7 000 FCFA / mois', str_replace(["\u{202F}", "\u{00A0}"], ' ', $bought['highlight']));
         $until = $pack->fresh()->expires_at->locale('fr')->isoFormat('ll');
         // En cours : sa date dans sa pastille (« pastille en cours mettre la date »), plus en détail.
         $this->assertSame(['Pack 3 offres', '1/3 offres', null, "En cours jusqu'au {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, str_replace('’', "'", $items[0]['tag']['label'])]);
         // Une carte ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
-        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()]], [$items[0]['tap']['list'], $items[0]['tap']['filter']]);
+        $this->assertSame('/profile/menu/pack.'.$pack->getKey(), $items[0]['tap']['link']);
+        // Sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») : son nom, sa taille et son
+        // prix, sa pastille ; « Nom », « Paiement », « Offres » (la liste de ses offres), « Messages ».
+        $packPage = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertOk()->json();
+        $this->assertSame(['Pack', 'Pack 3 offres'], [$packPage['title'], $packPage['header']['title']]);
+        $this->assertSame("En cours jusqu'au {$until}", str_replace('’', "'", $packPage['header']['tags'][0]['label']));
+        $links = collect($packPage['data'])->keyBy('key');
+        $this->assertSame(['name', 'payment', 'offers', 'messages'], array_values(array_intersect(['name', 'payment', 'offers', 'messages'], $links->keys()->all())));
+        $this->assertSame(['subscription.pack.rename', (string) $pack->getKey(), 'sheet'], [$links['name']['form'], $links['name']['record'], $links['name']['opens_in']]);
+        $this->assertSame(['subscription.pack.payment', 'sheet'], [$links['payment']['form'], $links['payment']['opens_in']]);
+        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()], '1/3 offres'], [$links['offers']['list'], $links['offers']['filter'], $links['offers']['description']]);
+        // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans
+        // pack -> offres »).
+        $this->assertNull($packPage['footer'] ?? null);
+        // Un autre compte : pas de page.
+        $this->api($this->member(), 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertNotFound();
         $this->assertSame(['Pack 1 offre', 'Terminé'], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
 
         // Ses offres : en tête ses places ; des cartes comme les favoris, vers leur page, une croix pour

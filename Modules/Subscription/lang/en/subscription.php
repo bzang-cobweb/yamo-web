@@ -21,8 +21,9 @@ return [
         'other' => 'Other',
     ],
     'fields' => [
+        'name' => 'Name',
+        'member' => 'Member',
         'reference' => 'Reference',
-        'subscribable' => 'For',
         'type' => 'Type',
         'user' => 'Requested by',
         'status' => 'Status',
@@ -92,7 +93,7 @@ return [
     // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
     'info' => [
         // Le menu ⋮ d'une conversation d'abonnement, et le titre de son panneau (décision 2026-12-09-info-paiement).
-        'menu' => 'Payment info',
+        'menu' => 'Payment',
         'valid_until' => 'Valid until',
     ],
     // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).
@@ -157,6 +158,10 @@ return [
     ],
     'user_plural' => 'Member subscriptions',
     'pack' => [
+        'delete_title' => 'Delete the pack',
+        'offers_link' => 'Listings',
+        'members' => 'Listings in the pack',
+        'offers' => '{1} :count listing|[2,*] :count listings',
         'open' => 'See its listings',
         'no_offer' => 'No listing in this pack: add some.',
         'remove_one' => 'Remove from the pack',
@@ -193,7 +198,6 @@ return [
         'used' => '{1} Pack · :used of :count listing|[2,*] Pack · :used of :count listings',
         'max_items' => 'Number of listings',
         'help_max_items' => 'How many listings a subscription of this plan covers; 1 for a partner.',
-        'members' => 'Listings in the pack',
         // Acheter un pack (contrat 2026-12-14-acheter-un-pack).
         'awaiting_payment' => 'Awaiting payment',
         'refused' => 'Refused',
@@ -208,7 +212,7 @@ return [
         'choose_title' => 'Choose a pack',
         'choose_submit' => 'Add to the pack',
         'extend' => 'Extend this pack',
-        'thread' => 'Payment and messages',
+        'thread' => 'Messages',
         'none' => 'In no pack',
         'menu_rename' => 'Rename',
         'menu_delete' => 'Delete',

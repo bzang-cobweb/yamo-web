@@ -7,6 +7,7 @@ use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 
 /**
@@ -53,9 +54,16 @@ class SubscriptionMessageForm extends Form
         ];
     }
 
-    /** « Écrire à l'équipe ». */
+    /**
+     * « Écrire à l'équipe » ; pour un pack, le nom de l'app (« Stay »), comme l'auteur de ses messages dans le fil (« titre
+     * panel du bouton écrire dans le fil mettre le nom de l'app à la place de écrire à l'équipe dans un pack »).
+     */
     public function title(): string
     {
+        if ($this->subscription?->target() instanceof SubscriptionPack) {
+            return (string) config('app.name');
+        }
+
         return (string) __('subscription::subscription.message.form_title');
     }
 

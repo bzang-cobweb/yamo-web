@@ -21,8 +21,9 @@ return [
         'other' => 'Andere',
     ],
     'fields' => [
+        'name' => 'Name',
+        'member' => 'Mitglied',
         'reference' => 'Referenz',
-        'subscribable' => 'Für',
         'type' => 'Typ',
         'user' => 'Angefragt von',
         'status' => 'Status',
@@ -92,7 +93,7 @@ return [
     // Les lignes d'« Info » d'une notification d'abonnement (décision 2026-12-04-info-reference-abonnement).
     'info' => [
         // Le menu ⋮ d'une conversation d'abonnement, et le titre de son panneau (décision 2026-12-09-info-paiement).
-        'menu' => 'Zahlungsinfo',
+        'menu' => 'Zahlung',
         'valid_until' => 'Gültig bis',
     ],
     // Les messages d'un abonnement (décision 2026-12-04-messages-abonnement).
@@ -157,6 +158,10 @@ return [
     ],
     'user_plural' => 'Abonnements der Mitglieder',
     'pack' => [
+        'delete_title' => 'Paket löschen',
+        'offers_link' => 'Angebote',
+        'members' => 'Angebote im Paket',
+        'offers' => '{1} :count Angebot|[2,*] :count Angebote',
         'open' => 'Angebote ansehen',
         'no_offer' => 'Kein Angebot in diesem Paket: Fügen Sie welche hinzu.',
         'remove_one' => 'Aus dem Paket entfernen',
@@ -193,7 +198,6 @@ return [
         'used' => '{1} Paket · :used von :count Angebot|[2,*] Paket · :used von :count Angeboten',
         'max_items' => 'Anzahl Angebote',
         'help_max_items' => 'Wie viele Angebote ein Abonnement dieses Tarifs abdeckt; 1 für einen Partner.',
-        'members' => 'Angebote im Paket',
         // Acheter un pack (contrat 2026-12-14-acheter-un-pack).
         'awaiting_payment' => 'Zahlung ausstehend',
         'refused' => 'Abgelehnt',
@@ -208,7 +212,7 @@ return [
         'choose_title' => 'Paket wählen',
         'choose_submit' => 'Zum Paket hinzufügen',
         'extend' => 'Dieses Paket verlängern',
-        'thread' => 'Zahlung und Nachrichten',
+        'thread' => 'Nachrichten',
         'none' => 'In keinem Paket',
         'menu_rename' => 'Umbenennen',
         'menu_delete' => 'Löschen',

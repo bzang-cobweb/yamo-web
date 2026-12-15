@@ -7,10 +7,13 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
+use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
+use Modules\Offer\Filament\Resources\OfferResource;
+use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Subscription\Enums\PaymentMethodEnum;
@@ -21,7 +24,9 @@ use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\EditSubsc
 use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\ListSubscriptions;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ViewUserSubscription;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
@@ -51,12 +56,38 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $done = UserSubscription::factory()->for($subscription->subscribable, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
         $this->get(UserSubscriptionResource::getUrl())->assertOk();
-        // En attente d'abord (le filtre par défaut) ; ni valider ni refuser sans `subscriptions.update`.
+        // « Abonnements membres » (« renommer packs abonnements membres »).
+        $this->assertSame('Abonnements membres', UserSubscriptionResource::getPluralModelLabel());
+        // Plus de colonne « Pour » (« enlever la colonne pour »).
+        Livewire::test(ListUserSubscriptions::class)->assertTableColumnDoesNotExist('subscribable');
+        // Un pack : ses places seulement, « 0/5 offres », pas les titres de ses offres (« elle doit juste indiquer x / x offres »).
+        $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5]);
+        $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => User::factory()->create()->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 5]);
+        $bought = UserSubscription::factory()->for($pack, 'subscribable')->create(['subscription_pack_id' => $pack->getKey(), 'status' => SubscriptionStatusEnum::VALIDATED]);
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->assertTableColumnStateSet('pack', '0/5 offres', $bought);
+        // Le filtre « Membre » : ceux qui ont au moins un pack ; choisi, ses packs seulement.
+        $this->assertSame([$pack->user_id], array_keys(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('member')->getOptions()));
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('member', $pack->user_id)
+            ->assertCanSeeTableRecords([$bought])
+            ->assertCanNotSeeTableRecords([$subscription, $done]);
+        // Le filtre « Type » : ceux qui ont des abonnements, « Pack » et « Partenaire » ; un pack se lit « Pack ».
+        $this->assertSame(['Pack', 'Partenaire'], array_values(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('subscribable_type')->getOptions()));
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('subscribable_type', SubscriptionPack::class)
+            ->assertCanSeeTableRecords([$bought])
+            ->assertCanNotSeeTableRecords([$subscription, $done])
+            ->assertTableColumnStateSet('type', 'Pack', $bought);
+        // En attente d'abord (le filtre par défaut) ; plus aucune action sur la ligne, elle ouvre sa fiche (« enlever les liens
+        // voir, valider le paiement, refuser et messages ») ; sur sa fiche, ni valider ni refuser sans `subscriptions.update`.
         Livewire::test(ListUserSubscriptions::class)
             ->assertCanSeeTableRecords([$subscription])
             ->assertCanNotSeeTableRecords([$done])
-            ->assertActionHidden(TestAction::make('validate')->table($subscription))
-            ->assertActionHidden(TestAction::make('refuse')->table($subscription));
+            ->assertTableActionDoesNotExist('validate')
+            ->assertActionExists(TestAction::make('messages')->table($subscription))
+            // Son nom (« liste abonnements membre et détail afficher le nom »).
+            ->assertTableColumnStateSet('name', $subscription->subscribable->getTranslation('name', 'fr'), $subscription);
+        Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
+            ->assertActionHidden('validate')
+            ->assertActionHidden('refuse');
         $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
     }
 
@@ -68,8 +99,8 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         /** @var Partner $partner */
         $partner = $subscription->subscribable;
 
-        Livewire::test(ListUserSubscriptions::class)
-            ->callAction(TestAction::make('validate')->table($subscription), ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-998877'])
+        Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
+            ->callAction('validate', ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-998877'])
             ->assertHasNoFormErrors();
         $subscription->refresh();
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, PaymentMethodEnum::MTN_MOMO, 'TX-998877'], [$subscription->status, $subscription->payment_method, $subscription->payment_reference]);
@@ -81,11 +112,11 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
 
         // Refuser : le motif est obligatoire.
         $other = $this->pending();
-        Livewire::test(ListUserSubscriptions::class)
-            ->callAction(TestAction::make('refuse')->table($other), ['refusal_reason' => ''])
+        Livewire::test(ViewUserSubscription::class, ['record' => $other->getKey()])
+            ->callAction('refuse', ['refusal_reason' => ''])
             ->assertHasFormErrors(['refusal_reason' => 'required']);
-        Livewire::test(ListUserSubscriptions::class)
-            ->callAction(TestAction::make('refuse')->table($other), ['refusal_reason' => 'Aucun paiement reçu.']);
+        Livewire::test(ViewUserSubscription::class, ['record' => $other->getKey()])
+            ->callAction('refuse', ['refusal_reason' => 'Aucun paiement reçu.']);
         $this->assertSame([SubscriptionStatusEnum::REFUSED, 'Aucun paiement reçu.'], [$other->fresh()->status, $other->fresh()->refusal_reason]);
     }
 
@@ -116,19 +147,18 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->assertCanNotSeeTableRecords([$subscription]);
         // La réponse de l'équipe : plus à répondre.
         $this->travel(1)->minutes();
-        Livewire::test(ListUserSubscriptions::class)
-            ->removeTableFilter('status')
-            ->callAction(TestAction::make('messages')->table($validated), ['reply' => 'Voici la réponse.'])
+        Livewire::test(ViewUserSubscription::class, ['record' => $validated->getKey()])
+            ->callAction('messages', ['reply' => 'Voici la réponse.'])
             ->assertHasNoFormErrors();
         $this->assertFalse(SubscriptionMessages::isAwaitingReply($validated));
         $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
 
-        Livewire::test(ListUserSubscriptions::class)
-            ->assertActionVisible(TestAction::make('messages')->table($subscription))
-            ->callAction(TestAction::make('messages')->table($subscription), ['reply' => ''])
+        Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
+            ->assertActionVisible('messages')
+            ->callAction('messages', ['reply' => ''])
             ->assertHasFormErrors(['reply' => 'required']);
-        Livewire::test(ListUserSubscriptions::class)
-            ->callAction(TestAction::make('messages')->table($subscription), ['reply' => 'Paiement bien reçu.'])
+        Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
+            ->callAction('messages', ['reply' => 'Paiement bien reçu.'])
             ->assertHasNoFormErrors();
 
         // Une ligne dans la conversation d'abonnement du partenaire, de l'équipe ; une non lue chez son administrateur
@@ -198,5 +228,37 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->assertHasNoFormErrors();
         $this->assertTrue($plan->fresh()->once_per_target);
         Livewire::test(ListSubscriptions::class)->assertCanSeeTableRecords([$plan])->assertTableColumnExists('once_per_target');
+    }
+
+    public function test_the_detail_page_of_a_pack_subscription(): void
+    {
+        $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5, 'price' => 2000]);
+        $holder = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
+        $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => $holder->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 5, 'name' => 'Studios de Douala']);
+        $bought = UserSubscription::factory()->for($pack, 'subscribable')->create(['subscription_pack_id' => $pack->getKey(), 'user_id' => $holder->getKey(), 'months' => 1, 'amount' => 2000, 'currency' => 'XAF']);
+
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
+        // Sa fiche (« faire une page de detail abonnement membre ») : sa référence, le pack, son détenteur, ses places.
+        $this->get(UserSubscriptionResource::getUrl('view', ['record' => $bought]))
+            ->assertOk()
+            ->assertSee($bought->reference)
+            ->assertSee('Studios de Douala')
+            ->assertSee('Pack · Pack 5 offres')
+            ->assertSee($holder->getFilamentName())
+            ->assertSee('0/5 offres');
+        // En tête, ni valider ni refuser sans `subscriptions.update`.
+        Livewire::test(ViewUserSubscription::class, ['record' => $bought->getKey()])
+            ->assertActionHidden('validate')
+            ->assertActionHidden('refuse');
+
+        // Une offre par ligne, en lien vers sa fiche ; le membre et qui l'a demandé, en lien vers la leur, pour qui peut les
+        // ouvrir (« une offre par ligne et lien sur chaque offre », « lien vers le membre et vers celui qui fait la demande »).
+        $offers = Offer::factory()->count(2)->for($holder)->create(['country_id' => $plan->country_id, 'subscription_pack_id' => $pack->getKey()]);
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_OFFERS, PermissionEnum::UPDATE_USERS);
+        $page = $this->get(UserSubscriptionResource::getUrl('view', ['record' => $bought]))->assertOk();
+        foreach ($offers as $offer) {
+            $page->assertSee(OfferResource::getUrl('edit', ['record' => $offer]), false);
+        }
+        $page->assertSee('2/5 offres')->assertSee(UserResource::getUrl('edit', ['record' => $holder]), false);
     }
 }

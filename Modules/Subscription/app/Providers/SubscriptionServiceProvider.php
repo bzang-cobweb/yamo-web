@@ -7,6 +7,8 @@ use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
+use Modules\Subscription\Forms\PackDeleteForm;
+use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
@@ -77,6 +79,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackBuyForm::class);
         // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
         $this->app->make(FormRegistry::class)->register(PackRenameForm::class);
+        $this->app->make(FormRegistry::class)->register(PackPaymentForm::class);
+        $this->app->make(FormRegistry::class)->register(PackDeleteForm::class);
         Gate::policy(SubscriptionPack::class, SubscriptionPackPolicy::class);
         // Le pack s'abonne, se prolonge depuis sa page ; il n'a pas ses formules (contrat 2026-12-14-acheter-un-pack).
         $this->app->make(SubscribableTypes::class)->register(SubscriptionPack::TYPE, SubscriptionPack::class, 'api.v1.subscription-packs.extend', 'pack', plans: false);

@@ -31,6 +31,7 @@ use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferBookingForm;
+use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Forms\OfferReviewForm;
@@ -69,6 +70,7 @@ use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\MemberVisibility;
 use Modules\Offer\Support\OfferSpaceMenu;
+use Modules\Offer\Support\PackSpaceMenu;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -135,6 +137,7 @@ class OfferServiceProvider extends ModuleServiceProvider
 
         // Formulaire et liste servis à l'app : indisponibles (404) sans domaine choisi.
         $this->app->make(FormRegistry::class)->register(OfferForm::class);
+        $this->app->make(FormRegistry::class)->register(OfferDeleteForm::class);
         // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).
@@ -183,6 +186,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         // reçues ne sont plus un lien du menu : elles s'ouvrent depuis chaque logement.
         // La page d'une offre, un sous-menu du profil, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
         $this->app->make(ProfileSubMenus::class)->add(OfferSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(OfferSpaceMenu::class)->resolve($user, $rest));
+        // La page d'un pack, comme celle d'une offre (« page pack faire une page comme page d'une offre »).
+        $this->app->make(ProfileSubMenus::class)->add(PackSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(PackSpaceMenu::class)->resolve($user, $rest));
         // La page d'une demande (décision 2026-12-07-page-demande).
         $this->app->make(ProfileSubMenus::class)->add(BookingSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(BookingSpaceMenu::class)->resolve($user, $rest));
 

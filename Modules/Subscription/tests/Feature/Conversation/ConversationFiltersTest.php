@@ -17,6 +17,7 @@ use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerNotifierService;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
@@ -109,7 +110,11 @@ class ConversationFiltersTest extends TestCase
         $this->assertSame($partnerName, $all['Stay']['title']);
         $this->assertStringStartsWith('Stay : ', $all['Stay']['subtitle']);
         $this->assertSame($partnerName, $all['Abonnement · 6 mois · Paiement en attente']['title']);
-        $this->assertSame((string) $owner->display_name, $all["Pack 1 offre\nAbonnement · 1 mois · Paiement en attente"]['title']);
+        $this->assertSame((string) $owner->display_name, $all["Pack 1 offre\nPack 1 offre · 1 mois · Paiement en attente"]['title']);
+        // Nommé, son nom en tête de sa carte (« messages cards le nom du pack n'est pas affiché »).
+        SubscriptionPack::query()->sole()->update(['name' => 'Studios de Douala']);
+        $named = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy($line);
+        $this->assertTrue($named->has("Studios de Douala\nPack 1 offre · 1 mois · Paiement en attente"));
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.

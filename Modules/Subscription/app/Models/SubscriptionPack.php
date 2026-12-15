@@ -207,18 +207,45 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->subscriptions()->oldest('id')->first();
     }
 
+    /** Dans « Messages » et sous le titre de son fil : « Pack 5 offres · 1 mois », plutôt que « Abonnement · 1 mois ». */
+    public function subscriptionKindLine(UserSubscription $subscription, ?string $locale = null): string
+    {
+        return $this->titleLabel($locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
+    }
+
     /** Le prix de son achat par mois : « 1 500 FCFA / mois », « Gratuit » ; sans achat connu, `null`. */
     public function priceLabel(?string $locale = null): ?string
     {
         $purchase = $this->purchase();
-        if ($purchase === null || (int) $purchase->amount === 0) {
-            return $purchase?->formattedAmount($locale);
-        }
-        $monthly = (int) round($purchase->amount / max(1, (int) $purchase->months));
 
-        // Le mois en court, comme le prix d'une offre : « 2 000 FCFA / mois » (« le mois en version court », « garder les prix
-        // aussi »).
-        return (string) __('subscription::subscription.pack.per_month', ['price' => UserSubscription::formatAmount($monthly, $purchase->currency, $locale ?? app()->getLocale())], $locale);
+        return $purchase === null ? null : self::monthlyPrice($purchase, $locale);
+    }
+
+    /**
+     * Le prix par mois de `$subscription` : « 2 000 FCFA / mois », « Gratuit ». Le mois en court, comme le prix d'une
+     * offre (« le mois en version court », « garder les prix aussi »).
+     */
+    public static function monthlyPrice(UserSubscription $subscription, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        if ((int) $subscription->amount === 0) {
+            return $subscription->formattedAmount($locale);
+        }
+        $monthly = (int) round($subscription->amount / max(1, (int) $subscription->months));
+
+        return (string) __('subscription::subscription.pack.per_month', ['price' => UserSubscription::formatAmount($monthly, $subscription->currency, $locale)], $locale);
+    }
+
+    /** Dans « Info » de son fil : « 10 offres · 2 000 FCFA / mois » (« ligne abonnement devient: pack: x offres . xxx / mois »). */
+    public function infoLine(UserSubscription $subscription, ?string $locale = null): string
+    {
+        return trans_choice('subscription::subscription.pack.offers', $this->max_items, ['count' => $this->max_items], $locale).' · '.self::monthlyPrice($subscription, $locale);
+    }
+
+    /** Sa taille et son prix : « Pack 10 offres · 2 000 FCFA / mois », sous son nom (sa page, son formulaire de suppression). */
+    public function summaryLine(?string $locale = null): string
+    {
+        return implode(' · ', array_filter([$this->titleLabel($locale), $this->priceLabel($locale)]));
     }
 
     /** Son nom, donné par son détenteur (décision 2026-12-15-nom-du-pack) ; sans nom, « Pack 10 offres ». */
@@ -379,10 +406,13 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->subscriptionPage();
     }
 
-    /** Comme celle d'une offre : « Pack 5 offres », puis « Abonnement · 1 mois · Validé ». */
+    /**
+     * Comme celle d'une offre : son nom, sinon « Pack 5 offres » (décision 2026-12-15-nom-du-pack, « messages cards le nom
+     * du pack n'est pas affiché ») ; puis « Pack 5 offres · 1 mois · Validé ».
+     */
     public function conversationCard(string $topic, User $reader): array
     {
-        $name = $this->titleLabel();
+        $name = $this->displayLabel();
         $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
         $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
 

@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Offer\Support\PackSpaceMenu;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -17,7 +18,7 @@ use Modules\Subscription\Models\SubscriptionPack;
 /**
  * « Mes packs » (décision 2026-12-14-mes-packs, contrat 2026-12-14-acheter-un-pack) : les packs d'offres du compte, ceux
  * qui attendent le paiement d'abord, puis en cours, puis les autres ; une carte par pack (« Pack 10 offres »,
- * « 4/10 offres », « Jusqu'au 13 janv. 2027 » ou sa référence, sa pastille) qui ouvre la liste de ses offres (`OfferPackListing`).
+ * « 4/10 offres », « Jusqu'au 13 janv. 2027 » ou sa référence, sa pastille) qui ouvre sa page (`PackSpaceMenu`).
  * « Prendre un pack » dans le menu ⋮ ouvre « Tarifs ».
  */
 class MyPackListing extends Listing
@@ -119,11 +120,13 @@ class MyPackListing extends Listing
         // Son nom, sinon « Pack 10 offres » (décision 2026-12-15-nom-du-pack).
         return ListItem::make($record->getKey(), $record->displayLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
             ->detail($detail)
+            // Son prix par mois, comme le prix sur la carte d'une offre (« mettre prix dans cards mes packs »).
+            ->highlight($record->priceLabel($locale))
             // Sa pastille au-dessus du titre (décision 2026-12-14-pastille-statut-pack).
             ->tag($tag['label'], $tag['tone'])
-            // Ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
-            // La suppression est dans le menu ⋮ de sa page, pas sur sa carte (« cards mes packs enlever la suppression »).
-            ->tap((string) __('subscription::subscription.pack.open'), list: OfferPackListing::name(), filter: [OfferPackListing::PACK => (string) $record->getKey()]);
+            // Ouvre sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») ; la suppression est
+            // dans son menu ⋮, pas sur sa carte (« cards mes packs enlever la suppression »).
+            ->tap((string) __('subscription::subscription.pack.open'), link: PackSpaceMenu::link($record));
     }
 
     /** La suppression de `$pack`, puis retour à la liste qui se recharge. */
