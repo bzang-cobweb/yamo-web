@@ -9,6 +9,7 @@ use LogicException;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
@@ -53,6 +54,8 @@ class DemoSeederTest extends TestCase
         $this->assertSame(['furnished', 'long_term', 'shared'], $others->map(fn (Offer $offer) => $offer->detail('rental_type'))->all());
         $this->assertCount(1, $others->map(fn (Offer $offer) => $offer->offerAddress?->address_id)->unique());
         $others->each(fn (Offer $offer) => $this->assertCount(2, $offer->getMedia(Offer::PHOTOS)));
+        // Personne ne réserve chez lui : l'API le refuse, et le seeder, qui passe par le service, ne doit pas le faire.
+        $this->assertSame(0, Booking::query()->whereHas('offer', fn ($offer) => $offer->whereColumn('offers.user_id', 'bookings.user_id'))->count());
         // La devise des offres : celle de leur pays (décision 2026-11-25-devise-du-pays).
         $this->assertSame(['XAF'], Offer::query()->with('country')->get()->pluck('currency')->unique()->values()->all());
         // Le nombre de salles de bain, partout : 1, ou 2 à partir de trois chambres (décision 2026-11-21-salles-de-bain).

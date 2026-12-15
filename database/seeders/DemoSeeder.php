@@ -577,7 +577,8 @@ class DemoSeeder extends Seeder
 
     /**
      * Les demandes d'autres visiteurs qui chevauchent celles du membre, en attente, chez l'autre propriétaire
-     * (décision 2026-11-25-demo-chevauchements-du-membre) : visiteur (1 à 3), rang du logement (`OTHER_OFFERS`),
+     * (décision 2026-11-25-demo-chevauchements-du-membre) : visiteur (2 ou 3 : le visiteur 1 est le propriétaire de
+     * `OTHER_OFFERS`, il ne réserve pas chez lui), rang du logement (`OTHER_OFFERS`),
      * arrivée et départ (ou date d'une visite) en jours depuis aujourd'hui, voyageurs, message.
      * Meublé : des nuits communes avec le second séjour (20 à 24) ; location : la visite du jour 5 ; colocation : celle
      * du jour 7.
@@ -585,9 +586,9 @@ class DemoSeeder extends Seeder
      * @var list<array{int, int, int, int|null, int|null, string|null}>
      */
     private const MEMBER_OVERLAPS = [
-        [1, 0, 21, 23, 1, 'Séjour professionnel.'],
+        [3, 0, 21, 23, 1, 'Séjour professionnel.'],
         [2, 0, 22, 26, 2, null],
-        [1, 1, 5, null, null, 'Je peux passer en début d’après-midi.'],
+        [3, 1, 5, null, null, 'Je peux passer en début d’après-midi.'],
         [2, 1, 5, null, null, null],
         [2, 2, 7, null, null, 'La chambre est-elle encore libre ?'],
         [3, 2, 7, null, null, null],
