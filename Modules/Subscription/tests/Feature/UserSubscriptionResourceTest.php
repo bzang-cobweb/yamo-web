@@ -110,6 +110,17 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         Notification::assertSentToTimes($partner->users()->first(), SubscriptionNotification::class, 1);
         $this->assertSame(['validated'], $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->pluck('event')->all());
 
+        // Avec un message (« un abonnement validé avec un message, le message de l'admin ne s'affiche pas ») : dans le fil,
+        // sous « Abonnement validé », de l'équipe ; la référence de la transaction reste interne.
+        $thanked = $this->pending();
+        Livewire::test(ViewUserSubscription::class, ['record' => $thanked->getKey()])
+            ->callAction('validate', ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-1', 'message' => 'Merci pour votre confiance.'])
+            ->assertHasNoFormErrors();
+        $messages = $thanked->subscribable->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->orderBy('id')->get();
+        $last = $messages->last();
+        $this->assertSame(['validated', 'Merci pour votre confiance.', true], [$messages->get($messages->count() - 2)?->event, $last->body, ((array) $last->data)['from_team'] ?? null]);
+        $this->assertSame((int) $thanked->getKey(), (int) (((array) $last->data)['subscription_id'] ?? 0));
+
         // Refuser : le motif est obligatoire.
         $other = $this->pending();
         Livewire::test(ViewUserSubscription::class, ['record' => $other->getKey()])

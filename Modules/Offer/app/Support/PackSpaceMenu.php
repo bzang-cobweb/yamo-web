@@ -27,7 +27,7 @@ final class PackSpaceMenu
     /** Le lien de la page de `$pack` dans l'app. */
     public static function link(SubscriptionPack $pack): string
     {
-        return '/profile/menu/'.self::name($pack);
+        return $pack->pageLink();
     }
 
     /** Son nom de sous-menu : `pack.12`. */

@@ -173,6 +173,10 @@ class PackPurchaseTest extends TestCase
         // « Pack : 5 offres · 1 500 FCFA / mois » ; sous son nom, ses places sans « Paiement en attente », déjà dans la pastille.
         $this->assertSame(['Pack', '5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois'], [$thread->json('data.info_lines.0.label'), $thread->json('data.info_lines.0.value')]);
         $this->assertSame(['1/5 offres', 'title'], [$thread->json('data.heading.subtitle'), $thread->json('data.heading.title_style')]);
+        // Dans le menu ⋮, d'abord « Voir le pack », vers sa page ; puis « Paiement » (« fil message pour pack mettre un lien
+        // vers le pack dans le menu »).
+        $this->assertSame(['pack', 'Voir le pack', '/profile/menu/pack.'.$pack->getKey()], [$thread->json('data.menu.0.key'), $thread->json('data.menu.0.label'), $thread->json('data.menu.0.link')]);
+        $this->assertSame('Paiement', collect($thread->json('data.menu'))->firstWhere('key', 'info')['label']);
         // « Écrire » ouvre un panneau titré du nom de l'app, pas « Écrire à l'équipe ».
         $this->assertSame(config('app.name'), $this->api($owner, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertOk()->json('data.title'));
         $this->assertSame('Orange Money : 6 99 00 00 00.', $thread->json('data.summary'));

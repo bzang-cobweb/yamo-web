@@ -110,8 +110,15 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame(['pack.'.$pack->getKey()], $this->choices($owner, $b));
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data');
         $option = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['options'][0];
-        $this->assertSame('Ajouter à mon pack de 3 offres', $option['label']);
-        $this->assertStringStartsWith('3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
+        // Sans nom, « Pack 3 offres » ; nommé, son nom, sa taille en deuxième ligne (« choisir un pack, ajouter le nom du
+        // pack dans la radio button »).
+        $this->assertSame('Pack 3 offres', $option['label']);
+        // Son prix par mois, puis ses places libres (« ajouter aussi le prix »).
+        $this->assertStringStartsWith($pack->priceLabel('fr').' · 3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
+        $pack->update(['name' => 'Les stars']);
+        $option = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data.fields'))->firstWhere('name', 'subscription')['options'][0];
+        $this->assertSame('Les stars', $option['label']);
+        $this->assertStringStartsWith('Pack 3 offres · '.$pack->priceLabel('fr').' · 3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
 
         // Ajoutée à la main : les dates du pack, sans nouvel abonnement.
         $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();

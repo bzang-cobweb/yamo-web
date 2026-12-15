@@ -184,7 +184,9 @@ class OfferCalendar
             $rows[] = [
                 'id' => (string) $offer->getKey(),
                 'title' => $this->offerTitle($offer, $locale),
-                'subtitle' => OfferCardTitle::of($offer, $locale)[1],
+                // L'adresse seule, sans le titre composé (« mes offres page calendrier cards ajouter l'adresse », puis
+                // « enlever le titre composé ») ; sans adresse, rien.
+                'subtitle' => $offer->addressLine(),
                 'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
                 // Son calendrier, sur ce jour : on y répond et on y bloque.
                 'link' => '/offers/'.$offer->getKey().'/calendar?day='.$day->toDateString(),

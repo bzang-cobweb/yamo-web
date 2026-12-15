@@ -565,6 +565,9 @@ class BookingThreadTest extends TestCase
         $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
         // La pastille de « Discussion » : la demande reçue, non lue tant que le propriétaire n'a pas ouvert sa conversation.
         $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
+        // Le bloc « Messages », ses non lues en deuxième ligne (« ajouter un bloc messages dans page réservation après le
+        // bloc prix »).
+        $this->assertSame('1 message non lu', collect($space($this->owner)['data'])->firstWhere('key', 'messages')['description']);
 
         // La discussion : « Écrire » ; dans le menu ⋮, la page de la réservation (décision 2026-12-09-avis-lien-reservation).
         foreach ([$this->guest, $this->owner] as $reader) {
@@ -607,7 +610,11 @@ class BookingThreadTest extends TestCase
         // dans l'offre de ce test, pas de bloc d'adresse.
         // Le membre ou l'hôte après le prix (décision 2026-12-08-membre-apres-prix).
         // La référence en premier, comme en tête du reçu (décision 2026-12-12-reference-en-premier).
-        $this->assertSame(['group-reference', 'group-dates', 'group-price', 'group-contact'], array_column($page['data'], 'key'));
+        // « Messages » juste après « Prix », vers sa conversation, avec son icône ; lu, sans deuxième ligne.
+        $this->assertSame(['group-reference', 'group-dates', 'group-price', 'messages', 'group-contact'], array_column($page['data'], 'key'));
+        $messages = collect($page['data'])->firstWhere('key', 'messages');
+        $this->assertSame(['Messages', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $booking->conversation(Conversation::TOPIC_BOOKING)->appLink()], [$messages['label'], $messages['icon'], $messages['link']]);
+        $this->assertArrayNotHasKey('description', $messages);
         $this->assertSame(['Référence', $booking->refresh()->reference], [$page['data'][0]['label'], $page['data'][0]['description']]);
         // Les boutons s'ouvrent en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
         $this->assertSame(['sheet', 'sheet'], [$footer($this->owner)['opens_in'], $footer($this->owner)['secondary']['opens_in']]);

@@ -31,6 +31,7 @@ return [
         'amount' => 'Montant',
         'payment_method' => 'Moyen de paiement',
         'payment_reference' => 'Référence de la transaction',
+        'validation_message' => 'Message au propriétaire',
         'period' => 'Période obtenue',
         'processed_by' => 'Traité par',
         'processed_at' => 'Traité le',
@@ -53,6 +54,7 @@ return [
     ],
     'help' => [
         'payment_reference' => 'Le numéro de la transaction Mobile Money ou du virement, pour la retrouver plus tard.',
+        'validation_message' => 'Facultatif. Envoyé au propriétaire dans le fil, sous « Abonnement validé ». La référence de la transaction, elle, reste interne.',
         'refusal_reason' => 'Envoyé au propriétaire : par exemple « Aucun paiement reçu avec cette référence ».',
     ],
     'notify' => [
@@ -197,7 +199,6 @@ return [
         'free_for' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
         'per_item' => 'Soit :price par offre',
         'items' => '{1} :count offre|[2,*] :count offres',
-        'join' => '{1} Ajouter à mon pack d\'une offre|[2,*] Ajouter à mon pack de :count offres',
         'places' => "{1} :count place libre · jusqu'au :date|[2,*] :count places libres · jusqu'au :date",
         'used' => '{1} Pack · :used sur :count offre|[2,*] Pack · :used sur :count offres',
         'max_items' => "Nombre d'offres",
@@ -216,6 +217,7 @@ return [
         'choose_title' => 'Choisir un pack',
         'choose_submit' => 'Ajouter au pack',
         'extend' => 'Prolonger ce pack',
+        'view' => 'Voir le pack',
         'thread' => 'Messages',
         'none' => 'Dans aucun pack',
         'menu_rename' => 'Renommer',

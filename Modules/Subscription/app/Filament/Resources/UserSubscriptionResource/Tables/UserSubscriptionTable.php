@@ -156,6 +156,13 @@ abstract class UserSubscriptionTable
                         ->label(__('subscription::subscription.fields.payment_reference'))
                         ->helperText(__('subscription::subscription.help.payment_reference'))
                         ->maxLength(100),
+                    // Un mot au propriétaire, dans son fil sous « Abonnement validé » : la référence de la transaction reste
+                    // interne (« un abonnement validé avec un message, le message de l'admin ne s'affiche pas »).
+                    Textarea::make('message')
+                        ->label(__('subscription::subscription.fields.validation_message'))
+                        ->helperText(__('subscription::subscription.help.validation_message'))
+                        ->maxLength(SubscriptionMessageForm::MAX_LENGTH)
+                        ->rows(3),
                 ])
                 ->action(function (UserSubscription $record, array $data): void {
                     $user = Auth::user();
@@ -165,6 +172,10 @@ abstract class UserSubscriptionTable
                         PaymentMethodEnum::from((string) $data['payment_method']),
                         ($data['payment_reference'] ?? null) ?: null,
                     );
+                    $message = trim((string) ($data['message'] ?? ''));
+                    if ($message !== '' && $user instanceof User) {
+                        app(SubscriptionService::class)->message($record, $user, $message, fromTeam: true);
+                    }
                     Notification::make()->title(__('subscription::subscription.actions.validated'))->success()->send();
                 }),
             Action::make('refuse')

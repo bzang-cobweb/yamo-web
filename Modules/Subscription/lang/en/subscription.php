@@ -31,6 +31,7 @@ return [
         'amount' => 'Amount',
         'payment_method' => 'Payment method',
         'payment_reference' => 'Transaction reference',
+        'validation_message' => 'Message to the owner',
         'period' => 'Period obtained',
         'processed_by' => 'Processed by',
         'processed_at' => 'Processed on',
@@ -53,6 +54,7 @@ return [
     ],
     'help' => [
         'payment_reference' => 'The Mobile Money or bank transfer transaction number, to find it later.',
+        'validation_message' => 'Optional. Sent to the owner in the thread, under « Subscription validated ». The transaction reference stays internal.',
         'refusal_reason' => 'Sent to the owner: for example « No payment received with this reference ».',
     ],
     'notify' => [
@@ -193,7 +195,6 @@ return [
         'free_for' => '{1} Free trial for :count month|[2,*] Free trial for :count months',
         'per_item' => 'That is :price per listing',
         'items' => '{1} :count listing|[2,*] :count listings',
-        'join' => '{1} Add to my 1-listing pack|[2,*] Add to my :count-listing pack',
         'places' => '{1} :count free place · until :date|[2,*] :count free places · until :date',
         'used' => '{1} Pack · :used of :count listing|[2,*] Pack · :used of :count listings',
         'max_items' => 'Number of listings',
@@ -212,6 +213,7 @@ return [
         'choose_title' => 'Choose a pack',
         'choose_submit' => 'Add to the pack',
         'extend' => 'Extend this pack',
+        'view' => 'View the pack',
         'thread' => 'Messages',
         'none' => 'In no pack',
         'menu_rename' => 'Rename',

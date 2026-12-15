@@ -174,12 +174,6 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         $this->members()->update(['starts_at' => $this->starts_at, 'expires_at' => $this->expires_at]);
     }
 
-    /** « Ajouter à mon pack de 5 offres ». */
-    public function joinLabel(?string $locale = null): string
-    {
-        return trans_choice('subscription::subscription.pack.join', $this->max_items, ['count' => $this->max_items], $locale);
-    }
-
     /** « 2 places libres · jusqu'au 4 déc. 2026 ». */
     public function placesLabel(?string $locale = null): string
     {
@@ -382,6 +376,12 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function subscriptionLink(): string
     {
         return '/lists/subscription.packs.mine';
+    }
+
+    /** Sa page dans l'app, servie par le module des offres (`PackSpaceMenu`) : `/profile/menu/pack.12`. */
+    public function pageLink(): string
+    {
+        return '/profile/menu/pack.'.$this->getKey();
     }
 
     // Sa conversation d'abonnement (`Conversable`) : son détenteur et l'équipe.

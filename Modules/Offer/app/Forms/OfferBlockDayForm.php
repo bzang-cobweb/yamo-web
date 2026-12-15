@@ -51,10 +51,10 @@ final class OfferBlockDayForm extends Form
         return [];
     }
 
-    /** « Rendre indisponible » dans la barre du panneau. */
+    /** Une barre sans titre (« enlever le titre du panel ») : la date est le titre du formulaire. */
     public function navigationTitle(): string
     {
-        return (string) __('offer::booking.calendar.block_submit');
+        return '';
     }
 
     /** « Rendre indisponible le jeudi 14 janvier », comme le bouton qui l'ouvre, en titre du formulaire. */

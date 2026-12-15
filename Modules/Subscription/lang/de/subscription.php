@@ -31,6 +31,7 @@ return [
         'amount' => 'Betrag',
         'payment_method' => 'Zahlungsmittel',
         'payment_reference' => 'Transaktionsreferenz',
+        'validation_message' => 'Nachricht an den Eigentümer',
         'period' => 'Erhaltener Zeitraum',
         'processed_by' => 'Bearbeitet von',
         'processed_at' => 'Bearbeitet am',
@@ -53,6 +54,7 @@ return [
     ],
     'help' => [
         'payment_reference' => 'Die Nummer der Mobile-Money-Transaktion oder Überweisung, um sie später wiederzufinden.',
+        'validation_message' => 'Optional. Wird dem Eigentümer im Verlauf unter « Abonnement bestätigt » gesendet. Die Transaktionsreferenz bleibt intern.',
         'refusal_reason' => 'Wird dem Eigentümer gesendet: zum Beispiel « Keine Zahlung mit dieser Referenz erhalten ».',
     ],
     'notify' => [
@@ -193,7 +195,6 @@ return [
         'free_for' => '{1} Kostenlos testen für :count Monat|[2,*] Kostenlos testen für :count Monate',
         'per_item' => 'Also :price pro Angebot',
         'items' => '{1} :count Angebot|[2,*] :count Angebote',
-        'join' => '{1} Zu meinem Paket mit 1 Angebot hinzufügen|[2,*] Zu meinem Paket mit :count Angeboten hinzufügen',
         'places' => '{1} :count freier Platz · bis :date|[2,*] :count freie Plätze · bis :date',
         'used' => '{1} Paket · :used von :count Angebot|[2,*] Paket · :used von :count Angeboten',
         'max_items' => 'Anzahl Angebote',
@@ -212,6 +213,7 @@ return [
         'choose_title' => 'Paket wählen',
         'choose_submit' => 'Zum Paket hinzufügen',
         'extend' => 'Dieses Paket verlängern',
+        'view' => 'Paket ansehen',
         'thread' => 'Nachrichten',
         'none' => 'In keinem Paket',
         'menu_rename' => 'Umbenennen',

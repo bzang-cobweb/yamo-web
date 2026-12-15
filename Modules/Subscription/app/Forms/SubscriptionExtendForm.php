@@ -65,7 +65,7 @@ class SubscriptionExtendForm extends Form
                 // `+` garde les clés : celles des formules sont numériques.
                 ->options(
                     // « Ajouter à mon pack de 5 offres » ; « 2 places libres · jusqu'au 4 déc. 2026 ».
-                    $packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->joinLabel($locale), 'hint' => $pack->placesLabel($locale)]])->all()
+                    $packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->displayLabel($locale), 'hint' => $this->packHint($pack, $locale)]])->all()
                     // En packs, d'un mois : « 5 offres », « 20 000 FCFA par mois » (décision 2026-12-14-packs-mensuels).
                     + $plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $packed ? ['label' => $plan->itemsLabel($locale), 'hint' => $plan->perMonthLabel($locale)] : ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all()
                 )
@@ -75,6 +75,18 @@ class SubscriptionExtendForm extends Form
     }
 
     /** Le titre du panneau : « Abonnement » (décision 2026-12-04-formulaire-abonnement-titres). */
+    /**
+     * Sous le nom d'un pack (« choisir un pack, ajouter le nom du pack dans la radio button ») : sa taille quand il a un
+     * nom (sans nom, elle est déjà son libellé), son prix par mois (« ajouter aussi le prix »), puis ses places libres et
+     * son échéance.
+     */
+    private function packHint(SubscriptionPack $pack, string $locale): string
+    {
+        $named = trim((string) $pack->name) !== '';
+
+        return implode(' · ', array_filter([$named ? $pack->titleLabel($locale) : null, $pack->priceLabel($locale), $pack->placesLabel($locale)]));
+    }
+
     public function navigationTitle(): string
     {
         return (string) __(match (true) {

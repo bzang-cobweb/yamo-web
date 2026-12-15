@@ -27,7 +27,7 @@ use Modules\Offer\Services\BookingThreadDetailsService;
  * par sa carte de « Mes réservations », de « Réservations reçues », du calendrier ou d'« Avis » :
  * - en tête, la photo et le titre du logement, le type et les dates, la pastille du statut ;
  * - ses lignes, à lire, en blocs : « Dates », l'adresse, « Contact » ou « Membre », « Prix », puis son avis donné ;
- * - « Discussion », le fil de la demande (ses étapes et ses messages) ; supprimé, une ligne le dit ;
+ * - « Messages », le fil de la demande, juste après « Prix » ; sans fil, une ligne « Discussion » le dit ;
  * - en bas, la décision selon les règles : « Accepter » et « Refuser », « Modifier » et « Annuler », « Annuler »,
  *   « Laisser / Modifier votre avis » ;
  * - le menu ⋮ : « Voir l'annonce », « Inviter à donner un avis ».
@@ -103,7 +103,8 @@ final class BookingSpaceMenu
                 'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
-            'data' => [...$this->lines($booking, $full, $user, $owner), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale), ...$discussionLines],
+            // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
+            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -186,6 +187,44 @@ final class BookingSpaceMenu
             'link' => $link,
             'badge' => $unread === 0 ? null : $unread,
         ]];
+    }
+
+    /**
+     * « Messages » : le fil de la demande, avec son icône, « 2 messages non lus » en deuxième ligne, comme sur la page
+     * d'une offre ou d'un pack ; rien sans conversation (la ligne « Discussion » le dit).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function messages(Booking $booking, User $user): array
+    {
+        $link = $booking->conversationLinkFor(Conversation::TOPIC_BOOKING, $user);
+        if ($link === null) {
+            return [];
+        }
+        $unread = $booking->conversationUnreadFor(Conversation::TOPIC_BOOKING, $user);
+
+        return [[
+            'key' => 'messages',
+            'label' => (string) __('offer::offer.space.messages'),
+            'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
+            ...($unread === 0 ? [] : ['description' => trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread])]),
+            'link' => $link,
+        ]];
+    }
+
+    /**
+     * `$insert` juste après le bloc « Prix » de `$lines` ; sans prix, à la fin.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  list<array<string, mixed>>  $insert
+     * @return list<array<string, mixed>>
+     */
+    private function afterPrice(array $lines, array $insert): array
+    {
+        $at = array_search('group-price', array_column($lines, 'key'), true);
+        $at = $at === false ? count($lines) : $at + 1;
+
+        return [...array_slice($lines, 0, $at), ...$insert, ...array_slice($lines, $at)];
     }
 
     /** Les lignes d'un bloc « Contact » (« Membre » pour le propriétaire). */
