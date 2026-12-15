@@ -1,4 +1,5 @@
 # `2026-12-15` — « Offres » d'un pack : « Pack · Offres » en titre, sans menu ⋮
+Remplacée en partie par : 2026-12-15-pack-offres-titre-offres.md (le titre seulement)
 
 - **Type** : décision
 - **Question posée** : « pages offres pack ajouter offres comme sous-titre de la page et enlever le menu », puis « titre

@@ -136,9 +136,9 @@ class MyPacksTest extends TestCase
         // « Pack 3 offres » et son prix par mois dans la barre ; en tête « 1/3 offres », sa période ; sa pastille en dernier.
         // « Pack » dans la barre ; avant la recherche son nom (ici « Pack 3 offres »), ses places, sa période, son prix, sa
         // pastille (décision 2026-12-15-page-pack-infos-en-tete).
-        // « Pack · Offres », son nom dessous ; plus d'informations avant la recherche, elles sont sur la page du pack
+        // « Offres du pack », le nom du pack dessous ; plus d'informations avant la recherche, elles sont sur la page du pack
         // (« est-ce qu'on a besoin du contenu avant la recherche dans la page pack offres ? », « oui, fais les trois »).
-        $this->assertSame(['Pack · Offres', 'Pack 3 offres', null], [$offers['title'], $offers['subtitle'], $offers['intro'] ?? null]);
+        $this->assertSame(['Offres du pack', 'Pack 3 offres', null], [$offers['title'], $offers['subtitle'], $offers['intro'] ?? null]);
         // Avant la liste, son nombre d'offres, comme les autres listes.
         $this->assertSame('1/3 offres', $offers['heading']['title']);
         $this->assertSame([(string) $first->getKey()], array_column($offers['items'], 'id'));
@@ -263,7 +263,7 @@ class MyPacksTest extends TestCase
 
         // Son nom sur sa carte et dans la barre de sa page.
         $this->assertSame('Studios de Douala', $card()['title']);
-        $this->assertSame(['Pack · Offres', 'Studios de Douala'], [$page()['title'], $page()['subtitle']]);
+        $this->assertSame(['Offres du pack', 'Studios de Douala'], [$page()['title'], $page()['subtitle']]);
         // Obligatoire : vide, refusé ; le nom reste.
         $this->api($owner, 'PUT', $url, ['name' => ''])->assertUnprocessable()->assertJsonValidationErrors(['name']);
         $this->assertSame('Studios de Douala', $pack->fresh()->name);

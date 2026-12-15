@@ -162,6 +162,8 @@ return [
     'pack' => [
         'delete_title' => 'Delete the pack',
         'offers_link' => 'Listings',
+        // Le titre de la liste des offres d'un pack, le nom du pack dessous (décision 2026-12-15-pack-offres-titre-offres).
+        'offers_title' => 'Pack listings',
         'members' => 'Listings in the pack',
         'offers' => '{1} :count listing|[2,*] :count listings',
         'open' => 'See its listings',

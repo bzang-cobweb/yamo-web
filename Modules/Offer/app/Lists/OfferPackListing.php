@@ -114,7 +114,7 @@ class OfferPackListing extends Listing
         return null;
     }
 
-    /** Sous « Pack · Offres » dans la barre du haut, son nom, en petit. */
+    /** Sous « Offres du pack » dans la barre du haut, le nom du pack, en petit : c'est lui qui dit de quel pack il s'agit. */
     public function subtitleFor(array $filters): ?string
     {
         return $this->chosenPack($filters)?->displayLabel(app()->getLocale());
@@ -129,10 +129,13 @@ class OfferPackListing extends Listing
         return [];
     }
 
-    /** « Pack · Offres » dans la barre du haut (« ajouter offres comme sous-titre de la page », puis « titre plutôt pack . offres »). */
+    /**
+     * « Offres du pack » dans la barre du haut, le nom du pack dessous (décision 2026-12-15-pack-offres-titre-offres) :
+     * « Offres » seul se confondait avec « Mes offres » ou une offre (« on peut croire que offres on est dans une offre ? »).
+     */
     public function titleFor(array $filters): string
     {
-        return $this->chosenPack($filters) === null ? $this->title() : $this->title().' · '.__('subscription::subscription.pack.offers_link');
+        return $this->chosenPack($filters) === null ? $this->title() : (string) __('subscription::subscription.pack.offers_title');
     }
 
     /**

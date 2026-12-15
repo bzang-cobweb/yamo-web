@@ -143,11 +143,11 @@ class PackPurchaseTest extends TestCase
         // « Pack » dans la barre ; avant la recherche son nom, « Pack 5 offres », ses places, son prix, sa pastille (décision
         // 2026-12-15-page-pack-infos-en-tete) ; sans offre à y mettre, pas de bouton en bas ; « Messages » dans
         // le menu ⋮.
-        $this->assertSame(['Pack · Offres', 'Studios de Douala', null, null, null], [$page['title'], $page['subtitle'], $page['intro'] ?? null, $page['heading'], $page['footer']]);
+        $this->assertSame(['Offres du pack', 'Studios de Douala', null, null, null], [$page['title'], $page['subtitle'], $page['intro'] ?? null, $page['heading'], $page['footer']]);
         $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
-        // Plus de menu ⋮ ; « Pack · Offres » en titre (« pages offres pack […] enlever le menu », « titre plutôt pack .
-        // offres ») : « Renommer », « Paiement » et « Supprimer » sont sur la page du pack.
-        $this->assertSame([[], 'Pack · Offres', 'Studios de Douala'], [$page['header_actions'] ?? [], $page['title'], $page['subtitle'] ?? null]);
+        // Plus de menu ⋮ ; « Offres du pack » en titre, le nom du pack dessous (« pages offres pack […] enlever le menu »,
+        // « mets "Offres du pack" ») : « Renommer », « Paiement » et « Supprimer » sont sur la page du pack.
+        $this->assertSame([[], 'Offres du pack', 'Studios de Douala'], [$page['header_actions'] ?? [], $page['title'], $page['subtitle'] ?? null]);
         $packLinks = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('data'))->keyBy('key');
         $this->assertSame(['name', 'payment', 'offers', 'messages', 'remove'], $packLinks->keys()->all());
         // Plus de « Messages » sous la recherche (« Oui, le retirer ») : il est sur la page du pack, vers sa conversation,
