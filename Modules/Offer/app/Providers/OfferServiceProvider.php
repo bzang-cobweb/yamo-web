@@ -36,6 +36,7 @@ use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Forms\OfferReviewForm;
+use Modules\Offer\Forms\PackRemoveOfferForm;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistForm;
@@ -140,6 +141,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(OfferForm::class);
         $this->app->make(FormRegistry::class)->register(OfferDeleteForm::class);
         $this->app->make(FormRegistry::class)->register(OfferBlockDayForm::class);
+        $this->app->make(FormRegistry::class)->register(PackRemoveOfferForm::class);
         // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).

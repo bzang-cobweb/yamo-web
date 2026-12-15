@@ -266,6 +266,7 @@ return [
         'no_revenue' => 'No accepted stay',
     ],
     'space' => [
+        'next_booking' => 'Next: :date',
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplicate',
         'duplicated' => 'Offer duplicated: the copy is a draft in “My offers”.',

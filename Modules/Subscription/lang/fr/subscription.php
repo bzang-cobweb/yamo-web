@@ -170,6 +170,7 @@ return [
         'offers' => '{1} :count offre|[2,*] :count offres',
         'open' => 'Voir ses offres',
         'no_offer' => 'Aucune offre dans ce pack : ajoutez-en.',
+        'remove_text' => "Sa place dans « :pack » se libère. Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.",
         'remove_one' => 'Retirer du pack',
         'mine' => 'Mes packs',
         'page_title' => 'Pack',

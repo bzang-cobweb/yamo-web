@@ -133,8 +133,9 @@ class SubscriptionPackTest extends TestCase
         $line = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$b->getKey())->json('data'))->firstWhere('key', 'subscription')['description'];
         $this->assertSame($pack->fresh()->displayLabel('fr'), $line);
 
-        // Plein : la quatrième ne se voit plus proposer de « Choisir un pack », et le serveur le refuse.
-        $this->assertNull($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$d->getKey())->json('footer'));
+        // Plein : la quatrième ne se voit plus proposer de « Choisir un pack », mais « Prendre un pack », et le serveur
+        // refuse d'y entrer.
+        $this->assertSame('Prendre un pack', $this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$d->getKey())->json('footer.label'));
         $this->api($owner, 'POST', "/api/v1/offers/{$d->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         // Pas d'un autre compte.
         $stranger = $this->offer($this->member());

@@ -9,9 +9,7 @@ use Modules\Offer\Lists\OfferPackListing;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
-use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\SubscriptionPack;
-use Modules\Subscription\Support\ExtendAction;
 
 /**
  * La page d'un pack, comme la page d'une offre (« page pack faire une page comme page d'une offre avec les liens dans la
@@ -58,7 +56,6 @@ final class PackSpaceMenu
         $tag = $pack->statusTag($locale);
         $thread = $pack->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
         $unread = $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
-        $extend = ExtendAction::record($pack, $gate->allows('extend', $pack));
 
         $links = array_values(array_filter([
             // « Nom » : le renommer, dans un panneau à la hauteur de son contenu (décision 2026-12-15-nom-du-pack, « les
@@ -88,12 +85,11 @@ final class PackSpaceMenu
             ],
             'data' => $links,
             // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans
-            // pack -> offres ») ; « Prolonger ce pack » est dans le menu ⋮.
+            // pack -> offres ») ; plus de menu ⋮.
             'footer' => null,
-            'menu' => array_values(array_filter([
-                $extend === null ? null : ['key' => 'extend', 'label' => (string) __('subscription::subscription.pack.extend'), 'link' => '/profile/'.SubscriptionExtendForm::name().'?record='.$extend],
-                // « Supprimer » est un lien du contenu.
-            ])),
+            // Pas de menu ⋮ (« page pack enlever le menu ») : « Prolonger ce pack » reste dans « Offres » (son menu et son
+            // bouton du bas) et dans le fil du pack ; « Supprimer » est un lien du contenu.
+            'menu' => [],
         ];
     }
 

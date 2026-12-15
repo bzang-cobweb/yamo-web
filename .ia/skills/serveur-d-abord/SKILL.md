@@ -40,12 +40,34 @@ la prochaine publication sur les stores, puis la mise à jour de chaque téléph
 Une valeur nouvelle d'une liste fermée (`SuccessAction`, nom de panneau, type de champ) demande une version de l'app :
 c'est une capacité à ajouter, donc une question à poser.
 
+## Une icône actionnable
+
+Toute icône que le serveur rend actionnable (croix, cœur, bulle, pastille, icône de barre ou de lien, ⋮) passe par un
+seul composant de l'app, `ActionIcon` (`src/shared/components/ActionIcon.tsx`), qui sait tout ce qu'une action servie
+peut faire (« il faut plutôt centraliser et faire un composant icon », décision 2026-12-15-composant-icone-action).
+Le serveur décrit l'action avec la même forme partout :
+
+| Ce qu'elle fait | Champs servis |
+|---|---|
+| Ouvrir un formulaire en page | `form`, `record` |
+| Ouvrir un formulaire en panneau | `form`, `record`, `opens_in: 'sheet'` |
+| Ouvrir un écran de l'app | `link` |
+| Ouvrir une liste | `list`, `filter` |
+| Envoyer, avec ou sans confirmation | `method`, `endpoint`, `success`, `confirm` |
+
+- Une nouvelle icône ne reçoit pas son propre `onPress` : elle passe l'action servie à `ActionIcon`.
+- Une icône qui ne sait faire qu'une partie de ces actions est un défaut à corriger dans `ActionIcon`, pas à
+  contourner côté serveur.
+- Côté serveur, une icône sert son action dans cette forme commune, sans champ inventé pour un seul écran.
+
 ## Signaux d'alerte dans une revue
 
 - Un texte écrit dans l'app (hors messages d'erreur génériques et textes d'avant la connexion au serveur).
 - Un bouton, un champ ou un écran que l'app dessine elle-même au lieu de le lire dans une réponse.
 - Un point d'API que l'app compose (`/v1/offers/${id}/…`) au lieu de le recevoir.
 - Un `if` de l'app sur un nom de liste, de formulaire ou de domaine.
+- Une icône avec son propre `onPress` au lieu de passer par `ActionIcon`, ou qui ne sait pas ouvrir un formulaire
+  servi (page ou panneau).
 
 ## Règles absolues
 

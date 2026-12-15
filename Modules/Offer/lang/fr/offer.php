@@ -266,6 +266,7 @@ return [
         'no_revenue' => 'Aucun séjour accepté',
     ],
     'space' => [
+        'next_booking' => 'Prochaine : :date',
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Dupliquer',
         'duplicated' => 'Offre dupliquée : la copie est en brouillon dans « Mes offres ».',

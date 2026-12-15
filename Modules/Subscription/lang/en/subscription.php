@@ -166,6 +166,7 @@ return [
         'offers' => '{1} :count listing|[2,*] :count listings',
         'open' => 'See its listings',
         'no_offer' => 'No listing in this pack: add some.',
+        'remove_text' => 'Its place in “:pack” is freed. It will no longer be shown until it joins a pack.',
         'remove_one' => 'Remove from the pack',
         'mine' => 'My packs',
         'page_title' => 'Pack',

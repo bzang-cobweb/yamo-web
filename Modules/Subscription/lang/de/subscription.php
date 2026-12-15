@@ -166,6 +166,7 @@ return [
         'offers' => '{1} :count Angebot|[2,*] :count Angebote',
         'open' => 'Angebote ansehen',
         'no_offer' => 'Kein Angebot in diesem Paket: Fügen Sie welche hinzu.',
+        'remove_text' => 'Sein Platz in „:pack“ wird frei. Es wird erst wieder angezeigt, wenn es in ein Paket kommt.',
         'remove_one' => 'Aus dem Paket entfernen',
         'mine' => 'Meine Pakete',
         'page_title' => 'Paket',

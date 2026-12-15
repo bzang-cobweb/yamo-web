@@ -142,13 +142,16 @@ class OfferSpaceApiTest extends TestCase
         $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 2, 'price' => 5000]);
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
-        $this->assertSame(['Pack', 'Dans aucun pack', 'subscription.pricing.offer'], [$first['label'], $first['description'], $first['list']]);
-        $this->assertNull($pageOf()['footer']);
+        // Aucun pack avec une place : « Prendre un pack », sur le lien et en bas, vers « Tarifs » (« renommer "Dans aucun
+        // pack" par choisir/prendre un pack »).
+        $this->assertSame(['Pack', 'Prendre un pack', 'subscription.pricing.offer'], [$first['label'], $first['description'], $first['list']]);
+        $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$pageOf()['footer']['label'], $pageOf()['footer']['link']]);
         $service = app(SubscriptionService::class);
         $service->validate($service->buyPack((int) $owner->getKey(), $plan, $owner), null);
         $pack = SubscriptionPack::query()->sole();
         $this->assertSame(['subscription.extend', "offer.{$offer->getKey()}"], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['form'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['record']]);
-        $this->assertSame('Choisir un pack', $pageOf()['footer']['label']);
+        // Un pack avec une place : « Choisir un pack », sur le lien et en bas.
+        $this->assertSame(['Choisir un pack', 'Choisir un pack'], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['description'], $pageOf()['footer']['label']]);
         $service->join($offer, $pack->getKey());
         // Dedans, sans autre pack avec une place : « Tarifs » (« page offre lien pack : […] si non choix depuis tarifs »).
         $this->assertSame('subscription.pricing.offer', collect($pageOf()['data'])->firstWhere('key', 'subscription')['list']);
@@ -182,6 +185,27 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['public', 'share', 'calendar_export', 'duplicate'], array_column($page['menu'], 'key'));
     }
 
+    public function test_without_pending_or_ongoing_bookings_the_next_one_is_shown(): void
+    {
+        $owner = $this->member();
+        $offer = $this->home($owner);
+        $line = fn (): array => collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json('data'))
+            ->keyBy('key')->only(['calendar', 'bookings'])->map(fn (array $link): ?string => $link['description'] ?? null)->all();
+
+        // Rien : pas de deuxième ligne.
+        $this->assertSame(['calendar' => null, 'bookings' => null], $line());
+        // Une réservation acceptée à venir, seule : « Prochaine : 20 déc. », sur les deux liens (« oui, pour les deux liens »).
+        $first = today()->addDays(10);
+        Booking::factory()->for($offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => $first, 'check_out' => $first->copy()->addDays(2)]);
+        Booking::factory()->for($offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(30), 'check_out' => today()->addDays(32)]);
+        $date = $first->copy()->locale('fr');
+        $expected = 'Prochaine : '.($date->year === today()->year ? $date->isoFormat('D MMM') : $date->isoFormat('ll'));
+        $this->assertSame(['calendar' => $expected, 'bookings' => $expected], $line());
+        // Une en attente : elle prend sa place.
+        Booking::factory()->for($offer)->for($this->member())->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(6)]);
+        $this->assertSame(['calendar' => '1 en attente', 'bookings' => '1 en attente'], $line());
+    }
+
     public function test_a_draft_offers_publish_and_delete_and_no_subscription(): void
     {
         $owner = $this->member();
@@ -191,9 +215,9 @@ class OfferSpaceApiTest extends TestCase
         // Un brouillon : sa seule pastille de statut, pas d'affichage.
         $this->assertSame([['label' => 'Brouillon', 'tone' => 'warning']], $page['header']['tags']);
         // Un brouillon peut avoir sa place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) : « Pack » ; aucun pack
-        // du compte, pas de « Choisir un pack ».
-        $this->assertSame('Dans aucun pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);
-        $this->assertNull($page['footer']);
+        // du compte, « Prendre un pack », sur le lien et en bas.
+        $this->assertSame('Prendre un pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);
+        $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$page['footer']['label'], $page['footer']['link']]);
         $menu = collect($page['menu'])->keyBy('key');
         $this->assertSame(['public', 'publish', 'calendar_export', 'duplicate'], $menu->keys()->all());
         $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'reload'], [$menu['publish']['method'], $menu['publish']['endpoint'], $menu['publish']['success']['action']]);

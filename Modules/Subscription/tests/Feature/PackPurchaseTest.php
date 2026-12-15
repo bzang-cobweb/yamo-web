@@ -143,17 +143,22 @@ class PackPurchaseTest extends TestCase
         // « Pack » dans la barre ; avant la recherche son nom, « Pack 5 offres », ses places, son prix, sa pastille (décision
         // 2026-12-15-page-pack-infos-en-tete) ; sans offre à y mettre, pas de bouton en bas ; « Messages » dans
         // le menu ⋮.
-        $this->assertSame(['Pack', 'Studios de Douala', "Pack 5 offres\n".Number::currency(1500, 'XAF', 'fr').' / mois', ['label' => 'Paiement en attente', 'tone' => 'warning'], null, null], [$page['title'], $page['intro']['title'], $page['intro']['subtitle'], $page['intro']['tag'], $page['heading'], $page['footer']]);
+        $this->assertSame(['Pack · Offres', 'Studios de Douala', null, null, null], [$page['title'], $page['subtitle'], $page['intro'] ?? null, $page['heading'], $page['footer']]);
         $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
-        $this->assertSame(['Renommer', 'Paiement', 'Supprimer'], $this->actions($page));
-        // « Messages » sous la recherche, avec son icône et ses non lus en pastille (« déplacer le lien messages en dessous
-        // de la recherche »).
-        $this->assertSame(['Messages', $conversation->appLink(), 'forum', 0], [$page['top_link']['label'], $page['top_link']['link'], $page['top_link']['icon']['android'], $page['top_link']['count']]);
+        // Plus de menu ⋮ ; « Pack · Offres » en titre (« pages offres pack […] enlever le menu », « titre plutôt pack .
+        // offres ») : « Renommer », « Paiement » et « Supprimer » sont sur la page du pack.
+        $this->assertSame([[], 'Pack · Offres', 'Studios de Douala'], [$page['header_actions'] ?? [], $page['title'], $page['subtitle'] ?? null]);
+        $packLinks = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('data'))->keyBy('key');
+        $this->assertSame(['name', 'payment', 'offers', 'messages', 'remove'], $packLinks->keys()->all());
+        // Plus de « Messages » sous la recherche (« Oui, le retirer ») : il est sur la page du pack, vers sa conversation,
+        // ses non lus en deuxième ligne.
+        $this->assertNull($page['top_link'] ?? null);
+        $this->assertSame(['Messages', $conversation->appLink(), null], [$packLinks['messages']['label'], $packLinks['messages']['link'], $packLinks['messages']['description']]);
         app(SubscriptionService::class)->message($taken, $this->admin(), 'Paiement reçu ?', fromTeam: true);
-        $this->assertSame(1, $this->packPage($owner, $pack)['top_link']['count']);
-        // « Paiement » dans le menu ⋮ : un panneau en lecture seule, le pack, sa référence, son statut, les indications.
-        $info = collect($page['header_actions'])->firstWhere('label', 'Paiement');
-        $this->assertSame(['subscription.pack.payment', (string) $pack->getKey()], [$info['form']['form'], $info['form']['record']]);
+        $this->assertSame('1 message non lu', collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('data'))->firstWhere('key', 'messages')['description']);
+        // « Paiement » sur la page du pack : un panneau en lecture seule, le pack, sa référence, son statut, les indications.
+        $info = $packLinks['payment'];
+        $this->assertSame(['subscription.pack.payment', (string) $pack->getKey()], [$info['form'], $info['record']]);
         $panel = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertOk()->json('data');
         $this->assertSame(['Paiement', 'Orange Money : 6 99 00 00 00.', true], [$panel['navigation_title'], $panel['description'], $panel['submit']['hidden']]);
         $this->assertSame(['5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois', $taken->reference, 'Paiement en attente'], array_column($panel['fields'], 'default'));
@@ -236,14 +241,14 @@ class PackPurchaseTest extends TestCase
         $entry = fn (Offer $offer): ?array => collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription');
         $footer = fn (Offer $offer): ?array => $this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('footer');
 
-        // Aucun pack : « Dans aucun pack », vers « Tarifs » ; pas de « Choisir un pack ».
-        $this->assertSame(['Pack', 'Dans aucun pack', 'subscription.pricing.offer'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['list']]);
-        $this->assertNull($footer($offer));
+        // Aucun pack : « Prendre un pack », sur le lien et en bas, vers « Tarifs ».
+        $this->assertSame(['Pack', 'Prendre un pack', 'offer.space.pricing'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['list']]);
+        $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$footer($offer)['label'], $footer($offer)['link']]);
 
-        // Un pack en attente de paiement n'est pas proposé.
+        // Un pack en attente de paiement n'est pas proposé : toujours « Prendre un pack ».
         $service = app(SubscriptionService::class);
         $pending = $service->buyPack((int) $owner->getKey(), $two, $owner);
-        $this->assertNull($footer($offer));
+        $this->assertSame('Prendre un pack', $footer($offer)['label']);
 
         // Payé : « Choisir un pack » ; seulement des packs, pas de formule à acheter.
         $service->validate($pending, null);
@@ -265,7 +270,7 @@ class PackPurchaseTest extends TestCase
 
         // Dans un pack, aucun autre avec une place : sa ligne mène à « Tarifs » ; plus de « Choisir un pack » en bas
         // (« page offre lien pack : […] si non choix depuis tarifs »). Son pack, renvoyé, ne change rien.
-        $this->assertSame('subscription.pricing.offer', $entry($offer)['list']);
+        $this->assertSame('offer.space.pricing', $entry($offer)['list']);
         // Sa deuxième ligne : le nom de son pack seul.
         $this->assertSame($pack->fresh()->displayLabel('fr'), $entry($offer)['description']);
         $this->assertNull($footer($offer));
@@ -319,7 +324,6 @@ class PackPurchaseTest extends TestCase
         $pack->syncMembers();
         $footer = $this->packPage($owner, $pack)['footer'];
         $this->assertSame(['Prolonger ce pack', 'subscription.extend', 'pack.'.$pack->getKey()], [$footer['label'], $footer['form'], $footer['record']]);
-        $this->assertContains('Prolonger ce pack', array_column($this->packPage($owner, $pack)['header_actions'], 'label'));
         $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->assertOk()->json('data.fields') ?? [])->firstWhere('name', 'subscription')
             ?? collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->json('data.steps.0.fields'))->firstWhere('name', 'subscription');
         $this->assertSame([(string) $three->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
@@ -362,10 +366,8 @@ class PackPurchaseTest extends TestCase
         $this->assertNotContains('Supprimer', $this->actions($this->packPage($owner, $running)));
         $this->api($owner, 'DELETE', '/api/v1/subscription-packs/'.$running->getKey())->assertForbidden();
 
-        // En attente : dans le menu de sa page, en rouge, après confirmation ; pas par un autre compte.
-        $action = collect($this->packPage($owner, $pending)['header_actions'])->firstWhere('label', 'Supprimer');
-        $this->assertSame(['destructive', 'back'], [$action['style'], $action['submission']['success']['action']]);
-        $this->assertStringStartsWith('Supprimer ce pack ?', $action['confirm']);
+        // En attente : plus dans un menu de « Offres » (« enlever le menu ») ; pas par un autre compte.
+        $this->assertNotContains('Supprimer', $this->actions($this->packPage($owner, $pending)));
         // Sur la page du pack, un lien « Supprimer » dans son contenu, la même confirmation et le même envoi (« ajouter un
         // lien supprimer dans page pack ») ; en cours, aucun.
         $remove = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pending->getKey())->json('data'))->firstWhere('key', 'remove');
@@ -375,7 +377,8 @@ class PackPurchaseTest extends TestCase
         // Le titre et le sous-titre de la page du pack (« reprendre le titre et le sous-titre de la page pack »).
         $header = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pending->getKey())->json('header');
         $this->assertSame([$header['title'], $header['subtitle'], 'Supprimer le pack'], [$form['title'], $form['subtitle'], $form['navigation_title']]);
-        $this->assertSame([$action['confirm'], 'Supprimer', 'DELETE', true, 'back'], [$form['description'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
+        $this->assertStringStartsWith('Supprimer ce pack ?', $form['description']);
+        $this->assertSame(['Supprimer', 'DELETE', true, 'back'], [$form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
         $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.delete?record='.$running->getKey())->assertForbidden();
         $this->assertNull(collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$running->getKey())->json('data'))->firstWhere('key', 'remove'));
         $this->api($this->member(), 'DELETE', '/api/v1/subscription-packs/'.$pending->getKey())->assertNotFound();

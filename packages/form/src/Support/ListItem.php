@@ -100,6 +100,9 @@ final class ListItem
 
     private bool $deleteConfirmOnImage = false;
 
+    /** @var array{form: string, record: string}|null the form opened in a panel instead of the confirmation */
+    private ?array $deleteForm = null;
+
     /** @var list<array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string|null, filter?: array<string, string>}> */
     private array $actions = [];
 
@@ -640,8 +643,12 @@ final class ListItem
     /**
      * Removal button: label, confirmation question, and submission; with `$onImage`, a cross on the photo instead.
      */
-    public function delete(string $label, string $confirm, Submission $submission, bool $onImage = false, bool $confirmOnImage = false): self
+    public function delete(string $label, string $confirm, Submission $submission, bool $onImage = false, bool $confirmOnImage = false, ?string $form = null, ?string $record = null): self
     {
+        // `$form` : un formulaire servi, ouvert en panneau à la place de la confirmation (retirer une offre d'un pack,
+        // « faire un formulaire pour retirer une offre du pack ») ; `$confirm` et `$submission` restent pour une app qui ne
+        // le connaît pas.
+        $this->deleteForm = $form === null ? null : ['form' => $form, 'record' => (string) $record];
         $this->deleteLabel = $label;
         $this->deleteConfirm = $confirm;
         $this->deleteSubmission = $submission;
@@ -728,6 +735,8 @@ final class ListItem
                 ...$this->deleteSubmission->toArray(),
                 ...($this->deleteOnImage ? ['on_image' => true] : []),
                 ...($this->deleteConfirmOnImage ? ['confirm_on_image' => true] : []),
+                /** A served form opened in a panel instead of the confirmation (`form`, `record`); absent: the confirmation. */
+                ...($this->deleteForm === null ? [] : ['form' => $this->deleteForm]),
             ],
         ];
     }

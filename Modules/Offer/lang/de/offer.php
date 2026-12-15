@@ -266,6 +266,7 @@ return [
         'no_revenue' => 'Kein angenommener Aufenthalt',
     ],
     'space' => [
+        'next_booking' => 'Nächste: :date',
         // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
         'duplicate' => 'Duplizieren',
         'duplicated' => 'Angebot dupliziert: Die Kopie ist ein Entwurf in „Meine Angebote“.',

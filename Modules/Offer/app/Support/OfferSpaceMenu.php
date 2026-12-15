@@ -13,6 +13,7 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferDeleteForm;
@@ -155,6 +156,11 @@ final class OfferSpaceMenu
             $pending === 0 ? null : trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
             $ongoing === 0 ? null : trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),
         ]));
+        // Rien en attente ni en cours : la prochaine réservation acceptée, « Prochaine : 20 déc. » (« oui, pour les deux
+        // liens ») ; aucune, pas de deuxième ligne.
+        if ($bookingsLine === '') {
+            $bookingsLine = $this->nextBookingLine($offer, $locale) ?? '';
+        }
         // « Calendrier » : ouvert sur la première demande à traiter.
         $links[] = $this->entry('calendar', __('offer::booking.calendar.button'), ['ios' => 'calendar', 'android' => 'event'], $bookingsLine === '' ? null : $bookingsLine, ['link' => self::calendarLink($offer, $pending)]);
         // « Réservations » : la liste « Réservations reçues », limitée à cette offre par un filtre caché (décision
@@ -177,8 +183,10 @@ final class OfferSpaceMenu
         $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
         $pack = $offer->subscriptionPack;
         if ($pack !== null || $offer->canHoldPackPlace()) {
-            // Dans un pack, son nom seul (« page offre lien pack mettre juste le nom du pack dans la 2eme ligne »).
-            $packLine = $pack === null ? (string) __('subscription::subscription.pack.none') : $pack->displayLabel($locale);
+            // Dans un pack, son nom seul (« page offre lien pack mettre juste le nom du pack dans la 2eme ligne ») ; hors pack,
+            // l'étape qui manque : « Choisir un pack » si un pack du compte a une place, sinon « Prendre un pack » (« renommer
+            // "Dans aucun pack" par choisir/prendre un pack »).
+            $packLine = $pack !== null ? $pack->displayLabel($locale) : (string) __($extend !== null ? 'subscription::subscription.pack.choose_title' : 'subscription::subscription.pack.buy');
             $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferPricingListing::name(), 'filter' => []];
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
         }
@@ -228,12 +236,14 @@ final class OfferSpaceMenu
             ],
             'data' => $links,
             // En bas, « Choisir un pack » quand un de ses packs a une place (contrat 2026-12-14-acheter-un-pack).
-            // « Choisir un pack » en bas, seulement hors pack ; dedans, son lien « Pack » le propose.
-            'footer' => $extend === null || $pack !== null ? null : [
-                'label' => __('subscription::subscription.pack.choose_title'),
-                'form' => SubscriptionExtendForm::name(),
-                'record' => $extend,
-            ],
+            // Hors pack, toujours un bouton en bas, l'étape qui manque pour être affichée : « Choisir un pack » si un pack du
+            // compte a une place, sinon « Prendre un pack », vers « Tarifs » (« faut-il garder le bouton choisir un pack »,
+            // « oui, fais-le ») ; dans un pack, aucun : son lien « Pack » le propose.
+            'footer' => match (true) {
+                $pack !== null || ! $offer->canHoldPackPlace() => null,
+                $extend !== null => ['label' => __('subscription::subscription.pack.choose_title'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend],
+                default => ['label' => __('subscription::subscription.pack.buy'), 'link' => '/lists/'.OfferPricingListing::name()],
+            },
             // Le menu ⋮ : sa fiche comme la voient les visiteurs ; « Publier » un brouillon ou « Dépublier » sans demande en
             // cours (décision 2026-11-23-publier-depublier-menu) ; « Supprimer », sans demande en cours, en rouge, après
             // confirmation, puis retour à « Mes offres » : « Supprimer » est maintenant un lien rouge en bas de la page.
@@ -384,6 +394,23 @@ final class OfferSpaceMenu
     private function row(string $key, string $label, string $value, array $icon): array
     {
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $value, 'info' => true];
+    }
+
+    /**
+     * « Prochaine : 20 déc. » : le début de sa prochaine réservation acceptée à venir (un séjour, une visite) ; l'année
+     * seulement si ce n'est pas celle-ci ; aucune, `null`.
+     */
+    private function nextBookingLine(Offer $offer, string $locale): ?string
+    {
+        $start = 'date(case when check_out is not null and check_out < check_in then check_out else check_in end)';
+        $next = $offer->bookings()->where('status', BookingStatusEnum::ACCEPTED)->inPeriod('upcoming')->orderByRaw($start)->first();
+        if ($next === null) {
+            return null;
+        }
+        $date = $next->check_out !== null && $next->check_out->lt($next->check_in) ? $next->check_out : $next->check_in;
+        $day = $date->copy()->locale($locale);
+
+        return (string) __('offer::offer.space.next_booking', ['date' => $day->year === today()->year ? $day->isoFormat('D MMM') : $day->isoFormat('ll')], $locale);
     }
 
     /** « 2 notifications non lues », ou rien. */
