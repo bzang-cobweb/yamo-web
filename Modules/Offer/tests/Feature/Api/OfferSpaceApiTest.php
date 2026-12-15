@@ -225,6 +225,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertContains('Photos', $titles);
         $price = collect($steps)->firstWhere('label', 'Prix et disponibilité');
         $this->assertSame('offer.offer', $price['form']);
+        // Les liens des étapes, sans icône.
+        $this->assertSame([null], array_values(array_unique(array_column($steps, 'icon'))));
 
         // Le formulaire de cette étape : ses champs seuls, sans étapes, envoyé à `PATCH /offers/{id}/{étape}`.
         $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$price['record'])->assertOk()->json('data');

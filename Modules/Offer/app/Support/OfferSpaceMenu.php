@@ -276,7 +276,8 @@ final class OfferSpaceMenu
             if ($missing !== '') {
                 $description = $step->fields === ['photos'] ? $description.' · '.$missing : $missing;
             }
-            $links[] = $this->entry('step-'.($index + 1), (string) $step->title, ['ios' => 'square.and.pencil', 'android' => 'edit'], $description === '' ? null : $description, ['form' => OfferForm::name(), 'record' => OfferForm::record($offer, $index + 1)]);
+            // Sans icône : le titre de l'étape et sa ligne suffisent.
+            $links[] = $this->entry('step-'.($index + 1), (string) $step->title, null, $description === '' ? null : $description, ['form' => OfferForm::name(), 'record' => OfferForm::record($offer, $index + 1)]);
         }
 
         return ['title' => __('offer::offer.space.information'), 'data' => $links];
@@ -346,20 +347,20 @@ final class OfferSpaceMenu
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $value, 'info' => true];
     }
 
-    /**
-     * Un lien, comme ceux du profil : sa clé, son libellé, son icône, sa ligne grise, et ce qu'il ouvre.
-     *
-     * @param  array{ios: string, android: string}  $icon
-     * @param  array<string, mixed>  $target
-     * @return array<string, mixed>
-     */
     /** « 2 notifications non lues », ou rien. */
     private function unreadLine(int $unread): ?string
     {
         return $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]);
     }
 
-    private function entry(string $key, string $label, array $icon, ?string $description, array $target): array
+    /**
+     * Un lien, comme ceux du profil : sa clé, son libellé, son icône, sa ligne grise, et ce qu'il ouvre.
+     *
+     * @param  array{ios: string, android: string}|null  $icon  `null` : sans icône
+     * @param  array<string, mixed>  $target
+     * @return array<string, mixed>
+     */
+    private function entry(string $key, string $label, ?array $icon, ?string $description, array $target): array
     {
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $description, ...$target];
     }
