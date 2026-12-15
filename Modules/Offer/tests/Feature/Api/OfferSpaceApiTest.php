@@ -144,7 +144,12 @@ class OfferSpaceApiTest extends TestCase
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
         // Aucun pack avec une place : « Prendre un pack », sur le lien et en bas, vers « Tarifs » (« renommer "Dans aucun
         // pack" par choisir/prendre un pack »).
-        $this->assertSame(['Pack', 'Prendre un pack', 'subscription.pricing.offer'], [$first['label'], $first['description'], $first['list']]);
+        $this->assertSame(['Pack', 'Prendre un pack', 'offer.space.pricing'], [$first['label'], $first['description'], $first['list']]);
+        // « Tarifs » de cette offre : le titre de l'offre dessous, dans la barre (« faire la même chose pour pack quand c'est
+        // tarifs »).
+        $pricing = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.pricing?'.http_build_query(['filter' => $first['filter']]))->assertOk()->json('data');
+        $this->assertSame(['offer' => (string) $offer->getKey()], $first['filter']);
+        $this->assertSame([(string) __('subscription::subscription.pricing.offer_title'), $offer->getTranslation('title', 'fr')], [$pricing['title'], $pricing['subtitle']]);
         $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$pageOf()['footer']['label'], $pageOf()['footer']['link']]);
         $service = app(SubscriptionService::class);
         $service->validate($service->buyPack((int) $owner->getKey(), $plan, $owner), null);
@@ -154,7 +159,7 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Choisir un pack', 'Choisir un pack'], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['description'], $pageOf()['footer']['label']]);
         $service->join($offer, $pack->getKey());
         // Dedans, sans autre pack avec une place : « Tarifs » (« page offre lien pack : […] si non choix depuis tarifs »).
-        $this->assertSame('subscription.pricing.offer', collect($pageOf()['data'])->firstWhere('key', 'subscription')['list']);
+        $this->assertSame('offer.space.pricing', collect($pageOf()['data'])->firstWhere('key', 'subscription')['list']);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
@@ -166,7 +171,10 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame('12 vues · Aucun favori', $links['statistics']['description']);
         // Dans un panneau (décision 2026-12-07-statistiques-en-panneau).
         $this->assertSame('sheet', $links['statistics']['opens_in']);
-        $stats = collect($this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
+        $statsPage = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json();
+        // Sous « Statistiques », le titre de l'offre.
+        $this->assertSame(['Statistiques', $offer->getTranslation('title', 'fr')], [$statsPage['title'], $statsPage['subtitle']]);
+        $stats = collect($statsPage['data'])->keyBy('key');
         $this->assertSame(['12 au total · 0 sur 7 jours · 0 sur 30 jours', '3 au total · 0 sur 7 jours · 0 sur 30 jours', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
         $this->assertTrue($stats['views']['info']);
         // Une note : la moyenne et le nombre d'avis ; une offre qui ne montre pas ses avis (brouillon) : pas de note.

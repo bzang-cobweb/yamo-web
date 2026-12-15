@@ -238,6 +238,8 @@ return [
         'saving' => '−:percent%',
         'trial' => '{1} Free trial for :count month|[2,*] Free trial for :count months',
         'title' => 'Pricing',
+        // Le titre de « Tarifs » des offres : leurs abonnements sont des packs (« renommer titre tarifs par packs »).
+        'offer_title' => 'Packs',
         'type' => 'For',
         'types' => [
             'offer' => 'Offers',

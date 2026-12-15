@@ -238,6 +238,8 @@ return [
         'saving' => '−:percent %',
         'trial' => '{1} Kostenlos testen für :count Monat|[2,*] Kostenlos testen für :count Monate',
         'title' => 'Preise',
+        // Le titre de « Tarifs » des offres : leurs abonnements sont des packs (« renommer titre tarifs par packs »).
+        'offer_title' => 'Pakete',
         'type' => 'Für',
         'types' => [
             'offer' => 'Angebote',

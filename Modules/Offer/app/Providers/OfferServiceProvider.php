@@ -52,6 +52,7 @@ use Modules\Offer\Lists\OfferPackListing;
 use Modules\Offer\Lists\OfferReviewListing;
 use Modules\Offer\Lists\OfferSpaceBookingListing;
 use Modules\Offer\Lists\OfferSpaceConversationListing;
+use Modules\Offer\Lists\OfferSpacePricingListing;
 use Modules\Offer\Lists\OfferSpaceReviewListing;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Lists\WishlistListing;
@@ -250,6 +251,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(OfferSpaceBookingListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceConversationListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceReviewListing::class);
+        $this->app->make(ListingRegistry::class)->register(OfferSpacePricingListing::class);
         // « Mes packs » et les offres d'un pack (décision 2026-12-14-mes-packs).
         $this->app->make(ListingRegistry::class)->register(MyPackListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferPackListing::class);
@@ -299,9 +301,11 @@ class OfferServiceProvider extends ModuleServiceProvider
         );
         // « Tarifs » des offres, sous « Mes logements » dans « Espace annonceur », plutôt que dans son menu ⋮, comme celui des
         // partenaires ; dessous, l'essai gratuit ou « À partir de … par mois » (décision 2026-12-14-tarifs-espace-annonceur).
+        // Son libellé, « Packs », comme le titre de la page (« renommer titre tarifs par packs », « aussi le lien ») ; celui
+        // des partenaires reste « Tarifs ».
         $links->addList(
             'offer_pricing',
-            fn (): string => __('subscription::subscription.pricing.menu'),
+            fn (): string => __('subscription::subscription.pricing.offer_title'),
             fn (): ?string => OfferListing::isAvailable() ? OfferPricingListing::name() : null,
             group: 'host',
             icon: ['ios' => 'creditcard', 'android' => 'credit_card'],

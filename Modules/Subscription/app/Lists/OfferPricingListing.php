@@ -9,4 +9,10 @@ class OfferPricingListing extends SubscriptionPricingListing
     {
         return 'offer';
     }
+
+    /** « Packs » : les abonnements des offres sont des packs (« renommer titre tarifs par packs ») ; ceux des partenaires restent « Tarifs ». */
+    public function title(): string
+    {
+        return (string) __('subscription::subscription.pricing.offer_title');
+    }
 }

@@ -22,6 +22,7 @@ use Modules\Offer\Lists\MyReviewsListing;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferSpaceBookingListing;
 use Modules\Offer\Lists\OfferSpaceConversationListing;
+use Modules\Offer\Lists\OfferSpacePricingListing;
 use Modules\Offer\Lists\OfferSpaceReviewListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
@@ -187,7 +188,7 @@ final class OfferSpaceMenu
             // l'étape qui manque : « Choisir un pack » si un pack du compte a une place, sinon « Prendre un pack » (« renommer
             // "Dans aucun pack" par choisir/prendre un pack »).
             $packLine = $pack !== null ? $pack->displayLabel($locale) : (string) __($extend !== null ? 'subscription::subscription.pack.choose_title' : 'subscription::subscription.pack.buy');
-            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferPricingListing::name(), 'filter' => []];
+            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]];
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
         }
         // « Avis » : en deuxième ligne,
@@ -371,7 +372,9 @@ final class OfferSpaceMenu
             $rows[] = $this->row('rating', __('offer::offer.space.rating'), $rating, ['ios' => 'star', 'android' => 'star']);
         }
 
-        return ['title' => __('offer::offer.space.statistics'), 'data' => $rows];
+        // Sous « Statistiques », le titre de l'offre, comme les pages ouvertes depuis la page d'une offre
+        // (décision 2026-12-15-page-offre-titres-des-pages).
+        return ['title' => __('offer::offer.space.statistics'), 'subtitle' => self::pageSubtitle($offer), 'data' => $rows];
     }
 
     /** Les membres qui l'ont gardée dans une liste nommée, chacun une fois (comme sa carte). */

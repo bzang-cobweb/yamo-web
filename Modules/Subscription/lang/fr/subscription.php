@@ -243,6 +243,8 @@ return [
         'saving' => '−:percent %',
         'trial' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
         'title' => 'Tarifs',
+        // Le titre de « Tarifs » des offres : leurs abonnements sont des packs (« renommer titre tarifs par packs »).
+        'offer_title' => 'Packs',
         'type' => 'Pour',
         'types' => [
             'offer' => 'Offres',

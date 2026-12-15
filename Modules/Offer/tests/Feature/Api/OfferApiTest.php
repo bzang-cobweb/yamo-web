@@ -121,6 +121,9 @@ class OfferApiTest extends TestCase
         // « Tarifs » sous « Mes offres » (décision 2026-12-14-tarifs-espace-annonceur).
         // « Mes packs » sous « Tarifs », toujours (contrat 2026-12-14-acheter-un-pack).
         $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'my_packs', 'partners', 'partner_pricing'], array_column($menu, 'key'));
+        // « Packs » pour les offres (« renommer titre tarifs par packs », « aussi le lien ») ; « Tarifs » pour les partenaires.
+        $labels = array_column($menu, 'label', 'key');
+        $this->assertSame(['Packs', 'Tarifs'], [$labels['offer_pricing'], $labels['partner_pricing']]);
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'received_bookings', 'partners', 'pricing'], array_column($profile, 'key'))));

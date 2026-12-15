@@ -53,7 +53,8 @@ class SubscriptionPricingTest extends TestCase
 
         // Visiteur compris ; une liste par type.
         $offers = $this->pricing('offer')->json('data');
-        $this->assertSame('Tarifs', $offers['title']);
+        // « Packs » pour les offres (« renommer titre tarifs par packs »).
+        $this->assertSame('Packs', $offers['title']);
         $this->assertSame([], $offers['filters']);
         // Un seul type par page, sans barre du bas (décision 2026-12-14-tarifs-un-seul-type).
         $this->assertEmpty($offers['section_tabs'] ?? []);
@@ -73,6 +74,8 @@ class SubscriptionPricingTest extends TestCase
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');
+        // Les partenaires gardent « Tarifs ».
+        $this->assertSame('Tarifs', $partners['title']);
         $this->assertSame('Partenaires', $partners['heading']['title']);
         $this->assertEmpty($partners['section_tabs'] ?? []);
         $this->assertSame('Un abonnement payé et validé pour être affiché.', $partners['heading']['subtitle']);
