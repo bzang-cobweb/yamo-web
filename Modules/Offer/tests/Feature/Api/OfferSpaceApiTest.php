@@ -123,8 +123,8 @@ class OfferSpaceApiTest extends TestCase
         $general = $this->asUser($owner)->getJson('/api/v1/lists/conversations')->json('data');
         $this->assertNotSame($general['name'], $list['name']);
         $this->assertSame(array_column($general['filters'], 'name'), array_column($list['filters'], 'name'));
-        // Son titre : « Offre · Messages », comme les autres pages ouvertes depuis la page d'une offre.
-        $this->assertSame('Offre · Messages', $list['title']);
+        // « Messages », et dessous le titre de l'offre, comme les autres pages ouvertes depuis la page d'une offre.
+        $this->assertSame(['Messages', $offer->getTranslation('title', 'fr')], [$list['title'], $list['subtitle']]);
         $about = collect($general['filters'])->keyBy('name')['about'];
         $this->assertSame(['radio', 'chips'], [$about['type'], $about['display']]);
         // Un sujet coché, avec les filtres du lien : ceux de cette offre seulement.
@@ -295,7 +295,7 @@ class OfferSpaceApiTest extends TestCase
         $checks = collect(app(DomainRegistry::class)->require()->qualityChecks($offer->fresh(), 'fr'));
         $percent = (int) floor(100 * $checks->where('ok', true)->count() / $checks->count());
         $this->assertLessThan(100, $percent);
-        $this->assertSame('Offre · Informations', $info['title']);
+        $this->assertSame(['Informations', $offer->getTranslation('title', 'fr')], [$info['title'], $info['subtitle']]);
         $this->assertSame(['progress'], array_keys($info['header']));
         $this->assertEqualsWithDelta($percent / 100, $info['header']['progress']['value'], 0.0001);
         $this->assertSame([Number::percentage($percent, locale: 'fr'), 'primary'], [$info['header']['progress']['label'], $info['header']['progress']['tone']]);

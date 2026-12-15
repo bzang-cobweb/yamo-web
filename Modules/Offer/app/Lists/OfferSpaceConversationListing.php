@@ -17,9 +17,14 @@ final class OfferSpaceConversationListing extends ConversationListing
         return 'offer.space.messages';
     }
 
-    /** « Offre · Messages », comme les autres pages ouvertes depuis la page d'une offre. */
+    /** « Messages », le libellé de son lien ; dessous, le titre de l'offre, comme les autres pages ouvertes depuis la page d'une offre. */
     public function titleFor(array $filters): string
     {
-        return OfferSpaceMenu::pageTitle((string) __('offer::offer.space.messages'));
+        return (string) __('offer::offer.space.messages');
+    }
+
+    public function subtitleFor(array $filters): ?string
+    {
+        return OfferSpaceMenu::pageSubtitle($filters['offer'] ?? null);
     }
 }

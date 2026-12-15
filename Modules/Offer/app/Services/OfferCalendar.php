@@ -18,7 +18,6 @@ use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Support\BookingSpaceMenu;
-use Modules\Offer\Support\OfferSpaceMenu;
 
 /**
  * Le calendrier d'une offre, vu par son propriétaire (décision
@@ -50,8 +49,7 @@ class OfferCalendar
         return [
             // Titre de la barre du haut : « Calendrier », à gauche ; dessous, petit et gris, le titre de l'offre (« page
             // detail calendrier d'une offre mettre calendrier comme titre et titre de l'offre comme sous-titre »).
-            // « Offre · Calendrier », comme les autres pages ouvertes depuis la page d'une offre.
-            'title' => OfferSpaceMenu::pageTitle((string) __('offer::booking.calendar.title', [], $locale)),
+            'title' => (string) __('offer::booking.calendar.title', [], $locale),
             'title_align' => 'left',
             'subtitle' => $this->offerTitle($offer, $locale),
             /** Plus de titre dans le contenu : il est dans la barre du haut. */

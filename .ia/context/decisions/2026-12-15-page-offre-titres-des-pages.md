@@ -1,18 +1,22 @@
-# `2026-12-15` — Pages ouvertes depuis la page d'une offre : « Offre · … » en titre
+# `2026-12-15` — Pages ouvertes depuis la page d'une offre : le libellé du lien en titre, l'offre dessous
 
 - **Type** : décision
 - **Question posée** : « liens dans page offre ouvrent chacun une page avec titre : offre · xxxx sauf lien pack »
   (humain, chat du 2026-12-15).
-- **Décision** : chaque page ouverte par un lien de la page d'une offre a pour titre « Offre · » suivi du libellé de ce
-  lien : « Offre · Informations », « Offre · Calendrier » (le titre de l'offre reste dessous), « Offre · Réservations »,
-  « Offre · Messages », « Offre · Avis ». Le lien « Pack » garde sa cible et son titre. « Statistiques » et « Supprimer »
-  s'ouvrent en panneau, pas en page : leur titre ne change pas.
-- **Mécanisme** : un seul assembleur, `OfferSpaceMenu::pageTitle()` (« Offre », `offer::offer.singular`, puis le
-  libellé) ; les listes propres à la page d'une offre (`OfferSpaceBookingListing`, `OfferSpaceConversationListing`,
-  `OfferSpaceReviewListing`) le servent par `titleFor()` ; le calendrier d'une offre (`OfferCalendar::month()`) et la
-  page « Informations » (`OfferSpaceMenu::information()`) aussi. Les listes du profil gardent leur titre.
-- **Remplace** : sur le titre seul, « Calendrier » en titre du calendrier d'une offre (« page detail calendrier d'une
-  offre mettre calendrier comme titre ») et « Réservations » (décision 2026-12-12-titre-reservations-recues).
-- **Portée** : serveur seulement ; tests `OfferSpaceApiTest`, `BookingApiTest`, `GuestReviewApiTest`,
+- **Décision** : chaque page ouverte par un lien de la page d'une offre a pour titre le libellé de ce lien, et dessous,
+  dans la barre, petit et gris, le titre de l'offre : « Informations », « Calendrier », « Réservations », « Messages »,
+  « Avis », sous « Appartement longue durée Akwa ». Une première version, « Offre · Réservations », a été remplacée le
+  même jour : « Offre » n'apprenait rien (on vient de sa page), et ne disait pas laquelle (« est-ce une bonne idée ou tu
+  as une meilleure ? » → « Oui, fais-le »). Le lien « Pack » garde sa cible et son titre. « Statistiques » et
+  « Supprimer » s'ouvrent en panneau : inchangés. La ligne sous un titre de barre est plus petite que lui (12 points,
+  « sous-titre en plus petit »), partout.
+- **Mécanisme** : `OfferSpaceMenu::pageSubtitle()` (le titre de l'offre dans la langue de la requête) ; les listes
+  propres à la page d'une offre (`OfferSpaceBookingListing`, `OfferSpaceConversationListing`, `OfferSpaceReviewListing`)
+  le servent par `subtitleFor()`, leur titre étant le libellé du lien ; la page « Informations » le sert en `subtitle` ;
+  le calendrier d'une offre le servait déjà. Les listes du profil gardent leur titre, sans ligne. App : un sous-menu
+  servi accepte `subtitle`, affiché dans la barre ; `BackHeader` dessine la ligne en 12 points.
+- **Prolonge** : le calendrier d'une offre (« page detail calendrier d'une offre mettre calendrier comme titre et titre
+  de l'offre comme sous-titre »), dont la forme devient celle de toutes ces pages.
+- **Portée** : serveur et app (nouvelle version, l'app n'étant pas déployée) ; tests `OfferSpaceApiTest`, `BookingApiTest`, `GuestReviewApiTest`,
   `OfferCalendarApiTest`.
 - **Tranché par** : humain.

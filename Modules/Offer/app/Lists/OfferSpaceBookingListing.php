@@ -21,9 +21,9 @@ final class OfferSpaceBookingListing extends ReceivedBookingListing
         return __('offer::offer.space.bookings');
     }
 
-    /** « Offre · Réservations », comme les autres pages ouvertes depuis la page d'une offre. */
-    public function titleFor(array $filters): string
+    /** Sous « Réservations », le titre de l'offre, comme les autres pages ouvertes depuis la page d'une offre. */
+    public function subtitleFor(array $filters): ?string
     {
-        return OfferSpaceMenu::pageTitle($this->title());
+        return OfferSpaceMenu::pageSubtitle($filters['offer'] ?? null);
     }
 }

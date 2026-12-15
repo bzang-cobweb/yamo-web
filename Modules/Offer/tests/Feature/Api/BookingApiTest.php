@@ -778,7 +778,9 @@ class BookingApiTest extends TestCase
         // Le titre de la page, le nom du lien qui l'ouvre : « Réservations reçues » ; depuis la page d'une offre,
         // « Réservations » (décision 2026-12-12-titre-reservations-recues).
         $this->assertSame('Réservations reçues', $requests['title']);
-        $this->assertSame('Offre · Réservations', $this->asUser($owner)->getJson("/api/v1/lists/offer.space.bookings?filter[offer]={$offer->getKey()}")->json('data.title'));
+        $list = $this->asUser($owner)->getJson("/api/v1/lists/offer.space.bookings?filter[offer]={$offer->getKey()}")->json('data');
+        // « Réservations », et dessous le titre de l'offre.
+        $this->assertSame(['Réservations', $offer->getTranslation('title', 'fr')], [$list['title'], $list['subtitle']]);
         $this->assertSame(['title' => '2 réservations à venir', 'subtitle' => null], $requests['heading']);
         // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
         $none = $this->asUser($owner)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}&filter[status][]=refused")->json('data');

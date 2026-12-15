@@ -15,9 +15,14 @@ final class OfferSpaceReviewListing extends MyReviewsListing
         return 'offer.space.reviews';
     }
 
-    /** « Offre · Avis », comme les autres pages ouvertes depuis la page d'une offre. */
+    /** « Avis », le libellé de son lien ; dessous, le titre de l'offre, comme les autres pages ouvertes depuis la page d'une offre. */
     public function titleFor(array $filters): string
     {
-        return OfferSpaceMenu::pageTitle((string) __('offer::offer.space.reviews_link'));
+        return (string) __('offer::offer.space.reviews_link');
+    }
+
+    public function subtitleFor(array $filters): ?string
+    {
+        return OfferSpaceMenu::pageSubtitle($filters[self::OFFER] ?? null);
     }
 }

@@ -78,12 +78,16 @@ final class OfferSpaceMenu
     }
 
     /**
-     * Le titre d'une page ouverte depuis la page d'une offre : « Offre · Réservations », le libellé de son lien
-     * (« liens dans page offre ouvrent chacun une page avec titre : offre · xxxx sauf lien pack »).
+     * Sous le titre d'une page ouverte depuis la page d'une offre (son lien : « Réservations »), dans la barre : le titre de
+     * l'offre, pour savoir laquelle (« Appartement longue durée Akwa ») ; `null` sans offre ou sans titre. Sauf « Pack »
+     * (décision 2026-12-15-page-offre-titres-des-pages).
      */
-    public static function pageTitle(string $label): string
+    public static function pageSubtitle(Offer|string|int|null $offer): ?string
     {
-        return Str::ucfirst((string) __('offer::offer.singular')).' · '.$label;
+        $offer = $offer instanceof Offer ? $offer : (is_numeric($offer) ? Offer::query()->find((int) $offer) : null);
+        $title = trim((string) $offer?->getTranslation('title', app()->getLocale()));
+
+        return $title === '' ? null : $title;
     }
 
     /** Le chemin de l'app qui l'ouvre. */
@@ -303,7 +307,8 @@ final class OfferSpaceMenu
         $percent = $checks->isEmpty() ? 100 : (int) floor(100 * $done / $checks->count());
 
         return [
-            'title' => self::pageTitle((string) __('offer::offer.space.information')),
+            'title' => __('offer::offer.space.information'),
+            'subtitle' => self::pageSubtitle($offer),
             'header' => [
                 // La barre : sa part remplie (0 à 1), et le pourcentage écrit dedans (« 60 % », au format de la langue) ;
                 // verte une fois complète, couleur de l'app sinon.
