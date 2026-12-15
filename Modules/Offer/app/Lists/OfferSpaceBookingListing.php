@@ -2,6 +2,8 @@
 
 namespace Modules\Offer\Lists;
 
+use Modules\Offer\Support\OfferSpaceMenu;
+
 /**
  * « Réservations » de la page d'une offre : la liste « Réservations reçues », sous un nom à elle, pour que ses filtres
  * et ceux de la liste du profil ne passent pas de l'une à l'autre (décision 2026-12-12-listes-de-la-page-offre).
@@ -17,5 +19,11 @@ final class OfferSpaceBookingListing extends ReceivedBookingListing
     public function title(): string
     {
         return __('offer::offer.space.bookings');
+    }
+
+    /** « Offre · Réservations », comme les autres pages ouvertes depuis la page d'une offre. */
+    public function titleFor(array $filters): string
+    {
+        return OfferSpaceMenu::pageTitle($this->title());
     }
 }

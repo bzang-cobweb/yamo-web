@@ -195,7 +195,8 @@ class GuestReviewApiTest extends TestCase
 
         $list = fn (array $filter): array => $this->api($this->owner, 'GET', '/api/v1/lists/offer.space.reviews?'.http_build_query(['filter' => $filter]))->assertOk()->json('data');
         $pending = $list($link()['filter']);
-        $this->assertSame((string) __('offer::review.mine.advertiser_title'), $pending['title']);
+        // « Offre · Avis », comme les autres pages ouvertes depuis la page d'une offre.
+        $this->assertSame('Offre · Avis', $pending['title']);
         $this->assertSame('1 avis à donner', $pending['heading']['title']);
         $this->assertSame([(string) $stay->getKey()], array_column($pending['items'], 'id'));
         // Les mêmes filtres que la liste du profil : le rôle et l'offre cachés, la vue en boutons.
