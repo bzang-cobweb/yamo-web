@@ -8,6 +8,8 @@ use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Offer;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * @extends Factory<Offer>
@@ -44,6 +46,7 @@ class OfferFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (Offer $offer): void {
+            $this->packed($offer);
             if ($this->unidentifiedOwner) {
                 return;
             }
@@ -51,6 +54,45 @@ class OfferFactory extends Factory
             if ($owner !== null && $owner->identified_at === null) {
                 $owner->forceFill(['identified_at' => now()])->save();
             }
+        });
+    }
+
+    /**
+     * Une offre fabriquée avec une période d'affichage est dans un pack aux mêmes dates : sans pack, elle n'est jamais
+     * affichée (décision 2026-12-15-offre-affichee-seulement-dans-un-pack). Son pack à elle, d'une place, sur une formule
+     * inactive (proposée nulle part) ; une offre sans dates, ou déjà dans un pack, n'en reçoit pas.
+     */
+    private function packed(Offer $offer): void
+    {
+        if ($offer->starts_at === null || $offer->expires_at === null || $offer->subscription_pack_id !== null) {
+            return;
+        }
+        $plan = Subscription::query()->firstOrCreate(
+            ['type' => 'offer', 'country_id' => $offer->country_id, 'active' => false, 'months' => 1, 'price' => 0, 'max_items' => 1],
+        );
+        $pack = SubscriptionPack::query()->create([
+            'type' => 'offer',
+            'user_id' => $offer->user_id,
+            'country_id' => $offer->country_id,
+            'subscription_id' => $plan->getKey(),
+            'max_items' => 1,
+            'starts_at' => $offer->starts_at,
+            'expires_at' => $offer->expires_at,
+        ]);
+        $offer->forceFill(['subscription_pack_id' => $pack->getKey()])->saveQuietly();
+    }
+
+    /**
+     * Dans aucun pack, même avec des dates : jamais affichée (la page d'une offre « Dans aucun pack ») ; son pack de
+     * fabrique retiré une fois créée.
+     */
+    public function unpacked(): static
+    {
+        return $this->afterCreating(function (Offer $offer): void {
+            $pack = $offer->subscription_pack_id;
+            $offer->forceFill(['subscription_pack_id' => null])->saveQuietly();
+            $offer->unsetRelation('subscriptionPack');
+            SubscriptionPack::query()->whereKey($pack)->delete();
         });
     }
 

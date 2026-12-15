@@ -515,6 +515,15 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     }
 
     /** Combien de jours avant sa fin « Prolonger » apparaît : le réglage de la page Application (décision 2026-12-04-delai-prolonger-par-type). */
+    /**
+     * Affichée seulement dans un pack : ses dates seules ne suffisent pas (décision
+     * 2026-12-15-offre-affichee-seulement-dans-un-pack).
+     */
+    public static function displayHolderColumn(): ?string
+    {
+        return 'subscription_pack_id';
+    }
+
     public static function extendDays(): int
     {
         return Setting::offerExtendDays();

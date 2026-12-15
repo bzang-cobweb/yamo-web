@@ -11,6 +11,8 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Subscription\Database\Seeders\OfferPackSeeder;
+use Modules\Subscription\Models\SubscriptionPack;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
@@ -29,6 +31,8 @@ class DemoSeederTest extends TestCase
         config(['offer.domain' => 'rental']);
         Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
         $this->seed(OfferDatabaseSeeder::class);
+        // Les formules de packs, dont celle de 20 offres des packs « Démo ».
+        $this->seed(OfferPackSeeder::class);
     }
 
     public function test_a_member_with_20_offers_in_cameroon_and_replaying_adds_nothing(): void
@@ -48,6 +52,13 @@ class DemoSeederTest extends TestCase
         // et un terrain à louer du visiteur 3 (décision 2026-12-06-contrat-vente), plus quatre ventes du visiteur 2 (décision
         // 2026-12-06-demo-ventes-yaounde), plus les quatre ventes du membre (décision 2026-12-06-demo-ventes-du-membre).
         $this->assertSame(39, Offer::query()->where('status', 'published')->count());
+        // Toutes affichées, chacune dans le pack « Démo » de son propriétaire, en cours ; un seul par propriétaire, même
+        // rejoué (décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
+        $this->assertSame(39, Offer::query()->where('status', 'published')->visibleToOthers()->count() + Offer::query()->where('status', 'published')->whereHas('user', fn ($user) => $user->whereNull('identified_at'))->count());
+        $this->assertSame(0, Offer::query()->where('status', 'published')->whereNull('subscription_pack_id')->count());
+        $packs = SubscriptionPack::query()->where('name', DemoSeeder::PACK_NAME)->get();
+        $this->assertSame($packs->pluck('user_id')->unique()->count(), $packs->count());
+        $packs->each(fn (SubscriptionPack $pack) => $this->assertTrue($pack->expires_at->gte(today()) && $pack->usedPlaces() <= $pack->max_items));
         $this->assertSame(11, Offer::query()->where('details->rental_type', 'sale')->count());
         $others = Offer::query()->whereRelation('user', 'email', 'demo-visiteur-1@example.test')->orderBy('id')->get();
         $this->assertSame(['demo-visiteur-1@example.test'], $others->map(fn (Offer $offer) => $offer->user->email)->unique()->values()->all());

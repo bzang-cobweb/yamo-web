@@ -30,6 +30,8 @@ use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\WishlistService;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * Données de démonstration, en développement seulement : un membre camerounais
@@ -171,18 +173,54 @@ class DemoSeeder extends Seeder
         }
     }
 
+    /** Le nom du pack de démonstration de chaque propriétaire. */
+    public const PACK_NAME = 'Démo';
+
     /**
-     * Une période d'affichage aux offres publiées de démonstration qui n'en ont pas (créées après la migration qui en
-     * posait une, comme les ventes, décision 2026-12-06-contrat-vente) : 90 jours à partir d'aujourd'hui ; sans elle,
-     * elles n'apparaissent dans aucune liste. Rejouable.
+     * Les offres publiées de démonstration ne s'affichent que dans un pack (décision
+     * 2026-12-15-offre-affichee-seulement-dans-un-pack) : chaque propriétaire de démonstration a un pack « Démo », en cours
+     * pour un mois, sur la formule de 20 offres du pays, où entrent ses offres publiées qui ne sont dans aucun pack. Les
+     * offres déjà dans un de ses packs n'en bougent pas. Rejouable : arrivé à son terme, il repart d'aujourd'hui (une démo
+     * qui vieillit reste utilisable, décision 2026-12-08-bouton-avis-selon-le-droit).
      */
     private function displayPeriods(User $member): void
     {
-        $owners = User::query()->where('email', $member->email)->orWhere('email', 'like', 'demo-visiteur-%@example.test')->pluck('id');
-        // Sans période, ou arrivée à son terme : une démo qui vieillit reste utilisable (décision
-        // 2026-12-08-bouton-avis-selon-le-droit).
-        Offer::query()->whereIn('user_id', $owners)->where('status', OfferStatusEnum::PUBLISHED)->where(fn ($period) => $period->whereNull('starts_at')->orWhereDate('expires_at', '<', today()))
-            ->update(['starts_at' => today()->toDateString(), 'expires_at' => today()->addDays(89)->toDateString()]);
+        $owners = User::query()->where('email', $member->email)->orWhere('email', 'like', 'demo-visiteur-%@example.test')->get();
+        foreach ($owners as $owner) {
+            $offers = Offer::query()->where('user_id', $owner->getKey())->where('status', OfferStatusEnum::PUBLISHED)->whereNull('subscription_pack_id')->get();
+            $pack = SubscriptionPack::query()->where('user_id', $owner->getKey())->where('type', 'offer')->where('name', self::PACK_NAME)->first();
+            if ($offers->isEmpty() && $pack === null) {
+                continue;
+            }
+            $pack ??= $this->demoPack($owner, $offers->first()?->country_id);
+            if ($pack === null) {
+                continue;
+            }
+            if ($pack->expires_at === null || $pack->expires_at->lt(today())) {
+                $pack->forceFill(['starts_at' => today(), 'expires_at' => today()->addMonthNoOverflow()->subDay()])->save();
+                $pack->syncMembers();
+            }
+            $pack->forceFill(['max_items' => max((int) $pack->max_items, $pack->usedPlaces() + $offers->count())])->save();
+            $offers->each(fn (Offer $offer) => $offer->joinPack($pack));
+        }
+    }
+
+    /** Son pack « Démo », sur la formule de 20 offres de son pays ; sans formule, aucun. */
+    private function demoPack(User $owner, ?int $countryId): ?SubscriptionPack
+    {
+        $plan = Subscription::query()->where('type', 'offer')->where('country_id', $countryId)->where('max_items', 20)->orderBy('id')->first();
+        if ($plan === null) {
+            return null;
+        }
+
+        return SubscriptionPack::query()->create([
+            'type' => 'offer',
+            'user_id' => $owner->getKey(),
+            'country_id' => $countryId,
+            'name' => self::PACK_NAME,
+            'subscription_id' => $plan->getKey(),
+            'max_items' => 20,
+        ]);
     }
 
     /**

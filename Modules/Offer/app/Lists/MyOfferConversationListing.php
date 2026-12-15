@@ -19,6 +19,15 @@ final class MyOfferConversationListing extends ConversationListing
         return 'offer.messages';
     }
 
+    /**
+     * « Concerne » fixé à « Offres » et caché : on est déjà dans ses offres ; leurs sujets restent proposés (« dans mes
+     * offres -> messages on affiche le filtre concerne pourtant on est dans les offres »).
+     */
+    protected function ownAbout(): ?string
+    {
+        return 'offers';
+    }
+
     /** @return Builder<Conversation> */
     public function query(): Builder
     {

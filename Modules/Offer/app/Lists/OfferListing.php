@@ -93,6 +93,8 @@ class OfferListing extends Listing
                 'label' => __('conversation::list.title'),
                 'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
                 'list' => MyOfferConversationListing::name(),
+                // Sans filtre servi : l'app garderait sinon le sien à chaque changement d'onglet, effaçant les filtres choisis ;
+                // « Concerne » est fixé par la liste elle-même.
                 'filter' => [],
                 'dot' => $this->hasUnreadOnMyOffers(),
             ],

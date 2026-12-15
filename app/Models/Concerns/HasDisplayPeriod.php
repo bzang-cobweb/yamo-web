@@ -10,7 +10,9 @@ use Illuminate\Support\Carbon;
  * condition de paiement (décisions 2026-12-03-periode-affichage-toujours et 2026-12-03-periode-a-la-publication) :
  * affiché seulement de son début à sa fin comprise, en jours (décision 2026-11-24-periode-payee-en-jours). Une date
  * vide rend la période invalide : pas affiché. Plus de période posée à la publication (décision
- * 2026-12-05-sans-abonnement-gratuit) : seule la validation d'un abonnement pose ou prolonge ces dates.
+ * 2026-12-05-sans-abonnement-gratuit) : seule la validation d'un abonnement pose ou prolonge ces dates. Une offre hors
+ * pack n'est jamais affichée, quelles que soient ses dates (`displayHolderColumn()`, décision
+ * 2026-12-15-offre-affichee-seulement-dans-un-pack).
  *
  * En scopes pour les requêtes et en méthodes pour un modèle chargé. Pour sa pastille, sa fin d'affichage (« … jusqu'au
  * 23 févr. 2027 ») et, les `extendDays()` derniers jours, un compte à rebours (« … expire dans 5 jours »,
@@ -39,6 +41,15 @@ trait HasDisplayPeriod
     /** Est-il publié (une offre publiée, un partenaire validé) ? Sinon, ni « Prolonger » ni affichage. */
     abstract public function isPublishedForDisplay(): bool;
 
+    /**
+     * La colonne qui doit être remplie pour que sa période compte : une offre n'est affichée que dans un pack (« pourquoi on
+     * a encore des offres qui sont affichées alors qu'elles ne sont dans aucun pack ? ») ; `null` : aucune (un partenaire).
+     */
+    public static function displayHolderColumn(): ?string
+    {
+        return null;
+    }
+
     /** Les deux bornes, des dates sans heure. */
     public function initializeHasDisplayPeriod(): void
     {
@@ -63,6 +74,9 @@ trait HasDisplayPeriod
     public function scopeDisplayStarted(Builder $query): void
     {
         $query->whereDate($query->qualifyColumn('starts_at'), '<=', today());
+        if (($holder = static::displayHolderColumn()) !== null) {
+            $query->whereNotNull($query->qualifyColumn($holder));
+        }
     }
 
     /** La règle de `scopeInDisplayPeriod()`, pour un modèle chargé. */
@@ -76,13 +90,21 @@ trait HasDisplayPeriod
     {
         $start = $this->getAttribute('starts_at');
 
-        return $start !== null && $start->lte(today());
+        return $start !== null && $start->lte(today()) && $this->hasDisplayHolder();
     }
 
     /** A-t-il ses deux dates ? Sans l'une d'elles, la période est invalide. */
     public function hasDisplayPeriod(): bool
     {
-        return $this->getAttribute('starts_at') !== null && $this->getAttribute('expires_at') !== null;
+        return $this->getAttribute('starts_at') !== null && $this->getAttribute('expires_at') !== null && $this->hasDisplayHolder();
+    }
+
+    /** Sa colonne obligatoire (`displayHolderColumn()`) est-elle remplie ? Sans colonne obligatoire, oui. */
+    public function hasDisplayHolder(): bool
+    {
+        $holder = static::displayHolderColumn();
+
+        return $holder === null || $this->getAttribute($holder) !== null;
     }
 
     /**

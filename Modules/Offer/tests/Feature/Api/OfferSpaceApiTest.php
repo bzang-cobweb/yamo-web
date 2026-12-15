@@ -60,7 +60,8 @@ class OfferSpaceApiTest extends TestCase
 
     private function home(User $owner, string $status = 'published'): Offer
     {
-        return Offer::factory()->for($owner, 'user')->create([
+        // Dans aucun pack : sa page dit « Dans aucun pack » (décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
+        return Offer::factory()->for($owner, 'user')->unpacked()->create([
             'status' => $status, 'price' => '45000', 'views_count' => 12, 'clicks_count' => 3,
             'details' => ['property_type' => 'studio', 'rental_type' => 'furnished'],
         ]);

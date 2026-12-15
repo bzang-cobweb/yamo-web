@@ -908,6 +908,17 @@ class BookingApiTest extends TestCase
         $this->assertSame(['offer.messages', true], [$tab()['list'], $tab()['dot']]);
         $links = array_column($this->asUser($owner)->getJson('/api/v1/lists/offer.messages')->assertOk()->json('data.items'), 'link');
         $this->assertEqualsCanonicalizing(['/conversations/'.$requestConversation->uuid, '/conversations/'.$exchangeConversation->uuid], $links);
+        // « Concerne » fixé à « Offres » et caché, même sans filtre ; leurs sujets proposés (« dans mes offres -> messages
+        // on affiche le filtre concerne pourtant on est dans les offres »).
+        // L'onglet ne sert pas de filtre : changer d'onglet n'efface pas ceux choisis. Les sujets, seulement ceux des offres,
+        // ne dépendent pas de « Concerne » (« s'assurer que les filtres ne sont pas partagés alors qu'ils ne devraient pas »).
+        $this->assertSame([], $tab()['filter']);
+        $filters = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.messages')->json('data.filters'))->keyBy('name');
+        $this->assertSame(['hidden', 'chips'], [$filters['about']['type'], $filters['topic']['type']]);
+        $this->assertSame(['offers'], array_values(array_unique(array_column($filters['topic']['options'], 'parent'))));
+        $this->assertSame([null, null], [$filters['topic']['visible_when'], $filters['topic']['depends_on']]);
+        // Un « Concerne » posé à la main ne fait pas sortir de ses offres.
+        $this->assertEqualsCanonicalizing($links, array_column($this->asUser($owner)->getJson('/api/v1/lists/offer.messages?filter[about]=partners')->json('data.items'), 'link'));
 
         // Lues toutes deux : plus de point, même avec sa propre demande non lue.
         app(MessageService::class)->markRead($requestConversation, $owner);

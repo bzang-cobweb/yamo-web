@@ -159,7 +159,8 @@ class OfferDetailApiTest extends TestCase
         $this->assertSame('Rent', $data['price']['label']);
         $this->assertStringEndsWith(' / month', $data['price']['value']);
         $this->assertNotContains(['label' => 'Rental type', 'value' => 'Rental'], $data['facts']);
-        $this->assertSame('Rental · Apartment · '.$data['location'], $data['composed_title']);
+        // Puis l'adresse montrée, sur sa ligne (« page détail offre afficher l'adresse après le titre composé »).
+        $this->assertSame(implode("\n", array_filter(['Rental · Apartment · '.$data['location'], $data['address']])), $data['composed_title']);
         $this->assertContains(['label' => 'Area', 'value' => '85 m²'], $data['facts']);
     }
 
@@ -315,6 +316,8 @@ class OfferDetailApiTest extends TestCase
             app('auth')->forgetGuards();
             $this->flushHeaders();
             $this->assertNull($this->show($offer)->json('data.address'));
+            // Ni sous le titre composé.
+            $this->assertStringNotContainsString('Njo-Njo', (string) $this->show($offer)->json('data.composed_title'));
         }
 
         // Ni adresse, ni ville, ni indication : pas de bloc « Localisation » (décision 2026-11-24-adresse-masquee-sans-ville).
@@ -326,6 +329,7 @@ class OfferDetailApiTest extends TestCase
         app('auth')->forgetGuards();
         $mine = $this->withToken($offer->user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson("/api/v1/offers/{$offer->getKey()}")->json('data');
         $this->assertStringStartsWith('Rue Njo-Njo 12', (string) $mine['address']);
+        $this->assertStringEndsWith("\n".$mine['address'], (string) $mine['composed_title']);
     }
 
     /**

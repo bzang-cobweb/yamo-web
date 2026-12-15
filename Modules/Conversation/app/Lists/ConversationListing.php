@@ -79,11 +79,32 @@ class ConversationListing extends Listing
         return null;
     }
 
-    /** Un filtre caché qui fixe « Concerne » : « Concerne » caché, ses sujets et leurs statuts visibles. */
+    /**
+     * Le « Concerne » d'une liste à elle (« Messages » de « Mes offres » : « offers ») : fixé et caché, ses sujets
+     * proposés ; `null` : choisi.
+     */
+    protected function ownAbout(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Le « Concerne » fixé : celui de la liste, sinon celui d'un filtre caché posé ; `null` sinon.
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    private function lockedAbout(array $filters): ?string
+    {
+        $own = $this->ownAbout();
+
+        return $own !== null && isset(self::$abouts[$own]) ? $own : self::fixedAbout($filters);
+    }
+
+    /** Un « Concerne » fixé (la liste, ou un filtre caché) : « Concerne » caché, ses sujets et leurs statuts visibles. */
     public function filtersFor(array $filters): array
     {
         $fields = $this->filters();
-        if (self::fixedAbout($filters) === null) {
+        if ($this->lockedAbout($filters) === null) {
             return $fields;
         }
 
@@ -166,36 +187,50 @@ class ConversationListing extends Listing
     /** @return list<Field> */
     public function filters(): array
     {
+        // Une liste qui fixe son « Concerne » (« Messages » de « Mes offres ») : caché, et ses sujets seuls, toujours
+        // visibles, sans dépendre d'une valeur de « Concerne » que l'app devrait garder (« s'assurer que les filtres ne sont
+        // pas partagés alors qu'ils ne devraient pas »).
+        $own = $this->ownAbout();
+        $abouts = $own !== null && isset(self::$abouts[$own]) ? [$own => self::$abouts[$own]] : self::$abouts;
+        $locked = count($abouts) === 1 && $own !== null;
+        $topic = Field::chips(self::TOPIC)
+            ->label((string) __('conversation::list.topic'))
+            ->options(collect($abouts)->flatMap(fn (array $about, string $key): array => array_map(
+                fn (array $topic): array => ['label' => ($topic['label'])(), 'parent' => $key],
+                $about['topics'],
+            ))->all());
+        if (! $locked) {
+            $topic->dependsOn(self::ABOUT)->visibleWhen(self::ABOUT, array_keys($abouts));
+        }
+
         return [
             // En premier, lues ou non, pour le lecteur : Tous (par défaut), Non lus, Lus (décision 2026-12-09-filtre-messages-lus).
             Field::segmented(self::READ)
                 ->label((string) __('conversation::list.read'))
                 ->options(['any' => (string) __('conversation::list.reads.any'), 'unread' => (string) __('conversation::list.reads.unread'), 'read' => (string) __('conversation::list.reads.read')])
                 ->default('any'),
-            // En puces qui défilent, une seule choisie à la fois (décision 2026-12-12-radios-en-puces).
-            Field::radio(self::ABOUT)
-                ->label((string) __('conversation::list.about'))
-                ->options(array_map(fn (array $about): string => ($about['label'])(), self::$abouts))
-                ->inChips(),
+            // En puces qui défilent, une seule choisie à la fois (décision 2026-12-12-radios-en-puces) ; fixé : caché.
+            $locked
+                ? Field::hidden(self::ABOUT)
+                : Field::radio(self::ABOUT)
+                    ->label((string) __('conversation::list.about'))
+                    ->options(array_map(fn (array $about): string => ($about['label'])(), $abouts))
+                    ->inChips(),
             // Ses sujets, ceux de « Concerne » choisi : demandes, messages sur une offre, abonnement d'une offre ; abonnement
             // d'un partenaire, validation.
-            Field::chips(self::TOPIC)
-                ->label((string) __('conversation::list.topic'))
-                ->options(collect(self::$abouts)->flatMap(fn (array $about, string $key): array => array_map(
-                    fn (array $topic): array => ['label' => ($topic['label'])(), 'parent' => $key],
-                    $about['topics'],
-                ))->all())
-                ->dependsOn(self::ABOUT)
-                ->visibleWhen(self::ABOUT, array_keys(self::$abouts)),
+            $topic,
             // Le statut d'un sujet, quand il est le seul coché : celui de la demande, de l'abonnement, de la validation
             // (décision 2026-12-09-filtre-messages-statuts).
-            ...collect(self::$abouts)->flatMap(fn (array $about, string $aboutKey): array => collect($about['topics'])
+            ...collect($abouts)->flatMap(fn (array $about, string $aboutKey): array => collect($about['topics'])
                 ->filter(fn (array $topic): bool => isset($topic['status']))
-                ->map(fn (array $topic, string $topicKey): Field => Field::chips(self::statusField($topicKey))
-                    ->label((string) __('conversation::list.status'))
-                    ->options(($topic['status']['options'])())
-                    ->visibleWhen(self::TOPIC, $topicKey)
-                    ->alsoVisibleWhen(self::ABOUT, $aboutKey))
+                ->map(function (array $topic, string $topicKey) use ($aboutKey, $locked): Field {
+                    $field = Field::chips(self::statusField($topicKey))
+                        ->label((string) __('conversation::list.status'))
+                        ->options(($topic['status']['options'])())
+                        ->visibleWhen(self::TOPIC, $topicKey);
+
+                    return $locked ? $field : $field->alsoVisibleWhen(self::ABOUT, $aboutKey);
+                })
                 ->values()->all())->all(),
             ...array_map(fn (string $name): Field => Field::hidden($name), array_keys(self::$hidden)),
         ];
@@ -228,7 +263,7 @@ class ConversationListing extends Listing
             $query->where('reader.unread_count', 0);
         }
         // Fixé par un filtre caché (l'offre), sinon choisi.
-        $about = self::$abouts[self::fixedAbout($filters) ?? (string) ($filters[self::ABOUT] ?? '')] ?? null;
+        $about = self::$abouts[$this->lockedAbout($filters) ?? (string) ($filters[self::ABOUT] ?? '')] ?? null;
         if ($about !== null) {
             ($about['apply'])($query);
         }

@@ -22,6 +22,8 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferAddress;
 use Modules\Offer\Models\OfferCategory;
 use Modules\Offer\Models\OfferInformation;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Tests\Concerns\MakesFormUploads;
 use Tests\TestCase;
 
@@ -674,8 +676,14 @@ class OfferApiTest extends TestCase
         $this->assertSame([null, null], [$offer->fresh()->starts_at, $offer->fresh()->expires_at]);
         $this->assertFalse($offer->fresh()->isVisibleToOthers());
         $this->assertTrue($offer->fresh()->canExtendDisplay());
-        // Un abonnement validé l'affiche : ses offres sont visibles des autres.
+        // Ses dates seules ne l'affichent pas : il lui faut un pack (décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
         $offer->fresh()->extendDisplay(1);
+        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+        $this->assertFalse(Offer::query()->visibleToOthers()->whereKey($offer->getKey())->exists());
+        // Dans un pack en cours, elle est visible des autres.
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 1]);
+        $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => $user->getKey(), 'country_id' => $offer->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 1, 'starts_at' => today(), 'expires_at' => today()->addMonth()]);
+        $offer->fresh()->joinPack($pack);
         $this->assertTrue($offer->fresh()->isVisibleToOthers());
 
         // Identification retirée : l'offre n'est plus visible que de lui, dans « Mes logements ».
