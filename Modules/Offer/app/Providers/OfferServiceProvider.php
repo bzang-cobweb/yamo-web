@@ -30,6 +30,7 @@ use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
+use Modules\Offer\Forms\OfferBlockDayForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
@@ -138,6 +139,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Formulaire et liste servis à l'app : indisponibles (404) sans domaine choisi.
         $this->app->make(FormRegistry::class)->register(OfferForm::class);
         $this->app->make(FormRegistry::class)->register(OfferDeleteForm::class);
+        $this->app->make(FormRegistry::class)->register(OfferBlockDayForm::class);
         // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).

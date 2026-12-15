@@ -404,9 +404,10 @@ return [
         'button' => 'Kalender',
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd, D. MMMM',
+        'block_text' => 'Niemand kann ihn mehr buchen.',
+        'block_text_refuse' => '{1} Die offene Buchung an diesem Tag wird abgelehnt und ihr Verfasser benachrichtigt.|[2,*] Die :count offenen Buchungen an diesem Tag werden abgelehnt und ihre Verfasser benachrichtigt.',
+        'block_submit' => 'Nicht verfügbar machen',
         'block' => ':date als nicht verfügbar markieren',
-        'block_confirm' => ':date als nicht verfügbar markieren? Niemand kann ihn mehr buchen.',
-        'block_confirm_refuse' => '{1} :date als nicht verfügbar markieren? Die offene Buchung für diesen Tag wird abgelehnt, die Person wird benachrichtigt.|[2,*] :date als nicht verfügbar markieren? Die :count offenen Buchungen für diesen Tag werden abgelehnt, die Personen werden benachrichtigt.',
         'blocked' => 'Tag als nicht verfügbar markiert.',
         'unblock' => ':date wieder verfügbar machen',
         'unblocked' => 'Tag wieder verfügbar.',

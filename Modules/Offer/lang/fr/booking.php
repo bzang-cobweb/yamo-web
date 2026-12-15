@@ -404,9 +404,10 @@ return [
         'button' => 'Calendrier',
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd D MMMM',
+        'block_text' => 'Plus personne ne pourra le réserver.',
+        'block_text_refuse' => '{1} La réservation en attente ce jour-là sera refusée, et son auteur prévenu.|[2,*] Les :count réservations en attente ce jour-là seront refusées, et leurs auteurs prévenus.',
+        'block_submit' => 'Rendre indisponible',
         'block' => 'Rendre indisponible le :date',
-        'block_confirm' => 'Rendre indisponible le :date ? Plus personne ne pourra le réserver.',
-        'block_confirm_refuse' => '{1} Rendre indisponible le :date ? La réservation en attente ce jour-là sera refusée, et son auteur prévenu.|[2,*] Rendre indisponible le :date ? Les :count réservations en attente ce jour-là seront refusées, et leurs auteurs prévenus.',
         'blocked' => 'Jour rendu indisponible.',
         'unblock' => 'Rendre disponible le :date',
         'unblocked' => 'Jour de nouveau disponible.',

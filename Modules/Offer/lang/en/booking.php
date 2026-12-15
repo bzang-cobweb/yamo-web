@@ -404,9 +404,10 @@ return [
         'button' => 'Calendar',
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd, MMMM D',
+        'block_text' => 'No one will be able to book it any more.',
+        'block_text_refuse' => '{1} The pending booking that day will be declined, and its author notified.|[2,*] The :count pending bookings that day will be declined, and their authors notified.',
+        'block_submit' => 'Make unavailable',
         'block' => 'Make :date unavailable',
-        'block_confirm' => 'Make :date unavailable? No one will be able to booking it.',
-        'block_confirm_refuse' => '{1} Make :date unavailable? The pending booking on that day will be declined and its author notified.|[2,*] Make :date unavailable? The :count pending bookings on that day will be declined and their authors notified.',
         'blocked' => 'Day made unavailable.',
         'unblock' => 'Make :date available',
         'unblocked' => 'Day available again.',

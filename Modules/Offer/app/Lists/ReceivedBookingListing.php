@@ -255,6 +255,17 @@ class ReceivedBookingListing extends Listing
             ->orderByDesc('id');
     }
 
+    /** Le titre de l'offre sur ses cartes ; sans, dans le calendrier d'une offre, qui la nomme déjà. */
+    private bool $withOfferTitle = true;
+
+    /** Ses cartes sans le titre de l'offre (le calendrier d'une offre). */
+    public function withoutOfferTitle(): static
+    {
+        $this->withOfferTitle = false;
+
+        return $this;
+    }
+
     public function item(Model $record): ListItem
     {
         /** @var Booking $record */
@@ -269,7 +280,7 @@ class ReceivedBookingListing extends Listing
         // « Laisser votre avis » sur la carte : sans la pastille « Terminée », qui le dit déjà (décision
         // 2026-12-12-avis-sans-pastille-terminee).
         $reviewable = $reader !== null && app(BookingSpaceMenu::class)->reviewButton($record, $reader) !== null;
-        $item = OfferRequestItem::make($record, $locale, $reader, withStatus: ! $reviewable)
+        $item = OfferRequestItem::make($record, $locale, $reader, withStatus: ! $reviewable, withOfferTitle: $this->withOfferTitle)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record))
             ->quote(is_string($message) && trim($message) !== '' ? Str::of($message)->trim()->before("\n")->squish()->value() : null);

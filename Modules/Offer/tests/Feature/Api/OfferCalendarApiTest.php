@@ -408,7 +408,11 @@ class OfferCalendarApiTest extends TestCase
         $card = $day['items'][0];
         $received = collect($this->asUser($offer->user)->getJson("/api/v1/lists/offer.bookings.received?filter[offer]={$offer->getKey()}")->json('data.items'))->firstWhere('id', (string) $pending->getKey());
         // Le même statut, placé à droite dans le calendrier (décision 2026-12-07-calendrier-statut-a-droite).
-        $this->assertSame([$received['title'], $received['subtitle'], $received['detail'] ?? null, $received['image_layout']], [$card['title'], $card['subtitle'], $card['detail'] ?? null, $card['image_layout']]);
+        // Sans le titre de l'offre : le calendrier est le sien (« dans page detail calendrier cards enlever le titre de
+        // l'offre ») ; la liste le garde.
+        $this->assertStringStartsWith($offer->getTranslation('title', 'fr')."\n", $received['subtitle']);
+        $withoutOffer = substr($received['subtitle'], strlen($offer->getTranslation('title', 'fr')) + 1);
+        $this->assertSame([$received['title'], $withoutOffer, $received['detail'] ?? null, $received['image_layout']], [$card['title'], $card['subtitle'], $card['detail'] ?? null, $card['image_layout']]);
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).
@@ -423,11 +427,18 @@ class OfferCalendarApiTest extends TestCase
         // Le jour en toutes lettres (décision 2026-12-02-calendrier-sans-erreur).
         $long = today()->addDays(41)->locale('fr')->isoFormat('dddd D MMMM');
         // « Indisponible » plutôt que « bloquer » (décision 2026-12-02-jour-indisponible).
-        // La confirmation dit que la demande en attente sera refusée, sans nommer son auteur (décisions
+        // Le bouton ouvre un formulaire en panneau à la hauteur de son contenu (« faire un formulaire qui s'ouvre dans un
+        // panel avec hauteur adaptée ») ; il dit que la demande en attente sera refusée, sans nommer son auteur (décisions
         // 2026-12-02-indisponible-refuse-les-demandes et 2026-12-02-indisponible-sans-noms).
-        $this->assertSame(['Rendre indisponible le '.$long, 'Rendre indisponible le '.$long.' ? La réservation en attente ce jour-là sera refusée, et son auteur prévenu.'], [$day['action']['label'], $day['action']['confirm']]);
-        $this->assertStringNotContainsString((string) $pending->user->full_name, $day['action']['confirm']);
-        $this->assertSame(['method' => 'PUT', 'endpoint' => "/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(41)}"], array_intersect_key($day['action']['submission'], ['method' => 1, 'endpoint' => 1]));
+        $record = $offer->getKey().'.'.$this->date(41);
+        $this->assertSame(['Rendre indisponible le '.$long, ['form' => 'offer.calendar.block', 'record' => $record], 'sheet', null, null], [$day['action']['label'], $day['action']['form'], $day['action']['opens_in'], $day['action']['confirm'], $day['action']['submission']]);
+        $form = $this->asUser($offer->user)->getJson('/api/v1/forms/offer.calendar.block?record='.$record)->assertOk()->json('data');
+        // « Rendre indisponible » dans la barre, la date en titre du formulaire.
+        $this->assertSame(['Rendre indisponible', 'Rendre indisponible le '.$long, 'La réservation en attente ce jour-là sera refusée, et son auteur prévenu.', true], [$form['navigation_title'], $form['title'], $form['description'], $form['fit_content']]);
+        $this->assertStringNotContainsString((string) $pending->user->full_name, $form['description']);
+        $this->assertSame(['Rendre indisponible', 'PUT', "/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(41)}", true, 'back'], [$form['submit']['label'], $form['submit']['method'], $form['submit']['endpoint'], $form['submit']['destructive'], $form['submit']['success']['action']]);
+        $this->asUser($this->member())->getJson('/api/v1/forms/offer.calendar.block?record='.$record)->assertNotFound();
+        $this->asUser($offer->user)->getJson('/api/v1/forms/offer.calendar.block?record=abc')->assertNotFound();
 
         // Un jour libre ; un jour pris par un séjour accepté ne se bloque pas.
         $free = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(30)}")->json('data');
@@ -447,8 +458,8 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame('Rendre disponible le '.today()->addDays(30)->locale('fr')->isoFormat('dddd D MMMM'), $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar/{$this->date(30)}")->json('data.action.label'));
         $this->asUser($offer->user)->deleteJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(30)}")->assertNoContent();
         $this->assertSame(0, $offer->blockedDates()->count());
-        // Sans demande en attente : la confirmation simple.
-        $this->assertSame('Rendre indisponible le '.today()->addDays(30)->locale('fr')->isoFormat('dddd D MMMM').' ? Plus personne ne pourra le réserver.', $free['action']['confirm']);
+        // Sans demande en attente : le texte simple.
+        $this->assertSame('Plus personne ne pourra le réserver.', $this->asUser($offer->user)->getJson('/api/v1/forms/offer.calendar.block?record='.$free['action']['form']['record'])->json('data.description'));
 
         // Rendre indisponible un jour qui a une demande en attente : elle est refusée, avec « Ces dates ne sont plus
         // disponibles. », et son membre prévenu ; une demande en attente un autre jour ne bouge pas.

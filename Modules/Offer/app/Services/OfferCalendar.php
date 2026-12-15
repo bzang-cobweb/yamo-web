@@ -13,6 +13,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Forms\OfferBlockDayForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
@@ -231,7 +232,9 @@ class OfferCalendar
      */
     public function day(Offer $offer, Carbon $day, Authenticatable $owner, string $locale): array
     {
-        $listing = new ReceivedBookingListing($owner);
+        // Ses cartes sans le titre de l'offre : le calendrier est le sien (« dans page detail calendrier cards enlever le
+        // titre de l'offre ») ; celui de toutes les offres le garde.
+        $listing = (new ReceivedBookingListing($owner))->withoutOfferTitle();
         $bookings = $this->bookings($offer, $day, $day->copy()->addDay())
             ->filter(fn (Booking $booking): bool => $booking->type === BookingTypeEnum::VISIT ? $this->visitsOn($booking, $day) : $this->coversNight($booking, $day));
         $isBlocked = $offer->blockedDates()->whereDate('date', $day->toDateString())->exists();
@@ -248,13 +251,17 @@ class OfferCalendar
             } elseif ($hasAccepted) {
                 $note = __('offer::booking.calendar.block_accepted', [], $locale);
             } else {
-                // La confirmation dit combien de demandes en attente seront refusées, sans nommer leurs auteurs (décision
-                // 2026-12-02-indisponible-sans-noms).
-                $pending = app(OfferAvailability::class)->pendingOn($offer, $day)->count();
-                $confirm = $pending === 0
-                    ? __('offer::booking.calendar.block_confirm', $date, $locale)
-                    : trans_choice('offer::booking.calendar.block_confirm_refuse', $pending, [...$date, 'count' => $pending], $locale);
-                $action = $this->action(__('offer::booking.calendar.block', $date, $locale), 'destructive', $confirm, Submission::toRoute('api.v1.offers.blocked-dates.save', SuccessAction::BACK, __('offer::booking.calendar.blocked', [], $locale), parameters: $parameters));
+                // Son formulaire, dans un panneau à la hauteur de son contenu : ce qui suit (combien de demandes en attente
+                // seront refusées, sans nommer leurs auteurs, décision 2026-12-02-indisponible-sans-noms), puis « Rendre
+                // indisponible » (« faire un formulaire qui s'ouvre dans un panel avec hauteur adaptée »).
+                $action = [
+                    'label' => __('offer::booking.calendar.block', $date, $locale),
+                    'style' => 'destructive',
+                    'confirm' => null,
+                    'submission' => null,
+                    'form' => ['form' => OfferBlockDayForm::name(), 'record' => OfferBlockDayForm::record($offer, $day)],
+                    'opens_in' => 'sheet',
+                ];
             }
         }
 
