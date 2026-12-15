@@ -79,16 +79,14 @@ final class PackAddForm extends Form
         return (string) __('subscription::subscription.pack.add');
     }
 
-    /** « Pack de 10 offres · 6 places libres ». */
+    /** « Les terrains à vendre · 1/5 places » : son nom, ses places occupées sur ses places (« nom du pack . x/y places »). */
     public function subtitle(): ?string
     {
         if ($this->pack === null) {
             return null;
         }
-        $free = $this->pack->freePlaces();
 
-        // Son nom, et « 8 places libres sur 10 » (décision 2026-12-15-page-pack-infos-en-tete).
-        return $this->pack->displayLabel().' · '.trans_choice('subscription::subscription.pack.free_places_of', $free, ['count' => $free, 'total' => $this->pack->max_items]);
+        return $this->pack->displayLabel().' · '.trans_choice('subscription::subscription.pack.places_used', (int) $this->pack->max_items, ['used' => $this->pack->usedPlaces(), 'count' => $this->pack->max_items]);
     }
 
     /** À sa hauteur maximale : une longue liste d'offres à parcourir (« le panel du sélecteur avec hauteur max »). */

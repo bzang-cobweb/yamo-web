@@ -116,8 +116,9 @@ class OfferCalendarApiTest extends TestCase
 
         $data = $this->asUser($offer->user)->getJson("/api/v1/offers/{$offer->getKey()}/calendar")->assertOk()->json('data');
         $this->assertSame(today()->format('Y-m'), $data['month']);
-        // Le titre de l'offre dans la barre du haut, à gauche ; plus dans le contenu (décision 2026-12-02-calendrier-offre-titre).
-        $this->assertSame([$offer->getTranslation('title', 'fr'), 'left', null], [$data['title'], $data['title_align'], $data['heading']]);
+        // « Calendrier » dans la barre du haut, à gauche, le titre de l'offre dessous ; rien dans le contenu (« page detail
+        // calendrier d'une offre mettre calendrier comme titre et titre de l'offre comme sous-titre »).
+        $this->assertSame(['Calendrier', $offer->getTranslation('title', 'fr'), 'left', null], [$data['title'], $data['subtitle'], $data['title_align'], $data['heading']]);
         // Ni titre composé, ni adresse, ni indications (décision 2026-12-02-calendrier-offre-titre).
         $this->assertSame([null, null, null], [$data['composed_title'], $data['address'], $data['indication']]);
         $this->assertSame(today()->daysInMonth, count($data['days']));

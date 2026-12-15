@@ -229,6 +229,10 @@ class SubscriptionService
      */
     public function choose(Subscribable&Model $target, mixed $choice, ?User $user): void
     {
+        // Un pack coché dans la liste (« Choisir un pack ») : une liste d'un seul choix.
+        if (is_array($choice)) {
+            $choice = count($choice) === 1 ? reset($choice) : null;
+        }
         if (is_string($choice) && str_starts_with($choice, 'pack.')) {
             $this->join($target, substr($choice, 5));
 

@@ -19,6 +19,9 @@ use LogicException;
  */
 final class Field
 {
+    /** By default, an in-panel list shows its search box from this many options (« la recherche ne s'affiche qu'à partir d'un certain nombre d'options […] par défaut 10 »). */
+    public const SEARCH_FROM = 10;
+
     private ?string $label = null;
 
     private ?string $placeholder = null;
@@ -54,6 +57,9 @@ final class Field
     private bool $searchable = false;
 
     private ?int $searchLimit = null;
+
+    /** From how many options the search box of an in-panel list shows (`searchFrom()`); 10 by default. */
+    private int $searchFrom = self::SEARCH_FROM;
 
     private ?int $maxSelected = null;
 
@@ -670,6 +676,18 @@ final class Field
     {
         $this->searchable = $searchable;
         $this->searchLimit = $limit;
+
+        return $this;
+    }
+
+    /**
+     * An in-panel list (`inList()`) shows its search box only from `$count` options (10 by default, `SEARCH_FROM`);
+     * fewer, the options alone (« la recherche ne s'affiche qu'à partir d'un certain nombre d'options passé en
+     * paramètre »).
+     */
+    public function searchFrom(int $count): self
+    {
+        $this->searchFrom = max(0, $count);
 
         return $this;
     }
@@ -1474,6 +1492,8 @@ final class Field
             'searchable' => $this->searchable,
             /** At most this many options shown, the search finds the others; absent: the app's default. */
             ...($this->searchLimit === null ? [] : ['search_limit' => $this->searchLimit]),
+            /** An in-panel list with a search: the search shows from this many options. */
+            ...($this->searchable && $this->display === 'list' ? ['search_from' => $this->searchFrom] : []),
             /** At most this many options ticked (decision 2026-12-15-selecteur-dans-le-panneau); absent: no limit. */
             ...($this->maxSelected === null ? [] : ['max_selected' => $this->maxSelected]),
             /** A filter without the « Tous » option; absent: with it (decision 2026-11-25-region-sans-tous). */

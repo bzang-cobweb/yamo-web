@@ -14,7 +14,6 @@ use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\OfferBlockDayForm;
-use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -48,12 +47,11 @@ class OfferCalendar
         $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
 
         return [
-            /** Titre de la barre du haut : le titre saisi de l'offre, à gauche (décision 2026-12-02-calendrier-offre-titre). */
-            'title' => $this->offerTitle($offer, $locale),
+            // Titre de la barre du haut : « Calendrier », à gauche ; dessous, petit et gris, le titre de l'offre (« page
+            // detail calendrier d'une offre mettre calendrier comme titre et titre de l'offre comme sous-titre »).
+            'title' => (string) __('offer::booking.calendar.title', [], $locale),
             'title_align' => 'left',
-            // Sous le titre de la barre, le titre composé (« Location meublée · Studio · Douala »), petit et gris (décision
-            // 2026-12-08-calendrier-titre-compose-dans-la-barre).
-            'subtitle' => OfferCardTitle::of($offer, $locale)[1],
+            'subtitle' => $this->offerTitle($offer, $locale),
             /** Plus de titre dans le contenu : il est dans la barre du haut. */
             'heading' => null,
             /** Ni titre composé, ni adresse, ni indications : la grille sous la barre du haut (décision 2026-12-02-calendrier-offre-titre). */

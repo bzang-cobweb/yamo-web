@@ -219,7 +219,7 @@ return [
         'menu_rename' => 'Umbenennen',
         'menu_delete' => 'Löschen',
         'name_label' => 'Name',
-        'free_places_of' => '{0} Kein freier Platz von :total|{1} :count freier Platz von :total|[2,*] :count freie Plätze von :total',
+        'places_used' => '{1} :used/:count Platz|[2,*] :used/:count Plätze',
         'rename' => 'Paket umbenennen',
         'rename_submit' => 'Speichern',
         'renamed' => 'Paket umbenannt.',

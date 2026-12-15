@@ -252,14 +252,22 @@ class PackPurchaseTest extends TestCase
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->assertOk()->json('data');
         $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
         $this->assertSame(['pack.'.$pack->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
-        $this->assertSame(['Choisir un pack', 'Ajouter au pack', null], [$form['navigation_title'], $form['submit']['label'], $form['description']]);
+        $this->assertSame(['Ajouter au pack', null], [$form['submit']['label'], $form['description']]);
+        // « Choisir un pack » dans la barre ; le nom de l'offre seul en tête du formulaire, sans sous-titre ni note (« oui,
+        // juste le nom de l'offre », puis « annuler » le titre déplacé dans le formulaire).
+        $this->assertSame(['Choisir un pack', $offer->subscriptionTitle('fr'), null], [$form['navigation_title'], $form['title'], $form['notice']]);
+        // Son adresse sous son nom (« mettre l'adresse »).
+        $this->assertSame($offer->addressLine(), $form['subtitle']);
+        // Centrés (« centrer titre et sous titre formulaire »).
+        $this->assertSame('center', $form['title_align']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $two->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
 
         // Dans un pack, aucun autre avec une place : sa ligne mène à « Tarifs » ; plus de « Choisir un pack » en bas
         // (« page offre lien pack : […] si non choix depuis tarifs »). Son pack, renvoyé, ne change rien.
         $this->assertSame('subscription.pricing.offer', $entry($offer)['list']);
-        $this->assertStringEndsWith('1 sur 2 offres', $entry($offer)['description']);
+        // Sa deuxième ligne : le nom de son pack seul.
+        $this->assertSame($pack->fresh()->displayLabel('fr'), $entry($offer)['description']);
         $this->assertNull($footer($offer));
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
         $this->assertSame((int) $pack->getKey(), (int) $offer->fresh()->subscription_pack_id);
@@ -274,9 +282,18 @@ class PackPurchaseTest extends TestCase
         $this->assertNull($footer($offer));
         $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->json('data.fields'))->firstWhere('name', 'subscription');
         $this->assertSame(['pack.'.$pack->getKey(), 'pack.'.$second->getKey()], array_column($field['options'], 'value'));
-        $this->assertSame('pack.'.$pack->getKey(), $field['default']);
+        // Une liste à cocher, comme « Ajouter des offres », un seul pack (« utiliser ce genre de formulaire pour choisir un
+        // pack »).
+        $this->assertSame(['multiselect', 'list', 1, true, ['pack.'.$pack->getKey()]], [$field['type'], $field['display'], $field['max_selected'], $field['searchable'], $field['default']]);
+        // Sa recherche à partir de 10 packs, par défaut (« la recherche ne s'affiche qu'à partir d'un certain nombre
+        // d'options passé en paramètre par défaut 10 »).
+        $this->assertSame(10, $field['search_from']);
+        // À la hauteur maximale du panneau ; la fin de chaque pack dans sa ligne (« indiquer la date dans les options »).
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->json('data');
+        $this->assertFalse($form['fit_content']);
+        $this->assertStringEndsWith($second->fresh()->expires_at->copy()->locale('fr')->isoFormat('ll'), $field['options'][1]['hint']);
         // Cocher l'autre : elle y passe, aux dates de ce pack ; sa place dans le premier se libère.
-        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$second->getKey()])->assertNoContent();
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => ['pack.'.$second->getKey()]])->assertNoContent();
         $this->assertSame([(int) $second->getKey(), $second->fresh()->expires_at->toDateString()], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at->toDateString()]);
         $this->assertSame([0, 1], [$pack->fresh()->usedPlaces(), $second->fresh()->usedPlaces()]);
     }

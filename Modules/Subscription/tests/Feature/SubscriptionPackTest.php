@@ -113,12 +113,13 @@ class SubscriptionPackTest extends TestCase
         // Sans nom, « Pack 3 offres » ; nommé, son nom, sa taille en deuxième ligne (« choisir un pack, ajouter le nom du
         // pack dans la radio button »).
         $this->assertSame('Pack 3 offres', $option['label']);
-        // Son prix par mois, puis ses places libres (« ajouter aussi le prix »).
-        $this->assertStringStartsWith($pack->priceLabel('fr').' · 3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
+        // Ses offres sur ses places (« x/y offres »), puis sa fin ; sans son prix (« oui, retirer le prix »).
+        $this->assertStringStartsWith('0/3 offres · jusqu’au ', str_replace("'", '’', $option['hint']));
         $pack->update(['name' => 'Les stars']);
         $option = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data.fields'))->firstWhere('name', 'subscription')['options'][0];
         $this->assertSame('Les stars', $option['label']);
-        $this->assertStringStartsWith('Pack 3 offres · '.$pack->priceLabel('fr').' · 3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
+        // Nommé : plus de « Pack 3 offres », « 0/3 offres » le dit (« remplace pack x offres »).
+        $this->assertSame('0/3 offres · jusqu’au '.$pack->expires_at->copy()->locale('fr')->isoFormat('ll'), str_replace("'", '’', $option['hint']));
 
         // Ajoutée à la main : les dates du pack, sans nouvel abonnement.
         $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
@@ -128,9 +129,9 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame([today()->toDateString(), $end], $this->dates($b));
         $this->assertSame([today()->toDateString(), $end], $this->dates($c));
         $this->assertSame(1, UserSubscription::query()->count());
-        // Sa page : « Pack · 3 sur 3 offres ».
+        // Sa page : le nom de son pack seul (« page offre lien pack mettre juste le nom du pack dans la 2eme ligne »).
         $line = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$b->getKey())->json('data'))->firstWhere('key', 'subscription')['description'];
-        $this->assertStringEndsWith('Pack · 3 sur 3 offres', $line);
+        $this->assertSame($pack->fresh()->displayLabel('fr'), $line);
 
         // Plein : la quatrième ne se voit plus proposer de « Choisir un pack », et le serveur le refuse.
         $this->assertNull($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$d->getKey())->json('footer'));
@@ -211,7 +212,7 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame([], $service->plansFor($pack->fresh())->modelKeys());
         // Mais le pack en cours se voit toujours : la page de l'offre, son pack, son historique.
         $line = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription')['description'];
-        $this->assertStringEndsWith('Pack · 1 sur 3 offres', $line);
+        $this->assertSame($pack->fresh()->displayLabel('fr'), $line);
         $history = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'pack.'.$pack->getKey()]]))->assertOk()->json('data.items');
         $this->assertCount(1, $history);
     }

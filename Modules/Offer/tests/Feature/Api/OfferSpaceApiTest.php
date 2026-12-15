@@ -104,7 +104,8 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame([['label' => 'Publiée', 'tone' => 'success'], $offer->fresh()->displayTag('fr')], $page['header']['tags']);
 
         $links = collect($page['data'])->keyBy('key');
-        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'reviews', 'subscription', 'statistics'], $links->keys()->all());
+        // « Pack » avant « Avis » (« page offre, inverser position liens pack et avis »).
+        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'subscription', 'reviews', 'statistics'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         // « Messages » : la liste « Messages », limitée à l'offre par un filtre caché, ni visible ni effaçable, qui fixe

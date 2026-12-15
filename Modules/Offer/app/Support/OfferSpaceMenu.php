@@ -159,6 +159,16 @@ final class OfferSpaceMenu
             'list' => OfferSpaceConversationListing::name(),
             'filter' => ['offer' => (string) $offer->getKey(), ConversationListing::ABOUT => 'offers'],
         ]);
+        // « Pack », avant « Avis » (« page offre, inverser position liens pack et avis ») ; (contrat 2026-12-14-acheter-un-pack) : dans un pack, son nom ; sinon « Dans aucun pack ». Un pack du compte a une place : « Choisir un pack », son pack actuel coché ; sinon « Tarifs » (« page offre
+        // lien pack : si il y a au moins 1 pack avec de la place, proposer le formulaire […] si non choix depuis tarifs »).
+        $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
+        $pack = $offer->subscriptionPack;
+        if ($pack !== null || $offer->canHoldPackPlace()) {
+            // Dans un pack, son nom seul (« page offre lien pack mettre juste le nom du pack dans la 2eme ligne »).
+            $packLine = $pack === null ? (string) __('subscription::subscription.pack.none') : $pack->displayLabel($locale);
+            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferPricingListing::name(), 'filter' => []];
+            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
+        }
         // « Avis » : en deuxième ligne,
         // le nombre d'avis qu'il peut donner, selon la règle des avis : une fois l'avis du membre donné (décision
         // 2026-12-07-avis-proprietaire-page-demande, contrat 2026-12-09-avis-sans-conversation).
@@ -173,16 +183,6 @@ final class OfferSpaceMenu
                 MyReviewsListing::VIEW => $toReview === 0 ? MyReviewsListing::RECEIVED : MyReviewsListing::PENDING,
             ],
         ]);
-        // « Pack » (contrat 2026-12-14-acheter-un-pack) : dans un pack, son affichage et ses places ; sinon « Dans aucun
-        // pack ». Un pack du compte a une place : « Choisir un pack », son pack actuel coché ; sinon « Tarifs » (« page offre
-        // lien pack : si il y a au moins 1 pack avec de la place, proposer le formulaire […] si non choix depuis tarifs »).
-        $extend = ExtendAction::record($offer, $gate->allows('extend', $offer));
-        $pack = $offer->subscriptionPack;
-        if ($pack !== null || $offer->canHoldPackPlace()) {
-            $packLine = $pack === null ? (string) __('subscription::subscription.pack.none') : implode(' · ', array_filter([$offer->displayTag($locale)['label'], $pack->usedLabel($locale)]));
-            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferPricingListing::name(), 'filter' => []];
-            $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
-        }
         // « Statistiques » : ses vues, ses clics, ses favoris et sa note.
         $views = (int) $offer->views_count;
         $saves = $this->saves($offer);

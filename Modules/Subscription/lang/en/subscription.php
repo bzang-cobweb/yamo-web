@@ -219,7 +219,7 @@ return [
         'menu_rename' => 'Rename',
         'menu_delete' => 'Delete',
         'name_label' => 'Name',
-        'free_places_of' => '{0} No free place out of :total|{1} :count free place out of :total|[2,*] :count free places out of :total',
+        'places_used' => '{1} :used/:count place|[2,*] :used/:count places',
         'rename' => 'Rename the pack',
         'rename_submit' => 'Save',
         'renamed' => 'Pack renamed.',

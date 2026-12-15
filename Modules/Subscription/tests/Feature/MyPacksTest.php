@@ -188,7 +188,8 @@ class MyPacksTest extends TestCase
         $option = collect($field['options'])->firstWhere('value', (string) $b->getKey());
         $this->assertSame([$b->getTranslation('title', 'fr'), 'Rue Joss, Douala'], [$option['label'], $option['hint']]);
         $this->assertEqualsCanonicalizing([(string) $b->getKey(), (string) $c->getKey(), (string) $d->getKey(), (string) $draft->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
-        $this->assertSame('Pack 3 offres · 2 places libres sur 3', $form['subtitle']);
+        // « nom du pack . x/y places » : ses places occupées sur ses places.
+        $this->assertSame('Pack 3 offres · 1/3 places', $form['subtitle']);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.add?record='.$pack->getKey())->assertNotFound();
 
         $url = '/api/v1/subscription-packs/'.$pack->getKey().'/offers';

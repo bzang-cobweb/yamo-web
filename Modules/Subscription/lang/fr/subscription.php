@@ -223,7 +223,7 @@ return [
         'menu_rename' => 'Renommer',
         'menu_delete' => 'Supprimer',
         'name_label' => 'Nom',
-        'free_places_of' => '{0} Aucune place libre sur :total|{1} :count place libre sur :total|[2,*] :count places libres sur :total',
+        'places_used' => '{1} :used/:count place|[2,*] :used/:count places',
         'rename' => 'Renommer le pack',
         'rename_submit' => 'Enregistrer',
         'renamed' => 'Pack renommé.',

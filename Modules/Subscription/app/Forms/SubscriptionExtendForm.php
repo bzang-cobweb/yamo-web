@@ -58,6 +58,22 @@ class SubscriptionExtendForm extends Form
         $current = $this->target instanceof Packable ? $this->target->getAttribute('subscription_pack_id') : null;
         $packed = $this->target instanceof SubscriptionPack;
 
+        // Une offre : ses packs dans la liste du panneau, comme « Ajouter des offres » (« utiliser ce genre de formulaire
+        // pour choisir un pack ») : sa recherche, un seul pack coché, son pack actuel d'office.
+        if ($this->target instanceof Packable) {
+            return [
+                Field::multiselect(self::FIELD)
+                    ->label(__('subscription::subscription.pack.choose_title'))
+                    ->options($packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->displayLabel($locale), 'hint' => $this->packListHint($pack, $locale)]])->all())
+                    ->searchable()
+                    ->inList()
+                    ->maxSelected(1)
+                    ->default($current === null || ! $packs->contains('id', (int) $current) ? [] : ['pack.'.$current])
+                    ->hideLabel()
+                    ->required(),
+            ];
+        }
+
         return [
             // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
             Field::radio(self::FIELD)
@@ -66,28 +82,28 @@ class SubscriptionExtendForm extends Form
                 ->hideLabel()
                 // `+` garde les clés : celles des formules sont numériques.
                 ->options(
-                    // « Ajouter à mon pack de 5 offres » ; « 2 places libres · jusqu'au 4 déc. 2026 ».
-                    $packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->displayLabel($locale), 'hint' => $this->packHint($pack, $locale)]])->all()
                     // En packs, d'un mois : « 5 offres », « 20 000 FCFA par mois » (décision 2026-12-14-packs-mensuels).
-                    + $plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $packed ? ['label' => $plan->itemsLabel($locale), 'hint' => $plan->perMonthLabel($locale)] : ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all()
+                    $plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => $packed ? ['label' => $plan->itemsLabel($locale), 'hint' => $plan->perMonthLabel($locale)] : ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all()
                 )
                 ->cards()
-                ->default($current === null || ! $packs->contains('id', (int) $current) ? null : 'pack.'.$current)
                 ->required(),
         ];
     }
 
     /** Le titre du panneau : « Abonnement » (décision 2026-12-04-formulaire-abonnement-titres). */
     /**
-     * Sous le nom d'un pack (« choisir un pack, ajouter le nom du pack dans la radio button ») : sa taille quand il a un
-     * nom (sans nom, elle est déjà son libellé), son prix par mois (« ajouter aussi le prix »), puis ses places libres et
-     * son échéance.
+     * Sous son nom, dans la liste : ses offres sur ses places et sa fin (« 2/10 offres · jusqu'au 14 juin 2027 »).
      */
-    private function packHint(SubscriptionPack $pack, string $locale): string
+    private function packListHint(SubscriptionPack $pack, string $locale): string
     {
-        $named = trim((string) $pack->name) !== '';
-
-        return implode(' · ', array_filter([$named ? $pack->titleLabel($locale) : null, $pack->priceLabel($locale), $pack->placesLabel($locale)]));
+        // Sans son prix : il est déjà payé, y entrer ne coûte rien (« oui, retirer le prix »).
+        return implode(' · ', array_filter([
+            // « 2/10 offres », à la place de « Pack 10 offres » (« mettre plutôt dans la 2e ligne x/y offres », « remplace
+            // pack x offres »).
+            $pack->occupiedLabel($locale),
+            // Sa fin (« indiquer la date dans les options »).
+            $pack->expires_at === null ? null : (string) __('subscription::subscription.notify.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale),
+        ]));
     }
 
     public function navigationTitle(): string
@@ -113,7 +129,14 @@ class SubscriptionExtendForm extends Form
     /** Sous le titre : le titre composé d'une offre (décision 2026-12-04-page-abonnement-sous-titre) ; un partenaire, aucun. */
     public function subtitle(): ?string
     {
-        return $this->target?->subscriptionSubtitle(app()->getLocale());
+        $locale = app()->getLocale();
+        // Une offre : son adresse sous son nom (« mettre l'adresse ») ; ni titre composé ni note, son pack actuel est déjà
+        // coché dans la liste.
+        if ($this->target instanceof Packable) {
+            return $this->target->subscriptionLocation($locale);
+        }
+
+        return $this->target?->subscriptionSubtitle($locale);
     }
 
     /**
@@ -123,7 +146,8 @@ class SubscriptionExtendForm extends Form
      */
     public function notice(): ?string
     {
-        if ($this->target === null) {
+        // « Choisir un pack » d'une offre : pas de note (« formulaire choisir un pack enlever la note »).
+        if ($this->target === null || $this->target instanceof Packable) {
             return null;
         }
 
@@ -155,13 +179,17 @@ class SubscriptionExtendForm extends Form
     /** Le titre, la note et la description centrés, comme le formulaire d'un partenaire (décision 2026-12-05-formules-centrees). */
     public function titleAlign(): string
     {
+        // « Choisir un pack » compris : titre et sous-titre centrés (« centrer titre et sous titre formulaire »).
         return 'center';
     }
 
-    /** Dans un panneau, à la hauteur des formules. */
+    /**
+     * Dans un panneau, à la hauteur des formules ; « Choisir un pack », sa liste à la hauteur maximale (« formulaire
+     * choisir un pack panel à la hauteur maximale »).
+     */
     public function fitsContent(): bool
     {
-        return true;
+        return ! $this->target instanceof Packable;
     }
 
     public function submission(): ?Submission
