@@ -117,7 +117,8 @@ class OfferApiTest extends TestCase
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
         // 2026-12-05-tarifs-hors-mon-espace).
         // « Tarifs » sous « Mes offres » (décision 2026-12-14-tarifs-espace-annonceur).
-        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'partners', 'partner_pricing'], array_column($menu, 'key'));
+        // « Mes packs » sous « Tarifs », toujours (contrat 2026-12-14-acheter-un-pack).
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'my_packs', 'partners', 'partner_pricing'], array_column($menu, 'key'));
         // Le menu du profil ne les a plus.
         $profile = $this->asUser($user)->getJson('/api/v1/auth/me/menu')->assertOk()->json('data');
         $this->assertSame([], array_values(array_intersect(['bookings', 'favorites', 'offers', 'received_bookings', 'partners', 'pricing'], array_column($profile, 'key'))));
@@ -127,10 +128,10 @@ class OfferApiTest extends TestCase
         $offer = Offer::factory()->for($user)->create(['status' => 'published']);
         Booking::factory()->for($offer)->count(2)->create();
         $menu = $this->asUser($user)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'received_bookings', 'advertiser_reviews', 'partners', 'partner_pricing'], array_column($menu, 'key'));
+        $this->assertSame(['bookings', 'reviews', 'favorites', 'offers', 'offer_pricing', 'my_packs', 'received_bookings', 'advertiser_reviews', 'partners', 'partner_pricing'], array_column($menu, 'key'));
         $this->assertSame(
             ['key' => 'received_bookings', 'label' => 'Réservations reçues', 'icon' => ['ios' => 'calendar.badge.clock', 'android' => 'event_available'], 'description' => '2 en attente', 'list' => 'offer.bookings.received', 'group' => ['key' => 'host', 'label' => 'Espace annonceur'], 'filter' => ['offer' => '']],
-            $menu[5],
+            $menu[6],
         );
     }
 

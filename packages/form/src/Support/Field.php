@@ -55,6 +55,8 @@ final class Field
 
     private ?int $searchLimit = null;
 
+    private ?int $maxSelected = null;
+
     /** A list filter without the « Tous » option (decision 2026-11-25-region-sans-tous). */
     private bool $withoutAllOption = false;
 
@@ -543,6 +545,35 @@ final class Field
             throw new LogicException("Champ « {$this->name} » : seuls des boutons radio se présentent en cartes.");
         }
         $this->display = 'cards';
+
+        return $this;
+    }
+
+    /**
+     * A multiple choice of at most `$max` options: once reached, the others can no longer be ticked (the free places of a
+     * pack, decision 2026-12-15-selecteur-dans-le-panneau).
+     */
+    public function maxSelected(int $max): self
+    {
+        if ($this->type !== FieldType::MULTISELECT) {
+            throw new LogicException("Champ « {$this->name} » : seul un choix multiple a un nombre maximal de choix.");
+        }
+        $this->maxSelected = max(0, $max);
+
+        return $this;
+    }
+
+    /**
+     * A multiple choice shown open in the form: its search and its options to tick, one per line (a photo, a second
+     * line), instead of a field that opens them in a window (« Ajouter des offres » to a pack, decision
+     * 2026-12-15-selecteur-dans-le-panneau).
+     */
+    public function inList(): self
+    {
+        if ($this->type !== FieldType::MULTISELECT) {
+            throw new LogicException("Champ « {$this->name} » : seul un choix multiple se présente en liste.");
+        }
+        $this->display = 'list';
 
         return $this;
     }
@@ -1443,6 +1474,8 @@ final class Field
             'searchable' => $this->searchable,
             /** At most this many options shown, the search finds the others; absent: the app's default. */
             ...($this->searchLimit === null ? [] : ['search_limit' => $this->searchLimit]),
+            /** At most this many options ticked (decision 2026-12-15-selecteur-dans-le-panneau); absent: no limit. */
+            ...($this->maxSelected === null ? [] : ['max_selected' => $this->maxSelected]),
             /** A filter without the « Tous » option; absent: with it (decision 2026-11-25-region-sans-tous). */
             ...($this->withoutAllOption ? ['all_option' => false] : []),
             /** A country-specific filter, reset when the country changes; absent: no. */

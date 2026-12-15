@@ -8,7 +8,6 @@ use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
-use Modules\Offer\Models\Offer;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
@@ -41,65 +40,44 @@ class SubscriptionOncePerTargetTest extends TestCase
         return $user;
     }
 
-    private function endingOffer(User $owner): Offer
+    /** @return list<int> les formules que le compte `$owner` peut acheter (contrat 2026-12-14-acheter-un-pack) */
+    private function offeredIds(User $owner): array
     {
-        return Offer::factory()->for($owner)->create([
-            'status' => 'published',
-            'country_id' => $this->cameroon->getKey(),
-            'starts_at' => today()->subMonth(),
-            'expires_at' => today()->addDays(3),
-        ]);
+        return app(SubscriptionService::class)->plansForHolder((int) $owner->getKey(), 'offer', (int) $this->cameroon->getKey())->modelKeys();
     }
 
-    /** @return list<int> */
-    private function offeredIds(Offer $offer): array
-    {
-        return app(SubscriptionService::class)->plansFor($offer)->modelKeys();
-    }
-
-    public function test_a_once_only_plan_is_no_longer_offered_nor_accepted_once_taken(): void
+    public function test_a_once_only_plan_is_no_longer_offered_nor_accepted_once_taken_by_the_account(): void
     {
         $owner = $this->member();
-        $offer = $this->endingOffer($owner);
         $free = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'price' => 0, 'once_per_target' => true]);
         // Une formule d'offre dure un mois ; la payante se distingue par son nombre d'offres (décision
         // 2026-12-14-packs-mensuels).
         $paid = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 2, 'price' => 15000]);
-        $this->assertSame([$free->getKey(), $paid->getKey()], $this->offeredIds($offer));
+        $this->assertSame([$free->getKey(), $paid->getKey()], $this->offeredIds($owner));
+        $buy = fn (string $token) => $this->withToken($owner->createToken($token)->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->postJson('/api/v1/subscription-plans/'.$free->getKey().'/packs', ['name' => 'Essai']);
 
         // Prise une fois (gratuite : validée aussitôt).
-        $this->withToken($owner->createToken('t')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
-            ->postJson("/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $free->getKey()])->assertNoContent();
+        $buy('t')->assertNoContent();
 
-        // Plus proposée à cette offre ; une seconde demande est refusée. Dans son pack d'une offre, elle ne voit que les
-        // formules de sa taille : la payante de 2 offres non plus (décision 2026-12-14-packs-mensuels).
-        $this->assertSame([], $this->offeredIds($offer->fresh()));
-        $offer->forceFill(['expires_at' => today()->addDays(2)])->save();
-        $this->withToken($owner->createToken('t2')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
-            ->postJson("/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $free->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
+        // Plus proposée à ce compte, une seconde fois refusée ; la payante reste proposée (contrat
+        // 2026-12-14-abonnements-packs : une fois par compte).
+        $this->assertSame([$paid->getKey()], $this->offeredIds($owner));
+        $buy('t2')->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->assertSame(1, UserSubscription::query()->count());
-
-        // En packs, une fois par compte : une autre offre du même compte ne la voit plus ; celle d'un autre compte, si
-        // (contrat 2026-12-14-abonnements-packs).
-        $draft = Offer::factory()->for($owner)->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()]);
-        // La payante, elle, reste proposée.
-        $this->assertSame([$paid->getKey()], $this->offeredIds($draft));
-        $other = Offer::factory()->for($this->member())->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()]);
-        $this->assertSame([$free->getKey(), $paid->getKey()], $this->offeredIds($other));
+        // Un autre compte, si.
+        $this->assertSame([$free->getKey(), $paid->getKey()], $this->offeredIds($this->member()));
     }
 
     public function test_an_unchecked_plan_stays_offered_after_being_taken(): void
     {
         $owner = $this->member();
-        $offer = $this->endingOffer($owner);
-        // Un pack gratuit aussi : seule la case « Une seule fois » le limite, alors à une fois par compte (décision
-        // 2026-12-14-pack-gratuit-en-mois).
+        // Un pack gratuit aussi : seule la case « Une seule fois » le limite (décision 2026-12-14-pack-gratuit-en-mois).
         $free = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 2, 'price' => 0]);
         $this->assertFalse($free->fresh()->once_per_target);
 
-        app(SubscriptionService::class)->request($offer, $free, $owner);
+        app(SubscriptionService::class)->buyPack((int) $owner->getKey(), $free, $owner);
 
-        $this->assertSame([$free->getKey()], $this->offeredIds($offer->fresh()));
-        $this->assertSame([$free->getKey()], $this->offeredIds(Offer::factory()->for($owner)->create(['status' => 'draft', 'country_id' => $this->cameroon->getKey()])));
+        $this->assertSame([$free->getKey()], $this->offeredIds($owner));
     }
 }

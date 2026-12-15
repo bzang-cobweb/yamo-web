@@ -19,6 +19,7 @@ use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscriptionMessages;
@@ -47,7 +48,11 @@ abstract class UserSubscriptionTable
                     ->state(fn (UserSubscription $record): string => self::typeLabel($record)),
                 TextColumn::make('subscribable')
                     ->label(__('subscription::subscription.fields.subscribable'))
-                    ->state(fn (UserSubscription $record): string => $record->target()?->subscriptionTitle($locale) ?? '—')
+                    // Un pack : « Pack 5 offres · » son compte (contrat 2026-12-14-acheter-un-pack).
+                    ->state(fn (UserSubscription $record): string => implode(' · ', array_filter([
+                        $record->target()?->subscriptionTitle($locale) ?? '—',
+                        $record->target() instanceof SubscriptionPack ? $record->target()->user?->getFilamentName() : null,
+                    ])))
                     ->wrap(),
                 // Les offres de son pack, « 3 sur 5 offres » puis leurs titres (contrat 2026-12-14-abonnements-packs).
                 TextColumn::make('pack')

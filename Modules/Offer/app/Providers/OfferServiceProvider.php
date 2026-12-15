@@ -72,6 +72,7 @@ use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Lists\OfferPricingListing;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -202,7 +203,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         ConversationListing::about(
             'offers',
             fn (): string => (string) __('conversation::list.abouts.offers'),
-            fn ($query) => $query->whereIn('conversations.subject_type', [(new Booking)->getMorphClass(), (new OfferQuestion)->getMorphClass(), (new Offer)->getMorphClass()]),
+            // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack).
+            fn ($query) => $query->whereIn('conversations.subject_type', [(new Booking)->getMorphClass(), (new OfferQuestion)->getMorphClass(), (new Offer)->getMorphClass(), (new SubscriptionPack)->getMorphClass()]),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),
@@ -220,11 +222,12 @@ class OfferServiceProvider extends ModuleServiceProvider
                 ],
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
-                    'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, Offer::class),
+                    // Celui d'un pack (contrat 2026-12-14-acheter-un-pack).
+                    'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, SubscriptionPack::class),
                     // Le statut de son dernier abonnement.
                     'status' => [
                         'options' => fn (): array => SubscriptionStatusEnum::options(),
-                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(Offer::class, $statuses)),
+                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(SubscriptionPack::class, $statuses)),
                     ],
                 ],
                 // « Question » après « Abonnement » (décision 2026-12-12-sujets-des-messages).
@@ -295,14 +298,15 @@ class OfferServiceProvider extends ModuleServiceProvider
             icon: ['ios' => 'creditcard', 'android' => 'credit_card'],
             description: fn (User $user): ?string => OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale()),
         );
-        // « Mes packs », sous « Tarifs », dès qu'il a un pack ; dessous, « 2 packs en cours » (décision 2026-12-14-mes-packs).
+        // « Mes packs », sous « Tarifs », toujours : on y prend un pack (contrat 2026-12-14-acheter-un-pack) ; dessous,
+        // comme « Réservations reçues », « 1 en attente · 2 en cours ».
         $links->addList(
             'my_packs',
             fn (): string => __('subscription::subscription.pack.mine'),
-            fn (User $user): ?string => MyPackListing::hasPacks($user) ? MyPackListing::name() : null,
+            fn (): ?string => OfferListing::isAvailable() ? MyPackListing::name() : null,
             group: 'host',
             icon: ['ios' => 'square.stack.3d.up', 'android' => 'layers'],
-            description: fn (User $user): string => MyPackListing::runningLine($user),
+            description: fn (User $user): ?string => MyPackListing::runningLine($user),
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).

@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Forms;
 
+use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
@@ -14,8 +15,9 @@ use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
- * « Ajouter des offres » à un pack, depuis ses offres (décision 2026-12-14-mes-packs) : `?record={pack}` ; ses offres
- * publiées qui ne sont dans aucun pack, à cocher, dans la limite de ses places libres. Envoyé à
+ * « Ajouter des offres » à un pack, depuis ses offres (décisions 2026-12-14-mes-packs et 2026-12-14-selecteur-offres-ouvert) :
+ * `?record={pack}` ; ses offres qui ne sont dans aucun pack, choisies dans la fenêtre du sélecteur, dans la limite de ses
+ * places libres. Envoyé à
  * `POST /api/v1/subscription-packs/{pack}/offers`.
  */
 final class PackAddForm extends Form
@@ -50,10 +52,24 @@ final class PackAddForm extends Form
         $locale = app()->getLocale();
 
         return [
+            // Ses offres, choisies dans la fenêtre du sélecteur comme le pays, avec leur photo et leur adresse, plusieurs
+            // d'un coup (décision 2026-12-14-selecteur-offres-ouvert).
             Field::multiselect(self::FIELD)
                 ->label(__('subscription::subscription.pack.offers_field'))
                 ->placeholder(__('subscription::subscription.pack.offers_placeholder'))
-                ->options($this->choices()->mapWithKeys(fn (Model $target): array => [(string) $target->getKey() => $target instanceof Packable ? $target->subscriptionTitle($locale) : (string) $target->getKey()])->all())
+                ->options($this->choices()->mapWithKeys(fn (Model $target): array => [(string) $target->getKey() => array_filter([
+                    'label' => $target instanceof Packable ? $target->subscriptionTitle($locale) : (string) $target->getKey(),
+                    // Son adresse dessous, en gris, et cherchée elle aussi (« mettre adresse en dessous du titre »).
+                    'hint' => $target instanceof Packable ? $target->subscriptionLocation($locale) : null,
+                    'image' => method_exists($target, 'photoUrl') ? MediaUrl::onRequestHost($target->photoUrl('list')) : null,
+                ])])->all())
+                ->searchable()
+                // Ouvert dans le panneau : sa recherche et ses offres à cocher, sans fenêtre de plus (décision
+                // 2026-12-15-selecteur-dans-le-panneau).
+                ->inList()
+                // Au plus ses places libres.
+                ->maxSelected($this->pack?->freePlaces() ?? 0)
+                ->hideLabel()
                 ->required(),
         ];
     }
@@ -71,12 +87,14 @@ final class PackAddForm extends Form
         }
         $free = $this->pack->freePlaces();
 
-        return $this->pack->titleLabel().' · '.trans_choice('subscription::subscription.pack.free_places', $free, ['count' => $free]);
+        // Son nom, et « 8 places libres sur 10 » (décision 2026-12-15-page-pack-infos-en-tete).
+        return $this->pack->displayLabel().' · '.trans_choice('subscription::subscription.pack.free_places_of', $free, ['count' => $free, 'total' => $this->pack->max_items]);
     }
 
+    /** À sa hauteur maximale : une longue liste d'offres à parcourir (« le panel du sélecteur avec hauteur max »). */
     public function fitsContent(): bool
     {
-        return true;
+        return false;
     }
 
     public function submission(): ?Submission

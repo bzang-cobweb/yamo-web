@@ -4,6 +4,7 @@ namespace Modules\Subscription\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\Conversation\Events\ConversationSerializing;
+use Modules\Subscription\Listeners\AddPackToSubscriptionConversation;
 use Modules\Subscription\Listeners\AddSubscriptionToConversation;
 
 class EventServiceProvider extends ServiceProvider
@@ -16,7 +17,7 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         // L'encadré d'un abonnement et son texte dans « Info » (décisions 2026-12-04-encadre-abonnement et
         // 2026-12-04-info-texte-abonnement).
-        ConversationSerializing::class => [AddSubscriptionToConversation::class],
+        ConversationSerializing::class => [AddPackToSubscriptionConversation::class, AddSubscriptionToConversation::class],
     ];
 
     /**

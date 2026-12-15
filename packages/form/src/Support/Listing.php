@@ -478,6 +478,17 @@ abstract class Listing
     }
 
     /**
+     * Under the title, in the top bar, according to the chosen filters (the price per month of a pack, decision
+     * 2026-12-14-pack-sous-titre-barre); `null` by default: none.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     */
+    public function subtitleFor(array $filters): ?string
+    {
+        return null;
+    }
+
+    /**
      * The title according to the chosen filters (« Demandes · Studio meublé »); the default
      * title by default.
      *
@@ -486,6 +497,19 @@ abstract class Listing
     public function titleFor(array $filters): string
     {
         return $this->title();
+    }
+
+    /**
+     * Above the search, what the list is about, shown even when it is empty (a pack: its name, its lines, its status tag,
+     * decision 2026-12-15-page-pack-infos-en-tete): `title`, `subtitle` (one line each), `tag` and `align`; `null` by
+     * default: none.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     * @return array{title: string|null, subtitle: string|null, tag?: array{label: string, tone: string}, align?: string}|null
+     */
+    public function introFor(array $filters): ?array
+    {
+        return null;
     }
 
     /**

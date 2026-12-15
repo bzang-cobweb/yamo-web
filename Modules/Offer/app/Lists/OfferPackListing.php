@@ -2,21 +2,25 @@
 
 namespace Modules\Offer\Lists;
 
-use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
+use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Offer\Domains\DomainRegistry;
+use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Forms\PackAddForm;
+use Modules\Subscription\Forms\PackRenameForm;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\ExtendAction;
 
 /**
  * Les offres d'un pack, ouvertes depuis « Mes packs » (décision 2026-12-14-mes-packs) : en tête, les informations du
@@ -48,9 +52,16 @@ class OfferPackListing extends Listing
         return (string) __('subscription::subscription.pack.page_title');
     }
 
-    public function searchPlaceholder(): ?string
+    /** « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique). */
+    public function searchPlaceholder(): string
     {
-        return null;
+        return (string) __('form::mobile.form.search');
+    }
+
+    /** Le titre de ses offres, toutes langues confondues, comme « Mes offres » (décision 2026-12-14-page-pack-liste). */
+    protected function search(Builder $query, string $term): void
+    {
+        $this->orWhereContains($query, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $term);
     }
 
     public function emptyText(): string
@@ -66,7 +77,8 @@ class OfferPackListing extends Listing
     /** @return Builder<Offer> */
     public function query(): Builder
     {
-        return Offer::query()->with(['address', 'media', 'country'])->withReviewSummary()->orderByDesc('id');
+        // Comme « Mes offres » : les siennes, avec leurs compteurs (« page pack cards offres comme dans mes offres »).
+        return (new OfferListing($this->user))->query()->reorder()->orderByDesc('id');
     }
 
     protected function constrain(Builder $query, array $filters): void
@@ -87,53 +99,105 @@ class OfferPackListing extends Listing
         if ($pack === null) {
             return null;
         }
-        $locale = app()->getLocale();
 
-        // « Pack 5 offres », puis chacune sur sa ligne « 1/5 offres » et « Jusqu'au … » (demande de l'humain du 2026-12-14).
-        // En grand et centré (« Pack 5 offres en grand style titre, tout est centré »).
-        return ['title' => $pack->titleLabel($locale), 'subtitle' => implode("\n", array_filter([$pack->occupiedLabel($locale), $pack->periodLabel($locale)])), 'title_style' => 'title', 'align' => 'center'];
+        // Le nombre de ses offres en tête, comme les autres listes (« x/y offres », recherche comprise) ; ses informations
+        // sont avant la recherche (`introFor`, décision 2026-12-15-page-pack-infos-en-tete).
+        return ['title' => $pack->occupiedLabel(app()->getLocale(), $this->countFor($search, $filters))];
     }
 
-    /** Deux petites cartes par ligne, comme « Récemment consultés » des favoris (« faire des cards petits comme les favoris »). */
-    public function columnsFor(array $filters): int
+    /**
+     * Avant la recherche, centrées, même sans offre : son nom, « Pack 10 offres » s'il a un nom, sa période et son prix
+     * par mois, chacun sur sa ligne ; sa pastille de statut en dernier (décision 2026-12-15-page-pack-infos-en-tete).
+     */
+    public function introFor(array $filters): ?array
     {
-        return 2;
+        $pack = $this->chosenPack($filters);
+        if ($pack === null) {
+            return null;
+        }
+        $locale = app()->getLocale();
+        $named = trim((string) $pack->name) !== '';
+
+        return [
+            'title' => $pack->displayLabel($locale),
+            // En cours, sa date est dans sa pastille.
+            'subtitle' => implode("\n", array_filter([$named ? $pack->titleLabel($locale) : null, $pack->isRunning() ? null : $pack->periodLabel($locale), $pack->priceLabel($locale)])),
+            'tag' => $pack->statusTag($locale),
+            // Son nom au style du titre d'une page (« le nom du pack un peu plus grand »).
+            'title_style' => 'title',
+            'align' => 'center',
+        ];
     }
 
+    /**
+     * Le menu ⋮ (décision 2026-12-14-page-pack-liste) : « Prolonger ce pack » quand c'est permis ; « Renommer » ;
+     * « Paiement et messages », sa conversation ; « Supprimer », pas en cours, en rouge, après confirmation (décision
+     * 2026-12-14-supprimer-un-pack).
+     */
     public function headerActionsFor(array $filters): array
     {
-        $pack = $this->addablePack($filters);
+        $pack = $this->chosenPack($filters);
+        if ($pack === null) {
+            return [];
+        }
+        $extend = $this->extendRecord($pack);
+        $thread = $this->thread($pack);
 
-        return $pack === null ? [] : [$this->headerAction((string) __('subscription::subscription.pack.add'), form: PackAddForm::name(), record: $pack->getKey())];
+        return array_values(array_filter([
+            // « Ajouter des offres » n'est que le bouton du bas (« pack page menu enlever lien ajouter des offres »).
+            $extend === null ? null : $this->headerAction((string) __('subscription::subscription.pack.extend'), form: SubscriptionExtendForm::name(), record: $extend),
+            // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
+            $this->headerAction((string) __('subscription::subscription.pack.menu_rename'), form: PackRenameForm::name(), record: $pack->getKey()),
+            $thread === null ? null : $this->headerAction((string) __('subscription::subscription.pack.thread'), link: $thread),
+            $pack->isRunning() ? null : $this->headerAction((string) __('subscription::subscription.pack.menu_delete'), 'destructive', (string) __('subscription::subscription.pack.delete_confirm'), MyPackListing::deletion($pack)),
+        ]));
     }
 
+    /**
+     * En bas : « Ajouter des offres » quand il a une place, paiement en attente compris (décision
+     * 2026-12-14-offres-avant-paiement) ; sinon « Prolonger ce pack » quand c'est permis. « Paiement et messages » est
+     * dans le menu ⋮.
+     */
     public function footerFor(array $filters): ?array
     {
-        $pack = $this->addablePack($filters);
+        $pack = $this->chosenPack($filters);
+        if ($pack === null) {
+            return null;
+        }
+        if ($this->addablePack($filters) !== null) {
+            // Dans un panneau, comme depuis le menu ⋮ (décision 2026-12-15-selecteur-dans-le-panneau).
+            return ['label' => (string) __('subscription::subscription.pack.add'), 'form' => PackAddForm::name(), 'link' => null, 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'];
+        }
+        $extend = $this->extendRecord($pack);
 
-        return $pack === null ? null : ['label' => (string) __('subscription::subscription.pack.add'), 'form' => PackAddForm::name(), 'link' => null, 'record' => (string) $pack->getKey()];
+        return $extend === null ? null : ['label' => (string) __('subscription::subscription.pack.extend'), 'form' => SubscriptionExtendForm::name(), 'link' => null, 'record' => $extend];
+    }
+
+    /** L'enregistrement de « Prolonger ce pack » (`pack.3`), quand c'est permis et qu'une formule de sa taille est proposée. */
+    private function extendRecord(SubscriptionPack $pack): ?string
+    {
+        return $this->user instanceof User ? ExtendAction::record($pack, Gate::forUser($this->user)->allows('extend', $pack)) : null;
+    }
+
+    /** Sa conversation d'abonnement, si le compte y participe. */
+    private function thread(SubscriptionPack $pack): ?string
+    {
+        return $this->user instanceof User ? $pack->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $this->user) : null;
     }
 
     public function item(Model $record): ListItem
     {
         /** @var Offer $record */
-        $domain = app(DomainRegistry::class)->require();
-        $locale = app()->getLocale();
-        // Comme une carte de favoris (décision 2026-11-21-favoris-titre-saisi-ligne-type), mais vers sa page de propriétaire.
-        [$title, $line] = OfferCardTitle::composedFirst($record, $locale);
-        $pack = $record->subscription_pack_id;
-
-        return ListItem::make($record->getKey(), $title, $line)
-            ->image(MediaUrl::onRequestHost($record->photoUrl('list')))
-            ->rating($record->reviews_avg_rating, (int) $record->reviews_count)
-            ->highlight(implode(' · ', array_filter([...$domain->itemDetails($record), $domain->formattedPrice($record, $locale)])) ?: null)
-            ->link(OfferSpaceMenu::link($record))
-            // La croix sur la photo, « Retirer du pack », après confirmation (« on doit confirmer le retrait du pack ») ; elle
-            // n'est plus affichée.
+        // La carte de « Mes offres » (statut, affichage, note, vues, adresse, réservations, non lus), vers sa page
+        // (« page pack cards offres comme dans mes offres ») ; en plus, la croix sur la photo, « Retirer du pack », après
+        // confirmation (« on doit confirmer le retrait du pack ») : elle n'est plus affichée.
+        // Sans sa pastille d'abonnement (« Pas affichée »…) : le pack dit déjà l'affichage (« enlever le statut pour
+        // abonnement »).
+        return (new OfferListing($this->user))->card($record, displayTag: false)
             ->delete(
                 (string) __('subscription::subscription.pack.remove_one'),
                 (string) __('subscription::subscription.pack.remove_confirm'),
-                Submission::toRoute('api.v1.subscription-packs.offers.destroy', SuccessAction::BACK, (string) __('subscription::subscription.pack.removed'), true, ['pack' => $pack, 'offer' => $record->getKey()]),
+                Submission::toRoute('api.v1.subscription-packs.offers.destroy', SuccessAction::BACK, (string) __('subscription::subscription.pack.removed'), true, ['pack' => $record->subscription_pack_id, 'offer' => $record->getKey()]),
                 onImage: true,
                 confirmOnImage: true,
             );

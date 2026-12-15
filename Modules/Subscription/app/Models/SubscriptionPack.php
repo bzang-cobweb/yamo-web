@@ -8,29 +8,44 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Concerns\HasConversation;
+use Modules\Conversation\Contracts\Conversable;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Country;
+use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\Packable;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
- * Un pack (contrat 2026-12-14-abonnements-packs) : ouvert par un abonnement validé d'une formule de `max_items` cibles,
- * détenu par un compte, dans un pays. Il garde la période d'affichage ; ses membres (les cibles qui y sont entrées, au
- * plus `max_items`) en recopient les dates. Le prolonger les prolonge tous.
+ * Un pack (contrats 2026-12-14-abonnements-packs et 2026-12-14-acheter-un-pack) : acheté par un compte, dans un pays,
+ * d'une formule de `max_items` cibles ; c'est lui qui s'abonne (`Subscribable`), se paie, se prolonge, et dont on parle
+ * avec l'équipe (`Conversable`, sa conversation d'abonnement). Sans dates tant que son premier abonnement n'est pas
+ * validé ; puis il garde la période d'affichage, que ses membres (les cibles qui y sont entrées, au plus `max_items`)
+ * recopient. Le prolonger les prolonge tous.
  *
  * @property int $id
  * @property string $type
  * @property int $user_id
  * @property int $country_id
+ * @property string|null $name
  * @property int|null $subscription_id
  * @property int $max_items
  * @property Carbon|null $starts_at
  * @property Carbon|null $expires_at
  */
-#[Fillable(['type', 'user_id', 'country_id', 'subscription_id', 'max_items', 'starts_at', 'expires_at'])]
-class SubscriptionPack extends Model
+#[Fillable(['type', 'user_id', 'country_id', 'name', 'subscription_id', 'max_items', 'starts_at', 'expires_at'])]
+class SubscriptionPack extends Model implements Conversable, Subscribable
 {
+    use HasConversation;
+    use HasSubscriptions;
+
+    /** Son type parmi ce qui s'abonne (`SubscribableTypes`). */
+    public const TYPE = 'pack';
+
     protected function casts(): array
     {
         return [
@@ -102,10 +117,38 @@ class SubscriptionPack extends Model
         return max(0, $this->max_items - $this->usedPlaces());
     }
 
-    /** Son abonnement en attente de paiement, s'il en a un. */
-    public function pendingSubscription(): ?UserSubscription
+    /** Pas encore validé : son premier abonnement attend le paiement. */
+    public function awaitsPayment(): bool
     {
-        return $this->userSubscriptions()->where('status', SubscriptionStatusEnum::PENDING)->latest('id')->first();
+        return $this->expires_at === null && $this->pendingSubscription() !== null;
+    }
+
+    /** Jamais validé, et rien en attente : son achat a été refusé. */
+    public function wasRefused(): bool
+    {
+        return $this->expires_at === null && $this->pendingSubscription() === null;
+    }
+
+    /**
+     * Sa pastille : « En cours » (vert), « Paiement en attente » (orange), « Refusé » (rouge), « Terminé » (gris).
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function statusTag(?string $locale = null): array
+    {
+        [$key, $tone] = match (true) {
+            $this->isRunning() => ['running', 'success'],
+            $this->awaitsPayment() => ['awaiting_payment', 'warning'],
+            $this->wasRefused() => ['refused', 'danger'],
+            default => ['ended', 'neutral'],
+        };
+
+        // En cours, sa date de fin dans la pastille : « En cours jusqu'au 13 janv. 2027 » (« pastille en cours mettre la date »).
+        if ($key === 'running') {
+            return ['label' => (string) __('subscription::subscription.pack.running_until', ['date' => $this->expires_at->copy()->locale($locale ?? app()->getLocale())->isoFormat('ll')], $locale), 'tone' => $tone];
+        }
+
+        return ['label' => (string) __('subscription::subscription.pack.'.$key, [], $locale), 'tone' => $tone];
     }
 
     /**
@@ -158,6 +201,34 @@ class SubscriptionPack extends Model
         return trans_choice('subscription::subscription.pack.title', $this->max_items, ['count' => $this->max_items], $locale);
     }
 
+    /** Son achat : son premier abonnement, qui en garde la durée et le prix ; aucun (données anciennes), `null`. */
+    public function purchase(): ?UserSubscription
+    {
+        return $this->subscriptions()->oldest('id')->first();
+    }
+
+    /** Le prix de son achat par mois : « 1 500 FCFA / mois », « Gratuit » ; sans achat connu, `null`. */
+    public function priceLabel(?string $locale = null): ?string
+    {
+        $purchase = $this->purchase();
+        if ($purchase === null || (int) $purchase->amount === 0) {
+            return $purchase?->formattedAmount($locale);
+        }
+        $monthly = (int) round($purchase->amount / max(1, (int) $purchase->months));
+
+        // Le mois en court, comme le prix d'une offre : « 2 000 FCFA / mois » (« le mois en version court », « garder les prix
+        // aussi »).
+        return (string) __('subscription::subscription.pack.per_month', ['price' => UserSubscription::formatAmount($monthly, $purchase->currency, $locale ?? app()->getLocale())], $locale);
+    }
+
+    /** Son nom, donné par son détenteur (décision 2026-12-15-nom-du-pack) ; sans nom, « Pack 10 offres ». */
+    public function displayLabel(?string $locale = null): string
+    {
+        $name = trim((string) $this->name);
+
+        return $name === '' ? $this->titleLabel($locale) : $name;
+    }
+
     /** « 4/10 offres » ; `$used` : ses places occupées, déjà comptées, sinon comptées ici. */
     public function occupiedLabel(?string $locale = null, ?int $used = null): string
     {
@@ -173,5 +244,153 @@ class SubscriptionPack extends Model
         $locale ??= app()->getLocale();
 
         return (string) __('subscription::subscription.pack.'.($this->isRunning() ? 'until' : 'ended_on'), ['date' => $this->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale);
+    }
+
+    // Ce qui s'abonne (`Subscribable`, contrat 2026-12-14-acheter-un-pack).
+
+    /** Un pack se prend et se prolonge toujours ; ses offres, elles, ne sont affichées que publiées. */
+    public function isPublishedForDisplay(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Prolongeable : rien en attente, et jamais validé (refusé : il se reprend), fini, ou dans ses derniers jours (le délai
+     * de « Prolonger » de ses offres, décision 2026-12-04-delai-prolonger-par-type).
+     */
+    public function canExtendDisplay(): bool
+    {
+        if ($this->pendingSubscription() !== null) {
+            return false;
+        }
+        if ($this->expires_at === null || ! $this->isRunning()) {
+            return true;
+        }
+        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
+        $days = $model !== null && method_exists($model, 'extendDays') ? (int) $model::extendDays() : 7;
+
+        return (int) today()->diffInDays($this->expires_at->copy()->startOfDay()) <= $days;
+    }
+
+    /** Aucun abonnement encore. */
+    public function hasNoSubscriptionYet(): bool
+    {
+        return $this->subscriptions()->doesntExist();
+    }
+
+    public function extendedDisplayEnd(int $months): Carbon
+    {
+        $months = max(1, $months);
+
+        return $this->starts_at !== null && $this->isRunning()
+            ? $this->expires_at->copy()->addMonthsNoOverflow($months)
+            : today()->addMonthsNoOverflow($months)->subDay();
+    }
+
+    /** « Jusqu'au 13 janv. 2027 » ; pas en cours, `null`. */
+    public function displayUntilDateLabel(?string $locale = null): ?string
+    {
+        return $this->isRunning() ? $this->periodLabel($locale) : null;
+    }
+
+    public function extendDisplay(int $months): void
+    {
+        $this->extend($months);
+    }
+
+    /** « Pack 5 offres ». */
+    public function subscriptionTitle(string $locale): string
+    {
+        return $this->titleLabel($locale);
+    }
+
+    public function subscriptionStatusLabel(string $locale): string
+    {
+        return $this->subscriptionDisplayTag($locale)['label'];
+    }
+
+    /** En cours : « Jusqu'au … », en vert ; sinon sa pastille. */
+    public function subscriptionDisplayTag(string $locale): array
+    {
+        $tag = $this->statusTag($locale);
+
+        return $this->isRunning() ? ['label' => (string) $this->periodLabel($locale), 'tone' => $tag['tone']] : $tag;
+    }
+
+    /** « 4/10 offres ». */
+    public function subscriptionLocation(string $locale): ?string
+    {
+        return $this->occupiedLabel($locale);
+    }
+
+    public function subscriptionSubtitle(string $locale): ?string
+    {
+        return null;
+    }
+
+    /** Son détenteur. */
+    public function subscriptionOwners(): Collection
+    {
+        return collect([$this->user])->filter()->values();
+    }
+
+    public function subscriptionNotificationData(): array
+    {
+        return ['subscription_pack_id' => (int) $this->getKey()];
+    }
+
+    /** Ses packs. */
+    public static function subscriptionKeysOf(User $user): array
+    {
+        return self::query()->where('user_id', $user->getKey())->pluck('id')->all();
+    }
+
+    /** « PK » dans la référence d'un abonnement (décision 2026-12-12-references). */
+    public static function subscriptionReferenceCode(): string
+    {
+        return 'PK';
+    }
+
+    /** « Mes packs ». */
+    public function subscriptionLink(): string
+    {
+        return '/lists/subscription.packs.mine';
+    }
+
+    // Sa conversation d'abonnement (`Conversable`) : son détenteur et l'équipe.
+
+    public function conversationParticipants(string $topic): array
+    {
+        return $topic === Conversation::TOPIC_SUBSCRIPTION ? $this->subscriptionParticipants() : [];
+    }
+
+    public function conversationIsGroup(string $topic): bool
+    {
+        return false;
+    }
+
+    public function acceptsMessages(string $topic): bool
+    {
+        return $topic === Conversation::TOPIC_SUBSCRIPTION;
+    }
+
+    public function conversationPage(string $topic, User $reader): array
+    {
+        return $this->subscriptionPage();
+    }
+
+    /** Comme celle d'une offre : « Pack 5 offres », puis « Abonnement · 1 mois · Validé ». */
+    public function conversationCard(string $topic, User $reader): array
+    {
+        $name = $this->titleLabel();
+        $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
+        $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
+
+        return ['context' => implode("\n", array_filter([$name, $this->subscriptionCardLine()])), 'name' => $name, 'photo' => null, 'kind' => $kind];
+    }
+
+    public function conversationStepLabel(ConversationMessage $step): string
+    {
+        return $this->subscriptionStepLabel($step);
     }
 }

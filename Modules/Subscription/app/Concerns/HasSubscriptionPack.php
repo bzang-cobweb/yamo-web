@@ -7,16 +7,16 @@ use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * Sa place dans un pack (contrat 2026-12-14-abonnements-packs), pour une cible `Packable` : la colonne
- * `subscription_pack_id`, et les dates du pack recopiées dans `starts_at` et `expires_at`. Dépubliée, retirée ou
- * supprimée, ou passée à un autre compte ou un autre pays, elle quitte son pack : sa place se libère, ses dates
- * s'effacent.
+ * `subscription_pack_id`, et les dates du pack recopiées dans `starts_at` et `expires_at`. Repassée en brouillon, elle
+ * garde sa place et ses dates, sans être affichée (décision 2026-12-14-brouillon-dans-un-pack) ; archivée ou supprimée,
+ * ou passée à un autre compte ou un autre pays, elle quitte son pack : sa place se libère, ses dates s'effacent.
  */
 trait HasSubscriptionPack
 {
     public static function bootHasSubscriptionPack(): void
     {
         static::saved(function (self $target): void {
-            if ($target->wasChanged('status') && ! $target->isPublishedForDisplay()) {
+            if ($target->wasChanged('status') && ! $target->canHoldPackPlace()) {
                 $target->leavePack();
 
                 return;

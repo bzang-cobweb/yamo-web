@@ -50,10 +50,11 @@ class SubscriptionExtendForm extends Form
     {
         $locale = app()->getLocale();
         $service = app(SubscriptionService::class);
-        $plans = $this->target === null ? collect() : $service->plansFor($this->target);
-        // D'abord les packs de son compte qui ont une place, puis les formules (contrat 2026-12-14-abonnements-packs).
+        // Une offre choisit seulement un pack de son compte qui a une place ; un pack, une formule de sa taille (contrat
+        // 2026-12-14-acheter-un-pack) ; un partenaire, ses formules.
+        $plans = $this->target === null || $this->target instanceof Packable ? collect() : $service->plansFor($this->target);
         $packs = $this->target === null ? collect() : $service->packsFor($this->target);
-        $packed = $this->target instanceof Packable;
+        $packed = $this->target instanceof SubscriptionPack;
 
         return [
             // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
@@ -76,7 +77,11 @@ class SubscriptionExtendForm extends Form
     /** Le titre du panneau : « Abonnement » (décision 2026-12-04-formulaire-abonnement-titres). */
     public function navigationTitle(): string
     {
-        return (string) __('subscription::subscription.history.title');
+        return (string) __(match (true) {
+            $this->target instanceof Packable => 'subscription::subscription.pack.choose_title',
+            $this->target instanceof SubscriptionPack => 'subscription::subscription.pack.extend',
+            default => 'subscription::subscription.history.title',
+        });
     }
 
     /**
@@ -128,7 +133,8 @@ class SubscriptionExtendForm extends Form
     /** Comment se paie un abonnement payant. */
     public function description(): ?string
     {
-        return $this->target === null ? null : (string) __('subscription::subscription.form.payment');
+        // Choisir un pack ne se paie pas.
+        return $this->target === null || $this->target instanceof Packable ? null : (string) __('subscription::subscription.form.payment');
     }
 
     /** Le titre, la note et la description centrés, comme le formulaire d'un partenaire (décision 2026-12-05-formules-centrees). */
@@ -155,6 +161,6 @@ class SubscriptionExtendForm extends Form
 
     public function submitLabel(): string
     {
-        return __('subscription::subscription.form.submit');
+        return $this->target instanceof Packable ? (string) __('subscription::subscription.pack.choose_submit') : (string) __('subscription::subscription.form.submit');
     }
 }

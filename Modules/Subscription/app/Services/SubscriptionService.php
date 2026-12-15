@@ -3,7 +3,6 @@
 namespace Modules\Subscription\Services;
 
 use App\Models\Setting;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -36,41 +35,80 @@ class SubscriptionService
     public function __construct(private readonly SubscribableTypes $types) {}
 
     /**
-     * Les formules proposées pour `$target` : celles de son type et de son pays, actives, la plus courte d'abord ; sans
-     * celles « une seule fois » qu'elle a déjà eues.
+     * Les formules proposées pour `$target` : celles de son type et de son pays, actives, la moins chère d'abord ; sans
+     * celles « une seule fois » qu'elle a déjà eues. Un pack (contrat 2026-12-14-acheter-un-pack) : les formules de ses
+     * offres, de sa taille, sans celles « une seule fois » déjà eues par son compte ; une offre : celles de son compte.
      *
      * @return Collection<int, Subscription>
      */
     public function plansFor(Subscribable&Model $target): Collection
     {
+        if ($target instanceof SubscriptionPack) {
+            return $this->plansForHolder((int) $target->user_id, $target->type, (int) $target->country_id)->where('max_items', $target->max_items)->values();
+        }
         $type = $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
         if ($type === null || $countryId === 0) {
             return new Collection;
         }
+        if ($target instanceof Packable) {
+            return $target->packHolderId() === null ? new Collection : $this->plansForHolder($target->packHolderId(), $type, $countryId);
+        }
 
         // Une formule « une seule fois » déjà validée pour elle ne lui est plus proposée (décision
-        // 2026-12-13-formule-une-seule-fois) ; pour une cible en packs, déjà validée pour un pack de son compte (contrat
-        // 2026-12-14-abonnements-packs).
-        $used = ($target instanceof Packable ? $this->holderSubscriptions($target, $type) : $target->subscriptions())
-            ->where('status', SubscriptionStatusEnum::VALIDATED)->pluck('subscription_id')->filter()->all();
-        // Dans un pack, on le prolonge : les formules de sa taille seulement, pas de passage à un plus grand.
-        $pack = $target instanceof Packable ? $target->subscriptionPack : null;
+        // 2026-12-13-formule-une-seule-fois).
+        $used = $target->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->pluck('subscription_id')->filter()->all();
 
         return Subscription::query()->offeredFor($type, $countryId)
             ->when($used !== [], fn ($query) => $query->where(fn ($query) => $query->where('once_per_target', false)->orWhereNotIn('id', $used)))
-            ->when($pack !== null, fn ($query) => $query->where('max_items', $pack->max_items))
             ->with('country')->get();
     }
 
     /**
-     * Les abonnements des packs du compte de `$target`, de son type.
+     * Les packs que le compte `$holderId` peut acheter (« Tarifs », contrat 2026-12-14-acheter-un-pack) : les formules du
+     * type en packs `$type` et du pays `$countryId`, sans celles « une seule fois » déjà validées pour un de ses packs.
      *
-     * @return Builder<UserSubscription>
+     * @return Collection<int, Subscription>
      */
-    private function holderSubscriptions(Packable&Model $target, string $type): Builder
+    public function plansForHolder(int $holderId, string $type, int $countryId): Collection
     {
-        return UserSubscription::query()->whereHas('pack', fn ($pack) => $pack->where('type', $type)->where('user_id', $target->packHolderId() ?? 0));
+        if (! $this->types->isPacked($type) || $countryId === 0) {
+            return new Collection;
+        }
+        $used = UserSubscription::query()->where('status', SubscriptionStatusEnum::VALIDATED)
+            ->whereHas('pack', fn ($pack) => $pack->where('type', $type)->where('user_id', $holderId))
+            ->pluck('subscription_id')->filter()->all();
+
+        return Subscription::query()->offeredFor($type, $countryId)
+            ->when($used !== [], fn ($query) => $query->where(fn ($query) => $query->where('once_per_target', false)->orWhereNotIn('id', $used)))
+            ->with('country')->get();
+    }
+
+    /**
+     * Achète pour le compte `$holderId` un pack de la formule `$plan`, par `$by` (sans auteur : pris d'office) : un pack
+     * sans dates, et son abonnement ; gratuit, validé aussitôt, le pack démarre ; payant, il attend le paiement (contrat
+     * 2026-12-14-acheter-un-pack). Une formule qui ne lui est pas proposée : une erreur sur le champ `subscription`.
+     */
+    public function buyPack(int $holderId, Subscription $plan, ?User $by, ?string $name = null): UserSubscription
+    {
+        return DB::transaction(function () use ($holderId, $plan, $by, $name): UserSubscription {
+            // Verrouillé par compte : deux achats « une seule fois » au même instant n'en font qu'un.
+            User::query()->whereKey($holderId)->lockForUpdate()->first();
+            if (! $this->plansForHolder($holderId, (string) $plan->type, (int) $plan->country_id)->contains('id', $plan->getKey())) {
+                throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
+            }
+            $pack = SubscriptionPack::query()->create([
+                'type' => $plan->type,
+                'user_id' => $holderId,
+                'country_id' => (int) $plan->country_id,
+                // Son nom, donné à l'achat (décision 2026-12-15-nom-du-pack) ; pris d'office, aucun.
+                'name' => $name === null || trim($name) === '' ? null : trim($name),
+                'subscription_id' => $plan->getKey(),
+                'max_items' => max(1, (int) $plan->max_items),
+            ]);
+
+            return $this->request($pack, $plan, $by);
+        });
     }
 
     /**
@@ -84,7 +122,7 @@ class SubscriptionService
     {
         $type = $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
-        if (! $target instanceof Packable || $type === null || $countryId === 0 || $target->packHolderId() === null || $target->getAttribute('subscription_pack_id') !== null) {
+        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $countryId === 0 || $target->packHolderId() === null || $target->getAttribute('subscription_pack_id') !== null) {
             return collect();
         }
 
@@ -94,19 +132,21 @@ class SubscriptionService
 
     /**
      * Les cibles que le détenteur de `$pack` peut y ajouter (« Mes packs », décision 2026-12-14-mes-packs) : les siennes,
-     * de son type et de son pays, publiées, dans aucun pack ; aucune si le pack est fini.
+     * de son type et de son pays, publiées ou en brouillon (décision 2026-12-14-brouillon-dans-un-pack), dans aucun pack ;
+     * aucune si le pack est fini ou refusé. En attente de paiement, oui : elles y ont leur place et sont affichées dès sa
+     * validation (décision 2026-12-14-offres-avant-paiement).
      *
      * @return \Illuminate\Support\Collection<int, Model&Packable>
      */
     public function candidatesFor(SubscriptionPack $pack): \Illuminate\Support\Collection
     {
         $class = $this->types->models()[$pack->type] ?? null;
-        if ($class === null || ! $pack->isRunning()) {
+        if ($class === null || (! $pack->isRunning() && ! $pack->awaitsPayment())) {
             return collect();
         }
 
         return $class::query()->where('user_id', $pack->user_id)->where('country_id', $pack->country_id)->whereNull('subscription_pack_id')->latest('id')->get()
-            ->filter(fn (Model $target): bool => $target instanceof Packable && $target->isPublishedForDisplay())->values();
+            ->filter(fn (Model $target): bool => $target instanceof Packable && $target->canHoldPackPlace())->values();
     }
 
     /**
@@ -131,6 +171,23 @@ class SubscriptionService
                 throw ValidationException::withMessages(['offers' => trans_choice('subscription::subscription.pack.too_many', $free, ['count' => $free])]);
             }
             $chosen->each(fn (int $id) => $candidates[$id]->joinPack($pack));
+        });
+    }
+
+    /**
+     * Supprime `$pack` (décision 2026-12-14-supprimer-un-pack) : pas en cours (paiement en attente, refusé ou terminé). Ses
+     * offres en sortent, ses abonnements (demandes, paiements) et sa conversation avec l'équipe sont supprimés.
+     */
+    public function deletePack(SubscriptionPack $pack): void
+    {
+        DB::transaction(function () use ($pack): void {
+            // Verrouillé : pas supprimé pendant que l'équipe le valide.
+            $pack = SubscriptionPack::query()->lockForUpdate()->findOrFail($pack->getKey());
+            abort_if($pack->isRunning(), 403);
+            $pack->members()->get()->each(fn (Model $member) => $member instanceof Packable ? $member->leavePack() : null);
+            UserSubscription::query()->where(fn ($query) => $query->whereMorphedTo('subscribable', $pack)->orWhere('subscription_pack_id', $pack->getKey()))->delete();
+            // Sa conversation part avec lui (`HasConversation`).
+            $pack->delete();
         });
     }
 
@@ -160,6 +217,10 @@ class SubscriptionService
             $this->join($target, substr($choice, 5));
 
             return;
+        }
+        // Une offre ne prend plus de formule : elle choisit un pack (contrat 2026-12-14-acheter-un-pack).
+        if ($target instanceof Packable) {
+            throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
         }
         $this->request($target, $this->planFor($target, $choice), $user);
     }
@@ -198,17 +259,31 @@ class SubscriptionService
      */
     public function grantFreePlan(Subscribable&Model $target): ?UserSubscription
     {
-        if (! $target->isPublishedForDisplay() || ! $target->hasNoSubscriptionYet()) {
-            return null;
-        }
-        // En packs, une fois par compte : pas si son compte a déjà eu un pack (contrat 2026-12-14-abonnements-packs).
-        if ($target instanceof Packable && SubscriptionPack::query()->where('type', $this->types->typeOf($target))->where('user_id', $target->packHolderId() ?? 0)->exists()) {
+        // Un pack ne se donne pas lui-même.
+        if ($target instanceof SubscriptionPack || ! $target->isPublishedForDisplay() || ! $target->hasNoSubscriptionYet()) {
             return null;
         }
         $free = $this->plansFor($target)->where('price', 0)->sortBy('months')->last();
+        if (! $free instanceof Subscription) {
+            return null;
+        }
+        if (! $target instanceof Packable) {
+            // Prise d'office, par personne : sans auteur.
+            return $this->request($target, $free, null);
+        }
+        // En packs, une fois par compte : pas si son compte a déjà eu un pack (contrat 2026-12-14-abonnements-packs) ; le
+        // pack gratuit acheté d'office, l'offre y entre (contrat 2026-12-14-acheter-un-pack).
+        $holder = (int) $target->packHolderId();
+        if (SubscriptionPack::query()->where('type', $this->types->typeOf($target))->where('user_id', $holder)->exists()) {
+            return null;
+        }
+        $subscription = $this->buyPack($holder, $free, null);
+        $pack = $subscription->pack;
+        if ($pack instanceof SubscriptionPack && $pack->isRunning()) {
+            $target->joinPack($pack);
+        }
 
-        // Prise d'office, par personne : sans auteur.
-        return $free instanceof Subscription ? $this->request($target, $free, null) : null;
+        return $subscription;
     }
 
     /**
@@ -220,10 +295,13 @@ class SubscriptionService
     {
         return DB::transaction(function () use ($target, $plan, $user): UserSubscription {
             // Un seul en attente à la fois : la ligne verrouillée, deux demandes rapprochées n'en créent qu'une.
+            // Une offre ne s'abonne plus : c'est son pack (contrat 2026-12-14-acheter-un-pack).
+            if ($target instanceof Packable) {
+                throw new \LogicException('Une cible en packs ne prend pas de formule : son pack, oui.');
+            }
             $target->newQuery()->whereKey($target->getKey())->lockForUpdate()->first();
-            $pack = $target instanceof Packable ? $target->subscriptionPack : null;
-            // Un seul en attente par pack aussi.
-            $pending = $target->pendingSubscription() ?? $pack?->pendingSubscription();
+            $pack = $target instanceof SubscriptionPack ? $target : null;
+            $pending = $target->pendingSubscription();
             if ($pending !== null) {
                 return $pending;
             }
@@ -233,7 +311,7 @@ class SubscriptionService
             $subscription = $target->subscriptions()->create([
                 'user_id' => $user?->getKey(),
                 'subscription_id' => $plan->getKey(),
-                // Le pack qu'il prolonge ; sans pack, il en ouvrira un à sa validation.
+                // Le pack qu'il achète ou prolonge.
                 'subscription_pack_id' => $pack?->getKey(),
                 'reference' => UserSubscription::newReference($plan->country?->code, $target::class),
                 'status' => SubscriptionStatusEnum::PENDING,
@@ -272,9 +350,9 @@ class SubscriptionService
             return $subscription;
         }
 
-        // En packs : son pack, ouvert au besoin, est prolongé, et tous ses membres avec (contrat
-        // 2026-12-14-abonnements-packs) ; sinon la cible seule.
-        $pack = $target instanceof Packable ? ($subscription->pack ?? $this->openPack($target, $subscription)) : null;
+        // Un pack : il démarre ou s'allonge, et tous ses membres avec (contrat 2026-12-14-acheter-un-pack) ; sinon la cible
+        // seule.
+        $pack = $target instanceof SubscriptionPack ? $target : null;
         if ($pack !== null) {
             $pack->extend($subscription->months);
         } else {
@@ -296,32 +374,6 @@ class SubscriptionService
         }
 
         return $subscription;
-    }
-
-    /**
-     * Le pack qu'ouvre `$subscription` pour `$target`, qui y entre : du compte de la cible, de son pays, de la taille de sa
-     * formule, à ses dates. Sans compte (cible orpheline) : `null`, la cible seule est prolongée.
-     */
-    private function openPack(Packable&Model $target, UserSubscription $subscription): ?SubscriptionPack
-    {
-        $holder = $target->packHolderId();
-        $type = $this->types->typeOf($target);
-        if ($holder === null || $type === null || (int) $target->getAttribute('country_id') === 0) {
-            return null;
-        }
-        $pack = SubscriptionPack::query()->create([
-            'type' => $type,
-            'user_id' => $holder,
-            'country_id' => (int) $target->getAttribute('country_id'),
-            'subscription_id' => $subscription->subscription_id,
-            'max_items' => max(1, (int) ($subscription->subscription?->max_items ?? 1)),
-            // Ses dates d'affichage, s'il en a : une période qui court s'allonge, comme avant les packs.
-            'starts_at' => $target->getAttribute('starts_at'),
-            'expires_at' => $target->getAttribute('expires_at'),
-        ]);
-        $target->joinPack($pack);
-
-        return $pack;
     }
 
     /** Refuse `$subscription` avec le motif `$reason` : ses propriétaires prévenus. Déjà traité : rien. */

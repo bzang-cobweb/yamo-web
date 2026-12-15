@@ -252,8 +252,8 @@ class OfferPolicy
     }
 
     /**
-     * Prolonger sa période d'affichage (décisions 2026-12-03-prolonger-offre et 2026-12-03-abonnements) : son offre
-     * publiée, dans ses derniers jours, finie ou sans dates, sans abonnement déjà en attente de paiement.
+     * « Choisir un pack » pour son offre (contrat 2026-12-14-acheter-un-pack) : elle n'est dans aucun pack et peut y avoir
+     * une place.
      */
     public function extend(User $user, Offer $offer): Response
     {
@@ -262,8 +262,9 @@ class OfferPolicy
             return $owns;
         }
 
-        // Ni elle ni son pack n'attendent un paiement (contrat 2026-12-14-abonnements-packs).
-        return $offer->canExtendDisplay() && $offer->pendingSubscription() === null && $offer->subscriptionPack?->pendingSubscription() === null ? $owns : Response::deny();
+        // « Choisir un pack » (contrat 2026-12-14-acheter-un-pack) : pas encore dans un pack, publiée ou en brouillon
+        // (décision 2026-12-14-brouillon-dans-un-pack) ; un pack se prolonge depuis sa page.
+        return $offer->subscription_pack_id === null && $offer->canHoldPackPlace() ? $owns : Response::deny();
     }
 
     /**

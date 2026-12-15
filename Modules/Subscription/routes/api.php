@@ -17,3 +17,23 @@ Route::middleware(['auth:sanctum', 'throttle:30,1', 'can:manage,pack'])->group(f
     Route::post('v1/subscription-packs/{pack}/offers', [SubscriptionPackController::class, 'store'])->whereNumber('pack')->name('v1.subscription-packs.offers.store');
     Route::delete('v1/subscription-packs/{pack}/offers/{offer}', [SubscriptionPackController::class, 'destroy'])->whereNumber(['pack', 'offer'])->name('v1.subscription-packs.offers.destroy');
 });
+
+// Acheter un pack depuis « Tarifs » ; le prolonger depuis sa page (contrat 2026-12-14-acheter-un-pack).
+Route::middleware(['auth:sanctum', 'throttle:20,1', 'can:buy,plan'])
+    ->post('v1/subscription-plans/{plan}/packs', [SubscriptionPackController::class, 'buy'])
+    ->whereNumber('plan')
+    ->name('v1.subscription-plans.packs.store');
+Route::middleware(['auth:sanctum', 'throttle:20,1', 'can:extend,pack'])
+    ->post('v1/subscription-packs/{pack}/extend', [SubscriptionPackController::class, 'extend'])
+    ->whereNumber('pack')
+    ->name('v1.subscription-packs.extend');
+// Supprimer un pack qui n'est pas en cours (décision 2026-12-14-supprimer-un-pack).
+Route::middleware(['auth:sanctum', 'throttle:20,1', 'can:delete,pack'])
+    ->delete('v1/subscription-packs/{pack}', [SubscriptionPackController::class, 'delete'])
+    ->whereNumber('pack')
+    ->name('v1.subscription-packs.destroy');
+// Renommer un pack (décision 2026-12-15-nom-du-pack) ; son détenteur seul.
+Route::middleware(['auth:sanctum', 'throttle:30,1', 'can:manage,pack'])
+    ->put('v1/subscription-packs/{pack}', [SubscriptionPackController::class, 'update'])
+    ->whereNumber('pack')
+    ->name('v1.subscription-packs.update');

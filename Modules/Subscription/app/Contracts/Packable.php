@@ -18,4 +18,10 @@ interface Packable extends Subscribable
 
     /** Le compte qui détient ses packs : celui de la cible. */
     public function packHolderId(): ?int;
+
+    /**
+     * Peut-elle avoir une place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) ? Publiée ou en brouillon : oui,
+     * elle n'est affichée que publiée ; archivée : non.
+     */
+    public function canHoldPackPlace(): bool;
 }

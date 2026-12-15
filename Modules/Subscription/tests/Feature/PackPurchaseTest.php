@@ -1,0 +1,336 @@
+<?php
+
+namespace Modules\Subscription\Tests\Feature;
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Number;
+use Illuminate\Testing\TestResponse;
+use Modules\Auth\Enums\PermissionEnum;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Models\Permission;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Location\Models\Country;
+use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Models\Offer;
+use Modules\Subscription\Enums\PaymentMethodEnum;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Services\SubscriptionService;
+use Tests\TestCase;
+
+/**
+ * Acheter un pack (contrat 2026-12-14-acheter-un-pack) : depuis « Tarifs », sans offre ; il attend le paiement dans
+ * « Mes packs », avec sa référence ; l'équipe le valide ou le refuse ; validé, il démarre et reçoit des offres ; il se
+ * prolonge depuis sa page ; sa conversation d'abonnement est la sienne. Depuis une offre, on choisit seulement un pack.
+ */
+class PackPurchaseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Country $cameroon;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['offer.domain' => 'rental']);
+        $this->cameroon = Country::factory()->create(['code' => 'CM', 'currency' => 'XAF']);
+        $this->seed(OfferDatabaseSeeder::class);
+    }
+
+    private function member(): User
+    {
+        $user = User::factory()->create(['locale' => 'fr']);
+        $user->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $admin = User::factory()->create(['first_name' => '', 'last_name' => '']);
+        $admin->givePermissionTo(Permission::findOrCreate(PermissionEnum::ACCESS_ADMIN->value, 'web'));
+
+        return $admin;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function api(User $user, string $method, string $uri, array $data = []): TestResponse
+    {
+        app('auth')->forgetGuards();
+        $this->flushHeaders();
+
+        return $this->withToken($user->createToken('t'.uniqid())->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->json($method, $uri, $data);
+    }
+
+    private function plan(int $items, int $price, int $months = 1, bool $once = false): Subscription
+    {
+        return Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => $months, 'max_items' => $items, 'price' => $price, 'once_per_target' => $once]);
+    }
+
+    private function offer(User $owner, string $status = 'published'): Offer
+    {
+        return Offer::factory()->for($owner)->create(['status' => $status, 'country_id' => $this->cameroon->getKey(), 'starts_at' => null, 'expires_at' => null]);
+    }
+
+    /** @return array<string, mixed> sa page : la liste de ses offres (décision 2026-12-14-page-pack-liste) */
+    private function packPage(User $user, SubscriptionPack $pack): array
+    {
+        return $this->api($user, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()]]))->assertOk()->json('data');
+    }
+
+    /** @return list<string> les actions de sa page : le bouton du bas, puis le menu ⋮ */
+    private function actions(array $page): array
+    {
+        return array_values(array_filter([$page['footer']['label'] ?? null, ...array_column($page['header_actions'] ?? [], 'label')]));
+    }
+
+    public function test_an_advertiser_without_offers_buys_a_pack_from_pricing_and_it_starts_once_validated(): void
+    {
+        Notification::fake();
+        Setting::current()->update(['country_payment_instructions' => [['country_id' => $this->cameroon->getKey(), 'text' => ['fr' => 'Orange Money : 6 99 00 00 00.']]]]);
+        $owner = $this->member();
+        $five = $this->plan(5, 1500);
+        $this->plan(1, 500);
+
+        // « Mes packs » toujours dans « Espace annonceur », même sans pack ; « Prendre un pack » ouvre « Tarifs ».
+        $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/space')->assertOk()->json('data'))->firstWhere('key', 'my_packs');
+        $this->assertSame(['Mes packs', 'subscription.packs.mine'], [$link['label'], $link['list']]);
+        $mine = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data');
+        $this->assertSame(['Prendre un pack', 'subscription.pricing.offer'], [$mine['header_actions'][0]['label'], $mine['header_actions'][0]['list']]);
+        $this->assertSame([], $mine['items']);
+
+        // « Tarifs » : chaque formule se touche, après confirmation, pour être achetée.
+        $card = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->assertOk()->json('data.items'))->firstWhere('id', (string) $five->getKey());
+        $perMonth = Number::currency(1500, 'XAF', 'fr').' par mois';
+        // « Prendre ce pack » dans un panneau à la hauteur de son contenu, pas une alerte.
+        $this->assertSame(['Prendre ce pack', ['form' => 'subscription.pack.buy', 'record' => (string) $five->getKey()], 'sheet'], [$card['tap']['label'], $card['tap']['form'], $card['tap']['opens_in']]);
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.buy?record='.$five->getKey())->assertOk()->json('data');
+        $this->assertSame(['Pack 5 offres', $perMonth, 'Prendre ce pack', '/v1/subscription-plans/'.$five->getKey().'/packs', 'close'], [$form['title'], $form['subtitle'], $form['submit']['label'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
+        $this->assertStringStartsWith('Vous recevrez la référence', $form['description']);
+        $this->assertTrue($form['fit_content']);
+
+        // Son nom, obligatoire, 50 caractères au plus (décision 2026-12-15-nom-du-pack).
+        $name = collect($form['fields'])->firstWhere('name', 'name');
+        $this->assertSame(['text', true, 50, 'Pack 5 offres'], [$name['type'], $name['required'], $name['max_length'], $name['placeholder']]);
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$five->getKey().'/packs')->assertUnprocessable()->assertJsonValidationErrors(['name']);
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$five->getKey().'/packs', ['name' => str_repeat('a', 51)])->assertUnprocessable()->assertJsonValidationErrors(['name']);
+        $this->assertSame(0, SubscriptionPack::query()->count());
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$five->getKey().'/packs', ['name' => 'Studios de Douala'])->assertNoContent();
+        $this->assertSame('Studios de Douala', SubscriptionPack::query()->sole()->name);
+
+        // Un pack sans dates, à payer : son abonnement, sa référence « PK », les instructions par message.
+        $pack = SubscriptionPack::query()->sole();
+        $taken = UserSubscription::query()->sole();
+        $this->assertSame([(int) $owner->getKey(), 5, null, null], [(int) $pack->user_id, $pack->max_items, $pack->starts_at, $pack->expires_at]);
+        $this->assertSame([SubscriptionStatusEnum::PENDING, (int) $pack->getKey(), (int) $pack->getKey(), SubscriptionPack::class], [$taken->status, (int) $taken->subscribable_id, (int) $taken->subscription_pack_id, $taken->subscribable_type]);
+        $this->assertMatchesRegularExpression('/^STAY-CMPKSB-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
+        $sms = Notification::sent($owner, SubscriptionNotification::class)->sole()->toSms($owner);
+        $this->assertStringContainsString('Pour activer « Pack 5 offres » pendant 1 mois, payez '.Number::currency(1500, 'XAF', 'fr')." avec la référence {$taken->reference}", $sms);
+        $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $sms);
+
+        // « Mes packs » : en attente de paiement, sa référence ; sa page le dit, sans offre à ajouter, avec sa conversation.
+        $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items.0');
+        $this->assertSame(['Studios de Douala', '0/5 offres', 'Réf. '.$taken->reference, 'Paiement en attente', 'warning'], [$item['title'], $item['subtitle'], $item['detail'], $item['tag']['label'], $item['tag']['tone']]);
+        $page = $this->packPage($owner, $pack);
+        // « Pack » dans la barre ; avant la recherche son nom, « Pack 5 offres », ses places, son prix, sa pastille (décision
+        // 2026-12-15-page-pack-infos-en-tete) ; sans offre à y mettre, pas de bouton en bas ; « Paiement et messages » dans
+        // le menu ⋮.
+        $this->assertSame(['Pack', 'Studios de Douala', "Pack 5 offres\n".Number::currency(1500, 'XAF', 'fr').' / mois', ['label' => 'Paiement en attente', 'tone' => 'warning'], null, null], [$page['title'], $page['intro']['title'], $page['intro']['subtitle'], $page['intro']['tag'], $page['heading'], $page['footer']]);
+        $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
+        $this->assertSame(['Renommer', 'Paiement et messages', 'Supprimer'], $this->actions($page));
+        $this->assertSame($conversation->appLink(), collect($page['header_actions'])->firstWhere('label', 'Paiement et messages')['link']);
+        // Avant le paiement, une offre y entre (décision 2026-12-14-offres-avant-paiement) : « Ajouter des offres » en bas ;
+        // elle y a sa place, sans dates : pas affichée avant la validation.
+        $offer = $this->offer($owner);
+        $this->assertSame('Ajouter des offres', $this->packPage($owner, $pack)['footer']['label']);
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/offers', ['offers' => [$offer->getKey()]])->assertNoContent();
+        $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
+        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+
+        // Sa conversation : « Pack 5 offres », l'abonnement et sa référence, les indications de paiement.
+        $thread = $this->api($owner, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk();
+        $this->assertSame('Studios de Douala', $thread->json('data.heading.title'));
+        $this->assertSame(['subscription', 'reference'], array_column($thread->json('data.info_lines'), 'key'));
+        $this->assertSame('Orange Money : 6 99 00 00 00.', $thread->json('data.summary'));
+        // Un autre compte : ni sa page, ni son achat à sa place.
+        $this->assertSame([], $this->packPage($this->member(), $pack)['items']);
+
+        // Validé : il démarre aujourd'hui pour un mois, l'offre déjà là avec lui ; d'autres, brouillons compris, y entrent.
+        app(SubscriptionService::class)->validate($taken, $this->admin(), PaymentMethodEnum::ORANGE_MONEY);
+        $pack->refresh();
+        $this->assertSame([today()->toDateString(), today()->addMonthNoOverflow()->subDay()->toDateString()], [$pack->starts_at->toDateString(), $pack->expires_at->toDateString()]);
+        $this->assertStringContainsString("« Pack 5 offres » court jusqu'au", Notification::sent($owner, SubscriptionNotification::class)->last()->toSms($owner));
+        $draft = $this->offer($owner, 'draft');
+        // L'offre ajoutée avant le paiement prend ses dates et s'affiche.
+        $this->assertSame($pack->expires_at->toDateString(), $offer->fresh()->expires_at->toDateString());
+        $this->assertTrue($offer->fresh()->isVisibleToOthers());
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/offers', ['offers' => [$draft->getKey()]])->assertNoContent();
+        $this->assertSame($pack->expires_at->toDateString(), $draft->fresh()->expires_at->toDateString());
+        $tag = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items.0.tag');
+        $this->assertSame(["En cours jusqu'au ".$pack->expires_at->locale('fr')->isoFormat('ll'), 'success'], [str_replace('’', "'", $tag['label']), $tag['tone']]);
+    }
+
+    public function test_a_free_pack_from_pricing_starts_at_once_and_only_once_per_account(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        $free = $this->plan(10, 0, months: 6, once: true);
+
+        $card = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->json('data.items'))->firstWhere('id', (string) $free->getKey());
+        $this->assertSame('subscription.pack.buy', $card['tap']['form']['form']);
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.buy?record='.$free->getKey())->assertOk()->json('data');
+        $this->assertSame(['Pack 10 offres', 'Essai gratuit pendant 6 mois', "Il démarre aujourd'hui.", "Activer l'essai gratuit"], [$form['title'], $form['subtitle'], $form['description'], $form['submit']['label']]);
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$free->getKey().'/packs', ['name' => 'Essai'])->assertNoContent();
+
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(6)->subDay()->toDateString()], [$pack->starts_at->toDateString(), $pack->expires_at->toDateString()]);
+        Notification::assertNothingSentTo($owner);
+
+        // Une seule fois : plus touchable, et refusé.
+        $card = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->json('data.items'))->firstWhere('id', (string) $free->getKey());
+        $this->assertArrayNotHasKey('tap', array_filter($card));
+        $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.buy?record='.$free->getKey())->assertNotFound();
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$free->getKey().'/packs', ['name' => 'Essai'])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
+        $this->assertSame(1, SubscriptionPack::query()->count());
+        // Pas une formule de partenaire.
+        $partnerPlan = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'price' => 1000]);
+        $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$partnerPlan->getKey().'/packs', ['name' => 'Essai'])->assertForbidden();
+    }
+
+    public function test_from_an_offer_one_only_chooses_a_paid_or_free_running_pack_with_a_free_place(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        $two = $this->plan(2, 1000);
+        $offer = $this->offer($owner);
+        $entry = fn (Offer $offer): ?array => collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription');
+        $footer = fn (Offer $offer): ?array => $this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('footer');
+
+        // Aucun pack : « Dans aucun pack », vers « Tarifs » ; pas de « Choisir un pack ».
+        $this->assertSame(['Pack', 'Dans aucun pack', 'subscription.pricing.offer'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['list']]);
+        $this->assertNull($footer($offer));
+
+        // Un pack en attente de paiement n'est pas proposé.
+        $service = app(SubscriptionService::class);
+        $pending = $service->buyPack((int) $owner->getKey(), $two, $owner);
+        $this->assertNull($footer($offer));
+
+        // Payé : « Choisir un pack » ; seulement des packs, pas de formule à acheter.
+        $service->validate($pending, null);
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame(['Choisir un pack', 'subscription.extend', 'offer.'.$offer->getKey()], [$footer($offer)['label'], $footer($offer)['form'], $footer($offer)['record']]);
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$offer->getKey())->assertOk()->json('data');
+        $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
+        $this->assertSame(['pack.'.$pack->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
+        $this->assertSame(['Choisir un pack', 'Ajouter au pack', null], [$form['navigation_title'], $form['submit']['label'], $form['description']]);
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $two->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
+
+        // Dans un pack : sa ligne mène à la page du pack ; plus de « Choisir un pack ».
+        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()]], [$entry($offer)['list'], $entry($offer)['filter']]);
+        $this->assertNull($footer($offer));
+        $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertForbidden();
+        $this->assertSame(1, UserSubscription::query()->count());
+    }
+
+    public function test_a_pack_is_extended_from_its_page_and_refused_purchases_tell_the_reason(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        $three = $this->plan(3, 2000);
+        $this->plan(5, 3000);
+        $service = app(SubscriptionService::class);
+        $service->validate($service->buyPack((int) $owner->getKey(), $three, $owner), null);
+        $pack = SubscriptionPack::query()->sole();
+        $offer = $this->offer($owner);
+        $service->addToPack($pack, [$offer->getKey()], $owner);
+
+        // Loin de sa fin : pas de « Prolonger ce pack ».
+        $this->assertNotContains('Prolonger ce pack', $this->actions($this->packPage($owner, $pack)));
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertForbidden();
+
+        // Dans ses derniers jours : « Prolonger ce pack », les formules de sa taille seulement.
+        $pack->update(['expires_at' => today()->addDays(3)]);
+        $pack->syncMembers();
+        $footer = $this->packPage($owner, $pack)['footer'];
+        $this->assertSame(['Prolonger ce pack', 'subscription.extend', 'pack.'.$pack->getKey()], [$footer['label'], $footer['form'], $footer['record']]);
+        $this->assertContains('Prolonger ce pack', array_column($this->packPage($owner, $pack)['header_actions'], 'label'));
+        $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->assertOk()->json('data.fields') ?? [])->firstWhere('name', 'subscription')
+            ?? collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->json('data.steps.0.fields'))->firstWhere('name', 'subscription');
+        $this->assertSame([(string) $three->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
+        $this->api($this->member(), 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertNotFound();
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertNoContent();
+
+        // Validé : le pack et son offre s'allongent d'un mois après sa fin.
+        $service->validate(UserSubscription::query()->latest('id')->firstOrFail(), null);
+        $end = today()->addDays(3)->addMonthNoOverflow()->toDateString();
+        $this->assertSame([$end, $end], [$pack->fresh()->expires_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
+        // Ses étapes dans sa conversation, une par pack.
+        $this->assertSame(['requested', 'validated', 'requested', 'validated'], $pack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->where('type', 'event')->pluck('event')->all());
+
+        // Un achat refusé : « Refusé » et son motif ; il se reprend depuis sa page.
+        $other = $service->buyPack((int) $owner->getKey(), $three, $owner);
+        $service->refuse($other, $this->admin(), 'Aucun paiement reçu.');
+        $refused = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $this->assertSame(['Refusé', 'danger'], array_values($refused->statusTag('fr')));
+        $this->assertStringContainsString('Aucun paiement reçu.', Notification::sent($owner, SubscriptionNotification::class)->last()->toSms($owner));
+        $this->assertContains('Prolonger ce pack', $this->actions($this->packPage($owner, $refused)));
+    }
+
+    public function test_a_pack_that_is_not_running_is_deleted_with_its_history(): void
+    {
+        // Décision 2026-12-14-supprimer-un-pack : paiement en attente, refusé ou terminé ; pas en cours.
+        Notification::fake();
+        $owner = $this->member();
+        $service = app(SubscriptionService::class);
+        $plan = $this->plan(2, 1000);
+        $pending = $service->buyPack((int) $owner->getKey(), $plan, $owner)->pack;
+        $service->validate($service->buyPack((int) $owner->getKey(), $plan, $owner), null);
+        $running = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $offer = $this->offer($owner);
+        $service->addToPack($running, [$offer->getKey()], $owner);
+        $card = fn (SubscriptionPack $pack): array => collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('id', (string) $pack->getKey());
+
+        // Jamais sur sa carte de « Mes packs » ; en cours, ni sur sa page, ni par l'API.
+        $this->assertNull($card($running)['delete'] ?? null);
+        $this->assertNull($card($pending)['delete'] ?? null);
+        $this->assertNotContains('Supprimer', $this->actions($this->packPage($owner, $running)));
+        $this->api($owner, 'DELETE', '/api/v1/subscription-packs/'.$running->getKey())->assertForbidden();
+
+        // En attente : dans le menu de sa page, en rouge, après confirmation ; pas par un autre compte.
+        $action = collect($this->packPage($owner, $pending)['header_actions'])->firstWhere('label', 'Supprimer');
+        $this->assertSame(['destructive', 'back'], [$action['style'], $action['submission']['success']['action']]);
+        $this->assertStringStartsWith('Supprimer ce pack ?', $action['confirm']);
+        $this->api($this->member(), 'DELETE', '/api/v1/subscription-packs/'.$pending->getKey())->assertNotFound();
+        $conversation = $pending->conversation(Conversation::TOPIC_SUBSCRIPTION);
+        $this->api($owner, 'DELETE', '/api/v1/subscription-packs/'.$pending->getKey())->assertNoContent();
+        $this->assertModelMissing($pending);
+        $this->assertModelMissing($conversation);
+        $this->assertSame(0, UserSubscription::query()->where('subscription_pack_id', $pending->getKey())->count());
+
+        // Terminé : ses offres en sortent, son historique part avec lui.
+        $running->forceFill(['expires_at' => today()->subDay()])->save();
+        $this->api($owner, 'DELETE', '/api/v1/subscription-packs/'.$running->getKey())->assertNoContent();
+        $this->assertSame([null, null], [$offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
+        $this->assertSame(0, UserSubscription::query()->count());
+        $this->assertSame([], $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'));
+    }
+
+    public function test_the_back_office_shows_the_pack_and_its_account(): void
+    {
+        $owner = $this->member();
+        $owner->update(['first_name' => 'Awa', 'last_name' => 'Ngono']);
+        $taken = app(SubscriptionService::class)->buyPack((int) $owner->getKey(), $this->plan(5, 1500), $owner);
+
+        $this->assertSame('Pack 5 offres', $taken->target()->subscriptionTitle('fr'));
+        $this->assertSame([$owner->getKey()], $taken->target()->subscriptionOwners()->map->getKey()->all());
+    }
+}

@@ -37,16 +37,19 @@ class ResetConversationsCommandTest extends TestCase
         $team = User::factory()->create();
         Setting::current()->update(['subscription_notify_user_id' => $team->getKey()]);
         $offer = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
-        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]);
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 1, 'price' => 25000]);
         $subscriptionService = app(SubscriptionService::class);
-        $subscription = $subscriptionService->request($offer, $plan, $offer->user);
+        // Les abonnements d'offres sont ceux de packs (contrat 2026-12-14-acheter-un-pack).
+        $subscription = $subscriptionService->buyPack((int) $offer->user_id, $plan, $offer->user);
+        $pack = $subscription->pack;
         $subscriptionService->refuse($subscription, $team, 'Paiement introuvable');
         $subscription->forceFill(['created_at' => now()->subDays(3), 'processed_at' => now()->subDays(2)])->save();
         $subscriptionService->message($subscription->refresh(), $offer->user, 'Je renvoie le reçu', false);
         $exchange = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => User::factory()->create()->getKey()]);
-        // Un second abonnement, validé, sur une autre offre.
+        // Un second abonnement, validé, d'un autre compte.
         $other = Offer::factory()->create(['status' => 'published', 'country_id' => $cameroon->getKey()]);
-        $subscriptionService->validate($subscriptionService->request($other, $plan, $other->user), $team);
+        $otherSubscription = $subscriptionService->buyPack((int) $other->user_id, $plan, $other->user);
+        $subscriptionService->validate($otherSubscription, $team);
         $alerts = Notification::sentNotifications();
         $this->assertGreaterThan(0, collect($alerts)->flatten()->filter(fn ($sent) => $sent instanceof SubscriptionNotification)->count());
 
@@ -57,7 +60,7 @@ class ResetConversationsCommandTest extends TestCase
         $this->assertGreaterThan(0, Booking::query()->count());
         $this->assertSame(33, Conversation::query()->where('topic', Conversation::TOPIC_BOOKING)->count());
         // L'abonnement : ses deux étapes à leurs dates, sans le message d'avant, déjà lues.
-        $conversation = $offer->conversation(Conversation::TOPIC_SUBSCRIPTION);
+        $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
         $this->assertNotNull($conversation);
         $steps = $conversation->messages()->orderBy('created_at')->get();
         $this->assertSame(['requested', 'refused'], $steps->pluck('event')->all());
@@ -65,7 +68,7 @@ class ResetConversationsCommandTest extends TestCase
         $this->assertSame('Paiement introuvable', $steps->last()->body);
         $this->assertSame(0, (int) $conversation->participants()->newPivotQuery()->sum('unread_count'));
         $this->assertSame(now()->subDays(2)->toDateString(), $conversation->refresh()->last_message_at->toDateString());
-        $this->assertSame(['requested', 'validated'], $other->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->orderBy('id')->pluck('event')->all());
+        $this->assertSame(['requested', 'validated'], $otherSubscription->pack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->orderBy('id')->pluck('event')->all());
         // Rejouer les étapes ne prévient personne.
         $this->assertSame(
             collect($alerts)->flatten()->filter(fn ($sent) => $sent instanceof SubscriptionNotification)->count(),

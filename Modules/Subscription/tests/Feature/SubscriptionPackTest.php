@@ -19,9 +19,9 @@ use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
- * Les abonnements d'offres en packs (contrat 2026-12-14-abonnements-packs) : une formule de N offres ouvre un pack du
- * compte ; ses autres offres y entrent à la main, jusqu'à N, aux mêmes dates ; le prolonger les prolonge toutes ;
- * dépubliée ou supprimée, une offre libère sa place. Les partenaires ne changent pas.
+ * Les abonnements d'offres en packs (contrats 2026-12-14-abonnements-packs et 2026-12-14-acheter-un-pack) : le compte
+ * achète un pack de N offres ; ses offres y entrent à la main, jusqu'à N, aux mêmes dates ; le prolonger les prolonge
+ * toutes ; archivée ou supprimée, une offre libère sa place. Les partenaires ne changent pas.
  */
 class SubscriptionPackTest extends TestCase
 {
@@ -75,6 +75,15 @@ class SubscriptionPackTest extends TestCase
         return array_map(fn (array $option): string => (string) $option['value'], $field['options']);
     }
 
+    /** Un pack de la formule `$plan` acheté par `$owner`, payé et validé. */
+    private function bought(User $owner, Subscription $plan): SubscriptionPack
+    {
+        $service = app(SubscriptionService::class);
+        $service->validate($service->buyPack((int) $owner->getKey(), $plan, $owner), null);
+
+        return SubscriptionPack::query()->latest('id')->firstOrFail();
+    }
+
     /** @return array{0: string|null, 1: string|null} */
     private function dates(Offer $offer): array
     {
@@ -88,34 +97,27 @@ class SubscriptionPackTest extends TestCase
         $owner = $this->member();
         [$a, $b, $c, $d] = [$this->offer($owner), $this->offer($owner), $this->offer($owner), $this->offer($owner)];
         $three = $this->plan(3);
-        $single = $this->plan(1, 12000);
-        $service = app(SubscriptionService::class);
+        $this->plan(1, 12000);
 
-        // La première prend le pack de 3 ; payé, l'équipe le valide : un pack du compte, qui la contient.
-        $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => $three->getKey()])->assertNoContent();
-        $subscription = UserSubscription::query()->sole();
-        $this->assertNull($subscription->subscription_pack_id);
-        $service->validate($subscription, null);
-        $pack = SubscriptionPack::query()->sole();
-        $this->assertSame([(int) $owner->getKey(), 3, (int) $pack->getKey()], [$pack->user_id, $pack->max_items, (int) $subscription->fresh()->subscription_pack_id]);
+        // Le compte achète un pack de 3 ; payé, l'équipe le valide : il démarre, vide.
+        $pack = $this->bought($owner, $three);
+        $this->assertSame([(int) $owner->getKey(), 3, 0], [$pack->user_id, $pack->max_items, $pack->usedPlaces()]);
         $end = today()->addMonthsNoOverflow(1)->subDay()->toDateString();
-        $this->assertSame([today()->toDateString(), $end], $this->dates($a));
 
-        // Un pack dure un mois : une formule d'offre de plusieurs mois n'est pas proposée.
-        Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'max_items' => 3, 'price' => 80000]);
-
-        // Rien n'entre d'office : la deuxième, publiée, n'a ni pack ni dates.
-        $this->assertSame([null, null], $this->dates($b));
-        // Son formulaire propose d'abord le pack, puis les formules.
-        $this->assertSame(['pack.'.$pack->getKey(), (string) $single->getKey(), (string) $three->getKey()], $this->choices($owner, $b));
+        // Rien n'entre d'office : une offre publiée n'a ni pack ni dates.
+        $this->assertSame([null, null], $this->dates($a));
+        // Son formulaire propose seulement le pack (contrat 2026-12-14-acheter-un-pack).
+        $this->assertSame(['pack.'.$pack->getKey()], $this->choices($owner, $b));
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data');
         $option = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['options'][0];
         $this->assertSame('Ajouter à mon pack de 3 offres', $option['label']);
-        $this->assertStringStartsWith('2 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
+        $this->assertStringStartsWith('3 places libres · jusqu’au', str_replace("'", '’', $option['hint']));
 
         // Ajoutée à la main : les dates du pack, sans nouvel abonnement.
+        $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
         $this->api($owner, 'POST', "/api/v1/offers/{$b->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
         $this->api($owner, 'POST', "/api/v1/offers/{$c->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
+        $this->assertSame([today()->toDateString(), $end], $this->dates($a));
         $this->assertSame([today()->toDateString(), $end], $this->dates($b));
         $this->assertSame([today()->toDateString(), $end], $this->dates($c));
         $this->assertSame(1, UserSubscription::query()->count());
@@ -123,16 +125,22 @@ class SubscriptionPackTest extends TestCase
         $line = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$b->getKey())->json('data'))->firstWhere('key', 'subscription')['description'];
         $this->assertStringEndsWith('Pack · 3 sur 3 offres', $line);
 
-        // Plein : la quatrième ne se voit plus proposer le pack, et le serveur le refuse.
-        $this->assertSame([(string) $single->getKey(), (string) $three->getKey()], $this->choices($owner, $d));
+        // Plein : la quatrième ne se voit plus proposer de « Choisir un pack », et le serveur le refuse.
+        $this->assertNull($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$d->getKey())->json('footer'));
         $this->api($owner, 'POST', "/api/v1/offers/{$d->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         // Pas d'un autre compte.
         $stranger = $this->offer($this->member());
         $this->api($stranger->user, 'POST', "/api/v1/offers/{$stranger->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertUnprocessable();
 
-        // Dépubliée, une offre libère sa place et perd ses dates ; la quatrième la prend.
+        // Repassée en brouillon, une offre garde sa place et ses dates (décision 2026-12-14-brouillon-dans-un-pack) ;
+        // archivée, elle libère sa place et perd ses dates ; la quatrième la prend.
         $c->update(['status' => 'draft']);
+        $this->assertSame([(int) $pack->getKey(), today()->toDateString(), $end], [(int) $c->fresh()->subscription_pack_id, ...$this->dates($c)]);
+        $this->assertSame(0, $pack->fresh()->freePlaces());
+        $c->fresh()->update(['status' => 'archived']);
         $this->assertSame([null, null, null], [$c->fresh()->subscription_pack_id, ...$this->dates($c)]);
+        // Archivée, aucun pack ne lui est proposé.
+        $this->api($owner, 'POST', "/api/v1/offers/{$c->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertStatus(403);
         $this->api($owner, 'POST', "/api/v1/offers/{$d->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
         $this->assertSame((int) $pack->getKey(), (int) $d->fresh()->subscription_pack_id);
         // Supprimée aussi.
@@ -147,28 +155,27 @@ class SubscriptionPackTest extends TestCase
         $this->assertNull($a->fresh()->subscription_pack_id);
     }
 
-    public function test_extending_from_one_offer_extends_its_whole_pack(): void
+    public function test_extending_a_pack_extends_all_its_offers(): void
     {
         $owner = $this->member();
         [$a, $b] = [$this->offer($owner), $this->offer($owner)];
         $three = $this->plan(3);
         $bigger = $this->plan(5, 45000);
         $service = app(SubscriptionService::class);
-        $service->validate($service->request($a, $three, $owner), null);
-        $pack = SubscriptionPack::query()->sole();
+        $pack = $this->bought($owner, $three);
+        $service->join($a, $pack->getKey());
         $service->join($b, $pack->getKey());
 
-        // Dans ses derniers jours.
+        // Dans ses derniers jours : seulement les formules de sa taille, pas de passage à un plus grand pack.
         $pack->update(['expires_at' => today()->addDays(2)]);
         $pack->syncMembers();
-        // Depuis la deuxième : seulement les formules de sa taille, pas de passage à un plus grand pack.
-        $this->assertSame([(string) $three->getKey()], $this->choices($owner, $b));
-        $this->api($owner, 'POST', "/api/v1/offers/{$b->getKey()}/extend", ['subscription' => $bigger->getKey()])->assertUnprocessable();
-        $this->api($owner, 'POST', "/api/v1/offers/{$b->getKey()}/extend", ['subscription' => $three->getKey()])->assertNoContent();
+        $this->assertSame([$three->getKey()], $service->plansFor($pack->fresh())->modelKeys());
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $bigger->getKey()])->assertUnprocessable();
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertNoContent();
         $extension = UserSubscription::query()->latest('id')->first();
         $this->assertSame((int) $pack->getKey(), (int) $extension->subscription_pack_id);
-        // En attente pour le pack : ni l'une ni l'autre ne peut reprendre.
-        $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$a->getKey())->assertForbidden();
+        // En attente : pas de deuxième demande.
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertForbidden();
 
         $service->validate($extension, null);
         $end = today()->addDays(2)->addMonthsNoOverflow(1)->toDateString();
@@ -188,16 +195,17 @@ class SubscriptionPackTest extends TestCase
         $offer = $this->offer($owner);
         $plan = $this->plan(3);
         $service = app(SubscriptionService::class);
-        $service->validate($service->request($offer, $plan, $owner), null);
+        $pack = $this->bought($owner, $plan);
+        $service->join($offer, $pack->getKey());
 
-        // Décochée « Proposé » : plus dans « Tarifs » ni dans « Prolonger » (décision 2026-12-14-formule-cachee-en-cours).
+        // Décochée « Proposé » : plus dans « Tarifs » ni dans « Prolonger ce pack » (décision 2026-12-14-formule-cachee-en-cours).
         $plan->update(['active' => false]);
         $this->assertSame([], array_column($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->json('data.items'), 'id'));
-        $this->assertSame([], $service->plansFor($offer->fresh())->modelKeys());
-        // Mais l'abonnement en cours se voit toujours : la page de l'offre, son pack, son historique.
+        $this->assertSame([], $service->plansFor($pack->fresh())->modelKeys());
+        // Mais le pack en cours se voit toujours : la page de l'offre, son pack, son historique.
         $line = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription')['description'];
         $this->assertStringEndsWith('Pack · 1 sur 3 offres', $line);
-        $history = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'offer.'.$offer->getKey()]]))->assertOk()->json('data.items');
+        $history = $this->api($owner, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'pack.'.$pack->getKey()]]))->assertOk()->json('data.items');
         $this->assertCount(1, $history);
     }
 
@@ -212,12 +220,13 @@ class SubscriptionPackTest extends TestCase
         Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 10, 'price' => 2000, 'starts_at' => today()->addDay()]);
         Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 20, 'price' => 3000, 'expires_at' => today()->subDay()]);
 
-        $this->assertSame([$now->getKey(), $always->getKey()], $service->plansFor($offer)->modelKeys());
+        $this->assertSame([$now->getKey(), $always->getKey()], $service->plansForHolder((int) $owner->getKey(), 'offer', (int) $this->cameroon->getKey())->modelKeys());
         $this->assertSame([(string) $now->getKey(), (string) $always->getKey()], array_column($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->json('data.items'), 'id'));
         // Pris dans sa période, son pack reste après sa fin.
-        $service->validate($service->request($offer, $now, $owner), null);
+        $pack = $this->bought($owner, $now);
+        $service->join($offer, $pack->getKey());
         $this->travel(1)->days();
-        $this->assertNotContains($now->getKey(), $service->plansFor($offer->fresh())->modelKeys());
+        $this->assertNotContains($now->getKey(), $service->plansForHolder((int) $owner->getKey(), 'offer', (int) $this->cameroon->getKey())->modelKeys());
         $this->assertNotNull($offer->fresh()->subscription_pack_id);
         $this->assertSame("Du {$now->starts_at->locale('fr')->isoFormat('ll')} au {$now->expires_at->locale('fr')->isoFormat('ll')}", $now->periodLabel('fr'));
     }

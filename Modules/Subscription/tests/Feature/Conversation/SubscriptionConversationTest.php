@@ -12,7 +12,6 @@ use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
-use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerNotifierService;
@@ -42,20 +41,20 @@ class SubscriptionConversationTest extends TestCase
         return (int) $conversation->participants()->newPivotQuery()->where('user_id', $userId)->value('unread_count');
     }
 
-    public function test_a_paid_subscription_writes_its_steps_and_messages_in_the_offers_subscription_conversation(): void
+    public function test_a_paid_pack_writes_its_steps_and_messages_in_the_packs_subscription_conversation(): void
     {
         $team = User::factory()->create();
         Setting::current()->update(['subscription_notify_user_id' => $team->getKey()]);
-        $offer = Offer::factory()->create(['status' => 'published', 'country_id' => $this->cameroon->getKey()]);
-        $owner = $offer->user;
-        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 6, 'price' => 25000]);
+        $owner = User::factory()->create();
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'price' => 25000]);
         $subscriptionService = app(SubscriptionService::class);
 
-        $subscription = $subscriptionService->request($offer, $plan, $owner);
-        $conversation = $offer->conversation(Conversation::TOPIC_SUBSCRIPTION);
+        // Le pack acheté a sa conversation (contrat 2026-12-14-acheter-un-pack).
+        $subscription = $subscriptionService->buyPack((int) $owner->getKey(), $plan, $owner);
+        $conversation = $subscription->pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
         $this->assertNotNull($conversation);
         $requested = $conversation->messages()->sole();
-        $this->assertSame(['requested', (int) $owner->getKey(), ['subscription_id' => (int) $subscription->getKey(), 'months' => 6]], [$requested->event, (int) $requested->user_id, $requested->data]);
+        $this->assertSame(['requested', (int) $owner->getKey(), ['subscription_id' => (int) $subscription->getKey(), 'months' => 1]], [$requested->event, (int) $requested->user_id, $requested->data]);
         // Une non lue chez l'équipe seulement.
         $this->assertSame([1, 0], [$this->unread($conversation, $team->getKey()), $this->unread($conversation, $owner->getKey())]);
 
@@ -68,10 +67,10 @@ class SubscriptionConversationTest extends TestCase
 
     public function test_a_free_subscription_validated_without_notice_writes_no_step(): void
     {
-        $offer = Offer::factory()->create(['status' => 'published', 'country_id' => $this->cameroon->getKey()]);
+        $owner = User::factory()->create();
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 0]);
 
-        app(SubscriptionService::class)->request($offer, $plan, $offer->user);
+        app(SubscriptionService::class)->buyPack((int) $owner->getKey(), $plan, $owner);
 
         $this->assertSame(0, ConversationMessage::query()->count());
     }

@@ -37,7 +37,8 @@ class ConversationFiltersTest extends TestCase
         $offer = Offer::factory()->for($owner)->create(['status' => 'published', 'country_id' => $cameroon->getKey(), 'title' => ['fr' => 'Studio Bastos Qwxyz'], 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
         // Une demande, l'abonnement de l'offre ; la validation et l'abonnement d'un partenaire.
         app(BookingService::class)->request($guest = User::factory()->create(['first_name' => 'Zéphyrin', 'last_name' => 'Ondoua', 'name' => 'zephyrin']), $offer, ['check_in' => today()->addDays(10)->toDateString(), 'check_out' => today()->addDays(12)->toDateString(), 'guests' => 1, 'message' => 'Arrivée par le train de nuit']);
-        app(SubscriptionService::class)->request($offer, Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 6, 'price' => 25000]), $owner);
+        // L'abonnement d'offres est celui d'un pack acheté par le compte (contrat 2026-12-14-acheter-un-pack).
+        app(SubscriptionService::class)->buyPack((int) $owner->getKey(), Subscription::factory()->create(['type' => 'offer', 'country_id' => $cameroon->getKey(), 'months' => 1, 'price' => 25000]), $owner);
         $partner = Partner::factory()->for($cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Agence Ndogbong Qwxyz']]);
         $partner->users()->attach($owner->getKey(), ['is_admin' => true]);
         app(PartnerNotifierService::class)->startThread($partner);
@@ -95,7 +96,7 @@ class ConversationFiltersTest extends TestCase
         $search = fn (string $term): array => $cards('?search='.urlencode($term));
         $this->assertCount(1, $search('ondoua'));
         $this->assertCount(1, $search('train de nuit'));
-        $this->assertCount(2, $search((string) $offer->getTranslation('title', 'fr')));
+        $this->assertCount(1, $search((string) $offer->getTranslation('title', 'fr')));
         $this->assertCount(2, $search((string) $partner->getTranslation('name', 'fr')));
         $this->assertSame([], $search((string) $owner->last_name));
 
@@ -108,7 +109,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertSame($partnerName, $all['Stay']['title']);
         $this->assertStringStartsWith('Stay : ', $all['Stay']['subtitle']);
         $this->assertSame($partnerName, $all['Abonnement · 6 mois · Paiement en attente']['title']);
-        $this->assertSame((string) $owner->display_name, $all[$offer->getTranslation('title', 'fr')."\nAbonnement · 6 mois · Paiement en attente"]['title']);
+        $this->assertSame((string) $owner->display_name, $all["Pack 1 offre\nAbonnement · 1 mois · Paiement en attente"]['title']);
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.

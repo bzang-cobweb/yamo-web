@@ -2,18 +2,23 @@
 
 namespace Modules\Offer\Lists;
 
+use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
+use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Models\SubscriptionPack;
 
 /**
- * « Mes packs » (décision 2026-12-14-mes-packs) : les packs d'offres du compte, en cours d'abord ; une carte par pack
- * (« Pack de 10 offres », « 4 sur 10 offres », « Jusqu'au 13 janv. 2027 », « En cours » ou « Terminé ») qui ouvre ses
- * offres (`OfferPackListing`).
+ * « Mes packs » (décision 2026-12-14-mes-packs, contrat 2026-12-14-acheter-un-pack) : les packs d'offres du compte, ceux
+ * qui attendent le paiement d'abord, puis en cours, puis les autres ; une carte par pack (« Pack 10 offres »,
+ * « 4/10 offres », « Jusqu'au 13 janv. 2027 » ou sa référence, sa pastille) qui ouvre la liste de ses offres (`OfferPackListing`).
+ * « Prendre un pack » dans le menu ⋮ ouvre « Tarifs ».
  */
 class MyPackListing extends Listing
 {
@@ -22,18 +27,21 @@ class MyPackListing extends Listing
         return 'subscription.packs.mine';
     }
 
-    /** Le compte a-t-il un pack ? Sinon, pas de lien dans « Espace annonceur ». */
-    public static function hasPacks(User $user): bool
+    /**
+     * La deuxième ligne de « Mes packs » dans « Espace annonceur », comme « Réservations reçues » : « 1 en attente · 2 en
+     * cours » (paiement en attente, en cours), les zéros omis ; aucun des deux, `null`.
+     */
+    public static function runningLine(User $user): ?string
     {
-        return SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey())->exists();
-    }
+        $packs = SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey());
+        $running = (clone $packs)->whereDate('expires_at', '>=', today())->count();
+        $pending = (clone $packs)->whereNull('expires_at')->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('status', SubscriptionStatusEnum::PENDING))->count();
+        $parts = array_filter([
+            $pending > 0 ? trans_choice('subscription::subscription.pack.line_pending', $pending, ['count' => $pending]) : null,
+            $running > 0 ? trans_choice('subscription::subscription.pack.line_running', $running, ['count' => $running]) : null,
+        ]);
 
-    /** « 2 packs en cours », « Aucun pack en cours ». */
-    public static function runningLine(User $user): string
-    {
-        $running = SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey())->whereDate('expires_at', '>=', today())->count();
-
-        return trans_choice('subscription::subscription.pack.count_running', $running, ['count' => $running]);
+        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     public function canBeViewedBy(?Authenticatable $user): bool
@@ -41,14 +49,40 @@ class MyPackListing extends Listing
         return $user instanceof User;
     }
 
+    /** Le nombre de ses packs avant la liste, comme les autres listes : « 2 packs » (« mes packs mettre x packs avant la liste »). */
+    public function headingFor(array $filters, ?string $search = null): ?array
+    {
+        $count = $this->countFor($search, $filters);
+
+        return ['title' => trans_choice('subscription::subscription.pack.count', $count, ['count' => $count])];
+    }
+
+    /** « Prendre un pack » : « Tarifs », où chaque formule se prend. */
+    public function headerActionsFor(array $filters): array
+    {
+        return [$this->headerAction((string) __('subscription::subscription.pack.buy'), list: OfferPricingListing::name())];
+    }
+
     public function title(): string
     {
         return (string) __('subscription::subscription.pack.mine');
     }
 
-    public function searchPlaceholder(): ?string
+    /** « Rechercher… », le même partout (décision 2026-11-22-recherche-placeholder-unique). */
+    public function searchPlaceholder(): string
     {
-        return null;
+        return (string) __('form::mobile.form.search');
+    }
+
+    /** Son nom ; un nombre, sa taille (« 10 » : les packs de 10 offres) (« ajouter la recherche sur mes packs »). */
+    protected function search(Builder $query, string $term): void
+    {
+        $query->where(function (Builder $match) use ($term): void {
+            $this->orWhereContains($match, ['name'], $term);
+            if (ctype_digit(trim($term))) {
+                $match->orWhere('max_items', (int) trim($term));
+            }
+        });
     }
 
     public function emptyText(): ?string
@@ -63,8 +97,10 @@ class MyPackListing extends Listing
             ->where('type', 'offer')
             ->where('user_id', (int) ($this->user?->getAuthIdentifier() ?? 0))
             ->withCount('members')
-            // En cours d'abord, la fin la plus proche en tête ; puis les finis, le plus récent d'abord.
-            ->orderByRaw('case when expires_at >= ? then 0 else 1 end', [today()->toDateString()])
+            ->with('pendingSubscriptions')
+            // Sans dates (paiement en attente ou refusé) d'abord, puis en cours, la fin la plus proche en tête ; puis les
+            // finis, le plus récent d'abord.
+            ->orderByRaw('case when expires_at is null then 0 when expires_at >= ? then 1 else 2 end', [today()->toDateString()])
             ->orderByRaw('case when expires_at >= ? then expires_at end asc', [today()->toDateString()])
             ->orderByDesc('expires_at')
             ->orderByDesc('id');
@@ -74,13 +110,25 @@ class MyPackListing extends Listing
     {
         /** @var SubscriptionPack $record */
         $locale = app()->getLocale();
-        $running = $record->isRunning();
+        $tag = $record->statusTag($locale);
+        // Sans dates : la référence de son abonnement en attente, pour payer.
+        $pending = $record->pendingSubscription();
+        // En cours, sa date est dans sa pastille ; terminé, « Terminé le … » ; sans dates, sa référence pour payer.
+        $detail = $record->isRunning() ? null : ($record->periodLabel($locale) ?? ($pending === null ? null : (string) __('subscription::subscription.pack.reference', ['reference' => $pending->reference], $locale)));
 
-        return ListItem::make($record->getKey(), $record->titleLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
-            ->detail($record->periodLabel($locale))
-            ->tag((string) __('subscription::subscription.pack.'.($running ? 'running' : 'ended')), $running ? 'success' : 'neutral')
-            ->tagRight()
-            // Ouvre ses offres, en cartes comme les favoris (décision 2026-12-14-mes-packs).
+        // Son nom, sinon « Pack 10 offres » (décision 2026-12-15-nom-du-pack).
+        return ListItem::make($record->getKey(), $record->displayLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
+            ->detail($detail)
+            // Sa pastille au-dessus du titre (décision 2026-12-14-pastille-statut-pack).
+            ->tag($tag['label'], $tag['tone'])
+            // Ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
+            // La suppression est dans le menu ⋮ de sa page, pas sur sa carte (« cards mes packs enlever la suppression »).
             ->tap((string) __('subscription::subscription.pack.open'), list: OfferPackListing::name(), filter: [OfferPackListing::PACK => (string) $record->getKey()]);
+    }
+
+    /** La suppression de `$pack`, puis retour à la liste qui se recharge. */
+    public static function deletion(SubscriptionPack $pack): Submission
+    {
+        return Submission::toRoute('api.v1.subscription-packs.destroy', SuccessAction::BACK, (string) __('subscription::subscription.pack.deleted'), true, ['pack' => $pack->getKey()]);
     }
 }

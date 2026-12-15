@@ -6,6 +6,8 @@ use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Subscription\Forms\PackAddForm;
+use Modules\Subscription\Forms\PackBuyForm;
+use Modules\Subscription\Forms\PackRenameForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -71,7 +73,13 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(SubscriptionHistoryListing::class);
         // Ajouter des offres à un pack (décision 2026-12-14-mes-packs) ; seul son détenteur le gère.
         $this->app->make(FormRegistry::class)->register(PackAddForm::class);
+        // « Prendre ce pack », depuis « Tarifs » (contrat 2026-12-14-acheter-un-pack).
+        $this->app->make(FormRegistry::class)->register(PackBuyForm::class);
+        // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
+        $this->app->make(FormRegistry::class)->register(PackRenameForm::class);
         Gate::policy(SubscriptionPack::class, SubscriptionPackPolicy::class);
+        // Le pack s'abonne, se prolonge depuis sa page ; il n'a pas ses formules (contrat 2026-12-14-acheter-un-pack).
+        $this->app->make(SubscribableTypes::class)->register(SubscriptionPack::TYPE, SubscriptionPack::class, 'api.v1.subscription-packs.extend', 'pack', plans: false);
         // Plus de « Tarifs » dans « Mon espace » : ceux de « Mes offres » et « Mes partenaires » suffisent (décision
         // 2026-12-05-tarifs-hors-mon-espace).
     }

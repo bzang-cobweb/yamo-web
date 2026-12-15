@@ -4,14 +4,54 @@ namespace Modules\Subscription\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
 use Modules\Subscription\Forms\PackAddForm;
+use Modules\Subscription\Forms\PackRenameForm;
+use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 
-/** Ajouter des offres à un pack, ou en retirer une, depuis ses offres (décision 2026-12-14-mes-packs) ; son détenteur seul. */
+/**
+ * Acheter un pack depuis « Tarifs », le prolonger depuis sa page (contrat 2026-12-14-acheter-un-pack) ; y ajouter des
+ * offres, ou en retirer une (décision 2026-12-14-mes-packs) ; son détenteur seul.
+ */
 class SubscriptionPackController
 {
+    public function buy(Request $request, Subscription $plan, SubscriptionService $service): Response
+    {
+        // Son nom, obligatoire à l'achat (décision 2026-12-15-nom-du-pack).
+        $name = $request->validate([PackRenameForm::FIELD => ['required', 'string', 'max:'.PackRenameForm::MAX]])[PackRenameForm::FIELD];
+        $service->buyPack((int) $this->user($request)->getKey(), $plan, $this->user($request), (string) $name);
+
+        return response()->noContent();
+    }
+
+    /** Son nom, obligatoire, 50 caractères au plus (décision 2026-12-15-nom-du-pack). */
+    public function update(Request $request, SubscriptionPack $pack): Response
+    {
+        $name = $request->validate([PackRenameForm::FIELD => ['required', 'string', 'max:'.PackRenameForm::MAX]])[PackRenameForm::FIELD];
+        $pack->update(['name' => trim((string) $name)]);
+
+        return response()->noContent();
+    }
+
+    public function delete(SubscriptionPack $pack, SubscriptionService $service): Response
+    {
+        $service->deletePack($pack);
+
+        return response()->noContent();
+    }
+
+    public function extend(Request $request, SubscriptionPack $pack, SubscriptionService $service): Response
+    {
+        $choice = $request->validate([SubscriptionExtendForm::FIELD => ['required']])[SubscriptionExtendForm::FIELD];
+        $service->request($pack, $service->planFor($pack, $choice), $this->user($request));
+
+        return response()->noContent();
+    }
+
     public function store(Request $request, SubscriptionPack $pack, SubscriptionService $service): Response
     {
         $service->addToPack($pack, $this->chosen($request), $this->user($request));
@@ -29,7 +69,14 @@ class SubscriptionPackController
     /** @return list<int|string> */
     private function chosen(Request $request): array
     {
-        return array_values($request->validate([PackAddForm::FIELD => ['required', 'array', 'min:1'], PackAddForm::FIELD.'.*' => ['integer']])[PackAddForm::FIELD]);
+        // Une offre (le sélecteur du formulaire), ou plusieurs.
+        $chosen = $request->validate([PackAddForm::FIELD => ['required']])[PackAddForm::FIELD];
+        $chosen = is_array($chosen) ? $chosen : [$chosen];
+        if (! collect($chosen)->every(fn (mixed $id): bool => is_numeric($id))) {
+            throw ValidationException::withMessages([PackAddForm::FIELD => __('subscription::subscription.pack.choose')]);
+        }
+
+        return array_values($chosen);
     }
 
     private function user(Request $request): User

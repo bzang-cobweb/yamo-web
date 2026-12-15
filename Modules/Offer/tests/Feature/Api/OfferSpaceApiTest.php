@@ -19,9 +19,9 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferQuestion;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
-use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
@@ -129,18 +129,20 @@ class OfferSpaceApiTest extends TestCase
         // 2026-12-05-page-offre-reservations-abonnement).
         $this->assertSame(['Réservations', '1 en attente', 'offer.space.bookings', ['offer' => (string) $offer->getKey()]], [$links['bookings']['label'], $links['bookings']['description'], $links['bookings']['list'], $links['bookings']['filter']]);
         $this->assertArrayNotHasKey('link', $links['bookings']);
-        // « Abonnement » : comme sur la page d'un partenaire (décision 2026-12-05-page-offre-abonnement-fil). Sans abonnement
-        // encore et une formule proposée, le formulaire pour choisir le premier ; « Choisir un abonnement » en bas.
+        // « Pack » (contrat 2026-12-14-acheter-un-pack) : sans pack, « Dans aucun pack » vers « Tarifs » ; un pack du compte
+        // avec une place, « Choisir un pack » ; dedans, la page du pack.
         $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
-        Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'price' => 5000]);
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 2, 'price' => 5000]);
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
-        $this->assertSame(['Abonnement', 'subscription.extend', "offer.{$offer->getKey()}"], [$first['label'], $first['form'], $first['record']]);
-        $this->assertSame('Choisir un abonnement', $pageOf()['footer']['label']);
-        // Un abonnement pris : le fil de son abonnement, ouvert sur sa dernière notification.
-        UserSubscription::factory()->for($offer, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
-        // Sa conversation d'abonnement (chantier 2026-12-08-conversations).
-        $conversation = app(ConversationService::class)->for($offer, Conversation::TOPIC_SUBSCRIPTION);
-        $this->assertSame($conversation->appLink(), collect($pageOf()['data'])->firstWhere('key', 'subscription')['link']);
+        $this->assertSame(['Pack', 'Dans aucun pack', 'subscription.pricing.offer'], [$first['label'], $first['description'], $first['list']]);
+        $this->assertNull($pageOf()['footer']);
+        $service = app(SubscriptionService::class);
+        $service->validate($service->buyPack((int) $owner->getKey(), $plan, $owner), null);
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame(['subscription.extend', "offer.{$offer->getKey()}"], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['form'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['record']]);
+        $this->assertSame('Choisir un pack', $pageOf()['footer']['label']);
+        $service->join($offer, $pack->getKey());
+        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()]], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['list'], collect($pageOf()['data'])->firstWhere('key', 'subscription')['filter']]);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.
@@ -177,8 +179,9 @@ class OfferSpaceApiTest extends TestCase
         $draft = $this->home($owner, 'draft');
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$draft->getKey()}")->assertOk()->json();
-        // Un brouillon : pas d'« Abonnement » ni de « Prolonger ».
-        $this->assertNotContains('subscription', array_column($page['data'], 'key'));
+        // Un brouillon peut avoir sa place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) : « Pack » ; aucun pack
+        // du compte, pas de « Choisir un pack ».
+        $this->assertSame('Dans aucun pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);
         $this->assertNull($page['footer']);
         $menu = collect($page['menu'])->keyBy('key');
         $this->assertSame(['public', 'publish', 'calendar_export', 'duplicate', 'remove'], $menu->keys()->all());

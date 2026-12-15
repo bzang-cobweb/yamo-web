@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
+use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
@@ -65,7 +66,9 @@ final class ExtendAction
         $type = app(SubscribableTypes::class)->typeOf($target);
         // Une formule proposée, ou un pack de son compte où entrer (contrat 2026-12-14-abonnements-packs).
         $service = app(SubscriptionService::class);
-        if ($type === null || ($service->plansFor($target)->isEmpty() && $service->packsFor($target)->isEmpty())) {
+        // Une offre : seulement un pack de son compte où entrer (contrat 2026-12-14-acheter-un-pack).
+        $choices = $target instanceof Packable ? $service->packsFor($target) : $service->plansFor($target);
+        if ($type === null || $choices->isEmpty()) {
             return null;
         }
 

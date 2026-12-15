@@ -15,7 +15,9 @@ use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerService;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
@@ -82,6 +84,9 @@ class FreePlanByDefaultTest extends TestCase
 
         $taken = UserSubscription::query()->sole();
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, $free->getKey(), 1, 0, null], [$taken->status, $taken->subscription_id, $taken->months, $taken->amount, $taken->user_id]);
+        // Le pack gratuit acheté d'office pour son compte ; l'offre y entre (contrat 2026-12-14-acheter-un-pack).
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame([SubscriptionPack::class, (int) $pack->getKey(), (int) $owner->getKey(), (int) $pack->getKey()], [$taken->subscribable_type, (int) $taken->subscribable_id, (int) $pack->user_id, (int) $offer->fresh()->subscription_pack_id]);
         // Affichée dès aujourd'hui, pour la durée de la formule.
         $offer->refresh();
         $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(1)->subDay()->toDateString()], [$offer->starts_at->toDateString(), $offer->expires_at->toDateString()]);
@@ -105,16 +110,19 @@ class FreePlanByDefaultTest extends TestCase
         $this->assertNull($offer->fresh()->expires_at);
     }
 
-    public function test_an_offer_already_subscribed_does_not_take_it(): void
+    public function test_an_account_that_already_had_a_pack_does_not_take_it(): void
     {
         $owner = $this->member();
         $offer = $this->draft($owner);
-        UserSubscription::factory()->for($offer, 'subscribable')->create(['status' => SubscriptionStatusEnum::REFUSED]);
+        // Un pack acheté puis refusé : il en a eu un (une fois par compte, contrat 2026-12-14-abonnements-packs).
+        $service = app(SubscriptionService::class);
+        $service->refuse($service->buyPack((int) $owner->getKey(), $this->plan('offer', 1, 5000, maxItems: 2), $owner), null, 'Aucun paiement.');
         $this->plan('offer', 1, 0);
 
         $this->publish($owner, $offer);
 
         $this->assertSame(1, UserSubscription::query()->count());
+        $this->assertNull($offer->fresh()->subscription_pack_id);
     }
 
     public function test_an_offer_created_published_takes_it(): void
@@ -123,7 +131,7 @@ class FreePlanByDefaultTest extends TestCase
 
         $offer = Offer::factory()->for($this->member())->create(['status' => 'published', 'country_id' => $this->cameroon->getKey(), 'starts_at' => null, 'expires_at' => null]);
 
-        $this->assertSame(SubscriptionStatusEnum::VALIDATED, $offer->subscriptions()->sole()->status);
+        $this->assertSame(SubscriptionStatusEnum::VALIDATED, $offer->fresh()->subscriptionPack->subscriptions()->sole()->status);
         $this->assertNotNull($offer->fresh()->expires_at);
     }
 

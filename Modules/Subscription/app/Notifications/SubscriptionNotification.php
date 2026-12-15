@@ -11,6 +11,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Lang;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\RetriesDelivery;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -116,7 +117,10 @@ class SubscriptionNotification extends Notification implements ShouldQueue
             'duration' => $replace['duration'],
             'amount' => $subscription->amount > 0 ? $replace['amount'] : (string) __('subscription::subscription.free', [], $locale),
         ], $locale);
-        $body = $plan."\n\n".__('subscription::subscription.notify.'.$this->event.'.body', $replace);
+        // Un pack : ses mots (« Pour activer « Pack 5 offres » … », contrat 2026-12-14-acheter-un-pack).
+        $key = 'subscription::subscription.notify.'.$this->event.'.body';
+        $key = $subscription->target() instanceof SubscriptionPack && Lang::has($key.'_pack') ? $key.'_pack' : $key;
+        $body = $plan."\n\n".__($key, $replace);
         if ($this->event !== self::REQUESTED) {
             return $body;
         }

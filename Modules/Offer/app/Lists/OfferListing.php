@@ -285,6 +285,15 @@ class OfferListing extends Listing
     public function item(Model $record): ListItem
     {
         /** @var Offer $record */
+        return $this->card($record);
+    }
+
+    /**
+     * Sa carte ; `$displayTag` faux : sans sa pastille d'affichage (« Pas affichée », « Affichée jusqu'au … »), comme dans
+     * un pack, dont la page dit déjà l'affichage (décision 2026-12-14-page-pack-liste).
+     */
+    public function card(Offer $record, bool $displayTag = true): ListItem
+    {
         // « 60 000 FCFA / jour » : le prix et son unité, selon le domaine.
         $price = app(DomainRegistry::class)->require()->formattedPrice($record, app()->getLocale());
 
@@ -327,7 +336,7 @@ class OfferListing extends Listing
             // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir la page publique », « Publier » ou
             // « Dépublier », « Supprimer ». La carte n'a plus de menu.
             ->link(OfferSpaceMenu::link($record));
-        if ($record->isPublishedForDisplay()) {
+        if ($displayTag && $record->isPublishedForDisplay()) {
             $item->secondTag(...$record->displayTag($locale));
         }
         // Ses réservations en attente, puis en cours, en pastilles en bas de la carte : « 2 en attente », « 1 en cours » ;

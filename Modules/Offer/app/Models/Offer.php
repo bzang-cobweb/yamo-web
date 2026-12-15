@@ -627,6 +627,11 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         return $this->user_id === null ? null : (int) $this->user_id;
     }
 
+    public function canHoldPackPlace(): bool
+    {
+        return $this->status !== OfferStatusEnum::ARCHIVED;
+    }
+
     /**
      * Les conversations de ses demandes, de ses échanges avec des visiteurs et de son abonnement (chantier 2026-12-08-conversations).
      *

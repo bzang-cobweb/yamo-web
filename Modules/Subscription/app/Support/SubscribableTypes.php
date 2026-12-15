@@ -13,15 +13,18 @@ use Modules\Subscription\Contracts\Subscribable;
  */
 final class SubscribableTypes
 {
-    /** @var array<string, array{model: class-string<Model&Subscribable>, route: string, parameter: string}> */
+    /** @var array<string, array{model: class-string<Model&Subscribable>, route: string, parameter: string, plans: bool}> */
     private array $types = [];
 
     /**
+     * `$plans` : le type a ses formules au back-office (`offer`, `partner`) ; un pack (`pack`) s'abonne aux formules de
+     * ses offres (contrat 2026-12-14-acheter-un-pack).
+     *
      * @param  class-string<Model&Subscribable>  $model
      */
-    public function register(string $type, string $model, string $route, string $parameter): void
+    public function register(string $type, string $model, string $route, string $parameter, bool $plans = true): void
     {
-        $this->types[$type] = ['model' => $model, 'route' => $route, 'parameter' => $parameter];
+        $this->types[$type] = ['model' => $model, 'route' => $route, 'parameter' => $parameter, 'plans' => $plans];
     }
 
     /**
@@ -42,10 +45,14 @@ final class SubscribableTypes
         return $model !== null && is_subclass_of($model, Packable::class);
     }
 
-    /** @return list<string> */
+    /**
+     * Les types qui ont leurs formules (ceux du back-office) ; pas `pack`.
+     *
+     * @return list<string>
+     */
     public function keys(): array
     {
-        return array_keys($this->types);
+        return array_keys(array_filter($this->types, fn (array $entry): bool => $entry['plans']));
     }
 
     /** Le type d'un modèle (« offer »), ou `null` s'il n'est pas déclaré. */

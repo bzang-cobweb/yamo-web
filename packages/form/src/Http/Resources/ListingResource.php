@@ -40,8 +40,14 @@ class ListingResource extends JsonResource
         return [
             'name' => $this->resource->key(),
             'title' => $this->resource->titleFor($filters),
+            // Under the title, in the top bar (the price per month of a pack, decision 2026-12-14-pack-sous-titre-barre);
+            // only when there is one.
+            ...(($subtitle = $this->resource->subtitleFor($filters)) === null ? [] : ['subtitle' => $subtitle]),
             /** Heading under the filters, above the items: a title and a subtitle; `null`: none. */
             'heading' => $silent ? null : $this->resource->headingFor($filters, is_string($search) ? $search : null),
+            // Above the search, what the list is about (a pack, decision 2026-12-15-page-pack-infos-en-tete); only when
+            // there is one.
+            ...(($intro = $this->resource->introFor($filters)) === null ? [] : ['intro' => $intro]),
             /** Text displayed when the list is empty; then no heading. */
             'empty' => $empty,
             /** Create button: label and form opened (bound to `record`, with an `icon`, if any); absent for a read-only list. */

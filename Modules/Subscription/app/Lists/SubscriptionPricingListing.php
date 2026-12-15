@@ -7,10 +7,13 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Location\Support\CurrentCountry;
+use Modules\Subscription\Forms\PackBuyForm;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
@@ -128,8 +131,27 @@ abstract class SubscriptionPricingListing extends Listing
         if ((int) $record->price === 0) {
             $item->emphasis('success');
         }
+        // Un pack s'achète ici, s'il est proposé au compte : « Prendre ce pack » dans un panneau à la hauteur de son contenu
+        // (contrat 2026-12-14-acheter-un-pack).
+        if ($this->canBuy($record)) {
+            $item->tap((string) __('subscription::subscription.pack.buy_one', [], $locale), form: PackBuyForm::name(), record: $record->getKey(), opensIn: 'sheet');
+        }
 
         return $saving > 0 ? $item->tag((string) __('subscription::subscription.pricing.saving', ['percent' => $saving], $locale), 'success')->tagRight() : $item;
+    }
+
+    /** @var list<int>|null les formules que le compte peut acheter */
+    private ?array $buyable = null;
+
+    /** Le compte peut-il acheter un pack de cette formule ? Un type en packs, proposée à son compte. */
+    private function canBuy(Subscription $plan): bool
+    {
+        if (! $this->user instanceof User || ! app(SubscribableTypes::class)->isPacked($plan->type)) {
+            return false;
+        }
+        $this->buyable ??= app(SubscriptionService::class)->plansForHolder((int) $this->user->getKey(), (string) $plan->type, (int) $plan->country_id)->modelKeys();
+
+        return in_array((int) $plan->getKey(), array_map('intval', $this->buyable), true);
     }
 
     /** @var array<string, int> le plus haut prix par cible et par mois, par pays */
