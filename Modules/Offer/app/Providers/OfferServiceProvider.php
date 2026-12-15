@@ -299,19 +299,7 @@ class OfferServiceProvider extends ModuleServiceProvider
             group: 'host',
             icon: ['ios' => 'building.2', 'android' => 'apartment'],
         );
-        // « Tarifs » des offres, sous « Mes logements » dans « Espace annonceur », plutôt que dans son menu ⋮, comme celui des
-        // partenaires ; dessous, l'essai gratuit ou « À partir de … par mois » (décision 2026-12-14-tarifs-espace-annonceur).
-        // Son libellé, « Packs », comme le titre de la page (« renommer titre tarifs par packs », « aussi le lien ») ; celui
-        // des partenaires reste « Tarifs ».
-        $links->addList(
-            'offer_pricing',
-            fn (): string => __('subscription::subscription.pricing.offer_title'),
-            fn (): ?string => OfferListing::isAvailable() ? OfferPricingListing::name() : null,
-            group: 'host',
-            icon: ['ios' => 'creditcard', 'android' => 'credit_card'],
-            description: fn (User $user): ?string => OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale()),
-        );
-        // « Mes packs », sous « Tarifs », toujours : on y prend un pack (contrat 2026-12-14-acheter-un-pack) ; dessous,
+        // « Mes packs », sous « Mes offres », toujours : on y prend un pack (son bouton du bas, « Prendre un pack ») (contrat 2026-12-14-acheter-un-pack) ; dessous,
         // comme « Réservations reçues », « 1 en attente · 2 en cours ».
         $links->addList(
             'my_packs',
@@ -319,7 +307,10 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): ?string => OfferListing::isAvailable() ? MyPackListing::name() : null,
             group: 'host',
             icon: ['ios' => 'square.stack.3d.up', 'android' => 'layers'],
-            description: fn (User $user): ?string => MyPackListing::runningLine($user),
+            // Aucun pack encore : l'accroche des formules, « Essai gratuit pendant 6 mois » ou « À partir de … par mois »,
+            // qu'avait le lien « Packs » retiré (« Oui, fais les trois avec l'accroche reportée »).
+            description: fn (User $user): ?string => MyPackListing::runningLine($user)
+                ?? (MyPackListing::hasAny($user) ? null : OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale())),
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).

@@ -184,7 +184,7 @@ return [
         'count_running' => '{0} Kein laufendes Paket|{1} :count laufendes Paket|[2,*] :count laufende Pakete',
         'line_pending' => '{1} :count ausstehend|[2,*] :count ausstehend',
         'line_running' => '{1} :count laufend|[2,*] :count laufend',
-        'empty' => 'Noch kein Paket: Nehmen Sie eines unter „Preise“.',
+        'empty' => 'Noch kein Paket.',
         'add' => 'Angebote hinzufügen',
         'offers_field' => 'Angebote',
         'offers_placeholder' => 'Angebote wählen',
@@ -206,6 +206,8 @@ return [
         'awaiting_payment' => 'Zahlung ausstehend',
         'refused' => 'Abgelehnt',
         'buy' => 'Paket nehmen',
+        // Le bouton du bas de « Mes packs », vers « Packs » : on vient d'abord comparer (« renomme en Voir les packs »).
+        'see' => 'Pakete ansehen',
         'buy_one' => 'Dieses Paket nehmen',
         'buy_text' => 'Sie erhalten die Referenz und die Zahlungshinweise. Das Paket beginnt, sobald die Zahlung eingegangen ist, für einen Monat.',
         'buy_free_text' => 'Sie beginnt heute.',
@@ -249,5 +251,8 @@ return [
         ],
         'empty' => 'Derzeit wird kein Abonnement angeboten.',
         'intro' => 'Ein bezahltes und bestätigtes Abonnement, um angezeigt zu werden.',
+        // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
+        // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
+        'offer_intro' => 'Ein Paket bündelt Ihre Angebote und zeigt sie während seiner Laufzeit an. Ein kostenpflichtiges Paket wird außerhalb der App bezahlt und beginnt nach Zahlungseingang.',
     ],
 ];

@@ -58,10 +58,20 @@ class MyPackListing extends Listing
         return ['title' => trans_choice('subscription::subscription.pack.count', $count, ['count' => $count])];
     }
 
-    /** « Prendre un pack » : « Tarifs », où chaque formule se prend. */
-    public function headerActionsFor(array $filters): array
+    /**
+     * « Voir les packs », en bas, toujours visible : « Packs », où chaque formule se compare et se prend ; plus dans le menu
+     * ⋮ (« faut-il déplacer le lien prendre un pack en un bouton toujours visible sur la page mes packs ? », puis « renomme
+     * en Voir les packs » : on peut regarder sans acheter).
+     */
+    public function footerFor(array $filters): ?array
     {
-        return [$this->headerAction((string) __('subscription::subscription.pack.buy'), list: OfferPricingListing::name())];
+        return ['label' => (string) __('subscription::subscription.pack.see'), 'form' => null, 'link' => '/lists/'.OfferPricingListing::name()];
+    }
+
+    /** Le compte a-t-il déjà un pack d'offres, quel qu'il soit ? Sans pack, « Mes packs » montre l'accroche des formules. */
+    public static function hasAny(User $user): bool
+    {
+        return SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey())->exists();
     }
 
     public function title(): string

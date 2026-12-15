@@ -55,11 +55,14 @@ class SubscriptionPricingTest extends TestCase
         $offers = $this->pricing('offer')->json('data');
         // « Packs » pour les offres (« renommer titre tarifs par packs »).
         $this->assertSame('Packs', $offers['title']);
+        // En tête, à quoi sert un pack (« afficher un message qui indique à quoi sert un pack ») ; les partenaires gardent leur
+        // ligne.
+        // Sans le type « Offres » au-dessus (« ne plus afficher le type de l'abonnement »).
+        $this->assertSame([null, (string) __('subscription::subscription.pricing.offer_intro')], [$offers['heading']['title'], $offers['heading']['subtitle']]);
+        $this->assertStringStartsWith('Un pack permet de regrouper et d\'afficher vos offres', $offers['heading']['subtitle']);
         $this->assertSame([], $offers['filters']);
         // Un seul type par page, sans barre du bas (décision 2026-12-14-tarifs-un-seul-type).
         $this->assertEmpty($offers['section_tabs'] ?? []);
-        // Plus de jours gratuits à la publication : un abonnement validé affiche (décision 2026-12-05-sans-abonnement-gratuit).
-        $this->assertSame(['title' => 'Offres', 'subtitle' => 'Un abonnement payé et validé pour être affiché.'], $offers['heading']);
         // Du plus petit pack au plus grand : le nombre d'offres en titre, « 12 000 FCFA par mois » dessous, puis le prix par
         // offre ; l'économie par offre sur le plus cher par offre (4 000 → 3 000 : −25 %).
         $this->assertSame([(string) $free->getKey(), (string) $three->getKey(), (string) $five->getKey()], array_column($offers['items'], 'id'));
@@ -76,7 +79,7 @@ class SubscriptionPricingTest extends TestCase
         $partners = $this->pricing('partner')->json('data');
         // Les partenaires gardent « Tarifs ».
         $this->assertSame('Tarifs', $partners['title']);
-        $this->assertSame('Partenaires', $partners['heading']['title']);
+        $this->assertSame(['Partenaires', 'Un abonnement payé et validé pour être affiché.'], [$partners['heading']['title'], $partners['heading']['subtitle']]);
         $this->assertEmpty($partners['section_tabs'] ?? []);
         $this->assertSame('Un abonnement payé et validé pour être affiché.', $partners['heading']['subtitle']);
         $this->assertSame([(string) $partner->getKey()], array_column($partners['items'], 'id'));

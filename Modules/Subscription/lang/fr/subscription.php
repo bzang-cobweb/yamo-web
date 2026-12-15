@@ -188,7 +188,7 @@ return [
         'count_running' => '{0} Aucun pack en cours|{1} :count pack en cours|[2,*] :count packs en cours',
         'line_pending' => '{1} :count en attente|[2,*] :count en attente',
         'line_running' => '{1} :count en cours|[2,*] :count en cours',
-        'empty' => 'Aucun pack pour l\'instant : prenez-en un depuis « Tarifs ».',
+        'empty' => 'Aucun pack pour l\'instant.',
         'add' => 'Ajouter des offres',
         'offers_field' => 'Offres',
         'offers_placeholder' => 'Choisir les offres',
@@ -210,6 +210,8 @@ return [
         'awaiting_payment' => 'Paiement en attente',
         'refused' => 'Refusé',
         'buy' => 'Prendre un pack',
+        // Le bouton du bas de « Mes packs », vers « Packs » : on vient d'abord comparer (« renomme en Voir les packs »).
+        'see' => 'Voir les packs',
         'buy_one' => 'Prendre ce pack',
         'buy_text' => 'Vous recevrez la référence et les instructions de paiement. Le pack démarrera dès réception du paiement, pour un mois.',
         'buy_free_text' => 'Il démarre aujourd\'hui.',
@@ -254,5 +256,8 @@ return [
         ],
         'empty' => "Aucun abonnement proposé pour l'instant.",
         'intro' => 'Un abonnement payé et validé pour être affiché.',
+        // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
+        // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
+        'offer_intro' => 'Un pack permet de regrouper et d\'afficher vos offres pendant sa durée. Un pack payant se règle hors de l\'application et démarre dès réception du paiement.',
     ],
 ];

@@ -80,10 +80,10 @@ class MyPacksTest extends TestCase
         $ended->update(['starts_at' => today()->subMonths(2), 'expires_at' => today()->subMonth()]);
         $this->pack($this->offer($this->member()), 5);
 
-        // Sous « Tarifs », dans « Espace annonceur », comme « Réservations reçues » : « 1 en cours » (« 1 en attente · 1 en
+        // Sous « Mes offres », dans « Espace annonceur », comme « Réservations reçues » : « 1 en cours » (« 1 en attente · 1 en
         // cours » avec un paiement attendu).
         $keys = array_column($menu(), 'key');
-        $this->assertSame(array_search('offer_pricing', $keys, true) + 1, array_search('my_packs', $keys, true));
+        $this->assertSame(array_search('offers', $keys, true) + 1, array_search('my_packs', $keys, true));
         $link = collect($menu())->firstWhere('key', 'my_packs');
         $this->assertSame(['Mes packs', 'subscription.packs.mine', 'Espace annonceur', '1 en cours'], [$link['label'], $link['list'], $link['group']['label'], $link['description']]);
 

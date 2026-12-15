@@ -184,7 +184,7 @@ return [
         'count_running' => '{0} No running pack|{1} :count running pack|[2,*] :count running packs',
         'line_pending' => '{1} :count pending|[2,*] :count pending',
         'line_running' => '{1} :count running|[2,*] :count running',
-        'empty' => 'No pack yet: take one from “Pricing”.',
+        'empty' => 'No pack yet.',
         'add' => 'Add listings',
         'offers_field' => 'Listings',
         'offers_placeholder' => 'Choose listings',
@@ -206,6 +206,8 @@ return [
         'awaiting_payment' => 'Awaiting payment',
         'refused' => 'Refused',
         'buy' => 'Take a pack',
+        // Le bouton du bas de « Mes packs », vers « Packs » : on vient d'abord comparer (« renomme en Voir les packs »).
+        'see' => 'See the packs',
         'buy_one' => 'Take this pack',
         'buy_text' => 'You will receive the reference and payment instructions. The pack starts as soon as the payment is received, for one month.',
         'buy_free_text' => 'It starts today.',
@@ -249,5 +251,8 @@ return [
         ],
         'empty' => 'No subscription offered for now.',
         'intro' => 'A paid and validated subscription to be displayed.',
+        // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
+        // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
+        'offer_intro' => 'A pack lets you group and display your listings for its duration. A paid pack is settled outside the app and starts once the payment is received.',
     ],
 ];

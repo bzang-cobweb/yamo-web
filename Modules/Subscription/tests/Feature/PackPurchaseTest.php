@@ -18,6 +18,7 @@ use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Lists\OfferPricingListing;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
@@ -100,11 +101,16 @@ class PackPurchaseTest extends TestCase
         $five = $this->plan(5, 1500);
         $this->plan(1, 500);
 
-        // « Mes packs » toujours dans « Espace annonceur », même sans pack ; « Prendre un pack » ouvre « Tarifs ».
+        // « Mes packs » toujours dans « Espace annonceur », même sans pack ; sans pack, l'accroche des formules dessous, qu'avait
+        // le lien « Packs » retiré (« Oui, fais les trois avec l'accroche reportée »).
         $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/space')->assertOk()->json('data'))->firstWhere('key', 'my_packs');
-        $this->assertSame(['Mes packs', 'subscription.packs.mine'], [$link['label'], $link['list']]);
+        $summary = OfferPricingListing::summary($this->cameroon, 'fr');
+        $this->assertNotNull($summary);
+        $this->assertSame(['Mes packs', 'subscription.packs.mine', $summary], [$link['label'], $link['list'], $link['description']]);
+        // « Voir les packs » en bas, toujours visible, vers « Packs » ; plus dans le menu ⋮.
         $mine = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data');
-        $this->assertSame(['Prendre un pack', 'subscription.pricing.offer'], [$mine['header_actions'][0]['label'], $mine['header_actions'][0]['list']]);
+        $this->assertSame(['Voir les packs', '/lists/subscription.pricing.offer'], [$mine['footer']['label'], $mine['footer']['link']]);
+        $this->assertSame([], $mine['header_actions'] ?? []);
         $this->assertSame([], $mine['items']);
 
         // « Tarifs » : chaque formule se touche, après confirmation, pour être achetée.
