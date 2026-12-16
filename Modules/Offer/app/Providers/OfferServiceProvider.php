@@ -144,6 +144,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackRemoveOfferForm::class);
         // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
+        // Leurs types courts dans les conversations (décision 2026-12-16-types-des-conversations).
+        Conversation::subjectType('booking', Booking::class);
+        Conversation::subjectType('offer_question', OfferQuestion::class);
+        Conversation::subjectType('offer', Offer::class);
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).
         $this->app->make(FormRegistry::class)->register(OfferReviewForm::class);
         // L'avis lu en entier, en panneau (décision 2026-12-10-avis-panneau).
@@ -202,18 +206,18 @@ class OfferServiceProvider extends ModuleServiceProvider
         // 2026-12-09-recherche-messages).
         ConversationListing::searchUsing('offers', function ($query, string $term): void {
             $offers = Offer::query()->withTrashed()->select('offers.id')->where(fn ($title) => ContainsSearch::orWhere($title, ['offers.title'], $term));
-            $query->orWhere(fn ($booking) => $booking->where('conversations.subject_type', (new Booking)->getMorphClass())->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereIn('offer_id', $offers)))
-                ->orWhere(fn ($exchange) => $exchange->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereIn('offer_id', $offers)))
-                ->orWhere(fn ($offer) => $offer->where('conversations.subject_type', (new Offer)->getMorphClass())->whereIn('conversations.subject_id', $offers));
+            $query->orWhere(fn ($booking) => $booking->where('conversations.subject_type', Conversation::typeOf(Booking::class))->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereIn('offer_id', $offers)))
+                ->orWhere(fn ($exchange) => $exchange->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereIn('offer_id', $offers)))
+                ->orWhere(fn ($offer) => $offer->where('conversations.subject_type', Conversation::typeOf(Offer::class))->whereIn('conversations.subject_id', $offers));
         });
 
         // « Concerne : Offres » dans « Messages », et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
-        $topic = fn (string $topic, string $class) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', (new $class)->getMorphClass());
+        $topic = fn (string $topic, string $class) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', Conversation::typeOf($class));
         ConversationListing::about(
             'offers',
             fn (): string => (string) __('conversation::list.abouts.offers'),
             // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack).
-            fn ($query) => $query->whereIn('conversations.subject_type', [(new Booking)->getMorphClass(), (new OfferQuestion)->getMorphClass(), (new Offer)->getMorphClass(), (new SubscriptionPack)->getMorphClass()]),
+            fn ($query) => $query->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class), Conversation::typeOf(SubscriptionPack::class)]),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),

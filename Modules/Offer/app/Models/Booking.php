@@ -83,7 +83,7 @@ class Booking extends Model implements Conversable
     {
         $conversation = fn (string $column) => Conversation::query()->select($column)
             ->where('topic', Conversation::TOPIC_BOOKING)
-            ->where('subject_type', (new self)->getMorphClass())
+            ->where('subject_type', Conversation::typeOf(self::class))
             ->whereColumn('subject_id', 'bookings.id')
             ->limit(1);
         $query->addSelect([
@@ -94,14 +94,14 @@ class Booking extends Model implements Conversable
                 ->select('reader.unread_count')
                 ->where('reader.user_id', (int) $userId)
                 ->where('conversations.topic', Conversation::TOPIC_BOOKING)
-                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(self::class))
                 ->whereColumn('conversations.subject_id', 'bookings.id')
                 ->limit(1),
             'conversation_text' => ConversationMessage::query()
                 ->join('conversations', 'conversations.id', '=', 'conversation_messages.conversation_id')
                 ->select('conversation_messages.body')
                 ->where('conversations.topic', Conversation::TOPIC_BOOKING)
-                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(self::class))
                 ->whereColumn('conversations.subject_id', 'bookings.id')
                 ->whereNotNull('conversation_messages.body')
                 ->where('conversation_messages.body', '!=', '')

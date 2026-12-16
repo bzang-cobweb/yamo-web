@@ -2,7 +2,7 @@
 
 namespace Modules\Conversation\Contracts;
 
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
@@ -17,9 +17,9 @@ interface Conversable
     /**
      * Ses conversations, une par sorte.
      *
-     * @return MorphMany<Conversation, covariant \Illuminate\Database\Eloquent\Model>
+     * @return HasMany<Conversation, covariant \Illuminate\Database\Eloquent\Model>
      */
-    public function conversations(): MorphMany;
+    public function conversations(): HasMany;
 
     /**
      * Ses participants dans la conversation `$topic` : id du compte => rôle (`member`, `owner`, `admin`…). Seuls ceux

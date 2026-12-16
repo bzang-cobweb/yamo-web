@@ -174,7 +174,7 @@ class OfferPolicy
         // Le membre a écrit le premier, dans son échange sur cette offre (chantier 2026-12-08-conversations).
         $started = ConversationMessage::query()
             ->whereHas('conversation', fn ($conversation) => $conversation->where('topic', Conversation::TOPIC_QUESTION)
-                ->where('subject_type', (new OfferQuestion)->getMorphClass())
+                ->where('subject_type', Conversation::typeOf(OfferQuestion::class))
                 ->whereIn('subject_id', OfferQuestion::query()->select('id')->where('offer_id', $offer->getKey())->where('user_id', $member->getKey())))
             ->where('user_id', $member->getKey())
             ->exists();

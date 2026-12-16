@@ -4,6 +4,7 @@ namespace Modules\Conversation\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Database\Factories\ConversationFactory;
+use Modules\Conversation\Relations\ConversationSubject;
 
 /**
  * Une conversation (chantier 2026-12-08-conversations) : son sujet et sa sorte, ses participants avec leur lecture, ses
@@ -43,6 +45,36 @@ class Conversation extends Model
 
     public const TOPIC_VALIDATION = 'validation';
 
+    /**
+     * Le type court de chaque sujet (`booking`, `partner`, `pack`…) gardé dans `subject_type` à la place du nom de sa
+     * classe, déclaré par son module (décision 2026-12-16-types-des-conversations). Propre aux conversations : une morph
+     * map Laravel aurait changé le type du modèle partout (médias, abonnements).
+     *
+     * @var array<string, class-string<Model>>
+     */
+    private static array $subjectTypes = [];
+
+    /** Déclare `$type` comme type court du sujet `$class`. @param class-string<Model> $class */
+    public static function subjectType(string $type, string $class): void
+    {
+        self::$subjectTypes[$type] = $class;
+    }
+
+    /** Le type gardé dans `subject_type` pour `$subject` (un modèle ou sa classe) : son type court, sinon sa classe. */
+    public static function typeOf(Model|string $subject): string
+    {
+        $class = $subject instanceof Model ? $subject::class : $subject;
+        $type = array_search($class, self::$subjectTypes, true);
+
+        return $type === false ? (new $class)->getMorphClass() : (string) $type;
+    }
+
+    /** Un type court de sujet : sa classe ; sinon comme Laravel. */
+    public static function getActualClassNameForMorph($class)
+    {
+        return self::$subjectTypes[$class] ?? parent::getActualClassNameForMorph($class);
+    }
+
     /** L'uuid seul est généré ; l'id reste un entier. @return list<string> */
     public function uniqueIds(): array
     {
@@ -59,10 +91,20 @@ class Conversation extends Model
         return ['last_message_at' => 'datetime', 'is_group' => 'boolean'];
     }
 
-    /** @return MorphTo<Model, $this> */
+    /**
+     * Son sujet, son type court résolu par `getActualClassNameForMorph`, au chargement groupé aussi (`ConversationSubject`).
+     *
+     * @return MorphTo<Model, $this>
+     */
     public function subject(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /** Le sujet : `ConversationSubject`, qui résout le type court au chargement groupé. */
+    protected function newMorphTo(Builder $query, Model $parent, $foreignKey, $ownerKey, $type, $relation)
+    {
+        return new ConversationSubject($query, $parent, $foreignKey, $ownerKey, $type, $relation);
     }
 
     /** @return BelongsToMany<User, $this> */

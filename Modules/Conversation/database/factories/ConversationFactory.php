@@ -15,7 +15,7 @@ class ConversationFactory extends Factory
     {
         return [
             'topic' => Conversation::TOPIC_BOOKING,
-            'subject_type' => Booking::class,
+            'subject_type' => Conversation::typeOf(Booking::class),
             'subject_id' => Booking::factory(),
         ];
     }

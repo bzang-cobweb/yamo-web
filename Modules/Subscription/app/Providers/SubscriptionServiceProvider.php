@@ -5,6 +5,7 @@ namespace Modules\Subscription\Providers;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
+use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
 use Modules\Subscription\Forms\PackChooseForm;
@@ -90,6 +91,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         Gate::policy(SubscriptionPack::class, SubscriptionPackPolicy::class);
         // Le pack s'abonne, se prolonge depuis sa page ; il n'a pas ses formules (contrat 2026-12-14-acheter-un-pack).
         $this->app->make(SubscribableTypes::class)->register(SubscriptionPack::TYPE, SubscriptionPack::class, 'api.v1.subscription-packs.extend', 'pack', plans: false);
+        // Son type court dans les conversations (décision 2026-12-16-types-des-conversations).
+        Conversation::subjectType(SubscriptionPack::TYPE, SubscriptionPack::class);
         // Plus de « Tarifs » dans « Mon espace » : ceux de « Mes offres » et « Mes partenaires » suffisent (décision
         // 2026-12-05-tarifs-hors-mon-espace).
     }

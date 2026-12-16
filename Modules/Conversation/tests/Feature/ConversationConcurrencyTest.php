@@ -38,7 +38,7 @@ class ConversationConcurrencyTest extends TestCase
         // l'index unique, et `createOrFirst` relit la sienne (une insertion glissée dans notre propre point de sauvegarde
         // serait annulée avec lui, d'où une ligne posée avant).
         $theirs = DB::table('conversations')->insertGetId([
-            'uuid' => (string) Str::uuid(), 'topic' => Conversation::TOPIC_QUESTION, 'subject_type' => $exchange->getMorphClass(),
+            'uuid' => (string) Str::uuid(), 'topic' => Conversation::TOPIC_QUESTION, 'subject_type' => Conversation::typeOf($exchange),
             'subject_id' => $exchange->getKey(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 

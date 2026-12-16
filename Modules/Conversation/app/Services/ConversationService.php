@@ -20,7 +20,7 @@ final class ConversationService
             // relit en cas de doublon refusé par l'index).
             $conversation = Conversation::query()->createOrFirst([
                 'topic' => $topic,
-                'subject_type' => $subject->getMorphClass(),
+                'subject_type' => Conversation::typeOf($subject),
                 'subject_id' => $subject->getKey(),
             ], ['is_group' => $subject->conversationIsGroup($topic)]);
 

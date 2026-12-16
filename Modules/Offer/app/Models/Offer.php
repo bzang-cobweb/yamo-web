@@ -650,15 +650,15 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     {
         $query->where(fn (Builder $about) => $about
             ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
-                ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(Booking::class))
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->where('offer_id', $offerId)))
             ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
-                ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))
                 ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->where('offer_id', $offerId)))
             // Le fil de son abonnement, pour le sujet « Abonnement » de « Messages » de sa page (décision
             // 2026-12-12-sujets-des-messages).
             ->orWhere(fn (Builder $subscription) => $subscription->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)
-                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(self::class))
                 ->where('conversations.subject_id', $offerId)));
     }
 
@@ -671,10 +671,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         $offers = self::query()->withTrashed()->select('id')->where('user_id', $userId);
         $query->where(fn (Builder $about) => $about
             ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
-                ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(Booking::class))
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
             ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
-                ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                ->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))
                 ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->whereIn('offer_id', $offers))));
     }
 

@@ -52,15 +52,15 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         // La recherche de « Messages » trouve le nom du partenaire (décision 2026-12-09-recherche-messages).
         ConversationListing::searchUsing('partners', fn ($query, string $term) => $query->orWhere(fn ($partner) => $partner
-            ->where('conversations.subject_type', (new Partner)->getMorphClass())
+            ->where('conversations.subject_type', Conversation::typeOf(Partner::class))
             ->whereIn('conversations.subject_id', Partner::query()->select('partners.id')->where(fn ($name) => ContainsSearch::orWhere($name, ['partners.name'], $term)))));
 
         // « Concerne : Partenaires » dans « Messages », et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
-        $topic = fn (string $topic) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', (new Partner)->getMorphClass());
+        $topic = fn (string $topic) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', Conversation::typeOf(Partner::class));
         ConversationListing::about(
             'partners',
             fn (): string => (string) __('conversation::list.abouts.partners'),
-            fn ($query) => $query->where('conversations.subject_type', (new Partner)->getMorphClass()),
+            fn ($query) => $query->where('conversations.subject_type', Conversation::typeOf(Partner::class)),
             [
                 'partner_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.partner_subscription'),
@@ -111,6 +111,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PartnerInvitationForm::class);
         // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
+        // Son type court dans les conversations (décision 2026-12-16-types-des-conversations).
+        Conversation::subjectType('partner', Partner::class);
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);
         // Les membres d'un partenaire, depuis sa page (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
         $this->app->make(ListingRegistry::class)->register(PartnerMembersListing::class);

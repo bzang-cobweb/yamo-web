@@ -255,13 +255,13 @@ class OfferListing extends Listing
                 ->where('reader.user_id', (int) $this->user?->getAuthIdentifier())
                 ->where(fn (Builder $about) => $about
                     ->where(fn (Builder $bookings) => $bookings->where('conversations.topic', Conversation::TOPIC_BOOKING)
-                        ->where('conversations.subject_type', (new Booking)->getMorphClass())
+                        ->where('conversations.subject_type', Conversation::typeOf(Booking::class))
                         ->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereColumn('bookings.offer_id', 'offers.id')))
                     ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
-                        ->where('conversations.subject_type', (new OfferQuestion)->getMorphClass())
+                        ->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))
                         ->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereColumn('offer_questions.offer_id', 'offers.id')))
                     ->orWhere(fn (Builder $subscription) => $subscription->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)
-                        ->where('conversations.subject_type', (new Offer)->getMorphClass())
+                        ->where('conversations.subject_type', Conversation::typeOf(Offer::class))
                         ->whereColumn('conversations.subject_id', 'offers.id')))])
             // Les membres qui l'ont gardée dans une liste nommée, chacun une fois (décision 2026-12-02-mes-offres-avis-favoris).
             ->addSelect(['saved_count' => WishlistItem::query()

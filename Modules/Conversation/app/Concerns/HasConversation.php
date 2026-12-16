@@ -2,7 +2,7 @@
 
 namespace Modules\Conversation\Concerns;
 
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
@@ -27,10 +27,15 @@ trait HasConversation
         });
     }
 
-    /** @return MorphMany<Conversation, $this> */
-    public function conversations(): MorphMany
+    /**
+     * Ses conversations, son type court en `subject_type` (décision 2026-12-16-types-des-conversations) : écrit à la
+     * création, filtré à la lecture.
+     *
+     * @return HasMany<Conversation, $this>
+     */
+    public function conversations(): HasMany
     {
-        return $this->morphMany(Conversation::class, 'subject');
+        return $this->hasMany(Conversation::class, 'subject_id')->withAttributes(['subject_type' => Conversation::typeOf($this)]);
     }
 
     /** Le lien de sa conversation `$topic` pour `$user`, s'il y participe ; sinon `null`. */
