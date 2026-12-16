@@ -28,8 +28,10 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Offer\Services\OfferStatistics;
+use Modules\Subscription\Forms\PackTakeForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\OfferPricingListing;
+use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\ExtendAction;
 
 /**
@@ -191,7 +193,14 @@ final class OfferSpaceMenu
             // Dans un pack, toujours « Choisir un pack », son pack coché, même sans autre pack avec une place (« si l'offre a
             // déjà un pack on affiche toujours choisir un pack même s'il n'y plus de place »).
             $choose = $extend ?? ($pack !== null && $gate->allows('extend', $offer) ? 'offer.'.$offer->getKey() : null);
-            $target = $choose !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $choose, 'opens_in' => 'sheet'] : ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]];
+            // Hors pack, sans pack qui ait une place : « Prendre un pack » dans un panneau, le pack pris et l'offre dedans
+            // (décision 2026-12-16-prendre-un-pack-depuis-une-offre) ; sans formule à prendre, « Packs ».
+            $take = $choose === null && $gate->allows('extend', $offer) && app(SubscriptionService::class)->plansToBuyFor($offer)->isNotEmpty() ? PackTakeForm::record($offer) : null;
+            $target = match (true) {
+                $choose !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $choose, 'opens_in' => 'sheet'],
+                $take !== null => ['form' => PackTakeForm::name(), 'record' => $take, 'opens_in' => 'sheet'],
+                default => ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]],
+            };
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
         }
         // « Avis » : en deuxième ligne,

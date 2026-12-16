@@ -142,13 +142,12 @@ class OfferSpaceApiTest extends TestCase
         $pageOf = fn (): array => $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->json();
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 2, 'price' => 5000]);
         $first = collect($pageOf()['data'])->firstWhere('key', 'subscription');
-        // Aucun pack avec une place : « Prendre un pack », sur le lien et en bas, vers « Tarifs » (« renommer "Dans aucun
-        // pack" par choisir/prendre un pack »).
-        $this->assertSame(['Pack', 'Prendre un pack', 'offer.space.pricing'], [$first['label'], $first['description'], $first['list']]);
-        // « Tarifs » de cette offre : le titre de l'offre dessous, dans la barre (« faire la même chose pour pack quand c'est
-        // tarifs »).
-        $pricing = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.pricing?'.http_build_query(['filter' => $first['filter']]))->assertOk()->json('data');
-        $this->assertSame(['offer' => (string) $offer->getKey()], $first['filter']);
+        // Aucun pack avec une place : « Prendre un pack » ; le lien ouvre son formulaire dans un panneau (décision
+        // 2026-12-16-prendre-un-pack-depuis-une-offre), le bouton du bas « Tarifs ».
+        $this->assertSame(['Pack', 'Prendre un pack', 'subscription.pack.take', "offer.{$offer->getKey()}"], [$first['label'], $first['description'], $first['form'], $first['record']]);
+        // « Tarifs » de cette offre (sans formule à prendre, le lien y mène) : le titre de l'offre dessous, dans la barre
+        // (« faire la même chose pour pack quand c'est tarifs »).
+        $pricing = $this->asUser($owner)->getJson('/api/v1/lists/offer.space.pricing?'.http_build_query(['filter' => ['offer' => (string) $offer->getKey()]]))->assertOk()->json('data');
         $this->assertSame([(string) __('subscription::subscription.pricing.offer_title'), $offer->getTranslation('title', 'fr')], [$pricing['title'], $pricing['subtitle']]);
         $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$pageOf()['footer']['label'], $pageOf()['footer']['link']]);
         $service = app(SubscriptionService::class);

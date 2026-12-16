@@ -12,6 +12,12 @@ final class Step
     /** Text under the step title (e.g. what is expected in the fields). */
     private ?string $subtitle = null;
 
+    /** The label of the button that goes to the next step; `null`: the app's own (« Suivant »). */
+    private ?string $nextLabel = null;
+
+    /** Its button in the content, under its fields, rather than in the fixed bar at the bottom. */
+    private bool $inlineSubmit = false;
+
     /**
      * Display conditions, all to be met: a hidden step is skipped (decision 2026-12-06-vente-arbitrages-audit: no
      * « Règles » for a sale); its fields are hidden by their own conditions too.
@@ -39,6 +45,28 @@ final class Step
     public function subtitle(?string $subtitle): self
     {
         $this->subtitle = $subtitle;
+
+        return $this;
+    }
+
+    /**
+     * The label of its button to the next step (« Prendre ce pack ») instead of the app's « Suivant » (decision
+     * 2026-12-16-prendre-un-pack-depuis-une-offre); unused on the last step, which shows the submit label.
+     */
+    public function nextLabel(?string $label): self
+    {
+        $this->nextLabel = $label;
+
+        return $this;
+    }
+
+    /**
+     * Its button in the content, under its fields, instead of the fixed bar at the bottom; the other steps keep theirs
+     * (decision 2026-12-16-prendre-un-pack-depuis-une-offre).
+     */
+    public function inlineSubmit(bool $inline = true): self
+    {
+        $this->inlineSubmit = $inline;
 
         return $this;
     }
@@ -78,10 +106,10 @@ final class Step
     }
 
     /**
-     * @return array{title: string|null, subtitle: string|null, fields: list<string>, visible_when: list<array{field: string, value: string, values: list<string>}>}
+     * @return array{title: string|null, subtitle: string|null, fields: list<string>, visible_when: list<array{field: string, value: string, values: list<string>}>, next_label?: string, inline_submit?: true}
      */
     public function toArray(): array
     {
-        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields, 'visible_when' => $this->visibleWhen];
+        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields, 'visible_when' => $this->visibleWhen, ...($this->nextLabel === null ? [] : ['next_label' => $this->nextLabel]), ...($this->inlineSubmit ? ['inline_submit' => true] : [])];
     }
 }

@@ -238,6 +238,98 @@ class PackPurchaseTest extends TestCase
         $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$partnerPlan->getKey().'/packs', ['name' => 'Essai'])->assertForbidden();
     }
 
+    /** @return array<string, mixed> le formulaire « Prendre un pack » de `$offer` */
+    private function takeForm(User $owner, Offer $offer): array
+    {
+        return $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.take?record=offer.'.$offer->getKey())->assertOk()->json('data');
+    }
+
+    public function test_from_an_offer_without_any_pack_one_takes_a_pack_and_the_offer_enters_it(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        $offer = $this->offer($owner);
+        $five = $this->plan(5, 15000);
+        $free = $this->plan(1, 0, months: 2, once: true);
+
+        // Le lien « Pack » : « Prendre un pack » dans un panneau.
+        $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription');
+        $this->assertSame(['subscription.pack.take', 'offer.'.$offer->getKey(), 'sheet'], [$link['form'], $link['record'], $link['opens_in']]);
+
+        // Le texte de « Packs » en tête ; deux étapes : la formule, puis le nom.
+        $form = $this->takeForm($owner, $offer);
+        // Le nom de l'offre sous le titre du panneau (« déplacer le titre de l'offre dans le sous-titre du panel »).
+        $this->assertSame(['Prendre un pack', $offer->subscriptionTitle('fr'), null, null, null, 'Enregistrer'], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle'], $form['description'], $form['submit']['label']]);
+        $this->assertSame([['plan'], ['name']], array_column($form['steps'], 'fields'));
+        // Au-dessus des formules, le texte de « Packs » ; au-dessus du nom, à quoi il sert (« mettre plutôt un texte qui
+        // explique l'utilité de donner un nom à son pack »).
+        $this->assertSame([(string) __('subscription::subscription.pricing.offer_intro'), (string) __('subscription::subscription.pack.name_help')], array_column($form['steps'], 'subtitle'));
+        // Sans « Étape 1 sur 2 », les textes à gauche (« ne pas afficher l'étape x/y », « ne pas centrer les textes »).
+        $this->assertSame([false, 'start'], [$form['step_progress'], $form['title_align']]);
+        // « Prendre ce pack » pour aller au nom.
+        $this->assertSame('Prendre ce pack', $form['steps'][0]['next_label']);
+        // Les formules, sans recherche, la gratuite cochée d'office.
+        $plan = collect($form['fields'])->firstWhere('name', 'plan');
+        $this->assertSame(['list', 1, false, [(string) $free->getKey()]], [$plan['display'], $plan['max_selected'], $plan['searchable'] ?? false, $plan['default']]);
+        $this->assertSame([(string) $free->getKey(), (string) $five->getKey()], array_column($plan['options'], 'value'));
+        $this->assertSame(['1 offre', 'Essai gratuit pendant 2 mois'], [$plan['options'][0]['label'], $plan['options'][0]['hint']]);
+
+        // Le nom est obligatoire.
+        $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $free->getKey()]])->assertUnprocessable()->assertJsonValidationErrors(['name']);
+        // Enregistrer : le pack gratuit pris, nommé, il démarre ; l'offre y est, avec ses dates.
+        $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $free->getKey()], 'name' => 'Mes studios'])->assertNoContent();
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame(['Mes studios', (int) $pack->getKey()], [$pack->name, (int) $offer->fresh()->subscription_pack_id]);
+        $this->assertTrue($pack->isRunning());
+        $this->assertSame($pack->expires_at->toDateString(), $offer->fresh()->expires_at?->toDateString());
+
+        // Pas pour un autre compte : introuvable, comme son offre.
+        $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.take?record=offer.'.$offer->getKey())->assertNotFound();
+        $this->api($this->member(), 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $five->getKey()], 'name' => 'X'])->assertNotFound();
+    }
+
+    public function test_from_an_offer_when_every_pack_is_full_one_sees_them_then_takes_a_new_one(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        [$first, $offer] = [$this->offer($owner), $this->offer($owner)];
+        $one = $this->plan(1, 5000);
+        $service = app(SubscriptionService::class);
+        $service->validate($service->buyPack((int) $owner->getKey(), $one, $owner, 'Plein'), null);
+        $full = SubscriptionPack::query()->sole();
+        $service->join($first, $full->getKey());
+
+        // Aucun pack avec une place, l'offre dans aucun : « Prendre un pack », en trois étapes.
+        $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription');
+        $this->assertSame('subscription.pack.take', $link['form']);
+        $form = $this->takeForm($owner, $offer);
+        $this->assertSame([[], ['plan'], ['name']], array_column($form['steps'], 'fields'));
+        // D'abord un texte seul : pas de place, prendre un nouveau pack ; plus la liste des packs (« enlever le champ qui
+        // affiche les packs existants ») ; « Prendre un nouveau pack ».
+        // Combien il a de packs en sous-titre du formulaire, qu'ils n'ont pas de place en description (« x packs disponibles
+        // […] utiliser plutôt le sous-titre et le texte dans la description du formulaire ») ; l'étape, son bouton seul.
+        $this->assertSame(['1 pack disponible', "Aucun de vos packs n'a de place pour cette offre.", null, null, 'Prendre un nouveau pack'], [$form['subtitle'], str_replace('’', "'", (string) $form['description']), $form['steps'][0]['title'], $form['steps'][0]['subtitle'], $form['steps'][0]['next_label']]);
+        $this->assertNull(collect($form['fields'])->firstWhere('name', 'packs'));
+        // Son bouton dans le contenu ; les autres étapes gardent la barre du bas.
+        $this->assertSame([true, false, false], array_map(fn (array $step): bool => $step['inline_submit'] ?? false, $form['steps']));
+        // Sans formule gratuite proposée, rien de coché.
+        $this->assertSame([], collect($form['fields'])->firstWhere('name', 'plan')['default']);
+        // Le texte de « Packs » au-dessus des formules seulement (« à chaque étape où on affiche les packs de base il faut
+        // mettre le texte qui est dans packs »).
+        $this->assertSame((string) __('subscription::subscription.pricing.offer_intro'), $form['steps'][1]['subtitle']);
+        // À la première étape seulement (« seulement la première »).
+        $this->assertTrue($form['intro_first_step']);
+        $this->assertSame((string) __('subscription::subscription.pack.name_help'), $form['steps'][2]['subtitle']);
+
+        // Un pack payant : il attend son paiement ; l'offre y a sa place, sans dates.
+        $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $one->getKey()], 'name' => 'Nouveau'])->assertNoContent();
+        $pack = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $this->assertTrue($pack->awaitsPayment());
+        $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
+        // Une formule qui n'est pas proposée : refusée.
+        $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$first->getKey()}", ['plan' => ['999999'], 'name' => 'X'])->assertUnprocessable()->assertJsonValidationErrors(['plan']);
+    }
+
     public function test_from_an_offer_one_only_chooses_a_running_or_awaiting_pack_with_a_free_place(): void
     {
         Notification::fake();
@@ -247,8 +339,9 @@ class PackPurchaseTest extends TestCase
         $entry = fn (Offer $offer): ?array => collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('data'))->firstWhere('key', 'subscription');
         $footer = fn (Offer $offer): ?array => $this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$offer->getKey())->json('footer');
 
-        // Aucun pack : « Prendre un pack », sur le lien et en bas, vers « Tarifs ».
-        $this->assertSame(['Pack', 'Prendre un pack', 'offer.space.pricing'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['list']]);
+        // Aucun pack : « Prendre un pack » ; le lien ouvre son formulaire dans un panneau (décision
+        // 2026-12-16-prendre-un-pack-depuis-une-offre), le bouton du bas « Tarifs ».
+        $this->assertSame(['Pack', 'Prendre un pack', 'subscription.pack.take', 'sheet'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['form'], $entry($offer)['opens_in']]);
         $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$footer($offer)['label'], $footer($offer)['link']]);
 
         // Un pack en attente de paiement est proposé aussi (« proposer aussi les packs en attente de paiement », décision
@@ -265,13 +358,9 @@ class PackPurchaseTest extends TestCase
         $field = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription');
         $this->assertSame(['pack.'.$pack->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
         $this->assertSame(['Ajouter au pack', null], [$form['submit']['label'], $form['description']]);
-        // « Choisir un pack » dans la barre ; le nom de l'offre seul en tête du formulaire, sans sous-titre ni note (« oui,
-        // juste le nom de l'offre », puis « annuler » le titre déplacé dans le formulaire).
-        $this->assertSame(['Choisir un pack', $offer->subscriptionTitle('fr'), null], [$form['navigation_title'], $form['title'], $form['notice']]);
-        // Son adresse sous son nom (« mettre l'adresse »).
-        $this->assertSame($offer->addressLine(), $form['subtitle']);
-        // Centrés (« centrer titre et sous titre formulaire »).
-        $this->assertSame('center', $form['title_align']);
+        // « Choisir un pack » dans la barre, le nom de l'offre dessous ; dans le contenu, ni titre, ni adresse, ni note
+        // (« enlever l'adresse et déplacer le titre de l'offre comme sous-titre du panel »).
+        $this->assertSame(['Choisir un pack', $offer->subscriptionTitle('fr'), null, null, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle'], $form['notice']]);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $two->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
 

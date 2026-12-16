@@ -49,6 +49,10 @@ class FormResource extends JsonResource
             // Une seule étape : servie sans étapes, un formulaire simple, sans « Étape 1 sur 1 » (décision
             // 2026-12-05-une-etape-sans-etapes).
             'steps' => count($this->resource->steps()) > 1 ? array_map(fn (Step $step): array => $step->toArray(), $this->resource->steps()) : [],
+            /** `false`: the app shows no « Étape 2 sur 3 » above the steps (decision 2026-12-16-prendre-un-pack-depuis-une-offre). */
+            'step_progress' => $this->resource->showsStepProgress(),
+            /** `true`: the subtitle and the description on the first step only (decision 2026-12-16-prendre-un-pack-depuis-une-offre). */
+            'intro_first_step' => $this->resource->introOnFirstStepOnly(),
             /** Links under the form, each opening another form (`label`, `form`); empty: none. */
             'links' => array_map(fn (FormLink $link): array => $link->toArray(), $this->resource->links()),
             /** Actions under the form, after the button and the links (`type` link or button, `key`, `label`, and `prefix`, `submission` with `body`, `form` with `params`, or `url`, and `spaced`); empty: none. */

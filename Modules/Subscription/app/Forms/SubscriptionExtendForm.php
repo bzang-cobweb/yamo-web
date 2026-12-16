@@ -64,7 +64,7 @@ class SubscriptionExtendForm extends Form
             return [
                 Field::multiselect(self::FIELD)
                     ->label(__('subscription::subscription.pack.choose_title'))
-                    ->options($packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->displayLabel($locale), 'hint' => $this->packListHint($pack, $locale)]])->all())
+                    ->options($packs->mapWithKeys(fn (SubscriptionPack $pack): array => ['pack.'.$pack->getKey() => ['label' => $pack->displayLabel($locale), 'hint' => self::packListHint($pack, $locale)]])->all())
                     ->searchable()
                     ->inList()
                     ->maxSelected(1)
@@ -94,7 +94,7 @@ class SubscriptionExtendForm extends Form
     /**
      * Sous son nom, dans la liste : ses offres sur ses places et sa fin (« 2/10 offres · jusqu'au 14 juin 2027 »).
      */
-    private function packListHint(SubscriptionPack $pack, string $locale): string
+    public static function packListHint(SubscriptionPack $pack, string $locale): string
     {
         // Sans son prix : il est déjà payé, y entrer ne coûte rien (« oui, retirer le prix »).
         return implode(' · ', array_filter([
@@ -115,12 +115,28 @@ class SubscriptionExtendForm extends Form
         });
     }
 
+    /** « Choisir un pack » d'une offre : son nom sous le titre du panneau. */
+    public function navigationSubtitle(): ?string
+    {
+        if (! $this->target instanceof Packable) {
+            return null;
+        }
+        $name = trim($this->target->subscriptionTitle(app()->getLocale()));
+
+        return $name === '' ? null : $name;
+    }
+
     /**
      * Le titre du formulaire, en gras en tête : le nom de l'offre ou du partenaire (« Studio meublé à Akwa ») ; sans nom,
      * « Prolonger » (décisions 2026-12-04-prolonger-titre-note et 2026-12-04-formulaire-abonnement-titres).
      */
-    public function title(): string
+    public function title(): ?string
     {
+        // « Choisir un pack » d'une offre : son nom sous le titre du panneau, plus dans le contenu (« déplacer le titre de
+        // l'offre comme sous-titre du panel »).
+        if ($this->target instanceof Packable) {
+            return null;
+        }
         $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
 
         return $name === '' ? (string) __('subscription::subscription.extend') : $name;
@@ -130,10 +146,10 @@ class SubscriptionExtendForm extends Form
     public function subtitle(): ?string
     {
         $locale = app()->getLocale();
-        // Une offre : son adresse sous son nom (« mettre l'adresse ») ; ni titre composé ni note, son pack actuel est déjà
-        // coché dans la liste.
+        // Une offre : ni adresse (« enlever l'adresse »), ni titre composé, ni note ; son pack actuel est déjà coché dans la
+        // liste.
         if ($this->target instanceof Packable) {
-            return $this->target->subscriptionLocation($locale);
+            return null;
         }
 
         return $this->target?->subscriptionSubtitle($locale);

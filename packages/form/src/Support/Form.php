@@ -229,6 +229,23 @@ abstract class Form
     }
 
     /**
+     * With steps, the subtitle and the description on the first step only; `false` (the default): on every step (decision
+     * 2026-12-16-prendre-un-pack-depuis-une-offre).
+     */
+    public function introOnFirstStepOnly(): bool
+    {
+        return false;
+    }
+
+    /**
+     * With steps, « Étape 2 sur 3 » above each one; `false`: none (decision 2026-12-16-prendre-un-pack-depuis-une-offre).
+     */
+    public function showsStepProgress(): bool
+    {
+        return true;
+    }
+
+    /**
      * Steps of the form, in order. None by default: the form is displayed
      * in one piece. Each field belongs to exactly one step.
      *

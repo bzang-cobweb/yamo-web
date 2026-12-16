@@ -113,28 +113,79 @@ class SubscriptionService
     }
 
     /**
-     * Les packs où `$target` peut entrer, à la main (contrat 2026-12-14-abonnements-packs) : ceux de son compte, de son
-     * type et de son pays, qui courent encore ou attendent leur paiement et ont une place libre, le plus ancien d'abord, sauf le sien ; aucun si ce
-     * n'est pas une cible en packs. Déjà dans un pack, elle peut passer dans un autre (« page offre lien pack : si il y a au
-     * moins 1 pack avec de la place, proposer le formulaire qui permet de cocher un pack »).
+     * Les packs où `$target` peut entrer, à la main (contrat 2026-12-14-abonnements-packs) : ses packs ouverts
+     * (`openPacksFor`) qui ont une place libre, le plus ancien d'abord, sauf le sien ; aucun si ce n'est pas une cible en
+     * packs. Déjà dans un pack, elle peut passer dans un autre (« page offre lien pack : si il y a au moins 1 pack avec de
+     * la place, proposer le formulaire qui permet de cocher un pack »).
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
     public function packsFor(Subscribable&Model $target): \Illuminate\Support\Collection
+    {
+        $current = (int) $target->getAttribute('subscription_pack_id');
+
+        return $this->openPacksFor($target)
+            ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items)->values();
+    }
+
+    /**
+     * Les packs ouverts du compte de `$target`, de son type et de son pays, pleins ou non, le plus ancien d'abord : en cours,
+     * ou en attente de paiement comme dans « Mes packs » (« proposer aussi les packs en attente de paiement ») — elle y a sa
+     * place et s'affiche dès sa validation (décision 2026-12-14-offres-avant-paiement) ; ni refusés ni terminés. Aucun si
+     * ce n'est pas une cible en packs. Leurs offres comptées (`members_count`).
+     *
+     * @return \Illuminate\Support\Collection<int, SubscriptionPack>
+     */
+    public function openPacksFor(Subscribable&Model $target): \Illuminate\Support\Collection
     {
         $type = $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
         if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $countryId === 0 || $target->packHolderId() === null) {
             return collect();
         }
-        $current = (int) $target->getAttribute('subscription_pack_id');
 
-        // En cours, ou en attente de paiement comme dans « Mes packs » (« proposer aussi les packs en attente de paiement ») :
-        // elle y a sa place et s'affiche dès sa validation (décision 2026-12-14-offres-avant-paiement).
         return SubscriptionPack::query()->where('type', $type)->where('user_id', $target->packHolderId())->where('country_id', $countryId)
             ->where(fn (Builder $query) => $query->whereDate('expires_at', '>=', today())->orWhereNull('expires_at'))
             ->withCount('members')->oldest('id')->get()
-            ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items && ($pack->isRunning() || $pack->awaitsPayment()))->values();
+            ->filter(fn (SubscriptionPack $pack): bool => $pack->isRunning() || $pack->awaitsPayment())->values();
+    }
+
+    /**
+     * Les formules de pack que le compte de `$target` peut acheter pour elle (« Prendre un pack » depuis sa page, décision
+     * 2026-12-16-prendre-un-pack-depuis-une-offre) ; aucune si ce n'est pas une cible en packs.
+     *
+     * @return Collection<int, Subscription>
+     */
+    public function plansToBuyFor(Subscribable&Model $target): Collection
+    {
+        $type = $this->types->typeOf($target);
+        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $target->packHolderId() === null) {
+            return new Collection;
+        }
+
+        return $this->plansForHolder($target->packHolderId(), $type, (int) $target->getAttribute('country_id'));
+    }
+
+    /**
+     * Achète pour le compte de `$target` un pack de la formule `$planId`, nommé `$name`, et l'y fait entrer (« bouton
+     * enregistrer qui va assigner l'offre en cours au pack qu'on vient de créer », décision
+     * 2026-12-16-prendre-un-pack-depuis-une-offre) : gratuit, le pack démarre et elle prend ses dates ; payant, elle y a sa
+     * place, sans dates, jusqu'à la validation. Une formule qui ne lui est pas proposée : une erreur sur le champ `plan`.
+     */
+    public function buyPackFor(Subscribable&Model $target, mixed $planId, string $name, ?User $by): SubscriptionPack
+    {
+        $plan = is_numeric($planId) ? $this->plansToBuyFor($target)->firstWhere('id', (int) $planId) : null;
+        if (! $plan instanceof Subscription || ! $target instanceof Packable) {
+            throw ValidationException::withMessages(['plan' => __('subscription::subscription.choose')]);
+        }
+
+        return DB::transaction(function () use ($target, $plan, $name, $by): SubscriptionPack {
+            $pack = $this->buyPack((int) $target->packHolderId(), $plan, $by, $name)->subscribable;
+            abort_unless($pack instanceof SubscriptionPack, 500);
+            $target->joinPack($pack->fresh());
+
+            return $pack;
+        });
     }
 
     /**

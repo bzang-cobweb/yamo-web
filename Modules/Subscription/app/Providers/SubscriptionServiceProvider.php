@@ -10,6 +10,7 @@ use Modules\Subscription\Forms\PackBuyForm;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
+use Modules\Subscription\Forms\PackTakeForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -77,6 +78,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackAddForm::class);
         // « Prendre ce pack », depuis « Tarifs » (contrat 2026-12-14-acheter-un-pack).
         $this->app->make(FormRegistry::class)->register(PackBuyForm::class);
+        // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
+        $this->app->make(FormRegistry::class)->register(PackTakeForm::class);
         // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
         $this->app->make(FormRegistry::class)->register(PackRenameForm::class);
         $this->app->make(FormRegistry::class)->register(PackPaymentForm::class);

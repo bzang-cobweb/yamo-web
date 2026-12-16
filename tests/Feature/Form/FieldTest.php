@@ -418,4 +418,15 @@ class FieldTest extends TestCase
             Step::make('Règles', ['rule_flags'])->visibleWhen('transaction', 'rent')->toArray(),
         );
     }
+
+    public function test_a_step_can_serve_the_label_of_its_next_button(): void
+    {
+        // Décision 2026-12-16-prendre-un-pack-depuis-une-offre : « Prendre ce pack » au lieu de « Suivant » ; sans libellé,
+        // rien n'est servi, l'app garde le sien.
+        $this->assertSame('Prendre ce pack', Step::make(null, ['plan'])->nextLabel('Prendre ce pack')->toArray()['next_label']);
+        $this->assertArrayNotHasKey('next_label', Step::make(null, ['plan'])->toArray());
+        // Son bouton dans le contenu, seulement si demandé.
+        $this->assertTrue(Step::make(null, [])->inlineSubmit()->toArray()['inline_submit']);
+        $this->assertArrayNotHasKey('inline_submit', Step::make(null, ['plan'])->toArray());
+    }
 }
