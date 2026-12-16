@@ -74,6 +74,20 @@ class SubscriptionExtendForm extends Form
             ];
         }
 
+        // Un partenaire : ses formules dans la liste du panneau, comme les packs, une seule, sans recherche (« formulaire
+        // affiche un sélecteur des abonnements », décision 2026-12-16-partenaire-choisir-un-abonnement).
+        if (! $packed) {
+            return [
+                Field::multiselect(self::FIELD)
+                    ->label(__('subscription::subscription.form.field'))
+                    ->options($plans->mapWithKeys(fn (Subscription $plan): array => [(string) $plan->getKey() => ['label' => $plan->durationLabel($locale), 'hint' => (int) $plan->price === 0 ? (string) __('subscription::subscription.pricing.trial_short', [], $locale) : $plan->priceLabel($locale)]])->all())
+                    ->inList()
+                    ->maxSelected(1)
+                    ->hideLabel()
+                    ->required(),
+            ];
+        }
+
         return [
             // En cartes, une par abonnement : sa durée en gras, son prix dessous (décision 2026-12-04-abonnements-en-cartes).
             Field::radio(self::FIELD)
@@ -111,14 +125,15 @@ class SubscriptionExtendForm extends Form
         return (string) __(match (true) {
             $this->target instanceof Packable => 'subscription::subscription.pack.choose_title',
             $this->target instanceof SubscriptionPack => 'subscription::subscription.pack.extend',
-            default => 'subscription::subscription.history.title',
+            // Un partenaire : « Choisir un abonnement » (décision 2026-12-16-partenaire-choisir-un-abonnement).
+            default => 'subscription::subscription.form.choose_title',
         });
     }
 
-    /** « Choisir un pack » d'une offre : son nom sous le titre du panneau. */
+    /** « Choisir un pack » d'une offre, « Choisir un abonnement » d'un partenaire : son nom sous le titre du panneau. */
     public function navigationSubtitle(): ?string
     {
-        if (! $this->target instanceof Packable) {
+        if ($this->target === null || $this->target instanceof SubscriptionPack) {
             return null;
         }
         $name = trim($this->target->subscriptionTitle(app()->getLocale()));
@@ -134,7 +149,8 @@ class SubscriptionExtendForm extends Form
     {
         // « Choisir un pack » d'une offre : son nom sous le titre du panneau, plus dans le contenu (« déplacer le titre de
         // l'offre comme sous-titre du panel »).
-        if ($this->target instanceof Packable) {
+        // Un partenaire, de même (« sous-titre le nom du partenaire »).
+        if ($this->target instanceof Packable || $this->isPartnerLike()) {
             return null;
         }
         $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
@@ -148,7 +164,7 @@ class SubscriptionExtendForm extends Form
         $locale = app()->getLocale();
         // Une offre : ni adresse (« enlever l'adresse »), ni titre composé, ni note ; son pack actuel est déjà coché dans la
         // liste.
-        if ($this->target instanceof Packable) {
+        if ($this->target instanceof Packable || $this->isPartnerLike()) {
             return null;
         }
 
@@ -206,6 +222,12 @@ class SubscriptionExtendForm extends Form
     public function fitsContent(): bool
     {
         return ! $this->target instanceof Packable;
+    }
+
+    /** Ni une offre (ses packs) ni un pack (ses formules en cartes) : un partenaire, choisi dans la liste des formules. */
+    private function isPartnerLike(): bool
+    {
+        return $this->target !== null && ! $this->target instanceof Packable && ! $this->target instanceof SubscriptionPack;
     }
 
     public function submission(): ?Submission

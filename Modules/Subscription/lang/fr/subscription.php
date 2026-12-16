@@ -126,6 +126,8 @@ return [
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
     'form' => [
+        // Le titre du panneau d'un partenaire (décision 2026-12-16-partenaire-choisir-un-abonnement).
+        'choose_title' => 'Choisir un abonnement',
         'field' => 'Abonnement',
         'ended' => "Plus affiché pour l'instant.",
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).

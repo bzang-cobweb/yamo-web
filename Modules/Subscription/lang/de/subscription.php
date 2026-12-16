@@ -124,6 +124,8 @@ return [
     ],
     'extend' => 'Verlängern',
     'form' => [
+        // Le titre du panneau d'un partenaire (décision 2026-12-16-partenaire-choisir-un-abonnement).
+        'choose_title' => 'Abonnement wählen',
         'field' => 'Abonnement',
         'ended' => 'Derzeit nicht angezeigt.',
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).

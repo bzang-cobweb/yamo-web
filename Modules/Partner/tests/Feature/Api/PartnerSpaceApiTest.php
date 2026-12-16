@@ -108,11 +108,12 @@ class PartnerSpaceApiTest extends TestCase
         // prolongeable (affiché trois mois), la page « Abonnement » (décision 2026-12-05-page-partenaire-abonnement-toujours).
         $subscription = collect($page['data'])->firstWhere('key', 'subscription');
         $this->assertSame([$partner->displayTag()['label'], 'subscription.history', ['target' => 'partner.'.$partner->getKey()]], [$subscription['description'], $subscription['list'], $subscription['filter']]);
-        // Sans abonnement ni dates, prolongeable : les formules, pour en prendre un (décision 2026-12-05-abonnement-ouvre-les-formules).
+        // Sans abonnement ni dates, prolongeable : les formules, pour en prendre un (décision 2026-12-05-abonnement-ouvre-les-formules) ;
+        // « Choisir un abonnement », même avant son fil (décision 2026-12-16-partenaire-choisir-un-abonnement).
         $this->plan();
         $partner->update(['starts_at' => null, 'expires_at' => null]);
         $fresh = collect($this->asUser($admin)->getJson($menu)->assertOk()->json('data'))->firstWhere('key', 'subscription');
-        $this->assertSame(['Pas affiché', 'subscription.extend', 'partner.'.$partner->getKey()], [$fresh['description'], $fresh['form'], $fresh['record']]);
+        $this->assertSame(['Pas affiché', 'subscription.extend', 'partner.'.$partner->getKey(), 'sheet'], [$fresh['description'], $fresh['form'], $fresh['record'], $fresh['opens_in'] ?? null]);
         // Le bouton du bas, jamais affiché encore : « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
         $this->assertSame('Choisir un abonnement', $this->asUser($admin)->getJson($menu)->json('footer.label'));
         // Les formules, en note : « Pas encore affiché. », pas « Plus affiché » (décision 2026-12-05-formules-pas-encore-affiche).

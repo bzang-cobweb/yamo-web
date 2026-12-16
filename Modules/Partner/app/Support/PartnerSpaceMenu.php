@@ -96,7 +96,13 @@ final class PartnerSpaceMenu
         // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil
         // d'abonnement, sinon les formules, sinon la page « Abonnement » ; pour les autres comptes, une ligne à lire.
         // Le même lien que la page d'une offre (`ExtendAction::pageTarget`, décision 2026-12-05-page-offre).
-        $subscription = ExtendAction::pageTarget($partner, $user, Gate::forUser($user)->allows('extend', $partner));
+        // Quand il peut en choisir un : « Choisir un abonnement » en panneau, avant son fil (« lien abonnement ouvre un panel
+        // avec comme titre choisir abonnement », décision 2026-12-16-partenaire-choisir-un-abonnement).
+        $allowed = Gate::forUser($user)->allows('extend', $partner);
+        $extend = $partner->isPublishedForDisplay() ? ExtendAction::record($partner, $allowed) : null;
+        $subscription = $extend !== null
+            ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet']
+            : ExtendAction::pageTarget($partner, $user, $allowed);
         if ($subscription !== null) {
             $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $subscription);
         }

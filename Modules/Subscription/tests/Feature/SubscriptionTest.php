@@ -107,8 +107,15 @@ class SubscriptionTest extends TestCase
         // La note du formulaire, dans les mots d'un partenaire (décision 2026-12-04-prolonger-note-par-type).
         $form = $this->api($admin, 'GET', '/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
         $this->assertSame("Affiché jusqu'au ".today()->addDays(2)->locale('fr')->isoFormat('ll'), $form['notice']);
+        // « Choisir un abonnement » en titre du panneau, son nom dessous, plus dans le contenu ; ses formules dans une liste,
+        // une seule, sans recherche (décision 2026-12-16-partenaire-choisir-un-abonnement).
+        $this->assertSame(['Choisir un abonnement', $partner->getTranslation('name', 'fr'), null, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
+        $field = collect($form['fields'])->firstWhere('name', 'subscription');
+        $this->assertSame(['multiselect', 'list', 1, false], [$field['type'], $field['display'], $field['max_selected'], $field['searchable'] ?? false]);
+        $this->assertContains((string) $plan->getKey(), array_column($field['options'], 'value'));
 
-        $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertNoContent();
+        // Envoyée par la liste, dans un tableau.
+        $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertNoContent();
         $taken = UserSubscription::query()->sole();
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, Partner::class], [$taken->status, $taken->amount, $taken->currency, $taken->months, $taken->subscribable_type]);
         // Dans sa conversation, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non

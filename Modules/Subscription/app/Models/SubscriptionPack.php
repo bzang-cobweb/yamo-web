@@ -18,6 +18,7 @@ use Modules\Location\Models\Country;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
@@ -207,10 +208,19 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->titleLabel($locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
     }
 
-    /** Le prix de son achat par mois : « 1 500 FCFA / mois », « Gratuit » ; sans achat connu, `null`. */
+    /**
+     * Sa formule actuelle : son dernier achat validé, même s'il ne court pas encore (décision
+     * 2026-12-16-pack-suit-sa-derniere-formule) ; aucun validé encore, son achat.
+     */
+    public function currentPurchase(): ?UserSubscription
+    {
+        return $this->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first() ?? $this->purchase();
+    }
+
+    /** Le prix par mois de sa formule actuelle : « 1 500 FCFA / mois », « Gratuit » ; sans achat connu, `null`. */
     public function priceLabel(?string $locale = null): ?string
     {
-        $purchase = $this->purchase();
+        $purchase = $this->currentPurchase();
 
         return $purchase === null ? null : self::monthlyPrice($purchase, $locale);
     }

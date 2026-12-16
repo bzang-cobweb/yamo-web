@@ -243,6 +243,31 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame(0, Offer::query()->inDisplayPeriod()->whereKey([$a->getKey(), $b->getKey()])->count());
     }
 
+    public function test_a_pack_follows_its_last_validated_plan(): void
+    {
+        $owner = $this->member();
+        $monthly = $this->plan(3, 30000);
+        $yearly = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 12, 'max_items' => 3, 'price' => 240000]);
+        $service = app(SubscriptionService::class);
+        $pack = $this->bought($owner, $monthly);
+        // Les montants avec leurs espaces insécables : comparés après normalisation.
+        $price = fn (SubscriptionPack $pack): string => preg_replace('/\s/u', ' ', (string) $pack->priceLabel('fr'));
+        $this->assertSame(['30 000 FCFA / mois', (int) $monthly->getKey()], [$price($pack), (int) $pack->subscription_id]);
+
+        // Dans ses derniers jours, prolongé d'une autre formule de sa taille : en attente, il garde la sienne.
+        $pack->update(['expires_at' => today()->addDays(2)]);
+        $extension = $service->request($pack->fresh(), $yearly, $owner);
+        $this->assertSame(['30 000 FCFA / mois', (int) $monthly->getKey()], [$price($pack->fresh()), (int) $pack->fresh()->subscription_id]);
+
+        // Validé avant sa fin : il la suit aussitôt, sa période continuée (décision 2026-12-16-pack-suit-sa-derniere-formule).
+        $service->validate($extension, null);
+        $pack = $pack->fresh();
+        $this->assertSame(['20 000 FCFA / mois', (int) $yearly->getKey()], [$price($pack), (int) $pack->subscription_id]);
+        $this->assertSame(today()->addDays(2)->addMonthsNoOverflow(12)->toDateString(), $pack->expires_at->toDateString());
+        // Son paiement reste celui de son achat.
+        $this->assertSame((int) $monthly->getKey(), (int) $pack->purchase()->subscription_id);
+    }
+
     public function test_an_unoffered_plan_is_hidden_but_running_subscriptions_still_show(): void
     {
         $owner = $this->member();

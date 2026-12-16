@@ -326,6 +326,10 @@ class SubscriptionService
     /** La formule `$planId` si elle est proposée pour `$target` ; sinon une erreur sur le champ `subscription`. */
     public function planFor(Subscribable&Model $target, mixed $planId): Subscription
     {
+        // Le sélecteur en liste envoie sa formule dans un tableau (décision 2026-12-16-partenaire-choisir-un-abonnement).
+        if (is_array($planId) && count($planId) === 1) {
+            $planId = reset($planId);
+        }
         $plan = is_numeric($planId) ? $this->plansFor($target)->firstWhere('id', (int) $planId) : null;
         if (! $plan instanceof Subscription) {
             throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
@@ -437,6 +441,10 @@ class SubscriptionService
         // seule.
         $pack = $target instanceof SubscriptionPack ? $target : null;
         if ($pack !== null) {
+            // Il suit sa dernière formule validée, dès sa validation (décision 2026-12-16-pack-suit-sa-derniere-formule).
+            if ($subscription->subscription_id !== null) {
+                $pack->subscription_id = (int) $subscription->subscription_id;
+            }
             $pack->extend($subscription->months);
         } else {
             $target->extendDisplay($subscription->months);
