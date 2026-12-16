@@ -72,7 +72,10 @@ class SubscriptionTest extends TestCase
     /** La page de la conversation d'abonnement de `$target` (offre ou partenaire), lue par `$user`. */
     private function conversationPage(User $user, Offer|Partner $target): TestResponse
     {
-        return $this->api($user, 'GET', '/api/v1/conversations/'.$target->conversation(Conversation::TOPIC_SUBSCRIPTION)->uuid);
+        // Celle d'un partenaire est celle de son pack (décision 2026-12-16-pack-partenaire).
+        $subject = $target instanceof Partner ? $target->fresh()->subscriptionPack : $target;
+
+        return $this->api($user, 'GET', '/api/v1/conversations/'.$subject->conversation(Conversation::TOPIC_SUBSCRIPTION)->uuid);
     }
 
     public function test_a_partner_admin_takes_a_partner_subscription_and_a_member_may_not(): void
@@ -117,7 +120,8 @@ class SubscriptionTest extends TestCase
         // Envoyée par la liste, dans un tableau.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertNoContent();
         $taken = UserSubscription::query()->sole();
-        $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, Partner::class], [$taken->status, $taken->amount, $taken->currency, $taken->months, $taken->subscribable_type]);
+        // Par son pack d'une place (décision 2026-12-16-pack-partenaire).
+        $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, (int) $partner->fresh()->subscription_pack_id], [$taken->status, $taken->amount, $taken->currency, $taken->months, (int) $taken->subscription_pack_id]);
         // Dans sa conversation, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non
         // (décision 2026-12-05-fil-abonnement-prolonger) ; refusé, oui, il ouvre les formules dans un panneau.
         $thread = fn (): array => $this->conversationPage($admin, $partner)->assertOk()->json('data.menu');
@@ -133,10 +137,10 @@ class SubscriptionTest extends TestCase
         $this->conversationPage($second, $partner)->assertOk();
         $this->conversationPage($member, $partner)->assertNotFound();
         // Sa conversation d'abonnement à part, pas celle du partenaire (décision 2026-12-04-fil-abonnement-partenaire-a-part).
-        $this->assertNotSame($partner->conversation(Conversation::TOPIC_VALIDATION)?->getKey(), $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->getKey());
+        $this->assertNotSame($partner->conversation(Conversation::TOPIC_VALIDATION)?->getKey(), $partner->fresh()->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->getKey());
         // Sa page : « Écrire » à l'équipe, pas aux autres comptes du partenaire (décision 2026-12-04-messages-abonnement).
         $page = $this->conversationPage($admin, $partner)->assertOk();
-        $taken = UserSubscription::query()->where('subscribable_type', $partner->getMorphClass())->sole();
+        $taken = $partner->fresh()->subscriptions()->sole();
         $this->assertSame('/profile/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
         // Le nom du partenaire en titre de la page (décision 2026-12-04-entete-abonnement-partenaire).
         $this->assertSame([$partner->getTranslation('name', 'fr'), '/partners/'.$partner->getKey()], [$page->json('data.heading.title'), $page->json('data.heading.link')]);

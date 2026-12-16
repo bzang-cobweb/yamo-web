@@ -42,9 +42,13 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
     private function pending(): UserSubscription
     {
         $partner = Partner::factory()->for(Country::factory()->create(['currency' => 'XAF']))->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays(2)]);
-        $partner->users()->attach(User::factory()->create(['locale' => 'fr'])->getKey(), ['is_admin' => true]);
+        $admin = User::factory()->create(['locale' => 'fr']);
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        // Par son pack d'une place (décision 2026-12-16-pack-partenaire).
+        $pack = SubscriptionPack::query()->create(['type' => 'partner', 'user_id' => $admin->getKey(), 'country_id' => $partner->country_id, 'max_items' => 1, 'starts_at' => $partner->starts_at, 'expires_at' => $partner->expires_at]);
+        $partner->forceFill(['subscription_pack_id' => $pack->getKey()])->saveQuietly();
 
-        return UserSubscription::factory()->for($partner, 'subscribable')->create(['months' => 3, 'amount' => 10000, 'currency' => 'XAF']);
+        return UserSubscription::factory()->for($pack, 'pack')->create(['months' => 3, 'amount' => 10000, 'currency' => 'XAF']);
     }
 
     public function test_the_list_needs_the_view_permission_and_shows_the_pending_ones(): void
@@ -53,7 +57,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $this->get(UserSubscriptionResource::getUrl())->assertForbidden();
 
         $subscription = $this->pending();
-        $done = UserSubscription::factory()->for($subscription->subscribable, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $done = UserSubscription::factory()->for($subscription->pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
         $this->get(UserSubscriptionResource::getUrl())->assertOk();
         // « Abonnements membres » (« renommer packs abonnements membres »).
@@ -63,16 +67,16 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         // Un pack : ses places seulement, « 0/5 offres », pas les titres de ses offres (« elle doit juste indiquer x / x offres »).
         $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5]);
         $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => User::factory()->create()->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 5]);
-        $bought = UserSubscription::factory()->for($pack, 'subscribable')->create(['subscription_pack_id' => $pack->getKey(), 'status' => SubscriptionStatusEnum::VALIDATED]);
+        $bought = UserSubscription::factory()->for($pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->assertTableColumnStateSet('pack', '0/5 offres', $bought);
-        // Le filtre « Membre » : ceux qui ont au moins un pack ; choisi, ses packs seulement.
-        $this->assertSame([$pack->user_id], array_keys(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('member')->getOptions()));
+        // Le filtre « Membre » : ceux qui ont au moins un pack (celui du partenaire compris) ; choisi, ses packs seulement.
+        $this->assertContains($pack->user_id, array_keys(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('member')->getOptions()));
         Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('member', $pack->user_id)
             ->assertCanSeeTableRecords([$bought])
             ->assertCanNotSeeTableRecords([$subscription, $done]);
         // Le filtre « Type » : ceux qui ont des abonnements, « Pack » et « Partenaire » ; un pack se lit « Pack ».
-        $this->assertSame(['Pack', 'Partenaire'], array_values(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('subscribable_type')->getOptions()));
-        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('subscribable_type', SubscriptionPack::class)
+        $this->assertSame(['Pack', 'Partenaire'], array_values(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('type')->getOptions()));
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('type', 'offer')
             ->assertCanSeeTableRecords([$bought])
             ->assertCanNotSeeTableRecords([$subscription, $done])
             ->assertTableColumnStateSet('type', 'Pack', $bought);
@@ -84,7 +88,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->assertTableActionDoesNotExist('validate')
             ->assertActionExists(TestAction::make('messages')->table($subscription))
             // Son nom (« liste abonnements membre et détail afficher le nom »).
-            ->assertTableColumnStateSet('name', $subscription->subscribable->getTranslation('name', 'fr'), $subscription);
+            ->assertTableColumnStateSet('name', $subscription->pack->owner()->getTranslation('name', 'fr'), $subscription);
         Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
             ->assertActionHidden('validate')
             ->assertActionHidden('refuse');
@@ -97,7 +101,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
         $subscription = $this->pending();
         /** @var Partner $partner */
-        $partner = $subscription->subscribable;
+        $partner = $subscription->pack->owner();
 
         Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
             ->callAction('validate', ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-998877'])
@@ -108,7 +112,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         // Son administrateur prévenu par ses canaux ; l'étape dans la conversation d'abonnement du partenaire (contrat
         // 2026-12-09-sans-notifications).
         Notification::assertSentToTimes($partner->users()->first(), SubscriptionNotification::class, 1);
-        $this->assertSame(['validated'], $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->pluck('event')->all());
+        $this->assertSame(['validated'], $partner->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->pluck('event')->all());
 
         // Avec un message (« un abonnement validé avec un message, le message de l'admin ne s'affiche pas ») : dans le fil,
         // sous « Abonnement validé », de l'équipe ; la référence de la transaction reste interne.
@@ -116,7 +120,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         Livewire::test(ViewUserSubscription::class, ['record' => $thanked->getKey()])
             ->callAction('validate', ['payment_method' => PaymentMethodEnum::MTN_MOMO->value, 'payment_reference' => 'TX-1', 'message' => 'Merci pour votre confiance.'])
             ->assertHasNoFormErrors();
-        $messages = $thanked->subscribable->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->orderBy('id')->get();
+        $messages = $thanked->pack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->orderBy('id')->get();
         $last = $messages->last();
         $this->assertSame(['validated', 'Merci pour votre confiance.', true], [$messages->get($messages->count() - 2)?->event, $last->body, ((array) $last->data)['from_team'] ?? null]);
         $this->assertSame((int) $thanked->getKey(), (int) (((array) $last->data)['subscription_id'] ?? 0));
@@ -137,14 +141,14 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
         $subscription = $this->pending();
         /** @var Partner $partner */
-        $partner = $subscription->subscribable;
+        $partner = $subscription->pack->owner();
         $admin = $partner->users()->first();
 
         // Le propriétaire écrit : à répondre, dans le compteur du menu et le filtre, même validé (décision
         // 2026-12-04-messages-sans-reponse).
         // Le compte du back-office des abonnements reçoit les messages des propriétaires (décision 2026-12-04-compte-des-abonnements).
         Setting::current()->update(['subscription_notify_user_id' => auth()->id()]);
-        $validated = UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $validated = UserSubscription::factory()->for($partner->subscriptionPack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
         app(SubscriptionService::class)->message($validated, $admin, "J'ai une question.", fromTeam: false);
         $this->assertTrue(SubscriptionMessages::isAwaitingReply($validated));
@@ -174,10 +178,10 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
 
         // Une ligne dans la conversation d'abonnement du partenaire, de l'équipe ; une non lue chez son administrateur
         // (chantier 2026-12-08-conversations).
-        $reply = $partner->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->where('type', 'message')->get()->last();
+        $reply = $partner->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->where('type', 'message')->get()->last();
         $this->assertSame(['Paiement bien reçu.', true, (int) $subscription->getKey()], [$reply->body, $reply->data['from_team'], $reply->data['subscription_id']]);
         // Deux non lues : la validation de l'abonnement, puis la réponse.
-        $this->assertSame(2, $partner->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $admin));
+        $this->assertSame(2, $partner->subscriptionPack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $admin));
     }
 
     public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void
@@ -246,7 +250,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5, 'price' => 2000]);
         $holder = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
         $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => $holder->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 5, 'name' => 'Studios de Douala']);
-        $bought = UserSubscription::factory()->for($pack, 'subscribable')->create(['subscription_pack_id' => $pack->getKey(), 'user_id' => $holder->getKey(), 'months' => 1, 'amount' => 2000, 'currency' => 'XAF']);
+        $bought = UserSubscription::factory()->for($pack, 'pack')->create(['user_id' => $holder->getKey(), 'months' => 1, 'amount' => 2000, 'currency' => 'XAF']);
 
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
         // Sa fiche (« faire une page de detail abonnement membre ») : sa référence, le pack, son détenteur, ses places.

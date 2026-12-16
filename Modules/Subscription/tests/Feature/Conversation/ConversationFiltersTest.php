@@ -113,7 +113,7 @@ class ConversationFiltersTest extends TestCase
         $this->assertSame((string) $owner->display_name, $all["Pack 1 offre\nPack 1 offre · 1 mois · Paiement en attente"]['title']);
         // Nommé, son nom en tête de sa carte (« messages cards le nom du pack n'est pas affiché »).
         // Le pack acheté (les offres fabriquées ont chacune le leur, décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
-        SubscriptionPack::query()->whereHas('subscriptions')->sole()->update(['name' => 'Studios de Douala']);
+        SubscriptionPack::query()->where('type', 'offer')->whereHas('subscriptions')->sole()->update(['name' => 'Studios de Douala']);
         $named = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy($line);
         $this->assertTrue($named->has("Studios de Douala\nPack 1 offre · 1 mois · Paiement en attente"));
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());

@@ -2,7 +2,7 @@
 
 namespace Modules\Subscription\Contracts;
 
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Auth\Models\User;
@@ -16,8 +16,12 @@ use Modules\Subscription\Models\UserSubscription;
  */
 interface Subscribable
 {
-    /** @return MorphMany<UserSubscription, covariant \Illuminate\Database\Eloquent\Model> */
-    public function subscriptions(): MorphMany;
+    /**
+     * Les siens, ou ceux de son pack quand il en a un à lui (`OwnsPack`, un partenaire).
+     *
+     * @return HasOneOrMany<UserSubscription, covariant \Illuminate\Database\Eloquent\Model, mixed>
+     */
+    public function subscriptions(): HasOneOrMany;
 
     /** Son abonnement en attente de paiement, s'il en a un. */
     public function pendingSubscription(): ?UserSubscription;

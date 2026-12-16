@@ -38,7 +38,7 @@ abstract class UserSubscriptionTable
 
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['subscribable', 'user', 'processor', 'pack' => fn ($pack) => $pack->withCount('members')]))
+            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withCount('members')]))
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('subscription::subscription.fields.reference'))
@@ -105,12 +105,16 @@ abstract class UserSubscriptionTable
                     ->default(SubscriptionStatusEnum::PENDING->value),
                 // Ce qui s'abonne (« Pack », « Partenaire »), parmi les types qui ont des abonnements (« rajouter le filtre par
                 // type »).
-                SelectFilter::make('subscribable_type')
+                // Le type de son pack : « Pack » (des offres), « Partenaire » (décision 2026-12-16-achat-rattache-au-pack).
+                SelectFilter::make('type')
                     ->label(__('subscription::subscription.fields.type'))
-                    ->options(fn (): array => UserSubscription::query()->distinct()->pluck('subscribable_type')
-                        ->mapWithKeys(fn (string $class): array => [$class => self::typeName($class)])
+                    ->options(fn (): array => SubscriptionPack::query()->whereHas('subscriptions')->distinct()->pluck('type')
+                        ->mapWithKeys(fn (string $type): array => [$type => self::packTypeName($type)])
                         ->sort()
-                        ->all()),
+                        ->all())
+                    ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null)
+                        ? $query
+                        : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->where('type', (string) $data['value']))),
                 // Le membre qui détient le pack, parmi ceux qui en ont au moins un (« ajouter le filtre des membres »).
                 SelectFilter::make('member')
                     ->label(__('subscription::subscription.fields.member'))
@@ -123,8 +127,7 @@ abstract class UserSubscriptionTable
                         ->all())
                     ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null)
                         ? $query
-                        : $query->where('subscribable_type', (new SubscriptionPack)->getMorphClass())
-                            ->whereIn('subscribable_id', SubscriptionPack::query()->select('id')->where('user_id', (int) $data['value']))),
+                        : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->where('user_id', (int) $data['value']))),
             ])
             // Une ligne ouvre sa fiche ; valider et refuser sont en tête de sa fiche (« enlever les liens voir, valider le
             // paiement, refuser »), « Messages » reste aussi sur la ligne (« conserver lien messages »).
@@ -226,10 +229,16 @@ abstract class UserSubscriptionTable
         return $target instanceof SubscriptionPack ? $target->displayLabel($locale) : ($target?->subscriptionTitle($locale) ?? '—');
     }
 
-    /** « Pack » ou « Partenaire », d'après le modèle de ce qui s'abonne. */
-    private static function typeLabel(UserSubscription $record): string
+    /** « Pack » ou « Partenaire », d'après le type de son pack. */
+    public static function typeLabel(UserSubscription $record): string
     {
-        return self::typeName((string) $record->subscribable_type);
+        return self::packTypeName((string) $record->pack?->type);
+    }
+
+    /** Un pack d'offres : « Pack » ; celui d'un partenaire : « Partenaire » (décision 2026-12-16-pack-partenaire). */
+    public static function packTypeName(string $type): string
+    {
+        return $type === 'offer' || $type === '' ? self::typeName(SubscriptionPack::class) : self::typeName((string) (app(SubscribableTypes::class)->models()[$type] ?? $type));
     }
 
     /** Le nom du type déclaré pour `$class` (`SubscribableTypes`) : « Pack », « Partenaire » ; inconnu, son nom de classe. */

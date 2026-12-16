@@ -15,7 +15,8 @@ final class AddPackToSubscriptionConversation
     public function handle(ConversationSerializing $event): void
     {
         $pack = $event->conversation->subject;
-        if ($event->conversation->topic !== Conversation::TOPIC_SUBSCRIPTION || ! $pack instanceof SubscriptionPack) {
+        // Le pack d'un partenaire : l'en-tête du partenaire (décision 2026-12-16-pack-partenaire).
+        if ($event->conversation->topic !== Conversation::TOPIC_SUBSCRIPTION || ! $pack instanceof SubscriptionPack || $pack->owner() !== null) {
             return;
         }
         $locale = app()->getLocale();

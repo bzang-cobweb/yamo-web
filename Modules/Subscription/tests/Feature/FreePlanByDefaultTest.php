@@ -86,7 +86,7 @@ class FreePlanByDefaultTest extends TestCase
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, $free->getKey(), 1, 0, null], [$taken->status, $taken->subscription_id, $taken->months, $taken->amount, $taken->user_id]);
         // Le pack gratuit acheté d'office pour son compte ; l'offre y entre (contrat 2026-12-14-acheter-un-pack).
         $pack = SubscriptionPack::query()->sole();
-        $this->assertSame([SubscriptionPack::class, (int) $pack->getKey(), (int) $owner->getKey(), (int) $pack->getKey()], [$taken->subscribable_type, (int) $taken->subscribable_id, (int) $pack->user_id, (int) $offer->fresh()->subscription_pack_id]);
+        $this->assertSame([(int) $pack->getKey(), (int) $owner->getKey(), (int) $pack->getKey()], [(int) $taken->subscription_pack_id, (int) $pack->user_id, (int) $offer->fresh()->subscription_pack_id]);
         // Affichée dès aujourd'hui, pour la durée de la formule.
         $offer->refresh();
         $this->assertSame([today()->toDateString(), today()->addMonthsNoOverflow(1)->subDay()->toDateString()], [$offer->starts_at->toDateString(), $offer->expires_at->toDateString()]);
@@ -140,12 +140,16 @@ class FreePlanByDefaultTest extends TestCase
         $plan = $this->plan('partner', 6, 0);
         $this->plan('offer', 1, 0);
         $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PENDING, 'starts_at' => null, 'expires_at' => null]);
+        $admin = User::factory()->create();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
         // En examen : rien.
         $this->assertSame(0, UserSubscription::query()->count());
 
         app(PartnerService::class)->accept($partner);
 
-        $taken = $partner->subscriptions()->sole();
+        // Par son pack d'une place, détenu par son administrateur (décision 2026-12-16-pack-partenaire).
+        $taken = $partner->fresh()->subscriptions()->sole();
+        $this->assertSame(['partner', 1, (int) $admin->getKey()], [$taken->pack->type, $taken->pack->max_items, (int) $taken->pack->user_id]);
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, $plan->getKey()], [$taken->status, $taken->subscription_id]);
         $this->assertSame(today()->addMonthsNoOverflow(6)->subDay()->toDateString(), $partner->fresh()->expires_at->toDateString());
     }

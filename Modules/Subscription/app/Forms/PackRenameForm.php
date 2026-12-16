@@ -30,6 +30,8 @@ final class PackRenameForm extends Form
     {
         abort_unless(ctype_digit($key), 404);
         $pack = SubscriptionPack::query()->find((int) $key) ?? abort(404);
+        // Le pack d'un partenaire ne se renomme ni ne se remplit (décision 2026-12-16-pack-partenaire).
+        abort_if($pack->owner() !== null, 404);
         Gate::forUser($this->user)->authorize('manage', $pack);
         $this->pack = $pack;
 

@@ -41,7 +41,8 @@ final class PackSpaceMenu
             return null;
         }
         $pack = SubscriptionPack::query()->find((int) $rest);
-        if ($pack === null || Gate::forUser($user)->denies('manage', $pack)) {
+        // Le pack d'un partenaire n'a pas de page : il se voit depuis celle du partenaire (décision 2026-12-16-pack-partenaire).
+        if ($pack === null || $pack->owner() !== null || Gate::forUser($user)->denies('manage', $pack)) {
             return null;
         }
 

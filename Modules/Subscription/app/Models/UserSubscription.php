@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
@@ -24,8 +23,6 @@ use Modules\Subscription\Enums\SubscriptionStatusEnum;
  * Il garde la preuve : formule, durée, montant, référence, moyen et référence du paiement, la période obtenue.
  *
  * @property int $id
- * @property string $subscribable_type
- * @property int $subscribable_id
  * @property int|null $user_id
  * @property int|null $subscription_id
  * @property int|null $subscription_pack_id
@@ -69,22 +66,17 @@ class UserSubscription extends Model
     }
 
     /**
-     * Les cibles `$class` (une offre, un partenaire) dont le dernier abonnement a l'un des statuts `$statuses` : leurs
-     * identifiants, en sous-requête (le filtre « Statut » de leur conversation d'abonnement, décision
-     * 2026-12-09-filtre-messages-statuts).
+     * Les packs dont le dernier abonnement a l'un des statuts `$statuses` : leurs identifiants, en sous-requête (le
+     * filtre « Statut » de leur conversation d'abonnement, décision 2026-12-09-filtre-messages-statuts).
      *
-     * @param  class-string  $class
      * @param  list<string>  $statuses
      * @return Builder<self>
      */
-    public static function targetsWhoseLatestIs(string $class, array $statuses): Builder
+    public static function packsWhoseLatestIs(array $statuses): Builder
     {
-        $type = (new $class)->getMorphClass();
-
-        return self::query()->select('subscribable_id')
-            ->where('subscribable_type', $type)
+        return self::query()->select('subscription_pack_id')
             ->whereIn('status', $statuses)
-            ->whereIn('id', self::query()->selectRaw('max(id)')->where('subscribable_type', $type)->groupBy('subscribable_id'));
+            ->whereIn('id', self::query()->selectRaw('max(id)')->groupBy('subscription_pack_id'));
     }
 
     /**
@@ -98,12 +90,6 @@ class UserSubscription extends Model
         $kind = ($target === null ? '' : $target::subscriptionReferenceCode()).Reference::SUBSCRIPTION;
 
         return Reference::make($country, $kind, fn (string $reference): bool => self::query()->where('reference', $reference)->exists());
-    }
-
-    /** @return MorphTo<Model, $this> */
-    public function subscribable(): MorphTo
-    {
-        return $this->morphTo();
     }
 
     /** La formule choisie ; supprimée depuis, `null`. @return BelongsTo<Subscription, $this> */
@@ -135,12 +121,10 @@ class UserSubscription extends Model
         return $this->status === SubscriptionStatusEnum::PENDING;
     }
 
-    /** Ce qui s'abonne, s'il existe encore. */
+    /** Ce qui s'abonne : son pack (décision 2026-12-16-achat-rattache-au-pack). */
     public function target(): ?Subscribable
     {
-        $target = $this->subscribable;
-
-        return $target instanceof Subscribable ? $target : null;
+        return $this->pack;
     }
 
     /** Son montant lisible, comme le prix d'une offre (« 5 000 FCFA ») ; gratuit, « Gratuit ». */

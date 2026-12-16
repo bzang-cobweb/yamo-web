@@ -16,6 +16,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Country;
 use Modules\Subscription\Concerns\HasSubscriptions;
+use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
@@ -80,6 +81,12 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->hasMany(UserSubscription::class);
     }
 
+    /** Ses abonnements : son achat, puis chacune de ses prolongations (décision 2026-12-16-achat-rattache-au-pack). @return HasMany<UserSubscription, $this> */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(UserSubscription::class);
+    }
+
     /** Ses membres : les cibles de son type qui y sont. @return HasMany<Model, $this> */
     public function members(): HasMany
     {
@@ -106,6 +113,25 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         return $this->expires_at !== null && $this->expires_at->gte(today());
     }
+
+    /**
+     * Sa cible à elle, quand le pack en a une (décision 2026-12-16-pack-partenaire) : le partenaire dont c'est le pack ;
+     * un pack d'offres, `null`. Ce qu'il montre et qui le gère viennent alors d'elle.
+     */
+    public function owner(): (Model&OwnsPack)|null
+    {
+        // Gardée sur l'instance, pas en relation : une notification en file recharge ses relations, et celle-ci n'en est pas une.
+        if ($this->ownerResolved === false) {
+            $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
+            $owner = $model !== null && is_subclass_of($model, OwnsPack::class) ? $this->members()->first() : null;
+            $this->ownerResolved = $owner instanceof OwnsPack && $owner instanceof Model ? $owner : null;
+        }
+
+        return $this->ownerResolved;
+    }
+
+    /** Sa cible à elle, une fois cherchée ; `false` : pas encore cherchée. */
+    private (Model&OwnsPack)|false|null $ownerResolved = false;
 
     /** Ses places occupées. */
     public function usedPlaces(): int
@@ -205,6 +231,10 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** Dans « Messages » et sous le titre de son fil : « Pack 5 offres · 1 mois », plutôt que « Abonnement · 1 mois ». */
     public function subscriptionKindLine(UserSubscription $subscription, ?string $locale = null): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionKindLine($subscription, $locale);
+        }
+
         return $this->titleLabel($locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
     }
 
@@ -255,6 +285,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** Son nom, donné par son détenteur (décision 2026-12-15-nom-du-pack) ; sans nom, « Pack 10 offres ». */
     public function displayLabel(?string $locale = null): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionTitle($locale ?? app()->getLocale());
+        }
         $name = trim((string) $this->name);
 
         return $name === '' ? $this->titleLabel($locale) : $name;
@@ -332,17 +365,28 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** « Pack 5 offres ». */
     public function subscriptionTitle(string $locale): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionTitle($locale);
+        }
+
         return $this->titleLabel($locale);
     }
 
     public function subscriptionStatusLabel(string $locale): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionStatusLabel($locale);
+        }
+
         return $this->subscriptionDisplayTag($locale)['label'];
     }
 
     /** En cours : « Jusqu'au … », en vert ; sinon sa pastille. */
     public function subscriptionDisplayTag(string $locale): array
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionDisplayTag($locale);
+        }
         $tag = $this->statusTag($locale);
 
         return $this->isRunning() ? ['label' => (string) $this->periodLabel($locale), 'tone' => $tag['tone']] : $tag;
@@ -351,22 +395,38 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** « 4/10 offres ». */
     public function subscriptionLocation(string $locale): ?string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionLocation($locale);
+        }
+
         return $this->occupiedLabel($locale);
     }
 
     public function subscriptionSubtitle(string $locale): ?string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionSubtitle($locale);
+        }
+
         return null;
     }
 
     /** Son détenteur. */
     public function subscriptionOwners(): Collection
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionOwners();
+        }
+
         return collect([$this->user])->filter()->values();
     }
 
     public function subscriptionNotificationData(): array
     {
+        if (($owner = $this->owner()) !== null) {
+            return [...$owner->subscriptionNotificationData(), 'subscription_pack_id' => (int) $this->getKey()];
+        }
+
         return ['subscription_pack_id' => (int) $this->getKey()];
     }
 
@@ -385,12 +445,20 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** « Mes packs ». */
     public function subscriptionLink(): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionLink();
+        }
+
         return '/lists/subscription.packs.mine';
     }
 
     /** Sa page dans l'app, servie par le module des offres (`PackSpaceMenu`) : `/profile/menu/pack.12`. */
     public function pageLink(): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->subscriptionLink();
+        }
+
         return '/profile/menu/pack.'.$this->getKey();
     }
 
@@ -398,21 +466,37 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
 
     public function conversationParticipants(string $topic): array
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->conversationParticipants($topic);
+        }
+
         return $topic === Conversation::TOPIC_SUBSCRIPTION ? $this->subscriptionParticipants() : [];
     }
 
     public function conversationIsGroup(string $topic): bool
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->conversationIsGroup($topic);
+        }
+
         return false;
     }
 
     public function acceptsMessages(string $topic): bool
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->acceptsMessages($topic);
+        }
+
         return $topic === Conversation::TOPIC_SUBSCRIPTION;
     }
 
     public function conversationPage(string $topic, User $reader): array
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->conversationPage($topic, $reader);
+        }
+
         return $this->subscriptionPage();
     }
 
@@ -422,6 +506,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function conversationCard(string $topic, User $reader): array
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->conversationCard($topic, $reader);
+        }
         $name = $this->displayLabel();
         $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
         $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
@@ -429,8 +516,18 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return ['context' => implode("\n", array_filter([$name, $this->subscriptionCardLine()])), 'name' => $name, 'photo' => null, 'kind' => $kind];
     }
 
+    /** Le pack d'un partenaire : comme dans le fil du partenaire (son panneau de membre). */
+    public function conversationActorLink(string $topic, User $actor, User $reader): ?string
+    {
+        return $this->owner()?->conversationActorLink($topic, $actor, $reader);
+    }
+
     public function conversationStepLabel(ConversationMessage $step): string
     {
+        if (($owner = $this->owner()) !== null) {
+            return $owner->conversationStepLabel($step);
+        }
+
         return $this->subscriptionStepLabel($step);
     }
 }

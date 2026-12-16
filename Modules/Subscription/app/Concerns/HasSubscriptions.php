@@ -2,7 +2,7 @@
 
 namespace Modules\Subscription\Concerns;
 
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
@@ -107,14 +107,19 @@ trait HasSubscriptions
         return $participants;
     }
 
-    /** @return MorphMany<UserSubscription, $this> */
-    public function subscriptions(): MorphMany
+    /**
+     * Ceux de son pack (décision 2026-12-16-achat-rattache-au-pack) : une offre ou un partenaire, par son
+     * `subscription_pack_id` ; sans pack, aucun. Un pack, les siens (`SubscriptionPack::subscriptions`).
+     *
+     * @return HasOneOrMany<UserSubscription, $this, mixed>
+     */
+    public function subscriptions(): HasOneOrMany
     {
-        return $this->morphMany(UserSubscription::class, 'subscribable');
+        return $this->hasMany(UserSubscription::class, 'subscription_pack_id', 'subscription_pack_id');
     }
 
-    /** @return MorphMany<UserSubscription, $this> */
-    public function pendingSubscriptions(): MorphMany
+    /** @return HasOneOrMany<UserSubscription, $this, mixed> */
+    public function pendingSubscriptions(): HasOneOrMany
     {
         return $this->subscriptions()->where('status', SubscriptionStatusEnum::PENDING)->latest('id');
     }

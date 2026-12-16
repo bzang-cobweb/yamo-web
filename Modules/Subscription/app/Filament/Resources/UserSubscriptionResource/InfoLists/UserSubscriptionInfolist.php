@@ -48,8 +48,9 @@ abstract class UserSubscriptionInfolist
                         TextEntry::make('target')
                             ->label(__('subscription::subscription.fields.type'))
                             ->state(fn (UserSubscription $record): string => implode(' · ', array_filter([
-                                UserSubscriptionTable::typeName((string) $record->subscribable_type),
-                                $record->target() instanceof SubscriptionPack ? $record->target()->titleLabel($locale) : null,
+                                UserSubscriptionTable::typeLabel($record),
+                                // Un pack d'offres, sa taille ; celui d'un partenaire, rien de plus.
+                                $record->target() instanceof SubscriptionPack && $record->target()->owner() === null ? $record->target()->titleLabel($locale) : null,
                             ]))),
                         // Le membre qui détient le pack.
                         TextEntry::make('member')

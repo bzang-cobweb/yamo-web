@@ -14,6 +14,7 @@ use Modules\Partner\Models\Partner;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
@@ -124,7 +125,9 @@ class PartnerSpaceApiTest extends TestCase
         $partner->update(['starts_at' => today()->subMonths(3), 'expires_at' => today()->subDay()]);
         $notice = fn (): ?string => $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data.notice');
         $this->assertSame("Pas affiché pour l'instant.", $notice());
-        UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        // Un abonnement validé, sur son pack (décision 2026-12-16-pack-partenaire).
+        $pack = app(SubscriptionService::class)->ownPackFor($partner, Subscription::query()->where('type', 'partner')->firstOrFail(), $admin);
+        UserSubscription::factory()->for($pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
         $this->assertSame("Plus affiché pour l'instant.", $notice());
         $partner->subscriptions()->delete();
         // Le titre et la note centrés (décision 2026-12-05-formules-centrees).

@@ -216,8 +216,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         ConversationListing::about(
             'offers',
             fn (): string => (string) __('conversation::list.abouts.offers'),
-            // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack).
-            fn ($query) => $query->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class), Conversation::typeOf(SubscriptionPack::class)]),
+            // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack) ; pas ceux des packs de
+            // partenaires (décision 2026-12-16-pack-partenaire).
+            fn ($query) => $query->where(fn ($about) => $about->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class)])
+                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->where('type', 'offer')))),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),
@@ -236,11 +238,11 @@ class OfferServiceProvider extends ModuleServiceProvider
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
                     // Celui d'un pack (contrat 2026-12-14-acheter-un-pack).
-                    'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION, SubscriptionPack::class),
+                    'apply' => fn ($query) => $topic(Conversation::TOPIC_SUBSCRIPTION, SubscriptionPack::class)($query)->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->where('type', 'offer')),
                     // Le statut de son dernier abonnement.
                     'status' => [
                         'options' => fn (): array => SubscriptionStatusEnum::options(),
-                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(SubscriptionPack::class, $statuses)),
+                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::packsWhoseLatestIs($statuses)),
                     ],
                 ],
                 // « Question » après « Abonnement » (décision 2026-12-12-sujets-des-messages).

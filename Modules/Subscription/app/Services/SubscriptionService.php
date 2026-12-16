@@ -15,6 +15,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
+use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
@@ -180,7 +181,7 @@ class SubscriptionService
         }
 
         return DB::transaction(function () use ($target, $plan, $name, $by): SubscriptionPack {
-            $pack = $this->buyPack((int) $target->packHolderId(), $plan, $by, $name)->subscribable;
+            $pack = $this->buyPack((int) $target->packHolderId(), $plan, $by, $name)->pack;
             abort_unless($pack instanceof SubscriptionPack, 500);
             $target->joinPack($pack->fresh());
 
@@ -259,7 +260,7 @@ class SubscriptionService
             $pack = SubscriptionPack::query()->lockForUpdate()->findOrFail($pack->getKey());
             abort_if($pack->isRunning(), 403);
             $pack->members()->get()->each(fn (Model $member) => $member instanceof Packable ? $member->leavePack() : null);
-            UserSubscription::query()->where(fn ($query) => $query->whereMorphedTo('subscribable', $pack)->orWhere('subscription_pack_id', $pack->getKey()))->delete();
+            UserSubscription::query()->where('subscription_pack_id', $pack->getKey())->delete();
             // Sa conversation part avec lui (`HasConversation`).
             $pack->delete();
         });
@@ -355,6 +356,11 @@ class SubscriptionService
             return null;
         }
         if (! $target instanceof Packable) {
+            // Un partenaire sans administrateur pour détenir son pack (décision 2026-12-16-pack-partenaire) : rien.
+            if ($target instanceof OwnsPack && $target->getAttribute('subscription_pack_id') === null && $target->subscriptionOwners()->isEmpty()) {
+                return null;
+            }
+
             // Prise d'office, par personne : sans auteur.
             return $this->request($target, $free, null);
         }
@@ -386,21 +392,31 @@ class SubscriptionService
             if ($target instanceof Packable) {
                 throw new \LogicException('Une cible en packs ne prend pas de formule : son pack, oui.');
             }
-            $target->newQuery()->whereKey($target->getKey())->lockForUpdate()->first();
-            $pack = $target instanceof SubscriptionPack ? $target : null;
-            $pending = $target->pendingSubscription();
+            // Un partenaire s'abonne par son pack, d'une place, créé à son premier abonnement (décision
+            // 2026-12-16-pack-partenaire).
+            if ($target instanceof OwnsPack) {
+                $own = $this->ownPackFor($target, $plan, $user);
+
+                return $own === null ? throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]) : $this->request($own, $plan, $user);
+            }
+            // Un achat est toujours celui d'un pack (décision 2026-12-16-achat-rattache-au-pack).
+            if (! $target instanceof SubscriptionPack) {
+                throw new \LogicException('Seul un pack prend une formule.');
+            }
+            $pack = $target;
+            $pack->newQuery()->whereKey($pack->getKey())->lockForUpdate()->first();
+            $pending = $pack->pendingSubscription();
             if ($pending !== null) {
                 return $pending;
             }
 
             $plan->loadMissing('country');
             /** @var UserSubscription $subscription */
-            $subscription = $target->subscriptions()->create([
+            $subscription = $pack->subscriptions()->create([
                 'user_id' => $user?->getKey(),
                 'subscription_id' => $plan->getKey(),
-                // Le pack qu'il achète ou prolonge.
-                'subscription_pack_id' => $pack?->getKey(),
-                'reference' => UserSubscription::newReference($plan->country?->code, $target::class),
+                // Le pack d'un partenaire garde la référence d'un partenaire (« PA »).
+                'reference' => UserSubscription::newReference($plan->country?->code, ($pack->owner() ?? $pack)::class),
                 'status' => SubscriptionStatusEnum::PENDING,
                 'months' => $plan->months,
                 'amount' => $plan->price,
@@ -413,6 +429,40 @@ class SubscriptionService
             $this->notify($subscription, $target, SubscriptionNotification::REQUESTED);
 
             return $subscription;
+        });
+    }
+
+    /**
+     * Le pack de `$target`, d'une place (décision 2026-12-16-pack-partenaire) : le sien, sinon créé, de son type et de son
+     * pays, détenu par `$user` ou, sans auteur (l'abonnement gratuit d'office), par son premier administrateur ; aucun
+     * compte pour le détenir, `null`.
+     */
+    public function ownPackFor(OwnsPack&Model $target, Subscription $plan, ?User $user): ?SubscriptionPack
+    {
+        return DB::transaction(function () use ($target, $plan, $user): ?SubscriptionPack {
+            $packId = $target->newQuery()->whereKey($target->getKey())->lockForUpdate()->value('subscription_pack_id');
+            $pack = $packId === null ? null : SubscriptionPack::query()->find((int) $packId);
+            if ($pack instanceof SubscriptionPack) {
+                return $pack;
+            }
+            $holder = $user ?? $target->subscriptionOwners()->first();
+            $type = $this->types->typeOf($target);
+            if (! $holder instanceof User || $type === null) {
+                return null;
+            }
+            $pack = SubscriptionPack::query()->create([
+                'type' => $type,
+                'user_id' => $holder->getKey(),
+                'country_id' => (int) $target->getAttribute('country_id'),
+                'subscription_id' => $plan->getKey(),
+                'max_items' => 1,
+            ]);
+            // Sans événement : rien du partenaire ne change pour son historique.
+            $target->newQuery()->whereKey($target->getKey())->update(['subscription_pack_id' => $pack->getKey()]);
+            $target->setAttribute('subscription_pack_id', $pack->getKey())->syncOriginalAttribute('subscription_pack_id');
+            $target->unsetRelation('subscriptionPack')->unsetRelation('pendingSubscriptions');
+
+            return $pack;
         });
     }
 

@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
@@ -310,17 +311,38 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame("Du {$now->starts_at->locale('fr')->isoFormat('ll')} au {$now->expires_at->locale('fr')->isoFormat('ll')}", $now->periodLabel('fr'));
     }
 
-    public function test_partners_keep_their_own_subscriptions(): void
+    public function test_a_partner_subscribes_through_its_own_one_place_pack_and_keeps_it(): void
     {
         $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => null, 'expires_at' => null]);
-        $plan = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 27000]);
+        $admin = $this->member();
+        $other = $this->member();
+        $partner->users()->attach([$admin->getKey() => ['is_admin' => true], $other->getKey() => ['is_admin' => true]]);
+        $three = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 27000]);
+        $twelve = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 12, 'price' => 90000]);
         $service = app(SubscriptionService::class);
 
-        $service->validate($service->request($partner, $plan, null), null);
-
-        $this->assertSame(0, SubscriptionPack::query()->count());
-        $this->assertNull(UserSubscription::query()->sole()->subscription_pack_id);
+        // Son premier abonnement crée son pack, d'une place, de son type, détenu par celui qui le prend (décision
+        // 2026-12-16-pack-partenaire) ; la référence reste celle d'un partenaire.
+        $first = $service->request($partner, $three, $other);
+        $pack = SubscriptionPack::query()->sole();
+        $this->assertSame(['partner', 1, (int) $other->getKey(), (int) $pack->getKey()], [$pack->type, $pack->max_items, (int) $pack->user_id, (int) $partner->fresh()->subscription_pack_id]);
+        $this->assertTrue($first->pack->is($pack));
+        $this->assertStringContainsString('PASB', $first->reference);
+        $this->assertTrue($first->is($partner->fresh()->pendingSubscription()));
+        $service->validate($first, null);
         $this->assertSame(today()->addMonthsNoOverflow(3)->subDay()->toDateString(), $partner->fresh()->expires_at->toDateString());
+
+        // Une autre formule ensuite : le même pack, prolongé ; il en prend la formule.
+        $this->travelTo($partner->fresh()->expires_at->copy()->subDays(2));
+        $service->validate($service->request($partner->fresh(), $twelve, $admin), null);
+        $this->assertSame(1, SubscriptionPack::query()->count());
+        $this->assertSame((int) $twelve->getKey(), (int) $pack->fresh()->subscription_id);
+        $this->assertSame($pack->fresh()->expires_at->toDateString(), $partner->fresh()->expires_at->toDateString());
+        $this->assertSame(2, $partner->fresh()->subscriptions()->count());
+        // Pas de place à prendre pour une offre, pas dans « Mes packs », pas supprimable ; ses administrateurs le gèrent.
         $this->assertSame([], $service->packsFor($partner)->all());
+        $this->assertTrue(Gate::forUser($admin)->allows('manage', $pack->fresh()));
+        $this->assertTrue(Gate::forUser($admin)->denies('delete', $pack->fresh()));
+        $this->assertTrue($pack->fresh()->owner()?->is($partner));
     }
 }

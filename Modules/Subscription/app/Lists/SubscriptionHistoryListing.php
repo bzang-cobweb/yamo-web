@@ -15,6 +15,7 @@ use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\ExtendAction;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -135,10 +136,9 @@ class SubscriptionHistoryListing extends Listing
 
             return;
         }
-        // Dans un pack : aussi ceux de son pack, pris depuis une autre offre (contrat 2026-12-14-abonnements-packs).
-        $pack = $target->getAttribute('subscription_pack_id');
-        $query->where(fn (Builder $query) => $query->where(fn (Builder $own) => $own->where('subscribable_type', $target->getMorphClass())->where('subscribable_id', $target->getKey()))
-            ->when($pack !== null, fn (Builder $query) => $query->orWhere('subscription_pack_id', $pack)));
+        // Ceux de son pack (décision 2026-12-16-achat-rattache-au-pack) ; un pack, les siens.
+        $pack = $target instanceof SubscriptionPack ? $target->getKey() : $target->getAttribute('subscription_pack_id');
+        $query->where('subscription_pack_id', $pack ?? 0);
     }
 
     public function item(Model $record): ListItem

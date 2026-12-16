@@ -38,6 +38,7 @@ use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Lists\PartnerPricingListing;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -51,24 +52,30 @@ class PartnerServiceProvider extends ModuleServiceProvider
         Gate::policy(Partner::class, PartnerPolicy::class);
 
         // La recherche de « Messages » trouve le nom du partenaire (décision 2026-12-09-recherche-messages).
+        // Son fil d'abonnement est celui de son pack (décision 2026-12-16-pack-partenaire).
         ConversationListing::searchUsing('partners', fn ($query, string $term) => $query->orWhere(fn ($partner) => $partner
             ->where('conversations.subject_type', Conversation::typeOf(Partner::class))
-            ->whereIn('conversations.subject_id', Partner::query()->select('partners.id')->where(fn ($name) => ContainsSearch::orWhere($name, ['partners.name'], $term)))));
+            ->whereIn('conversations.subject_id', Partner::query()->select('partners.id')->where(fn ($name) => ContainsSearch::orWhere($name, ['partners.name'], $term))))
+            ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))
+                ->whereIn('conversations.subject_id', Partner::query()->select('partners.subscription_pack_id')->whereNotNull('partners.subscription_pack_id')->where(fn ($name) => ContainsSearch::orWhere($name, ['partners.name'], $term)))));
 
         // « Concerne : Partenaires » dans « Messages », et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
         $topic = fn (string $topic) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', Conversation::typeOf(Partner::class));
+        // Ses abonnements : le fil de son pack (décision 2026-12-16-pack-partenaire).
+        $packs = fn () => SubscriptionPack::query()->select('id')->where('type', 'partner');
         ConversationListing::about(
             'partners',
             fn (): string => (string) __('conversation::list.abouts.partners'),
-            fn ($query) => $query->where('conversations.subject_type', Conversation::typeOf(Partner::class)),
+            fn ($query) => $query->where(fn ($about) => $about->where('conversations.subject_type', Conversation::typeOf(Partner::class))
+                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', $packs()))),
             [
                 'partner_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.partner_subscription'),
-                    'apply' => $topic(Conversation::TOPIC_SUBSCRIPTION),
+                    'apply' => fn ($query) => $query->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', $packs()),
                     // Le statut de son dernier abonnement (décision 2026-12-09-filtre-messages-statuts).
                     'status' => [
                         'options' => fn (): array => SubscriptionStatusEnum::options(),
-                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::targetsWhoseLatestIs(Partner::class, $statuses)),
+                        'apply' => fn ($query, array $statuses) => $query->whereIn('conversations.subject_id', UserSubscription::packsWhoseLatestIs($statuses)),
                     ],
                 ],
                 Conversation::TOPIC_VALIDATION => [

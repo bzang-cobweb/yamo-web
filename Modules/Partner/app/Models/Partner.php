@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -32,7 +33,8 @@ use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Subscription\Concerns\HasSubscriptions;
-use Modules\Subscription\Contracts\Subscribable;
+use Modules\Subscription\Contracts\OwnsPack;
+use Modules\Subscription\Models\SubscriptionPack;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -55,10 +57,11 @@ use Spatie\Translatable\HasTranslations;
  * @property int $clicks_count
  * @property Carbon|null $featured_until en vedette jusqu'à cette date (décision 2026-11-25-vedettes-d-abord)
  * @property-read Collection<int, User> $users les comptes qui l'administrent
+ * @property int|null $subscription_pack_id son pack, d'une place (décision 2026-12-16-pack-partenaire)
  */
 #[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'featured_until', 'position', 'contact_email', 'contact_phone'])]
 #[UseFactory(PartnerFactory::class)]
-class Partner extends Model implements Conversable, HasMedia, Subscribable
+class Partner extends Model implements Conversable, HasMedia, OwnsPack
 {
     /** La table des comptes rattachés, avec `is_admin` (décision 2026-12-05-table-partner-users). */
     public const MEMBERS_TABLE = 'partner_users';
@@ -327,6 +330,17 @@ class Partner extends Model implements Conversable, HasMedia, Subscribable
     public function subscriptionSubtitle(string $locale): ?string
     {
         return null;
+    }
+
+    /**
+     * Son pack, d'une place, à lui seul (décision 2026-12-16-pack-partenaire) : créé à son premier abonnement, prolongé
+     * ensuite.
+     *
+     * @return BelongsTo<SubscriptionPack, $this>
+     */
+    public function subscriptionPack(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPack::class);
     }
 
     /** Ses administrateurs. */

@@ -134,7 +134,7 @@ class PackPurchaseTest extends TestCase
         $pack = SubscriptionPack::query()->sole();
         $taken = UserSubscription::query()->sole();
         $this->assertSame([(int) $owner->getKey(), 5, null, null], [(int) $pack->user_id, $pack->max_items, $pack->starts_at, $pack->expires_at]);
-        $this->assertSame([SubscriptionStatusEnum::PENDING, (int) $pack->getKey(), (int) $pack->getKey(), SubscriptionPack::class], [$taken->status, (int) $taken->subscribable_id, (int) $taken->subscription_pack_id, $taken->subscribable_type]);
+        $this->assertSame([SubscriptionStatusEnum::PENDING, (int) $pack->getKey()], [$taken->status, (int) $taken->subscription_pack_id]);
         $this->assertMatchesRegularExpression('/^STAY-CMPKSB-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
         $sms = Notification::sent($owner, SubscriptionNotification::class)->sole()->toSms($owner);
         $this->assertStringContainsString('Pour activer « Pack 5 offres » pendant 1 mois, payez '.Number::currency(1500, 'XAF', 'fr')." avec la référence {$taken->reference}", $sms);

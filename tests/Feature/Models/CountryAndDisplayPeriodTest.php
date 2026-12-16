@@ -4,11 +4,13 @@ namespace Tests\Feature\Models;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Models\Offer;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Tests\TestCase;
 
@@ -107,7 +109,10 @@ class CountryAndDisplayPeriodTest extends TestCase
         // 2026-12-05-premier-abonnement-a-tout-moment).
         $partner = function (int $days) use ($country): Partner {
             $partner = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => today()->subMonth(), 'expires_at' => today()->addDays($days)]);
-            UserSubscription::factory()->for($partner, 'subscribable')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+            // Son abonnement est celui de son pack (décision 2026-12-16-pack-partenaire).
+            $pack = SubscriptionPack::query()->create(['type' => 'partner', 'user_id' => User::factory()->create()->getKey(), 'country_id' => $country->getKey(), 'max_items' => 1, 'starts_at' => $partner->starts_at, 'expires_at' => $partner->expires_at]);
+            $partner->forceFill(['subscription_pack_id' => $pack->getKey()])->saveQuietly();
+            UserSubscription::factory()->for($pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
 
             return $partner;
         };

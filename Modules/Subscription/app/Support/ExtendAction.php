@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
+use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
@@ -48,7 +50,12 @@ final class ExtendAction
     /** La page de la dernière notification du fil d'abonnement de `$target` que `$user` voit, ou `null`. */
     public static function threadPage(Subscribable&Model $target, User $user): ?string
     {
-        // Sa conversation d'abonnement, s'il y participe (chantier 2026-12-08-conversations).
+        // Sa conversation d'abonnement, s'il y participe (chantier 2026-12-08-conversations) ; un partenaire, celle de son
+        // pack (décision 2026-12-16-pack-partenaire).
+        if ($target instanceof OwnsPack) {
+            $target = $target->subscriptionPack;
+        }
+
         return $target instanceof Conversable ? $target->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user) : null;
     }
 
@@ -60,6 +67,10 @@ final class ExtendAction
      */
     public static function record(Subscribable&Model $target, bool $allowed): ?string
     {
+        // Le pack d'un partenaire : les formules du partenaire (décision 2026-12-16-pack-partenaire).
+        if ($target instanceof SubscriptionPack && ($owner = $target->owner()) !== null) {
+            return self::record($owner, $allowed && $owner->isPublishedForDisplay() && $owner->canExtendDisplay());
+        }
         if (! $allowed) {
             return null;
         }

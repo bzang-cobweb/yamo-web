@@ -2,10 +2,10 @@
 
 namespace Modules\Partner\Listeners;
 
-use Illuminate\Support\Str;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Models\Partner;
+use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * Sur la page d'une notification d'abonnement d'un partenaire (`subscription:partner:5`, décision
@@ -20,6 +20,10 @@ final class AddPartnerToSubscriptionConversation
     public function handle(ConversationSerializing $event): void
     {
         $partner = $event->conversation->subject;
+        // Son fil d'abonnement est celui de son pack (décision 2026-12-16-pack-partenaire).
+        if ($partner instanceof SubscriptionPack) {
+            $partner = $partner->owner();
+        }
         if ($event->conversation->topic !== Conversation::TOPIC_SUBSCRIPTION || ! $partner instanceof Partner) {
             return;
         }

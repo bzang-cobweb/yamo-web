@@ -7,7 +7,7 @@ use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\UserSubscription;
 
 /**
- * Un abonnement en attente ; ce qui s'abonne se donne par `for($offre, 'subscribable')`.
+ * Un abonnement en attente ; son pack se donne par `for($pack, 'pack')` (décision 2026-12-16-achat-rattache-au-pack).
  *
  * @extends Factory<UserSubscription>
  */
