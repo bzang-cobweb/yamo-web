@@ -217,6 +217,8 @@ return [
         // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
         'no_room' => 'Keines Ihrer Pakete hat Platz für dieses Angebot.',
         'available' => '{1} :count Paket verfügbar|[2,*] :count Pakete verfügbar',
+        // « Les packs » depuis « Mes packs » (décision 2026-12-16-les-packs-en-panneau).
+        'taken' => 'Paket genommen. Ist es kostenpflichtig, finden Sie Referenz und Zahlung unter „Meine Pakete“.',
         'buy_new' => 'Neues Paket nehmen',
         'name_help' => 'Geben Sie Ihrem Paket einen Namen, um es unter Ihren Paketen leicht wiederzufinden. Sie können ihn auf seiner Seite ändern.',
         'plan_field' => 'Paket',

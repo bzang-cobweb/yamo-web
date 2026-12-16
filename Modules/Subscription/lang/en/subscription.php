@@ -217,6 +217,8 @@ return [
         // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
         'no_room' => 'None of your packs has room for this listing.',
         'available' => '{1} :count pack available|[2,*] :count packs available',
+        // « Les packs » depuis « Mes packs » (décision 2026-12-16-les-packs-en-panneau).
+        'taken' => 'Pack taken. If it is paid, its reference and payment are in “My packs”.',
         'buy_new' => 'Take a new pack',
         'name_help' => 'Give your pack a name to find it easily among your packs. You can change it from its page.',
         'plan_field' => 'Plan',

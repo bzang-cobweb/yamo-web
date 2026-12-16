@@ -11,8 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
 use Modules\Offer\Support\PackSpaceMenu;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
-use Modules\Subscription\Lists\OfferPricingListing;
+use Modules\Subscription\Forms\PackChooseForm;
 use Modules\Subscription\Models\SubscriptionPack;
 
 /**
@@ -26,23 +25,6 @@ class MyPackListing extends Listing
     public static function name(): string
     {
         return 'subscription.packs.mine';
-    }
-
-    /**
-     * La deuxième ligne de « Mes packs » dans « Espace annonceur », comme « Réservations reçues » : « 1 en attente · 2 en
-     * cours » (paiement en attente, en cours), les zéros omis ; aucun des deux, `null`.
-     */
-    public static function runningLine(User $user): ?string
-    {
-        $packs = SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey());
-        $running = (clone $packs)->whereDate('expires_at', '>=', today())->count();
-        $pending = (clone $packs)->whereNull('expires_at')->whereHas('subscriptions', fn ($subscriptions) => $subscriptions->where('status', SubscriptionStatusEnum::PENDING))->count();
-        $parts = array_filter([
-            $pending > 0 ? trans_choice('subscription::subscription.pack.line_pending', $pending, ['count' => $pending]) : null,
-            $running > 0 ? trans_choice('subscription::subscription.pack.line_running', $running, ['count' => $running]) : null,
-        ]);
-
-        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     public function canBeViewedBy(?Authenticatable $user): bool
@@ -65,13 +47,23 @@ class MyPackListing extends Listing
      */
     public function footerFor(array $filters): ?array
     {
-        return ['label' => (string) __('subscription::subscription.pack.see'), 'form' => null, 'link' => '/lists/'.OfferPricingListing::name()];
+        // « Les packs » dans un panneau, où l'on choisit une formule et la prend (décision 2026-12-16-les-packs-en-panneau) ;
+        // avec un pack déjà, « Prendre un nouveau pack » (décision 2026-12-16-mes-packs-sans-pack-ouvre-les-packs).
+        $label = $this->user instanceof User && self::hasAny($this->user) ? 'buy_new' : 'see';
+
+        return ['label' => (string) __('subscription::subscription.pack.'.$label), 'form' => PackChooseForm::name(), 'link' => null, 'opens_in' => 'sheet'];
     }
 
-    /** Le compte a-t-il déjà un pack d'offres, quel qu'il soit ? Sans pack, « Mes packs » montre l'accroche des formules. */
+    /** Le compte a-t-il déjà un pack d'offres, quel qu'il soit ? Sans pack, « Mes packs » ouvre « Les packs ». */
     public static function hasAny(User $user): bool
     {
-        return SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey())->exists();
+        return self::packCount($user) > 0;
+    }
+
+    /** Combien de packs d'offres a le compte, quels qu'ils soient : la deuxième ligne de « Mes packs ». */
+    public static function packCount(User $user): int
+    {
+        return SubscriptionPack::query()->where('type', 'offer')->where('user_id', $user->getKey())->count();
     }
 
     public function title(): string

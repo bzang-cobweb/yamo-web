@@ -218,6 +218,18 @@ class SubscriptionExtendForm extends Form
         return Submission::toRoute($route['route'], SuccessAction::BACK, __('subscription::subscription.form.sent'), parameters: [$route['parameter'] => $this->target->getKey()]);
     }
 
+    /**
+     * « Choisir un pack » d'une offre déjà dans un pack, sans autre pack où passer : son pack seul, coché, sans bouton —
+     * l'envoyer ne changerait rien (« on ne l'envoie pas […] si on est capable de savoir s'il est possible de choisir un
+     * autre pack »).
+     */
+    public function hidesSubmit(): bool
+    {
+        return $this->target instanceof Packable
+            && $this->target->getAttribute('subscription_pack_id') !== null
+            && app(SubscriptionService::class)->packsFor($this->target)->isEmpty();
+    }
+
     public function submitLabel(): string
     {
         return $this->target instanceof Packable ? (string) __('subscription::subscription.pack.choose_submit') : (string) __('subscription::subscription.form.submit');

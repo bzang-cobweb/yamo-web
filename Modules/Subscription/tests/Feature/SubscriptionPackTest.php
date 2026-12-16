@@ -180,6 +180,8 @@ class SubscriptionPackTest extends TestCase
 
         // Dans le pack en cours, l'offre se voit proposer le pack en attente : le lien « Pack » ouvre « Choisir un pack ».
         $this->assertSame(['pack.'.$running->getKey(), 'pack.'.$awaiting->getKey()], $this->choices($owner, $a));
+        // Un autre pack où passer : le bouton « Ajouter au pack ».
+        $this->assertFalse($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$a->getKey())->json('data.submit.hidden') ?? false);
         $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$a->getKey())->json('data'))->firstWhere('key', 'subscription');
         $this->assertSame('subscription.extend', $link['form'] ?? null);
         // Sa deuxième ligne : « Paiement en attente » à la place de sa fin.
@@ -199,6 +201,9 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame(['pack.'.$running->getKey()], $this->choices($owner, $a));
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$a->getKey())->json('data');
         $this->assertSame(['pack.'.$running->getKey()], collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['default']);
+        // Sans autre pack où passer, pas de bouton : l'envoyer ne changerait rien (« on ne l'envoie pas […] si on est
+        // capable de savoir s'il est possible de choisir un autre pack »).
+        $this->assertTrue($form['submit']['hidden'] ?? false);
         // Le laisser coché ne change rien.
         $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$running->getKey()])->assertNoContent();
         $this->assertSame((int) $running->getKey(), (int) $a->fresh()->subscription_pack_id);

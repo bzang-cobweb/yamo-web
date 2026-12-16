@@ -23,6 +23,10 @@ Route::middleware(['auth:sanctum', 'throttle:20,1', 'can:buy,plan'])
     ->post('v1/subscription-plans/{plan}/packs', [SubscriptionPackController::class, 'buy'])
     ->whereNumber('plan')
     ->name('v1.subscription-plans.packs.store');
+// Prendre un pack depuis « Les packs » de « Mes packs », sa formule choisie (décision 2026-12-16-les-packs-en-panneau).
+Route::middleware(['auth:sanctum', 'throttle:20,1'])
+    ->post('v1/subscription-packs', [SubscriptionPackController::class, 'choose'])
+    ->name('v1.subscription-packs.store');
 // Prendre un pack depuis la page d'une offre et l'y mettre (décision 2026-12-16-prendre-un-pack-depuis-une-offre) ; les
 // droits de la cible (`extend`) dans le contrôleur.
 Route::middleware(['auth:sanctum', 'throttle:20,1'])

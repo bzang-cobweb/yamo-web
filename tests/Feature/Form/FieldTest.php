@@ -428,5 +428,8 @@ class FieldTest extends TestCase
         // Son bouton dans le contenu, seulement si demandé.
         $this->assertTrue(Step::make(null, [])->inlineSubmit()->toArray()['inline_submit']);
         $this->assertArrayNotHasKey('inline_submit', Step::make(null, ['plan'])->toArray());
+        // Son bouton une fois un champ rempli, seulement si demandé.
+        $this->assertSame('plan', Step::make(null, ['plan'])->submitWhenFilled('plan')->toArray()['submit_when_filled']);
+        $this->assertArrayNotHasKey('submit_when_filled', Step::make(null, ['plan'])->toArray());
     }
 }

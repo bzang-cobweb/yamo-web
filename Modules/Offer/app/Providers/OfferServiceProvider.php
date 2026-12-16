@@ -12,7 +12,6 @@ use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
-use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
@@ -76,7 +75,7 @@ use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Offer\Support\PackSpaceMenu;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
-use Modules\Subscription\Lists\OfferPricingListing;
+use Modules\Subscription\Forms\PackChooseForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -307,10 +306,15 @@ class OfferServiceProvider extends ModuleServiceProvider
             fn (): ?string => OfferListing::isAvailable() ? MyPackListing::name() : null,
             group: 'host',
             icon: ['ios' => 'square.stack.3d.up', 'android' => 'layers'],
-            // Aucun pack encore : l'accroche des formules, « Essai gratuit pendant 6 mois » ou « À partir de … par mois »,
-            // qu'avait le lien « Packs » retiré (« Oui, fais les trois avec l'accroche reportée »).
-            description: fn (User $user): ?string => MyPackListing::runningLine($user)
-                ?? (MyPackListing::hasAny($user) ? null : OfferPricingListing::summary(CurrentCountry::get(), app()->getLocale())),
+            // Le nombre de ses packs, « 2 packs », « Aucun pack » (« lien mes packs deuxième ligne affiche le nombre de
+            // packs », décision 2026-12-16-mes-packs-sans-pack-ouvre-les-packs).
+            description: function (User $user): string {
+                $count = MyPackListing::packCount($user);
+
+                return trans_choice('subscription::subscription.pack.count', $count, ['count' => $count]);
+            },
+            // Aucun pack encore : « Les packs » directement, dans un panneau, comme « Voir les packs ».
+            opens: fn (User $user): ?array => MyPackListing::hasAny($user) ? null : ['form' => PackChooseForm::name(), 'opens_in' => 'sheet'],
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).

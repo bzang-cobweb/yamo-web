@@ -18,6 +18,9 @@ final class Step
     /** Its button in the content, under its fields, rather than in the fixed bar at the bottom. */
     private bool $inlineSubmit = false;
 
+    /** The field that must be filled before its button shows; `null`: always shown. */
+    private ?string $submitWhenFilled = null;
+
     /**
      * Display conditions, all to be met: a hidden step is skipped (decision 2026-12-06-vente-arbitrages-audit: no
      * « Règles » for a sale); its fields are hidden by their own conditions too.
@@ -72,6 +75,17 @@ final class Step
     }
 
     /**
+     * Its button only once `$field` is filled (an option chosen, a text typed); before, no button (decision
+     * 2026-12-16-les-packs-en-panneau).
+     */
+    public function submitWhenFilled(?string $field): self
+    {
+        $this->submitWhenFilled = $field;
+
+        return $this;
+    }
+
+    /**
      * Only display the step if `$field` equals `$value` (or one of its values); several calls: all must be met.
      *
      * @param  string|list<string>  $value
@@ -106,10 +120,10 @@ final class Step
     }
 
     /**
-     * @return array{title: string|null, subtitle: string|null, fields: list<string>, visible_when: list<array{field: string, value: string, values: list<string>}>, next_label?: string, inline_submit?: true}
+     * @return array{title: string|null, subtitle: string|null, fields: list<string>, visible_when: list<array{field: string, value: string, values: list<string>}>, next_label?: string, inline_submit?: true, submit_when_filled?: string}
      */
     public function toArray(): array
     {
-        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields, 'visible_when' => $this->visibleWhen, ...($this->nextLabel === null ? [] : ['next_label' => $this->nextLabel]), ...($this->inlineSubmit ? ['inline_submit' => true] : [])];
+        return ['title' => $this->title, 'subtitle' => $this->subtitle, 'fields' => $this->fields, 'visible_when' => $this->visibleWhen, ...($this->nextLabel === null ? [] : ['next_label' => $this->nextLabel]), ...($this->inlineSubmit ? ['inline_submit' => true] : []), ...($this->submitWhenFilled === null ? [] : ['submit_when_filled' => $this->submitWhenFilled])];
     }
 }

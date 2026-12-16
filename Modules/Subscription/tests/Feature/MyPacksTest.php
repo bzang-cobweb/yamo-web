@@ -74,20 +74,24 @@ class MyPacksTest extends TestCase
         $owner = $this->member();
         $first = $this->offer($owner);
         $menu = fn (): array => $this->api($owner, 'GET', '/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        // Sans pack aussi : on y achète un pack (contrat 2026-12-14-acheter-un-pack).
-        $this->assertNull(collect($menu())->firstWhere('key', 'my_packs')['description']);
+        // Sans pack : « Aucun pack », et le lien ouvre « Les packs » dans un panneau, comme « Voir les packs » (décision
+        // 2026-12-16-mes-packs-sans-pack-ouvre-les-packs) ; le bouton du bas, « Voir les packs ».
+        $none = collect($menu())->firstWhere('key', 'my_packs');
+        $this->assertSame(['Aucun pack', 'subscription.pack.choose_plan', 'sheet', null], [$none['description'], $none['form'] ?? null, $none['opens_in'] ?? null, $none['list'] ?? null]);
+        $this->assertSame('Voir les packs', $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.footer.label'));
 
         $pack = $this->pack($first, 3);
         $ended = $this->pack($this->offer($owner), 1);
         $ended->update(['starts_at' => today()->subMonths(2), 'expires_at' => today()->subMonth()]);
         $this->pack($this->offer($this->member()), 5);
 
-        // Sous « Mes offres », dans « Espace annonceur », comme « Réservations reçues » : « 1 en cours » (« 1 en attente · 1 en
-        // cours » avec un paiement attendu).
+        // Sous « Mes offres », dans « Espace annonceur » : le nombre de ses packs, quels qu'ils soient (« lien mes packs
+        // deuxième ligne affiche le nombre de packs ») ; avec des packs, la liste ; son bouton, « Prendre un nouveau pack ».
         $keys = array_column($menu(), 'key');
         $this->assertSame(array_search('offers', $keys, true) + 1, array_search('my_packs', $keys, true));
         $link = collect($menu())->firstWhere('key', 'my_packs');
-        $this->assertSame(['Mes packs', 'subscription.packs.mine', 'Espace annonceur', '1 en cours'], [$link['label'], $link['list'], $link['group']['label'], $link['description']]);
+        $this->assertSame(['Mes packs', 'subscription.packs.mine', 'Espace annonceur', '2 packs', null], [$link['label'], $link['list'], $link['group']['label'], $link['description'], $link['form'] ?? null]);
+        $this->assertSame(['Prendre un nouveau pack', 'subscription.pack.choose_plan', 'sheet'], array_values(array_intersect_key($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.footer'), array_flip(['label', 'form', 'opens_in']))));
 
         // Les siens seulement, en cours d'abord ; une carte ouvre ses offres.
         $items = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data.items');
@@ -101,9 +105,9 @@ class MyPacksTest extends TestCase
         $this->assertSame([(string) $ended->getKey()], $find('1'));
         $this->assertSame([], $find('zzzqqq'));
         $pack->update(['name' => null]);
-        // Un pack en attente de paiement : « 1 en attente · 1 en cours ».
+        // Un pack en attente de paiement compte aussi : « 3 packs ».
         app(SubscriptionService::class)->buyPack((int) $owner->getKey(), Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 7, 'price' => 7000]), $owner);
-        $this->assertSame('1 en attente · 1 en cours', collect($menu())->firstWhere('key', 'my_packs')['description']);
+        $this->assertSame('3 packs', collect($menu())->firstWhere('key', 'my_packs')['description']);
         // Son prix par mois sur sa carte, comme le prix d'une offre (« mettre prix dans cards mes packs »).
         $bought = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('title', 'Pack 7 offres');
         $this->assertSame('7 000 FCFA / mois', str_replace(["\u{202F}", "\u{00A0}"], ' ', $bought['highlight']));

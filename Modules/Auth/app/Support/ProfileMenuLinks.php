@@ -57,10 +57,13 @@ final class ProfileMenuLinks
      * @param  (Closure(User): int)|null  $attention  ce qui attend le compte dans ce lien (« Avis à donner ») : un point sur
      *                                                l'onglet de l'espace tant que le total n'est pas nul (contrat
      *                                                2026-12-09-avis-sans-conversation)
+     * @param  (Closure(User): ?array<string, mixed>)|null  $opens  selon le compte, une autre cible à la place de la liste
+     *                                                              (un formulaire en panneau : `form`, `opens_in`) ; `null` : la
+     *                                                              liste (décision 2026-12-16-mes-packs-sans-pack-ouvre-les-packs)
      */
-    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null, ?Closure $description = null, array|Closure|null $filter = null, ?Closure $attention = null): void
+    public function addList(string $key, Closure $label, Closure $list, ?Closure $available = null, string $group = self::ACCOUNT, ?array $icon = null, ?Closure $description = null, array|Closure|null $filter = null, ?Closure $attention = null, ?Closure $opens = null): void
     {
-        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon, 'description' => $description, 'filter' => $filter, 'attention' => $attention];
+        $this->links[$key] = ['label' => $label, 'list' => $list, 'available' => $available ?? fn (): bool => true, 'group' => $group, 'icon' => $icon, 'description' => $description, 'filter' => $filter, 'attention' => $attention, 'opens' => $opens];
     }
 
     /** Ce qui attend le compte dans le menu : la somme de ses liens qui le disent (le point de l'onglet de l'espace, où sont ces liens). */
@@ -98,7 +101,7 @@ final class ProfileMenuLinks
     /**
      * Les liens proposés au compte, dans l'ordre d'inscription.
      *
-     * @return list<array{key: string, label: string, icon: array{ios: string, android: string}|null, description: string|null, list: string, group: array{key: string, label: string}, filter?: array<string, string>}>
+     * @return list<array<string, mixed>>
      */
     public function for(User $user): array
     {
@@ -108,12 +111,14 @@ final class ProfileMenuLinks
             $list = ($link['list'])($user);
 
             if ($list !== null && ($link['available'])($user)) {
+                // Une autre cible selon le compte (un formulaire en panneau) ; sinon la liste.
+                $opens = $link['opens'] === null ? null : ($link['opens'])($user);
                 $links[] = [
                     'key' => $key,
                     'label' => ($link['label'])($user),
                     'icon' => $link['icon'],
                     'description' => $link['description'] === null ? null : ($link['description'])($user),
-                    'list' => $list,
+                    ...($opens ?? ['list' => $list]),
                     'group' => $this->group($link['group']),
                     ...($link['filter'] === null ? [] : ['filter' => $link['filter'] instanceof Closure ? ($link['filter'])($user) : $link['filter']]),
                 ];

@@ -7,6 +7,7 @@ use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
+use Modules\Subscription\Forms\PackChooseForm;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
@@ -80,6 +81,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackBuyForm::class);
         // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
         $this->app->make(FormRegistry::class)->register(PackTakeForm::class);
+        // « Les packs » depuis « Mes packs » (décision 2026-12-16-les-packs-en-panneau).
+        $this->app->make(FormRegistry::class)->register(PackChooseForm::class);
         // « Renommer le pack » (décision 2026-12-15-nom-du-pack).
         $this->app->make(FormRegistry::class)->register(PackRenameForm::class);
         $this->app->make(FormRegistry::class)->register(PackPaymentForm::class);

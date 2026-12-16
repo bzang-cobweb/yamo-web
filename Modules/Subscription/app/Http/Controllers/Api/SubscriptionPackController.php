@@ -32,6 +32,31 @@ class SubscriptionPackController
     }
 
     /**
+     * Prend un pack de la formule choisie, nommé, sans offre, depuis « Les packs » (décision 2026-12-16-les-packs-en-panneau) ;
+     * une formule qui ne lui est pas proposée : une erreur sur `plan`.
+     */
+    public function choose(Request $request, SubscriptionService $service): Response
+    {
+        $data = $request->validate([
+            PackTakeForm::PLAN => ['required'],
+            PackRenameForm::FIELD => ['required', 'string', 'max:'.PackRenameForm::MAX],
+        ]);
+        // Le sélecteur envoie une liste d'un choix.
+        $choice = is_array($data[PackTakeForm::PLAN]) ? ($data[PackTakeForm::PLAN][0] ?? null) : $data[PackTakeForm::PLAN];
+        $plan = is_numeric($choice) ? Subscription::query()->find((int) $choice) : null;
+        if (! $plan instanceof Subscription) {
+            throw ValidationException::withMessages([PackTakeForm::PLAN => __('subscription::subscription.choose')]);
+        }
+        try {
+            $service->buyPack((int) $this->user($request)->getKey(), $plan, $this->user($request), trim((string) $data[PackRenameForm::FIELD]));
+        } catch (ValidationException) {
+            throw ValidationException::withMessages([PackTakeForm::PLAN => __('subscription::subscription.choose')]);
+        }
+
+        return response()->noContent();
+    }
+
+    /**
      * Prend un pack de la formule choisie, nommé, pour la cible `{type}.{id}` (une offre) et l'y met (décision
      * 2026-12-16-prendre-un-pack-depuis-une-offre) ; son compte seul (la règle `extend` de la cible).
      */

@@ -221,6 +221,8 @@ return [
         // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
         'no_room' => 'Aucun de vos packs n\'a de place pour cette offre.',
         'available' => '{1} :count pack disponible|[2,*] :count packs disponibles',
+        // « Les packs » depuis « Mes packs » (décision 2026-12-16-les-packs-en-panneau).
+        'taken' => 'Pack pris. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
         'buy_new' => 'Prendre un nouveau pack',
         'name_help' => 'Donnez un nom à votre pack pour le retrouver facilement parmi vos packs. Vous pourrez le changer depuis sa page.',
         'plan_field' => 'Formule',
