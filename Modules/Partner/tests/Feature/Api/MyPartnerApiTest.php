@@ -228,8 +228,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertTrue($list['menu']);
         // Le statut au-dessus du nom, pas sur le logo (décision 2026-11-24-mes-partenaires-comme-partenaires).
         $this->assertSame(['Déménageurs du Wouri', 'En validation', 'warning', false], [$item['title'], $item['tag']['label'], $item['tag']['tone'], $item['tag']['on_image'] ?? false]);
-        // Après le nom (décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
-        $this->assertSame('bottom', $item['tag']['position'] ?? null);
+        // Juste avant le nom, à côté du logo (décision 2026-12-16-mes-partenaires-pastille-avant-le-nom).
+        $this->assertSame('above', $item['tag']['position'] ?? null);
         // La carte ouvre la page du partenaire (décision 2026-12-05-page-partenaire).
         $this->assertSame([1, '/profile/menu/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
         // Le logo en entier, à gauche, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
@@ -395,7 +395,7 @@ class MyPartnerApiTest extends TestCase
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : « Validé », et validé sans dates, plus de période posée à
         // sa validation (décision 2026-12-05-sans-abonnement-gratuit) : « Pas affiché », en gris ; pas de ligne de période.
         // Validé : plus de « Validé », son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
-        $this->assertSame(['Pas affiché', 'neutral', 'bottom'], [$card()['tag']['label'], $card()['tag']['tone'], $card()['tag']['position']]);
+        $this->assertSame(['Pas affiché', 'neutral', 'above'], [$card()['tag']['label'], $card()['tag']['tone'], $card()['tag']['position']]);
         $this->assertNull($card()['second_tag'] ?? null);
         $this->assertNull($card()['detail'] ?? null);
         // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).

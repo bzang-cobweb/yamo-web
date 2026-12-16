@@ -583,6 +583,20 @@ final class ListItem
     }
 
     /**
+     * The status badge set by `tag()`, next to a side image (`imageSide()`), right above the title in the text column,
+     * rather than on its own line above the image and the text (« Mes partenaires », decision
+     * 2026-12-16-mes-partenaires-pastille-avant-le-nom). No effect without a badge.
+     */
+    public function tagAbove(): self
+    {
+        if ($this->tag !== null) {
+            $this->tag['position'] = 'above';
+        }
+
+        return $this;
+    }
+
+    /**
      * The status badge set by `tag()`, floating at the top right of the card rather than on its own line above the title
      * (the « Administrateur » badge of a partner's member, decision 2026-12-13-pastille-en-haut-a-droite). No effect
      * without a badge.

@@ -129,10 +129,11 @@ class StartPartnerThreadsTest extends TestCase
         };
 
         // Reçue par l'administrateur, non lue : sa pastille ; l'autre compte n'a rien reçu, rien.
-        $this->assertSame(['1 message non lu'], array_column($card($admin)['counters'] ?? [$card($admin)['counter']], 'label'));
-        $this->assertNull($card($helper)['counter'] ?? null);
+        // Le nombre en pastille (décision 2026-12-16-mes-partenaires-non-lus-pastille-chiffre).
+        $this->assertSame(1, $card($admin)['unread_count'] ?? 0);
+        $this->assertSame(0, $card($helper)['unread_count'] ?? 0);
         // Ouverte : lue.
         app(MessageService::class)->markRead($partner->conversation(Conversation::TOPIC_VALIDATION), $admin);
-        $this->assertNull($card($admin)['counter'] ?? null);
+        $this->assertSame(0, $card($admin)['unread_count'] ?? 0);
     }
 }

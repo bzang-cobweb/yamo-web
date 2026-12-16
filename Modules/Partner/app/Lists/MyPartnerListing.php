@@ -8,7 +8,6 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
@@ -20,7 +19,7 @@ use Modules\Partner\Support\ReceivedInvitationsMenu;
 /**
  * « Mes partenaires » (décision 2026-11-24-partenaires-par-les-membres) : ceux qu'administre le compte, dans le
  * pays courant ; pour chacun, son logo, son nom, son statut (« En validation », « En attente de paiement », « Refusé »,
- * et, publié, « Affiché » ou « Pas affiché ») sur le logo ; la carte ouvre sa page ; le menu ⋮ : « Modifier », et
+ * et, publié, « Affiché » ou « Pas affiché ») juste avant le nom ; la carte ouvre sa page ; le menu ⋮ : « Modifier », et
  * « Retirer » pour un administrateur (`is_admin`) (décision 2026-11-24-mes-partenaires-cartes). En tête,
  * « 3 partenaires » ; en bas, « Ajouter un partenaire ».
  */
@@ -122,9 +121,6 @@ class MyPartnerListing extends Listing
         // Validé, plus de « Validé » : son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
         ['label' => $status, 'tone' => $tone] = $record->isPublishedForDisplay() ? $record->displayTag() : $record->statusTag();
         $locale = app()->getLocale();
-        // Le dernier message de son fil (décision 2026-11-27-mes-partenaires-historique) ; aucun fil, `null`.
-        // Sa conversation de validation (chantier 2026-12-08-conversations).
-        $history = $this->user instanceof User ? $record->conversationLinkFor(Conversation::TOPIC_VALIDATION, $this->user) : null;
 
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
         // description) ; la carte ouvre la page du partenaire, « Modifier » et « Retirer » sont dans le menu (décisions
@@ -134,8 +130,9 @@ class MyPartnerListing extends Listing
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->imageSide()
             ->tag($status, $tone)
-            // Le statut après le nom, l'affichage à côté (décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
-            ->tagBottom()
+            // Le statut juste avant le nom, à côté du logo (décision 2026-12-16-mes-partenaires-pastille-avant-le-nom,
+            // à la place de « après le nom », décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
+            ->tagAbove()
             ->subtitleLines(1)
             // Toucher la carte ouvre sa page, présentée comme le profil : ses pastilles, puis « Informations », « Validation »,
             // « Abonnement » (décision 2026-12-05-page-partenaire, à la place des messages).
@@ -155,9 +152,9 @@ class MyPartnerListing extends Listing
         // Ses clics, une main et le nombre, après les vues (décision 2026-12-03-mes-partenaires-clics).
         $clicks = (int) $record->clicks_count;
         $item->clicks($clicks, trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), besideRating: true);
-        if ($unread > 0 && $history !== null) {
-            $item->counter(trans_choice('partner::partner.member.unread', $unread, ['count' => $unread]), ConversationListing::name(), link: $history);
-        }
+        // Le nombre en pastille verte, en haut à droite de la carte, plus « 1 message non lu » en bas (décision
+        // 2026-12-16-mes-partenaires-non-lus-pastille-chiffre).
+        $item->unreadCount($unread);
         // Plus de « Membres » ni de « Statistiques » sur la carte : ses membres sont dans le menu de ses messages, ses vues
         // et ses clics dans leur encadré (décision 2026-12-03-mes-partenaires-carte-sans-membres-statistiques).
 

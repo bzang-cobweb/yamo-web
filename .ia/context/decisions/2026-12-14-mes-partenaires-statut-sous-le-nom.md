@@ -9,3 +9,4 @@
   ligne s'il le faut). Changement d'app : demande explicite de l'humain.
 - **Portée** : serveur — `MyPartnerListing`, test. App — `ListItemCard`, test.
 - **Tranché par** : humain.
+- **Remplacée par** : la pastille avant le nom (décision 2026-12-16-mes-partenaires-pastille-avant-le-nom).

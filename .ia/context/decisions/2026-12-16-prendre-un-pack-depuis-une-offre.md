@@ -32,7 +32,7 @@
   (`SubscriptionPackController::take`, règle `extend` de la cible), `SubscriptionService::openPacksFor()`,
   `plansToBuyFor()`, `buyPackFor()` ; `OfferSpaceMenu` ; `Step::nextLabel()` et `Form::showsStepProgress()` (paquet form, `next_label`, `step_progress`).
   App — capacités génériques : le bouton d'une étape affiche `next_label` servi (sinon « Suivant ») ; une liste (`display:
-  list`) en `readonly` s'affiche sans coche et ne se touche pas ; `step_progress: false` masque
+  list`) en `readonly` sans coche (retirée depuis) ; `step_progress: false` masque
   « Étape x sur y » ; un formulaire à étapes en panneau (`FormSheet`) a ses propres retours d'étape et la flèche de
   l'en-tête du panneau.
 - **Portée** : serveur et app ; tests `PackPurchaseTest`, `OfferSpaceApiTest`, `FieldTest` ; app `FormSteps`,
@@ -41,7 +41,8 @@
   de « Packs » retiré quand les packs sont pleins, « Prendre un nouveau pack », le texte sur le nom à l'étape du nom ; puis le texte de « Packs » sur l'étape des formules
   dans tous les cas, le nom de l'offre en sous-titre du panneau, le texte du nom sans exemple ; puis l'étape « pas de
   place » complétée par « Prenez un nouveau pack pour l'afficher. » et sans la liste des packs (« enlever le champ qui
-  affiche les packs existants ») : la liste en lecture seule de l'app n'y sert plus ; puis son bouton dans le contenu
+  affiche les packs existants ») : la liste en lecture seule de l'app n'y sert plus, puis retirée de l'app (« retirer la
+  liste en lecture seule de l'app ») ; puis son bouton dans le contenu
   (« mettre le bouton prendre un nouveau pack dans la zone de contenu ») : une capacité d'app de plus, acceptée
   (« Seulement cette étape (app) »), `Step::inlineSubmit()` / `inline_submit` ; puis « Vous avez 2 packs » en titre de cette étape (« mettre un sous-titre
   qui indique quand même combien de packs l'utilisateur a ») et plus « Prenez un nouveau pack pour l'afficher. » ; puis
