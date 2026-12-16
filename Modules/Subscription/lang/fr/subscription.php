@@ -190,6 +190,8 @@ return [
         'line_running' => '{1} :count en cours|[2,*] :count en cours',
         'empty' => 'Aucun pack pour l\'instant.',
         'add' => 'Ajouter des offres',
+        // Le titre de son panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
+        'add_title' => 'Sélectionner des offres',
         'offers_field' => 'Offres',
         'offers_placeholder' => 'Choisir les offres',
         'free_places' => '{0} Aucune place libre|{1} :count place libre|[2,*] :count places libres',

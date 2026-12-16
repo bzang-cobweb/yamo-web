@@ -186,6 +186,8 @@ return [
         'line_running' => '{1} :count running|[2,*] :count running',
         'empty' => 'No pack yet.',
         'add' => 'Add listings',
+        // Le titre de son panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
+        'add_title' => 'Select listings',
         'offers_field' => 'Listings',
         'offers_placeholder' => 'Choose listings',
         'free_places' => '{0} No free place|{1} :count free place|[2,*] :count free places',

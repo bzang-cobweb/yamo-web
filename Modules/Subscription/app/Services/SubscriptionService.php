@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Services;
 
 use App\Models\Setting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ class SubscriptionService
 
     /**
      * Les packs où `$target` peut entrer, à la main (contrat 2026-12-14-abonnements-packs) : ceux de son compte, de son
-     * type et de son pays, qui courent encore et ont une place libre, le plus ancien d'abord, sauf le sien ; aucun si ce
+     * type et de son pays, qui courent encore ou attendent leur paiement et ont une place libre, le plus ancien d'abord, sauf le sien ; aucun si ce
      * n'est pas une cible en packs. Déjà dans un pack, elle peut passer dans un autre (« page offre lien pack : si il y a au
      * moins 1 pack avec de la place, proposer le formulaire qui permet de cocher un pack »).
      *
@@ -128,8 +129,12 @@ class SubscriptionService
         }
         $current = (int) $target->getAttribute('subscription_pack_id');
 
-        return SubscriptionPack::query()->runningFor($type, $target->packHolderId(), $countryId)->withCount('members')->oldest('id')->get()
-            ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items)->values();
+        // En cours, ou en attente de paiement comme dans « Mes packs » (« proposer aussi les packs en attente de paiement ») :
+        // elle y a sa place et s'affiche dès sa validation (décision 2026-12-14-offres-avant-paiement).
+        return SubscriptionPack::query()->where('type', $type)->where('user_id', $target->packHolderId())->where('country_id', $countryId)
+            ->where(fn (Builder $query) => $query->whereDate('expires_at', '>=', today())->orWhereNull('expires_at'))
+            ->withCount('members')->oldest('id')->get()
+            ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items && ($pack->isRunning() || $pack->awaitsPayment()))->values();
     }
 
     /**
@@ -143,7 +148,9 @@ class SubscriptionService
         $others = $this->packsFor($target);
         $current = $target instanceof Packable ? SubscriptionPack::query()->find($target->getAttribute('subscription_pack_id')) : null;
 
-        return $current === null || $others->isEmpty() ? $others : collect([$current])->merge($others)->values();
+        // Même sans autre pack avec une place : son pack seul, coché (« si l'offre a déjà un pack on affiche toujours choisir un
+        // pack même s'il n'y plus de place »).
+        return $current === null ? $others : collect([$current])->merge($others)->values();
     }
 
     /**

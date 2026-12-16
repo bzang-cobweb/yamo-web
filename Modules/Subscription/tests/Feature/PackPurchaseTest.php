@@ -238,7 +238,7 @@ class PackPurchaseTest extends TestCase
         $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$partnerPlan->getKey().'/packs', ['name' => 'Essai'])->assertForbidden();
     }
 
-    public function test_from_an_offer_one_only_chooses_a_paid_or_free_running_pack_with_a_free_place(): void
+    public function test_from_an_offer_one_only_chooses_a_running_or_awaiting_pack_with_a_free_place(): void
     {
         Notification::fake();
         $owner = $this->member();
@@ -251,10 +251,11 @@ class PackPurchaseTest extends TestCase
         $this->assertSame(['Pack', 'Prendre un pack', 'offer.space.pricing'], [$entry($offer)['label'], $entry($offer)['description'], $entry($offer)['list']]);
         $this->assertSame(['Prendre un pack', '/lists/subscription.pricing.offer'], [$footer($offer)['label'], $footer($offer)['link']]);
 
-        // Un pack en attente de paiement n'est pas proposé : toujours « Prendre un pack ».
+        // Un pack en attente de paiement est proposé aussi (« proposer aussi les packs en attente de paiement », décision
+        // 2026-12-15-choisir-un-pack-en-attente-de-paiement) : « Choisir un pack ».
         $service = app(SubscriptionService::class);
         $pending = $service->buyPack((int) $owner->getKey(), $two, $owner);
-        $this->assertSame('Prendre un pack', $footer($offer)['label']);
+        $this->assertSame('Choisir un pack', $footer($offer)['label']);
 
         // Payé : « Choisir un pack » ; seulement des packs, pas de formule à acheter.
         $service->validate($pending, null);
@@ -274,9 +275,10 @@ class PackPurchaseTest extends TestCase
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => $two->getKey()])->assertUnprocessable()->assertJsonValidationErrors(['subscription']);
         $this->api($owner, 'POST', "/api/v1/offers/{$offer->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
 
-        // Dans un pack, aucun autre avec une place : sa ligne mène à « Tarifs » ; plus de « Choisir un pack » en bas
-        // (« page offre lien pack : […] si non choix depuis tarifs »). Son pack, renvoyé, ne change rien.
-        $this->assertSame('offer.space.pricing', $entry($offer)['list']);
+        // Dans un pack, aucun autre avec une place : sa ligne ouvre toujours « Choisir un pack », son pack coché (« si l'offre
+        // a déjà un pack on affiche toujours choisir un pack même s'il n'y plus de place ») ; plus de bouton en bas. Son
+        // pack, renvoyé, ne change rien.
+        $this->assertSame(['subscription.extend', 'offer.'.$offer->getKey()], [$entry($offer)['form'], $entry($offer)['record']]);
         // Sa deuxième ligne : le nom de son pack seul.
         $this->assertSame($pack->fresh()->displayLabel('fr'), $entry($offer)['description']);
         $this->assertNull($footer($offer));

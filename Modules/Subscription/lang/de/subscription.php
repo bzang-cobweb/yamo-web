@@ -186,6 +186,8 @@ return [
         'line_running' => '{1} :count laufend|[2,*] :count laufend',
         'empty' => 'Noch kein Paket.',
         'add' => 'Angebote hinzufügen',
+        // Le titre de son panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
+        'add_title' => 'Angebote auswählen',
         'offers_field' => 'Angebote',
         'offers_placeholder' => 'Angebote wählen',
         'free_places' => '{0} Kein freier Platz|{1} :count freier Platz|[2,*] :count freie Plätze',

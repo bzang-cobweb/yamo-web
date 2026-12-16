@@ -158,8 +158,9 @@ class OfferSpaceApiTest extends TestCase
         // Un pack avec une place : « Choisir un pack », sur le lien et en bas.
         $this->assertSame(['Choisir un pack', 'Choisir un pack'], [collect($pageOf()['data'])->firstWhere('key', 'subscription')['description'], $pageOf()['footer']['label']]);
         $service->join($offer, $pack->getKey());
-        // Dedans, sans autre pack avec une place : « Tarifs » (« page offre lien pack : […] si non choix depuis tarifs »).
-        $this->assertSame('offer.space.pricing', collect($pageOf()['data'])->firstWhere('key', 'subscription')['list']);
+        // Dedans, sans autre pack avec une place : toujours « Choisir un pack », son pack coché (« si l'offre a déjà un pack on
+        // affiche toujours choisir un pack même s'il n'y plus de place », décision 2026-12-15-choisir-un-pack-toujours-dans-un-pack).
+        $this->assertSame('subscription.extend', collect($pageOf()['data'])->firstWhere('key', 'subscription')['form']);
         // « Informations » : sa page, une étape du formulaire par lien (décision 2026-12-05-page-offre-etapes).
         $this->assertSame("offer.{$offer->getKey()}.info", $links['information']['menu']);
         // « Calendrier » : ses demandes en attente, ouvert sur la première à traiter.

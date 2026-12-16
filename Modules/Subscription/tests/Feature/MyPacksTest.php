@@ -10,6 +10,8 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -121,6 +123,13 @@ class MyPacksTest extends TestCase
         $this->assertSame(['name', 'payment', 'offers', 'messages'], array_values(array_intersect(['name', 'payment', 'offers', 'messages'], $links->keys()->all())));
         $this->assertSame(['subscription.pack.rename', (string) $pack->getKey(), 'sheet'], [$links['name']['form'], $links['name']['record'], $links['name']['opens_in']]);
         $this->assertSame(['subscription.pack.payment', 'sheet'], [$links['payment']['form'], $links['payment']['opens_in']]);
+        // Gratuit : « Gratuit » sans lien, rien à payer (« page pack pas de lien sur le bloc paiement si pack gratuit »).
+        $free = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 2, 'max_items' => 1, 'price' => 0]);
+        $service = app(SubscriptionService::class);
+        $service->validate($service->buyPack((int) $owner->getKey(), $free, $owner), null);
+        $freePack = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $payment = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$freePack->getKey())->json('data'))->firstWhere('key', 'payment');
+        $this->assertSame(['Gratuit', true, null], [$payment['description'], $payment['info'] ?? null, $payment['form'] ?? null]);
         $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()], '1/3 offres'], [$links['offers']['list'], $links['offers']['filter'], $links['offers']['description']]);
         // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans
         // pack -> offres »).
@@ -151,13 +160,19 @@ class MyPacksTest extends TestCase
         $empty = $this->api($owner, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()], 'search' => 'zzzqqq']))->json('data');
         $this->assertSame([null, 'Pack 3 offres'], [$empty['heading'], $empty['subtitle']]);
         // Une par ligne, la carte de « Mes offres » (« page pack cards offres comme dans mes offres ») : son statut sur la
-        // photo, sa note, ses vues.
+        // photo.
         $this->assertSame([1, null, 'Publiée', true], [$offers['columns'] ?? 1, $offers['items'][0]['image_layout'] ?? null, $offers['items'][0]['tag']['label'], $offers['items'][0]['tag']['on_image']]);
         // Sans pastille d'abonnement : le pack dit déjà l'affichage.
         $this->assertNull($offers['items'][0]['second_tag'] ?? null);
         $card = $offers['items'][0];
         // Sans la pastille des messages non lus (« pack offres cards enlever la pastille pour le nombre de messages non lus »).
         $this->assertArrayNotHasKey('unread_count', $card);
+        // Sans la ligne de la note, des vues et des favoris (« enlever aussi la ligne des favoris, vues, ... »).
+        $this->assertSame([null, false, false], [$card['rating'] ?? null, array_key_exists('views', $card), array_key_exists('saves', $card)]);
+        // Sans les pastilles des réservations en bas (« pack offres cards enlever les pastilles à la dernière ligne »).
+        Booking::factory()->for($first)->for($this->member())->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(3), 'check_out' => today()->addDays(5)]);
+        $again = $this->api($owner, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()]]))->json('data.items');
+        $this->assertSame([], collect($again)->firstWhere('id', (string) $first->getKey())['counters'] ?? []);
         $this->assertSame('/profile/menu/offer.'.$first->getKey(), $card['link']);
         $this->assertArrayHasKey('image', $card);
         // La croix sur la photo, après confirmation.
@@ -203,6 +218,8 @@ class MyPacksTest extends TestCase
         $this->assertEqualsCanonicalizing([(string) $b->getKey(), (string) $c->getKey(), (string) $d->getKey(), (string) $draft->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
         // « nom du pack . x/y places » : ses places occupées sur ses places.
         $this->assertSame('Pack 3 offres · 1/3 places', $form['subtitle']);
+        // Le titre du panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
+        $this->assertSame('Sélectionner des offres', $form['title']);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.add?record='.$pack->getKey())->assertNotFound();
 
         $url = '/api/v1/subscription-packs/'.$pack->getKey().'/offers';

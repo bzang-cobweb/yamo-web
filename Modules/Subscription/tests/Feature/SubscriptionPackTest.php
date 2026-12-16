@@ -164,6 +164,46 @@ class SubscriptionPackTest extends TestCase
         $this->assertNull($a->fresh()->subscription_pack_id);
     }
 
+    public function test_a_pack_awaiting_payment_is_offered_too(): void
+    {
+        $owner = $this->member();
+        [$a, $b] = [$this->offer($owner), $this->offer($owner)];
+        $running = $this->bought($owner, $this->plan(3));
+        $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$running->getKey()])->assertNoContent();
+        // Un pack pris, pas encore payé : comme dans « Mes packs », on peut y mettre une offre (décision
+        // 2026-12-14-offres-avant-paiement) ; « Choisir un pack » le propose aussi (« proposer aussi les packs en attente de
+        // paiement »).
+        $service = app(SubscriptionService::class);
+        $service->buyPack((int) $owner->getKey(), $this->plan(1, 12000), $owner);
+        $awaiting = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $this->assertTrue($awaiting->awaitsPayment());
+
+        // Dans le pack en cours, l'offre se voit proposer le pack en attente : le lien « Pack » ouvre « Choisir un pack ».
+        $this->assertSame(['pack.'.$running->getKey(), 'pack.'.$awaiting->getKey()], $this->choices($owner, $a));
+        $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$a->getKey())->json('data'))->firstWhere('key', 'subscription');
+        $this->assertSame('subscription.extend', $link['form'] ?? null);
+        // Sa deuxième ligne : « Paiement en attente » à la place de sa fin.
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data');
+        $hints = collect(collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['options'])->pluck('hint', 'value');
+        $this->assertSame('0/1 offre · Paiement en attente', $hints['pack.'.$awaiting->getKey()]);
+
+        // Elle y entre : sans dates jusqu'à la validation du paiement.
+        $this->api($owner, 'POST', "/api/v1/offers/{$b->getKey()}/extend", ['subscription' => 'pack.'.$awaiting->getKey()])->assertNoContent();
+        $this->assertSame([(int) $awaiting->getKey(), null, null], [(int) $b->fresh()->subscription_pack_id, ...$this->dates($b)]);
+        // Plein, il n'est plus proposé.
+        $this->assertSame([], $service->packsFor($a->fresh())->all());
+        // Sans autre pack avec une place, une offre dans un pack ouvre toujours « Choisir un pack », son pack seul et coché
+        // (« si l'offre a déjà un pack on affiche toujours choisir un pack même s'il n'y plus de place »).
+        $link = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/offer.'.$a->getKey())->json('data'))->firstWhere('key', 'subscription');
+        $this->assertSame(['subscription.extend', 'offer.'.$a->getKey(), 'sheet'], [$link['form'] ?? null, $link['record'] ?? null, $link['opens_in'] ?? null]);
+        $this->assertSame(['pack.'.$running->getKey()], $this->choices($owner, $a));
+        $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$a->getKey())->json('data');
+        $this->assertSame(['pack.'.$running->getKey()], collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['default']);
+        // Le laisser coché ne change rien.
+        $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$running->getKey()])->assertNoContent();
+        $this->assertSame((int) $running->getKey(), (int) $a->fresh()->subscription_pack_id);
+    }
+
     public function test_extending_a_pack_extends_all_its_offers(): void
     {
         $owner = $this->member();

@@ -188,7 +188,10 @@ final class OfferSpaceMenu
             // l'étape qui manque : « Choisir un pack » si un pack du compte a une place, sinon « Prendre un pack » (« renommer
             // "Dans aucun pack" par choisir/prendre un pack »).
             $packLine = $pack !== null ? $pack->displayLabel($locale) : (string) __($extend !== null ? 'subscription::subscription.pack.choose_title' : 'subscription::subscription.pack.buy');
-            $target = $extend !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'] : ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]];
+            // Dans un pack, toujours « Choisir un pack », son pack coché, même sans autre pack avec une place (« si l'offre a
+            // déjà un pack on affiche toujours choisir un pack même s'il n'y plus de place »).
+            $choose = $extend ?? ($pack !== null && $gate->allows('extend', $offer) ? 'offer.'.$offer->getKey() : null);
+            $target = $choose !== null ? ['form' => SubscriptionExtendForm::name(), 'record' => $choose, 'opens_in' => 'sheet'] : ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]];
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
         }
         // « Avis » : en deuxième ligne,

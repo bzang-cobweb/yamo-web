@@ -101,8 +101,8 @@ class SubscriptionExtendForm extends Form
             // « 2/10 offres », à la place de « Pack 10 offres » (« mettre plutôt dans la 2e ligne x/y offres », « remplace
             // pack x offres »).
             $pack->occupiedLabel($locale),
-            // Sa fin (« indiquer la date dans les options »).
-            $pack->expires_at === null ? null : (string) __('subscription::subscription.notify.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale),
+            // Sa fin (« indiquer la date dans les options ») ; pas encore payé, « Paiement en attente ».
+            $pack->expires_at === null ? ($pack->awaitsPayment() ? (string) __('subscription::subscription.pack.awaiting_payment', [], $locale) : null) : (string) __('subscription::subscription.notify.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')], $locale),
         ]));
     }
 

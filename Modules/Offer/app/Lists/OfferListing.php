@@ -294,7 +294,7 @@ class OfferListing extends Listing
      * Sa carte ; `$displayTag` faux : sans sa pastille d'affichage (« Pas affichée », « Affichée jusqu'au … »), comme dans
      * un pack, dont la page dit déjà l'affichage (décision 2026-12-14-page-pack-liste).
      */
-    public function card(Offer $record, bool $displayTag = true): ListItem
+    public function card(Offer $record, bool $displayTag = true, bool $bookingCounters = true, bool $stats = true): ListItem
     {
         // « 60 000 FCFA / jour » : le prix et son unité, selon le domaine.
         $price = app(DomainRegistry::class)->require()->formattedPrice($record, app()->getLocale());
@@ -315,9 +315,6 @@ class OfferListing extends Listing
         // La note, tant qu'elle est publiée.
         $item = ListItem::make($record->getKey(), $title, $line)
             ->image(MediaUrl::onRequestHost($record->photoUrl('list')))
-            // La note et le nombre d'avis après une seule étoile, « ★ 4,8 (12) », comme les autres pastilles (décisions
-            // 2026-12-02-mes-offres-avis-favoris et 2026-12-04-note-une-etoile).
-            ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true, singleStar: true)
             // Le statut en pastille de couleur (décision 2026-11-19-statut-carte-logement), sur la photo à la
             // place du cœur : le propriétaire ne met pas son logement en favori (décision 2026-11-21-statut-a-la-place-du-coeur).
             ->tag($status, $tone, onImage: true)
@@ -325,12 +322,6 @@ class OfferListing extends Listing
             // la page de l'offre (décision 2026-12-12-mes-offres-non-lus-en-rond).
             ->tagLeft()
             ->highlight(implode(' · ', array_filter([...$domain->itemDetails($record), $price])))
-            // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
-            // 2026-11-25-vues-oeil).
-            // À droite des étoiles, sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
-            ->views((int) $record->views_count, trans_choice('offer::offer.list.views', (int) $record->views_count, ['count' => (int) $record->views_count], $locale), besideRating: true)
-            // Combien de membres l'ont gardée dans une liste, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris).
-            ->saves((int) $record->saved_count, trans_choice('offer::offer.list.saves', (int) $record->saved_count, ['count' => (int) $record->saved_count], $locale), besideRating: true)
             // Son adresse, sous le titre saisi, sans le pays : la liste est celle du pays courant (décisions
             // 2026-12-02-mes-offres-adresse-vues et 2026-12-02-mes-offres-avis-favoris).
             ->detail($record->addressLine())
@@ -338,13 +329,27 @@ class OfferListing extends Listing
             // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir la page publique », « Publier » ou
             // « Dépublier », « Supprimer ». La carte n'a plus de menu.
             ->link(OfferSpaceMenu::link($record));
+        // La ligne de la note, des vues et des favoris ; pas dans « Offres du pack » (« enlever aussi la ligne des favoris,
+        // vues, ... »).
+        if ($stats) {
+            $item
+                // La note et le nombre d'avis après une seule étoile, « ★ 4,8 (12) », comme les autres pastilles (décisions
+                // 2026-12-02-mes-offres-avis-favoris et 2026-12-04-note-une-etoile).
+                ->rating($record->showsReviews() ? $record->reviews_avg_rating : null, (int) $record->reviews_count, showCount: true, singleStar: true)
+                // Ses vues, pour le propriétaire seul : un œil et le nombre (décisions 2026-11-25-compteurs-offres et
+                // 2026-11-25-vues-oeil). À droite des étoiles, sur leur ligne (décision 2026-12-02-mes-offres-adresse-vues).
+                ->views((int) $record->views_count, trans_choice('offer::offer.list.views', (int) $record->views_count, ['count' => (int) $record->views_count], $locale), besideRating: true)
+                // Combien de membres l'ont gardée dans une liste, à côté des vues (décision 2026-12-02-mes-offres-avis-favoris).
+                ->saves((int) $record->saved_count, trans_choice('offer::offer.list.saves', (int) $record->saved_count, ['count' => (int) $record->saved_count], $locale), besideRating: true);
+        }
         if ($displayTag && $record->isPublishedForDisplay()) {
             $item->secondTag(...$record->displayTag($locale));
         }
         // Ses réservations en attente, puis en cours, en pastilles en bas de la carte : « 2 en attente », « 1 en cours » ;
         // chacune ouvre ses réservations de la page de l'offre, ainsi filtrées (décisions
         // 2026-11-19-contrat-reservations-logements-profil et 2026-12-12-en-attente-en-cours).
-        $pending = (int) ($record->pending_bookings_count ?? 0);
+        // Sans elles dans « Offres du pack » (« pack offres cards enlever les pastilles à la dernière ligne »).
+        $pending = $bookingCounters ? (int) ($record->pending_bookings_count ?? 0) : 0;
         if ($pending > 0) {
             $item->counter(
                 trans_choice('offer::offer.list.pending_short', $pending, ['count' => $pending]),
@@ -358,7 +363,7 @@ class OfferListing extends Listing
                 atBottom: true,
             );
         }
-        $ongoing = (int) ($record->ongoing_bookings_count ?? 0);
+        $ongoing = $bookingCounters ? (int) ($record->ongoing_bookings_count ?? 0) : 0;
         if ($ongoing > 0) {
             $item->counter(
                 trans_choice('offer::offer.list.ongoing_short', $ongoing, ['count' => $ongoing]),

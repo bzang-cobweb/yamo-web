@@ -172,7 +172,9 @@ class OfferPackListing extends Listing
         // confirmation (« on doit confirmer le retrait du pack ») : elle n'est plus affichée.
         // Sans sa pastille d'abonnement (« Pas affichée »…) : le pack dit déjà l'affichage (« enlever le statut pour
         // abonnement »).
-        return (new OfferListing($this->user))->card($record, displayTag: false)
+        // Sans les pastilles des réservations en bas (« pack offres cards enlever les pastilles à la dernière ligne ») : elles
+        // sont sur la page de l'offre.
+        return (new OfferListing($this->user))->card($record, displayTag: false, bookingCounters: false, stats: false)
             // Sans la pastille des messages non lus (« pack offres cards enlever la pastille pour le nombre de messages non
             // lus ») : ils sont sur la page de l'offre.
             ->unreadCount(0)

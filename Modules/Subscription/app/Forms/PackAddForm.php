@@ -74,9 +74,10 @@ final class PackAddForm extends Form
         ];
     }
 
+    /** « Sélectionner des offres » ; le bouton qui l'ouvre garde « Ajouter des offres ». */
     public function title(): string
     {
-        return (string) __('subscription::subscription.pack.add');
+        return (string) __('subscription::subscription.pack.add_title');
     }
 
     /** « Les terrains à vendre · 1/5 places » : son nom, ses places occupées sur ses places (« nom du pack . x/y places »). */
