@@ -95,6 +95,20 @@ class PartnerResourceTest extends AuthFilamentTestCase
         $this->assertSame([1, 2, 3], [$c->fresh()->position, $a->fresh()->position, $b->fresh()->position]);
     }
 
+    public function test_partners_are_filtered_by_country(): void
+    {
+        // Décision 2026-12-16-partenaires-filtre-pays.
+        $this->actingAsUserWith(PermissionEnum::VIEW_PARTNERS);
+        [$cameroon, $senegal] = Country::factory()->count(2)->create()->all();
+        $douala = Partner::factory()->for($cameroon)->create();
+        $dakar = Partner::factory()->for($senegal)->create();
+
+        Livewire::test(ListPartners::class)
+            ->filterTable('country_id', $cameroon->getKey())
+            ->assertCanSeeTableRecords([$douala])
+            ->assertCanNotSeeTableRecords([$dakar]);
+    }
+
     public function test_accounts_are_attached_made_admin_and_detached(): void
     {
         // Décision 2026-11-24-partenaires-par-les-membres.

@@ -12,6 +12,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Filament\Resources\PartnerResource;
 use Modules\Partner\Models\Partner;
@@ -77,6 +78,10 @@ abstract class PartnerTable
                 SelectFilter::make('status')
                     ->label(__('partner::partner.fields.status'))
                     ->options(PartnerStatusEnum::options()),
+                // Le pays, comme la liste des offres (« backoffice rajouter filtre pays dans la liste partenaires »).
+                SelectFilter::make('country_id')
+                    ->label(__('partner::partner.fields.country'))
+                    ->options(fn (): array => Country::options()),
                 // Proposés depuis l'app, à valider (décision 2026-11-24-partenaires-par-les-membres).
                 TernaryFilter::make('proposed')
                     ->label(__('partner::partner.fields.proposed'))
