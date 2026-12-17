@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-17-membres-invitations-sous-la-recherche.md
+
 # `2026-12-14` — « Invitations en attente » : un bloc sur la page du partenaire, « Inviter un membre » dans sa liste
 
 Remplace : 2026-12-13-membres-invitations-en-attente.md (le lien sous la recherche de « Membres »)

@@ -32,7 +32,7 @@ class DemoPartnersCommandTest extends TestCase
         $trashed->delete();
 
         $this->artisan('partner:demo', ['--admin' => [(string) $admin->getKey()], '--member' => [$member->email], '--force' => true])
-            ->expectsOutput('Supprimés : 2 partenaires. Recréés : 7.')
+            ->expectsOutput('Supprimés : 2 partenaires. Recréés : 8.')
             ->assertSuccessful();
 
         // Les anciens, même en corbeille, sont partis.
@@ -47,6 +47,10 @@ class DemoPartnersCommandTest extends TestCase
         $this->assertSame(PartnerStatusEnum::PENDING, $partners['Peinture Akwa']->status);
         $this->assertSame(PartnerStatusEnum::REJECTED, $partners['Studio Bonapriso']->status);
         $this->assertTrue($partners['Meubles Akwa']->isInDisplayPeriod());
+        // Accepté sans formule gratuite : ni pack ni abonnement, pas affiché.
+        $this->assertTrue($partners['Plomberie Ndokoti']->hasNoSubscriptionYet());
+        $this->assertNull($partners['Plomberie Ndokoti']->subscription_pack_id);
+        $this->assertSame('Pas affiché', $partners['Plomberie Ndokoti']->displayTag()['label']);
         $this->assertTrue($partners['Imprimerie du Littoral']->expires_at->greaterThan(today()->addMonths(11)));
         $this->assertNotNull($partners['Traiteur de Bonanjo']->pendingSubscription());
         $this->assertTrue($partners['Traiteur de Bonanjo']->isInDisplayPeriod());

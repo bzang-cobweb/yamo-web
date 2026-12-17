@@ -31,6 +31,8 @@ Route::middleware('auth:sanctum')->prefix('v1/partners')->name('v1.partners.')->
     // Écrire aux autres membres, dans son fil (décision 2026-11-27-partenaire-messages).
     // Faire ou défaire un administrateur, par un administrateur (décision 2026-11-27-membre-administrateur).
     Route::patch('{partner}/members/{user}', [PartnerMemberController::class, 'update'])->whereNumber(['partner', 'user'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('members.update');
+    // Le quitter, pour tout compte rattaché, sauf le dernier administrateur (décision 2026-12-17-quitter-le-partenaire).
+    Route::delete('{partner}/membership', [PartnerMemberController::class, 'leave'])->whereNumber('partner')->can('space', 'partner')->middleware('throttle:10,1')->name('leave');
     // Retirer un autre compte, par un administrateur (décision 2026-11-27-membre-retirer).
     Route::delete('{partner}/members/{user}', [PartnerMemberController::class, 'destroy'])->whereNumber(['partner', 'user'])->can('manageMembers', 'partner')->middleware('throttle:30,1')->name('members.destroy');
     // Inviter un membre et annuler une invitation, par un administrateur (décision 2026-12-05-invitations-partenaire).

@@ -2,17 +2,15 @@
 
 namespace Modules\Partner\Lists;
 
-use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
-use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Partner\Forms\PartnerInviteForm;
+use Modules\Partner\Forms\PartnerInvitationCancelForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 
@@ -54,6 +52,14 @@ class PartnerInvitationsListing extends Listing
     }
 
     /** @return Builder<PartnerInvitation> */
+    /** Sous le titre de la barre, le nom du partenaire (décision 2026-12-17-membres-nom-du-partenaire). */
+    public function subtitleFor(array $filters): ?string
+    {
+        $name = trim((string) $this->chosen($filters)?->getTranslation('name', app()->getLocale()));
+
+        return $name === '' ? null : $name;
+    }
+
     /**
      * En tête : leur nombre, recherche comprise, comme « 2 membres » (décision 2026-12-13-invitations-nombre) ; aucune :
      * le texte de la liste vide suffit.
@@ -66,22 +72,6 @@ class PartnerInvitationsListing extends Listing
         $count = $this->countFor($search, $filters);
 
         return $count === 0 ? null : ['title' => trans_choice('partner::partner.invitation.pending_heading', $count, ['count' => $count])];
-    }
-
-    /**
-     * « Inviter un membre », sous la recherche, avec une icône, son formulaire `partner.invite` en panneau (décisions
-     * 2026-12-14-bloc-invitations et 2026-12-14-inviter-sous-la-recherche).
-     */
-    public function createFor(array $filters): ?array
-    {
-        $partner = $this->chosen($filters);
-
-        return $partner === null ? null : [
-            'label' => (string) __('partner::partner.invitation.invite'),
-            'form' => PartnerInviteForm::name(),
-            'record' => (string) $partner->getKey(),
-            'icon' => ['ios' => 'person.badge.plus', 'android' => 'person_add'],
-        ];
     }
 
     /** « Rechercher un e-mail ou un téléphone » (décision 2026-12-13-invitations-recherche). */
@@ -131,15 +121,10 @@ class PartnerInvitationsListing extends Listing
         // Le contact en entier, qui l'a envoyée, sa date d'expiration ; pas de pastille, elles sont toutes en attente
         // (décision 2026-12-13-invitations-contact-entier).
         return ListItem::make($record->getKey(), $record->displayContact(), implode("\n", array_filter([$by, $expires])))
-            // « Annuler l'invitation » sur la carte, un lien rouge avec son icône, après confirmation (décision
-            // 2026-12-13-annuler-invitation-sur-la-carte).
-            ->action(__('partner::partner.invitation.cancel'), 'destructive', confirm: __('partner::partner.invitation.cancel_confirm'), submission: Submission::toRoute(
-                'api.v1.partners.invitations.destroy',
-                SuccessAction::BACK,
-                __('partner::partner.invitation.cancelled'),
-                destructive: true,
-                parameters: ['partner' => $record->partner_id, 'invitation' => $record->getKey()],
-            ), icon: ['ios' => 'xmark.circle', 'android' => 'cancel']);
+            // « Annuler l'invitation » sur la carte, un lien rouge avec son icône (décision
+            // 2026-12-13-annuler-invitation-sur-la-carte) ; il ouvre son formulaire dans un panneau, plus une confirmation
+            // (décision 2026-12-17-annuler-invitation-en-panneau).
+            ->action(__('partner::partner.invitation.cancel'), 'destructive', form: PartnerInvitationCancelForm::name(), record: $record->getKey(), opensIn: 'sheet', icon: ['ios' => 'xmark.circle', 'android' => 'cancel']);
     }
 
     /** Le filtre d'un lien : les invitations de `$partner`. */

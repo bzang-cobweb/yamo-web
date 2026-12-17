@@ -457,21 +457,30 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->invite($admin, $partner, 'awa@example.test');
         $invitation = PartnerInvitation::query()->sole();
 
-        // Sur la page du partenaire, pour un administrateur, le bloc « Invitations en attente », toujours là, leur nombre en
-        // deuxième ligne ; il ouvre leur liste (décision 2026-12-14-bloc-invitations). « Membres » n'a plus ni lien ni menu.
-        $block = fn (User $user): ?array => collect($this->api($user, 'GET', '/auth/me/menu/partner.'.$partner->getKey())->json('data'))->firstWhere('key', 'invitations');
-        $entry = $block($admin);
-        $this->assertSame(['Invitations en attente', '1 invitation en attente', 'partner.invitations', ['partner' => (string) $partner->getKey()]], [$entry['label'], $entry['description'], $entry['list'], $entry['filter']]);
-        $this->assertNull($block($other));
-        $members = $this->api($admin, 'GET', '/lists/partner.members?filter[partner]='.$partner->getKey())->assertOk()->json('data');
-        $this->assertArrayNotHasKey('top_link', $members);
-        $this->assertArrayNotHasKey('header_actions', $members);
-        // « Inviter un membre » sous la recherche de la liste des invitations, avec une icône, pour un administrateur
-        // (décision 2026-12-14-inviter-sous-la-recherche).
+        // Plus de bloc « Invitations en attente » sur la page du partenaire : sous la recherche de « Membres », pour un
+        // administrateur, « Invitations en attente », leur nombre en pastille, qui ouvre leur liste ; au menu ⋮, « Inviter
+        // un membre » (décision 2026-12-17-membres-invitations-sous-la-recherche).
+        $this->assertNull(collect($this->api($admin, 'GET', '/auth/me/menu/partner.'.$partner->getKey())->json('data'))->firstWhere('key', 'invitations'));
+        // Sur la page du partenaire, « Membres » : « 2 membres · 1 en attente » pour un administrateur ; le nombre seul pour un
+        // simple membre (décision 2026-12-17-membres-ligne-en-attente).
+        $line = fn (User $user): ?string => collect($this->api($user, 'GET', '/auth/me/menu/partner.'.$partner->getKey())->json('data'))->firstWhere('key', 'members')['description'];
+        $this->assertSame(['2 membres · 1 en attente', '2 membres'], [$line($admin), $line($other)]);
+        $members = fn (User $user): array => $this->api($user, 'GET', '/lists/partner.members?filter[partner]='.$partner->getKey())->assertOk()->json('data');
+        // Sous « Membres » et « Invitations en attente », le nom du partenaire (décision 2026-12-17-membres-nom-du-partenaire).
+        $name = $partner->getTranslation('name', 'fr');
+        $this->assertSame($name, $members($admin)['subtitle']);
+        $this->assertSame($name, $this->api($admin, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.subtitle'));
+        $link = $members($admin)['top_link'];
+        $this->assertSame(['Invitations en attente', '/lists/partner.invitations', 1, 'partner.invitations', ['partner' => (string) $partner->getKey()], 'sheet'], [$link['label'], $link['link'], $link['count'], $link['list'], $link['filter'], $link['opens_in']]);
+        $this->assertSame([['Inviter un membre', ['form' => 'partner.invite', 'record' => (string) $partner->getKey()]], ['Quitter le partenaire', ['form' => 'partner.leave', 'record' => (string) $partner->getKey()]]], array_map(fn (array $action): array => [$action['label'], $action['form']], $members($admin)['header_actions']));
+        // Un simple membre : ni lien ni « Inviter un membre » ; « Quitter le partenaire » seul (décision
+        // 2026-12-17-quitter-le-partenaire).
+        $this->assertNull($members($other)['top_link'] ?? null);
+        $this->assertSame(['Quitter le partenaire'], array_column($members($other)['header_actions'], 'label'));
+        // La liste des invitations n'a plus « Inviter un membre ».
         $invitations = $this->api($admin, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame(['label' => 'Inviter un membre', 'form' => 'partner.invite', 'record' => (string) $partner->getKey(), 'icon' => ['ios' => 'person.badge.plus', 'android' => 'person_add']], $invitations['create']);
+        $this->assertNull($invitations['create'] ?? null);
         $this->assertArrayNotHasKey('header_actions', $invitations);
-        $this->assertNull($this->api($other, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.create'));
 
         // Le contact en entier, jamais le nom, sans pastille (décision 2026-12-13-invitations-contact-entier) ; un autre
         // compte : aucune invitation.
@@ -483,11 +492,17 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertNull($items[0]['tag'] ?? null);
         // Plus de panneau en touchant la carte : l'annulation est dessus (décision 2026-12-14-invitation-en-attente-sans-panneau).
         $this->assertArrayNotHasKey('tap', $items[0]);
-        // « Annuler l'invitation » sur la carte : un lien rouge avec son icône, après confirmation (décision
-        // 2026-12-13-annuler-invitation-sur-la-carte).
+        // « Annuler l'invitation » sur la carte : un lien rouge avec son icône (décision 2026-12-13-annuler-invitation-sur-la-carte),
+        // qui ouvre son formulaire dans un panneau, plus une confirmation (décision 2026-12-17-annuler-invitation-en-panneau).
         $cancel = $items[0]['actions'][0];
-        $this->assertSame(["Annuler l'invitation", 'destructive', ['ios' => 'xmark.circle', 'android' => 'cancel'], 'DELETE'], [$cancel['label'], $cancel['style'], $cancel['icon'], $cancel['submission']['method']]);
-        $this->assertNotEmpty($cancel['confirm']);
+        $this->assertSame(["Annuler l'invitation", 'destructive', ['ios' => 'xmark.circle', 'android' => 'cancel'], ['form' => 'partner.invitation.cancel', 'record' => (string) $invitation->getKey()], 'sheet'], [$cancel['label'], $cancel['style'], $cancel['icon'], $cancel['form'], $cancel['opens_in']]);
+        $this->assertNull($cancel['confirm']);
+        // Son formulaire : le contact, ce qui change, « Annuler l'invitation » en rouge ; envoyé, le panneau se ferme.
+        $form = $this->api($admin, 'GET', '/forms/partner.invitation.cancel?record='.$invitation->getKey())->assertOk()->json('data');
+        $this->assertSame(["Annuler l'invitation", 'awa@example.test', "Annuler l'invitation", 'DELETE', true, 'close', true], [$form['navigation_title'], $form['title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action'], $form['fit_content']]);
+        $this->assertStringStartsWith("La personne ne pourra plus l'accepter", $form['description']);
+        // Un simple membre : pas son formulaire.
+        $this->api($other, 'GET', '/forms/partner.invitation.cancel?record='.$invitation->getKey())->assertForbidden();
         $this->assertStringNotContainsString('Awa', json_encode($items));
         $this->assertSame([], $this->api($other, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.items'));
         $this->api($other, 'GET', '/forms/partner.invitation?record='.$partner->getKey().'.'.$invitation->getKey())->assertNotFound();
@@ -499,7 +514,9 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertNull($invitation->fresh());
         $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertNotFound();
         $this->assertSame([], $this->api($admin, 'GET', '/lists/partner.invitations?filter[partner]='.$partner->getKey())->json('data.items'));
-        // Sans invitation, le bloc reste, « Aucune invitation en attente ».
-        $this->assertSame('Aucune invitation en attente', $block($admin)['description']);
+        // Sans invitation ouverte, plus de lien sous la recherche de « Membres » ni « en attente » ; le menu ⋮ reste.
+        $this->assertSame('2 membres', $line($admin));
+        $this->assertNull($members($admin)['top_link'] ?? null);
+        $this->assertCount(2, $members($admin)['header_actions']);
     }
 }

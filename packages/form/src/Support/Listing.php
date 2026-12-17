@@ -353,10 +353,11 @@ abstract class Listing
      * en attente » in « Mes partenaires », decision 2026-12-05-lien-sous-la-recherche); with an `icon` (per platform)
      * and a `count`, drawn like « Filtres » with the number in a badge (decision 2026-12-05-lien-invitations-icone-badge);
      * none by default. With `list` and `filter`, the app opens that list with these filters already chosen (the pending
-     * invitations of a partner, decision 2026-12-13-membres-invitations-en-attente).
+     * invitations of a partner, decision 2026-12-13-membres-invitations-en-attente); with `opens_in: sheet`, that list in a
+     * panel over this one (decision 2026-12-17-invitations-en-panneau).
      *
      * @param  array<string, mixed>  $filters
-     * @return array{label: string, link: string, icon?: array{ios: string, android: string}, count?: int, list?: string, filter?: array<string, string>}|null
+     * @return array{label: string, link: string, icon?: array{ios: string, android: string}, count?: int, list?: string, filter?: array<string, string>, opens_in?: string}|null
      */
     public function topLinkFor(array $filters): ?array
     {

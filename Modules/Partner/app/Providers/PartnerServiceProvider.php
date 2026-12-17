@@ -21,9 +21,11 @@ use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Forms\PartnerDeleteForm;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
+use Modules\Partner\Forms\PartnerInvitationCancelForm;
 use Modules\Partner\Forms\PartnerInvitationDeclineForm;
 use Modules\Partner\Forms\PartnerInvitationForm;
 use Modules\Partner\Forms\PartnerInviteForm;
+use Modules\Partner\Forms\PartnerLeaveForm;
 use Modules\Partner\Forms\PartnerMemberCardForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Forms\PartnerMessageForm;
@@ -110,6 +112,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // « Mes partenaires » : un membre propose et gère ses partenaires (décision 2026-11-24-partenaires-par-les-membres).
         $this->app->make(FormRegistry::class)->register(PartnerForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerDeleteForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerLeaveForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerInvitationCancelForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
         // Un membre, en formulaire servi dans un panneau (décision 2026-12-05-membre-formulaire-servi).
         $this->app->make(FormRegistry::class)->register(PartnerMemberForm::class);

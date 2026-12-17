@@ -153,7 +153,7 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame(['Voir la page publique', '/partners/'.$partner->getKey()], [$page['menu'][0]['label'], $page['menu'][0]['link']]);
         // « Supprimer », pour un administrateur : le dernier lien du contenu, en rouge, son formulaire en panneau (décision
         // 2026-12-16-supprimer-partenaire-dans-le-contenu).
-        $remove = collect($page['data'])->last();
+        $remove = collect($page['data'])->firstWhere('key', 'remove');
         $this->assertSame(['remove', 'Supprimer', 'partner.delete', (string) $partner->getKey(), 'sheet', true], [$remove['key'], $remove['label'], $remove['form'], $remove['record'], $remove['opens_in'], $remove['destructive']]);
         $delete = $this->asUser($admin)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertOk()->json('data');
         $this->assertSame(['Supprimer le partenaire', $partner->getTranslation('name', 'fr'), 'Supprimer', 'DELETE', true, 'back', true], [$delete['navigation_title'], $delete['title'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['destructive'], $delete['submit']['success']['action'], $delete['fit_content']]);
@@ -182,6 +182,8 @@ class PartnerSpaceApiTest extends TestCase
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
 
         // Une étape par lien, sa valeur actuelle en deuxième ligne ; il ouvre le formulaire sur cette étape.
+        // Sous « Informations », le nom du partenaire (décision 2026-12-17-membres-nom-du-partenaire).
+        $this->assertSame($partner->getTranslation('name', 'fr'), $this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.info')->json('subtitle'));
         $links = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.info')->assertOk()->json('data'))->keyBy('key');
         // « Présentation » sans le logo, le contact, puis le logo, son lien à lui (décisions 2026-12-05-etape-logo et
         // 2026-12-09-logo-derniere-etape).

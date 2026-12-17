@@ -9,7 +9,6 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerDeleteForm;
 use Modules\Partner\Forms\PartnerForm;
-use Modules\Partner\Lists\PartnerInvitationsListing;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
@@ -75,15 +74,17 @@ final class PartnerSpaceMenu
             $links[] = $this->entry('information', __('partner::partner.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('partner::partner.space.information_description'), ['menu' => self::name($partner).'.info']);
         }
         // « Membres » : la liste de ses comptes, avec « Administrateur » et « Retirer membre » pour un administrateur
-        // (décision 2026-12-05-page-partenaire-membres-historique-statistiques).
+        // (décision 2026-12-05-page-partenaire-membres-historique-statistiques) ; ses invitations en attente y sont, sous la
+        // recherche (décision 2026-12-17-membres-invitations-sous-la-recherche).
         $members = $partner->users()->count();
-        $links[] = $this->entry('members', __('partner::partner.member.members'), ['ios' => 'person.2', 'android' => 'group'], trans_choice('partner::partner.member.members_count', $members, ['count' => $members]), ['list' => PartnerMembersListing::name(), 'filter' => PartnerMembersListing::filterFor($partner)]);
-        // « Invitations en attente », toujours là pour un administrateur, leur nombre en deuxième ligne ; il ouvre leur liste,
-        // où l'on invite aussi (décision 2026-12-14-bloc-invitations).
-        if (Gate::forUser($user)->allows('manageMembers', $partner)) {
-            $pending = PartnerInvitation::query()->open()->where('partner_id', $partner->getKey())->count();
-            $links[] = $this->entry('invitations', __('partner::partner.invitation.pending'), ['ios' => 'timer', 'android' => 'timer'], $pending === 0 ? __('partner::partner.invitation.none_short') : trans_choice('partner::partner.invitation.pending_heading', $pending, ['count' => $pending]), ['list' => PartnerInvitationsListing::name(), 'filter' => PartnerInvitationsListing::filterFor($partner)]);
-        }
+        // Pour un administrateur, ses invitations ouvertes après le nombre : « 3 membres · 1 en attente » (décision
+        // 2026-12-17-membres-ligne-en-attente).
+        $pending = Gate::forUser($user)->allows('manageMembers', $partner) ? PartnerInvitation::query()->open()->where('partner_id', $partner->getKey())->count() : 0;
+        $line = implode(' · ', array_filter([
+            trans_choice('partner::partner.member.members_count', $members, ['count' => $members]),
+            $pending === 0 ? null : __('partner::partner.invitation.pending_short', ['count' => $pending]),
+        ]));
+        $links[] = $this->entry('members', __('partner::partner.member.members'), ['ios' => 'person.2', 'android' => 'group'], $line, ['list' => PartnerMembersListing::name(), 'filter' => PartnerMembersListing::filterFor($partner)]);
         // « Validation » : la dernière notification de son fil (décision 2026-12-03-mes-partenaires-carte-vers-messages).
         // Sa conversation de validation (chantier 2026-12-08-conversations).
         $last = $partner->conversationLinkFor(Conversation::TOPIC_VALIDATION, $user);
@@ -191,7 +192,8 @@ final class PartnerSpaceMenu
             ]);
         }
 
-        return ['title' => __('partner::partner.space.information'), 'data' => $links];
+        // Sous le titre, le nom du partenaire, comme « Membres » (décision 2026-12-17-membres-nom-du-partenaire).
+        return ['title' => __('partner::partner.space.information'), 'subtitle' => (string) $partner->getTranslation('name', $locale), 'data' => $links];
     }
 
     /**

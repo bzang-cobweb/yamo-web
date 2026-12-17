@@ -21,6 +21,7 @@ use Modules\Subscription\Services\SubscriptionService;
  * - « Peinture Akwa » : en validation ;
  * - « Studio Bonapriso » : refusé ;
  * - « Meubles Akwa » : accepté, son essai gratuit en cours ;
+ * - « Plomberie Ndokoti » : accepté sans formule gratuite, aucun abonnement encore (pas affiché) ;
  * - « Imprimerie du Littoral » : un abonnement payant validé, affiché un an ;
  * - « Traiteur de Bonanjo » : affiché, expire dans 3 jours, sa prolongation en attente de paiement ;
  * - « Déménageurs du Wouri » : expiré ;
@@ -52,6 +53,10 @@ class PartnerDemoSeeder extends Seeder
         $this->partner($cameroon, 'Studio Bonapriso', 'Photos et vidéos', 'Shootings, mariages et vidéos d\'entreprise.', PartnerStatusEnum::REJECTED);
         // Accepté : l'essai gratuit d'office (décision 2026-12-13-abonnement-gratuit-d-office).
         $this->partner($cameroon, 'Meubles Akwa', 'Le mobilier sur mesure', 'Meubles en bois massif, livrés et montés.', PartnerStatusEnum::PUBLISHED);
+
+        // Accepté là où aucune formule gratuite n'est proposée : son essai retiré, il n'a ni pack ni abonnement.
+        $plumber = $this->partner($cameroon, 'Plomberie Ndokoti', 'Dépannage 7 j/7', 'Fuites, chauffe-eau et sanitaires.', PartnerStatusEnum::PUBLISHED);
+        $this->withoutSubscription($plumber);
 
         $printer = $this->partner($cameroon, 'Imprimerie du Littoral', 'Imprimé demain', 'Cartes, flyers, bâches et enseignes.', PartnerStatusEnum::PUBLISHED);
         $this->period($printer, today()->subMonths(6)->subDay(), today()->subDay());
@@ -92,6 +97,15 @@ class PartnerDemoSeeder extends Seeder
         }
 
         return $partner->refresh();
+    }
+
+    /** Sans pack ni abonnement, comme accepté sans formule gratuite proposée. */
+    private function withoutSubscription(Partner $partner): void
+    {
+        $pack = $partner->subscriptionPack;
+        $partner->newQuery()->whereKey($partner->getKey())->update(['subscription_pack_id' => null]);
+        // Ses achats suivent son pack.
+        $pack?->delete();
     }
 
     /** La période de son pack (son essai gratuit, posé à son acceptation), avancée dans le temps. */

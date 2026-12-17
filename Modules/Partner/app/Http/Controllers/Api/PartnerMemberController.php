@@ -24,6 +24,16 @@ class PartnerMemberController
         return response()->noContent();
     }
 
+    /** Quitter le partenaire, soi-même ; jamais le dernier administrateur (décision 2026-12-17-quitter-le-partenaire). */
+    public function leave(Request $request, Partner $partner, PartnerService $partnerService): Response
+    {
+        /** @var User $member */
+        $member = $request->user();
+        $partnerService->leave($partner, $member);
+
+        return response()->noContent();
+    }
+
     /** Retirer un autre compte du partenaire (décision 2026-11-27-membre-retirer). */
     public function destroy(Request $request, Partner $partner, User $user, PartnerService $partnerService): Response
     {

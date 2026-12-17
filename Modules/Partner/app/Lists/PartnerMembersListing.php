@@ -11,8 +11,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Partner\Forms\PartnerInviteForm;
+use Modules\Partner\Forms\PartnerLeaveForm;
 use Modules\Partner\Forms\PartnerMemberForm;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Models\PartnerInvitation;
 
 /**
  * Les membres d'un partenaire, en liste (décision 2026-12-05-page-partenaire-membres-historique-statistiques), ouverte
@@ -22,8 +25,9 @@ use Modules\Partner\Models\Partner;
  *   panneau, celui du fil : téléphone, e-mail, « Administrateur » et « Retirer membre » pour un administrateur
  *   (décision 2026-12-05-membres-panneau).
  * - Les administrateurs d'abord, puis par nom.
- * - Pour un administrateur, le menu ⋮ : « Inviter un membre » et « Invitations en attente » (décision
- *   2026-12-05-invitations-partenaire).
+ * - Pour un administrateur, sous la recherche, « Invitations en attente » (leur liste), et le menu ⋮ : « Inviter un
+ *   membre » (décision 2026-12-17-membres-invitations-sous-la-recherche) ; pour tout compte rattaché, « Quitter le
+ *   partenaire » (décision 2026-12-17-quitter-le-partenaire).
  */
 class PartnerMembersListing extends Listing
 {
@@ -64,6 +68,14 @@ class PartnerMembersListing extends Listing
         return [Field::hidden(self::PARTNER)];
     }
 
+    /** Sous le titre de la barre, le nom du partenaire (décision 2026-12-17-membres-nom-du-partenaire). */
+    public function subtitleFor(array $filters): ?string
+    {
+        $name = trim((string) $this->chosen($filters)?->getTranslation('name', app()->getLocale()));
+
+        return $name === '' ? null : $name;
+    }
+
     /** En tête : le nombre de membres. */
     public function headingFor(array $filters, ?string $search = null): ?array
     {
@@ -75,6 +87,62 @@ class PartnerMembersListing extends Listing
         $count = $this->countFor($search, $filters);
 
         return ['title' => trans_choice('partner::partner.member.members_count', $count, ['count' => $count])];
+    }
+
+    /**
+     * Pour un administrateur, sous la recherche : « Invitations en attente », une boîte d'envoi et leur nombre en
+     * pastille ; il ouvre leur liste. Aucune invitation ouverte : aucun lien (décision
+     * 2026-12-17-membres-invitations-sous-la-recherche).
+     */
+    public function topLinkFor(array $filters): ?array
+    {
+        $partner = $this->managed($filters);
+        $count = $partner === null ? 0 : PartnerInvitation::query()->open()->where('partner_id', $partner->getKey())->count();
+        if ($partner === null || $count === 0) {
+            return null;
+        }
+
+        return [
+            // Le nombre est dans la pastille, pas dans le libellé, comme « Invitations reçues ».
+            'label' => (string) __('partner::partner.invitation.pending'),
+            'link' => '/lists/'.PartnerInvitationsListing::name(),
+            'icon' => ['ios' => 'tray.and.arrow.up', 'android' => 'outbox'],
+            'count' => $count,
+            'list' => PartnerInvitationsListing::name(),
+            'filter' => PartnerInvitationsListing::filterFor($partner),
+            // Dans un panneau par-dessus « Membres » (décision 2026-12-17-invitations-en-panneau).
+            'opens_in' => 'sheet',
+        ];
+    }
+
+    /**
+     * Le menu ⋮ : pour un administrateur, « Inviter un membre » ; pour tout compte rattaché, « Quitter le partenaire » en
+     * rouge (décision 2026-12-17-quitter-le-partenaire) ; chacun son formulaire en panneau.
+     */
+    public function headerActionsFor(array $filters): array
+    {
+        $partner = $this->chosen($filters);
+        if ($partner === null) {
+            return [];
+        }
+        $managed = $this->managed($filters);
+
+        return array_values(array_filter([
+            $managed === null ? null : $this->headerAction(__('partner::partner.invitation.invite'), form: PartnerInviteForm::name(), record: $partner->getKey()),
+            $this->headerAction(__('partner::partner.member.leave_title'), 'destructive', form: PartnerLeaveForm::name(), record: $partner->getKey()),
+        ]));
+    }
+
+    /**
+     * Le partenaire des filtres, si le compte l'administre (`manageMembers`).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function managed(array $filters): ?Partner
+    {
+        $partner = $this->chosen($filters);
+
+        return $partner !== null && $this->user instanceof User && Gate::forUser($this->user)->allows('manageMembers', $partner) ? $partner : null;
     }
 
     /**

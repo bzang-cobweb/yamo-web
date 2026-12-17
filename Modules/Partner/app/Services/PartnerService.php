@@ -218,6 +218,28 @@ class PartnerService
     }
 
     /**
+     * `$member` quitte le partenaire (décision 2026-12-17-quitter-le-partenaire) : il doit lui être rattaché (404 sinon) ; le
+     * dernier administrateur ne part pas (erreur de validation sur `member`) : il en nomme un autre d'abord, ou supprime le
+     * partenaire. S'il détenait son pack, un autre administrateur le reprend. Il ne lit plus son fil ni ne le modifie.
+     */
+    public function leave(Partner $partner, User $member): void
+    {
+        abort_unless($partner->isAdministeredBy($member->getKey()), 404);
+
+        DB::transaction(function () use ($partner, $member): void {
+            $others = $partner->users()->wherePivot('is_admin', true)->whereKeyNot($member->getKey())->lockForUpdate()->pluck('users.id');
+            if ($partner->hasAdmin($member->getKey()) && $others->isEmpty()) {
+                throw ValidationException::withMessages(['member' => __('partner::partner.member.leave_last_admin')]);
+            }
+            $pack = $partner->subscriptionPack;
+            if ($pack !== null && (int) $pack->user_id === (int) $member->getKey()) {
+                $pack->forceFill(['user_id' => $others->first()])->save();
+            }
+            $partner->users()->detach($member->getKey());
+        });
+    }
+
+    /**
      * Validé au back-office : il passe en « Publié » ; le changement de statut prévient ses comptes (« Partenaire
      * accepté », décision 2026-11-24-partenaires-validation-back-office).
      */

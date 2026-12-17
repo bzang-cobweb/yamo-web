@@ -121,6 +121,12 @@ return [
         'remove_title' => 'Partner löschen',
         'remove_text' => 'Seine Seite, Statistiken und Mitglieder verschwinden für alle. Nur der Support kann ihn wiederherstellen.',
         'removed' => 'Partner gelöscht.',
+        // « Quitter » sa page, sauf le dernier administrateur (décision 2026-12-17-quitter-le-partenaire).
+        'leave' => 'Verlassen',
+        'leave_title' => 'Partner verlassen',
+        'leave_text' => 'Sie sehen seine Seite, Mitglieder und Nachrichten nicht mehr. Um zurückzukehren, muss ein Administrator Sie einladen.',
+        'leave_last_admin' => 'Sie sind sein letzter Administrator: Ernennen Sie zuerst unter „Mitglieder“ einen anderen Administrator oder löschen Sie den Partner.',
+        'left' => 'Sie haben den Partner verlassen.',
         'status' => [
             'shown' => 'Angezeigt',
             'shown_until' => 'Läuft am :date ab',
@@ -261,6 +267,8 @@ return [
         'search' => 'E-Mail oder Telefonnummer suchen',
         // En tête d'« Invitations en attente » (décision 2026-12-13-invitations-nombre).
         'pending_heading' => '{1} :count ausstehende Einladung|[2,*] :count ausstehende Einladungen',
+        // Sur la deuxième ligne de « Membres » : « 3 membres · 1 en attente » (décision 2026-12-17-membres-ligne-en-attente).
+        'pending_short' => ':count ausstehend',
         // La deuxième ligne du bloc « Invitations en attente », sans invitation (décision 2026-12-14-bloc-invitations).
         'none_short' => 'Keine ausstehenden Einladungen',
         // `partner:purge-invitations` (décision 2026-12-14-purge-invitations).
@@ -270,6 +278,8 @@ return [
         'none' => 'Keine ausstehenden Einladungen.',
         'cancel' => 'Einladung stornieren',
         'cancel_confirm' => 'Diese Einladung stornieren? Die Person kann sie dann nicht mehr annehmen.',
+        // Le panneau « Annuler l'invitation » (décision 2026-12-17-annuler-invitation-en-panneau).
+        'cancel_text' => 'Die Person kann sie dann nicht mehr annehmen. Sie können sie erneut einladen.',
         'cancelled' => 'Einladung storniert.',
     ],
 ];

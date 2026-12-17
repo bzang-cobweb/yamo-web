@@ -123,6 +123,12 @@ return [
         'remove_title' => 'Supprimer le partenaire',
         'remove_text' => 'Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.',
         'removed' => 'Partenaire supprimé.',
+        // « Quitter » sa page, sauf le dernier administrateur (décision 2026-12-17-quitter-le-partenaire).
+        'leave' => 'Quitter',
+        'leave_title' => 'Quitter le partenaire',
+        'leave_text' => 'Vous ne verrez plus sa page, ses membres ni ses messages. Pour revenir, un administrateur devra vous inviter.',
+        'leave_last_admin' => 'Vous êtes son dernier administrateur : nommez d\'abord un autre administrateur dans « Membres », ou supprimez le partenaire.',
+        'left' => 'Vous avez quitté le partenaire.',
         'status' => [
             'shown' => 'Affiché',
             'shown_until' => 'Expire le :date',
@@ -266,6 +272,8 @@ return [
         'search' => 'Rechercher un e-mail ou un téléphone',
         // En tête d'« Invitations en attente » (décision 2026-12-13-invitations-nombre).
         'pending_heading' => '{1} :count invitation en attente|[2,*] :count invitations en attente',
+        // Sur la deuxième ligne de « Membres » : « 3 membres · 1 en attente » (décision 2026-12-17-membres-ligne-en-attente).
+        'pending_short' => ':count en attente',
         // La deuxième ligne du bloc « Invitations en attente », sans invitation (décision 2026-12-14-bloc-invitations).
         'none_short' => 'Aucune invitation en attente',
         // `partner:purge-invitations` (décision 2026-12-14-purge-invitations).
@@ -275,6 +283,8 @@ return [
         'none' => 'Aucune invitation en attente.',
         'cancel' => "Annuler l'invitation",
         'cancel_confirm' => "Annuler cette invitation ? La personne ne pourra plus l'accepter.",
+        // Le panneau « Annuler l'invitation » (décision 2026-12-17-annuler-invitation-en-panneau).
+        'cancel_text' => "La personne ne pourra plus l'accepter. Vous pourrez l'inviter à nouveau.",
         'cancelled' => 'Invitation annulée.',
     ],
 ];

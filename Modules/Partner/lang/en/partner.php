@@ -121,6 +121,12 @@ return [
         'remove_title' => 'Delete the partner',
         'remove_text' => 'Its page, statistics and members will be gone for everyone. Only support can restore it.',
         'removed' => 'Partner deleted.',
+        // « Quitter » sa page, sauf le dernier administrateur (décision 2026-12-17-quitter-le-partenaire).
+        'leave' => 'Leave',
+        'leave_title' => 'Leave the partner',
+        'leave_text' => 'You will no longer see its page, members or messages. To come back, an administrator will have to invite you.',
+        'leave_last_admin' => 'You are its last administrator: first make someone else an administrator in “Members”, or delete the partner.',
+        'left' => 'You left the partner.',
         'status' => [
             'shown' => 'Displayed',
             'shown_until' => 'Expires on :date',
@@ -261,6 +267,8 @@ return [
         'search' => 'Search an email or phone number',
         // En tête d'« Invitations en attente » (décision 2026-12-13-invitations-nombre).
         'pending_heading' => '{1} :count pending invitation|[2,*] :count pending invitations',
+        // Sur la deuxième ligne de « Membres » : « 3 membres · 1 en attente » (décision 2026-12-17-membres-ligne-en-attente).
+        'pending_short' => ':count pending',
         // La deuxième ligne du bloc « Invitations en attente », sans invitation (décision 2026-12-14-bloc-invitations).
         'none_short' => 'No pending invitations',
         // `partner:purge-invitations` (décision 2026-12-14-purge-invitations).
@@ -270,6 +278,8 @@ return [
         'none' => 'No pending invitations.',
         'cancel' => 'Cancel the invitation',
         'cancel_confirm' => 'Cancel this invitation? The person will no longer be able to accept it.',
+        // Le panneau « Annuler l'invitation » (décision 2026-12-17-annuler-invitation-en-panneau).
+        'cancel_text' => 'The person will no longer be able to accept it. You can invite them again.',
         'cancelled' => 'Invitation cancelled.',
     ],
 ];
