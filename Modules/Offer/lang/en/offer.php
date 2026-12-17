@@ -152,6 +152,8 @@ return [
     // Décision 2026-11-23-offre-paye-a-partir-du.
     'starts_at' => 'Paid from',
     'starts_help' => 'If payment is applied (Application page), the offer is visible to others only from this date; empty: right away.',
+    // Les dates d'une offre, celles de son pack (décision 2026-12-17-periode-lue-sur-le-pack).
+    'pack_period_help' => 'Those of its pack: they change with it (purchase, renewal).',
     'expires_at' => 'Paid until',
     'expires_help' => 'If payment is applied (Application page), the offer is no longer visible to others after this date; empty: not visible.',
     'reviews' => 'Reviews',

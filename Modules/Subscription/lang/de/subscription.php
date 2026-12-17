@@ -123,9 +123,19 @@ return [
         'awaiting' => '{1} :count unbeantwortete Nachricht|[2,*] :count unbeantwortete Nachrichten',
     ],
     'extend' => 'Verlängern',
+    // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
+    'confirm' => [
+        'pending_title' => 'Bestätigung',
+        'pending_text' => 'Ihre Anfrage ist erfasst. Bezahlen Sie sie mit der Referenz unten: Die Anzeige beginnt oder verlängert sich nach Zahlungseingang. Diese Angaben finden Sie auch im Verlauf des Abonnements.',
+        'validated_title' => 'Bestätigung',
+        'validated_text' => 'Ihr Partner wird während seiner Laufzeit in der App angezeigt.',
+    ],
     'form' => [
+        // Le texte du formulaire « Abonnement » d'un partenaire, comme celui de « Packs » (décision
+        // 2026-12-16-abonnement-partenaire-texte).
+        'partner_intro' => 'Ein Abonnement zeigt Ihren Partner während seiner Laufzeit in der App an. Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt; die Anzeige beginnt oder verlängert sich nach Zahlungseingang.',
         // Le titre du panneau d'un partenaire (décision 2026-12-16-partenaire-choisir-un-abonnement).
-        'choose_title' => 'Abonnement wählen',
+        'choose_title' => 'Abonnement',
         'field' => 'Abonnement',
         'ended' => 'Derzeit nicht angezeigt.',
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
@@ -135,6 +145,8 @@ return [
         'payment' => 'Ein kostenpflichtiges Abonnement wird außerhalb der App bezahlt: Referenz und Zahlungsanweisungen kommen in Ihre Benachrichtigungen, die Anzeige wird nach Zahlungseingang verlängert.',
         'submit' => 'Dieses Abonnement wählen',
         'sent' => 'Abonnement gewählt. Ist es kostenpflichtig, finden Sie Referenz und Zahlungsanweisungen in Ihren Benachrichtigungen.',
+        // Un partenaire : le formulaire rechargé montre la référence et le paiement (décision 2026-12-16-abonnement-partenaire-confirmation).
+        'chosen' => 'Abonnement gewählt.',
     ],
     'plans' => [
         'label' => 'Abonnement',

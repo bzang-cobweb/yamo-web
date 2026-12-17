@@ -49,12 +49,13 @@ abstract class PartnerTable
                     ->badge()
                     ->formatStateUsing(fn (PartnerStatusEnum $state): string => $state->label())
                     ->color(fn (PartnerStatusEnum $state): string => $state->color()),
-                TextColumn::make('starts_at')
+                // Les dates de son pack (décision 2026-12-17-periode-lue-sur-le-pack).
+                TextColumn::make('subscriptionPack.starts_at')
                     ->label(__('partner::partner.fields.starts_at'))
                     ->date()
                     ->placeholder('—')
                     ->sortable(),
-                TextColumn::make('expires_at')
+                TextColumn::make('subscriptionPack.expires_at')
                     ->label(__('partner::partner.fields.expires_at'))
                     ->date()
                     ->placeholder('—')

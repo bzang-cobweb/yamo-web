@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Http\Controllers\Api;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ use Modules\Partner\Http\Requests\PartnerRequest;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerLogoService;
 use Modules\Partner\Services\PartnerService;
+use Modules\Subscription\Forms\SubscriptionConfirmationForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Services\SubscriptionService;
 
@@ -58,14 +60,16 @@ class MyPartnerController
      * Prolonger l'affichage de son partenaire : un abonnement, gratuit et validé tout de suite, ou à payer hors de l'app
      * et validé au back-office (décision 2026-12-03-abonnements).
      */
-    public function extend(Request $request, Partner $partner, SubscriptionService $subscriptionService): Response
+    public function extend(Request $request, Partner $partner, SubscriptionService $subscriptionService): JsonResponse
     {
         $user = $request->user();
         // La formule choisie, parmi celles de son type et de son pays (décision 2026-12-04-formules-abonnement).
         $plan = $subscriptionService->planFor($partner, $request->input(SubscriptionExtendForm::FIELD));
-        $subscriptionService->request($partner, $plan, $user instanceof User ? $user : null);
+        $subscription = $subscriptionService->request($partner, $plan, $user instanceof User ? $user : null);
 
-        return response()->noContent();
+        // L'étape suivante, ouverte par l'app à la place du formulaire (suite `next`, décision 2026-12-17-etape-apres-envoi) :
+        // la confirmation de cet achat, sa référence et comment payer.
+        return response()->json(['next' => SubscriptionConfirmationForm::link($subscription)]);
     }
 
     public function destroy(Partner $partner): Response

@@ -195,11 +195,11 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         $this->syncMembers();
     }
 
-    /** Ses dates recopiées sur chacun de ses membres. */
-    public function syncMembers(): void
-    {
-        $this->members()->update(['starts_at' => $this->starts_at, 'expires_at' => $this->expires_at]);
-    }
+    /**
+     * Plus rien à recopier : ses membres lisent ses dates (décision 2026-12-17-periode-lue-sur-le-pack). Gardée pour ceux
+     * qui l'appellent après avoir changé ses dates.
+     */
+    public function syncMembers(): void {}
 
     /** « 2 places libres · jusqu'au 4 déc. 2026 ». */
     public function placesLabel(?string $locale = null): string

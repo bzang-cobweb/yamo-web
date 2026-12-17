@@ -39,6 +39,7 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\OfferPhotoService;
+use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptionPack;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\Packable;
@@ -89,7 +90,13 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     protected $attributes = ['show_address' => true, 'address_visibility' => self::ADDRESS_ACCEPTED, 'show_taken_dates' => true];
 
     /** @use HasFactory<OfferFactory> */
-    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptionPack, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+    use DisplaysPackPeriod, HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptionPack, HasSubscriptions, HasTranslatableSlug, InteractsWithMedia, SoftDeletes;
+
+    /** Son pack, d'où vient sa période d'affichage (décision 2026-12-17-periode-lue-sur-le-pack). */
+    protected $with = ['subscriptionPack'];
+
+    /** Ses dates, lues sur son pack, avec ses attributs (le formulaire du back-office). */
+    protected $appends = ['starts_at', 'expires_at'];
 
     use HasTranslations { normalizeLocale as translatableLocale; }
 
@@ -515,15 +522,6 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     }
 
     /** Combien de jours avant sa fin « Prolonger » apparaît : le réglage de la page Application (décision 2026-12-04-delai-prolonger-par-type). */
-    /**
-     * Affichée seulement dans un pack : ses dates seules ne suffisent pas (décision
-     * 2026-12-15-offre-affichee-seulement-dans-un-pack).
-     */
-    public static function displayHolderColumn(): ?string
-    {
-        return 'subscription_pack_id';
-    }
-
     public static function extendDays(): int
     {
         return Setting::offerExtendDays();

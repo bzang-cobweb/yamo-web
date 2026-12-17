@@ -246,14 +246,19 @@ abstract class OfferForm
                                     ->helperText(__('offer::offer.boosted_help'))
                                     ->native(false),
                                 // Le début de la période payée (décision 2026-11-23-offre-paye-a-partir-du).
+                                // Les dates de son pack, en lecture : les changer changerait celles de toutes ses offres
+                                // (décision 2026-12-17-periode-lue-sur-le-pack).
                                 DatePicker::make('starts_at')
                                     ->label(__('offer::offer.starts_at'))
-                                    ->helperText(__('offer::offer.starts_help'))
+                                    ->helperText(__('offer::offer.pack_period_help'))
+                                    ->disabled()
+                                    ->dehydrated(false)
                                     ->native(false),
                                 // La date d'expiration, effective si le paiement est appliqué (décision 2026-11-19-contrat-paiement-visibilite-avis).
                                 DatePicker::make('expires_at')
                                     ->label(__('offer::offer.expires_at'))
-                                    ->helperText(__('offer::offer.expires_help'))
+                                    ->disabled()
+                                    ->dehydrated(false)
                                     ->native(false),
                             ]),
                         Tab::make(__('offer::offer.attributes'))

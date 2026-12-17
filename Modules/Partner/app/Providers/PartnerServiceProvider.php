@@ -17,6 +17,7 @@ use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
 use Modules\Partner\Enums\PartnerStatusEnum;
+use Modules\Partner\Forms\PartnerDeleteForm;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
 use Modules\Partner\Forms\PartnerInvitationDeclineForm;
@@ -107,6 +108,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         // « Mes partenaires » : un membre propose et gère ses partenaires (décision 2026-11-24-partenaires-par-les-membres).
         $this->app->make(FormRegistry::class)->register(PartnerForm::class);
+        $this->app->make(FormRegistry::class)->register(PartnerDeleteForm::class);
         $this->app->make(FormRegistry::class)->register(PartnerMessageForm::class);
         // Un membre, en formulaire servi dans un panneau (décision 2026-12-05-membre-formulaire-servi).
         $this->app->make(FormRegistry::class)->register(PartnerMemberForm::class);

@@ -11,10 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
-use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
-use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Services\SubscriptionService;
 use Tests\TestCase;
 
 /**
@@ -94,9 +91,13 @@ class PartnerSpaceApiTest extends TestCase
         $partner->update(['slogan' => ['fr' => '']]);
         $this->assertNull($this->asUser($admin)->getJson($menu)->assertOk()->json('header.subtitle'));
         $partner->update(['slogan' => ['fr' => 'Le goût du Wouri']]);
-        // Plus de pastilles dans l'en-tête : les statuts sont sur « Validation » et « Abonnement » (décision
-        // 2026-12-05-page-partenaire-sans-pastilles).
-        $this->assertArrayNotHasKey('tags', $page['header']);
+        // Ses pastilles dans l'en-tête (décision 2026-12-16-page-partenaire-pastilles) : sa validation, puis, validé, son
+        // affichage ; un abonnement en attente de paiement, une de plus.
+        $this->assertSame([$partner->statusTag(), $partner->displayTag()], $page['header']['tags']);
+        $pending = PartnerStatusEnum::PENDING;
+        $partner->update(['status' => $pending]);
+        $this->assertSame([$partner->statusTag()], $this->asUser($admin)->getJson($menu)->json('header.tags'));
+        $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
         // Sans logo : sa place, l'icône d'image manquante ; plus de lien dessous, le logo se change dans « Informations »
         // (décision 2026-12-05-sans-lien-sous-logo).
         $this->assertSame([null, true], [$page['header']['image'], $page['header']['image_placeholder']]);
@@ -117,21 +118,12 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertSame(['Pas affiché', 'subscription.extend', 'partner.'.$partner->getKey(), 'sheet'], [$fresh['description'], $fresh['form'], $fresh['record'], $fresh['opens_in'] ?? null]);
         // Le bouton du bas, jamais affiché encore : « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
         $this->assertSame('Choisir un abonnement', $this->asUser($admin)->getJson($menu)->json('footer.label'));
-        // Les formules, en note : « Pas encore affiché. », pas « Plus affiché » (décision 2026-12-05-formules-pas-encore-affiche).
+        // Les formules, sans note : son affichage est en pastille sur sa page (décision 2026-12-16-abonnement-partenaire-sans-note).
         $plans = $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame('Pas encore affiché.', $plans['notice']);
-        // Fini sans avoir jamais eu d'abonnement : « Pas affiché pour l'instant. » ; après un abonnement, « Plus affiché pour
-        // l'instant. » (décision 2026-12-05-pas-affiche-sans-abonnement).
-        $partner->update(['starts_at' => today()->subMonths(3), 'expires_at' => today()->subDay()]);
-        $notice = fn (): ?string => $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data.notice');
-        $this->assertSame("Pas affiché pour l'instant.", $notice());
-        // Un abonnement validé, sur son pack (décision 2026-12-16-pack-partenaire).
-        $pack = app(SubscriptionService::class)->ownPackFor($partner, Subscription::query()->where('type', 'partner')->firstOrFail(), $admin);
-        UserSubscription::factory()->for($pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
-        $this->assertSame("Plus affiché pour l'instant.", $notice());
-        $partner->subscriptions()->delete();
-        // Le titre et la note centrés (décision 2026-12-05-formules-centrees).
-        $this->assertSame('center', $plans['title_align']);
+        $this->assertNull($plans['notice']);
+        // À gauche, et à quoi sert un abonnement, comme le texte de « Packs » (décision 2026-12-16-abonnement-partenaire-texte).
+        $this->assertSame('start', $plans['title_align']);
+        $this->assertStringStartsWith("Un abonnement permet d'afficher votre partenaire", $plans['description']);
         $partner->update(['starts_at' => today()->subMonth(), 'expires_at' => today()->addMonths(3)]);
 
         // Le formulaire du logo seul : le champ du logo, sans langue de saisie (le logo n'est pas traduit), titré « Logo ».
@@ -142,16 +134,22 @@ class PartnerSpaceApiTest extends TestCase
         // Une seule étape : servie sans étapes, sans « Étape 1 sur 1 » (décision 2026-12-05-une-etape-sans-etapes).
         $this->assertSame([], $logo['steps']);
 
-        // Le menu ⋮ de la barre (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », puis, pour un
-        // administrateur, « Supprimer », confirmé, envoyé en DELETE, puis retour ; plus de bouton en bas.
-        // Pas de « Prolonger » en bas : affiché encore trois mois (décision 2026-12-05-page-partenaire-prolonger).
+        // Le menu ⋮ de la barre (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique » seul ; plus de bouton
+        // en bas. Pas de « Prolonger » en bas : affiché encore trois mois (décision 2026-12-05-page-partenaire-prolonger).
         $this->assertNull($page['footer']);
-        $this->assertSame(['public', 'remove'], array_column($page['menu'], 'key'));
+        $this->assertSame(['public'], array_column($page['menu'], 'key'));
         $this->assertSame(['Voir la page publique', '/partners/'.$partner->getKey()], [$page['menu'][0]['label'], $page['menu'][0]['link']]);
-        $this->assertSame(['Supprimer', 'DELETE', '/v1/partners/'.$partner->getKey(), true, 'back'], [$page['menu'][1]['label'], $page['menu'][1]['method'], $page['menu'][1]['endpoint'], $page['menu'][1]['destructive'], $page['menu'][1]['success']['action']]);
-        $this->assertNotSame('', $page['menu'][1]['confirm']);
-        // Un compte rattaché sans être administrateur : « Voir la page publique » seul.
+        // « Supprimer », pour un administrateur : le dernier lien du contenu, en rouge, son formulaire en panneau (décision
+        // 2026-12-16-supprimer-partenaire-dans-le-contenu).
+        $remove = collect($page['data'])->last();
+        $this->assertSame(['remove', 'Supprimer', 'partner.delete', (string) $partner->getKey(), 'sheet', true], [$remove['key'], $remove['label'], $remove['form'], $remove['record'], $remove['opens_in'], $remove['destructive']]);
+        $delete = $this->asUser($admin)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertOk()->json('data');
+        $this->assertSame(['Supprimer le partenaire', $partner->getTranslation('name', 'fr'), 'Supprimer', 'DELETE', true, 'back', true], [$delete['navigation_title'], $delete['title'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['destructive'], $delete['submit']['success']['action'], $delete['fit_content']]);
+        $this->assertNotSame('', $delete['description']);
+        // Un compte rattaché sans être administrateur : « Voir la page publique » seul, ni « Supprimer », ni son formulaire.
         $this->assertSame(['public'], array_column($this->asUser($helper)->getJson($menu)->assertOk()->json('menu'), 'key'));
+        $this->assertNull(collect($this->asUser($helper)->getJson($menu)->json('data'))->firstWhere('key', 'remove'));
+        $this->asUser($helper)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertForbidden();
 
         // Un compte rattaché sans être administrateur : la page, sans « Informations » ; sa page « Informations » : 404.
         $helperLinks = collect($this->asUser($helper)->getJson($menu)->assertOk()->json('data'));

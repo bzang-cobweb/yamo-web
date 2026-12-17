@@ -59,7 +59,9 @@ final class AddSubscriptionToConversation
             $lines[] = ['key' => 'valid_until', 'label' => (string) __('subscription::subscription.info.valid_until'), 'value' => $subscription->expires_at->copy()->locale($locale)->isoFormat('ll')];
         }
         // Un pack : « Pack : 10 offres · 2 000 FCFA / mois » (« ligne abonnement devient: pack: x offres . xxx / mois »).
-        $lines[] = $subscription->target() instanceof SubscriptionPack
+        // Le pack d'un partenaire : « Abonnement : 1 mois · 2 000 FCFA », comme un abonnement (décision
+        // 2026-12-17-paiement-partenaire-abonnement).
+        $lines[] = $subscription->target() instanceof SubscriptionPack && $subscription->target()->owner() === null
             ? ['key' => 'subscription', 'label' => (string) __('subscription::subscription.pack.page_title', [], $locale), 'value' => $subscription->target()->infoLine($subscription, $locale)]
             : ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];

@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Tests\Feature;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -107,19 +108,52 @@ class SubscriptionTest extends TestCase
         // Un abonnement d'offre ne prolonge pas un partenaire.
         $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $offerPlan->getKey()])->assertUnprocessable();
 
-        // La note du formulaire, dans les mots d'un partenaire (décision 2026-12-04-prolonger-note-par-type).
+        // Sans note : son affichage est en pastille sur sa page (décision 2026-12-16-abonnement-partenaire-sans-note).
         $form = $this->api($admin, 'GET', '/api/v1/forms/subscription.extend?record=partner.'.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame("Affiché jusqu'au ".today()->addDays(2)->locale('fr')->isoFormat('ll'), $form['notice']);
+        $this->assertNull($form['notice']);
         // « Choisir un abonnement » en titre du panneau, son nom dessous, plus dans le contenu ; ses formules dans une liste,
         // une seule, sans recherche (décision 2026-12-16-partenaire-choisir-un-abonnement).
-        $this->assertSame(['Choisir un abonnement', $partner->getTranslation('name', 'fr'), null, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
+        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), null, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
         $field = collect($form['fields'])->firstWhere('name', 'subscription');
         $this->assertSame(['multiselect', 'list', 1, false], [$field['type'], $field['display'], $field['max_selected'], $field['searchable'] ?? false]);
         $this->assertContains((string) $plan->getKey(), array_column($field['options'], 'value'));
 
-        // Envoyée par la liste, dans un tableau.
-        $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertNoContent();
+        // Choisi : l'étape suivante, servie (suite `next`, décisions 2026-12-16-abonnement-partenaire-confirmation et
+        // 2026-12-17-etape-apres-envoi).
+        $this->assertSame('next', $form['submit']['success']['action']);
+        Setting::current()->update(['country_payment_instructions' => [['country_id' => $partner->country_id, 'text' => ['fr' => 'Orange Money : 6 99 00 00 00.']]]]);
+        // Envoyée par la liste, dans un tableau ; la réponse donne le lien de l'étape suivante.
+        $next = $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertOk()->json('next');
         $taken = UserSubscription::query()->sole();
+        $this->assertSame('/profile/subscription.confirmation?record='.$taken->getKey(), $next);
+        // L'étape de confirmation de cet achat : d'abord le succès, en titre et en texte ; ensuite les informations de
+        // paiement, en lecture seule ; sans bouton. Un simple membre, non.
+        $confirm = $this->api($admin, 'GET', '/api/v1/forms/subscription.confirmation?record='.$taken->getKey())->assertOk()->json('data');
+        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), 'Confirmation', 'start'], [$confirm['navigation_title'], $confirm['navigation_subtitle'], $confirm['title'], $confirm['title_align']]);
+        $this->assertStringStartsWith('Votre demande est enregistrée.', (string) $confirm['description']);
+        $this->assertSame(['plan', 'reference', 'status', 'payment'], array_column($confirm['fields'], 'name'));
+        $this->assertSame(['12 mois · 90 000 FCFA', $taken->reference, 'Paiement en attente', 'Orange Money : 6 99 00 00 00.'], array_map(fn (array $field): string => preg_replace('/\s/u', ' ', (string) $field['default']), $confirm['fields']));
+        $this->assertSame([true, null, true], [$confirm['fields'][3]['readonly'] ?? false, $confirm['fields'][3]['max_length'] ?? null, $confirm['submit']['hidden']]);
+        // Les deux à la hauteur maximale : le panneau garde sa hauteur en passant à la confirmation.
+        $this->assertSame([false, false], [$form['fit_content'], $confirm['fit_content']]);
+        $this->api($member, 'GET', '/api/v1/forms/subscription.confirmation?record='.$taken->getKey())->assertNotFound();
+        // Un abonnement pris : « Abonnement » ouvre sa page, son détail et son statut (décision
+        // 2026-12-17-page-abonnement-partenaire) ; un simple membre, non.
+        $menu = '/api/v1/auth/me/menu/partner.'.$partner->getKey();
+        $this->assertSame('partner.'.$partner->getKey().'.subscription', collect($this->api($admin, 'GET', $menu)->json('data'))->firstWhere('key', 'subscription')['menu']);
+        $detail = $this->api($admin, 'GET', $menu.'.subscription')->assertOk()->json();
+        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), [['label' => 'Paiement en attente', 'tone' => 'warning']]], [$detail['title'], $detail['subtitle'], $detail['header']['tags']]);
+        $this->assertSame(['plan', 'reference', 'payment', 'messages'], array_column($detail['data'], 'key'));
+        $this->assertSame([$taken->reference, 'Orange Money : 6 99 00 00 00.'], [$detail['data'][1]['description'], $detail['data'][2]['description']]);
+        // Dans « Paiement » du fil : « Abonnement », les mois et le prix, pas « Pack » (décision
+        // 2026-12-17-paiement-partenaire-abonnement).
+        $line = $this->conversationPage($admin, $partner)->assertOk()->json('data.info_lines.0');
+        $this->assertSame(['Abonnement', '12 mois · 90 000 FCFA'], [$line['label'], preg_replace('/\s/u', ' ', (string) $line['value'])]);
+        // En attente : pas de « Prolonger ».
+        $this->assertNull($detail['footer']);
+        $this->api($member, 'GET', $menu.'.subscription')->assertNotFound();
+        // Sur sa page, « Paiement en attente » en pastille (décision 2026-12-16-page-partenaire-pastilles).
+        $this->assertContains('Paiement en attente', array_column($this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('header.tags'), 'label'));
         // Par son pack d'une place (décision 2026-12-16-pack-partenaire).
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, (int) $partner->fresh()->subscription_pack_id], [$taken->status, $taken->amount, $taken->currency, $taken->months, (int) $taken->subscription_pack_id]);
         // Dans sa conversation, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non

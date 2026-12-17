@@ -32,6 +32,7 @@ use Modules\Partner\Notifications\PartnerMemberDeclined;
 use Modules\Partner\Notifications\PartnerMemberJoined;
 use Modules\Partner\Notifications\PartnerNotification;
 use Modules\Partner\Services\PartnerLogoService;
+use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -68,7 +69,13 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
 
     /** @use HasFactory<PartnerFactory> */
     // Supprimé : en corbeille, restaurable depuis le back-office (décision 2026-12-03-partenaire-corbeille).
-    use HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+    use DisplaysPackPeriod, HasConversation, HasCountry, HasDisplayPeriod, HasFactory, HasSubscriptions, HasTranslatableSlug, HasTranslations, InteractsWithMedia, SoftDeletes;
+
+    /** Son pack, d'où vient sa période d'affichage (décision 2026-12-17-periode-lue-sur-le-pack). */
+    protected $with = ['subscriptionPack'];
+
+    /** Ses dates, lues sur son pack, avec ses attributs (le formulaire du back-office). */
+    protected $appends = ['starts_at', 'expires_at'];
 
     /** Le logo, une seule image. */
     public const LOGO = 'logo';
@@ -341,6 +348,15 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
     public function subscriptionPack(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPack::class);
+    }
+
+    /**
+     * Aucun abonnement encore : aucun achat sur son pack. Son pack peut exister sans achat, ne portant que des dates posées
+     * au back-office (décision 2026-12-17-periode-lue-sur-le-pack).
+     */
+    public function hasNoSubscriptionYet(): bool
+    {
+        return $this->subscriptions()->doesntExist();
     }
 
     /** Ses administrateurs. */

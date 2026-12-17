@@ -178,8 +178,10 @@ class SubscriptionExtendForm extends Form
      */
     public function notice(): ?string
     {
-        // « Choisir un pack » d'une offre : pas de note (« formulaire choisir un pack enlever la note »).
-        if ($this->target === null || $this->target instanceof Packable) {
+        // « Choisir un pack » d'une offre : pas de note (« formulaire choisir un pack enlever la note ») ; un partenaire non
+        // plus, son affichage est en pastille sur sa page (« enlever la note du formulaire abonnement d'un partenaire »,
+        // décision 2026-12-16-abonnement-partenaire-sans-note).
+        if ($this->target === null || $this->target instanceof Packable || $this->isPartnerLike()) {
             return null;
         }
 
@@ -205,14 +207,21 @@ class SubscriptionExtendForm extends Form
     public function description(): ?string
     {
         // Choisir un pack ne se paie pas.
-        return $this->target === null || $this->target instanceof Packable ? null : (string) __('subscription::subscription.form.payment');
+        if ($this->target === null || $this->target instanceof Packable) {
+            return null;
+        }
+
+        // Un partenaire : à quoi sert un abonnement et son paiement, comme le texte de « Packs » (« changer le texte en
+        // s'inspirant de celui de packs »).
+        return (string) __($this->isPartnerLike() ? 'subscription::subscription.form.partner_intro' : 'subscription::subscription.form.payment');
     }
 
     /** Le titre, la note et la description centrés, comme le formulaire d'un partenaire (décision 2026-12-05-formules-centrees). */
     public function titleAlign(): string
     {
-        // « Choisir un pack » compris : titre et sous-titre centrés (« centrer titre et sous titre formulaire »).
-        return 'center';
+        // « Choisir un pack » compris : titre et sous-titre centrés (« centrer titre et sous titre formulaire ») ; celui d'un
+        // partenaire, à gauche (« aligné à gauche », décision 2026-12-16-abonnement-partenaire-texte).
+        return $this->isPartnerLike() ? 'start' : 'center';
     }
 
     /**
@@ -221,7 +230,9 @@ class SubscriptionExtendForm extends Form
      */
     public function fitsContent(): bool
     {
-        return ! $this->target instanceof Packable;
+        // Un partenaire : à la hauteur maximale, comme son étape de confirmation, pour que le panneau ne change pas de
+        // hauteur en y passant (décision 2026-12-16-abonnement-partenaire-confirmation).
+        return ! $this->target instanceof Packable && ! $this->isPartnerLike();
     }
 
     /** Ni une offre (ses packs) ni un pack (ses formules en cartes) : un partenaire, choisi dans la liste des formules. */
@@ -237,7 +248,11 @@ class SubscriptionExtendForm extends Form
             return null;
         }
 
-        return Submission::toRoute($route['route'], SuccessAction::BACK, __('subscription::subscription.form.sent'), parameters: [$route['parameter'] => $this->target->getKey()]);
+        // Un partenaire : l'étape suivante, la confirmation de l'abonnement pris (son lien dans la réponse), dans le même
+        // panneau (décision 2026-12-16-abonnement-partenaire-confirmation).
+        $after = $this->isPartnerLike() ? SuccessAction::NEXT : SuccessAction::BACK;
+
+        return Submission::toRoute($route['route'], $after, __($this->isPartnerLike() ? 'subscription::subscription.form.chosen' : 'subscription::subscription.form.sent'), parameters: [$route['parameter'] => $this->target->getKey()]);
     }
 
     /**

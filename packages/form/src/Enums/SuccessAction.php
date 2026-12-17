@@ -38,4 +38,11 @@ enum SuccessAction: string
      * liste », decision 2026-12-01-panneau-favoris-servi). Outside a panel: the message only, like `stay`.
      */
     case CLOSE = 'close';
+
+    /**
+     * The app opens, in place of the sent form (in the same panel, or the same screen), the form whose app link the
+     * response returns as `next` (`/profile/subscription.confirmation?record=12`) : a served step after sending, with the
+     * message on it rather than in a banner (decision 2026-12-17-etape-apres-envoi). Without a link: like `close`.
+     */
+    case NEXT = 'next';
 }

@@ -116,7 +116,9 @@ return [
         'own_admin' => 'You cannot change your own administrator role.',
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'You cannot remove yourself.',
-        'remove_confirm' => 'Delete this partner? Its page, statistics and members will be gone for everyone. Only support can restore it.',
+        // « Supprimer » de sa page, un formulaire en panneau (décision 2026-12-16-supprimer-partenaire-dans-le-contenu).
+        'remove_title' => 'Delete the partner',
+        'remove_text' => 'Its page, statistics and members will be gone for everyone. Only support can restore it.',
         'removed' => 'Partner deleted.',
         'status' => [
             'shown' => 'Displayed',

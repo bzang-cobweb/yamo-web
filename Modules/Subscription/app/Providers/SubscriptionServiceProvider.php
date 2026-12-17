@@ -13,6 +13,7 @@ use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
 use Modules\Subscription\Forms\PackTakeForm;
+use Modules\Subscription\Forms\SubscriptionConfirmationForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -69,6 +70,7 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         Gate::policy(UserSubscription::class, UserSubscriptionPolicy::class);
         // « Prolonger » : choisir une formule.
         $this->app->make(FormRegistry::class)->register(SubscriptionExtendForm::class);
+        $this->app->make(FormRegistry::class)->register(SubscriptionConfirmationForm::class);
         // « Écrire » à l'équipe au sujet d'un abonnement (décision 2026-12-04-messages-abonnement).
         $this->app->make(FormRegistry::class)->register(SubscriptionMessageForm::class);
         // « Tarifs » : les abonnements proposés, par type, dans « Mon espace » (décision 2026-12-04-page-tarifs).

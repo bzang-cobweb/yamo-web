@@ -16,4 +16,6 @@
   `navigationSubtitle`, champ `multiselect` en liste), `SubscriptionService::planFor()` accepte la formule dans un
   tableau ; clé `subscription.form.choose_title` (fr, en, de).
 - **Portée** : serveur seulement ; tests `SubscriptionTest`, `PartnerSpaceApiTest`.
+- **Révision** (même jour) : « panneau choisir un abonnement renommer le titre par : Abonnement » : le titre du panneau
+  est « Abonnement » (`subscription.form.choose_title`, fr, en, de) ; le bouton du bas garde « Choisir un abonnement ».
 - **Tranché par** : humain.

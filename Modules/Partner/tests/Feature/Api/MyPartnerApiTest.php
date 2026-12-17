@@ -369,7 +369,8 @@ class MyPartnerApiTest extends TestCase
         $card = $this->asUser($admin)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
         $this->assertNull($card['edit']);
         $this->assertNull($card['delete']);
-        $this->assertSame('Supprimer', $this->asUser($admin)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('menu.1.label'));
+        // Le dernier lien du contenu (décision 2026-12-16-supprimer-partenaire-dans-le-contenu).
+        $this->assertSame('Supprimer', collect($this->asUser($admin)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('data'))->last()['label']);
         $this->asUser($admin)->patchJson("/api/v1/partners/{$partner->getKey()}", ['name' => 'Modifié', 'description' => 'Texte.'])->assertNoContent();
         $this->asUser($admin)->deleteJson("/api/v1/partners/{$partner->getKey()}")->assertNoContent();
         $this->assertNull(Partner::query()->find($partner->getKey()));

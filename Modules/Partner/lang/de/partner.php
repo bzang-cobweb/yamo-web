@@ -116,7 +116,9 @@ return [
         'own_admin' => 'Sie können Ihre eigene Administratorrolle nicht ändern.',
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'Sie können sich nicht selbst entfernen.',
-        'remove_confirm' => 'Diesen Partner löschen? Seine Seite, Statistiken und Mitglieder verschwinden für alle. Nur der Support kann ihn wiederherstellen.',
+        // « Supprimer » de sa page, un formulaire en panneau (décision 2026-12-16-supprimer-partenaire-dans-le-contenu).
+        'remove_title' => 'Partner löschen',
+        'remove_text' => 'Seine Seite, Statistiken und Mitglieder verschwinden für alle. Nur der Support kann ihn wiederherstellen.',
         'removed' => 'Partner gelöscht.',
         'status' => [
             'shown' => 'Angezeigt',

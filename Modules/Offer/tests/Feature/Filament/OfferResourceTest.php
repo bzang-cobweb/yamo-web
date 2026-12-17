@@ -131,14 +131,17 @@ class OfferResourceTest extends AuthFilamentTestCase
 
         $this->assertTrue($offer->fresh()->isFeatured());
 
-        // La période payée, son début et sa fin (décision 2026-11-23-offre-paye-a-partir-du).
+        // La période payée, son début et sa fin (décision 2026-11-23-offre-paye-a-partir-du) : celles de son pack, en lecture
+        // seule ; les changer changerait celles de toutes ses offres (décision 2026-12-17-periode-lue-sur-le-pack).
+        $before = [$offer->fresh()->starts_at->format('Y-m-d'), $offer->fresh()->expires_at->format('Y-m-d')];
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
             ->assertSee('Payé à partir du')
-            ->fillForm(['starts_at' => '2026-12-01', 'expires_at' => '2027-03-01'])
+            ->assertFormSet(['starts_at' => $before[0], 'expires_at' => $before[1]])
+            ->assertFormFieldIsDisabled('starts_at')
+            ->assertFormFieldIsDisabled('expires_at')
             ->call('save')
             ->assertHasNoFormErrors();
-        // Des dates, sans heure (décision 2026-11-24-periode-payee-en-jours).
-        $this->assertSame(['2026-12-01', '2027-03-01'], [$offer->fresh()->starts_at->format('Y-m-d'), $offer->fresh()->expires_at->format('Y-m-d')]);
+        $this->assertSame($before, [$offer->fresh()->starts_at->format('Y-m-d'), $offer->fresh()->expires_at->format('Y-m-d')]);
         Livewire::test(ListOffers::class)
             ->filterTable('featured', true)
             ->assertCanSeeTableRecords([$offer])

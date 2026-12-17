@@ -677,15 +677,14 @@ class OfferApiTest extends TestCase
         $this->assertSame([null, null], [$offer->fresh()->starts_at, $offer->fresh()->expires_at]);
         $this->assertFalse($offer->fresh()->isVisibleToOthers());
         $this->assertTrue($offer->fresh()->canExtendDisplay());
-        // Ses dates seules ne l'affichent pas : il lui faut un pack (décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
-        $offer->fresh()->extendDisplay(1);
-        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+        // Sans pack, pas de période : ni visible, ni dans les requêtes (décision 2026-12-17-periode-lue-sur-le-pack).
         $this->assertFalse(Offer::query()->visibleToOthers()->whereKey($offer->getKey())->exists());
-        // Dans un pack en cours, elle est visible des autres.
+        // Dans un pack en cours, elle en prend la période et elle est visible des autres.
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $offer->country_id, 'months' => 1, 'max_items' => 1]);
         $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => $user->getKey(), 'country_id' => $offer->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 1, 'starts_at' => today(), 'expires_at' => today()->addMonth()]);
         $offer->fresh()->joinPack($pack);
         $this->assertTrue($offer->fresh()->isVisibleToOthers());
+        $this->assertSame([today()->toDateString(), today()->addMonth()->toDateString()], [$offer->fresh()->starts_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
 
         // Identification retirée : l'offre n'est plus visible que de lui, dans « Mes logements ».
         $user->forceFill(['identified_at' => null])->save();

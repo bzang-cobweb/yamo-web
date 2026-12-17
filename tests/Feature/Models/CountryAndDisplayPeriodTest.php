@@ -78,13 +78,14 @@ class CountryAndDisplayPeriodTest extends TestCase
         $this->assertNotContains($created->getKey(), Partner::query()->inDisplayPeriod()->pluck('id')->all());
         $this->assertTrue($created->fresh()->canExtendDisplay());
 
-        // Validé après validation : de même ; un début à venir déjà posé est gardé, la fin reste vide.
+        // Validé après validation : de même ; un début seul, sans fin, n'est pas une période : sans pack, il n'est pas gardé
+        // (décision 2026-12-17-periode-lue-sur-le-pack).
         $pending = Partner::factory()->for($country)->create(['status' => PartnerStatusEnum::PENDING, 'starts_at' => today()->addWeek(), 'expires_at' => null]);
         // En validation, pas de « Prolonger ».
         $this->assertFalse($pending->canExtendDisplay());
         $pending->update(['status' => PartnerStatusEnum::PUBLISHED]);
         $pending = $pending->fresh();
-        $this->assertSame([today()->addWeek()->toDateString(), null], [$pending->starts_at->toDateString(), $pending->expires_at]);
+        $this->assertSame([null, null], [$pending->starts_at, $pending->expires_at]);
         $this->assertFalse($pending->isInDisplayPeriod());
         $this->assertTrue($pending->canExtendDisplay());
 

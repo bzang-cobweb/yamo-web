@@ -152,6 +152,8 @@ return [
     // Décision 2026-11-23-offre-paye-a-partir-du.
     'starts_at' => 'Bezahlt ab',
     'starts_help' => 'Wenn die Zahlung angewendet wird (Seite Anwendung), ist das Angebot erst ab diesem Datum für andere sichtbar; leer: sofort.',
+    // Les dates d'une offre, celles de son pack (décision 2026-12-17-periode-lue-sur-le-pack).
+    'pack_period_help' => 'Die seines Pakets: Sie ändern sich mit ihm (Kauf, Verlängerung).',
     'expires_at' => 'Bezahlt bis',
     'expires_help' => 'Wenn die Zahlung angewendet wird (Seite Anwendung), ist das Angebot nach diesem Datum für andere nicht mehr sichtbar; leer: nicht sichtbar.',
     'reviews' => 'Bewertungen',

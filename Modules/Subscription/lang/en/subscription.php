@@ -123,9 +123,19 @@ return [
         'awaiting' => '{1} :count unanswered message|[2,*] :count unanswered messages',
     ],
     'extend' => 'Extend',
+    // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
+    'confirm' => [
+        'pending_title' => 'Confirmation',
+        'pending_text' => 'Your request is recorded. Pay it with its reference below: the display starts or is extended once the payment is received. You will find this information in the subscription thread.',
+        'validated_title' => 'Confirmation',
+        'validated_text' => 'Your partner is displayed in the app for its duration.',
+    ],
     'form' => [
+        // Le texte du formulaire « Abonnement » d'un partenaire, comme celui de « Packs » (décision
+        // 2026-12-16-abonnement-partenaire-texte).
+        'partner_intro' => 'A subscription lets you display your partner in the app for its duration. A paid subscription is settled outside the app; the display starts or is extended once the payment is received.',
         // Le titre du panneau d'un partenaire (décision 2026-12-16-partenaire-choisir-un-abonnement).
-        'choose_title' => 'Choose a subscription',
+        'choose_title' => 'Subscription',
         'field' => 'Subscription',
         'ended' => 'Not displayed for now.',
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
@@ -135,6 +145,8 @@ return [
         'payment' => 'A paid subscription is paid outside the app: the reference and payment instructions arrive in your notifications, and the display is extended as soon as the payment is received.',
         'submit' => 'Choose this subscription',
         'sent' => 'Subscription chosen. If it is paid, the reference and payment instructions are in your notifications.',
+        // Un partenaire : le formulaire rechargé montre la référence et le paiement (décision 2026-12-16-abonnement-partenaire-confirmation).
+        'chosen' => 'Subscription chosen.',
     ],
     'plans' => [
         'label' => 'Subscription',

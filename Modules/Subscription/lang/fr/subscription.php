@@ -125,9 +125,19 @@ return [
     'extend' => 'Prolonger',
     // La carte d'une offre ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
+    // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
+    'confirm' => [
+        'pending_title' => 'Confirmation',
+        'pending_text' => 'Votre demande est enregistrée. Réglez-la avec sa référence ci-dessous : l\'affichage démarre ou se prolonge dès réception du paiement. Vous retrouverez ces informations dans le fil de l\'abonnement.',
+        'validated_title' => 'Confirmation',
+        'validated_text' => 'Votre partenaire est affiché sur l\'application pendant sa durée.',
+    ],
     'form' => [
+        // Le texte du formulaire « Abonnement » d'un partenaire, comme celui de « Packs » (décision
+        // 2026-12-16-abonnement-partenaire-texte).
+        'partner_intro' => 'Un abonnement permet d\'afficher votre partenaire sur l\'application pendant sa durée. Un abonnement payant se règle hors de l\'application ; l\'affichage démarre ou se prolonge dès réception du paiement.',
         // Le titre du panneau d'un partenaire (décision 2026-12-16-partenaire-choisir-un-abonnement).
-        'choose_title' => 'Choisir un abonnement',
+        'choose_title' => 'Abonnement',
         'field' => 'Abonnement',
         'ended' => "Plus affiché pour l'instant.",
         // Jamais affiché, sans dates (décision 2026-12-05-formules-pas-encore-affiche).
@@ -137,6 +147,8 @@ return [
         'payment' => "Un abonnement payant se règle hors de l'application : la référence et les instructions de paiement arrivent dans vos notifications, et l'affichage est prolongé dès réception du paiement.",
         'submit' => 'Choisir cet abonnement',
         'sent' => "Abonnement choisi. S'il est payant, la référence et les instructions de paiement sont dans vos notifications.",
+        // Un partenaire : le formulaire rechargé montre la référence et le paiement (décision 2026-12-16-abonnement-partenaire-confirmation).
+        'chosen' => 'Abonnement choisi.',
     ],
     // Les abonnements proposés, au back-office.
     'plans' => [

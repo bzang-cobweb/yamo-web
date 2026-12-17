@@ -10,14 +10,13 @@ use Illuminate\Support\Carbon;
  * condition de paiement (décisions 2026-12-03-periode-affichage-toujours et 2026-12-03-periode-a-la-publication) :
  * affiché seulement de son début à sa fin comprise, en jours (décision 2026-11-24-periode-payee-en-jours). Une date
  * vide rend la période invalide : pas affiché. Plus de période posée à la publication (décision
- * 2026-12-05-sans-abonnement-gratuit) : seule la validation d'un abonnement pose ou prolonge ces dates. Une offre hors
- * pack n'est jamais affichée, quelles que soient ses dates (`displayHolderColumn()`, décision
- * 2026-12-15-offre-affichee-seulement-dans-un-pack).
+ * 2026-12-05-sans-abonnement-gratuit) : seule la validation d'un abonnement pose ou prolonge ces dates. Ce sont celles de
+ * son pack (décision 2026-12-17-periode-lue-sur-le-pack) : le modèle les sert en attributs (`DisplaysPackPeriod`), les
+ * requêtes les lisent sur `subscriptionPack` ; sans pack, pas de période, donc jamais affiché.
  *
  * En scopes pour les requêtes et en méthodes pour un modèle chargé. Pour sa pastille, sa fin d'affichage (« … jusqu'au
  * 23 févr. 2027 ») et, les `extendDays()` derniers jours, un compte à rebours (« … expire dans 5 jours »,
- * « … demain », « … aujourd'hui ») ; le modèle donne ses textes (`displayUntilKeys()`). Le modèle garde les deux
- * colonnes dans ses attributs remplissables ; le trait les lit en dates.
+ * « … demain », « … aujourd'hui ») ; le modèle donne ses textes (`displayUntilKeys()`).
  *
  * @property Carbon|null $starts_at
  * @property Carbon|null $expires_at
@@ -42,28 +41,13 @@ trait HasDisplayPeriod
     abstract public function isPublishedForDisplay(): bool;
 
     /**
-     * La colonne qui doit être remplie pour que sa période compte : une offre n'est affichée que dans un pack (« pourquoi on
-     * a encore des offres qui sont affichées alors qu'elles ne sont dans aucun pack ? ») ; `null` : aucune (un partenaire).
-     */
-    public static function displayHolderColumn(): ?string
-    {
-        return null;
-    }
-
-    /** Les deux bornes, des dates sans heure. */
-    public function initializeHasDisplayPeriod(): void
-    {
-        $this->mergeCasts(['starts_at' => 'date', 'expires_at' => 'date']);
-    }
-
-    /**
      * Ceux dans leur période d'affichage : commencée et pas terminée ; une date vide, jamais.
      *
      * @param  Builder<static>  $query
      */
     public function scopeInDisplayPeriod(Builder $query): void
     {
-        $query->displayStarted()->whereDate($query->qualifyColumn('expires_at'), '>=', today());
+        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereDate('starts_at', '<=', today())->whereDate('expires_at', '>=', today()));
     }
 
     /**
@@ -73,10 +57,7 @@ trait HasDisplayPeriod
      */
     public function scopeDisplayStarted(Builder $query): void
     {
-        $query->whereDate($query->qualifyColumn('starts_at'), '<=', today());
-        if (($holder = static::displayHolderColumn()) !== null) {
-            $query->whereNotNull($query->qualifyColumn($holder));
-        }
+        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereDate('starts_at', '<=', today()));
     }
 
     /** La règle de `scopeInDisplayPeriod()`, pour un modèle chargé. */
@@ -90,21 +71,13 @@ trait HasDisplayPeriod
     {
         $start = $this->getAttribute('starts_at');
 
-        return $start !== null && $start->lte(today()) && $this->hasDisplayHolder();
+        return $start !== null && $start->lte(today());
     }
 
     /** A-t-il ses deux dates ? Sans l'une d'elles, la période est invalide. */
     public function hasDisplayPeriod(): bool
     {
-        return $this->getAttribute('starts_at') !== null && $this->getAttribute('expires_at') !== null && $this->hasDisplayHolder();
-    }
-
-    /** Sa colonne obligatoire (`displayHolderColumn()`) est-elle remplie ? Sans colonne obligatoire, oui. */
-    public function hasDisplayHolder(): bool
-    {
-        $holder = static::displayHolderColumn();
-
-        return $holder === null || $this->getAttribute($holder) !== null;
+        return $this->getAttribute('starts_at') !== null && $this->getAttribute('expires_at') !== null;
     }
 
     /**

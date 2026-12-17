@@ -7,9 +7,10 @@ use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * Sa place dans un pack (contrat 2026-12-14-abonnements-packs), pour une cible `Packable` : la colonne
- * `subscription_pack_id`, et les dates du pack recopiées dans `starts_at` et `expires_at`. Repassée en brouillon, elle
- * garde sa place et ses dates, sans être affichée (décision 2026-12-14-brouillon-dans-un-pack) ; archivée ou supprimée,
- * ou passée à un autre compte ou un autre pays, elle quitte son pack : sa place se libère, ses dates s'effacent.
+ * `subscription_pack_id` ; ses dates sont celles du pack (`DisplaysPackPeriod`, décision
+ * 2026-12-17-periode-lue-sur-le-pack). Repassée en brouillon, elle garde sa place, sans être affichée (décision
+ * 2026-12-14-brouillon-dans-un-pack) ; archivée ou supprimée, ou passée à un autre compte ou un autre pays, elle quitte
+ * son pack : sa place se libère, elle n'a plus de période.
  */
 trait HasSubscriptionPack
 {
@@ -43,10 +44,10 @@ trait HasSubscriptionPack
         return $pack === null || ((int) $pack->user_id === (int) $this->packHolderId() && (int) $pack->country_id === (int) $this->getAttribute('country_id'));
     }
 
-    /** Entre dans `$pack` : ses dates recopiées. */
+    /** Entre dans `$pack` : elle en prend la période. */
     public function joinPack(SubscriptionPack $pack): void
     {
-        $this->forceFill(['subscription_pack_id' => $pack->getKey(), 'starts_at' => $pack->starts_at, 'expires_at' => $pack->expires_at])->saveQuietly();
+        $this->forceFill(['subscription_pack_id' => $pack->getKey()])->saveQuietly();
         $this->setRelation('subscriptionPack', $pack);
     }
 
@@ -57,9 +58,9 @@ trait HasSubscriptionPack
     public function leavePack(): void
     {
         $left = static::query()->withoutGlobalScopes()->whereKey($this->getKey())->whereNotNull('subscription_pack_id')
-            ->update(['subscription_pack_id' => null, 'starts_at' => null, 'expires_at' => null]);
+            ->update(['subscription_pack_id' => null]);
         if ($left > 0) {
-            $this->setRawAttributes(array_merge($this->getAttributes(), ['subscription_pack_id' => null, 'starts_at' => null, 'expires_at' => null]), true);
+            $this->setRawAttributes(array_merge($this->getAttributes(), ['subscription_pack_id' => null]), true);
             $this->unsetRelation('subscriptionPack');
         }
     }

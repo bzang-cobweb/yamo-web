@@ -118,7 +118,9 @@ return [
         'own_admin' => "Vous ne pouvez pas changer votre propre rôle d'administrateur.",
         // Se retirer soi-même (décision 2026-11-27-membre-retirer).
         'own_remove' => 'Vous ne pouvez pas vous retirer vous-même.',
-        'remove_confirm' => 'Supprimer ce partenaire ? Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.',
+        // « Supprimer » de sa page, un formulaire en panneau (décision 2026-12-16-supprimer-partenaire-dans-le-contenu).
+        'remove_title' => 'Supprimer le partenaire',
+        'remove_text' => 'Sa page, ses statistiques et ses membres disparaîtront pour tout le monde. Seul le support pourra le restaurer.',
         'removed' => 'Partenaire supprimé.',
         'status' => [
             'shown' => 'Affiché',
