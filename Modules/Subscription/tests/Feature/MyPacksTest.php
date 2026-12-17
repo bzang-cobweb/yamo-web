@@ -104,6 +104,8 @@ class MyPacksTest extends TestCase
         $this->assertSame([(string) $pack->getKey()], $find('douala'));
         $this->assertSame([(string) $ended->getKey()], $find('1'));
         $this->assertSame([], $find('zzzqqq'));
+        // Nommé : son nom en titre, « Pack 3 offres » dessous, sans son prix (décision 2026-12-17-page-pack-sans-prix).
+        $this->assertSame(['Studios de Douala', 'Pack 3 offres'], array_values(array_intersect_key($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('header'), array_flip(['title', 'subtitle']))));
         $pack->update(['name' => null]);
         // Un pack en attente de paiement compte aussi : « 3 packs ».
         app(SubscriptionService::class)->buyPack((int) $owner->getKey(), Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 7, 'price' => 7000]), $owner);
@@ -112,8 +114,8 @@ class MyPacksTest extends TestCase
         $bought = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('title', 'Pack 7 offres');
         $this->assertSame('7 000 FCFA / mois', str_replace(["\u{202F}", "\u{00A0}"], ' ', $bought['highlight']));
         $until = $pack->fresh()->expires_at->locale('fr')->isoFormat('ll');
-        // En cours : sa date dans sa pastille (« pastille en cours mettre la date »), plus en détail.
-        $this->assertSame(['Pack 3 offres', '1/3 offres', null, "En cours jusqu'au {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, str_replace('’', "'", $items[0]['tag']['label'])]);
+        // En cours : sa date dans sa pastille, comme un partenaire (décision 2026-12-17-pastilles-des-packs), plus en détail.
+        $this->assertSame(['Pack 3 offres', '1/3 offres', null, "Expire le {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, $items[0]['tag']['label']]);
         // Une carte ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
         $this->assertSame('/profile/menu/pack.'.$pack->getKey(), $items[0]['tap']['link']);
         // Sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») : son nom, sa taille et son
@@ -122,7 +124,9 @@ class MyPacksTest extends TestCase
         // Pas de menu ⋮ (« page pack enlever le menu »).
         $this->assertSame([], $packPage['menu']);
         $this->assertSame(['Pack', 'Pack 3 offres'], [$packPage['title'], $packPage['header']['title']]);
-        $this->assertSame("En cours jusqu'au {$until}", str_replace('’', "'", $packPage['header']['tags'][0]['label']));
+        // Sans nom, son titre suffit : pas de sous-titre, ni son prix (décision 2026-12-17-page-pack-sans-prix).
+        $this->assertNull($packPage['header']['subtitle'] ?? null);
+        $this->assertSame("Expire le {$until}", $packPage['header']['tags'][0]['label']);
         $links = collect($packPage['data'])->keyBy('key');
         $this->assertSame(['name', 'payment', 'offers', 'messages'], array_values(array_intersect(['name', 'payment', 'offers', 'messages'], $links->keys()->all())));
         $this->assertSame(['subscription.pack.rename', (string) $pack->getKey(), 'sheet'], [$links['name']['form'], $links['name']['record'], $links['name']['opens_in']]);
@@ -140,7 +144,8 @@ class MyPacksTest extends TestCase
         $this->assertNull($packPage['footer'] ?? null);
         // Un autre compte : pas de page.
         $this->api($this->member(), 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertNotFound();
-        $this->assertSame(['Pack 1 offre', 'Terminé'], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
+        // Fini : « Expiré le … », comme un partenaire (décision 2026-12-17-pastilles-des-packs).
+        $this->assertSame(['Pack 1 offre', 'Expiré le '.$ended->fresh()->expires_at->locale('fr')->isoFormat('ll')], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
 
         // Ses offres : en tête ses places ; des cartes comme les favoris, vers leur page, une croix pour
         // retirer ; « Ajouter des offres » dans le menu ⋮ et en bas.

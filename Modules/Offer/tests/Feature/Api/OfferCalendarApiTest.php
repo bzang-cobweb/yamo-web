@@ -399,10 +399,11 @@ class OfferCalendarApiTest extends TestCase
         // 2026-12-07-panneau-membre-titre-type).
         // « Accepter » : l'action dans la barre, le client en tête (décision 2026-12-10-accepter-visite-titre).
         $form = $this->asUser($offer->user)->getJson("/api/v1/forms/offer.booking.accept?record={$pending->getKey()}")->assertOk()->json('data');
-        $this->assertSame(['Accepter le séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
+        // Puis « Séjour » (décision 2026-12-17-accepter-refuser-titre-type-offre).
+        $this->assertSame(['Séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
         // « Refuser » : l'action dans la barre, le client en tête (décision 2026-12-10-refuser-visite-titre).
         $form = $this->asUser($offer->user)->getJson("/api/v1/forms/offer.booking.refuse?record={$pending->getKey()}")->assertOk()->json('data');
-        $this->assertSame(['Refuser le séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
+        $this->assertSame(['Séjour', (string) $pending->user->display_name], [$form['navigation_title'], $form['avatar']['name']]);
         // Sous le membre, la date de la réservation, comme partout (décision 2026-12-11-calendrier-date-de-la-reservation).
         $this->assertSame($pending->created_at->toIso8601String(), $day['items'][0]['date']);
         // Le statut dans la ligne sous le membre, plus en pastille (décision 2026-12-10-demandes-comme-messages).

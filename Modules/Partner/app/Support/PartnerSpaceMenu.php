@@ -2,7 +2,6 @@
 
 namespace Modules\Partner\Support;
 
-use App\Models\Setting;
 use App\Support\MediaUrl;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
@@ -13,6 +12,7 @@ use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
 
@@ -242,23 +242,24 @@ final class PartnerSpaceMenu
         $shown = $partner->pendingSubscription()
             ?? $partner->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first()
             ?? $partner->subscriptions()->latest('id')->first();
-        $pending = $shown->status === SubscriptionStatusEnum::PENDING;
         $date = fn ($day): string => $day->copy()->locale($locale)->isoFormat('ll');
-        $instructions = $pending ? Setting::paymentInstructions($locale, (int) $partner->country_id) : null;
         $pack = $partner->subscriptionPack;
         $thread = $pack?->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
         $unread = $pack === null ? 0 : $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
 
         $rows = array_values(array_filter([
-            $this->row('plan', __('subscription::subscription.form.field'), implode(' · ', [
-                trans_choice('subscription::subscription.months', $shown->months, ['count' => $shown->months], $locale),
-                $shown->amount > 0 ? $shown->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale),
-            ]), null, ['ios' => 'creditcard', 'android' => 'credit_card']),
             $shown->status === SubscriptionStatusEnum::VALIDATED && $pack?->starts_at !== null && $pack->expires_at !== null
                 ? $this->row('period', __('subscription::subscription.plans.period'), (string) __('subscription::subscription.history.period', ['from' => $date($pack->starts_at), 'to' => $date($pack->expires_at)], $locale), null, ['ios' => 'calendar', 'android' => 'event'])
                 : null,
-            $this->row('reference', __('subscription::subscription.fields.reference'), $shown->reference, null, ['ios' => 'number', 'android' => 'tag']),
-            $instructions === null || trim($instructions) === '' ? null : $this->row('payment', __('subscription::subscription.info.menu'), trim($instructions), null, ['ios' => 'banknote', 'android' => 'payments']),
+            // « Paiement », comme sur la page d'un pack, la même icône de billets (décision
+            // 2026-12-17-paiement-abonnement-comme-pack) :
+            // sa formule, « 3 mois · 5 000 FCFA », et son panneau (sa référence, son statut, comment payer) ; gratuit,
+            // « 6 mois · Gratuit » sans lien.
+            // Plus de ligne « Abonnement » : sa formule est dans ce panneau.
+            $pack === null ? null : $this->entry('payment', __('subscription::subscription.info.menu'), ['ios' => 'banknote', 'android' => 'payments'], implode(' · ', [
+                trans_choice('subscription::subscription.months', $shown->months, ['count' => $shown->months], $locale),
+                $shown->amount > 0 ? $shown->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale),
+            ]), $shown->amount > 0 ? ['form' => PackPaymentForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'] : ['info' => true]),
             $shown->status === SubscriptionStatusEnum::REFUSED && trim((string) $shown->refusal_reason) !== ''
                 ? $this->row('reason', __('subscription::subscription.fields.refusal_reason'), (string) $shown->refusal_reason, null, ['ios' => 'exclamationmark.circle', 'android' => 'error'])
                 : null,

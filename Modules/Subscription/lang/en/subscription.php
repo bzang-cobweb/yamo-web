@@ -194,6 +194,12 @@ return [
         'per_month' => ':price / month',
         'count' => '{0} No pack|{1} :count pack|[2,*] :count packs',
         'running_until' => 'Running until :date',
+        // Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs).
+        'expires_on' => 'Expires on :date',
+        'expires_in' => 'Expires in :count days',
+        'expires_tomorrow' => 'Expires tomorrow',
+        'expires_today' => 'Expires today',
+        'expired_on' => 'Expired on :date',
         'ended' => 'Ended',
         'count_running' => '{0} No running pack|{1} :count running pack|[2,*] :count running packs',
         'line_pending' => '{1} :count pending|[2,*] :count pending',
@@ -262,6 +268,8 @@ return [
     'pricing' => [
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Pricing',
+        // Celui des partenaires, dans « Espace partenaire » et en titre de leur liste (décision 2026-12-17-tarifs-partenaires-abonnements).
+        'partner_menu' => 'Subscriptions',
         'from' => 'From :price per month',
         'per_month' => ':price per month',
         'trial_short' => 'Free trial',

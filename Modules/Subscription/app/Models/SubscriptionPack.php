@@ -179,6 +179,45 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     }
 
     /**
+     * Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs) : en cours, « Expire le … », ses
+     * derniers jours « Expire dans 3 jours », « Expire demain », « Expire aujourd'hui » (vert) ; fini, « Expiré le … »
+     * (gris) ; puis « Paiement en attente » (orange) quand un abonnement attend son paiement, seul s'il est fini ou jamais
+     * validé ; jamais validé et rien en attente, « Refusé » (rouge).
+     *
+     * @return list<array{label: string, tone: string}>
+     */
+    public function stateTags(?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+        $pending = $this->pendingSubscription() !== null;
+        $awaiting = ['label' => (string) __('subscription::subscription.pack.awaiting_payment', [], $locale), 'tone' => 'warning'];
+        if ($this->expires_at === null) {
+            return [$pending ? $awaiting : ['label' => (string) __('subscription::subscription.pack.refused', [], $locale), 'tone' => 'danger']];
+        }
+        $date = $this->expires_at->copy()->locale($locale)->isoFormat('ll');
+        if (! $this->isRunning()) {
+            return [$pending ? $awaiting : ['label' => (string) __('subscription::subscription.pack.expired_on', ['date' => $date], $locale), 'tone' => 'neutral']];
+        }
+        $days = (int) today()->diffInDays($this->expires_at->copy()->startOfDay());
+        $label = match (true) {
+            $days === 0 => __('subscription::subscription.pack.expires_today', [], $locale),
+            $days === 1 => __('subscription::subscription.pack.expires_tomorrow', [], $locale),
+            $days <= $this->extendDays() => __('subscription::subscription.pack.expires_in', ['count' => $days], $locale),
+            default => __('subscription::subscription.pack.expires_on', ['date' => $date], $locale),
+        };
+
+        return array_values(array_filter([['label' => (string) $label, 'tone' => 'success'], $pending ? $awaiting : null]));
+    }
+
+    /** Ses derniers jours : le délai de « Prolonger » de ses offres (décision 2026-12-04-delai-prolonger-par-type). */
+    private function extendDays(): int
+    {
+        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
+
+        return $model !== null && method_exists($model, 'extendDays') ? (int) $model::extendDays() : 7;
+    }
+
+    /**
      * Le prolonge de `$months` mois, comme une offre (`HasDisplayPeriod::extendDisplay`) : une période qui court
      * s'allonge, son début gardé ; finie ou sans dates, une nouvelle commence aujourd'hui. Ses membres recopient ses dates.
      */
@@ -276,10 +315,15 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return trans_choice('subscription::subscription.pack.offers', $this->max_items, ['count' => $this->max_items], $locale).' · '.self::monthlyPrice($subscription, $locale);
     }
 
-    /** Sa taille et son prix : « Pack 10 offres · 2 000 FCFA / mois », sous son nom (sa page, son formulaire de suppression). */
-    public function summaryLine(?string $locale = null): string
+    /**
+     * Sous son titre, sur sa page et son formulaire de suppression : « Pack 10 offres », sans son prix (décision
+     * 2026-12-17-page-pack-sans-prix) ; sans nom, c'est déjà son titre : `null`.
+     */
+    public function pageSubtitle(?string $locale = null): ?string
     {
-        return implode(' · ', array_filter([$this->titleLabel($locale), $this->priceLabel($locale)]));
+        $title = $this->titleLabel($locale);
+
+        return $title === $this->displayLabel($locale) ? null : $title;
     }
 
     /** Son nom, donné par son détenteur (décision 2026-12-15-nom-du-pack) ; sans nom, « Pack 10 offres ». */
@@ -330,10 +374,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if ($this->expires_at === null || ! $this->isRunning()) {
             return true;
         }
-        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
-        $days = $model !== null && method_exists($model, 'extendDays') ? (int) $model::extendDays() : 7;
 
-        return (int) today()->diffInDays($this->expires_at->copy()->startOfDay()) <= $days;
+        return (int) today()->diffInDays($this->expires_at->copy()->startOfDay()) <= $this->extendDays();
     }
 
     /** Aucun abonnement encore. */

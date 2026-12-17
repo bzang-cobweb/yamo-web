@@ -57,21 +57,30 @@ class BookingEditForm extends OfferBookingForm
      */
     public function title(): ?string
     {
+        // Le titre de l'offre est sous celui de la barre : pas de titre (décision 2026-12-17-accepter-refuser-titre-type-offre).
         return $this->offer === null
             ? __('offer::booking.form.edit_title', ['request' => BookingNotification::requestLabel($this->editing?->type)])
-            : OfferCardTitle::of($this->offer, app()->getLocale())[0];
+            : null;
     }
 
-    /** L'action dans la barre : « Modifier la visite », « Modifier le séjour » (décision 2026-12-10-modifier-reservation-titre). */
+    /** « Visite », « Séjour » : ce qu'on modifie (décision 2026-12-17-accepter-refuser-titre-type-offre). */
     public function navigationTitle(): ?string
     {
-        return $this->editing === null ? null : (string) __('offer::booking.form.edit_panel.'.$this->editing->type->value);
+        return $this->editing?->type->label();
     }
 
-    /** Le titre centré. */
+    /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-17-accepter-refuser-titre-type-offre). */
+    public function navigationSubtitle(): ?string
+    {
+        $title = $this->offer === null ? '' : trim(OfferCardTitle::of($this->offer, app()->getLocale())[0]);
+
+        return $title === '' ? null : $title;
+    }
+
+    /** Le texte à gauche (décision 2026-12-17-annuler-modifier-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     public function subtitle(): ?string

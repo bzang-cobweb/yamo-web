@@ -145,8 +145,15 @@ class SubscriptionTest extends TestCase
         $detail = $this->api($admin, 'GET', $menu.'.subscription')->assertOk()->json();
         // Les pastilles de sa page : son affichage, « Paiement en attente » (décision 2026-12-17-page-abonnement-pastilles-du-partenaire).
         $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), [$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']]], [$detail['title'], $detail['subtitle'], $detail['header']['tags']]);
-        $this->assertSame(['plan', 'reference', 'payment', 'messages'], array_column($detail['data'], 'key'));
-        $this->assertSame([$taken->reference, 'Orange Money : 6 99 00 00 00.'], [$detail['data'][1]['description'], $detail['data'][2]['description']]);
+        // « Paiement » comme sur la page d'un pack, la même icône de billets : son prix, son panneau (sa formule, sa référence,
+        // comment payer) ; plus de ligne « Abonnement » (décision 2026-12-17-paiement-abonnement-comme-pack).
+        $this->assertSame(['payment', 'messages'], array_column($detail['data'], 'key'));
+        $payment = $detail['data'][0];
+        $this->assertSame(['subscription.pack.payment', (string) $partner->fresh()->subscription_pack_id, 'sheet', ['ios' => 'banknote', 'android' => 'payments']], [$payment['form'], $payment['record'], $payment['opens_in'], $payment['icon']]);
+        $this->assertSame('12 mois · 90 000 FCFA', preg_replace('/\s/u', ' ', (string) $payment['description']));
+        $panel = $this->api($admin, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id)->assertOk()->json('data');
+        $this->assertSame(['Abonnement', '12 mois · 90 000 FCFA', $taken->reference], [$panel['fields'][0]['label'], preg_replace('/\s/u', ' ', (string) $panel['fields'][0]['default']), $panel['fields'][1]['default']]);
+        $this->assertSame('Orange Money : 6 99 00 00 00.', $panel['description']);
         // Dans « Paiement » du fil : « Abonnement », les mois et le prix, pas « Pack » (décision
         // 2026-12-17-paiement-partenaire-abonnement).
         $line = $this->conversationPage($admin, $partner)->assertOk()->json('data.info_lines.0');

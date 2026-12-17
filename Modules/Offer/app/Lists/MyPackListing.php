@@ -113,22 +113,28 @@ class MyPackListing extends Listing
     {
         /** @var SubscriptionPack $record */
         $locale = app()->getLocale();
-        $tag = $record->statusTag($locale);
-        // Sans dates : la référence de son abonnement en attente, pour payer.
+        // Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs) : sa date est dedans.
+        $tags = $record->stateTags($locale);
+        // Pas en cours, un abonnement qui attend son paiement : sa référence, pour payer.
         $pending = $record->pendingSubscription();
-        // En cours, sa date est dans sa pastille ; terminé, « Terminé le … » ; sans dates, sa référence pour payer.
-        $detail = $record->isRunning() ? null : ($record->periodLabel($locale) ?? ($pending === null ? null : (string) __('subscription::subscription.pack.reference', ['reference' => $pending->reference], $locale)));
+        $detail = $record->isRunning() || $pending === null ? null : (string) __('subscription::subscription.pack.reference', ['reference' => $pending->reference], $locale);
 
         // Son nom, sinon « Pack 10 offres » (décision 2026-12-15-nom-du-pack).
-        return ListItem::make($record->getKey(), $record->displayLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
+        $item = ListItem::make($record->getKey(), $record->displayLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
             ->detail($detail)
             // Son prix par mois, comme le prix sur la carte d'une offre (« mettre prix dans cards mes packs »).
             ->highlight($record->priceLabel($locale))
             // Sa pastille au-dessus du titre (décision 2026-12-14-pastille-statut-pack).
-            ->tag($tag['label'], $tag['tone'])
+            ->tag($tags[0]['label'], $tags[0]['tone'])
             // Ouvre sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») ; la suppression est
             // dans son menu ⋮, pas sur sa carte (« cards mes packs enlever la suppression »).
             ->tap((string) __('subscription::subscription.pack.open'), link: PackSpaceMenu::link($record));
+        // « Paiement en attente » à côté (une prolongation à payer).
+        if (isset($tags[1])) {
+            $item->secondTag($tags[1]['label'], $tags[1]['tone']);
+        }
+
+        return $item;
     }
 
     /** La suppression de `$pack`, puis retour à la liste qui se recharge. */

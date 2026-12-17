@@ -140,9 +140,9 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(ProfileSubMenus::class)->add(PartnerSpaceMenu::PREFIX, fn (User $user, string $rest): ?array => app(PartnerSpaceMenu::class)->resolve($user, $rest));
         // Ses invitations ouvertes, en ligne grise sous « Mes partenaires » (décision 2026-12-05-invitations-en-attente-mes-partenaires).
         $links->addList('partners', fn (): string => __('partner::partner.member.mine'), fn (): string => MyPartnerListing::name(), group: 'partner', icon: ['ios' => 'person.3', 'android' => 'groups'], description: fn (User $user): ?string => PartnerInvitation::pendingLabel($user));
-        // « Tarifs » des partenaires, sous « Mes partenaires » dans « Espace partenaire », plutôt que dans son menu ⋮ (décision
-        // 2026-12-14-tarifs-partenaires-espace-partenaire).
-        $links->addList('partner_pricing', fn (): string => __('subscription::subscription.pricing.menu'), fn (): string => PartnerPricingListing::name(), group: 'partner', icon: ['ios' => 'creditcard', 'android' => 'credit_card'], description: fn (User $user): ?string => PartnerPricingListing::summary(CurrentCountry::get(), app()->getLocale()));
+        // « Abonnements » des partenaires (avant « Tarifs »), sous « Mes partenaires » dans « Espace partenaire », plutôt que
+        // dans son menu ⋮ (décisions 2026-12-14-tarifs-partenaires-espace-partenaire et 2026-12-17-tarifs-partenaires-abonnements).
+        $links->addList('partner_pricing', fn (): string => __('subscription::subscription.pricing.partner_menu'), fn (): string => PartnerPricingListing::name(), group: 'partner', icon: ['ios' => 'creditcard', 'android' => 'credit_card'], description: fn (User $user): ?string => PartnerPricingListing::summary(CurrentCountry::get(), app()->getLocale()));
     }
 
     /**

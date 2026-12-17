@@ -77,11 +77,12 @@ class SubscriptionPricingTest extends TestCase
 
         // Les partenaires.
         $partners = $this->pricing('partner')->json('data');
-        // Les partenaires gardent « Tarifs ».
-        $this->assertSame('Tarifs', $partners['title']);
-        $this->assertSame(['Partenaires', 'Un abonnement payé et validé pour être affiché.'], [$partners['heading']['title'], $partners['heading']['subtitle']]);
+        // « Abonnements », et en tête à quoi sert un abonnement, sans le type, comme « Packs » (décision
+        // 2026-12-17-tarifs-partenaires-abonnements).
+        $this->assertSame('Abonnements', $partners['title']);
+        $this->assertNull($partners['heading']['title'] ?? null);
+        $this->assertStringStartsWith("Un abonnement permet d'afficher votre partenaire", $partners['heading']['subtitle']);
         $this->assertEmpty($partners['section_tabs'] ?? []);
-        $this->assertSame('Un abonnement payé et validé pour être affiché.', $partners['heading']['subtitle']);
         $this->assertSame([(string) $partner->getKey()], array_column($partners['items'], 'id'));
 
         // Une formule d'un mois plus chère par mois : la pastille verte de l'économie, à droite (10 000 → 9 000 : −10 %).

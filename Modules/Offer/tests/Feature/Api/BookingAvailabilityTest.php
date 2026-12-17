@@ -281,7 +281,8 @@ class BookingAvailabilityTest extends TestCase
         // description ; centrés (décision 2026-11-22-formulaire-titre-navigation).
         // Le membre dans la barre ; la demande en titre, les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
         // « Accepter la visite / le séjour » dans la barre, le client en tête (décision 2026-12-10-accepter-visite-titre).
-        $this->assertSame('Accepter '.($chosen->type->value === 'visit' ? 'la visite' : 'le séjour'), $data['navigation_title']);
+        // Puis « Visite » ou « Séjour » (décision 2026-12-17-accepter-refuser-titre-type-offre).
+        $this->assertSame($chosen->type->value === 'visit' ? 'Visite' : 'Séjour', $data['navigation_title']);
         $this->assertSame([(string) $chosen->user->display_name, null, null, 'Accepter '.($chosen->type->value === 'visit' ? 'la visite' : 'le séjour')], [$data['avatar']['name'], $data['title'], $data['subtitle'], $data['submit']['label']]);
         $this->assertNull($data['description']);
         $this->assertSame('center', $data['title_align']);

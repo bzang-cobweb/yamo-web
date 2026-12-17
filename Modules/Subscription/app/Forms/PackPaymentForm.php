@@ -46,10 +46,20 @@ final class PackPaymentForm extends Form
         $status = $this->subscription->status;
 
         return [
-            Field::text('pack')
-                ->label(__('subscription::subscription.pack.page_title'))
-                ->default($this->pack->infoLine($this->subscription, $locale))
-                ->readonly(),
+            // Le pack d'un partenaire : « Abonnement », sa formule et son prix, comme sur sa page « Abonnement » (décision
+            // 2026-12-17-paiement-abonnement-comme-pack).
+            $this->pack->owner() !== null
+                ? Field::text('pack')
+                    ->label(__('subscription::subscription.form.field'))
+                    ->default(implode(' · ', [
+                        trans_choice('subscription::subscription.months', $this->subscription->months, ['count' => $this->subscription->months], $locale),
+                        $this->subscription->amount > 0 ? $this->subscription->formattedAmount($locale) : (string) __('subscription::subscription.free', [], $locale),
+                    ]))
+                    ->readonly()
+                : Field::text('pack')
+                    ->label(__('subscription::subscription.pack.page_title'))
+                    ->default($this->pack->infoLine($this->subscription, $locale))
+                    ->readonly(),
             Field::text('reference')
                 ->label(__('subscription::subscription.fields.reference'))
                 ->default($this->subscription->reference)

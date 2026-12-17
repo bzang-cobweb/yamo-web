@@ -206,7 +206,8 @@ class PackPurchaseTest extends TestCase
         $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/offers', ['offers' => [$draft->getKey()]])->assertNoContent();
         $this->assertSame($pack->expires_at->toDateString(), $draft->fresh()->expires_at->toDateString());
         $tag = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items.0.tag');
-        $this->assertSame(["En cours jusqu'au ".$pack->expires_at->locale('fr')->isoFormat('ll'), 'success'], [str_replace('’', "'", $tag['label']), $tag['tone']]);
+        // Comme un partenaire (décision 2026-12-17-pastilles-des-packs).
+        $this->assertSame(['Expire le '.$pack->expires_at->locale('fr')->isoFormat('ll'), 'success'], [$tag['label'], $tag['tone']]);
     }
 
     public function test_a_free_pack_from_pricing_starts_at_once_and_only_once_per_account(): void

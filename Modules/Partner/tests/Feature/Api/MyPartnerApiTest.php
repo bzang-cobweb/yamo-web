@@ -128,7 +128,7 @@ class MyPartnerApiTest extends TestCase
         $keys = array_column($menu, 'key');
         $this->assertSame(array_search('partners', $keys, true) + 1, array_search('partner_pricing', $keys, true));
         $pricing = collect($menu)->firstWhere('key', 'partner_pricing');
-        $this->assertSame(['Tarifs', 'subscription.pricing.partner', 'Espace partenaire'], [$pricing['label'], $pricing['list'], $pricing['group']['label']]);
+        $this->assertSame(['Abonnements', 'subscription.pricing.partner', 'Espace partenaire'], [$pricing['label'], $pricing['list'], $pricing['group']['label']]);
         // Sans formule de partenaire, pas de deuxième ligne.
         $this->assertNull($pricing['description']);
     }

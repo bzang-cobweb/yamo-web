@@ -68,7 +68,17 @@ class BookingAcceptForm extends Form
     /** L'action dans la barre : « Accepter la visite », « Accepter le séjour » (décision 2026-12-10-accepter-visite-titre). */
     public function navigationTitle(): ?string
     {
-        return $this->booking === null ? __('offer::booking.profile.accept_title') : (string) __('offer::booking.profile.accept_panel.'.$this->booking->type->value);
+        // « Visite », « Séjour » : ce qu'on accepter ; l'action est sur le bouton (décision
+        // 2026-12-17-accepter-refuser-titre-type-offre).
+        return $this->booking === null ? __('offer::booking.profile.accept_title') : $this->booking->type->label();
+    }
+
+    /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-17-accepter-refuser-titre-type-offre). */
+    public function navigationSubtitle(): ?string
+    {
+        $title = $this->booking === null ? '' : trim(ReviewPanel::title($this->booking));
+
+        return $title === '' ? null : $title;
     }
 
     /** Le client : sa photo, son nom, puis l'offre et les dates (décision 2026-12-10-accepter-visite-titre). */
@@ -81,7 +91,8 @@ class BookingAcceptForm extends Form
         // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total), et le client en une ligne : sa
         // note, ses séjours, s'il est identifié, depuis quand (décision 2026-12-10-repondre-profil-client).
         $locale = app()->getLocale();
-        $lines = array_filter([$avatar['subtitle'], $this->booking->answerSummary($locale), app(MemberProfile::class)->summary($this->booking->user, $locale)]);
+        // Le titre de l'offre est sous le titre de la barre : ici, le séjour seul.
+        $lines = array_filter([ReviewPanel::lines($this->booking), $this->booking->answerSummary($locale), app(MemberProfile::class)->summary($this->booking->user, $locale)]);
 
         return [...$avatar, 'subtitle' => implode("\n", $lines)];
     }

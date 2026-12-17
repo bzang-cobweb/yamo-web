@@ -54,7 +54,6 @@ final class PackSpaceMenu
     {
         $locale = $user->preferredLocale();
         $gate = Gate::forUser($user);
-        $tag = $pack->statusTag($locale);
         $thread = $pack->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
         $unread = $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
 
@@ -64,7 +63,7 @@ final class PackSpaceMenu
             $this->entry('name', (string) __('subscription::subscription.pack.name_label'), ['ios' => 'pencil', 'android' => 'edit'], $pack->name, ['form' => PackRenameForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet']),
             // « Paiement » : son abonnement à payer (sinon le dernier), sa référence et les indications de paiement.
             // Gratuit, rien à payer : « Gratuit » sans lien (« page pack pas de lien sur le bloc paiement si pack gratuit »).
-            ($purchase = $pack->purchase()) === null ? null : $this->entry('payment', (string) __('subscription::subscription.info.menu'), ['ios' => 'creditcard', 'android' => 'payments'], $pack->priceLabel($locale), (int) $purchase->amount === 0 ? ['info' => true] : ['form' => PackPaymentForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet']),
+            ($purchase = $pack->purchase()) === null ? null : $this->entry('payment', (string) __('subscription::subscription.info.menu'), ['ios' => 'banknote', 'android' => 'payments'], $pack->priceLabel($locale), (int) $purchase->amount === 0 ? ['info' => true] : ['form' => PackPaymentForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet']),
             // « Offres » : la liste de ses offres, sa page jusqu'ici (décision 2026-12-14-page-pack-liste).
             $this->entry('offers', (string) __('subscription::subscription.pack.offers_link'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $pack->occupiedLabel($locale), ['list' => OfferPackListing::name(), 'filter' => [OfferPackListing::PACK => (string) $pack->getKey()]]),
             // « Messages » : sa conversation avec l'équipe ; « 2 messages non lus » en deuxième ligne.
@@ -80,10 +79,12 @@ final class PackSpaceMenu
             'title' => (string) __('subscription::subscription.pack.page_title'),
             'header' => [
                 'title' => $pack->displayLabel($locale),
-                // « Pack 10 offres · 2 000 FCFA / mois ».
-                'subtitle' => $pack->summaryLine($locale),
+                // « Pack 10 offres », sans son prix : il est sur « Paiement » (décision 2026-12-17-page-pack-sans-prix) ; sans
+                // nom, c'est déjà son titre : rien.
+                'subtitle' => $pack->pageSubtitle($locale),
                 'subtitle_lines' => 1,
-                'tags' => [['label' => $tag['label'], 'tone' => $tag['tone']]],
+                // Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs).
+                'tags' => $pack->stateTags($locale),
             ],
             'data' => $links,
             // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans

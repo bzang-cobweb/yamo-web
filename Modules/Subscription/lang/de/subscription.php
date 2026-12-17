@@ -194,6 +194,12 @@ return [
         'per_month' => ':price / Monat',
         'count' => '{0} Kein Paket|{1} :count Paket|[2,*] :count Pakete',
         'running_until' => 'Läuft bis :date',
+        // Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs).
+        'expires_on' => 'Läuft am :date ab',
+        'expires_in' => 'Läuft in :count Tagen ab',
+        'expires_tomorrow' => 'Läuft morgen ab',
+        'expires_today' => 'Läuft heute ab',
+        'expired_on' => 'Abgelaufen am :date',
         'ended' => 'Beendet',
         'count_running' => '{0} Kein laufendes Paket|{1} :count laufendes Paket|[2,*] :count laufende Pakete',
         'line_pending' => '{1} :count ausstehend|[2,*] :count ausstehend',
@@ -262,6 +268,8 @@ return [
     'pricing' => [
         // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Preise',
+        // Celui des partenaires, dans « Espace partenaire » et en titre de leur liste (décision 2026-12-17-tarifs-partenaires-abonnements).
+        'partner_menu' => 'Abonnements',
         'from' => 'Ab :price pro Monat',
         'per_month' => ':price pro Monat',
         'trial_short' => 'Kostenlos testen',

@@ -52,7 +52,7 @@ final class PackDeleteForm extends Form
     /** « Pack 10 offres · 2 000 FCFA / mois ». */
     public function subtitle(): ?string
     {
-        return $this->pack?->summaryLine(app()->getLocale());
+        return $this->pack?->pageSubtitle(app()->getLocale());
     }
 
     /** « Supprimer ce pack ? Sa demande, ses paiements et ses messages… C'est définitif. » */

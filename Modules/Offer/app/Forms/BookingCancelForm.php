@@ -53,19 +53,30 @@ class BookingCancelForm extends BookingEditForm
     /** L'action dans la barre : « Annuler la visite », « Annuler le séjour » (décision 2026-12-10-annuler-visite-titre). */
     public function navigationTitle(): ?string
     {
-        return $this->editing === null ? null : (string) __('offer::booking.cancel.panel.'.$this->editing->type->value);
+        // « Visite », « Séjour » : ce qu'on annule ; l'action est sur le bouton (décision
+        // 2026-12-17-accepter-refuser-titre-type-offre).
+        return $this->editing?->type->label();
     }
 
-    /** « Annuler la demande de séjour » ou « de visite », en titre du formulaire. */
-    /** Le titre de l'offre (décision 2026-12-10-annuler-visite-titre). */
+    /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-17-accepter-refuser-titre-type-offre). */
+    public function navigationSubtitle(): ?string
+    {
+        $title = $this->offer === null ? '' : trim(OfferCardTitle::of($this->offer, app()->getLocale())[0]);
+
+        return $title === '' ? null : $title;
+    }
+
+    /**
+     * Pas de titre : le titre de l'offre est sous celui de la barre (décision 2026-12-17-accepter-refuser-titre-type-offre) ;
+     * sans demande, « Annuler la demande de séjour ».
+     */
     public function title(): ?string
     {
-        return $this->offer === null
-            ? __('offer::booking.cancel.label', ['request' => BookingNotification::requestLabel($this->editing?->type)])
-            : OfferCardTitle::of($this->offer, app()->getLocale())[0];
+        return $this->editing === null ? __('offer::booking.cancel.label', ['request' => BookingNotification::requestLabel(null)]) : null;
     }
 
     /** Le type et les dates, sous le titre, comme partout (« Visite le … », décision 2026-12-10-repondre-voyageurs-total). */
+    /** Le type et les dates en sous-titre, « Visite le … » (« pour annuler la visite les dates en sous-titre »). */
     public function subtitle(): ?string
     {
         return $this->editing?->threadSubtitle(app()->getLocale());
@@ -77,10 +88,10 @@ class BookingCancelForm extends BookingEditForm
         return null;
     }
 
-    /** Le titre et le sous-titre centrés (décision 2026-12-08-annuler-proprietaire-titre). */
+    /** Le texte à gauche (décision 2026-12-17-annuler-modifier-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** Le verbe et l'objet, comme la barre : « Annuler la visite » (décision 2026-12-10-boutons-verbe). */
