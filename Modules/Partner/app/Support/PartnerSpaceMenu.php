@@ -95,20 +95,15 @@ final class PartnerSpaceMenu
             $links[] = $this->entry('validation', __('partner::partner.space.validation'), ['ios' => 'checkmark.seal', 'android' => 'verified'], $line, ['link' => $last]);
         }
         // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
-        // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours) : pour qui le gère, son fil
-        // d'abonnement, sinon les formules, sinon la page « Abonnement » ; pour les autres comptes, une ligne à lire.
-        // Le même lien que la page d'une offre (`ExtendAction::pageTarget`, décision 2026-12-05-page-offre).
-        // Quand il peut en choisir un : « Choisir un abonnement » en panneau, avant son fil (« lien abonnement ouvre un panel
-        // avec comme titre choisir abonnement », décision 2026-12-16-partenaire-choisir-un-abonnement).
+        // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours).
+        // Pour les autres comptes, le même lien que la page d'une offre (`ExtendAction::pageTarget`, décision
+        // 2026-12-05-page-offre) : une ligne à lire.
         $allowed = Gate::forUser($user)->allows('extend', $partner);
-        $extend = $partner->isPublishedForDisplay() ? ExtendAction::record($partner, $allowed) : null;
-        // Un abonnement déjà pris, pour qui le gère : sa page, son détail et son statut (décision
-        // 2026-12-17-page-abonnement-partenaire).
-        $subscription = match (true) {
-            $this->showsSubscription($user, $partner) => ['menu' => self::name($partner).'.subscription'],
-            $extend !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet'],
-            default => ExtendAction::pageTarget($partner, $user, $allowed),
-        };
+        // Pour qui le gère, toujours sa page « Abonnement » : son détail et son statut, ou, sans abonnement encore, de quoi en
+        // choisir un (décisions 2026-12-17-page-abonnement-partenaire et 2026-12-17-abonnement-partenaire-toujours-en-page).
+        $subscription = $this->showsSubscription($user, $partner)
+            ? ['menu' => self::name($partner).'.subscription']
+            : ExtendAction::pageTarget($partner, $user, $allowed);
         if ($subscription !== null) {
             $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $subscription);
         }
@@ -159,7 +154,7 @@ final class PartnerSpaceMenu
                 // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte) ;
                 // jamais affiché encore (sans dates), « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
                 // Aucun abonnement encore : « Choisir un abonnement » aussi (décision 2026-12-05-page-offre-abonnement-fil).
-                ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend]
+                ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), ...self::plansPage($extend)]
                 : null,
             // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
             // la voient les visiteurs, pour tous ses comptes ; « Supprimer » est un lien du contenu.
@@ -203,11 +198,14 @@ final class PartnerSpaceMenu
         return ['title' => __('partner::partner.space.information'), 'data' => $links];
     }
 
-    /** Qui gère ses abonnements (ses administrateurs), quand il en a déjà un. */
+    /** Qui gère ses abonnements (ses administrateurs), quand il en a déjà un ou qu'il est validé. */
     private function showsSubscription(User $user, Partner $partner): bool
     {
-        return $partner->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())
-            && $partner->subscriptions()->exists();
+        if (! $partner->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
+            return false;
+        }
+
+        return $partner->isPublishedForDisplay() || $partner->subscriptions()->exists();
     }
 
     /**
@@ -224,6 +222,10 @@ final class PartnerSpaceMenu
             return null;
         }
         $locale = app()->getLocale();
+        $extend = ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner));
+        if ($partner->hasNoSubscriptionYet()) {
+            return $this->noSubscription($partner, $extend);
+        }
         $shown = $partner->pendingSubscription()
             ?? $partner->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first()
             ?? $partner->subscriptions()->latest('id')->first();
@@ -233,7 +235,6 @@ final class PartnerSpaceMenu
         $pack = $partner->subscriptionPack;
         $thread = $pack?->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
         $unread = $pack === null ? 0 : $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
-        $extend = ExtendAction::record($partner, Gate::forUser($user)->allows('extend', $partner));
 
         $rows = array_values(array_filter([
             $this->row('plan', __('subscription::subscription.form.field'), implode(' · ', [
@@ -258,8 +259,36 @@ final class PartnerSpaceMenu
             // Sa pastille de statut : « Paiement en attente », « Validé », « Refusé ».
             'header' => ['tags' => [['label' => $pending ? (string) __('subscription::subscription.card_pending') : $shown->status->label(), 'tone' => $shown->status->tone()]]],
             'data' => $rows,
-            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.extend'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend],
+            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.extend'), ...self::plansPage($extend)],
         ];
+    }
+
+    /**
+     * « Abonnement » sans abonnement encore : son affichage en pastille, « Aucun abonnement » et à quoi il sert ; en bas,
+     * « Choisir un abonnement » quand c'est possible (décision 2026-12-17-abonnement-partenaire-toujours-en-page).
+     *
+     * @return array<string, mixed>
+     */
+    private function noSubscription(Partner $partner, ?string $extend): array
+    {
+        return [
+            'title' => (string) __('subscription::subscription.form.choose_title'),
+            'subtitle' => (string) $partner->getTranslation('name', app()->getLocale()),
+            'header' => ['tags' => [$partner->displayTag()]],
+            'data' => [$this->row('none', __('partner::partner.space.no_subscription'), (string) __('subscription::subscription.form.partner_intro'), null, ['ios' => 'creditcard', 'android' => 'credit_card'])],
+            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.choose'), ...self::plansPage($extend)],
+        ];
+    }
+
+    /**
+     * Les formules d'un partenaire, en page (`/profile/page/…`, poussée avec sa flèche de retour) plutôt qu'en modale
+     * (décision 2026-12-17-abonnement-partenaire-toujours-en-page).
+     *
+     * @return array{link: string}
+     */
+    private static function plansPage(string $record): array
+    {
+        return ['link' => '/profile/page/'.SubscriptionExtendForm::name().'?record='.rawurlencode($record)];
     }
 
     /** « Le 26 nov. 2026 16:31 », la date de sa dernière modification, sous « Historique ». */

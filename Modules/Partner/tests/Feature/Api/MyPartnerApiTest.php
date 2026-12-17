@@ -228,8 +228,8 @@ class MyPartnerApiTest extends TestCase
         $this->assertTrue($list['menu']);
         // Le statut au-dessus du nom, pas sur le logo (décision 2026-11-24-mes-partenaires-comme-partenaires).
         $this->assertSame(['Déménageurs du Wouri', 'En validation', 'warning', false], [$item['title'], $item['tag']['label'], $item['tag']['tone'], $item['tag']['on_image'] ?? false]);
-        // Juste avant le nom, à côté du logo (décision 2026-12-16-mes-partenaires-pastille-avant-le-nom).
-        $this->assertSame('above', $item['tag']['position'] ?? null);
+        // Sur la première ligne de la carte, sans position imposée (décision 2026-12-17-mes-partenaires-pastilles-premiere-ligne).
+        $this->assertNull($item['tag']['position'] ?? null);
         // La carte ouvre la page du partenaire (décision 2026-12-05-page-partenaire).
         $this->assertSame([1, '/profile/menu/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
         // Le logo en entier, à gauche, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
@@ -396,9 +396,15 @@ class MyPartnerApiTest extends TestCase
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : « Validé », et validé sans dates, plus de période posée à
         // sa validation (décision 2026-12-05-sans-abonnement-gratuit) : « Pas affiché », en gris ; pas de ligne de période.
         // Validé : plus de « Validé », son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
-        $this->assertSame(['Pas affiché', 'neutral', 'above'], [$card()['tag']['label'], $card()['tag']['tone'], $card()['tag']['position']]);
+        $this->assertSame(['Pas affiché', 'neutral', null], [$card()['tag']['label'], $card()['tag']['tone'], $card()['tag']['position'] ?? null]);
         $this->assertNull($card()['second_tag'] ?? null);
         $this->assertNull($card()['detail'] ?? null);
+        // Un abonnement choisi qui attend son paiement : « Paiement en attente », en orange, à côté de son affichage, comme sur
+        // sa page (décision 2026-12-17-mes-partenaires-paiement-en-attente).
+        $plan = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 3, 'price' => 27000, 'active' => true]);
+        $this->asUser($user)->postJson("/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertOk();
+        $this->assertSame(['Pas affiché', 'Paiement en attente', 'warning'], [$card()['tag']['label'], $card()['second_tag']['label'], $card()['second_tag']['tone']]);
+        UserSubscription::query()->delete();
         // Ses clics, une main et le nombre (décision 2026-12-03-mes-partenaires-clics).
         $this->assertSame(['count' => 3, 'label' => '3 clics', 'beside_rating' => true], $card()['clicks']);
         $this->assertSame([], $card()['counters'] ?? []);

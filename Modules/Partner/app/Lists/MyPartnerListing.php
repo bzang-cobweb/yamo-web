@@ -19,7 +19,7 @@ use Modules\Partner\Support\ReceivedInvitationsMenu;
 /**
  * « Mes partenaires » (décision 2026-11-24-partenaires-par-les-membres) : ceux qu'administre le compte, dans le
  * pays courant ; pour chacun, son logo, son nom, son statut (« En validation », « En attente de paiement », « Refusé »,
- * et, publié, « Affiché » ou « Pas affiché ») juste avant le nom ; la carte ouvre sa page ; le menu ⋮ : « Modifier », et
+ * et, publié, « Affiché » ou « Pas affiché ») sur la première ligne de la carte ; la carte ouvre sa page ; le menu ⋮ : « Modifier », et
  * « Retirer » pour un administrateur (`is_admin`) (décision 2026-11-24-mes-partenaires-cartes). En tête,
  * « 3 partenaires » ; en bas, « Ajouter un partenaire ».
  */
@@ -130,15 +130,20 @@ class MyPartnerListing extends Listing
             ->image(MediaUrl::onRequestHost($record->logoUrl('list')))
             ->imageSide()
             ->tag($status, $tone)
-            // Le statut juste avant le nom, à côté du logo (décision 2026-12-16-mes-partenaires-pastille-avant-le-nom,
-            // à la place de « après le nom », décision 2026-12-14-mes-partenaires-statut-sous-le-nom).
-            ->tagAbove()
+            // Ses pastilles (son affichage, « Paiement en attente ») seules sur la première ligne de la carte, sur toute sa
+            // largeur, au-dessus du logo et du nom (décision 2026-12-17-mes-partenaires-pastilles-premiere-ligne, à la place de
+            // « sous le nom », décision 2026-12-17-mes-partenaires-statut-sous-le-nom).
             ->subtitleLines(1)
             // Toucher la carte ouvre sa page, présentée comme le profil : ses pastilles, puis « Informations », « Validation »,
             // « Abonnement » (décision 2026-12-05-page-partenaire, à la place des messages).
             // Plus de « Voir » dans le menu : « Page publique » est sur la page du partenaire (décision
             // 2026-12-05-page-partenaire-page-publique).
             ->link(PartnerSpaceMenu::link($record));
+        // Un abonnement qui attend son paiement : « Paiement en attente » à côté, comme sur sa page (décision
+        // 2026-12-17-mes-partenaires-paiement-en-attente).
+        if ($record->pendingSubscription() !== null) {
+            $item->secondTag((string) __('subscription::subscription.pack.awaiting_payment'), 'warning');
+        }
         // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
         // 2026-12-05-carte-partenaire-sans-modifier-abonnement).
 
