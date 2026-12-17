@@ -119,7 +119,10 @@ class MyPartnerListing extends Listing
         // En ligne, avec sa fin d'affichage : « En ligne jusqu'au 23 févr. 2027 » (décision 2026-12-03-statut-en-ligne-jusqu-au).
         // Deux pastilles : sa validation, et validé, son affichage (décision 2026-12-05-deux-pastilles).
         // Validé, plus de « Validé » : son affichage seul (décision 2026-12-14-mes-partenaires-sans-valide).
-        ['label' => $status, 'tone' => $tone] = $record->isPublishedForDisplay() ? $record->displayTag() : $record->statusTag();
+        // Ses pastilles, la même règle que sa page (`Partner::stateTags()`) : expiré avec un paiement en attente, celle-ci
+        // seule (décision 2026-12-17-expire-masque-si-paiement-en-attente).
+        $tags = $record->stateTags();
+        ['label' => $status, 'tone' => $tone] = $tags[0];
         $locale = app()->getLocale();
 
         // Comme la page « Partenaires » : le logo à gauche, le statut au-dessus du nom, puis une ligne (slogan, sinon
@@ -141,8 +144,8 @@ class MyPartnerListing extends Listing
             ->link(PartnerSpaceMenu::link($record));
         // Un abonnement qui attend son paiement : « Paiement en attente » à côté, comme sur sa page (décision
         // 2026-12-17-mes-partenaires-paiement-en-attente).
-        if ($record->pendingSubscription() !== null) {
-            $item->secondTag((string) __('subscription::subscription.pack.awaiting_payment'), 'warning');
+        if (isset($tags[1])) {
+            $item->secondTag($tags[1]['label'], $tags[1]['tone']);
         }
         // Plus de « Modifier » sur la carte : « Informations » de la page du partenaire (décision
         // 2026-12-05-carte-partenaire-sans-modifier-abonnement).

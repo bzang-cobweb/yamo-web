@@ -106,7 +106,11 @@ final class PartnerSpaceMenu
             ? ['menu' => self::name($partner).'.subscription']
             : ExtendAction::pageTarget($partner, $user, $allowed);
         if ($subscription !== null) {
-            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $partner->displayTag()['label'], $subscription);
+            // Sa deuxième ligne dit ses pastilles d'abonnement : « Expire dans 3 jours · Paiement en attente », « Paiement en
+            // attente » seul s'il a expiré (décision 2026-12-17-expire-masque-si-paiement-en-attente) ; pas encore validé,
+            // son affichage (« Pas affiché »).
+            $line = $partner->isPublishedForDisplay() ? implode(' · ', array_column($partner->stateTags(), 'label')) : $partner->displayTag()['label'];
+            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $line, $subscription);
         }
 
         $logo = $partner->logoUrl('list');
@@ -204,10 +208,7 @@ final class PartnerSpaceMenu
      */
     private function tags(Partner $partner): array
     {
-        return array_values(array_filter([
-            $partner->isPublishedForDisplay() ? $partner->displayTag() : $partner->statusTag(),
-            $partner->pendingSubscription() !== null ? ['label' => (string) __('subscription::subscription.pack.awaiting_payment'), 'tone' => 'warning'] : null,
-        ]));
+        return $partner->stateTags();
     }
 
     /** Qui gère ses abonnements (ses administrateurs), quand il en a déjà un ou qu'il est validé. */

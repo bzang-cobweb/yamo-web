@@ -271,6 +271,25 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
         return ['label' => __('partner::partner.member.status.hidden'), 'tone' => 'neutral'];
     }
 
+    /**
+     * Ses pastilles, les mêmes sur sa carte, sa page et sa page « Abonnement » (décision
+     * 2026-12-17-page-partenaire-pastilles-comme-la-carte) : pas encore validé, sa validation ; validé, son affichage ; puis
+     * « Paiement en attente » quand un abonnement attend son paiement. Expiré avec un paiement en attente : « Paiement en
+     * attente » seul, plus « Expiré le … » (décision 2026-12-17-expire-masque-si-paiement-en-attente).
+     *
+     * @return list<array{label: string, tone: string}>
+     */
+    public function stateTags(): array
+    {
+        $pending = $this->pendingSubscription() !== null;
+        $expired = $this->isPublishedForDisplay() && $this->hasDisplayPeriod() && $this->isDisplayStarted() && ! $this->isInDisplayPeriod();
+
+        return array_values(array_filter([
+            $pending && $expired ? null : ($this->isPublishedForDisplay() ? $this->displayTag() : $this->statusTag()),
+            $pending ? ['label' => (string) __('subscription::subscription.pack.awaiting_payment'), 'tone' => 'warning'] : null,
+        ]));
+    }
+
     /** Validé : il peut prendre un abonnement, qui l'affiche (décision 2026-12-05-sans-abonnement-gratuit). */
     public function isPublishedForDisplay(): bool
     {

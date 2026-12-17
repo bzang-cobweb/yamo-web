@@ -157,6 +157,8 @@ class SubscriptionTest extends TestCase
         // Sur sa page, « Paiement en attente » en pastille (décision 2026-12-16-page-partenaire-pastilles).
         // Après son affichage, comme sa carte (décision 2026-12-17-page-partenaire-pastilles-comme-la-carte).
         $this->assertSame([$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']], $this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('header.tags'));
+        // La deuxième ligne de « Abonnement » le dit aussi (décision 2026-12-17-expire-masque-si-paiement-en-attente).
+        $this->assertSame($partner->fresh()->displayTag()['label'].' · Paiement en attente', collect($this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->json('data'))->firstWhere('key', 'subscription')['description']);
         // Par son pack d'une place (décision 2026-12-16-pack-partenaire).
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, (int) $partner->fresh()->subscription_pack_id], [$taken->status, $taken->amount, $taken->currency, $taken->months, (int) $taken->subscription_pack_id]);
         // Dans sa conversation, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non

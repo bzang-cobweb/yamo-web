@@ -58,6 +58,14 @@ class DemoPartnersCommandTest extends TestCase
         $this->assertNull($partners['Déménageurs du Wouri']->pendingSubscription());
         $this->assertFalse($partners['Clim Express']->isInDisplayPeriod());
         $this->assertNotNull($partners['Clim Express']->pendingSubscription());
+        // Ses pastilles (carte, page, page « Abonnement ») : expiré avec un paiement en attente, « Paiement en attente »
+        // seul ; en cours, son affichage puis « Paiement en attente » ; expiré sans paiement, « Expiré le … » (décision
+        // 2026-12-17-expire-masque-si-paiement-en-attente).
+        $labels = fn (string $name): array => array_column($partners[$name]->stateTags(), 'label');
+        $this->assertSame(['Paiement en attente'], $labels('Clim Express'));
+        $this->assertSame(['Expire dans 3 jours', 'Paiement en attente'], $labels('Traiteur de Bonanjo'));
+        $this->assertStringStartsWith('Expiré le ', $labels('Déménageurs du Wouri')[0]);
+        $this->assertCount(1, $labels('Déménageurs du Wouri'));
         // Leurs packs : un chacun, sauf ceux qui n'ont jamais été acceptés, détenus par l'administrateur.
         $this->assertSame(5, SubscriptionPack::query()->where('type', 'partner')->where('user_id', $admin->getKey())->count());
         $this->assertSame(2, UserSubscription::query()->where('status', 'pending')->count());
