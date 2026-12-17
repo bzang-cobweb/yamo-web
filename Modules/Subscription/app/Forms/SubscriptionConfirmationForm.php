@@ -29,12 +29,12 @@ final class SubscriptionConfirmationForm extends Form
     }
 
     /**
-     * Le lien de l'app vers l'étape de confirmation de `$subscription`, rendu par l'envoi (`next`) : en page, comme les
-     * formules d'où il vient (décision 2026-12-17-abonnement-partenaire-toujours-en-page).
+     * Le lien de l'app vers l'étape de confirmation de `$subscription`, rendu par l'envoi (`next`) : dans le panneau des
+     * formules d'où il vient (décision 2026-12-17-formules-partenaire-en-panneau).
      */
     public static function link(UserSubscription $subscription): string
     {
-        return '/profile/page/'.self::name().'?record='.$subscription->getKey();
+        return '/profile/'.self::name().'?record='.$subscription->getKey();
     }
 
     public function forRecord(string $key): static

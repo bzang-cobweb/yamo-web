@@ -13,6 +13,7 @@ use Modules\Auth\Support\ProfileSubMenus;
 use Modules\Conversation\Lists\ConversationListing;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Support\CurrentCountry;
+use Modules\Partner\Console\DemoPartnersCommand;
 use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Partner\Console\ResetPartnersCommand;
 use Modules\Partner\Console\StartPartnerThreadsCommand;
@@ -156,7 +157,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
      * @var string[]
      */
     /** @var list<class-string> */
-    protected array $commands = [StartPartnerThreadsCommand::class, ResetPartnersCommand::class, PurgeExpiredInvitationsCommand::class];
+    protected array $commands = [StartPartnerThreadsCommand::class, ResetPartnersCommand::class, DemoPartnersCommand::class, PurgeExpiredInvitationsCommand::class];
 
     /**
      * Provider classes to register.

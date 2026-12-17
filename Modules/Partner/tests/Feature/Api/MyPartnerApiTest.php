@@ -411,10 +411,10 @@ class MyPartnerApiTest extends TestCase
         // Affiché, sa fin d'affichage dans la seconde pastille ; plus de pastille rouge « Expire dans … » (décision
         // 2026-12-03-sans-pastille-expire).
         // Les 7 derniers jours, un compte à rebours (décision 2026-12-03-statut-compte-a-rebours).
-        $until = fn (int $days): string => "Affiché jusqu'au ".today()->addDays($days)->locale('fr')->isoFormat('ll');
+        $until = fn (int $days): string => 'Expire le '.today()->addDays($days)->locale('fr')->isoFormat('ll');
         // Sa fin passée, il n'est plus affiché : « Expiré le … », comme une offre (décisions 2026-12-03-periode-affichage-toujours
         // et 2026-12-04-partenaire-pastille-sans-paiement).
-        foreach ([0 => "Affiché, expire aujourd'hui", 1 => 'Affiché, expire demain', 5 => 'Affiché, expire dans 5 jours', 7 => 'Affiché, expire dans 7 jours', 8 => $until(8), -1 => 'Expiré le '.today()->subDay()->locale('fr')->isoFormat('ll')] as $days => $label) {
+        foreach ([0 => "Expire aujourd'hui", 1 => 'Expire demain', 5 => 'Expire dans 5 jours', 7 => 'Expire dans 7 jours', 8 => $until(8), -1 => 'Expiré le '.today()->subDay()->locale('fr')->isoFormat('ll')] as $days => $label) {
             $partner->update(['expires_at' => today()->addDays($days)]);
             $this->assertSame([$label, $days < 0 ? 'neutral' : 'success'], [$card()['tag']['label'], $card()['tag']['tone']]);
             $this->assertNull($card()['second_tag'] ?? null);
@@ -446,7 +446,7 @@ class MyPartnerApiTest extends TestCase
         // 2026-12-04-partenaire-pastille-sans-paiement).
         $this->assertSame(['En validation', 'warning'], $tags['Paiement']);
         // Validé : plus de « Validé », son affichage à sa place (décision 2026-12-14-mes-partenaires-sans-valide).
-        $this->assertSame(["Affiché jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'success'], $tags['Affiché']);
+        $this->assertSame(['Expire le '.today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'success'], $tags['Affiché']);
         $this->assertSame(['Affiché à partir du '.now()->addMonth()->locale('fr')->isoFormat('ll'), 'neutral'], $tags['À venir']);
         // Plus de seconde pastille.
         $this->assertSame([null, null, null, null], array_values($displays));

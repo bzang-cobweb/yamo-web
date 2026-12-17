@@ -150,15 +150,10 @@ class SubscriptionExtendForm extends Form
         // « Choisir un pack » d'une offre : son nom sous le titre du panneau, plus dans le contenu (« déplacer le titre de
         // l'offre comme sous-titre du panel »).
         // Un partenaire, de même (« sous-titre le nom du partenaire »).
-        if ($this->target instanceof Packable) {
+        // Un partenaire, plus de titre dans le contenu : ses pastilles sont sur sa page (décision
+        // 2026-12-17-abonnement-partenaire-sans-titre).
+        if ($this->target instanceof Packable || $this->isPartnerLike()) {
             return null;
-        }
-        // Un partenaire : le texte de sa pastille d'affichage (« Expiré le 8 déc. 2026 », « Pas affiché »), son nom étant sous
-        // le titre de la barre (décision 2026-12-17-abonnement-partenaire-titre-pastille).
-        if ($this->isPartnerLike()) {
-            $label = method_exists($this->target, 'displayTag') ? trim((string) ($this->target->displayTag()['label'] ?? '')) : '';
-
-            return $label === '' ? null : $label;
         }
         $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
 

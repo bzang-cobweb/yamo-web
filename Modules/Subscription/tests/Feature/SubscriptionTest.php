@@ -95,14 +95,14 @@ class SubscriptionTest extends TestCase
         // 2026-12-05-page-partenaire-prolonger).
         $footer = fn (User $user): ?array => $this->api($user, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('footer');
         // Aucun abonnement encore : « Choisir un abonnement » (décision 2026-12-05-page-offre-abonnement-fil).
-        $this->assertSame(['label' => 'Choisir un abonnement', 'link' => '/profile/page/subscription.extend?record=partner.'.$partner->getKey()], $footer($admin));
+        $this->assertSame(['label' => 'Choisir un abonnement', 'form' => 'subscription.extend', 'record' => 'partner.'.$partner->getKey(), 'opens_in' => 'sheet'], $footer($admin));
         $this->assertNull($footer($member));
         $this->assertSame([], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.actions'));
         // Sa page « Abonnement » : son nom, la pastille d'affichage de sa carte en note (décisions
         // 2026-12-04-page-abonnement-note-statut et 2026-12-05-deux-pastilles).
         $heading = $this->api($admin, 'GET', '/api/v1/lists/subscription.history?'.http_build_query(['filter' => ['target' => 'partner.'.$partner->getKey()]]))->assertOk()->json('data.heading');
         $this->assertSame([$partner->getTranslation('name', 'fr'), null], [$heading['title'], $heading['subtitle']]);
-        $this->assertSame('Affiché, expire dans 2 jours', $heading['note']);
+        $this->assertSame('Expire dans 2 jours', $heading['note']);
         $this->assertSame($heading['note'], $this->api($admin, 'GET', '/api/v1/lists/partner.mine')->json('data.items.0.tag.label'));
         $this->api($member, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => $plan->getKey()])->assertForbidden();
         // Un abonnement d'offre ne prolonge pas un partenaire.
@@ -113,8 +113,8 @@ class SubscriptionTest extends TestCase
         $this->assertNull($form['notice']);
         // « Choisir un abonnement » en titre du panneau, son nom dessous, plus dans le contenu ; ses formules dans une liste,
         // une seule, sans recherche (décision 2026-12-16-partenaire-choisir-un-abonnement).
-        // En titre, le texte de sa pastille d'affichage (décision 2026-12-17-abonnement-partenaire-titre-pastille).
-        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), $partner->displayTag()['label'], null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
+        // Sans titre dans le contenu (décision 2026-12-17-abonnement-partenaire-sans-titre).
+        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), null, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
         $field = collect($form['fields'])->firstWhere('name', 'subscription');
         $this->assertSame(['multiselect', 'list', 1, false], [$field['type'], $field['display'], $field['max_selected'], $field['searchable'] ?? false]);
         $this->assertContains((string) $plan->getKey(), array_column($field['options'], 'value'));
@@ -126,7 +126,7 @@ class SubscriptionTest extends TestCase
         // Envoyée par la liste, dans un tableau ; la réponse donne le lien de l'étape suivante.
         $next = $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertOk()->json('next');
         $taken = UserSubscription::query()->sole();
-        $this->assertSame('/profile/page/subscription.confirmation?record='.$taken->getKey(), $next);
+        $this->assertSame('/profile/subscription.confirmation?record='.$taken->getKey(), $next);
         // L'étape de confirmation de cet achat : d'abord le succès, en titre et en texte ; ensuite les informations de
         // paiement, en lecture seule ; sans bouton. Un simple membre, non.
         $confirm = $this->api($admin, 'GET', '/api/v1/forms/subscription.confirmation?record='.$taken->getKey())->assertOk()->json('data');
@@ -143,7 +143,8 @@ class SubscriptionTest extends TestCase
         $menu = '/api/v1/auth/me/menu/partner.'.$partner->getKey();
         $this->assertSame('partner.'.$partner->getKey().'.subscription', collect($this->api($admin, 'GET', $menu)->json('data'))->firstWhere('key', 'subscription')['menu']);
         $detail = $this->api($admin, 'GET', $menu.'.subscription')->assertOk()->json();
-        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), [['label' => 'Paiement en attente', 'tone' => 'warning']]], [$detail['title'], $detail['subtitle'], $detail['header']['tags']]);
+        // Les pastilles de sa page : son affichage, « Paiement en attente » (décision 2026-12-17-page-abonnement-pastilles-du-partenaire).
+        $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), [$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']]], [$detail['title'], $detail['subtitle'], $detail['header']['tags']]);
         $this->assertSame(['plan', 'reference', 'payment', 'messages'], array_column($detail['data'], 'key'));
         $this->assertSame([$taken->reference, 'Orange Money : 6 99 00 00 00.'], [$detail['data'][1]['description'], $detail['data'][2]['description']]);
         // Dans « Paiement » du fil : « Abonnement », les mois et le prix, pas « Pack » (décision
@@ -154,7 +155,8 @@ class SubscriptionTest extends TestCase
         $this->assertNull($detail['footer']);
         $this->api($member, 'GET', $menu.'.subscription')->assertNotFound();
         // Sur sa page, « Paiement en attente » en pastille (décision 2026-12-16-page-partenaire-pastilles).
-        $this->assertContains('Paiement en attente', array_column($this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('header.tags'), 'label'));
+        // Après son affichage, comme sa carte (décision 2026-12-17-page-partenaire-pastilles-comme-la-carte).
+        $this->assertSame([$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']], $this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('header.tags'));
         // Par son pack d'une place (décision 2026-12-16-pack-partenaire).
         $this->assertSame([SubscriptionStatusEnum::PENDING, 90000, 'XAF', 12, (int) $partner->fresh()->subscription_pack_id], [$taken->status, $taken->amount, $taken->currency, $taken->months, (int) $taken->subscription_pack_id]);
         // Dans sa conversation, « Prolonger » au menu ⋮ seulement quand il est proposé : en attente de paiement, non

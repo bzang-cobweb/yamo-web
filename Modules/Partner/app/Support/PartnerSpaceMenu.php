@@ -137,14 +137,10 @@ final class PartnerSpaceMenu
                 // 2026-12-05-page-partenaire-slogan-seul).
                 'subtitle' => $partner->slogan($locale),
                 'subtitle_lines' => 1,
-                // Ses pastilles, revenues (« il manque les pastilles validé/refusé et affiché jusqu'au/pas affiché/en attente de
-                // paiement », décision 2026-12-16-page-partenaire-pastilles) : sa validation ; validé, son affichage ; un
-                // abonnement qui attend son paiement.
-                'tags' => array_values(array_filter([
-                    $partner->statusTag(),
-                    $partner->isPublishedForDisplay() ? $partner->displayTag() : null,
-                    $partner->pendingSubscription() !== null ? ['label' => (string) __('subscription::subscription.pack.awaiting_payment'), 'tone' => 'warning'] : null,
-                ])),
+                // Comme sa carte de « Mes partenaires » : pas encore validé, sa validation seule (« En validation »,
+                // « Refusé ») ; validé, plus de « Validé » mais son affichage, puis « Paiement en attente » quand un abonnement
+                // attend son paiement (décision 2026-12-17-page-partenaire-pastilles-comme-la-carte).
+                'tags' => $this->tags($partner),
             ],
             'data' => $links,
             // En bas, « Prolonger », quand il est proposé (un administrateur, validé, dans ses derniers jours, fini ou sans
@@ -154,7 +150,7 @@ final class PartnerSpaceMenu
                 // « Prolonger l'abonnement » : ce qui est prolongé, dit sur le bouton (décision 2026-12-05-page-partenaire-prolonger-texte) ;
                 // jamais affiché encore (sans dates), « Choisir un abonnement » (décision 2026-12-05-choisir-un-abonnement).
                 // Aucun abonnement encore : « Choisir un abonnement » aussi (décision 2026-12-05-page-offre-abonnement-fil).
-                ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), ...self::plansPage($extend)]
+                ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), ...self::plansSheet($extend)]
                 : null,
             // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
             // la voient les visiteurs, pour tous ses comptes ; « Supprimer » est un lien du contenu.
@@ -196,6 +192,20 @@ final class PartnerSpaceMenu
         }
 
         return ['title' => __('partner::partner.space.information'), 'data' => $links];
+    }
+
+    /**
+     * Ses pastilles, comme sa carte de « Mes partenaires », sur sa page et sa page « Abonnement » : pas encore validé, sa
+     * validation seule ; validé, son affichage ; puis « Paiement en attente » quand un abonnement attend son paiement.
+     *
+     * @return list<array{label: string, tone: string}>
+     */
+    private function tags(Partner $partner): array
+    {
+        return array_values(array_filter([
+            $partner->isPublishedForDisplay() ? $partner->displayTag() : $partner->statusTag(),
+            $partner->pendingSubscription() !== null ? ['label' => (string) __('subscription::subscription.pack.awaiting_payment'), 'tone' => 'warning'] : null,
+        ]));
     }
 
     /** Qui gère ses abonnements (ses administrateurs), quand il en a déjà un ou qu'il est validé. */
@@ -257,9 +267,11 @@ final class PartnerSpaceMenu
             'title' => (string) __('subscription::subscription.form.choose_title'),
             'subtitle' => (string) $partner->getTranslation('name', $locale),
             // Sa pastille de statut : « Paiement en attente », « Validé », « Refusé ».
-            'header' => ['tags' => [['label' => $pending ? (string) __('subscription::subscription.card_pending') : $shown->status->label(), 'tone' => $shown->status->tone()]]],
+            // Les pastilles de sa page (son affichage, « Paiement en attente ») ; un abonnement refusé, « Refusé » en plus
+            // (décision 2026-12-17-page-abonnement-pastilles-du-partenaire).
+            'header' => ['tags' => [...$this->tags($partner), ...($shown->status === SubscriptionStatusEnum::REFUSED ? [['label' => $shown->status->label(), 'tone' => $shown->status->tone()]] : [])]],
             'data' => $rows,
-            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.extend'), ...self::plansPage($extend)],
+            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.extend'), ...self::plansSheet($extend)],
         ];
     }
 
@@ -274,21 +286,21 @@ final class PartnerSpaceMenu
         return [
             'title' => (string) __('subscription::subscription.form.choose_title'),
             'subtitle' => (string) $partner->getTranslation('name', app()->getLocale()),
-            'header' => ['tags' => [$partner->displayTag()]],
+            'header' => ['tags' => $this->tags($partner)],
             'data' => [$this->row('none', __('partner::partner.space.no_subscription'), (string) __('subscription::subscription.form.partner_intro'), null, ['ios' => 'creditcard', 'android' => 'credit_card'])],
-            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.choose'), ...self::plansPage($extend)],
+            'footer' => $extend === null ? null : ['label' => __('partner::partner.space.choose'), ...self::plansSheet($extend)],
         ];
     }
 
     /**
-     * Les formules d'un partenaire, en page (`/profile/page/…`, poussée avec sa flèche de retour) plutôt qu'en modale
-     * (décision 2026-12-17-abonnement-partenaire-toujours-en-page).
+     * Les formules d'un partenaire, dans un panneau par-dessus sa page ou sa page « Abonnement » (décision
+     * 2026-12-17-formules-partenaire-en-panneau).
      *
-     * @return array{link: string}
+     * @return array{form: string, record: string, opens_in: string}
      */
-    private static function plansPage(string $record): array
+    private static function plansSheet(string $record): array
     {
-        return ['link' => '/profile/page/'.SubscriptionExtendForm::name().'?record='.rawurlencode($record)];
+        return ['form' => SubscriptionExtendForm::name(), 'record' => $record, 'opens_in' => 'sheet'];
     }
 
     /** « Le 26 nov. 2026 16:31 », la date de sa dernière modification, sous « Historique ». */

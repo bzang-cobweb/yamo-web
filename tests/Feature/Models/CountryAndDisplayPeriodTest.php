@@ -125,10 +125,10 @@ class CountryAndDisplayPeriodTest extends TestCase
         Setting::current()->update(['partner_extend_days' => 2]);
         $three = $partner(3);
         $this->assertFalse($three->canExtendDisplay());
-        $this->assertSame("Affiché jusqu'au ".today()->addDays(3)->locale('fr')->isoFormat('ll'), $three->displayUntilLabel('fr'));
+        $this->assertSame('Expire le '.today()->addDays(3)->locale('fr')->isoFormat('ll'), $three->displayUntilLabel('fr'));
         $two = $partner(2);
         $this->assertTrue($two->canExtendDisplay());
-        $this->assertSame('Affiché, expire dans 2 jours', $two->displayUntilLabel('fr'));
+        $this->assertSame('Expire dans 2 jours', $two->displayUntilLabel('fr'));
 
         // Les offres gardent le leur.
         Setting::current()->update(['offer_extend_days' => 10]);

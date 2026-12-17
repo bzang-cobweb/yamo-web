@@ -250,7 +250,7 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
 
     /**
      * Son affichage, que donne un abonnement validé (décisions 2026-12-05-deux-pastilles et
-     * 2026-12-05-sans-abonnement-gratuit) : « Affiché jusqu'au 23 févr. 2027 », le compte à rebours des derniers jours,
+     * 2026-12-05-sans-abonnement-gratuit) : « Expire le 23 févr. 2027 », le compte à rebours des derniers jours,
      * « Affiché à partir du … », « Expiré le … », « Pas affiché » sans période.
      *
      * @return array{label: string, tone: string}
