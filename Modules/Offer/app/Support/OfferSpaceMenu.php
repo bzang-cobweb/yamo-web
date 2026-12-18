@@ -237,6 +237,9 @@ final class OfferSpaceMenu
                 'image_placeholder' => true,
                 // En rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
                 'image_shape' => 'rounded',
+                // Toutes ses photos, en carrousel et en galerie plein écran, comme sa fiche (décision
+                // 2026-12-18-reserves-app-espaces-et-galerie) ; `image` reste pour une app plus ancienne.
+                ...$offer->headerPhotos(),
                 'title' => $title,
                 // La ligne du type, puis son adresse sur sa ligne, comme sur sa fiche (décision
                 // 2026-12-15-fiche-offre-adresse-sous-titre-compose) : le propriétaire la voit toujours.

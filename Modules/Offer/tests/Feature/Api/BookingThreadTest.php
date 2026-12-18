@@ -614,8 +614,10 @@ class BookingThreadTest extends TestCase
         // « Avis » de son offre ensuite (décision 2026-12-18-page-reservation-avis).
         $this->assertSame(['group-reference', 'group-dates', 'group-price', 'messages', 'group-contact', 'offer_reviews'], array_column($page['data'], 'key'));
         // Sa note en deuxième ligne ; il ouvre leur liste, avec la recherche, le titre de l'offre sous son titre.
+        // Les photos de l'annonce, en carrousel et en galerie, comme sa fiche (décision 2026-12-18-reserves-app-espaces-et-galerie).
+        $this->assertSame($booking->offer->headerPhotos(), ['photos' => $page['header']['photos'], 'gallery' => $page['header']['gallery']]);
         $reviewsRow = collect($page['data'])->firstWhere('key', 'offer_reviews');
-        $this->assertSame(['Avis', 'Aucun avis', 'offer.booking.reviews', ['offer' => (string) $booking->offer_id]], [$reviewsRow['label'], $reviewsRow['description'], $reviewsRow['list'], $reviewsRow['filter']]);
+        $this->assertSame(['Avis', 'Aucun avis', 'offer.booking.reviews', ['offer' => (string) $booking->offer_id], 'sheet'], [$reviewsRow['label'], $reviewsRow['description'], $reviewsRow['list'], $reviewsRow['filter'], $reviewsRow['opens_in']]);
         $reviewList = $call($this->guest, 'GET', '/lists/offer.booking.reviews?filter[offer]='.$booking->offer_id)->assertOk()->json('data');
         $this->assertSame([OfferCardTitle::of($booking->offer, 'fr')[0], []], [$reviewList['subtitle'], array_values(array_filter($reviewList['filters'], fn (array $field): bool => ($field['type'] ?? null) !== 'hidden'))]);
         $messages = collect($page['data'])->firstWhere('key', 'messages');

@@ -5,6 +5,7 @@ namespace Modules\Offer\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
+use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
@@ -790,6 +791,19 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         }
 
         return $this->isInDisplayPeriod();
+    }
+
+    /**
+     * Ses photos pour l'en-tête d'une page (la sienne, celle d'une réservation) : `photos` à la taille du carrousel de la
+     * fiche, `gallery` à celle de la galerie plein écran (décision 2026-12-18-reserves-app-espaces-et-galerie).
+     *
+     * @return array{photos: list<string>, gallery: list<string>}
+     */
+    public function headerPhotos(): array
+    {
+        $urls = fn (string $conversion): array => array_values(array_map(fn (string $url): string => (string) MediaUrl::onRequestHost($url), $this->photoUrls($conversion)));
+
+        return ['photos' => $urls('detail'), 'gallery' => $urls('web')];
     }
 
     /**

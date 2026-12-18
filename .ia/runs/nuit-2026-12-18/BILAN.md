@@ -1,6 +1,6 @@
 # Nuit du 2026-12-18 — Stay (web)
 Branche : nuit/2026-12-18 (depuis main@2baf984b)
-État : terminée avec réserves
+État : terminée ; réserves d'app levées le 2026-12-18 avec votre accord
 
 Demande : `~/Downloads/v1.rtf`, recopiée dans `demande-v1.txt` (26 points). Serveur seul : l'app n'a pas été touchée.
 
@@ -51,7 +51,9 @@ Preuves : suite complète verte (1295 tests) après le dernier changement ; `dde
 traductions).
 
 ## Reste à faire
-- Les 4 changements d'app ci-dessus, avec votre accord.
+- Rien. Les 4 changements d'app sont faits (dépôt mobile, non commités à l'heure de ce bilan) et vus sur l'émulateur :
+  espace entre les groupes, carrousel de la page d'une réservation, « Avis » en panneau (recherche, titre de l'annonce
+  en sous-titre), sous-titre du panneau des filtres.
 
 ## Décidé seul
 - « La date » du panneau « Paiement » : la date de la demande (« Demandé le »), plus « Valable jusqu'au » une fois validé.

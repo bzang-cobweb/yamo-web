@@ -12,6 +12,5 @@ Ligne `offer_reviews`, « Avis », sa note en deuxième ligne (« 4,5 · 12 avis
 montre ses avis. Elle ouvre la liste `offer.booking.reviews` (les avis de l'offre, recherche, aucun filtre visible), le
 titre de l'offre en sous-titre.
 
-**Réserve** : l'app n'ouvre une liste en panneau que depuis le lien du haut d'une liste, pas depuis une ligne de page.
-La liste s'ouvre donc en page. L'ouvrir en panneau demande de faire accepter à `ProfileMenuLinks` une ligne `list` +
-`opens_in: sheet` (la capacité existe déjà pour les liens du haut) : changement d'app, à valider par l'humain.
+**Levée le 2026-12-18 (accord de l'humain)** : la ligne sert `opens_in: sheet` ; l'app (`ProfileMenuLinks`) ouvre une
+ligne `list` + `opens_in: sheet` dans `ListSheet`, qui montre aussi le sous-titre servi de la liste.

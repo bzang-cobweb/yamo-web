@@ -96,6 +96,9 @@ final class BookingSpaceMenu
                 'image_placeholder' => true,
                 // La photo comme dans les panneaux d'avis : un rectangle aux coins arrondis (décision 2026-12-10-avis-photo-et-regle).
                 'image_shape' => 'rounded',
+                // Les photos de l'offre, en carrousel et en galerie, comme sa fiche (décision
+                // 2026-12-18-reserves-app-espaces-et-galerie).
+                ...$booking->offer->headerPhotos(),
                 'title' => (string) $booking->offer->getTranslation('title', $locale) ?: $title,
                 // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
                 'subtitle' => $booking->threadSubtitle($locale),
@@ -366,6 +369,8 @@ final class BookingSpaceMenu
             'description' => $rating,
             'list' => BookingOfferReviewListing::name(),
             'filter' => [OfferReviewListing::OFFER => (string) $offer->getKey()],
+            // Dans un panneau (accord de l'humain du 2026-12-18 pour l'app).
+            'opens_in' => 'sheet',
         ]];
     }
 
