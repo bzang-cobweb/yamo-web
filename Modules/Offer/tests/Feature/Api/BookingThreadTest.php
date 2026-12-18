@@ -611,7 +611,13 @@ class BookingThreadTest extends TestCase
         // Le membre ou l'hôte après le prix (décision 2026-12-08-membre-apres-prix).
         // La référence en premier, comme en tête du reçu (décision 2026-12-12-reference-en-premier).
         // « Messages » juste après « Prix », vers sa conversation, avec son icône ; lu, sans deuxième ligne.
-        $this->assertSame(['group-reference', 'group-dates', 'group-price', 'messages', 'group-contact'], array_column($page['data'], 'key'));
+        // « Avis » de son offre ensuite (décision 2026-12-18-page-reservation-avis).
+        $this->assertSame(['group-reference', 'group-dates', 'group-price', 'messages', 'group-contact', 'offer_reviews'], array_column($page['data'], 'key'));
+        // Sa note en deuxième ligne ; il ouvre leur liste, avec la recherche, le titre de l'offre sous son titre.
+        $reviewsRow = collect($page['data'])->firstWhere('key', 'offer_reviews');
+        $this->assertSame(['Avis', 'Aucun avis', 'offer.booking.reviews', ['offer' => (string) $booking->offer_id]], [$reviewsRow['label'], $reviewsRow['description'], $reviewsRow['list'], $reviewsRow['filter']]);
+        $reviewList = $call($this->guest, 'GET', '/lists/offer.booking.reviews?filter[offer]='.$booking->offer_id)->assertOk()->json('data');
+        $this->assertSame([OfferCardTitle::of($booking->offer, 'fr')[0], []], [$reviewList['subtitle'], array_values(array_filter($reviewList['filters'], fn (array $field): bool => ($field['type'] ?? null) !== 'hidden'))]);
         $messages = collect($page['data'])->firstWhere('key', 'messages');
         $this->assertSame(['Messages', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $booking->conversation(Conversation::TOPIC_BOOKING)->appLink()], [$messages['label'], $messages['icon'], $messages['link']]);
         $this->assertArrayNotHasKey('description', $messages);
@@ -757,7 +763,8 @@ class BookingThreadTest extends TestCase
         // Encore modifiable : son formulaire.
         $this->assertSame([['Parfait.', null, '/profile/offer.review?record='.$booking->getKey()]], array_map(fn (array $item): array => [$item['quote'], $item['link'] ?? null, $item['tap']['panel']['record']], $given));
         $shown = $call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.given')->assertOk()->json('data');
-        $this->assertSame(['Votre avis', $composed, 'Séjour '.$booking->period('fr'), true], [$shown['navigation_title'], $shown['title'], $shown['subtitle'], $shown['fit_content']]);
+        // Le titre de l'offre sous la barre, plus dans le contenu (décision 2026-12-18-avis-titre-annonce-sous-la-barre).
+        $this->assertSame(['Votre avis', $composed, '', 'Séjour '.$booking->period('fr'), true], [$shown['navigation_title'], $shown['navigation_subtitle'], $shown['title'] ?? '', $shown['subtitle'], $shown['fit_content']]);
         // Lu comme une carte : la note, la date, le texte ; pas de champs (décision 2026-12-10-avis-lecture-carte).
         $this->assertSame([[], 5.0, 'Parfait.'], [$shown['fields'], (float) $shown['review']['rating'], $shown['review']['text']]);
         $this->assertNotNull($shown['review']['date']);
@@ -802,15 +809,17 @@ class BookingThreadTest extends TestCase
         // Le panneau d'un avis reçu : l'auteur en tête, le séjour dessous.
         $shown = $call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.received')->assertOk()->json('data');
         // « Avis du propriétaire » dans la barre, comme le bloc de la page (décision 2026-12-10-avis-lecture-carte).
-        // L'auteur, l'offre dessous, puis le séjour (l'humain : « on perd l'information de l'offre »).
-        $this->assertSame(['Avis du propriétaire', (string) $this->owner->display_name, $composed."\nSéjour ".$booking->period('fr'), null, 4.5], [$shown['navigation_title'], $shown['avatar']['name'], $shown['avatar']['subtitle'], $shown['subtitle'], (float) $shown['review']['rating']]);
+        // L'auteur, le séjour dessous ; l'offre sous la barre (décision 2026-12-18-avis-titre-annonce-sous-la-barre).
+        $this->assertSame(['Avis du propriétaire', $composed, (string) $this->owner->display_name, 'Séjour '.$booking->period('fr'), null, 4.5], [$shown['navigation_title'], $shown['navigation_subtitle'], $shown['avatar']['name'], $shown['avatar']['subtitle'], $shown['subtitle'], (float) $shown['review']['rating']]);
         $this->assertSame('Avis du propriétaire', $received[0]['tap']['label']);
         // Le propriétaire : sa note dans ses « Donnés », l'avis du membre lisible dans ses « Reçus », plus rien à donner.
         $this->assertSame('Soigneuse.', $reviews($this->owner, 'given', 'advertiser')['items'][0]['quote']);
         // L'hôte : le voyageur noté en tête, l'offre et le séjour dessous, la date sous son nom (décision
         // 2026-12-10-vos-avis-hote-voyageur).
         $ownerGiven = $reviews($this->owner, 'given', 'advertiser')['items'][0];
-        $this->assertSame(['Votre avis sur '.$this->guest->display_name, 'avatar_inline', OfferCardTitle::of($booking->offer, 'fr')[0], 'Séjour '.$booking->period('fr'), null, 4.5], [$ownerGiven['title'], $ownerGiven['image_layout'], $ownerGiven['highlight'], $ownerGiven['line'], $ownerGiven['detail'] ?? null, (float) $ownerGiven['rating']['average']]);
+        // Lui, qui donne l'avis, en tête ; en gras, le voyageur noté ; l'offre et le séjour dessous (décision
+        // 2026-12-18-vos-avis-hote-auteur-puis-voyageur).
+        $this->assertSame([(string) $this->owner->display_name, 'avatar_inline', (string) $this->guest->display_name, OfferCardTitle::of($booking->offer, 'fr')[0]."\nSéjour ".$booking->period('fr'), null, 4.5], [$ownerGiven['title'], $ownerGiven['image_layout'], $ownerGiven['highlight'], $ownerGiven['line'], $ownerGiven['detail'] ?? null, (float) $ownerGiven['rating']['average']]);
         $this->assertNotNull($ownerGiven['date_text']);
         // Les deux donnés, figés : l'avis en lecture.
         $this->assertSame(ReviewShowForm::link($booking, 'given'), $reviews($this->guest, 'given')['items'][0]['tap']['panel']['record']);

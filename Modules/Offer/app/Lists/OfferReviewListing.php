@@ -144,7 +144,7 @@ class OfferReviewListing extends Listing
         return Gate::forUser($this->user)->allows('show', $offer) ? $offer : null;
     }
 
-    private function locale(): string
+    protected function locale(): string
     {
         return $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
     }

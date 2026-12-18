@@ -41,6 +41,7 @@ use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
+use Modules\Offer\Lists\BookingOfferReviewListing;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Lists\MyOfferConversationListing;
 use Modules\Offer\Lists\MyPackListing;
@@ -256,6 +257,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(OfferSpaceBookingListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceConversationListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpaceReviewListing::class);
+        // « Avis » de la page d'une réservation (décision 2026-12-18-page-reservation-avis).
+        $this->app->make(ListingRegistry::class)->register(BookingOfferReviewListing::class);
         $this->app->make(ListingRegistry::class)->register(OfferSpacePricingListing::class);
         // « Mes packs » et les offres d'un pack (décision 2026-12-14-mes-packs).
         $this->app->make(ListingRegistry::class)->register(MyPackListing::class);

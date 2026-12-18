@@ -78,7 +78,8 @@ class OfferReviewForm extends Form
      */
     public function title(): string
     {
-        return $this->booking === null ? $this->heading() : ReviewPanel::title($this->booking);
+        // Le titre de l'offre est sous la barre (décision 2026-12-18-avis-titre-annonce-sous-la-barre).
+        return $this->booking === null ? $this->heading() : '';
     }
 
     private function heading(): string
@@ -104,12 +105,18 @@ class OfferReviewForm extends Form
         return $this->heading();
     }
 
+    /** Sous « Donner votre avis », le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
+    public function navigationSubtitle(): ?string
+    {
+        return ReviewPanel::navigationSubtitle($this->booking);
+    }
+
     public function titleAlign(): string
     {
         return 'center';
     }
 
-    /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
+    /** Le séjour, sous la photo de l'offre (décision 2026-12-10-avis-photo-et-regle). */
     public function subtitle(): ?string
     {
         return $this->booking === null ? null : ReviewPanel::lines($this->booking);

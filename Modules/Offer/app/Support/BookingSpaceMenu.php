@@ -18,8 +18,11 @@ use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\ReviewShowForm;
+use Modules\Offer\Lists\BookingOfferReviewListing;
 use Modules\Offer\Lists\OfferCardTitle;
+use Modules\Offer\Lists\OfferReviewListing;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Services\BookingThreadDetailsService;
 
 /**
@@ -104,7 +107,7 @@ final class BookingSpaceMenu
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
-            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
+            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->offerReviews($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -335,6 +338,35 @@ final class BookingSpaceMenu
             $booking->isCompleted() ? null : ['key' => 'calendar', 'label' => (string) __('offer::booking.space.add_to_calendar', [], $locale), 'link' => BookingLinks::calendar($booking, $locale)],
             ['key' => 'receipt', 'label' => (string) __('offer::booking.space.receipt', [], $locale), 'link' => BookingLinks::receipt($booking, $locale)],
         ]));
+    }
+
+    /**
+     * « Avis » : les avis de son offre, sa note en deuxième ligne (« 4,5 · 12 avis », « Aucun avis »), qui ouvre leur liste,
+     * avec la recherche, sans filtres (décision 2026-12-18-page-reservation-avis). Une offre qui ne montre pas ses avis :
+     * rien.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function offerReviews(Booking $booking, string $locale): array
+    {
+        $offer = $booking->offer;
+        if ($offer === null || ! $offer->showsReviews()) {
+            return [];
+        }
+        $stats = OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('offer_id', $offer->getKey()))
+            ->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $count = (int) ($stats->total ?? 0);
+        $rating = $count === 0
+            ? (string) __('offer::offer.space.no_reviews', [], $locale)
+            : number_format((float) $stats->average, 1, $locale === 'en' ? '.' : ',', ' ').' · '.trans_choice('offer::offer.space.reviews', $count, ['count' => $count], $locale);
+
+        return [[
+            'key' => 'offer_reviews',
+            'label' => (string) __('offer::offer.space.reviews_link', [], $locale),
+            'description' => $rating,
+            'list' => BookingOfferReviewListing::name(),
+            'filter' => [OfferReviewListing::OFFER => (string) $offer->getKey()],
+        ]];
     }
 
     /**

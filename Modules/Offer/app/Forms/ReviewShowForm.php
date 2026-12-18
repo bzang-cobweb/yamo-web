@@ -121,10 +121,16 @@ class ReviewShowForm extends Form
         return (string) __($owner ? 'offer::booking.space.member_review' : 'offer::booking.space.host_review');
     }
 
-    /** Le sien : le titre de l'offre, sous sa photo ; un avis reçu : son auteur, en tête, comme sur la carte. */
+    /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
+    public function navigationSubtitle(): ?string
+    {
+        return ReviewPanel::navigationSubtitle($this->booking);
+    }
+
+    /** Plus de titre dans le contenu : le titre de l'offre est sous la barre ; un avis reçu, son auteur en tête. */
     public function title(): string
     {
-        return $this->author === null && $this->booking !== null && ! $this->ownerReads() ? ReviewPanel::title($this->booking) : '';
+        return '';
     }
 
     public function titleAlign(): string
@@ -133,7 +139,7 @@ class ReviewShowForm extends Form
     }
 
     /**
-     * Le séjour : sous le titre de l'offre pour le sien (décision 2026-12-10-avis-photo-et-regle) ; sous l'auteur et l'offre
+     * Le séjour : sous la photo de l'offre pour le sien (décision 2026-12-10-avis-photo-et-regle) ; sous l'auteur et l'offre
      * pour celui de l'autre (décision 2026-12-10-avis-lecture-carte).
      */
     public function subtitle(): ?string

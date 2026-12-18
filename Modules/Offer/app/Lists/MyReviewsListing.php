@@ -214,13 +214,10 @@ class MyReviewsListing extends BookingListing
             $stay = $record->type->label().' '.$record->period($locale);
             $edit = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewFormLink($record, $this->user) : null;
 
-            // L'hôte : le voyageur noté en tête, comme sur ses cartes à donner (décision 2026-12-10-avis-hote-voyageur) ;
-            // la date de sa note sous son nom (décision 2026-12-10-vos-avis-hote-voyageur).
+            // L'hôte : lui, qui donne l'avis, en tête, la date de sa note sous son nom ; dessous, en gras, le voyageur noté ;
+            // puis l'offre et le séjour (décision 2026-12-18-vos-avis-hote-auteur-puis-voyageur).
             $item = $owner
-                // Le séjour sous l'offre, pas à côté des étoiles.
-                ? $this->guestCard($record, $locale, given: true)
-                    ->detail(null)
-                    ->line($stay)
+                ? $this->ownerGivenCard($record, $title, $stay)
                     ->date(($review?->updated_at ?? $review?->created_at)?->toIso8601String())
                 : ListItem::make($record->getKey(), $title)
                     // La photo de l'offre en tête, comme les cartes de ses réservations (décision
@@ -268,11 +265,23 @@ class MyReviewsListing extends BookingListing
     }
 
     /**
-     * Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. Sa
-     * note donnée (`$given`) : « Votre avis sur … », pour ne pas se lire comme un avis du voyageur (décision
-     * 2026-12-10-vos-avis-hote-voyageur).
+     * Une note donnée par l'hôte, comme un avis reçu : l'auteur (lui) en tête, avec sa photo ; en gras, le voyageur noté ;
+     * en gris, l'offre et le séjour (décision 2026-12-18-vos-avis-hote-auteur-puis-voyageur).
      */
-    private function guestCard(Booking $record, string $locale, bool $given = false): ListItem
+    private function ownerGivenCard(Booking $record, string $title, string $stay): ListItem
+    {
+        $me = $this->user instanceof User ? ActorData::forNotification($this->user, $this->user, initials: false) : null;
+        $guest = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
+
+        return ListItem::make($record->getKey(), (string) ($me['name'] ?? ''))
+            ->avatar($me['photo'] ?? null, '', inline: true)
+            ->highlight((string) ($guest['name'] ?? ''))
+            ->line(implode("\n", array_filter([$title, $stay])))
+            ->reviewLayout(framed: true);
+    }
+
+    /** Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. */
+    private function guestCard(Booking $record, string $locale): ListItem
     {
         $guest = $record->user;
         $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
@@ -281,7 +290,7 @@ class MyReviewsListing extends BookingListing
 
         $name = (string) ($actor['name'] ?? '');
 
-        return ListItem::make($record->getKey(), $given ? (string) __('offer::review.mine.given_about', ['name' => $name]) : $name)
+        return ListItem::make($record->getKey(), $name)
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->highlight($title)
             ->line($composed)

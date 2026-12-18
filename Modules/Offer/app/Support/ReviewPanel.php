@@ -38,8 +38,9 @@ final class ReviewPanel
     }
 
     /**
-     * Une personne en tête : sa photo ronde (selon sa confidentialité), son nom, puis l'offre et le séjour d'un seul tenant
-     * — l'auteur de l'avis de l'autre partie, ou le voyageur que l'hôte note (décision 2026-12-10-avis-hote-voyageur).
+     * Une personne en tête : sa photo ronde (selon sa confidentialité), son nom, puis le séjour — l'auteur de l'avis de
+     * l'autre partie, ou le voyageur que l'hôte note (décision 2026-12-10-avis-hote-voyageur). Le titre de l'offre est
+     * sous la barre (`navigationSubtitle`, décision 2026-12-18-avis-titre-annonce-sous-la-barre).
      *
      * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string}
      */
@@ -50,8 +51,16 @@ final class ReviewPanel
             'initials' => '',
             'photo' => MediaUrl::onRequestHost($person->publicAvatarUrl('list')),
             'online' => (bool) $person->is_online,
-            'subtitle' => self::title($booking)."\n".self::lines($booking),
+            'subtitle' => self::lines($booking),
         ];
+    }
+
+    /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
+    public static function navigationSubtitle(?Booking $booking): ?string
+    {
+        $title = $booking === null ? '' : trim(self::title($booking));
+
+        return $title === '' ? null : $title;
     }
 
     /** Le titre saisi de l'offre, en titre (décision 2026-12-10-avis-titre-compose). */

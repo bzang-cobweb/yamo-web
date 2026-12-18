@@ -45,7 +45,6 @@ return [
         'received' => 'Über Sie',
         // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
-        'given_about' => 'Ihre Bewertung von :name',
         'received_offers' => 'Gästebewertungen',
         'received_offers_count' => '{0} Keine Gästebewertungen|{1} :count Gästebewertung|[2,*] :count Gästebewertungen',
     ],
