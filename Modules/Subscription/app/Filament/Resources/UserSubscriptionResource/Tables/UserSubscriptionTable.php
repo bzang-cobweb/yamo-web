@@ -38,7 +38,7 @@ abstract class UserSubscriptionTable
 
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withCount('members')]))
+            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withMembersCount()]))
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('subscription::subscription.fields.reference'))
@@ -238,6 +238,11 @@ abstract class UserSubscriptionTable
     /** Un pack d'offres : « Pack » ; celui d'un partenaire : « Partenaire » (décision 2026-12-16-pack-partenaire). */
     public static function packTypeName(string $type): string
     {
+        // Une mise en avant : « Pack À la une », « Pack En vedette dans la région » (contrat 2026-12-18-mise-en-avant-par-packs).
+        if (app(SubscribableTypes::class)->isPromotion($type)) {
+            return __('subscription::subscription.label').' '.__('subscription::subscription.types.'.$type);
+        }
+
         return $type === 'offer' || $type === '' ? self::typeName(SubscriptionPack::class) : self::typeName((string) (app(SubscribableTypes::class)->models()[$type] ?? $type));
     }
 

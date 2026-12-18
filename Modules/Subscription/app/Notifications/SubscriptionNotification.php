@@ -103,7 +103,10 @@ class SubscriptionNotification extends Notification implements ShouldQueue
     {
         $locale = app()->getLocale();
         $subscription = $this->subscription;
-        $title = $subscription->target()?->subscriptionTitle($locale) ?? '';
+        $target = $subscription->target();
+        // Un abonnement de mise en avant : le titre de son annonce (décision 2026-12-18-mise-en-avant-terme-abonnement).
+        $promoted = $target instanceof SubscriptionPack ? $target->promotedTarget() : null;
+        $title = ($promoted ?? $target)?->subscriptionTitle($locale) ?? '';
         $replace = [
             'title' => $title,
             'duration' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale),
@@ -119,7 +122,12 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         ], $locale);
         // Un pack : ses mots (« Pour activer « Pack 5 offres » … », contrat 2026-12-14-acheter-un-pack).
         $key = 'subscription::subscription.notify.'.$this->event.'.body';
-        $key = $subscription->target() instanceof SubscriptionPack && Lang::has($key.'_pack') ? $key.'_pack' : $key;
+        $key = match (true) {
+            // Une mise en avant : ses mots, « abonnement » et non « pack ».
+            $promoted !== null && Lang::has($key.'_promotion') => $key.'_promotion',
+            $target instanceof SubscriptionPack && Lang::has($key.'_pack') => $key.'_pack',
+            default => $key,
+        };
         $body = $plan."\n\n".__($key, $replace);
         if ($this->event !== self::REQUESTED) {
             return $body;

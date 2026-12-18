@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * « Retirer du pack » une offre, depuis la croix de sa carte dans « Offres » d'un pack, dans un panneau à la hauteur de
@@ -27,10 +28,10 @@ final class PackRemoveOfferForm extends Form
         return 'subscription.pack.remove_offer';
     }
 
-    /** L'enregistrement du formulaire : `{pack}.{offre}`. */
-    public static function record(Offer $offer): string
+    /** L'enregistrement du formulaire : `{pack}.{offre}` ; `$pack`, ce pack (une mise en avant), sinon son pack de publication. */
+    public static function record(Offer $offer, ?SubscriptionPack $pack = null): string
     {
-        return $offer->subscription_pack_id.'.'.$offer->getKey();
+        return ($pack?->getKey() ?? $offer->subscription_pack_id).'.'.$offer->getKey();
     }
 
     public function forRecord(string $key): static
@@ -39,7 +40,7 @@ final class PackRemoveOfferForm extends Form
         abort_unless(ctype_digit($packId) && ctype_digit($offerId), 404);
         $pack = SubscriptionPack::query()->find((int) $packId) ?? abort(404);
         Gate::forUser($this->user)->authorize('manage', $pack);
-        $offer = Offer::query()->whereKey((int) $offerId)->where('subscription_pack_id', $pack->getKey())->first() ?? abort(404);
+        $offer = Offer::query()->whereKey((int) $offerId)->where(app(SubscribableTypes::class)->column($pack->type), $pack->getKey())->first() ?? abort(404);
         $this->pack = $pack;
         $this->offer = $offer;
 

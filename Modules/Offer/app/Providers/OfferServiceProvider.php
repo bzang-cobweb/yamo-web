@@ -145,6 +145,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackRemoveOfferForm::class);
         // Une offre se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('offer', Offer::class, 'api.v1.offers.extend', 'offer');
+        // Sa mise en avant, par packs, chacun sur sa colonne, après le type `offer` qui reste celui d'une offre (contrat
+        // 2026-12-18-mise-en-avant-par-packs).
+        $this->app->make(SubscribableTypes::class)->register(Offer::FEATURED, Offer::class, 'api.v1.offers.promote', 'offer', column: 'featured_pack_id', parameters: ['type' => Offer::FEATURED]);
+        $this->app->make(SubscribableTypes::class)->register(Offer::BOOSTED, Offer::class, 'api.v1.offers.promote', 'offer', column: 'boosted_pack_id', parameters: ['type' => Offer::BOOSTED]);
         // Leurs types courts dans les conversations (décision 2026-12-16-types-des-conversations).
         Conversation::subjectType('booking', Booking::class);
         Conversation::subjectType('offer_question', OfferQuestion::class);
@@ -218,10 +222,11 @@ class OfferServiceProvider extends ModuleServiceProvider
         ConversationListing::about(
             'offers',
             fn (): string => (string) __('conversation::list.abouts.offers'),
-            // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack) ; pas ceux des packs de
-            // partenaires (décision 2026-12-16-pack-partenaire).
+            // Les abonnements d'offres sont ceux de leurs packs (contrat 2026-12-14-acheter-un-pack), de publication et de mise
+            // en avant (contrat 2026-12-18-mise-en-avant-par-packs) ; pas ceux des packs de partenaires (décision
+            // 2026-12-16-pack-partenaire).
             fn ($query) => $query->where(fn ($about) => $about->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class)])
-                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->where('type', 'offer')))),
+                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->whereIn('type', ['offer', ...Offer::PROMOTION_TYPES])))),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),
@@ -240,7 +245,7 @@ class OfferServiceProvider extends ModuleServiceProvider
                 'offer_subscription' => [
                     'label' => fn (): string => (string) __('conversation::list.topics.offer_subscription'),
                     // Celui d'un pack (contrat 2026-12-14-acheter-un-pack).
-                    'apply' => fn ($query) => $topic(Conversation::TOPIC_SUBSCRIPTION, SubscriptionPack::class)($query)->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->where('type', 'offer')),
+                    'apply' => fn ($query) => $topic(Conversation::TOPIC_SUBSCRIPTION, SubscriptionPack::class)($query)->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->whereIn('type', ['offer', ...Offer::PROMOTION_TYPES])),
                     // Le statut de son dernier abonnement.
                     'status' => [
                         'options' => fn (): array => SubscriptionStatusEnum::options(),

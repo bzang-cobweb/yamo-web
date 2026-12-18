@@ -25,13 +25,13 @@ class SubscriptionPackPolicy
         return Response::denyAsNotFound();
     }
 
-    /** Le supprimer (décision 2026-12-14-supprimer-un-pack) : son détenteur, quand il n'est pas en cours ; jamais celui d'un partenaire. */
+    /**
+     * Le supprimer (décision 2026-12-14-supprimer-un-pack) : qui le gère, quand il n'est pas en cours ; celui d'un
+     * partenaire aussi (décision 2026-12-18-supprimer-abonnement-partout).
+     */
     public function delete(User $user, SubscriptionPack $pack): Response
     {
         $manage = $this->manage($user, $pack);
-        if ($manage->allowed() && $pack->owner() !== null) {
-            return Response::deny();
-        }
 
         return $manage->denied() || ! $pack->isRunning() ? $manage : Response::deny();
     }

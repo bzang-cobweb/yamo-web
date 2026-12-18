@@ -339,10 +339,47 @@ class SubscriptionPackTest extends TestCase
         $this->assertSame((int) $twelve->getKey(), (int) $pack->fresh()->subscription_id);
         $this->assertSame($pack->fresh()->expires_at->toDateString(), $partner->fresh()->expires_at->toDateString());
         $this->assertSame(2, $partner->fresh()->subscriptions()->count());
-        // Pas de place à prendre pour une offre, pas dans « Mes packs », pas supprimable ; ses administrateurs le gèrent.
+        // Pas de place à prendre pour une offre, pas dans « Mes packs », pas supprimable tant qu'il court ; ses
+        // administrateurs le gèrent.
         $this->assertSame([], $service->packsFor($partner)->all());
         $this->assertTrue(Gate::forUser($admin)->allows('manage', $pack->fresh()));
         $this->assertTrue(Gate::forUser($admin)->denies('delete', $pack->fresh()));
         $this->assertTrue($pack->fresh()->owner()?->is($partner));
+    }
+
+    /**
+     * L'abonnement d'un partenaire se supprime comme un pack, quand il ne court pas (décision
+     * 2026-12-18-supprimer-abonnement-partout) : un lien rouge sur sa page « Abonnement », le formulaire sous le mot
+     * « abonnement » ; supprimé, le partenaire n'a plus d'abonnement et en reprend un nouveau ensuite.
+     */
+    public function test_a_partner_subscription_not_running_can_be_deleted_from_its_page(): void
+    {
+        $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'starts_at' => null, 'expires_at' => null]);
+        $admin = $this->member();
+        $partner->users()->attach([$admin->getKey() => ['is_admin' => true]]);
+        $plan = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'price' => 5000]);
+        $service = app(SubscriptionService::class);
+        $service->request($partner, $plan, $admin);
+        $pack = SubscriptionPack::query()->sole();
+        $page = '/api/v1/auth/me/menu/partner.'.$partner->getKey().'.subscription';
+
+        // En attente de paiement : « Supprimer » en lien rouge, en dernier, son formulaire en panneau.
+        $remove = collect($this->api($admin, 'GET', $page)->assertOk()->json('data'))->last();
+        $this->assertSame(['remove', 'Supprimer', 'subscription.pack.delete', (string) $pack->getKey(), 'sheet', true], [$remove['key'], $remove['label'], $remove['form'], $remove['record'], $remove['opens_in'], $remove['destructive']]);
+        $form = $this->api($admin, 'GET', '/api/v1/forms/subscription.pack.delete?record='.$pack->getKey())->assertOk()->json('data');
+        $this->assertSame(["Supprimer l'abonnement", $partner->getTranslation('name', 'fr'), null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title']]);
+        $this->assertStringStartsWith('Supprimer cet abonnement ?', $form['description']);
+        $this->assertSame('Abonnement supprimé.', $form['submit']['success']['message']);
+
+        $this->api($admin, 'DELETE', '/api/v1/subscription-packs/'.$pack->getKey())->assertNoContent();
+        $this->assertNull($partner->fresh()->subscription_pack_id);
+        $this->assertSame(0, SubscriptionPack::query()->count());
+        $this->assertSame(['none'], array_column($this->api($admin, 'GET', $page)->assertOk()->json('data'), 'key'));
+
+        // Un nouvel abonnement ensuite : un nouveau pack ; validé, il court et ne se supprime plus.
+        $service->validate($service->request($partner->fresh(), $plan, $admin), null);
+        $running = SubscriptionPack::query()->sole();
+        $this->assertNull(collect($this->api($admin, 'GET', $page)->json('data'))->firstWhere('key', 'remove'));
+        $this->api($admin, 'DELETE', '/api/v1/subscription-packs/'.$running->getKey())->assertForbidden();
     }
 }

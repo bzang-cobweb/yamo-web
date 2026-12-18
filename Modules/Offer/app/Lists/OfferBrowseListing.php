@@ -99,7 +99,8 @@ class OfferBrowseListing extends Listing
         return $this->pinnedIds ??= Offer::query()
             ->visibleToOthers()
             ->featured()
-            ->orderByDesc('featured_until')->orderByDesc('id')
+            // La fin de son pack « À la une » la plus lointaine d'abord (contrat 2026-12-18-mise-en-avant-par-packs).
+            ->orderByPromotionEnd('featured_pack_id')->orderByDesc('id')
             ->limit($this->pinnedLimit())
             ->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
     }
@@ -112,7 +113,7 @@ class OfferBrowseListing extends Listing
      */
     protected function pinned(): ?Builder
     {
-        return $this->base()->whereIn('id', $this->pinnedIds())->orderByDesc('featured_until')->orderByDesc('id');
+        return $this->base()->whereIn('id', $this->pinnedIds())->orderByPromotionEnd('featured_pack_id')->orderByDesc('id');
     }
 
     /**
@@ -213,7 +214,7 @@ class OfferBrowseListing extends Listing
 
         $boosted = $inRegion(Offer::query()->visibleToOthers())
             ->boosted()
-            ->orderByDesc('boosted_until')->orderByDesc('id')
+            ->orderByPromotionEnd('boosted_pack_id')->orderByDesc('id')
             ->limit(static::CAROUSEL_WINDOW)
             ->pluck('id')->shuffle()->take($count);
 

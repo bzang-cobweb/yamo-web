@@ -4,6 +4,7 @@ namespace Modules\Subscription\Listeners;
 
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
+use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\SubscriptionPack;
 
 /**
@@ -22,13 +23,17 @@ final class AddPackToSubscriptionConversation
         $locale = app()->getLocale();
         // Ses places seulement : ni statut ni date, déjà dans la pastille (« enlever texte paiement en attente déjà dans
         // pastille », « info paiement pack enlever date dans le texte »).
-        $event->data['heading'] = ['title' => $pack->displayLabel($locale), 'subtitle' => $pack->occupiedLabel($locale), 'link' => $pack->subscriptionLink(),
+        // Un abonnement de mise en avant : le nom de son annonce dessous, plutôt que ses places (décision
+        // 2026-12-18-mise-en-avant-terme-abonnement).
+        $promoted = $pack->promotedTarget();
+        $subtitle = $promoted instanceof Subscribable ? $promoted->subscriptionTitle($locale) : $pack->occupiedLabel($locale);
+        $event->data['heading'] = ['title' => $pack->displayLabel($locale), 'subtitle' => $subtitle, 'link' => $pack->subscriptionLink(),
             // Son nom en grand, comme le titre d'une page (« appliquer le style titre sur le titre du contenu dans info paiement »).
             'title_style' => 'title'];
         // Dans le menu ⋮, en premier, la page du pack (« fil message pour pack mettre un lien vers le pack dans le menu »),
         // comme « Ma réservation » dans le fil d'une réservation.
         $event->data['menu'] = [
-            ['key' => 'pack', 'label' => (string) __('subscription::subscription.pack.view', [], $locale), 'link' => $pack->pageLink(), 'record' => null, 'empty' => null],
+            ['key' => 'pack', 'label' => (string) __($promoted === null ? 'subscription::subscription.pack.view' : 'subscription::subscription.promotion.view', [], $locale), 'link' => $pack->pageLink(), 'record' => null, 'empty' => null],
             ...array_values(array_filter((array) ($event->data['menu'] ?? []), fn (array $entry): bool => ($entry['key'] ?? null) !== 'pack')),
         ];
     }

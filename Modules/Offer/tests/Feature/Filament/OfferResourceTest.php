@@ -11,6 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
+use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Filament\Resources\OfferCategoryResource;
 use Modules\Offer\Filament\Resources\OfferCategoryResource\Pages\CreateOfferCategory;
@@ -123,9 +124,11 @@ class OfferResourceTest extends AuthFilamentTestCase
         ]);
         $other = Offer::factory()->create(['status' => 'published']);
 
-        // Décision 2026-11-19-contrat-vedette-favoris.
+        // Sa mise en avant, en lecture : son pack « À la une » et sa fin (contrat 2026-12-18-mise-en-avant-par-packs).
+        $pack = OfferFactory::promote($offer, Offer::FEATURED, now()->addDays(10));
+        $pack->update(['name' => 'Vitrine de Noël']);
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
-            ->fillForm(['featured_until' => now()->addDays(10)->format('Y-m-d H:i')])
+            ->assertSee('Vitrine de Noël')
             ->call('save')
             ->assertHasNoFormErrors();
 

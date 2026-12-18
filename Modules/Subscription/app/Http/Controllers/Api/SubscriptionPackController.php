@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Http\Controllers\Api;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -10,6 +11,7 @@ use Modules\Auth\Models\User;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackRenameForm;
 use Modules\Subscription\Forms\PackTakeForm;
+use Modules\Subscription\Forms\SubscriptionConfirmationForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -60,7 +62,7 @@ class SubscriptionPackController
      * Prend un pack de la formule choisie, nommé, pour la cible `{type}.{id}` (une offre) et l'y met (décision
      * 2026-12-16-prendre-un-pack-depuis-une-offre) ; son compte seul (la règle `extend` de la cible).
      */
-    public function take(Request $request, string $type, int $id, SubscriptionService $service): Response
+    public function take(Request $request, string $type, int $id, SubscriptionService $service): Response|JsonResponse
     {
         $target = app(SubscribableTypes::class)->find($type, $id) ?? abort(404);
         Gate::forUser($this->user($request))->authorize('extend', $target);
@@ -70,9 +72,14 @@ class SubscriptionPackController
         ]);
         // Le sélecteur envoie une liste d'un choix.
         $plan = is_array($data[PackTakeForm::PLAN]) ? ($data[PackTakeForm::PLAN][0] ?? null) : $data[PackTakeForm::PLAN];
-        $service->buyPackFor($target, $plan, trim((string) $data[PackRenameForm::FIELD]), $this->user($request));
+        // Le type de pack : celui de l'adresse (`offer_featured` pour « À la une », contrat 2026-12-18-mise-en-avant-par-packs).
+        $pack = $service->buyPackFor($target, $plan, trim((string) $data[PackRenameForm::FIELD]), $this->user($request), $type);
 
-        return response()->noContent();
+        // Payant : l'étape suivante, la confirmation de cet achat, sa référence et comment payer (décision
+        // 2026-12-18-prendre-un-pack-confirmation) ; gratuit, validé aussitôt : rien, le panneau se ferme.
+        $pending = $pack->pendingSubscription();
+
+        return $pending === null ? response()->noContent() : response()->json(['next' => SubscriptionConfirmationForm::link($pending)]);
     }
 
     /** Son nom, obligatoire, 50 caractères au plus (décision 2026-12-15-nom-du-pack). */

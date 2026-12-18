@@ -83,6 +83,37 @@ class OfferFactory extends Factory
     }
 
     /**
+     * À la une jusqu'à `$until` inclus : dans un pack « À la une » à elle, d'une place, qui finit ce jour-là (contrat
+     * 2026-12-18-mise-en-avant-par-packs).
+     */
+    public function featuredUntil(\DateTimeInterface $until): static
+    {
+        return $this->afterCreating(fn (Offer $offer) => self::promote($offer, Offer::FEATURED, $until));
+    }
+
+    /** En vedette dans sa région jusqu'à `$until` inclus : dans un pack « En vedette dans la région » à elle. */
+    public function boostedUntil(\DateTimeInterface $until): static
+    {
+        return $this->afterCreating(fn (Offer $offer) => self::promote($offer, Offer::BOOSTED, $until));
+    }
+
+    /** Un pack de mise en avant du type `$type`, d'une place, du début du mois à `$until`, et l'offre dedans. */
+    public static function promote(Offer $offer, string $type, \DateTimeInterface $until): SubscriptionPack
+    {
+        $pack = SubscriptionPack::query()->create([
+            'type' => $type,
+            'user_id' => $offer->user_id,
+            'country_id' => $offer->country_id,
+            'max_items' => 1,
+            'starts_at' => now()->subMonth()->startOfDay(),
+            'expires_at' => $until,
+        ]);
+        $offer->joinPack($pack);
+
+        return $pack;
+    }
+
+    /**
      * Dans aucun pack, même avec des dates : jamais affichée (la page d'une offre « Dans aucun pack ») ; son pack de
      * fabrique retiré une fois créée.
      */

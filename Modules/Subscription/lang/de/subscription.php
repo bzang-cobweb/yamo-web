@@ -42,6 +42,8 @@ return [
         'offer' => 'Angebot',
         'partner' => 'Partner',
         'pack' => 'Paket',
+        'offer_featured' => 'Hervorgehoben',
+        'offer_boosted' => 'In der Region hervorgehoben',
     ],
     'months' => '{1} :count Monat|[2,*] :count Monate',
     'choose' => 'Wählen Sie ein Abonnement.',
@@ -70,11 +72,13 @@ return [
             'title' => 'Abonnementanfrage',
             'body' => 'Um « :title » um :duration zu verlängern, zahlen Sie :amount mit der Referenz :reference im Verwendungszweck. Die Anzeige wird nach Zahlungseingang verlängert.',
             'body_pack' => 'Um „:title“ für :duration zu aktivieren, zahlen Sie :amount mit der Referenz :reference. Das Paket beginnt, sobald die Zahlung eingegangen ist.',
+            'body_promotion' => 'Um „:title“ für :duration hervorzuheben, zahlen Sie :amount mit der Referenz :reference als Verwendungszweck. Die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
         ],
         'validated' => [
             'title' => 'Abonnement bestätigt',
             'body' => 'Zahlung erhalten: « :title » wird bis zum :date angezeigt.',
             'body_pack' => 'Zahlung erhalten: „:title“ läuft bis :date.',
+            'body_promotion' => 'Zahlung erhalten: „:title“ ist bis zum :date hervorgehoben.',
         ],
         'refused' => [
             'title' => 'Abonnement abgelehnt',
@@ -125,6 +129,8 @@ return [
     'extend' => 'Verlängern',
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
     'confirm' => [
+        'pack_pending_text' => 'Ihr Paket ist gespeichert und das Inserat hat darin seinen Platz. Bezahlen Sie es mit der Referenz unten: es startet, sobald die Zahlung eingegangen ist. Sie finden diese Angaben unter „Meine Pakete“.',
+        'pack_validated_text' => 'Ihr Paket hat begonnen.',
         'pending_title' => 'Bestätigung',
         'pending_text' => 'Ihre Anfrage ist erfasst. Bezahlen Sie sie mit der Referenz unten: Die Anzeige beginnt oder verlängert sich nach Zahlungseingang. Diese Angaben finden Sie auch im Verlauf des Abonnements.',
         'validated_title' => 'Bestätigung',
@@ -243,7 +249,9 @@ return [
         'name_help' => 'Geben Sie Ihrem Paket einen Namen, um es unter Ihren Paketen leicht wiederzufinden. Sie können ihn auf seiner Seite ändern.',
         'plan_field' => 'Paket',
         'save' => 'Speichern',
-        'taken_for_offer' => 'Paket genommen, das Angebot ist darin. Ist es kostenpflichtig, finden Sie Referenz und Zahlung unter „Meine Pakete“.',
+        // La confirmation suit un pack payant : elle donne sa référence et le paiement (décision
+        // 2026-12-18-prendre-un-pack-confirmation).
+        'taken_for_offer' => 'Paket genommen, das Angebot ist darin.',
         'bought' => 'Paket angefragt: Referenz und Zahlung finden Sie unter „Meine Pakete“.',
         'bought_free' => 'Kostenlose Testphase gestartet: Fügen Sie Ihre Angebote unter „Meine Pakete“ hinzu.',
         'choose_title' => 'Paket wählen',
@@ -281,11 +289,43 @@ return [
         'types' => [
             'offer' => 'Angebote',
             'partner' => 'Partner',
+            'offer_featured' => 'Hervorgehoben',
+            'offer_boosted' => 'In der Region hervorgehoben',
         ],
         'empty' => 'Derzeit wird kein Abonnement angeboten.',
         'intro' => 'Ein bezahltes und bestätigtes Abonnement, um angezeigt zu werden.',
         // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
         // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
         'offer_intro' => 'Ein Paket bündelt Ihre Angebote und zeigt sie während seiner Laufzeit an. Ein kostenpflichtiges Paket wird außerhalb der App bezahlt und beginnt nach Zahlungseingang.',
+    ],
+    // Hervorheben eines Inserats, über Pakete (Vertrag 2026-12-18-mise-en-avant-par-packs).
+    // Supprimer l'abonnement d'un partenaire ou d'une annonce (décision 2026-12-18-supprimer-abonnement-partout).
+    'delete' => [
+        'title' => 'Abonnement löschen',
+        'confirm' => 'Dieses Abonnement löschen? Die Anfrage, die Zahlungen und die Nachrichten mit dem Team werden gelöscht. Dies ist endgültig.',
+        'done' => 'Abonnement gelöscht.',
+    ],
+    'promotion' => [
+        'none' => 'Noch kein Abonnement',
+        'extend' => 'Abonnement verlängern',
+        'view' => 'Inserat ansehen',
+        'chosen' => 'Tarif gewählt.',
+        'pending_text' => 'Ihre Anfrage ist gespeichert. Bezahlen Sie sie mit der Referenz unten: die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist. Sie finden diese Angaben auf der Seite des Inserats.',
+        'validated_text' => 'Ihr Inserat ist während der Laufzeit hervorgehoben.',
+        'submit' => 'Diesen Tarif wählen',
+        'offer_featured' => [
+            'label' => 'Hervorgehoben',
+            'title' => 'Abonnement Hervorgehoben',
+            'intro' => 'Ihr Inserat erscheint während der Laufzeit im Block „Hervorgehoben“ der Startseite und oben in der Suche. Ein kostenpflichtiger Tarif wird außerhalb der App bezahlt; die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            'buy' => 'Hervorheben',
+            'until' => 'Hervorgehoben bis :date',
+        ],
+        'offer_boosted' => [
+            'label' => 'In der Region hervorgehoben',
+            'title' => 'Abonnement In der Region hervorgehoben',
+            'intro' => 'Ihr Inserat steht während der Laufzeit vorne im Karussell seiner Region auf der Startseite. Ein kostenpflichtiger Tarif wird außerhalb der App bezahlt; die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            'buy' => 'In der Region hervorheben',
+            'until' => 'In der Region hervorgehoben bis :date',
+        ],
     ],
 ];

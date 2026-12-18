@@ -20,8 +20,17 @@ interface Packable extends Subscribable
     public function packHolderId(): ?int;
 
     /**
-     * Peut-elle avoir une place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) ? Publiée ou en brouillon : oui,
-     * elle n'est affichée que publiée ; archivée : non.
+     * Peut-elle avoir une place dans un pack du type `$type` (son pack de publication par défaut ; décision
+     * 2026-12-14-brouillon-dans-un-pack) ? Publiée ou en brouillon : oui, elle n'est affichée que publiée ; archivée : non.
      */
-    public function canHoldPackPlace(): bool;
+    public function canHoldPackPlace(?string $type = null): bool;
+
+    /** L'identifiant de son pack du type `$type` (son pack de publication par défaut), ou `null`. */
+    public function packIdFor(?string $type = null): ?int;
+
+    /** Entre dans `$pack`, sur la colonne de son type. */
+    public function joinPack(SubscriptionPack $pack): void;
+
+    /** Quitte son pack du type `$type` (son pack de publication par défaut). */
+    public function leavePack(?string $type = null): void;
 }

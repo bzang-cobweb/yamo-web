@@ -8,6 +8,7 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
+use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\Wishlist;
@@ -58,9 +59,9 @@ class OfferFavoriteApiTest extends TestCase
     public function test_featured_offers_come_first_until_their_date_without_badge(): void
     {
         $old = Offer::factory()->create(['status' => 'published']);
-        $featured = Offer::factory()->create(['status' => 'published', 'featured_until' => now()->addDays(3)]);
+        $featured = Offer::factory()->featuredUntil(now()->addDays(3))->create(['status' => 'published']);
         $recent = Offer::factory()->create(['status' => 'published']);
-        $expired = Offer::factory()->create(['status' => 'published', 'featured_until' => now()->subDay()]);
+        $expired = Offer::factory()->featuredUntil(now()->subDay())->create(['status' => 'published']);
 
         $items = $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.items');
         $this->assertSame(array_map('strval', [$featured->getKey(), $expired->getKey(), $recent->getKey(), $old->getKey()]), array_column($items, 'id'));
@@ -74,7 +75,7 @@ class OfferFavoriteApiTest extends TestCase
     public function test_a_featured_offer_is_listed_once_across_pages_and_follows_the_search(): void
     {
         Offer::factory()->count(25)->create(['status' => 'published']);
-        $featured = Offer::factory()->create(['status' => 'published', 'featured_until' => now()->addDay(), 'title' => ['fr' => 'Villa en vedette']]);
+        $featured = Offer::factory()->featuredUntil(now()->addDay())->create(['status' => 'published', 'title' => ['fr' => 'Villa en vedette']]);
 
         $first = $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data');
         $second = $this->api(null, 'GET', '/api/v1/lists/offer.browse?cursor='.urlencode($first['next_cursor']))->json('data');
@@ -89,8 +90,8 @@ class OfferFavoriteApiTest extends TestCase
     public function test_an_offer_is_featured_until_its_day_included(): void
     {
         // Décision 2026-11-25-vedette-en-dates : une date, sans heure.
-        $today = Offer::factory()->create(['status' => 'published', 'featured_until' => today()]);
-        $yesterday = Offer::factory()->create(['status' => 'published', 'featured_until' => today()->subDay()]);
+        $today = Offer::factory()->featuredUntil(today())->create(['status' => 'published']);
+        $yesterday = Offer::factory()->featuredUntil(today()->subDay())->create(['status' => 'published']);
 
         $this->assertTrue($today->fresh()->isFeatured());
         $this->assertFalse($yesterday->fresh()->isFeatured());
@@ -101,7 +102,7 @@ class OfferFavoriteApiTest extends TestCase
     public function test_every_featured_offer_comes_first_without_limit(): void
     {
         // Décision 2026-11-25-vedettes-d-abord : plus de limite de 20.
-        $featured = Offer::factory()->count(22)->sequence(fn ($sequence) => ['featured_until' => now()->addDays(30 - $sequence->index)])->create(['status' => 'published']);
+        $featured = Offer::factory()->count(22)->create(['status' => 'published'])->each(fn (Offer $offer, int $index) => OfferFactory::promote($offer, Offer::FEATURED, now()->addDays(30 - $index)));
         Offer::factory()->count(5)->create(['status' => 'published']);
 
         $first = $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data');

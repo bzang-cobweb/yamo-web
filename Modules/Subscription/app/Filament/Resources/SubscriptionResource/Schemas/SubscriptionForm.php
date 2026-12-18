@@ -118,8 +118,12 @@ abstract class SubscriptionForm
     }
 
     /** Le type `$type` est-il en packs (une offre) ? */
+    /**
+     * Un type en packs de plusieurs places : son nombre d'annonces se règle. Une mise en avant est toujours d'une annonce,
+     * comme l'abonnement d'un partenaire (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
+     */
     public static function isPacked(mixed $type): bool
     {
-        return app(SubscribableTypes::class)->isPacked($type);
+        return app(SubscribableTypes::class)->isPacked($type) && ! app(SubscribableTypes::class)->isPromotion(is_string($type) ? $type : null);
     }
 }

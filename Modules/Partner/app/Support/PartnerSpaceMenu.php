@@ -12,6 +12,7 @@ use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Support\ExtendAction;
@@ -265,6 +266,8 @@ final class PartnerSpaceMenu
                 : null,
             // « Messages » : son fil d'abonnement, ses non-lus en deuxième ligne.
             $thread === null ? null : $this->entry('messages', __('subscription::subscription.pack.thread'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]), ['link' => $thread]),
+            // « Supprimer », en lien rouge, quand il ne court pas (décision 2026-12-18-supprimer-abonnement-partout).
+            $pack === null ? null : PackDeleteForm::link($pack, $user),
         ]));
 
         return [

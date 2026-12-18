@@ -73,6 +73,8 @@ return [
         'empty' => 'No offers published in this country yet.',
     ],
     'list' => [
+        // Le filtre de « Mes annonces » (contrat 2026-12-18-mise-en-avant-par-packs).
+        'filter_promotion' => 'Promotion',
         // Sur la carte de « Mes offres » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
         'pending_short' => '{1} :count pending|[2,*] :count pending',
         'ongoing_short' => '{1} :count ongoing|[2,*] :count ongoing',
@@ -113,9 +115,9 @@ return [
     'featured' => 'Featured',
     'views_count' => 'Views',
     'clicks_count' => 'Clicks',
-    'featured_help' => 'Empty: not featured. Later, a promotion paid by the owner will fill this date.',
+    'featured_help' => 'Its “Featured” pack and its end: the listing is in the “Featured” block of the home page and at the top of the search until that day included. The owner buys it as a pack.',
     'boosted_until' => 'Featured in the region until',
-    'boosted_help' => "Empty: not featured in its region. Featured, the offer comes first in its region's carousel on the home page, until this day included.",
+    'boosted_help' => 'Its “Featured in the region” pack and its end: the listing comes first in its region\'s carousel on the home page until that day included. The owner buys it as a pack.',
     'favorites' => [
         'title' => 'My favorites',
         'empty' => 'No favorites yet. Tap the heart of an offer to find it here.',

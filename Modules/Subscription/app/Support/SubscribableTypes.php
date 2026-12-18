@@ -13,18 +13,49 @@ use Modules\Subscription\Contracts\Subscribable;
  */
 final class SubscribableTypes
 {
-    /** @var array<string, array{model: class-string<Model&Subscribable>, route: string, parameter: string, plans: bool}> */
+    /** @var array<string, array{model: class-string<Model&Subscribable>, route: string, parameter: string, plans: bool, column: string, parameters: array<string, string>}> */
     private array $types = [];
+
+    /** La colonne de son pack sur une cible, par défaut : le pack qui porte sa période d'affichage. */
+    public const DEFAULT_COLUMN = 'subscription_pack_id';
 
     /**
      * `$plans` : le type a ses formules au back-office (`offer`, `partner`) ; un pack (`pack`) s'abonne aux formules de
-     * ses offres (contrat 2026-12-14-acheter-un-pack).
+     * ses offres (contrat 2026-12-14-acheter-un-pack). `$column` : la colonne de la cible qui dit dans quel pack de ce type
+     * elle est (`featured_pack_id` d'une offre pour `offer_featured`, contrat 2026-12-18-mise-en-avant-par-packs) ;
+     * `$parameters` : les paramètres fixes de sa route, en plus de la cible.
      *
      * @param  class-string<Model&Subscribable>  $model
+     * @param  array<string, string>  $parameters
      */
-    public function register(string $type, string $model, string $route, string $parameter, bool $plans = true): void
+    public function register(string $type, string $model, string $route, string $parameter, bool $plans = true, string $column = self::DEFAULT_COLUMN, array $parameters = []): void
     {
-        $this->types[$type] = ['model' => $model, 'route' => $route, 'parameter' => $parameter, 'plans' => $plans];
+        $this->types[$type] = ['model' => $model, 'route' => $route, 'parameter' => $parameter, 'plans' => $plans, 'column' => $column, 'parameters' => $parameters];
+    }
+
+    /** La colonne d'une cible qui dit dans quel pack du type `$type` elle est (`subscription_pack_id` par défaut). */
+    public function column(?string $type): string
+    {
+        return $this->types[$type ?? '']['column'] ?? self::DEFAULT_COLUMN;
+    }
+
+    /**
+     * Les types en packs d'un modèle (une offre : `offer`, `offer_featured`, `offer_boosted`), le sien d'abord.
+     *
+     * @return list<string>
+     */
+    public function packedTypesOf(Model $model): array
+    {
+        return array_values(array_filter(
+            array_keys($this->types),
+            fn (string $type): bool => $model instanceof $this->types[$type]['model'] && $this->isPacked($type),
+        ));
+    }
+
+    /** Un type de mise en avant : en packs, sur une autre colonne que la période d'affichage. */
+    public function isPromotion(?string $type): bool
+    {
+        return $this->isPacked($type) && $this->column($type) !== self::DEFAULT_COLUMN;
     }
 
     /**
@@ -79,11 +110,11 @@ final class SubscribableTypes
         return $found instanceof Subscribable ? $found : null;
     }
 
-    /** @return array{route: string, parameter: string}|null */
+    /** @return array{route: string, parameter: string, parameters: array<string, string>}|null */
     public function route(string $type): ?array
     {
         $entry = $this->types[$type] ?? null;
 
-        return $entry === null ? null : ['route' => $entry['route'], 'parameter' => $entry['parameter']];
+        return $entry === null ? null : ['route' => $entry['route'], 'parameter' => $entry['parameter'], 'parameters' => $entry['parameters']];
     }
 }

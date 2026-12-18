@@ -8,6 +8,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Location\Models\Country;
+use Modules\Subscription\Filament\Resources\SubscriptionResource\Schemas\SubscriptionForm;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Support\SubscribableTypes;
 
@@ -35,7 +36,7 @@ abstract class SubscriptionTable
                 // Le nombre d'offres d'un pack (contrat 2026-12-14-abonnements-packs) ; un partenaire, rien.
                 TextColumn::make('max_items')
                     ->label(__('subscription::subscription.pack.max_items'))
-                    ->state(fn (Subscription $record): ?int => app(SubscribableTypes::class)->isPacked($record->type) ? $record->max_items : null),
+                    ->state(fn (Subscription $record): ?int => SubscriptionForm::isPacked($record->type) ? $record->max_items : null),
                 TextColumn::make('price')
                     ->label(__('subscription::subscription.plans.price'))
                     ->state(fn (Subscription $record): string => $record->priceLabel($locale)),

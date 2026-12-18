@@ -365,8 +365,21 @@ class DemoSeeder extends Seeder
     {
         $offers = Offer::query()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::PUBLISHED)->orderBy('id')->get()->values();
 
+        // Chacune son pack « À la une », en cours pour 30 jours, comme l'abonnement d'un partenaire (décision
+        // 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
         foreach ([2, 9] as $index) {
-            $offers->get($index)?->update(['featured_until' => now()->addDays(30)]);
+            $offer = $offers->get($index);
+            if ($offer === null || $offer->featured_pack_id !== null) {
+                continue;
+            }
+            $offer->joinPack(SubscriptionPack::query()->create([
+                'type' => Offer::FEATURED,
+                'user_id' => $member->getKey(),
+                'country_id' => $offer->country_id,
+                'max_items' => 1,
+                'starts_at' => today(),
+                'expires_at' => today()->addDays(30),
+            ]));
         }
 
         // Ses listes de favoris (décision 2026-11-27-listes-de-favoris) : trois offres dans « Favoris », une dans

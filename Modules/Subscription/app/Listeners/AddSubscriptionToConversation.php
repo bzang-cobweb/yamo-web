@@ -63,7 +63,7 @@ final class AddSubscriptionToConversation
         // Le pack d'un partenaire : « Abonnement : 1 mois · 2 000 FCFA », comme un abonnement (décision
         // 2026-12-17-paiement-partenaire-abonnement).
         $lines[] = $subscription->target() instanceof SubscriptionPack && $subscription->target()->owner() === null
-            ? ['key' => 'subscription', 'label' => (string) __('subscription::subscription.pack.page_title', [], $locale), 'value' => $subscription->target()->infoLine($subscription, $locale)]
+            ? ['key' => 'subscription', 'label' => $subscription->target()->kindLabel($locale), 'value' => $subscription->target()->infoLine($subscription, $locale)]
             : ['key' => 'subscription', 'label' => (string) __('subscription::subscription.label'), 'value' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.$amount];
         $lines[] = ['key' => 'reference', 'label' => (string) __('subscription::subscription.fields.reference'), 'value' => $subscription->reference];
         // Après les lignes déjà posées par le module de la cible (« Offre » en tête, décision 2026-12-06-info-lien-offre-partout).

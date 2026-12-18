@@ -171,6 +171,11 @@ class OfferListing extends Listing
             Field::chips('booking_status')
                 ->label(__('offer::booking.profile.filter_booking_status'))
                 ->options(collect(self::BOOKING_STATUSES)->mapWithKeys(fn (BookingStatusEnum $status): array => [$status->value => $status->label()])->all()),
+            // Sa mise en avant en cours, « À la une » ou « En vedette dans la région », l'une ou l'autre (contrat
+            // 2026-12-18-mise-en-avant-par-packs).
+            Field::chips(self::PROMOTION)
+                ->label(__('offer::offer.list.filter_promotion'))
+                ->options(collect(Offer::PROMOTION_TYPES)->mapWithKeys(fn (string $type): array => [$type => (string) __('subscription::subscription.promotion.'.$type.'.label')])->all()),
             // Des filtres de la Recherche, seulement ceux qui organisent le travail d'un propriétaire : la région, le type
             // de bien et le type de location (décision 2026-12-02-mes-offres-filtres).
             ...array_values(array_filter(
@@ -179,6 +184,9 @@ class OfferListing extends Listing
             )),
         ];
     }
+
+    /** Le filtre de sa mise en avant en cours (contrat 2026-12-18-mise-en-avant-par-packs). */
+    public const PROMOTION = 'promotion';
 
     /** Les filtres de la Recherche gardés dans « Mes offres » (décision 2026-12-02-mes-offres-filtres). */
     private const SEARCH_FILTERS_KEPT = ['region', 'property_type', 'rental_type'];
@@ -210,6 +218,15 @@ class OfferListing extends Listing
                         });
                     }
                 });
+            });
+        }
+        // À la une, en vedette dans sa région, ou l'une ou l'autre : son pack de ce type court.
+        $promotions = array_values(array_intersect(Offer::PROMOTION_TYPES, array_map('strval', (array) ($filters[self::PROMOTION] ?? []))));
+        if ($promotions !== []) {
+            $query->where(function (Builder $any) use ($promotions): void {
+                foreach ($promotions as $type) {
+                    $any->orWhere(fn (Builder $one) => $type === Offer::FEATURED ? $one->featured() : $one->boosted());
+                }
             });
         }
         $this->applyOfferFilters($query, $filters);

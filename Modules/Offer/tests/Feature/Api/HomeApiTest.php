@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
+use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
@@ -87,9 +88,9 @@ class HomeApiTest extends TestCase
         Setting::current()->update(['home_offers_per_city' => 3]);
         $douala = Address::factory()->for($this->cameroon)->create(['city' => 'Douala']);
         Offer::factory()->count(10)->at($douala)->create(['status' => 'published']);
-        $today = Offer::factory()->at($douala)->create(['status' => 'published', 'boosted_until' => today()]);
-        $later = Offer::factory()->at($douala)->create(['status' => 'published', 'boosted_until' => today()->addWeek()]);
-        $past = Offer::factory()->at($douala)->create(['status' => 'published', 'boosted_until' => today()->subDay()]);
+        $today = Offer::factory()->at($douala)->boostedUntil(today())->create(['status' => 'published']);
+        $later = Offer::factory()->at($douala)->boostedUntil(today()->addWeek())->create(['status' => 'published']);
+        $past = Offer::factory()->at($douala)->boostedUntil(today()->subDay())->create(['status' => 'published']);
 
         $draws = collect(range(1, 8))->map(fn (): array => array_column($this->home()->json('data.carousels.0.items'), 'id'));
         $draws->each(function (array $ids) use ($today, $later): void {
@@ -99,7 +100,7 @@ class HomeApiTest extends TestCase
         // Entre elles, au hasard.
         $this->assertGreaterThan(1, $draws->map(fn (array $ids): string => $ids[0])->unique()->count());
         // Une remontée passée reprend sa place, au hasard parmi les autres.
-        $this->assertFalse($past->fresh()->boosted_until->gte(today()));
+        $this->assertFalse($past->fresh()->isBoosted());
     }
 
     public function test_a_carousel_draws_among_the_most_recent_offers_of_its_region_only(): void
@@ -146,7 +147,13 @@ class HomeApiTest extends TestCase
      */
     private function offer(array $attributes = [], array $ratings = []): Offer
     {
+        // « À la une jusqu'au » : son pack « À la une » (contrat 2026-12-18-mise-en-avant-par-packs).
+        $featuredUntil = $attributes['featured_until'] ?? null;
+        unset($attributes['featured_until']);
         $offer = Offer::factory()->at(Address::factory()->for($this->cameroon)->create(['city' => 'Douala']))->create(['status' => 'published', ...$attributes]);
+        if ($featuredUntil !== null) {
+            OfferFactory::promote($offer, Offer::FEATURED, $featuredUntil);
+        }
         foreach ($ratings as $rating) {
             OfferReview::factory()->forOffer($offer)->create(['rating' => $rating]);
         }

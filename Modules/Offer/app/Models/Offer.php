@@ -44,6 +44,7 @@ use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptionPack;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Models\SubscriptionPack;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -71,8 +72,9 @@ use Spatie\Translatable\HasTranslations;
  * @property string|null $phone téléphone de contact, E.164 (décision 2026-11-21-contact-offre)
  * @property string|null $email e-mail de contact (décision 2026-11-21-contact-offre)
  * @property Carbon|null $published_at
- * @property Carbon|null $featured_until en vedette jusqu'à cette date (décision 2026-11-19-contrat-vedette-favoris)
- * @property Carbon|null $boosted_until remontée dans le carrousel de sa région jusqu'à ce jour (décision 2026-11-25-remontee-carrousel)
+ * @property int|null $featured_pack_id son pack « À la une », la mise en avant tant qu'il court (contrat
+ *                                      2026-12-18-mise-en-avant-par-packs)
+ * @property int|null $boosted_pack_id son pack « En vedette dans la région », de même
  * @property bool|null $is_favorite chargé par `withFavoriteOf()`
  * @property-read User $user
  * @property-read OfferCategory|null $category
@@ -83,7 +85,7 @@ use Spatie\Translatable\HasTranslations;
  * @property int $reviews_count nombre d'avis, enregistré et tenu à jour par ses avis (décision
  *                              2026-11-25-accueil-a-grande-echelle)
  */
-#[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'featured_until', 'boosted_until', 'starts_at', 'expires_at'])]
+#[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
 class Offer extends Model implements Conversable, HasMedia, Packable
 {
@@ -110,6 +112,15 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public array $translatable = ['title', 'url', 'description'];
 
     public const PHOTOS = 'photos';
+
+    /** Le type de ses packs « À la une » (contrat 2026-12-18-mise-en-avant-par-packs). */
+    public const FEATURED = 'offer_featured';
+
+    /** Le type de ses packs « En vedette dans la région ». */
+    public const BOOSTED = 'offer_boosted';
+
+    /** Ses types de mise en avant. */
+    public const PROMOTION_TYPES = [self::FEATURED, self::BOOSTED];
 
     /**
      * Le titre, saisi dans l'app comme au back-office : 50 caractères au plus (décision 2026-11-25-titre-offre-50) ;
@@ -195,13 +206,9 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             'show_address' => 'boolean',
             'show_taken_dates' => 'boolean',
             'published_at' => 'datetime',
-            // Un jour, sans heure (décision 2026-11-25-vedette-en-dates).
-            'featured_until' => 'date',
             // Enregistrés et tenus à jour par ses avis (décision 2026-11-25-accueil-a-grande-echelle).
             'reviews_avg_rating' => 'decimal:2',
             'reviews_count' => 'integer',
-            // Remontée dans le carrousel de sa région, jour inclus (décision 2026-11-25-remontee-carrousel).
-            'boosted_until' => 'date',
         ];
     }
 
@@ -398,34 +405,57 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     }
 
     /**
-     * En vedette maintenant : jusqu'à son jour inclus (décision 2026-11-25-vedette-en-dates).
+     * À la une maintenant : son pack « À la une » court, jusqu'à sa fin incluse (contrat 2026-12-18-mise-en-avant-par-packs ;
+     * avant, `featured_until`, décision 2026-11-25-vedette-en-dates).
      *
      * @param  Builder<Offer>  $query
      */
     public function scopeFeatured(Builder $query): void
     {
-        $query->whereDate($query->qualifyColumn('featured_until'), '>=', today());
+        $query->whereHas('featuredPack', fn (Builder $pack) => $pack->running());
     }
 
     /**
-     * Remontée en tête du carrousel de sa région maintenant : jusqu'à son jour inclus (décision
-     * 2026-11-25-remontee-carrousel).
+     * En vedette dans sa région maintenant (en tête du carrousel de sa région) : son pack « En vedette dans la région »
+     * court (contrat 2026-12-18-mise-en-avant-par-packs ; avant, `boosted_until`, décision 2026-11-25-remontee-carrousel).
      *
      * @param  Builder<Offer>  $query
      */
     public function scopeBoosted(Builder $query): void
     {
-        $query->whereDate($query->qualifyColumn('boosted_until'), '>=', today());
+        $query->whereHas('boostedPack', fn (Builder $pack) => $pack->running());
     }
 
     /**
-     * Pas en vedette maintenant.
+     * Pas à la une maintenant.
      *
      * @param  Builder<Offer>  $query
      */
     public function scopeNotFeatured(Builder $query): void
     {
-        $query->where(fn (Builder $dates) => $dates->whereNull('featured_until')->orWhereDate('featured_until', '<', today()));
+        $query->whereDoesntHave('featuredPack', fn (Builder $pack) => $pack->running());
+    }
+
+    /**
+     * Trie par la fin de son pack du type `$type` (`featured_pack_id` ou `boosted_pack_id`), la plus lointaine d'abord.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeOrderByPromotionEnd(Builder $query, string $column): void
+    {
+        $query->orderByDesc(SubscriptionPack::query()->select('expires_at')->whereColumn('subscription_packs.id', $query->qualifyColumn($column)));
+    }
+
+    /** @return BelongsTo<SubscriptionPack, $this> son pack « À la une » */
+    public function featuredPack(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPack::class, 'featured_pack_id');
+    }
+
+    /** @return BelongsTo<SubscriptionPack, $this> son pack « En vedette dans la région » */
+    public function boostedPack(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPack::class, 'boosted_pack_id');
     }
 
     /**
@@ -450,7 +480,12 @@ class Offer extends Model implements Conversable, HasMedia, Packable
 
     public function isFeatured(): bool
     {
-        return $this->featured_until !== null && $this->featured_until->gte(today());
+        return $this->featuredPack?->isRunning() ?? false;
+    }
+
+    public function isBoosted(): bool
+    {
+        return $this->boostedPack?->isRunning() ?? false;
     }
 
     /**
@@ -638,8 +673,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         return $this->user_id === null ? null : (int) $this->user_id;
     }
 
-    public function canHoldPackPlace(): bool
+    public function canHoldPackPlace(?string $type = null): bool
     {
+        // Une mise en avant, comme son pack de publication : repassée en brouillon, elle garde son pack, qui ne la montre
+        // que publiée (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
         return $this->status !== OfferStatusEnum::ARCHIVED;
     }
 

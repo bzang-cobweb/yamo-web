@@ -57,7 +57,7 @@ final class PackPaymentForm extends Form
                     ]))
                     ->readonly()
                 : Field::text('pack')
-                    ->label(__('subscription::subscription.pack.page_title'))
+                    ->label($this->pack->kindLabel($locale))
                     ->default($this->pack->infoLine($this->subscription, $locale))
                     ->readonly(),
             Field::text('reference')
@@ -91,7 +91,8 @@ final class PackPaymentForm extends Form
     /** Sous « Paiement », le nom du pack, ou du partenaire (décision 2026-12-18-paiement-sous-titre-et-date). */
     public function navigationSubtitle(): ?string
     {
-        $name = $this->pack === null ? '' : trim($this->pack->displayLabel(app()->getLocale()));
+        // Un abonnement de mise en avant : le nom de son annonce (décision 2026-12-18-mise-en-avant-terme-abonnement).
+        $name = $this->pack === null ? '' : trim($this->pack->promotedTarget()?->subscriptionTitle(app()->getLocale()) ?? $this->pack->displayLabel(app()->getLocale()));
 
         return $name === '' ? null : $name;
     }

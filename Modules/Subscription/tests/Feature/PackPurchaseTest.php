@@ -361,9 +361,20 @@ class PackPurchaseTest extends TestCase
         $this->assertTrue($form['intro_first_step']);
         $this->assertSame((string) __('subscription::subscription.pack.name_help'), $form['steps'][2]['subtitle']);
 
-        // Un pack payant : il attend son paiement ; l'offre y a sa place, sans dates.
-        $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $one->getKey()], 'name' => 'Nouveau'])->assertNoContent();
+        // Un pack payant : il attend son paiement ; l'offre y a sa place, sans dates. L'étape suivante : la confirmation, sa
+        // référence et comment payer (décision 2026-12-18-prendre-un-pack-confirmation).
+        $this->assertSame('next', $form['submit']['success']['action']);
+        $next = $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $one->getKey()], 'name' => 'Nouveau'])->assertOk()->json('next');
         $pack = SubscriptionPack::query()->latest('id')->firstOrFail();
+        $purchase = $pack->pendingSubscription();
+        $this->assertSame('/profile/subscription.confirmation?record='.$purchase->getKey(), $next);
+        $confirmation = $this->api($owner, 'GET', '/api/v1/forms/subscription.confirmation?record='.$purchase->getKey())->assertOk()->json('data');
+        // Le titre de l'annonce reste sous le titre du panneau (décision 2026-12-18-confirmation-sous-titre-annonce).
+        $this->assertSame(['Prendre un pack', $offer->subscriptionTitle('fr')], [$confirmation['navigation_title'], $confirmation['navigation_subtitle']]);
+        $this->assertStringStartsWith('Votre pack est enregistré', $confirmation['description']);
+        $fields = collect($confirmation['fields'])->keyBy('name');
+        $this->assertSame([$purchase->reference, 'Paiement en attente'], [$fields['reference']['default'], $fields['status']['default']]);
+        $this->assertStringStartsWith('Pack 1 annonce · ', $fields['plan']['default']);
         $this->assertTrue($pack->awaitsPayment());
         $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
         // Une formule qui n'est pas proposée : refusée.

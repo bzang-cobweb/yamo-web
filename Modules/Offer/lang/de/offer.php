@@ -73,6 +73,8 @@ return [
         'empty' => 'In diesem Land wurde noch kein Angebot veröffentlicht.',
     ],
     'list' => [
+        // Le filtre de « Mes annonces » (contrat 2026-12-18-mise-en-avant-par-packs).
+        'filter_promotion' => 'Hervorhebung',
         // Sur la carte de « Mes offres » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
         'pending_short' => '{1} :count ausstehend|[2,*] :count ausstehend',
         'ongoing_short' => '{1} :count laufend|[2,*] :count laufend',
@@ -113,9 +115,9 @@ return [
     'featured' => 'Hervorgehoben',
     'views_count' => 'Aufrufe',
     'clicks_count' => 'Klicks',
-    'featured_help' => 'Leer: nicht hervorgehoben. Später füllt eine vom Eigentümer bezahlte Werbung dieses Datum.',
+    'featured_help' => 'Sein Paket „Hervorgehoben“ und dessen Ende: das Inserat steht bis einschließlich zu diesem Tag im Block „Hervorgehoben“ der Startseite und oben in der Suche. Der Eigentümer kauft es als Paket.',
     'boosted_until' => 'In der Region hervorgehoben bis',
-    'boosted_help' => 'Leer: nicht in seiner Region hervorgehoben. Sonst steht das Angebot bis einschließlich zu diesem Tag vorne im Karussell seiner Region auf der Startseite.',
+    'boosted_help' => 'Sein Paket „In der Region hervorgehoben“ und dessen Ende: das Inserat steht bis einschließlich zu diesem Tag vorne im Karussell seiner Region auf der Startseite. Der Eigentümer kauft es als Paket.',
     'favorites' => [
         'title' => 'Meine Favoriten',
         'empty' => 'Noch keine Favoriten. Tippen Sie auf das Herz eines Angebots, um es hier wiederzufinden.',

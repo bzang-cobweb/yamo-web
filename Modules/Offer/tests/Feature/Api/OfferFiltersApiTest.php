@@ -7,6 +7,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Location\Models\Region;
+use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
@@ -330,8 +331,8 @@ class OfferFiltersApiTest extends TestCase
 
     public function test_featured_offers_and_pages_follow_the_filters(): void
     {
-        $featuredInYaounde = $this->home('Yaoundé', 1000, ['property_type' => 'studio'], ['featured_until' => now()->addDay()]);
-        $featuredInDouala = $this->home('Douala', 1000, ['property_type' => 'studio'], ['featured_until' => now()->addDays(2)]);
+        $featuredInYaounde = OfferFactory::promote($this->home('Yaoundé', 1000, ['property_type' => 'studio']), Offer::FEATURED, now()->addDay())->members()->first();
+        $featuredInDouala = OfferFactory::promote($this->home('Douala', 1000, ['property_type' => 'studio']), Offer::FEATURED, now()->addDays(2))->members()->first();
         Offer::factory()->count(22)->at(Address::factory()->state(['city' => 'Douala', 'region_id' => $this->regionOf($this->cameroon)]))->create(['status' => 'published']);
 
         $first = $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse?search=Douala')->json('data');

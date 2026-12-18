@@ -74,7 +74,7 @@ final class PackSpaceMenu
             // packs » (décision 2026-12-14-supprimer-un-pack, « ajouter un lien supprimer dans page pack », « formulaires
             // s'ouvrent sur panel avec hauteur adaptée »).
             // Un simple lien rouge, sous les autres (« lien supprimer simple lien en rouge dans page pack »).
-            $gate->allows('delete', $pack) ? $this->entry('remove', (string) __('subscription::subscription.pack.menu_delete'), null, null, ['form' => PackDeleteForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet', 'destructive' => true]) : null,
+            PackDeleteForm::link($pack, $user),
         ]));
 
         return [

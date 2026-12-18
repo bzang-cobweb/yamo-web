@@ -16,6 +16,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\SubscribableTypes;
 
 /**
  * Les offres d'un pack, ouvertes depuis « Mes packs » (décision 2026-12-14-mes-packs) : en tête, les informations du
@@ -84,7 +85,8 @@ class OfferPackListing extends Listing
 
             return;
         }
-        $query->where('subscription_pack_id', $pack->getKey());
+        // Sur la colonne de son type : `featured_pack_id` pour un pack « À la une » (contrat 2026-12-18-mise-en-avant-par-packs).
+        $query->where(app(SubscribableTypes::class)->column($pack->type), $pack->getKey());
     }
 
     /** Avant la liste, les informations du pack : sa taille, ses places et sa période. */
@@ -168,13 +170,13 @@ class OfferPackListing extends Listing
             ->delete(
                 (string) __('subscription::subscription.pack.remove_one'),
                 (string) __('subscription::subscription.pack.remove_confirm'),
-                Submission::toRoute('api.v1.subscription-packs.offers.destroy', SuccessAction::BACK, (string) __('subscription::subscription.pack.removed'), true, ['pack' => $record->subscription_pack_id, 'offer' => $record->getKey()]),
+                Submission::toRoute('api.v1.subscription-packs.offers.destroy', SuccessAction::BACK, (string) __('subscription::subscription.pack.removed'), true, ['pack' => $this->chosen?->getKey() ?? $record->subscription_pack_id, 'offer' => $record->getKey()]),
                 onImage: true,
                 confirmOnImage: true,
                 // Un formulaire en panneau à la place de la confirmation (« faire un formulaire pour retirer une offre du
                 // pack »).
                 form: PackRemoveOfferForm::name(),
-                record: PackRemoveOfferForm::record($record),
+                record: PackRemoveOfferForm::record($record, $this->chosen),
             );
     }
 

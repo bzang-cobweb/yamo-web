@@ -84,7 +84,6 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
             ->fillForm([
                 'status' => 'draft',
-                'featured_until' => '2027-01-31 12:00',
                 'details.available_from' => '2026-12-15',
             ])
             ->call('save')

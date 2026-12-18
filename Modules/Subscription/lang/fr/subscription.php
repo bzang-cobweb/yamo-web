@@ -42,6 +42,8 @@ return [
         'offer' => 'Annonce',
         'partner' => 'Partenaire',
         'pack' => 'Pack',
+        'offer_featured' => 'À la une',
+        'offer_boosted' => 'En vedette dans la région',
     ],
     'months' => '{1} :count mois|[2,*] :count mois',
     'choose' => 'Choisissez un abonnement.',
@@ -70,11 +72,13 @@ return [
             'title' => "Demande d'abonnement",
             'body' => 'Pour prolonger « :title » de :duration, payez :amount avec la référence :reference en motif. L\'affichage sera prolongé dès réception du paiement.',
             'body_pack' => 'Pour activer « :title » pendant :duration, payez :amount avec la référence :reference en motif. Le pack démarrera dès réception du paiement.',
+            'body_promotion' => 'Pour mettre en avant « :title » pendant :duration, payez :amount avec la référence :reference en motif. La mise en avant démarrera ou se prolongera dès réception du paiement.',
         ],
         'validated' => [
             'title' => 'Abonnement validé',
             'body' => 'Paiement reçu : « :title » est affiché jusqu\'au :date.',
             'body_pack' => 'Paiement reçu : « :title » court jusqu\'au :date.',
+            'body_promotion' => "Paiement reçu : « :title » est mise en avant jusqu'au :date.",
         ],
         'refused' => [
             'title' => 'Abonnement refusé',
@@ -127,6 +131,8 @@ return [
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
     'confirm' => [
+        'pack_pending_text' => "Votre pack est enregistré et l'annonce y a sa place. Réglez-le avec sa référence ci-dessous : il démarre dès réception du paiement. Vous retrouverez ces informations dans « Mes packs ».",
+        'pack_validated_text' => 'Votre pack a démarré.',
         'pending_title' => 'Confirmation',
         'pending_text' => 'Votre demande est enregistrée. Réglez-la avec sa référence ci-dessous : l\'affichage démarre ou se prolonge dès réception du paiement. Vous retrouverez ces informations dans le fil de l\'abonnement.',
         'validated_title' => 'Confirmation',
@@ -247,7 +253,9 @@ return [
         'name_help' => 'Donnez un nom à votre pack pour le retrouver facilement parmi vos packs. Vous pourrez le changer depuis sa page.',
         'plan_field' => 'Formule',
         'save' => 'Enregistrer',
-        'taken_for_offer' => 'Pack pris, l\'annonce y est ajoutée. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
+        // La confirmation suit un pack payant : elle donne sa référence et le paiement (décision
+        // 2026-12-18-prendre-un-pack-confirmation).
+        'taken_for_offer' => 'Pack pris, l\'annonce y est ajoutée.',
         'bought' => 'Pack demandé : sa référence et le paiement sont dans « Mes packs ».',
         'bought_free' => 'Essai gratuit activé : ajoutez-y vos annonces depuis « Mes packs ».',
         'choose_title' => 'Choisir un pack',
@@ -286,11 +294,44 @@ return [
         'types' => [
             'offer' => 'Annonces',
             'partner' => 'Partenaires',
+            'offer_featured' => 'À la une',
+            'offer_boosted' => 'En vedette dans la région',
         ],
         'empty' => "Aucun abonnement proposé pour l'instant.",
         'intro' => 'Un abonnement payé et validé pour être affiché.',
         // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
         // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
         'offer_intro' => 'Un pack permet de regrouper et d\'afficher vos annonces pendant sa durée. Un pack payant se règle hors de l\'application et démarre dès réception du paiement.',
+    ],
+    // La mise en avant d'une annonce, son pack à elle, comme l'abonnement d'un partenaire (décision
+    // 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
+    // Supprimer l'abonnement d'un partenaire ou d'une annonce (décision 2026-12-18-supprimer-abonnement-partout).
+    'delete' => [
+        'title' => 'Supprimer l\'abonnement',
+        'confirm' => 'Supprimer cet abonnement ? Sa demande, ses paiements et ses messages avec l\'équipe seront supprimés. C\'est définitif.',
+        'done' => 'Abonnement supprimé.',
+    ],
+    'promotion' => [
+        'none' => "Aucun abonnement pour l'instant",
+        'extend' => "Prolonger l'abonnement",
+        'view' => "Voir l'annonce",
+        'chosen' => 'Formule choisie.',
+        'pending_text' => "Votre demande est enregistrée. Réglez-la avec sa référence ci-dessous : la mise en avant démarre ou se prolonge dès réception du paiement. Vous retrouverez ces informations sur la page de l'annonce.",
+        'validated_text' => 'Votre annonce est mise en avant pendant sa durée.',
+        'submit' => 'Choisir cette formule',
+        'offer_featured' => [
+            'label' => 'À la une',
+            'title' => 'Abonnement À la une',
+            'intro' => "Votre annonce apparaît dans le bloc « À la une » de l'accueil et en tête de la recherche pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            'buy' => 'Mettre à la une',
+            'until' => "À la une jusqu'au :date",
+        ],
+        'offer_boosted' => [
+            'label' => 'En vedette dans la région',
+            'title' => 'Abonnement En vedette dans la région',
+            'intro' => "Votre annonce passe en tête du carrousel de sa région sur l'accueil pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            'buy' => 'Mettre en vedette dans la région',
+            'until' => "En vedette jusqu'au :date",
+        ],
     ],
 ];

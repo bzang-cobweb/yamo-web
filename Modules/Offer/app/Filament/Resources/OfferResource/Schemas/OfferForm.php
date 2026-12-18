@@ -17,6 +17,7 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs;
@@ -37,6 +38,7 @@ use Modules\Offer\Models\OfferAddress;
 use Modules\Offer\Models\OfferCategory;
 use Modules\Offer\Models\OfferInformation;
 use Modules\Offer\Services\OfferPhotoService;
+use Modules\Subscription\Models\SubscriptionPack;
 use Propaganistas\LaravelPhone\PhoneNumber;
 
 /**
@@ -86,6 +88,16 @@ abstract class OfferForm
      *
      * @return list<Component>
      */
+    /** Un pack de mise en avant : son nom et sa fin (« Vacances · Jusqu'au 13 janv. 2027 ») ; aucun, `null`. */
+    private static function promotionState(?SubscriptionPack $pack): ?string
+    {
+        if ($pack === null) {
+            return null;
+        }
+
+        return implode(' · ', array_filter([$pack->displayLabel(), $pack->periodLabel() ?? (string) __('subscription::subscription.pack.awaiting_payment')]));
+    }
+
     private static function price(Domain $domain): array
     {
         return [
@@ -235,17 +247,18 @@ abstract class OfferForm
                                     ->required(),
                                 // Juste après le statut : « Disponible dès le » (décision 2026-11-25-disponible-apres-statut).
                                 ...self::attributes($domain, 'access'),
-                                // En tête de la vitrine jusqu'à cette date (décision 2026-11-19-contrat-vedette-favoris).
-                                DatePicker::make('featured_until')
+                                // Sa mise en avant, en lecture : ses packs « À la une » et « En vedette dans la région » et leur
+                                // fin ; elle s'achète comme un pack (contrat 2026-12-18-mise-en-avant-par-packs).
+                                TextEntry::make('featured_pack')
                                     ->label(__('offer::offer.featured_until'))
+                                    ->state(fn (?Offer $record): ?string => self::promotionState($record?->featuredPack))
                                     ->helperText(__('offer::offer.featured_help'))
-                                    ->native(false)
-                                    ->seconds(false),
-                                // En tête du carrousel de sa région (décision 2026-11-25-remontee-carrousel).
-                                DatePicker::make('boosted_until')
+                                    ->placeholder('—'),
+                                TextEntry::make('boosted_pack')
                                     ->label(__('offer::offer.boosted_until'))
+                                    ->state(fn (?Offer $record): ?string => self::promotionState($record?->boostedPack))
                                     ->helperText(__('offer::offer.boosted_help'))
-                                    ->native(false),
+                                    ->placeholder('—'),
                                 // Le début de la période payée (décision 2026-11-23-offre-paye-a-partir-du).
                                 // Les dates de son pack, en lecture : les changer changerait celles de toutes ses offres
                                 // (décision 2026-12-17-periode-lue-sur-le-pack).

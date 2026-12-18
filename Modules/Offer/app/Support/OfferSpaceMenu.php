@@ -15,6 +15,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
@@ -28,6 +29,9 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Offer\Services\OfferStatistics;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\PackDeleteForm;
+use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackTakeForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\OfferPricingListing;
@@ -121,7 +125,7 @@ final class OfferSpaceMenu
     public function resolve(User $user, string $rest): ?array
     {
         [$key, $page] = array_pad(explode('.', $rest, 2), 2, null);
-        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'info', 'stats'], true) || app(DomainRegistry::class)->active() === null) {
+        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'info', 'stats', ...Offer::PROMOTION_TYPES], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
         $offer = Offer::query()->with(['media', 'address'])->find((int) $key);
@@ -132,6 +136,9 @@ final class OfferSpaceMenu
         return match ($page) {
             'info' => $this->information($user, $offer),
             'stats' => $this->statistics($offer),
+            // Sa page « Abonnement » d'une mise en avant, comme celle d'un partenaire (décision
+            // 2026-12-18-mise-en-avant-page-abonnement).
+            Offer::FEATURED, Offer::BOOSTED => $this->promotionPage($user, $offer, (string) $page),
             default => $this->page($user, $offer),
         };
     }
@@ -202,6 +209,13 @@ final class OfferSpaceMenu
                 default => ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]],
             };
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);
+        }
+        // Sa mise en avant, une ligne par type, juste après « Pack » (contrat 2026-12-18-mise-en-avant-par-packs).
+        foreach (Offer::PROMOTION_TYPES as $type) {
+            $promotion = $this->promotionEntry($offer, $type, $gate->allows('extend', $offer), $locale);
+            if ($promotion !== null) {
+                $links[] = $promotion;
+            }
         }
         // « Avis » : en deuxième ligne,
         // le nombre d'avis qu'il peut donner, selon la règle des avis : une fois l'avis du membre donné (décision
@@ -447,6 +461,101 @@ final class OfferSpaceMenu
      * @param  array<string, mixed>  $target
      * @return array<string, mixed>
      */
+    /**
+     * La ligne d'une mise en avant (`offer_featured` : « À la une », `offer_boosted` : « En vedette dans la région »),
+     * comme l'abonnement d'un partenaire (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire) : son pack à
+     * elle, d'une place.
+     * - Sa deuxième ligne : « À la une jusqu'au 13 janv. 2027 », « Paiement en attente », « Terminé le … » ; sans pack,
+     *   « Mettre à la une ».
+     * - Un achat à payer : son panneau « Paiement » (référence, comment payer) ; sinon, une formule proposée : ses formules
+     *   dans un panneau, puis la confirmation ; sinon, à lire.
+     * - Pas publiée et sans pack, ou sans formule à prendre et sans pack : aucune ligne.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function promotionEntry(Offer $offer, string $type, bool $allowed, string $locale): ?array
+    {
+        $label = (string) __('subscription::subscription.promotion.'.$type.'.label');
+        $icon = $type === Offer::FEATURED ? ['ios' => 'star.circle', 'android' => 'workspace_premium'] : ['ios' => 'arrow.up.circle', 'android' => 'trending_up'];
+        $pack = $type === Offer::FEATURED ? $offer->featuredPack : $offer->boostedPack;
+        if ($pack === null && $offer->status !== OfferStatusEnum::PUBLISHED) {
+            return null;
+        }
+        $extend = $offer->status === OfferStatusEnum::PUBLISHED ? ExtendAction::record($offer, $allowed, $type) : null;
+        if ($pack === null && $extend === null) {
+            return null;
+        }
+        $pending = $pack?->pendingSubscription();
+        $line = implode(' · ', array_filter([
+            $pack === null ? (string) __('subscription::subscription.promotion.'.$type.'.buy') : null,
+            $pack !== null && $pack->isRunning() ? (string) __('subscription::subscription.promotion.'.$type.'.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')]) : null,
+            $pack !== null && ! $pack->isRunning() ? $pack->periodLabel($locale) : null,
+            $pending !== null ? (string) __('subscription::subscription.card_pending') : null,
+        ]));
+        // Sa page « Abonnement », toujours (décision 2026-12-18-mise-en-avant-page-abonnement).
+        $target = ['menu' => self::name($offer).'.'.$type];
+
+        return $this->entry($type, $label, $icon, $line, $target);
+    }
+
+    /**
+     * La page « Abonnement » d'une mise en avant, comme celle d'un partenaire (décisions 2026-12-17-page-abonnement-partenaire
+     * et 2026-12-18-mise-en-avant-page-abonnement) : ses pastilles (« Expire le … », « Paiement en attente ») ; sa période
+     * (validé) ; « Paiement » et sa formule, qui ouvre son panneau ; le motif d'un refus ; « Messages », son fil ; en
+     * bas, « Prolonger l'abonnement ». Sans abonnement encore : à quoi il sert, et « Mettre à la une » en bas.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function promotionPage(User $user, Offer $offer, string $type): ?array
+    {
+        $locale = $user->preferredLocale();
+        $pack = $type === Offer::FEATURED ? $offer->featuredPack : $offer->boostedPack;
+        $allowed = Gate::forUser($user)->allows('extend', $offer);
+        $extend = $offer->status === OfferStatusEnum::PUBLISHED ? ExtendAction::record($offer, $allowed, $type) : null;
+        $sheet = fn (string $record): array => ['form' => SubscriptionExtendForm::name(), 'record' => $record, 'opens_in' => 'sheet'];
+        $base = [
+            'title' => (string) __('subscription::subscription.promotion.'.$type.'.label'),
+            'subtitle' => $offer->subscriptionTitle($locale),
+        ];
+        if ($pack === null) {
+            return [
+                ...$base,
+                'header' => ['tags' => []],
+                'data' => [$this->row('none', (string) __('subscription::subscription.promotion.none'), (string) __('subscription::subscription.promotion.'.$type.'.intro'), ['ios' => 'creditcard', 'android' => 'credit_card'])],
+                'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.'.$type.'.buy'), ...$sheet($extend)],
+            ];
+        }
+        $shown = $pack->pendingSubscription()
+            ?? $pack->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first()
+            ?? $pack->subscriptions()->latest('id')->first();
+        $date = fn ($day): string => $day->copy()->locale($locale)->isoFormat('ll');
+        $thread = $pack->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
+        $unread = $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
+        $refused = $shown?->status === SubscriptionStatusEnum::REFUSED;
+
+        $rows = array_values(array_filter([
+            $shown?->status === SubscriptionStatusEnum::VALIDATED && $pack->starts_at !== null && $pack->expires_at !== null
+                ? $this->row('period', (string) __('subscription::subscription.plans.period'), (string) __('subscription::subscription.history.period', ['from' => $date($pack->starts_at), 'to' => $date($pack->expires_at)], $locale), ['ios' => 'calendar', 'android' => 'event'])
+                : null,
+            // « Paiement » : sa formule, « 1 mois · 10 000 FCFA », et son panneau (référence, statut, comment payer).
+            $shown === null ? null : $this->entry('payment', (string) __('subscription::subscription.info.menu'), ['ios' => 'banknote', 'android' => 'payments'], $pack->infoLine($shown, $locale), $shown->amount > 0 ? ['form' => PackPaymentForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'] : ['info' => true]),
+            $refused && trim((string) $shown->refusal_reason) !== ''
+                ? $this->row('reason', (string) __('subscription::subscription.fields.refusal_reason'), (string) $shown->refusal_reason, ['ios' => 'exclamationmark.circle', 'android' => 'error'])
+                : null,
+            // « Messages » : son fil d'abonnement, ses non-lus en deuxième ligne.
+            $thread === null ? null : $this->entry('messages', (string) __('subscription::subscription.pack.thread'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]), ['link' => $thread]),
+            // « Supprimer », en lien rouge, quand il ne court pas (décision 2026-12-18-supprimer-abonnement-partout).
+            PackDeleteForm::link($pack, $user),
+        ]));
+
+        return [
+            ...$base,
+            'header' => ['tags' => [...$pack->stateTags($locale), ...($refused ? [['label' => $shown->status->label(), 'tone' => $shown->status->tone()]] : [])]],
+            'data' => $rows,
+            'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.extend'), ...$sheet($extend)],
+        ];
+    }
+
     private function entry(string $key, string $label, ?array $icon, ?string $description, array $target): array
     {
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $description, ...$target];

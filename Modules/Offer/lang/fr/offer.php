@@ -73,6 +73,8 @@ return [
         'empty' => "Aucune annonce publiée dans ce pays pour l'instant.",
     ],
     'list' => [
+        // Le filtre de « Mes annonces » (contrat 2026-12-18-mise-en-avant-par-packs).
+        'filter_promotion' => 'Mise en avant',
         // Sur la carte de « Mes annonces » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
         'pending_short' => '{1} :count en attente|[2,*] :count en attente',
         'ongoing_short' => '{1} :count en cours|[2,*] :count en cours',
@@ -113,9 +115,9 @@ return [
     'featured' => 'En vedette',
     'views_count' => 'Vues',
     'clicks_count' => 'Clics',
-    'featured_help' => 'Vide : pas en vedette. Plus tard, une mise en avant payée par le propriétaire remplira cette date.',
+    'featured_help' => 'Son pack « À la une » et sa fin : l\'annonce est dans le bloc « À la une » de l\'accueil et en tête de la recherche jusqu\'à ce jour inclus. Le propriétaire l\'achète comme un pack.',
     'boosted_until' => "En vedette dans la région jusqu'au",
-    'boosted_help' => "Vide : pas en vedette dans sa région. En vedette, l'annonce passe en tête du carrousel de sa région sur l'accueil, jusqu'à ce jour inclus.",
+    'boosted_help' => 'Son pack « En vedette dans la région » et sa fin : l\'annonce passe en tête du carrousel de sa région sur l\'accueil jusqu\'à ce jour inclus. Le propriétaire l\'achète comme un pack.',
     'favorites' => [
         'title' => 'Mes favoris',
         'empty' => "Aucun favori pour l'instant. Touchez le cœur d'une annonce pour la retrouver ici.",

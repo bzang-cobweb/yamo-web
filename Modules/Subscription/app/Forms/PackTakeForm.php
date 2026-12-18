@@ -51,10 +51,13 @@ final class PackTakeForm extends Form
         return 'subscription.pack.take';
     }
 
-    /** Ce formulaire, ouvert pour `$target` (« offer.3 »). */
-    public static function record(Model $target): ?string
+    /**
+     * Ce formulaire, ouvert pour `$target` (« offer.3 ») ; `$type`, un pack de ce type (« offer_featured.3 », contrat
+     * 2026-12-18-mise-en-avant-par-packs).
+     */
+    public static function record(Model $target, ?string $type = null): ?string
     {
-        $type = app(SubscribableTypes::class)->typeOf($target);
+        $type ??= app(SubscribableTypes::class)->typeOf($target);
 
         return $type === null ? null : $type.'.'.$target->getKey();
     }
@@ -70,7 +73,7 @@ final class PackTakeForm extends Form
         [$type, $id] = array_pad(explode('.', $key, 2), 2, '');
         abort_unless($type !== '' && ctype_digit($id), 404);
         $target = app(SubscribableTypes::class)->find($type, (int) $id);
-        abort_unless($target instanceof Packable && $target->canHoldPackPlace(), 404);
+        abort_unless($target instanceof Packable && $target->canHoldPackPlace($type), 404);
         Gate::forUser($this->user)->authorize('extend', $target);
         $this->target = $target;
         $this->type = $type;
@@ -81,13 +84,13 @@ final class PackTakeForm extends Form
     /** @return Collection<int, SubscriptionPack> */
     private function open(): Collection
     {
-        return $this->open ??= $this->target === null ? collect() : app(SubscriptionService::class)->openPacksFor($this->target);
+        return $this->open ??= $this->target === null ? collect() : app(SubscriptionService::class)->openPacksFor($this->target, $this->type);
     }
 
     /** @return \Illuminate\Database\Eloquent\Collection<int, Subscription> */
     private function plans(): \Illuminate\Database\Eloquent\Collection
     {
-        return $this->plans ??= $this->target === null ? new \Illuminate\Database\Eloquent\Collection : app(SubscriptionService::class)->plansToBuyFor($this->target);
+        return $this->plans ??= $this->target === null ? new \Illuminate\Database\Eloquent\Collection : app(SubscriptionService::class)->plansToBuyFor($this->target, $this->type);
     }
 
     public function fields(): array
@@ -161,7 +164,11 @@ final class PackTakeForm extends Form
     /** Ses packs pleins : « Aucun de vos packs n'a de place pour cette offre. », en description (« le texte dans la description du formulaire »). */
     public function description(): ?string
     {
-        return $this->open()->isEmpty() ? null : (string) __('subscription::subscription.pack.no_room');
+        if ($this->open()->isEmpty()) {
+            return null;
+        }
+
+        return (string) __('subscription::subscription.pack.no_room');
     }
 
     /** « 2 packs disponibles » et « Aucun de vos packs n'a de place… » à la première étape seulement (« seulement la première »). */
@@ -187,7 +194,9 @@ final class PackTakeForm extends Form
             return null;
         }
 
-        // Le panneau se ferme, le message s'affiche ; la page de l'offre se recharge.
-        return Submission::toRoute('api.v1.subscription-packs.take', SuccessAction::CLOSE, (string) __('subscription::subscription.pack.taken_for_offer'), parameters: ['type' => $this->type, 'id' => $this->target->getKey()]);
+        // Payant : l'étape suivante, la confirmation avec sa référence et comment payer, dans le même panneau (comme
+        // l'abonnement d'un partenaire, décision 2026-12-18-prendre-un-pack-confirmation) ; gratuit, pas de suite : le
+        // panneau se ferme, le message s'affiche ; la page de l'offre se recharge.
+        return Submission::toRoute('api.v1.subscription-packs.take', SuccessAction::NEXT, (string) __('subscription::subscription.pack.taken_for_offer'), parameters: ['type' => $this->type, 'id' => $this->target->getKey()]);
     }
 }

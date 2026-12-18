@@ -63,18 +63,16 @@ abstract class OfferTable
                     ->label(__('offer::offer.published_at'))
                     ->dateTime()
                     ->sortable(),
-                // Décision 2026-11-19-contrat-vedette-favoris.
-                TextColumn::make('featured_until')
+                // La fin de son pack « À la une », puis de son pack « En vedette dans la région » (contrat
+                // 2026-12-18-mise-en-avant-par-packs ; avant, leurs dates à elles).
+                TextColumn::make('featuredPack.expires_at')
                     ->label(__('offer::offer.featured_until'))
                     ->date()
-                    ->placeholder('—')
-                    ->sortable(),
-                // Décision 2026-11-25-remontee-carrousel.
-                TextColumn::make('boosted_until')
+                    ->placeholder('—'),
+                TextColumn::make('boostedPack.expires_at')
                     ->label(__('offer::offer.boosted_until'))
                     ->date()
                     ->placeholder('—')
-                    ->sortable()
                     ->toggleable(),
                 // Décision 2026-11-25-compteurs-offres.
                 TextColumn::make('views_count')

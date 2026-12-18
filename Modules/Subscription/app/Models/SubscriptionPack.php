@@ -95,7 +95,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         /** @var class-string<Model> $class */
         $class = $models[$this->type ?? ''] ?? collect($models)->first(fn (string $model): bool => is_subclass_of($model, Packable::class));
 
-        return $this->hasMany($class, 'subscription_pack_id');
+        // Sur la colonne de son type : `featured_pack_id` d'une offre pour un pack « À la une » (contrat
+        // 2026-12-18-mise-en-avant-par-packs).
+        return $this->hasMany($class, app(SubscribableTypes::class)->column($this->type));
     }
 
     /**
@@ -107,6 +109,41 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function scopeRunningFor(Builder $query, string $type, int $userId, int $countryId): void
     {
         $query->where('type', $type)->where('user_id', $userId)->where('country_id', $countryId)->whereDate('expires_at', '>=', today());
+    }
+
+    /**
+     * Leurs membres comptés (`members_count`), chacun sur la colonne de son type : `withCount('members')` part d'un pack
+     * sans type et compterait tous les packs sur `subscription_pack_id` (contrat 2026-12-18-mise-en-avant-par-packs).
+     *
+     * @param  Builder<SubscriptionPack>  $query
+     */
+    public function scopeWithMembersCount(Builder $query): void
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select($query->qualifyColumn('*'));
+        }
+        $types = app(SubscribableTypes::class);
+        $parts = [];
+        $bindings = [];
+        foreach ($types->models() as $type => $model) {
+            if (! $types->isPacked($type)) {
+                continue;
+            }
+            $count = $model::query()->selectRaw('count(*)')->whereColumn((new $model)->qualifyColumn($types->column($type)), $query->qualifyColumn('id'));
+            $parts[] = 'case when '.$query->qualifyColumn('type').' = ? then ('.$count->toSql().') else 0 end';
+            $bindings = [...$bindings, $type, ...$count->getBindings()];
+        }
+        $query->selectRaw('('.($parts === [] ? '0' : implode(' + ', $parts)).') as members_count', $bindings);
+    }
+
+    /**
+     * Ceux qui courent (leur fin aujourd'hui ou plus tard).
+     *
+     * @param  Builder<SubscriptionPack>  $query
+     */
+    public function scopeRunning(Builder $query): void
+    {
+        $query->whereDate($query->qualifyColumn('expires_at'), '>=', today());
     }
 
     public function isRunning(): bool
@@ -128,6 +165,30 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         }
 
         return $this->ownerResolved;
+    }
+
+    /**
+     * Un pack de mise en avant (`offer_featured`, `offer_boosted`) : l'abonnement d'une annonce, dit « abonnement » et non
+     * « pack » (décision 2026-12-18-mise-en-avant-terme-abonnement).
+     */
+    public function isPromotion(): bool
+    {
+        return app(SubscribableTypes::class)->isPromotion($this->type);
+    }
+
+    /** L'annonce d'un abonnement de mise en avant ; sinon `null`. */
+    public function promotedTarget(): ?Model
+    {
+        return $this->isPromotion() ? $this->members()->first() : null;
+    }
+
+    /**
+     * Le nom de ce qu'il est, devant sa formule : « À la une », « En vedette dans la région » pour une mise en avant
+     * (décision 2026-12-18-mise-en-avant-terme-abonnement), « Pack » sinon.
+     */
+    public function kindLabel(?string $locale = null): string
+    {
+        return (string) __($this->isPromotion() ? 'subscription::subscription.promotion.'.$this->type.'.label' : 'subscription::subscription.pack.page_title', [], $locale);
     }
 
     /** Sa cible à elle, une fois cherchée ; `false` : pas encore cherchée. */
@@ -258,7 +319,10 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** « Pack 10 offres » (décision 2026-12-14-mes-packs). */
     public function titleLabel(?string $locale = null): string
     {
-        return trans_choice('subscription::subscription.pack.title', $this->max_items, ['count' => $this->max_items], $locale);
+        // Une mise en avant : « Abonnement À la une » (décision 2026-12-18-mise-en-avant-terme-abonnement).
+        $key = $this->isPromotion() ? 'subscription::subscription.promotion.'.$this->type.'.title' : 'subscription::subscription.pack.title';
+
+        return trans_choice($key, $this->max_items, ['count' => $this->max_items], $locale);
     }
 
     /** Son achat : son premier abonnement, qui en garde la durée et le prix ; aucun (données anciennes), `null`. */
@@ -272,6 +336,10 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionKindLine($subscription, $locale);
+        }
+        // Un abonnement de mise en avant : « En vedette dans la région · 1 mois ».
+        if ($this->isPromotion()) {
+            return $this->kindLabel($locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
         }
 
         return $this->titleLabel($locale).' · '.trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale);
@@ -312,6 +380,12 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** Dans « Info » de son fil : « 10 offres · 2 000 FCFA / mois » (« ligne abonnement devient: pack: x offres . xxx / mois »). */
     public function infoLine(UserSubscription $subscription, ?string $locale = null): string
     {
+        // Un abonnement de mise en avant : sa durée et son prix, comme un partenaire (décision
+        // 2026-12-18-mise-en-avant-terme-abonnement).
+        if ($this->isPromotion()) {
+            return trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale).' · '.($subscription->amount > 0 ? $subscription->formattedAmount($locale ?? app()->getLocale()) : (string) __('subscription::subscription.free', [], $locale));
+        }
+
         return trans_choice('subscription::subscription.pack.offers', $this->max_items, ['count' => $this->max_items], $locale).' · '.self::monthlyPrice($subscription, $locale);
     }
 
@@ -490,6 +564,10 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionLink();
         }
+        // Un abonnement de mise en avant : la page de son annonce.
+        if (($offer = $this->promotedTarget()) !== null) {
+            return '/profile/menu/offer.'.$offer->getKey();
+        }
 
         return '/lists/subscription.packs.mine';
     }
@@ -499,6 +577,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionLink();
+        }
+        if (($offer = $this->promotedTarget()) !== null) {
+            return '/profile/menu/offer.'.$offer->getKey();
         }
 
         return '/profile/menu/pack.'.$this->getKey();
@@ -537,6 +618,11 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         if (($owner = $this->owner()) !== null) {
             return $owner->conversationPage($topic, $reader);
+        }
+        // Un abonnement de mise en avant : « Abonnement » en titre, « En vedette dans la région · 1 mois » dessous (décision
+        // 2026-12-18-mise-en-avant-fil-titre).
+        if ($this->isPromotion()) {
+            return [...$this->subscriptionPage(), 'title' => (string) __('subscription::subscription.label')];
         }
 
         return $this->subscriptionPage();

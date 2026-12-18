@@ -65,7 +65,7 @@ final class ExtendAction
      * avec une formule proposée ; sinon `null`. La carte et la page « Abonnement » (décision
      * 2026-12-04-page-abonnement-prolonger) suivent cette règle.
      */
-    public static function record(Subscribable&Model $target, bool $allowed): ?string
+    public static function record(Subscribable&Model $target, bool $allowed, ?string $type = null): ?string
     {
         // Le pack d'un partenaire : les formules du partenaire (décision 2026-12-16-pack-partenaire).
         if ($target instanceof SubscriptionPack && ($owner = $target->owner()) !== null) {
@@ -74,11 +74,20 @@ final class ExtendAction
         if (! $allowed) {
             return null;
         }
-        $type = app(SubscribableTypes::class)->typeOf($target);
+        // `$type` : un pack de ce type (une mise en avant, contrat 2026-12-18-mise-en-avant-par-packs).
+        $type ??= app(SubscribableTypes::class)->typeOf($target);
         // Une formule proposée, ou un pack de son compte où entrer (contrat 2026-12-14-abonnements-packs).
         $service = app(SubscriptionService::class);
         // Une offre : seulement un pack de son compte où entrer (contrat 2026-12-14-acheter-un-pack).
-        $choices = $target instanceof Packable ? $service->packsFor($target) : $service->plansFor($target);
+        $choices = match (true) {
+            // Une mise en avant : ses formules, sans achat en attente de paiement, comme un partenaire (décision
+            // 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
+            $target instanceof Packable && app(SubscribableTypes::class)->isPromotion($type) => SubscriptionPack::query()->find($target->packIdFor($type))?->pendingSubscription() !== null
+                ? collect()
+                : $service->promotionPlansFor($target, (string) $type),
+            $target instanceof Packable => $service->packsFor($target, $type),
+            default => $service->plansFor($target),
+        };
         if ($type === null || $choices->isEmpty()) {
             return null;
         }

@@ -67,6 +67,62 @@ class SubscriptionService
     }
 
     /**
+     * Les formules de mise en avant `$type` proposées à `$target` (une annonce), comme celles d'un partenaire (décision
+     * 2026-12-18-mise-en-avant-comme-abonnement-partenaire) : de ce type et de son pays, sans celles « une seule fois » déjà
+     * validées pour son pack de ce type.
+     *
+     * @return Collection<int, Subscription>
+     */
+    public function promotionPlansFor(Packable&Model $target, string $type): Collection
+    {
+        $countryId = (int) $target->getAttribute('country_id');
+        if (! $this->types->isPromotion($type) || ! in_array($type, $this->types->packedTypesOf($target), true) || $countryId === 0) {
+            return new Collection;
+        }
+        $packId = $target->packIdFor($type);
+        $used = $packId === null ? [] : UserSubscription::query()->where('subscription_pack_id', $packId)->where('status', SubscriptionStatusEnum::VALIDATED)->pluck('subscription_id')->filter()->all();
+
+        return Subscription::query()->offeredFor($type, $countryId)
+            ->when($used !== [], fn ($query) => $query->where(fn ($query) => $query->where('once_per_target', false)->orWhereNotIn('id', $used)))
+            ->with('country')->get();
+    }
+
+    /**
+     * Prend la formule de mise en avant `$planId` pour `$target`, par `$user`, comme l'abonnement d'un partenaire (décision
+     * 2026-12-18-mise-en-avant-comme-abonnement-partenaire) : son pack de ce type, d'une place, créé au premier achat puis
+     * prolongé ; gratuit, validé aussitôt ; payant, en attente de paiement. Une formule qui ne lui est pas proposée : une
+     * erreur sur le champ `subscription`.
+     */
+    public function requestPromotion(Packable&Model $target, string $type, mixed $planId, ?User $user): UserSubscription
+    {
+        if (is_array($planId) && count($planId) === 1) {
+            $planId = reset($planId);
+        }
+        $plan = is_numeric($planId) ? $this->promotionPlansFor($target, $type)->firstWhere('id', (int) $planId) : null;
+        if (! $plan instanceof Subscription || $target->packHolderId() === null) {
+            throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
+        }
+
+        return DB::transaction(function () use ($target, $type, $plan, $user): UserSubscription {
+            // Verrouillée : deux choix rapprochés ne créent qu'un pack.
+            $target->newQuery()->whereKey($target->getKey())->lockForUpdate()->first();
+            $pack = SubscriptionPack::query()->find($target->packIdFor($type));
+            if (! $pack instanceof SubscriptionPack) {
+                $pack = SubscriptionPack::query()->create([
+                    'type' => $type,
+                    'user_id' => $target->packHolderId(),
+                    'country_id' => (int) $target->getAttribute('country_id'),
+                    'subscription_id' => $plan->getKey(),
+                    'max_items' => 1,
+                ]);
+                $target->joinPack($pack);
+            }
+
+            return $this->request($pack, $plan, $user);
+        });
+    }
+
+    /**
      * Les packs que le compte `$holderId` peut acheter (« Tarifs », contrat 2026-12-14-acheter-un-pack) : les formules du
      * type en packs `$type` et du pays `$countryId`, sans celles « une seule fois » déjà validées pour un de ses packs.
      *
@@ -121,11 +177,11 @@ class SubscriptionService
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
-    public function packsFor(Subscribable&Model $target): \Illuminate\Support\Collection
+    public function packsFor(Subscribable&Model $target, ?string $type = null): \Illuminate\Support\Collection
     {
-        $current = (int) $target->getAttribute('subscription_pack_id');
+        $current = $target instanceof Packable ? (int) $target->packIdFor($type) : 0;
 
-        return $this->openPacksFor($target)
+        return $this->openPacksFor($target, $type)
             ->filter(fn (SubscriptionPack $pack): bool => (int) $pack->getKey() !== $current && $pack->members_count < $pack->max_items)->values();
     }
 
@@ -133,21 +189,22 @@ class SubscriptionService
      * Les packs ouverts du compte de `$target`, de son type et de son pays, pleins ou non, le plus ancien d'abord : en cours,
      * ou en attente de paiement comme dans « Mes packs » (« proposer aussi les packs en attente de paiement ») — elle y a sa
      * place et s'affiche dès sa validation (décision 2026-12-14-offres-avant-paiement) ; ni refusés ni terminés. Aucun si
-     * ce n'est pas une cible en packs. Leurs offres comptées (`members_count`).
+     * ce n'est pas une cible en packs. Leurs offres comptées (`members_count`). `$type` : ses packs de ce type (une mise en
+     * avant, contrat 2026-12-18-mise-en-avant-par-packs) ; par défaut, son pack de publication.
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
-    public function openPacksFor(Subscribable&Model $target): \Illuminate\Support\Collection
+    public function openPacksFor(Subscribable&Model $target, ?string $type = null): \Illuminate\Support\Collection
     {
-        $type = $this->types->typeOf($target);
+        $type ??= $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
-        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $countryId === 0 || $target->packHolderId() === null) {
+        if (! $target instanceof Packable || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $countryId === 0 || $target->packHolderId() === null) {
             return collect();
         }
 
         return SubscriptionPack::query()->where('type', $type)->where('user_id', $target->packHolderId())->where('country_id', $countryId)
             ->where(fn (Builder $query) => $query->whereDate('expires_at', '>=', today())->orWhereNull('expires_at'))
-            ->withCount('members')->oldest('id')->get()
+            ->withMembersCount()->oldest('id')->get()
             ->filter(fn (SubscriptionPack $pack): bool => $pack->isRunning() || $pack->awaitsPayment())->values();
     }
 
@@ -157,10 +214,10 @@ class SubscriptionService
      *
      * @return Collection<int, Subscription>
      */
-    public function plansToBuyFor(Subscribable&Model $target): Collection
+    public function plansToBuyFor(Subscribable&Model $target, ?string $type = null): Collection
     {
-        $type = $this->types->typeOf($target);
-        if (! $target instanceof Packable || ! $target->canHoldPackPlace() || $type === null || $target->packHolderId() === null) {
+        $type ??= $this->types->typeOf($target);
+        if (! $target instanceof Packable || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $target->packHolderId() === null) {
             return new Collection;
         }
 
@@ -173,9 +230,9 @@ class SubscriptionService
      * 2026-12-16-prendre-un-pack-depuis-une-offre) : gratuit, le pack démarre et elle prend ses dates ; payant, elle y a sa
      * place, sans dates, jusqu'à la validation. Une formule qui ne lui est pas proposée : une erreur sur le champ `plan`.
      */
-    public function buyPackFor(Subscribable&Model $target, mixed $planId, string $name, ?User $by): SubscriptionPack
+    public function buyPackFor(Subscribable&Model $target, mixed $planId, string $name, ?User $by, ?string $type = null): SubscriptionPack
     {
-        $plan = is_numeric($planId) ? $this->plansToBuyFor($target)->firstWhere('id', (int) $planId) : null;
+        $plan = is_numeric($planId) ? $this->plansToBuyFor($target, $type)->firstWhere('id', (int) $planId) : null;
         if (! $plan instanceof Subscription || ! $target instanceof Packable) {
             throw ValidationException::withMessages(['plan' => __('subscription::subscription.choose')]);
         }
@@ -195,10 +252,10 @@ class SubscriptionService
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
-    public function packChoicesFor(Subscribable&Model $target): \Illuminate\Support\Collection
+    public function packChoicesFor(Subscribable&Model $target, ?string $type = null): \Illuminate\Support\Collection
     {
-        $others = $this->packsFor($target);
-        $current = $target instanceof Packable ? SubscriptionPack::query()->find($target->getAttribute('subscription_pack_id')) : null;
+        $others = $this->packsFor($target, $type);
+        $current = $target instanceof Packable ? SubscriptionPack::query()->find($target->packIdFor($type)) : null;
 
         // Même sans autre pack avec une place : son pack seul, coché (« si l'offre a déjà un pack on affiche toujours choisir un
         // pack même s'il n'y plus de place »).
@@ -220,8 +277,9 @@ class SubscriptionService
             return collect();
         }
 
-        return $class::query()->where('user_id', $pack->user_id)->where('country_id', $pack->country_id)->whereNull('subscription_pack_id')->latest('id')->get()
-            ->filter(fn (Model $target): bool => $target instanceof Packable && $target->canHoldPackPlace())->values();
+        // Dans aucun pack de son type : sa colonne (`featured_pack_id` pour un pack « À la une »).
+        return $class::query()->where('user_id', $pack->user_id)->where('country_id', $pack->country_id)->whereNull($this->types->column($pack->type))->latest('id')->get()
+            ->filter(fn (Model $target): bool => $target instanceof Packable && $target->canHoldPackPlace($pack->type))->values();
     }
 
     /**
@@ -259,7 +317,7 @@ class SubscriptionService
             // Verrouillé : pas supprimé pendant que l'équipe le valide.
             $pack = SubscriptionPack::query()->lockForUpdate()->findOrFail($pack->getKey());
             abort_if($pack->isRunning(), 403);
-            $pack->members()->get()->each(fn (Model $member) => $member instanceof Packable ? $member->leavePack() : null);
+            $pack->members()->get()->each(fn (Model $member) => $member instanceof Packable ? $member->leavePack($pack->type) : null);
             UserSubscription::query()->where('subscription_pack_id', $pack->getKey())->delete();
             // Sa conversation part avec lui (`HasConversation`).
             $pack->delete();
@@ -279,21 +337,21 @@ class SubscriptionService
         if ($chosen->isEmpty() || $chosen->contains(fn (int $id): bool => ! $members->has($id))) {
             throw ValidationException::withMessages(['offers' => __('subscription::subscription.pack.choose')]);
         }
-        $chosen->each(fn (int $id) => $members[$id]->leavePack());
+        $chosen->each(fn (int $id) => $members[$id]->leavePack($pack->type));
     }
 
     /**
      * Le choix du formulaire « Prolonger » d'une cible : `pack.{id}`, elle entre dans ce pack ; sinon l'identifiant d'une
      * formule, qu'elle prend (`request`).
      */
-    public function choose(Subscribable&Model $target, mixed $choice, ?User $user): void
+    public function choose(Subscribable&Model $target, mixed $choice, ?User $user, ?string $type = null): void
     {
         // Un pack coché dans la liste (« Choisir un pack ») : une liste d'un seul choix.
         if (is_array($choice)) {
             $choice = count($choice) === 1 ? reset($choice) : null;
         }
         if (is_string($choice) && str_starts_with($choice, 'pack.')) {
-            $this->join($target, substr($choice, 5));
+            $this->join($target, substr($choice, 5), $type);
 
             return;
         }
@@ -305,17 +363,17 @@ class SubscriptionService
     }
 
     /** `$target` entre dans le pack `$packId` s'il lui est proposé ; sinon une erreur sur le champ `subscription`. */
-    public function join(Subscribable&Model $target, mixed $packId): SubscriptionPack
+    public function join(Subscribable&Model $target, mixed $packId, ?string $type = null): SubscriptionPack
     {
-        return DB::transaction(function () use ($target, $packId): SubscriptionPack {
+        return DB::transaction(function () use ($target, $packId, $type): SubscriptionPack {
             // Verrouillé : deux offres ne prennent pas la même dernière place.
             $pack = is_numeric($packId) ? SubscriptionPack::query()->lockForUpdate()->find((int) $packId) : null;
             // Son pack actuel, laissé coché : rien ne change.
-            if ($pack instanceof SubscriptionPack && $target instanceof Packable && (int) $target->getAttribute('subscription_pack_id') === (int) $pack->getKey()) {
+            if ($pack instanceof SubscriptionPack && $target instanceof Packable && $target->packIdFor($type) === (int) $pack->getKey()) {
                 return $pack;
             }
             // Un autre pack avec une place : elle y passe, sa place dans l'ancien libérée (`joinPack` remplace son pack).
-            if (! $pack instanceof SubscriptionPack || ! $target instanceof Packable || ! $this->packsFor($target)->contains('id', $pack->getKey())) {
+            if (! $pack instanceof SubscriptionPack || ! $target instanceof Packable || ! $this->packsFor($target, $type)->contains('id', $pack->getKey())) {
                 throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
             }
             $target->joinPack($pack);

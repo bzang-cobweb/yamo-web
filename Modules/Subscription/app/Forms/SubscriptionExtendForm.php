@@ -52,15 +52,22 @@ class SubscriptionExtendForm extends Form
         $service = app(SubscriptionService::class);
         // Une offre choisit seulement un pack de son compte qui a une place ; un pack, une formule de sa taille (contrat
         // 2026-12-14-acheter-un-pack) ; un partenaire, ses formules.
-        $plans = $this->target === null || $this->target instanceof Packable ? collect() : $service->plansFor($this->target);
+        // Une mise en avant d'une annonce : ses formules, comme un partenaire (décision
+        // 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
+        $plans = match (true) {
+            $this->target === null => collect(),
+            $this->isPromotion() => $service->promotionPlansFor($this->target, (string) $this->type),
+            $this->target instanceof Packable => collect(),
+            default => $service->plansFor($this->target),
+        };
         // Son pack actuel coché, s'il en a un (« pack actuel coché si l'offre est déjà dans un pack »).
-        $packs = $this->target === null ? collect() : $service->packChoicesFor($this->target);
-        $current = $this->target instanceof Packable ? $this->target->getAttribute('subscription_pack_id') : null;
+        $packs = $this->target === null ? collect() : $service->packChoicesFor($this->target, $this->type);
+        $current = $this->target instanceof Packable ? $this->target->packIdFor($this->type) : null;
         $packed = $this->target instanceof SubscriptionPack;
 
         // Une offre : ses packs dans la liste du panneau, comme « Ajouter des offres » (« utiliser ce genre de formulaire
         // pour choisir un pack ») : sa recherche, un seul pack coché, son pack actuel d'office.
-        if ($this->target instanceof Packable) {
+        if ($this->target instanceof Packable && ! $this->isPromotion()) {
             return [
                 Field::multiselect(self::FIELD)
                     ->label(__('subscription::subscription.pack.choose_title'))
@@ -123,6 +130,8 @@ class SubscriptionExtendForm extends Form
     public function navigationTitle(): string
     {
         return (string) __(match (true) {
+            // Une mise en avant : « Mettre à la une » (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
+            $this->isPromotion() => 'subscription::subscription.promotion.'.$this->type.'.buy',
             $this->target instanceof Packable => 'subscription::subscription.pack.choose_title',
             $this->target instanceof SubscriptionPack => 'subscription::subscription.pack.extend',
             // Un partenaire : « Choisir un abonnement » (décision 2026-12-16-partenaire-choisir-un-abonnement).
@@ -214,6 +223,10 @@ class SubscriptionExtendForm extends Form
     /** Comment se paie un abonnement payant. */
     public function description(): ?string
     {
+        // Une mise en avant : à quoi elle sert et son paiement.
+        if ($this->isPromotion()) {
+            return (string) __('subscription::subscription.promotion.'.$this->type.'.intro');
+        }
         // Choisir un pack ne se paie pas.
         if ($this->target === null || $this->target instanceof Packable) {
             return null;
@@ -244,10 +257,23 @@ class SubscriptionExtendForm extends Form
         return ! $this->target instanceof Packable && ! $this->isPartnerLike();
     }
 
-    /** Ni une offre (ses packs) ni un pack (ses formules en cartes) : un partenaire, choisi dans la liste des formules. */
+    /**
+     * Ni une offre (ses packs) ni un pack (ses formules en cartes) : un partenaire, ou la mise en avant d'une annonce,
+     * choisis dans la liste des formules, puis leur confirmation.
+     */
     private function isPartnerLike(): bool
     {
+        if ($this->isPromotion()) {
+            return true;
+        }
+
         return $this->target !== null && ! $this->target instanceof Packable && ! $this->target instanceof SubscriptionPack;
+    }
+
+    /** La mise en avant d'une annonce (`offer_featured.3`), comme l'abonnement d'un partenaire. */
+    private function isPromotion(): bool
+    {
+        return $this->target instanceof Packable && app(SubscribableTypes::class)->isPromotion($this->type);
     }
 
     public function submission(): ?Submission
@@ -261,7 +287,11 @@ class SubscriptionExtendForm extends Form
         // panneau (décision 2026-12-16-abonnement-partenaire-confirmation).
         $after = $this->isPartnerLike() ? SuccessAction::NEXT : SuccessAction::BACK;
 
-        return Submission::toRoute($route['route'], $after, __($this->isPartnerLike() ? 'subscription::subscription.form.chosen' : 'subscription::subscription.form.sent'), parameters: [$route['parameter'] => $this->target->getKey()]);
+        return Submission::toRoute($route['route'], $after, __(match (true) {
+            $this->isPromotion() => 'subscription::subscription.promotion.chosen',
+            $this->isPartnerLike() => 'subscription::subscription.form.chosen',
+            default => 'subscription::subscription.form.sent',
+        }), parameters: [...$route['parameters'], $route['parameter'] => $this->target->getKey()]);
     }
 
     /**
@@ -271,13 +301,19 @@ class SubscriptionExtendForm extends Form
      */
     public function hidesSubmit(): bool
     {
-        return $this->target instanceof Packable
-            && $this->target->getAttribute('subscription_pack_id') !== null
-            && app(SubscriptionService::class)->packsFor($this->target)->isEmpty();
+        if (! $this->target instanceof Packable || $this->isPromotion() || $this->target->packIdFor($this->type) === null) {
+            return false;
+        }
+
+        return app(SubscriptionService::class)->packsFor($this->target, $this->type)->isEmpty();
     }
 
     public function submitLabel(): string
     {
+        if ($this->isPromotion()) {
+            return (string) __('subscription::subscription.promotion.submit');
+        }
+
         return $this->target instanceof Packable ? (string) __('subscription::subscription.pack.choose_submit') : (string) __('subscription::subscription.form.submit');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Controllers\Api;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferCounterService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\OfferService;
+use Modules\Subscription\Forms\SubscriptionConfirmationForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Services\SubscriptionService;
 
@@ -140,6 +142,19 @@ class OfferController
         $subscriptionService->choose($offer, $request->input(SubscriptionExtendForm::FIELD), $user instanceof User ? $user : null);
 
         return response()->noContent();
+    }
+
+    /**
+     * Choisir une formule de mise en avant, comme l'abonnement d'un partenaire (décision
+     * 2026-12-18-mise-en-avant-comme-abonnement-partenaire) : son pack de ce type, créé ou prolongé ; ensuite, la
+     * confirmation de cet achat, sa référence et comment payer (suite `next`).
+     */
+    public function promote(Request $request, Offer $offer, string $type, SubscriptionService $subscriptionService): JsonResponse
+    {
+        $user = $request->user();
+        $subscription = $subscriptionService->requestPromotion($offer, $type, $request->input(SubscriptionExtendForm::FIELD), $user instanceof User ? $user : null);
+
+        return response()->json(['next' => SubscriptionConfirmationForm::link($subscription)]);
     }
 
     public function destroy(Offer $offer, OfferService $offerService): Response

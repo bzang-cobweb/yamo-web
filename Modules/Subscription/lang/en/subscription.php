@@ -42,6 +42,8 @@ return [
         'offer' => 'Offer',
         'partner' => 'Partner',
         'pack' => 'Pack',
+        'offer_featured' => 'Featured',
+        'offer_boosted' => 'Featured in the region',
     ],
     'months' => '{1} :count month|[2,*] :count months',
     'choose' => 'Choose a subscription.',
@@ -70,11 +72,13 @@ return [
             'title' => 'Subscription request',
             'body' => 'To extend « :title » by :duration, pay :amount with the reference :reference in the payment note. The display will be extended as soon as the payment is received.',
             'body_pack' => 'To activate “:title” for :duration, pay :amount with the reference :reference. The pack starts as soon as the payment is received.',
+            'body_promotion' => 'To promote “:title” for :duration, pay :amount with the reference :reference. The promotion will start or be extended as soon as the payment is received.',
         ],
         'validated' => [
             'title' => 'Subscription validated',
             'body' => 'Payment received: « :title » is displayed until :date.',
             'body_pack' => 'Payment received: “:title” runs until :date.',
+            'body_promotion' => 'Payment received: “:title” is promoted until :date.',
         ],
         'refused' => [
             'title' => 'Subscription refused',
@@ -125,6 +129,8 @@ return [
     'extend' => 'Extend',
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
     'confirm' => [
+        'pack_pending_text' => 'Your pack is saved and the listing has its place in it. Pay it with the reference below: it starts as soon as the payment is received. You will find this information in “My packs”.',
+        'pack_validated_text' => 'Your pack has started.',
         'pending_title' => 'Confirmation',
         'pending_text' => 'Your request is recorded. Pay it with its reference below: the display starts or is extended once the payment is received. You will find this information in the subscription thread.',
         'validated_title' => 'Confirmation',
@@ -243,7 +249,9 @@ return [
         'name_help' => 'Give your pack a name to find it easily among your packs. You can change it from its page.',
         'plan_field' => 'Plan',
         'save' => 'Save',
-        'taken_for_offer' => 'Pack taken, the listing is in it. If it is paid, its reference and payment are in “My packs”.',
+        // La confirmation suit un pack payant : elle donne sa référence et le paiement (décision
+        // 2026-12-18-prendre-un-pack-confirmation).
+        'taken_for_offer' => 'Pack taken, the listing is in it.',
         'bought' => 'Pack requested: its reference and payment are in “My packs”.',
         'bought_free' => 'Free trial started: add your offers from “My packs”.',
         'choose_title' => 'Choose a pack',
@@ -281,11 +289,43 @@ return [
         'types' => [
             'offer' => 'Offers',
             'partner' => 'Partners',
+            'offer_featured' => 'Featured',
+            'offer_boosted' => 'Featured in the region',
         ],
         'empty' => 'No subscription offered for now.',
         'intro' => 'A paid and validated subscription to be displayed.',
         // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
         // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
         'offer_intro' => 'A pack lets you group and display your listings for its duration. A paid pack is settled outside the app and starts once the payment is received.',
+    ],
+    // Promoting a listing, through packs (contract 2026-12-18-mise-en-avant-par-packs).
+    // Supprimer l'abonnement d'un partenaire ou d'une annonce (décision 2026-12-18-supprimer-abonnement-partout).
+    'delete' => [
+        'title' => 'Delete subscription',
+        'confirm' => 'Delete this subscription? Its request, payments and messages with the team will be deleted. This cannot be undone.',
+        'done' => 'Subscription deleted.',
+    ],
+    'promotion' => [
+        'none' => 'No subscription yet',
+        'extend' => 'Extend the subscription',
+        'view' => 'View the listing',
+        'chosen' => 'Plan chosen.',
+        'pending_text' => "Your request is saved. Pay it with the reference below: the promotion starts or is extended as soon as the payment is received. You will find this information on the listing's page.",
+        'validated_text' => 'Your listing is promoted for its duration.',
+        'submit' => 'Choose this plan',
+        'offer_featured' => [
+            'label' => 'Featured',
+            'title' => 'Featured subscription',
+            'intro' => 'Your listing appears in the “Featured” block of the home page and at the top of the search for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
+            'buy' => 'Feature',
+            'until' => 'Featured until :date',
+        ],
+        'offer_boosted' => [
+            'label' => 'Featured in the region',
+            'title' => 'Featured in the region subscription',
+            'intro' => "Your listing comes first in its region's carousel on the home page for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.",
+            'buy' => 'Feature in the region',
+            'until' => 'Featured in the region until :date',
+        ],
     ],
 ];
