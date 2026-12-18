@@ -115,13 +115,9 @@ class MyPackListing extends Listing
         $locale = app()->getLocale();
         // Ses pastilles, comme celles d'un partenaire (décision 2026-12-17-pastilles-des-packs) : sa date est dedans.
         $tags = $record->stateTags($locale);
-        // Pas en cours, un abonnement qui attend son paiement : sa référence, pour payer.
-        $pending = $record->pendingSubscription();
-        $detail = $record->isRunning() || $pending === null ? null : (string) __('subscription::subscription.pack.reference', ['reference' => $pending->reference], $locale);
-
         // Son nom, sinon « Pack 10 offres » (décision 2026-12-15-nom-du-pack).
         $item = ListItem::make($record->getKey(), $record->displayLabel($locale), $record->occupiedLabel($locale, (int) $record->members_count))
-            ->detail($detail)
+            // Sans sa référence (décision 2026-12-18-cartes-packs-sans-reference) : le paiement la donne.
             // Son prix par mois, comme le prix sur la carte d'une offre (« mettre prix dans cards mes packs »).
             ->highlight($record->priceLabel($locale))
             // Sa pastille au-dessus du titre (décision 2026-12-14-pastille-statut-pack).

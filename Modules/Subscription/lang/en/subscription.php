@@ -246,7 +246,6 @@ return [
         'taken_for_offer' => 'Pack taken, the listing is in it. If it is paid, its reference and payment are in “My packs”.',
         'bought' => 'Pack requested: its reference and payment are in “My packs”.',
         'bought_free' => 'Free trial started: add your offers from “My packs”.',
-        'reference' => 'Ref. :reference',
         'choose_title' => 'Choose a pack',
         'choose_submit' => 'Add to the pack',
         'extend' => 'Extend this pack',

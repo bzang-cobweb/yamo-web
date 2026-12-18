@@ -16,6 +16,7 @@ use Modules\Partner\Forms\PartnerInvitationDeclineForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Notifications\PartnerInvitationReceived;
+use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Forms\PartnerMessageForm;
 
 /**
@@ -50,12 +51,9 @@ final class AddPartnerToConversation
             $event->data['link_label'] = (string) __('partner::partner.message.write');
         }
 
-        // Le menu ⋮ : « Info » seul, la fiche du partenaire dans un panneau (décision 2026-11-27-info-partenaire-en-panneau) ;
+        // Le menu ⋮ : « Voir le partenaire » seul, à la place de « Info » (décision 2026-12-18-fil-voir-le-partenaire) ;
         // « Membres » et « Historique » sont sur la page du partenaire (décision 2026-12-05-fil-partenaire-menu-info).
-        $event->data['menu'] = array_values(array_map(
-            fn (array $entry): array => [...$entry, 'key' => 'partner', 'record' => (string) $partner->getKey()],
-            array_filter($event->data['menu'] ?? [], fn (array $entry): bool => $entry['key'] === 'info'),
-        ));
+        $event->data['menu'] = [self::viewEntry($partner, $reader)];
 
         // Pour ses comptes, la page de ses messages est sa page de gestion (décision 2026-12-03-partenaire-page-de-gestion) :
         // son statut sous le titre. Pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
@@ -78,6 +76,19 @@ final class AddPartnerToConversation
         if ($account) {
             $event->data['boxes'] = StatusBox::prepend($partner->statusTag(), $event->data['boxes'] ?? []);
         }
+    }
+
+    /**
+     * « Voir le partenaire » : sa page de gestion pour ses comptes, sinon sa page publique (décision
+     * 2026-12-18-fil-voir-le-partenaire).
+     *
+     * @return array<string, mixed>
+     */
+    public static function viewEntry(Partner $partner, mixed $reader): array
+    {
+        $link = $reader instanceof User && Gate::forUser($reader)->allows('space', $partner) ? PartnerSpaceMenu::link($partner) : '/partners/'.$partner->getKey();
+
+        return ['key' => 'partner_page', 'label' => (string) __('partner::partner.space.view'), 'link' => $link, 'record' => null, 'empty' => null];
     }
 
     /**

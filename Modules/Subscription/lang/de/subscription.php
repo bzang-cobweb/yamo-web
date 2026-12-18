@@ -246,7 +246,6 @@ return [
         'taken_for_offer' => 'Paket genommen, das Angebot ist darin. Ist es kostenpflichtig, finden Sie Referenz und Zahlung unter „Meine Pakete“.',
         'bought' => 'Paket angefragt: Referenz und Zahlung finden Sie unter „Meine Pakete“.',
         'bought_free' => 'Kostenlose Testphase gestartet: Fügen Sie Ihre Angebote unter „Meine Pakete“ hinzu.',
-        'reference' => 'Ref. :reference',
         'choose_title' => 'Paket wählen',
         'choose_submit' => 'Zum Paket hinzufügen',
         'extend' => 'Dieses Paket verlängern',

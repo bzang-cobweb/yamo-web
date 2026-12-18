@@ -250,7 +250,6 @@ return [
         'taken_for_offer' => 'Pack pris, l\'offre y est ajoutée. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
         'bought' => 'Pack demandé : sa référence et le paiement sont dans « Mes packs ».',
         'bought_free' => 'Essai gratuit activé : ajoutez-y vos offres depuis « Mes packs ».',
-        'reference' => 'Réf. :reference',
         'choose_title' => 'Choisir un pack',
         'choose_submit' => 'Ajouter au pack',
         'extend' => 'Prolonger ce pack',

@@ -43,16 +43,21 @@ final class PackDeleteForm extends Form
         return (string) __('subscription::subscription.pack.delete_title');
     }
 
-    /** Comme l'en-tête de sa page : son nom (« reprendre le titre et le sous-titre de la page pack »). */
-    public function title(): ?string
+    /** Son nom sous « Supprimer le pack », dans la barre du panneau (décision 2026-12-18-supprimer-pack-sous-titre). */
+    public function navigationSubtitle(): ?string
     {
         return $this->pack?->displayLabel(app()->getLocale());
     }
 
-    /** « Pack 10 offres · 2 000 FCFA / mois ». */
-    public function subtitle(): ?string
+    /** Dans le contenu, sa taille s'il a un nom (« Pack 10 offres »), comme le sous-titre de sa page. */
+    public function title(): ?string
     {
         return $this->pack?->pageSubtitle(app()->getLocale());
+    }
+
+    public function subtitle(): ?string
+    {
+        return null;
     }
 
     /** « Supprimer ce pack ? Sa demande, ses paiements et ses messages… C'est définitif. » */

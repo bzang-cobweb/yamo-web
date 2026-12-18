@@ -130,13 +130,17 @@ class SubscriptionExtendForm extends Form
         });
     }
 
-    /** « Choisir un pack » d'une offre, « Choisir un abonnement » d'un partenaire : son nom sous le titre du panneau. */
+    /**
+     * « Choisir un pack » d'une offre, « Choisir un abonnement » d'un partenaire, « Prolonger ce pack » (décision
+     * 2026-12-18-prolonger-pack-sous-titre) : son nom sous le titre du panneau.
+     */
     public function navigationSubtitle(): ?string
     {
-        if ($this->target === null || $this->target instanceof SubscriptionPack) {
+        if ($this->target === null) {
             return null;
         }
-        $name = trim($this->target->subscriptionTitle(app()->getLocale()));
+        // Un pack : son nom, comme sur sa carte (« Pack 5 offres » sans nom).
+        $name = trim($this->target instanceof SubscriptionPack ? $this->target->displayLabel(app()->getLocale()) : $this->target->subscriptionTitle(app()->getLocale()));
 
         return $name === '' ? null : $name;
     }
@@ -152,7 +156,8 @@ class SubscriptionExtendForm extends Form
         // Un partenaire, de même (« sous-titre le nom du partenaire »).
         // Un partenaire, plus de titre dans le contenu : ses pastilles sont sur sa page (décision
         // 2026-12-17-abonnement-partenaire-sans-titre).
-        if ($this->target instanceof Packable || $this->isPartnerLike()) {
+        // Un pack : son nom sous le titre du panneau (décision 2026-12-18-prolonger-pack-sous-titre).
+        if ($this->target instanceof Packable || $this->target instanceof SubscriptionPack || $this->isPartnerLike()) {
             return null;
         }
         $name = trim($this->target?->subscriptionTitle(app()->getLocale()) ?? '');
@@ -166,7 +171,7 @@ class SubscriptionExtendForm extends Form
         $locale = app()->getLocale();
         // Une offre : ni adresse (« enlever l'adresse »), ni titre composé, ni note ; son pack actuel est déjà coché dans la
         // liste.
-        if ($this->target instanceof Packable || $this->isPartnerLike()) {
+        if ($this->target instanceof Packable || $this->target instanceof SubscriptionPack || $this->isPartnerLike()) {
             return null;
         }
 
@@ -183,7 +188,8 @@ class SubscriptionExtendForm extends Form
         // « Choisir un pack » d'une offre : pas de note (« formulaire choisir un pack enlever la note ») ; un partenaire non
         // plus, son affichage est en pastille sur sa page (« enlever la note du formulaire abonnement d'un partenaire »,
         // décision 2026-12-16-abonnement-partenaire-sans-note).
-        if ($this->target === null || $this->target instanceof Packable || $this->isPartnerLike()) {
+        // Un pack non plus : ses pastilles sont sur sa page (décision 2026-12-18-prolonger-pack-sous-titre).
+        if ($this->target === null || $this->target instanceof Packable || $this->target instanceof SubscriptionPack || $this->isPartnerLike()) {
             return null;
         }
 
@@ -223,7 +229,8 @@ class SubscriptionExtendForm extends Form
     {
         // « Choisir un pack » compris : titre et sous-titre centrés (« centrer titre et sous titre formulaire ») ; celui d'un
         // partenaire, à gauche (« aligné à gauche », décision 2026-12-16-abonnement-partenaire-texte).
-        return $this->isPartnerLike() ? 'start' : 'center';
+        // Un pack aussi (décision 2026-12-18-prolonger-pack-sous-titre).
+        return $this->isPartnerLike() || $this->target instanceof SubscriptionPack ? 'start' : 'center';
     }
 
     /**

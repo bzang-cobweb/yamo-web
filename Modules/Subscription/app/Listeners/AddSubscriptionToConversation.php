@@ -11,6 +11,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Notification\Support\StatusBox;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -71,6 +72,14 @@ final class AddSubscriptionToConversation
         // message de la notification (décision 2026-12-05-info-abonnement-indications-paiement) ; sans indications, le
         // message reste.
         $target = $subscription->target();
+        // « Paiement » ouvre le même panneau que sur la page du pack, ou du partenaire, pour qui le gère (décision
+        // 2026-12-18-fil-paiement-comme-la-page).
+        if ($target instanceof SubscriptionPack && $event->reader instanceof User && Gate::forUser($event->reader)->allows('manage', $target)) {
+            $event->data['menu'] = array_map(
+                fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'link' => '/profile/'.PackPaymentForm::name().'?record='.$target->getKey()] : $entry,
+                (array) ($event->data['menu'] ?? []),
+            );
+        }
         $countryId = $target instanceof Model && $target->getAttribute('country_id') !== null ? (int) $target->getAttribute('country_id') : null;
         $instructions = Setting::paymentInstructions($locale, $countryId);
         if ($instructions !== null && trim($instructions) !== '') {

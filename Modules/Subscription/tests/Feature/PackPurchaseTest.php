@@ -146,9 +146,9 @@ class PackPurchaseTest extends TestCase
         $this->assertStringContainsString('Pour activer « Pack 5 offres » pendant 1 mois, payez '.Number::currency(1500, 'XAF', 'fr')." avec la référence {$taken->reference}", $sms);
         $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $sms);
 
-        // « Mes packs » : en attente de paiement, sa référence ; sa page le dit, sans offre à ajouter, avec sa conversation.
+        // « Mes packs » : en attente de paiement, sans sa référence (décision 2026-12-18-cartes-packs-sans-reference) ; sa page le dit, sans offre à ajouter, avec sa conversation.
         $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items.0');
-        $this->assertSame(['Studios de Douala', '0/5 offres', 'Réf. '.$taken->reference, 'Paiement en attente', 'warning'], [$item['title'], $item['subtitle'], $item['detail'], $item['tag']['label'], $item['tag']['tone']]);
+        $this->assertSame(['Studios de Douala', '0/5 offres', null, 'Paiement en attente', 'warning'], [$item['title'], $item['subtitle'], $item['detail'] ?? null, $item['tag']['label'], $item['tag']['tone']]);
         $page = $this->packPage($owner, $pack);
         // « Pack » dans la barre ; avant la recherche son nom, « Pack 5 offres », ses places, son prix, sa pastille (décision
         // 2026-12-15-page-pack-infos-en-tete) ; sans offre à y mettre, pas de bouton en bas ; « Messages » dans
@@ -171,7 +171,9 @@ class PackPurchaseTest extends TestCase
         $this->assertSame(['subscription.pack.payment', (string) $pack->getKey()], [$info['form'], $info['record']]);
         $panel = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertOk()->json('data');
         $this->assertSame(['Paiement', 'Orange Money : 6 99 00 00 00.', true], [$panel['navigation_title'], $panel['description'], $panel['submit']['hidden']]);
-        $this->assertSame(['5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois', $taken->reference, 'Paiement en attente'], array_column($panel['fields'], 'default'));
+        // Son nom sous « Paiement », la date de la demande après son statut (décision 2026-12-18-paiement-sous-titre-et-date).
+        $this->assertSame(['5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois', $taken->reference, 'Paiement en attente', $taken->created_at->copy()->locale('fr')->isoFormat('ll')], array_column($panel['fields'], 'default'));
+        $this->assertSame(['Demandé le', $pack->displayLabel('fr')], [$panel['fields'][3]['label'], $panel['navigation_subtitle']]);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertNotFound();
         // Avant le paiement, une offre y entre (décision 2026-12-14-offres-avant-paiement) : « Ajouter des offres » en bas ;
         // elle y a sa place, sans dates : pas affichée avant la validation.
@@ -191,7 +193,8 @@ class PackPurchaseTest extends TestCase
         // Dans le menu ⋮, d'abord « Voir le pack », vers sa page ; puis « Paiement » (« fil message pour pack mettre un lien
         // vers le pack dans le menu »).
         $this->assertSame(['pack', 'Voir le pack', '/profile/menu/pack.'.$pack->getKey()], [$thread->json('data.menu.0.key'), $thread->json('data.menu.0.label'), $thread->json('data.menu.0.link')]);
-        $this->assertSame('Paiement', collect($thread->json('data.menu'))->firstWhere('key', 'info')['label']);
+        // « Paiement » ouvre le même panneau que sur sa page (décision 2026-12-18-fil-paiement-comme-la-page).
+        $this->assertSame(['Paiement', '/profile/subscription.pack.payment?record='.$pack->getKey()], [collect($thread->json('data.menu'))->firstWhere('key', 'info')['label'], collect($thread->json('data.menu'))->firstWhere('key', 'info')['link']]);
         // « Écrire » ouvre un panneau titré du nom de l'app, pas « Écrire à l'équipe ».
         $this->assertSame(config('app.name'), $this->api($owner, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertOk()->json('data.title'));
         $this->assertSame('Orange Money : 6 99 00 00 00.', $thread->json('data.summary'));
@@ -463,6 +466,9 @@ class PackPurchaseTest extends TestCase
         $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->assertOk()->json('data.fields') ?? [])->firstWhere('name', 'subscription')
             ?? collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->json('data.steps.0.fields'))->firstWhere('name', 'subscription');
         $this->assertSame([(string) $three->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
+        // Son nom sous « Prolonger ce pack », sans note, à gauche (décision 2026-12-18-prolonger-pack-sous-titre).
+        $extend = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->json('data');
+        $this->assertSame(['Prolonger ce pack', $pack->displayLabel('fr'), null, null, 'start'], [$extend['navigation_title'], $extend['navigation_subtitle'], $extend['title'] ?? null, $extend['notice'] ?? null, $extend['title_align']]);
         $this->api($this->member(), 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertNotFound();
         $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertNoContent();
 
@@ -510,9 +516,10 @@ class PackPurchaseTest extends TestCase
         $this->assertSame(['Supprimer', 'subscription.pack.delete', 'sheet', true], [$remove['label'], $remove['form'], $remove['opens_in'], $remove['destructive']]);
         // Son formulaire : le texte de la confirmation, « Supprimer » en rouge, l'envoi qui supprime puis revient.
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.delete?record='.$pending->getKey())->assertOk()->json('data');
-        // Le titre et le sous-titre de la page du pack (« reprendre le titre et le sous-titre de la page pack »).
+        // Son nom sous « Supprimer le pack » ; dans le contenu, le sous-titre de sa page (décision
+        // 2026-12-18-supprimer-pack-sous-titre).
         $header = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pending->getKey())->json('header');
-        $this->assertSame([$header['title'], $header['subtitle'], 'Supprimer le pack'], [$form['title'], $form['subtitle'], $form['navigation_title']]);
+        $this->assertSame(['Supprimer le pack', $header['title'], $header['subtitle'], null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'], $form['subtitle']]);
         $this->assertStringStartsWith('Supprimer ce pack ?', $form['description']);
         $this->assertSame(['Supprimer', 'DELETE', true, 'back'], [$form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
         $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.delete?record='.$running->getKey())->assertForbidden();

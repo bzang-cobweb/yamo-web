@@ -33,5 +33,11 @@ final class AddPartnerToSubscriptionConversation
         }
 
         $event->data['heading'] = ['title' => $name, 'subtitle' => null, 'link' => '/partners/'.$partner->getKey()];
+        // Dans le menu ⋮, en premier, « Voir le partenaire », comme « Voir le pack » dans celui d'un pack (décision
+        // 2026-12-18-fil-voir-le-partenaire).
+        $event->data['menu'] = [
+            AddPartnerToConversation::viewEntry($partner, $event->reader),
+            ...array_values(array_filter((array) ($event->data['menu'] ?? []), fn (array $entry): bool => ($entry['key'] ?? null) !== 'partner_page')),
+        ];
     }
 }

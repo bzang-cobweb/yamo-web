@@ -48,6 +48,8 @@ return [
     // « Mes partenaires » dans l'app (décision 2026-11-24-partenaires-par-les-membres).
     // La page d'un partenaire pour ses comptes rattachés (décision 2026-12-05-page-partenaire).
     'space' => [
+        // Dans le menu ⋮ de ses fils (décision 2026-12-18-fil-voir-le-partenaire).
+        'view' => 'Voir le partenaire',
         'information' => 'Informations',
         // Le menu ⋮ de la page du partenaire (décision 2026-12-05-page-partenaire-menu).
         'public' => 'Voir la page publique',

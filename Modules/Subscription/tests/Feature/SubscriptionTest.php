@@ -154,6 +154,8 @@ class SubscriptionTest extends TestCase
         $panel = $this->api($admin, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id)->assertOk()->json('data');
         $this->assertSame(['Abonnement', '12 mois · 90 000 FCFA', $taken->reference], [$panel['fields'][0]['label'], preg_replace('/\s/u', ' ', (string) $panel['fields'][0]['default']), $panel['fields'][1]['default']]);
         $this->assertSame('Orange Money : 6 99 00 00 00.', $panel['description']);
+        // Le nom du partenaire sous « Paiement », la date dans le contenu (décision 2026-12-18-paiement-sous-titre-et-date).
+        $this->assertSame([(string) $partner->name, 'Demandé le'], [$panel['navigation_subtitle'], $panel['fields'][3]['label']]);
         // Dans « Paiement » du fil : « Abonnement », les mois et le prix, pas « Pack » (décision
         // 2026-12-17-paiement-partenaire-abonnement).
         $line = $this->conversationPage($admin, $partner)->assertOk()->json('data.info_lines.0');
@@ -172,6 +174,10 @@ class SubscriptionTest extends TestCase
         // (décision 2026-12-05-fil-abonnement-prolonger) ; refusé, oui, il ouvre les formules dans un panneau.
         $thread = fn (): array => $this->conversationPage($admin, $partner)->assertOk()->json('data.menu');
         $this->assertNotContains('extend', array_column($thread(), 'key'));
+        // « Voir le partenaire » en premier, puis « Paiement », le même panneau que sur sa page (décisions
+        // 2026-12-18-fil-voir-le-partenaire et 2026-12-18-fil-paiement-comme-la-page).
+        $this->assertSame(['partner_page', 'Voir le partenaire', '/profile/menu/partner.'.$partner->getKey()], [$thread()[0]['key'], $thread()[0]['label'], $thread()[0]['link']]);
+        $this->assertSame('/profile/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id, collect($thread())->firstWhere('key', 'info')['link']);
         // Ses administrateurs sont prévenus ; pas un simple membre.
         Notification::assertSentToTimes($admin, SubscriptionNotification::class, 1);
         Notification::assertNotSentTo($member, SubscriptionNotification::class);

@@ -68,12 +68,32 @@ final class PackPaymentForm extends Form
                 ->label(__('subscription::subscription.fields.status'))
                 ->default($status === SubscriptionStatusEnum::PENDING ? (string) __('subscription::subscription.card_pending') : $status->label())
                 ->readonly(),
+            // Sa date (décision 2026-12-18-paiement-sous-titre-et-date) : demandé le, puis, validé, jusqu'à quand il vaut,
+            // comme « Paiement » de son fil.
+            Field::text('created_at')
+                ->label(__('subscription::subscription.fields.created_at'))
+                ->default($this->subscription->created_at?->copy()->locale($locale)->isoFormat('ll'))
+                ->readonly(),
+            ...($status === SubscriptionStatusEnum::VALIDATED && $this->subscription->expires_at !== null ? [
+                Field::text('valid_until')
+                    ->label(__('subscription::subscription.info.valid_until'))
+                    ->default($this->subscription->expires_at->copy()->locale($locale)->isoFormat('ll'))
+                    ->readonly(),
+            ] : []),
         ];
     }
 
     public function navigationTitle(): string
     {
         return (string) __('subscription::subscription.info.menu');
+    }
+
+    /** Sous « Paiement », le nom du pack, ou du partenaire (décision 2026-12-18-paiement-sous-titre-et-date). */
+    public function navigationSubtitle(): ?string
+    {
+        $name = $this->pack === null ? '' : trim($this->pack->displayLabel(app()->getLocale()));
+
+        return $name === '' ? null : $name;
     }
 
     /** Les indications de paiement du pays du pack, comme dans « Paiement » de son fil. */
