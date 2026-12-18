@@ -184,8 +184,8 @@ class OfferVisibilityApiTest extends TestCase
         $ended = $this->home($owner, 'Limbé', now()->subDay());
         $items = collect($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items'))->keyBy('id');
         $date = fn ($day): string => $day->copy()->locale('fr')->isoFormat('ll');
-        $this->assertSame(['label' => "Affichée jusqu'au ".$date($started->expires_at), 'tone' => 'success'], $items[(string) $started->getKey()]['second_tag']);
-        $this->assertSame(['label' => 'Affichée à partir du '.$date($upcoming->starts_at), 'tone' => 'neutral'], $items[(string) $upcoming->getKey()]['second_tag']);
+        $this->assertSame(['label' => 'Expire le '.$date($started->expires_at), 'tone' => 'success'], $items[(string) $started->getKey()]['second_tag']);
+        $this->assertSame(['label' => 'À partir du '.$date($upcoming->starts_at), 'tone' => 'neutral'], $items[(string) $upcoming->getKey()]['second_tag']);
         $this->assertSame(['label' => 'Expirée le '.$date($ended->fresh()->expires_at), 'tone' => 'neutral'], $items[(string) $ended->getKey()]['second_tag']);
         foreach ([$started, $upcoming, $ended] as $offer) {
             $this->assertSame(['label' => 'Publiée', 'tone' => 'success'], array_intersect_key($items[(string) $offer->getKey()]['tag'], ['label' => 1, 'tone' => 1]));

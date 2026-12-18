@@ -34,11 +34,11 @@ final class OfferRequestItem
         if ($withStatus) {
             $item->counter($left !== null ? (string) __('offer::booking.answer_due.owner', ['left' => $left], $locale) : $status['label'], '', tone: $left !== null ? 'warning' : $status['tone'], atBottom: true);
         }
-        // Acceptée : son échéance, en pastille rouge, comme sur la carte du voyageur (décision
-        // 2026-12-12-pastille-echeance-hote-voyageur).
+        // Acceptée : son échéance, comme sur la carte du voyageur (décision 2026-12-12-pastille-echeance-hote-voyageur), sa
+        // couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
         $when = $booking->countdown($locale);
         if ($when !== null) {
-            $item->counter($when, '', tone: 'danger', atBottom: true);
+            $item->counter($when, '', tone: (string) $booking->countdownTone(), atBottom: true);
         }
 
         return $item;

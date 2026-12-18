@@ -66,11 +66,11 @@ final class BookingItem
         if ($withStatus) {
             $item->tag(...$booking->statusTag());
         }
-        // L'échéance d'une réservation acceptée, en pastille rouge en bas de la carte (décision
-        // 2026-12-02-reservations-echeance-pastille).
+        // L'échéance d'une réservation acceptée, en pastille en bas de la carte (décision
+        // 2026-12-02-reservations-echeance-pastille), sa couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
         $when = $booking->countdown($locale);
         if ($when !== null) {
-            $item->counter($when, '', tone: 'danger', atBottom: true);
+            $item->counter($when, '', tone: (string) $booking->countdownTone(), atBottom: true);
         }
 
         return $item;

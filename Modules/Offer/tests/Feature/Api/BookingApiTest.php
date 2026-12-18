@@ -513,9 +513,11 @@ class BookingApiTest extends TestCase
         // 2026-12-02-reservations-echeance-pastille) ; rien pour une demande en attente ni une terminée.
         $when = fn (Booking $booking): array => array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $items()[(string) $booking->getKey()]['counters']);
         // Arrivée, départ ou visite (décision 2026-12-12-pastille-echeance-hote-voyageur).
-        $this->assertSame([['Arrivée dans 5 jours', 'danger', true]], $when($soon));
-        $this->assertSame([['Arrivée demain', 'danger', true]], $when($tomorrow));
-        $this->assertSame([['En cours', 'danger', true]], $when($ongoing));
+        // Sa couleur selon sa proximité : dans plusieurs jours, gris ; demain, orange ; en cours, vert (décision
+        // 2026-12-17-echeance-couleurs).
+        $this->assertSame([['Arrivée dans 5 jours', 'neutral', true]], $when($soon));
+        $this->assertSame([['Arrivée demain', 'warning', true]], $when($tomorrow));
+        $this->assertSame([['En cours', 'success', true]], $when($ongoing));
         $this->assertSame([], $when($pending));
         $this->assertSame([], $when($done));
         $accepted = fn (int $in, ?int $out, bool $visit = false): Booking => ($visit ? Booking::factory()->visit() : Booking::factory())
@@ -526,11 +528,14 @@ class BookingApiTest extends TestCase
         $this->assertSame('Visite aujourd’hui', $accepted(0, null, true)->countdown('fr'));
         $this->assertSame('Visite demain', $accepted(1, null, true)->countdown('fr'));
         $this->assertSame('Visite dans 3 jours', $accepted(3, null, true)->countdown('fr'));
+        // Leurs couleurs : aujourd'hui, demain et le départ en orange ; dans plusieurs jours, gris (décision
+        // 2026-12-17-echeance-couleurs).
+        $this->assertSame(['warning', 'warning', 'warning', 'warning', 'neutral'], [$accepted(0, 2)->countdownTone(), $accepted(-2, 0)->countdownTone(), $accepted(0, null, true)->countdownTone(), $accepted(1, null, true)->countdownTone(), $accepted(3, null, true)->countdownTone()]);
 
-        // L'hôte : la même pastille, rouge, en bas de la carte de « Réservations reçues ».
+        // L'hôte : la même pastille, de la même couleur, en bas de la carte de « Réservations reçues ».
         $hostCard = collect($this->asUser($soon->offer->user)->getJson('/api/v1/lists/offer.bookings.received?filter[period]=upcoming')->assertOk()->json('data.items'))->firstWhere('id', (string) $soon->getKey());
         // Le statut d'abord, en pastille (décision 2026-12-12-statut-en-pastille-hote).
-        $this->assertSame([['Acceptée', 'success', true], ['Arrivée dans 5 jours', 'danger', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $hostCard['counters']));
+        $this->assertSame([['Acceptée', 'success', true], ['Arrivée dans 5 jours', 'neutral', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $hostCard['counters']));
         $this->assertStringNotContainsString(' · ', (string) $items()[(string) $soon->getKey()]['highlight']);
 
         // « Laisser un avis » sur la carte du séjour passé, en panneau (décision 2026-12-12-laisser-un-avis-sur-les-cartes) ;

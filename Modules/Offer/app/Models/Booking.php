@@ -575,6 +575,27 @@ class Booking extends Model implements Conversable
     }
 
     /**
+     * La couleur de son échéance (`countdown()`, décision 2026-12-17-echeance-couleurs) : plus le rouge, réservé aux
+     * problèmes ; dans plusieurs jours, gris ; demain ou aujourd'hui (arrivée, visite, départ), orange : à préparer ; en
+     * cours, vert. `null` sans échéance.
+     */
+    public function countdownTone(): ?string
+    {
+        if ($this->status !== BookingStatusEnum::ACCEPTED || $this->isCompleted()) {
+            return null;
+        }
+        $start = $this->check_in->copy()->startOfDay();
+        if ($start->greaterThan(today())) {
+            return (int) today()->diffInDays($start) === 1 ? 'warning' : 'neutral';
+        }
+        if ($start->isSameDay(today()) || $this->lastDay()->isSameDay(today())) {
+            return 'warning';
+        }
+
+        return 'success';
+    }
+
+    /**
      * Ce qui décide l'hôte, sous les dates de « Accepter » et « Refuser » : les voyageurs et le total (« 2 voyageurs ·
      * 135 000 FCFA », décision 2026-12-10-repondre-voyageurs-total) ; un séjour seulement : une visite n'a ni voyageurs
      * ni prix (le total de la page serait celui de l'entrée dans les lieux d'une location au mois).

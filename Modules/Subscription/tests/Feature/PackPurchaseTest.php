@@ -86,6 +86,12 @@ class PackPurchaseTest extends TestCase
         return $this->api($user, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()]]))->assertOk()->json('data');
     }
 
+    /** Sa page (pas la liste de ses offres) : « Prolonger ce pack » en bas (décision 2026-12-17-page-pack-prolonger). */
+    private function packMenu(User $user, SubscriptionPack $pack): array
+    {
+        return $this->api($user, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertOk()->json();
+    }
+
     /** @return list<string> les actions de sa page : le bouton du bas, puis le menu ⋮ */
     private function actions(array $page): array
     {
@@ -444,14 +450,16 @@ class PackPurchaseTest extends TestCase
         $service->addToPack($pack, [$offer->getKey()], $owner);
 
         // Loin de sa fin : pas de « Prolonger ce pack ».
-        $this->assertNotContains('Prolonger ce pack', $this->actions($this->packPage($owner, $pack)));
+        $this->assertNotContains('Prolonger ce pack', $this->actions($this->packMenu($owner, $pack)));
         $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/extend', ['subscription' => $three->getKey()])->assertForbidden();
 
         // Dans ses derniers jours : « Prolonger ce pack », les formules de sa taille seulement.
         $pack->update(['expires_at' => today()->addDays(3)]);
         $pack->syncMembers();
-        $footer = $this->packPage($owner, $pack)['footer'];
-        $this->assertSame(['Prolonger ce pack', 'subscription.extend', 'pack.'.$pack->getKey()], [$footer['label'], $footer['form'], $footer['record']]);
+        // En bas de sa page, plus de la liste de ses offres (décision 2026-12-17-page-pack-prolonger).
+        $footer = $this->packMenu($owner, $pack)['footer'];
+        $this->assertSame(['Prolonger ce pack', 'subscription.extend', 'pack.'.$pack->getKey(), 'sheet'], [$footer['label'], $footer['form'], $footer['record'], $footer['opens_in']]);
+        $this->assertNotContains('Prolonger ce pack', $this->actions($this->packPage($owner, $pack)));
         $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->assertOk()->json('data.fields') ?? [])->firstWhere('name', 'subscription')
             ?? collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=pack.'.$pack->getKey())->json('data.steps.0.fields'))->firstWhere('name', 'subscription');
         $this->assertSame([(string) $three->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
@@ -471,7 +479,7 @@ class PackPurchaseTest extends TestCase
         $refused = SubscriptionPack::query()->latest('id')->firstOrFail();
         $this->assertSame(['Refusé', 'danger'], array_values($refused->statusTag('fr')));
         $this->assertStringContainsString('Aucun paiement reçu.', Notification::sent($owner, SubscriptionNotification::class)->last()->toSms($owner));
-        $this->assertContains('Prolonger ce pack', $this->actions($this->packPage($owner, $refused)));
+        $this->assertContains('Prolonger ce pack', $this->actions($this->packMenu($owner, $refused)));
     }
 
     public function test_a_pack_that_is_not_running_is_deleted_with_its_history(): void

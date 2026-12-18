@@ -638,7 +638,9 @@ class BookingThreadTest extends TestCase
         // Acceptée, pas encore commencée : « Annuler » pour le membre ; rien pour le propriétaire.
         app(BookingService::class)->answer($booking, true);
         // L'échéance à côté du statut, en rouge comme sur la carte (décision 2026-12-10-compte-a-rebours).
-        $this->assertSame([['label' => 'Acceptée', 'tone' => 'success'], ['label' => $booking->fresh()->countdown('fr'), 'tone' => 'danger']], $space($this->guest)['header']['tags']);
+        // Sa couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
+        $this->assertSame([['label' => 'Acceptée', 'tone' => 'success'], ['label' => $booking->fresh()->countdown('fr'), 'tone' => $booking->fresh()->countdownTone()]], $space($this->guest)['header']['tags']);
+        $this->assertNotSame('danger', $booking->fresh()->countdownTone());
         $this->assertNotNull($booking->fresh()->countdown('fr'));
         $this->assertSame(['Annuler', 'offer.booking.cancel'], [$footer($this->guest)['label'], $footer($this->guest)['form']]);
         // Acceptée : le bloc des dates ne se modifie plus.
@@ -676,6 +678,9 @@ class BookingThreadTest extends TestCase
         $leave = $call($this->owner, 'GET', "/forms/offer.booking.review-guest?record={$booking->getKey()}")->assertOk()->json('data');
         $this->assertSame(['Inviter à donner un avis', null, null, 'center'], [$invite['navigation_title'], $invite['title'], $invite['subtitle'], $invite['title_align']]);
         $this->assertSame($leave['avatar'], $invite['avatar']);
+        // Le titre de l'offre sous la barre des deux (décision 2026-12-17-avis-titre-offre-sous-la-barre).
+        $this->assertSame($leave['navigation_subtitle'], $invite['navigation_subtitle']);
+        $this->assertNotNull($invite['navigation_subtitle']);
         $this->assertSame((string) $this->guest->display_name, $invite['avatar']['name']);
         // Un message facultatif, cité dans l'invitation (décision 2026-12-08-inviter-avis-message).
         $this->assertSame(['message', 'textarea', false], [$invite['fields'][0]['name'], $invite['fields'][0]['type'], (bool) ($invite['fields'][0]['required'] ?? false)]);

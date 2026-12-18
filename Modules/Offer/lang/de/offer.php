@@ -93,14 +93,15 @@ return [
         'remove' => 'Entfernen',
         'removed' => 'Angebot entfernt.',
         // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-offres-periode-affichage).
-        'published_from' => 'Angezeigt ab :date',
+        'published_from' => 'Ab :date',
         'not_shown' => 'Nicht angezeigt',
         'expired_on' => 'Abgelaufen am :date',
-        // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au).
-        'published_until' => 'Angezeigt bis :date',
-        'expires_today' => 'Angezeigt, läuft heute ab',
-        'expires_tomorrow' => 'Angezeigt, läuft morgen ab',
-        'expires_in' => 'Angezeigt, läuft in :count Tagen ab',
+        // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au), raccourcie comme celle d'un partenaire
+        // (décision 2026-12-17-offre-expire-le).
+        'published_until' => 'Läuft am :date ab',
+        'expires_today' => 'Läuft heute ab',
+        'expires_tomorrow' => 'Läuft morgen ab',
+        'expires_in' => 'Läuft in :count Tagen ab',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Veröffentlichen',
         'published' => 'Angebot veröffentlicht.',

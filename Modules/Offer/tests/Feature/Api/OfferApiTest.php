@@ -858,7 +858,7 @@ class OfferApiTest extends TestCase
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : son statut seul sur la photo ; publiée, son affichage à
         // côté, la période de la fabrique (comme après un abonnement validé), en vert.
         $this->assertSame(['label' => 'Publiée', 'tone' => 'success', 'on_image' => true, 'position' => 'left'], $data[0]['tag']);
-        $this->assertSame(['label' => "Affichée jusqu'au ".today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $data[0]['second_tag']);
+        $this->assertSame(['label' => 'Expire le '.today()->addMonths(3)->locale('fr')->isoFormat('ll'), 'tone' => 'success'], $data[0]['second_tag']);
         $this->assertNull($data[0]['favorite']);
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);
         $this->assertStringContainsString('900', $data[0]['highlight']);
@@ -891,13 +891,13 @@ class OfferApiTest extends TestCase
 
         // Deux pastilles (décision 2026-12-05-deux-pastilles) : le statut seul ; publiée, son affichage à côté.
         $this->assertSame(['Publiée', 'Publiée', 'Brouillon', 'Publiée', 'Publiée'], array_map(fn (string $title): string => $items[$title]['tag']['label'], ['A', 'B', 'C', 'D', 'E']));
-        $this->assertSame(['label' => "Affichée jusqu'au 30 juin 2027", 'tone' => 'success'], $items['A']['second_tag']);
+        $this->assertSame(['label' => 'Expire le 30 juin 2027', 'tone' => 'success'], $items['A']['second_tag']);
         // Échue : « Expirée le … », en gris (décision 2026-12-03-mes-offres-periode-affichage).
         $this->assertSame(['label' => 'Expirée le 2 janv. 2026', 'tone' => 'neutral'], $items['B']['second_tag']);
         // Un brouillon : pas de seconde pastille, même avec des dates.
         $this->assertNull($items['C']['second_tag']);
-        $this->assertSame(['label' => 'Affichée, expire dans 3 jours', 'tone' => 'success'], $items['D']['second_tag']);
-        $this->assertSame(['label' => "Affichée, expire aujourd'hui", 'tone' => 'success'], $items['E']['second_tag']);
+        $this->assertSame(['label' => 'Expire dans 3 jours', 'tone' => 'success'], $items['D']['second_tag']);
+        $this->assertSame(['label' => "Expire aujourd'hui", 'tone' => 'success'], $items['E']['second_tag']);
         foreach (['A', 'B', 'C'] as $title) {
             $this->assertStringNotContainsString('Payé', (string) $items[$title]['highlight']);
             $this->assertStringNotContainsString('Paiement', (string) $items[$title]['highlight']);

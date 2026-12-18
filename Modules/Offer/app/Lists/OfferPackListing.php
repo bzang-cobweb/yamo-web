@@ -11,15 +11,11 @@ use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
-use Modules\Auth\Models\User;
 use Modules\Offer\Forms\PackRemoveOfferForm;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Forms\PackAddForm;
-use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
-use Modules\Subscription\Support\ExtendAction;
 
 /**
  * Les offres d'un pack, ouvertes depuis « Mes packs » (décision 2026-12-14-mes-packs) : en tête, les informations du
@@ -140,28 +136,19 @@ class OfferPackListing extends Listing
 
     /**
      * En bas : « Ajouter des offres » quand il a une place, paiement en attente compris (décision
-     * 2026-12-14-offres-avant-paiement) ; sinon « Prolonger ce pack » quand c'est permis. Pas de « Messages »
-     * sous la recherche : il est sur la page du pack (« Oui, le retirer »).
+     * 2026-12-14-offres-avant-paiement) ; plus « Prolonger ce pack », qui est en bas de la page du pack (décision
+     * 2026-12-17-page-pack-prolonger). Pas de « Messages » sous la recherche : il est sur la page du pack (« Oui, le
+     * retirer »).
      */
     public function footerFor(array $filters): ?array
     {
         $pack = $this->chosenPack($filters);
-        if ($pack === null) {
+        if ($pack === null || $this->addablePack($filters) === null) {
             return null;
         }
-        if ($this->addablePack($filters) !== null) {
-            // Dans un panneau, comme depuis le menu ⋮ (décision 2026-12-15-selecteur-dans-le-panneau).
-            return ['label' => (string) __('subscription::subscription.pack.add'), 'form' => PackAddForm::name(), 'link' => null, 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'];
-        }
-        $extend = $this->extendRecord($pack);
 
-        return $extend === null ? null : ['label' => (string) __('subscription::subscription.pack.extend'), 'form' => SubscriptionExtendForm::name(), 'link' => null, 'record' => $extend];
-    }
-
-    /** L'enregistrement de « Prolonger ce pack » (`pack.3`), quand c'est permis et qu'une formule de sa taille est proposée. */
-    private function extendRecord(SubscriptionPack $pack): ?string
-    {
-        return $this->user instanceof User ? ExtendAction::record($pack, Gate::forUser($this->user)->allows('extend', $pack)) : null;
+        // Dans un panneau, comme depuis le menu ⋮ (décision 2026-12-15-selecteur-dans-le-panneau).
+        return ['label' => (string) __('subscription::subscription.pack.add'), 'form' => PackAddForm::name(), 'link' => null, 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'];
     }
 
     public function item(Model $record): ListItem

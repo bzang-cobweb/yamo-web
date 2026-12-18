@@ -129,7 +129,8 @@ final class BookingSpaceMenu
         }
         $countdown = $booking->countdown($locale);
 
-        return $countdown === null ? [$booking->statusTag()] : [$booking->statusTag(), ['label' => $countdown, 'tone' => 'danger']];
+        // Sa couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
+        return $countdown === null ? [$booking->statusTag()] : [$booking->statusTag(), ['label' => $countdown, 'tone' => (string) $booking->countdownTone()]];
     }
 
     /**

@@ -146,6 +146,10 @@ class MyPacksTest extends TestCase
         $this->api($this->member(), 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertNotFound();
         // Fini : « Expiré le … », comme un partenaire (décision 2026-12-17-pastilles-des-packs).
         $this->assertSame(['Pack 1 offre', 'Expiré le '.$ended->fresh()->expires_at->locale('fr')->isoFormat('ll')], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
+        // Fini : « Prolonger ce pack » en bas de sa page, ses formules dans un panneau ; en cours loin de sa fin, aucun
+        // (décision 2026-12-17-page-pack-prolonger).
+        $endedFooter = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$ended->getKey())->assertOk()->json('footer');
+        $this->assertSame(['Prolonger ce pack', 'subscription.extend', 'sheet'], [$endedFooter['label'], $endedFooter['form'], $endedFooter['opens_in']]);
 
         // Ses offres : en tête ses places ; des cartes comme les favoris, vers leur page, une croix pour
         // retirer ; « Ajouter des offres » dans le menu ⋮ et en bas.
