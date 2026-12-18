@@ -1,0 +1,39 @@
+Garder à l’esprit la skill qui permet de faire les changements uniquement coté ressource et non coté app seulement si c’est nécessaire.
+
+Cards mes packs enlever la reference
+Formulaire prolonger pack mettre le nom du pack comme sous-titre du panel, enlever la note et texte aligné à gauche
+Formulaire supprimer le pack, déplacer le nom du pack comme sous-titre du panel
+Paiement mettre le nom du pack comme sous-titre du panel et ajouter la date dans le contenu
+Fil messages lien paiement ouvre le même paiement que celui de la page du pack
+
+
+Augmenter l’espace entre espace client et espace annonceur faire pareil entre espace annonceur et espace partenaire
+
+Offre information champ description max 200 caractères
+
+Caractéristiques offre ajouter cuisine comme salle de bain (pas pour terrain)
+
+Formulaire refuser et accepter séjour/visite remplacer le texte pour la note du client par: Note client xx(x)
+
+Remplacer le texte offres/offre par annonces/annonce partout
+
+Votre avis et avis du client déplacer le titre de l’annonce comme sous-titre du panel
+Cards vos avis si avis propriétaire mettre la personne qui donne l’avis et en dessous en gras le nom du membre qu’on note
+
+Page annonce afficher l’image comme sur la page publique d’une annonce avec vue galerie
+
+Partenaire membre voir membre transformer le lien administrateur en bouton
+Partenaire membre inviter un membre formulaire mettre le nom du partenaire comme sous-titre du panel
+Partenaire membre quitter partenaire formulaire déplacer le nom du partenaire comme sous-titre du panel
+Partenaire abonnement lien paiement mettre comme sous-titre le nom du partenaire et ajouter la date dans le contenu
+Fil messages partenaire abonnement lien paiement ouvre le même paiement que sur la page du partenaire, ajouter aussi un lien voir le partenaire
+Partenaire validation fil messages lien info remplacé par voir le partenaire
+Partenaire historique mettre le nom du partenaire comme sous-titre du panel et adapter la hauteur du panel au contenu. Faire la même chose pour le lien statistiques
+Partenaire supprimer partenaire formulaire, déplacer le nom du partenaire comme sous-titre du panel
+
+Mes réservations filtres mettre mes réservations comme sous-titre du panel filtres, appliquer le même principe sur tous les filtres non publiques. Filtres mes réservations passées, filtres mes réservations à venir, …
+Mes réservations filtres annonces s’assurer bien que seules les annonces que le membre a réservé sont proposées
+Page réservation afficher les images comme sur la page publique d’une offre avec vue galerie
+Page réservation ajouter lien avis avec comme 2eme ligne la note et qui ouvre un panel avis avec sous-titre le titre de l’annonce et la liste des avis avec recherche mais sans filtres
+Fomulaire donner votre avis et modifier votre avis, déplacer le titre de l’annonce dans le sous-titre du panel
+Favoris supprimer une liste faire un formulaire dans un panel avec hauteur adaptée et le nom de la liste comme sous-titre du panel
