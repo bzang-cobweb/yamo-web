@@ -195,6 +195,8 @@ class MyPacksTest extends TestCase
         // connaît pas.
         $this->assertSame(['form' => 'subscription.pack.remove_offer', 'record' => $pack->getKey().'.'.$card['id']], $card['delete']['form']);
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.remove_offer?record='.$pack->getKey().'.'.$card['id'])->assertOk()->json('data');
+        // Le nom du pack sous la barre (décision 2026-12-18-pack-ajouter-retirer-sous-titre).
+        $this->assertSame($pack->displayLabel('fr'), $form['navigation_subtitle']);
         $this->assertSame(['Retirer du pack', 'Retirer du pack', 'DELETE', true, 'back', true], [$form['navigation_title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action'], $form['fit_content']]);
         $this->assertStringContainsString("Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.", str_replace('’', "'", $form['description']));
         $this->assertSame("/v1/subscription-packs/{$pack->getKey()}/offers/{$card['id']}", $form['submit']['endpoint']);
@@ -229,10 +231,9 @@ class MyPacksTest extends TestCase
         $option = collect($field['options'])->firstWhere('value', (string) $b->getKey());
         $this->assertSame([$b->getTranslation('title', 'fr'), 'Rue Joss, Douala'], [$option['label'], $option['hint']]);
         $this->assertEqualsCanonicalizing([(string) $b->getKey(), (string) $c->getKey(), (string) $d->getKey(), (string) $draft->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
-        // « nom du pack . x/y places » : ses places occupées sur ses places.
-        $this->assertSame('Pack 3 annonces · 1/3 places', $form['subtitle']);
-        // Le titre du panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
-        $this->assertSame('Sélectionner des annonces', $form['title']);
+        // « Sélectionner des annonces » dans la barre, le nom du pack dessous (décision
+        // 2026-12-18-pack-ajouter-retirer-sous-titre) ; ses places dans le contenu.
+        $this->assertSame(['Sélectionner des annonces', 'Pack 3 annonces', null, '1/3 places'], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'] ?? null, $form['subtitle']]);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.add?record='.$pack->getKey())->assertNotFound();
 
         $url = '/api/v1/subscription-packs/'.$pack->getKey().'/offers';

@@ -124,7 +124,8 @@ class ReviewShowForm extends Form
     /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
     public function navigationSubtitle(): ?string
     {
-        return ReviewPanel::navigationSubtitle($this->booking);
+        // L'hôte qui relit sa note : le titre avant les dates, sous le voyageur (décision 2026-12-18-avis-hote-titre-avant-dates).
+        return $this->ownerReads() ? null : ReviewPanel::navigationSubtitle($this->booking);
     }
 
     /** Plus de titre dans le contenu : le titre de l'offre est sous la barre ; un avis reçu, son auteur en tête. */
@@ -156,7 +157,7 @@ class ReviewShowForm extends Form
         // côté voyageur : la photo de l'offre.
         $person = $this->author ?? ($this->ownerReads() ? $this->booking->user : null);
 
-        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person);
+        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person, withTitle: $this->ownerReads());
     }
 
     /** L'hôte lit son propre avis, sur le voyageur. */

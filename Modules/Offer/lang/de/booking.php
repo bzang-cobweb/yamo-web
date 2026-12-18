@@ -156,6 +156,11 @@ return [
         'message_placeholder' => 'Erklären Sie, warum Sie stornieren…',
     ],
     'list' => [
+        // Sous « Filtres », la liste et sa période (décision 2026-12-18-filtres-sous-titre-periode).
+        'filters_period' => [
+            'mine' => ['today' => 'Meine Buchungen heute', 'upcoming' => 'Meine kommenden Buchungen', 'past' => 'Meine vergangenen Buchungen'],
+            'received' => ['today' => 'Erhaltene Buchungen heute', 'upcoming' => 'Kommende erhaltene Buchungen', 'past' => 'Vergangene erhaltene Buchungen'],
+        ],
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} Keine Buchungen|{1} :count Buchung|[2,*] :count Buchungen',
         'mine' => 'Meine Buchungen',

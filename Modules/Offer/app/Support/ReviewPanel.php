@@ -44,14 +44,16 @@ final class ReviewPanel
      *
      * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string}
      */
-    public static function personAvatar(Booking $booking, User $person): array
+    public static function personAvatar(Booking $booking, User $person, bool $withTitle = false): array
     {
         return [
             'name' => (string) $person->display_name,
             'initials' => '',
             'photo' => MediaUrl::onRequestHost($person->publicAvatarUrl('list')),
             'online' => (bool) $person->is_online,
-            'subtitle' => self::lines($booking),
+            // L'hôte qui note le voyageur : le titre de l'offre avant les dates (décision
+            // 2026-12-18-avis-hote-titre-avant-dates).
+            'subtitle' => $withTitle ? implode("\n", array_filter([trim(self::title($booking)), self::lines($booking)])) : self::lines($booking),
         ];
     }
 

@@ -243,7 +243,8 @@ class OfferReviewApiTest extends TestCase
         $this->review($visitor, $offer, 0, 'Bof')->assertUnprocessable()->assertJsonValidationErrors('rating');
         $this->review($visitor, $offer, 6, 'Bof')->assertUnprocessable()->assertJsonValidationErrors('rating');
         $this->review($visitor, $offer, 3, '')->assertUnprocessable()->assertJsonValidationErrors('comment');
-        $this->review($visitor, $offer, 3, str_repeat('a', 1001))->assertUnprocessable()->assertJsonValidationErrors('comment');
+        // 500 caractères au plus (décision 2026-12-18-limites-500).
+        $this->review($visitor, $offer, 3, str_repeat('a', 501))->assertUnprocessable()->assertJsonValidationErrors('comment');
 
         $this->assertSame(0, OfferReview::query()->count());
     }

@@ -111,6 +111,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertStringContainsString('30', (string) $form['description']);
         // « Inviter un membre » dans la barre, le nom du partenaire dessous (décision 2026-12-18-partenaire-nom-sous-la-barre).
         $this->assertSame(['Inviter un membre', $partner->getTranslation('name', 'fr'), null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'] ?? null]);
+        // Le texte à gauche (décision 2026-12-18-inviter-membre-a-gauche).
+        $this->assertSame('start', $form['title_align']);
     }
 
     public function test_an_unverified_email_is_not_matched_to_its_account(): void

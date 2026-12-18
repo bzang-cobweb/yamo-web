@@ -76,20 +76,31 @@ final class PackAddForm extends Form
         ];
     }
 
-    /** « Sélectionner des offres » ; le bouton qui l'ouvre garde « Ajouter des offres ». */
-    public function title(): string
+    /** « Sélectionner des annonces » dans la barre ; le bouton qui l'ouvre garde « Ajouter des annonces ». */
+    public function navigationTitle(): string
     {
         return (string) __('subscription::subscription.pack.add_title');
     }
 
-    /** « Les terrains à vendre · 1/5 places » : son nom, ses places occupées sur ses places (« nom du pack . x/y places »). */
+    /** Son nom sous la barre (décision 2026-12-18-pack-ajouter-retirer-sous-titre). */
+    public function navigationSubtitle(): ?string
+    {
+        return $this->pack?->displayLabel();
+    }
+
+    public function title(): ?string
+    {
+        return null;
+    }
+
+    /** Dans le contenu, ses places occupées sur ses places (« 1/5 places »). */
     public function subtitle(): ?string
     {
         if ($this->pack === null) {
             return null;
         }
 
-        return $this->pack->displayLabel().' · '.trans_choice('subscription::subscription.pack.places_used', (int) $this->pack->max_items, ['used' => $this->pack->usedPlaces(), 'count' => $this->pack->max_items]);
+        return trans_choice('subscription::subscription.pack.places_used', (int) $this->pack->max_items, ['used' => $this->pack->usedPlaces(), 'count' => $this->pack->max_items]);
     }
 
     /** À sa hauteur maximale : une longue liste d'offres à parcourir (« le panel du sélecteur avec hauteur max »). */

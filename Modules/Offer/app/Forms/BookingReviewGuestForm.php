@@ -84,7 +84,7 @@ class BookingReviewGuestForm extends Form
     {
         // Le voyageur qu'il note, le séjour dessous (décision 2026-12-10-avis-hote-voyageur) ; le titre de l'offre est sous
         // le titre de la barre (décision 2026-12-17-avis-titre-offre-sous-la-barre).
-        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user, withTitle: true);
     }
 
     /** Envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle). */
@@ -102,12 +102,6 @@ class BookingReviewGuestForm extends Form
     public function navigationTitle(): ?string
     {
         return $this->heading();
-    }
-
-    /** Sous « Laisser votre avis », le titre de l'offre (décision 2026-12-17-avis-titre-offre-sous-la-barre). */
-    public function navigationSubtitle(): ?string
-    {
-        return ReviewPanel::navigationSubtitle($this->booking);
     }
 
     /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */

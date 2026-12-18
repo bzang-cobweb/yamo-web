@@ -52,6 +52,15 @@ class WishlistPickerListing extends Listing
         return __('offer::offer.wishlists.choose');
     }
 
+    /** Sous « Enregistrer dans une liste », le titre de l'annonce (décision 2026-12-18-enregistrer-liste-sous-titre). */
+    public function subtitleFor(array $filters): ?string
+    {
+        $offer = $this->chosenOffer($filters);
+        $title = $offer === null ? '' : trim(OfferCardTitle::of($offer, app()->getLocale())[0]);
+
+        return $title === '' ? null : $title;
+    }
+
     public function emptyText(): string
     {
         return __('offer::offer.wishlists.none');

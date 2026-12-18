@@ -57,6 +57,12 @@ final class PackRemoveOfferForm extends Form
         return (string) __('subscription::subscription.pack.remove_one');
     }
 
+    /** Le nom du pack sous la barre (décision 2026-12-18-pack-ajouter-retirer-sous-titre). */
+    public function navigationSubtitle(): ?string
+    {
+        return $this->pack?->displayLabel();
+    }
+
     /** Le titre du formulaire : celui de l'offre. */
     public function title(): ?string
     {

@@ -156,6 +156,11 @@ return [
         'message_placeholder' => 'Explain why you are cancelling…',
     ],
     'list' => [
+        // Sous « Filtres », la liste et sa période (décision 2026-12-18-filtres-sous-titre-periode).
+        'filters_period' => [
+            'mine' => ['today' => 'My bookings today', 'upcoming' => 'My upcoming bookings', 'past' => 'My past bookings'],
+            'received' => ['today' => 'Bookings received today', 'upcoming' => 'Upcoming bookings received', 'past' => 'Past bookings received'],
+        ],
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} No bookings|{1} :count booking|[2,*] :count bookings',
         'mine' => 'My bookings',

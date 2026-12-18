@@ -35,7 +35,8 @@ class OfferInformation extends Model
     /** Longueurs maximales et nombre maximal de blocs par offre. */
     public const TITLE_MAX_LENGTH = 100;
 
-    public const DESCRIPTION_MAX_LENGTH = 2000;
+    // La description d'un bloc : 500 caractères au plus (décision 2026-12-18-limites-500).
+    public const DESCRIPTION_MAX_LENGTH = 500;
 
     public const MAX_PER_OFFER = 10;
 

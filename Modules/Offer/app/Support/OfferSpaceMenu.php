@@ -248,7 +248,10 @@ final class OfferSpaceMenu
                 'subtitle_lines' => $address === null ? 1 : 3,
                 // Ses pastilles, comme sur sa carte de « Mes offres » (décision 2026-12-05-deux-pastilles) : son statut,
                 // « Brouillon », « Publiée », « Archivée » ; publiée, son affichage (« Affichée jusqu'au … », « Pas affichée »).
-                'tags' => array_values(array_filter([$offer->statusTag(), $offer->isPublishedForDisplay() ? $offer->displayTag($locale) : null])),
+                // Son statut sur la photo, en haut à gauche (décision 2026-12-18-page-annonce-statut-sur-photo) ; dessous,
+                // publiée, son affichage.
+                'image_tag' => $offer->statusTag(),
+                'tags' => array_values(array_filter([$offer->isPublishedForDisplay() ? $offer->displayTag($locale) : null])),
             ],
             'data' => $links,
             // En bas, « Choisir un pack » quand un de ses packs a une place (contrat 2026-12-14-acheter-un-pack).

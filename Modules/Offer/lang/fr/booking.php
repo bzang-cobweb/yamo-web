@@ -156,6 +156,11 @@ return [
         'message_placeholder' => 'Expliquez pourquoi vous annulez…',
     ],
     'list' => [
+        // Sous « Filtres », la liste et sa période (décision 2026-12-18-filtres-sous-titre-periode).
+        'filters_period' => [
+            'mine' => ['today' => 'Mes réservations d\'aujourd\'hui', 'upcoming' => 'Mes réservations à venir', 'past' => 'Mes réservations passées'],
+            'received' => ['today' => 'Réservations reçues d\'aujourd\'hui', 'upcoming' => 'Réservations reçues à venir', 'past' => 'Réservations reçues passées'],
+        ],
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
         'count' => '{0} Aucune réservation|{1} :count réservation|[2,*] :count réservations',
         'mine' => 'Mes réservations',

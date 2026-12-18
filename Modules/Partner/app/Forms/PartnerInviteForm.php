@@ -68,9 +68,10 @@ class PartnerInviteForm extends Form
         ]);
     }
 
+    /** Le texte aligné à gauche (décision 2026-12-18-inviter-membre-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     public function fitsContent(): bool

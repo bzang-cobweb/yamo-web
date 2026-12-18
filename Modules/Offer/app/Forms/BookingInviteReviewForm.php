@@ -58,19 +58,13 @@ class BookingInviteReviewForm extends Form
     /** Le membre invité, l'offre et le séjour dessous, comme « Laisser votre avis » (décision 2026-12-12-inviter-avis-comme-laisser). */
     public function avatar(): ?array
     {
-        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user, withTitle: true);
     }
 
     /** L'action, « Inviter à donner un avis », dans la barre du panneau, comme « Laisser votre avis ». */
     public function navigationTitle(): ?string
     {
         return (string) __('offer::booking.invite_review.title');
-    }
-
-    /** Sous la barre, le titre de l'offre, comme « Laisser votre avis ». */
-    public function navigationSubtitle(): ?string
-    {
-        return ReviewPanel::navigationSubtitle($this->booking);
     }
 
     public function subtitle(): ?string

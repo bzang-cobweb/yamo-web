@@ -64,6 +64,12 @@ class WishlistOffersListing extends Listing
         return $this->chosenList($filters)?->displayName() ?? $this->title();
     }
 
+    /** « Mes favoris » sous son nom, dans la barre (décision 2026-12-18-liste-favoris-sous-titre). */
+    public function subtitleFor(array $filters): ?string
+    {
+        return $this->chosenList($filters) === null ? null : $this->title();
+    }
+
     /**
      * Sous les filtres, le nombre d'offres de la liste, recherche et filtres compris (décision
      * 2026-11-22-listes-nombre-en-tete).
@@ -141,7 +147,8 @@ class WishlistOffersListing extends Listing
             // Celles que les autres peuvent ouvrir, même hors de leur période d'affichage (décisions
             // 2026-11-19-contrat-paiement-visibilite-avis et 2026-12-03-offre-hors-periode-fiche).
             ->whereHas('offer', fn (Builder $offer) => $offer->viewableByOthers())
-            ->with(['offer' => fn ($offer) => $offer->with(['address', 'media', 'country'])->withReviewSummary()])
+            // Et s'il est en favori, pour le cœur de « Récemment consultés » (décision 2026-12-18-recents-croix-et-coeur).
+            ->with(['offer' => fn ($offer) => $offer->with(['address', 'media', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier())])
             ->orderByDesc('id');
     }
 
@@ -168,7 +175,10 @@ class WishlistOffersListing extends Listing
 
         $list = $this->chosen;
         if ($list !== null && $list->isRecent()) {
-            // Une croix sur la photo, qui la retire aussitôt de « Récemment consultés ».
+            // Une croix sur la photo, qui la retire aussitôt de « Récemment consultés » ; le cœur des favoris aussi, la croix
+            // passant en haut à gauche (décision 2026-12-18-recents-croix-et-coeur).
+            $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
+
             return $item->delete(
                 __('offer::offer.wishlists.remove'),
                 __('offer::offer.wishlists.remove_confirm'),

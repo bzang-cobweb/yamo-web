@@ -43,6 +43,12 @@ class ReceivedBookingListing extends Listing
         return __('offer::booking.profile.received_link');
     }
 
+    /** Sous « Filtres », la liste et sa période : « Réservations reçues à venir » (décision 2026-12-18-filtres-sous-titre-periode). */
+    public function filtersSubtitleFor(array $filters): ?string
+    {
+        return (string) __('offer::booking.list.filters_period.received.'.BookingFilters::periodOf($filters, $this->defaultPeriod($this->chosenOffer($filters))));
+    }
+
     /**
      * « Réservations » de la page d'une offre : l'offre cachée, ni visible ni effaçable ; le reste comme « Réservations
      * reçues » (décision 2026-12-12-reservations-d-une-offre-liste-recues).

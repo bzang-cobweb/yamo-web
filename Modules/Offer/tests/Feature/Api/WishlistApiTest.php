@@ -12,6 +12,7 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\WishlistKindEnum;
+use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Models\WishlistItem;
@@ -85,7 +86,8 @@ class WishlistApiTest extends TestCase
         );
 
         $panel = $this->picker($member, $offer)->assertOk()->json('data');
-        $this->assertSame('Enregistrer dans une liste', $panel['title']);
+        // Le titre de l'annonce dessous (décision 2026-12-18-enregistrer-liste-sous-titre).
+        $this->assertSame(['Enregistrer dans une liste', OfferCardTitle::of($offer, 'fr')[0]], [$panel['title'], $panel['subtitle']]);
         $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey()], $panel['footer']);
         $this->assertSame([['Été', '1 annonce']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
         // Comme « Mes favoris » : la photo en haut, deux par ligne (décision 2026-12-01-panneau-favoris-cartes-accueil).
@@ -235,6 +237,8 @@ class WishlistApiTest extends TestCase
 
         $data = $this->list($member, $list)->assertOk()->json('data');
         $this->assertSame('Été', $data['title']);
+        // « Mes favoris » dessous (décision 2026-12-18-liste-favoris-sous-titre).
+        $this->assertSame('Mes favoris', $data['subtitle']);
         $this->assertArrayNotHasKey('columns', $data);
         $this->assertSame([
             ['label' => 'Renommer', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist', 'record' => (string) $list->getKey()], 'link' => null],
@@ -304,10 +308,11 @@ class WishlistApiTest extends TestCase
         $data = $this->list($member, $recent)->assertOk()->json('data');
         $this->assertSame('Récemment consultés', $data['title']);
         $this->assertSame([(string) $first->getKey(), (string) $second->getKey()], array_column($data['items'], 'id'));
-        // Deux cartes par ligne, une croix sur la photo, ni cœur ni menu.
+        // Deux cartes par ligne, une croix sur la photo et le cœur des favoris (décision 2026-12-18-recents-croix-et-coeur),
+        // sans menu.
         $this->assertSame(2, $data['columns']);
         $this->assertArrayNotHasKey('header_actions', $data);
-        $this->assertNull($data['items'][0]['favorite']);
+        $this->assertFalse($data['items'][0]['favorite']['active']);
         $delete = $data['items'][0]['delete'];
         $this->assertTrue($delete['on_image']);
         $this->assertSame(['DELETE', "/v1/wishlists/{$recent->getKey()}/offers/{$first->getKey()}"], [$delete['method'], $delete['endpoint']]);

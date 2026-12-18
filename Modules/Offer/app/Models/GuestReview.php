@@ -24,7 +24,8 @@ use Modules\Auth\Models\User;
 #[Fillable(['booking_id', 'user_id', 'rating', 'comment'])]
 class GuestReview extends Model
 {
-    public const COMMENT_MAX_LENGTH = 1000;
+    // 500 caractères au plus (décision 2026-12-18-limites-500).
+    public const COMMENT_MAX_LENGTH = 500;
 
     /**
      * @return array<string, string>

@@ -68,8 +68,8 @@ class GuestReviewApiTest extends TestCase
         // « Laisser votre avis » en titre, centré (décision 2026-12-08-avis-proprietaire-titre).
         // Le voyageur noté en tête, l'offre et le séjour dessous ; pas de titre à part (décision 2026-12-10-avis-hote-voyageur).
         [$entered, $composed] = OfferCardTitle::of($booking->offer, 'fr');
-        // Le titre de l'offre sous la barre, le séjour seul sous le voyageur (décision 2026-12-17-avis-titre-offre-sous-la-barre).
-        $this->assertSame(['Laisser votre avis', $entered, (string) $this->guest->display_name, 'Séjour '.$booking->period('fr'), null, null, 'center'], [$form['navigation_title'], $form['navigation_subtitle'], $form['avatar']['name'], $form['avatar']['subtitle'], $form['title'], $form['subtitle'], $form['title_align']]);
+        // Sous le voyageur, le titre de l'offre avant les dates, plus sous la barre (décision 2026-12-18-avis-hote-titre-avant-dates).
+        $this->assertSame(['Laisser votre avis', null, (string) $this->guest->display_name, $entered."\nSéjour ".$booking->period('fr'), null, null, 'center'], [$form['navigation_title'], $form['navigation_subtitle'] ?? null, $form['avatar']['name'], $form['avatar']['subtitle'], $form['title'], $form['subtitle'], $form['title_align']]);
         // La règle : envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle).
         $this->assertSame('Une fois envoyé, il ne se modifie plus : les deux avis sont figés.', $form['description']);
         // Le même bouton que le voyageur (décision 2026-12-10-avis-hote-voyageur).

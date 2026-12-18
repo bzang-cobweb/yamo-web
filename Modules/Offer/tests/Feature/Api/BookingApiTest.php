@@ -1122,7 +1122,9 @@ class BookingApiTest extends TestCase
         $offer = collect($list['filters'])->firstWhere('name', 'offer');
         $this->assertSame([(string) $booked->getKey()], array_column($offer['options'], 'value'));
         // « Mes réservations » sous « Filtres », une liste privée ; une liste publique, rien.
-        $this->assertSame($list['title'], $list['filters_subtitle']);
+        $this->assertSame('Mes réservations à venir', $list['filters_subtitle']);
+        // Selon la période choisie (décision 2026-12-18-filtres-sous-titre-periode).
+        $this->assertSame('Mes réservations passées', $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]=past')->json('data.filters_subtitle'));
         $this->assertArrayNotHasKey('filters_subtitle', $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse')->json('data'));
     }
 }

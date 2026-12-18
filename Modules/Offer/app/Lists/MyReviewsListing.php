@@ -194,7 +194,9 @@ class MyReviewsListing extends BookingListing
             $button === null
                 ? $item->link(BookingSpaceMenu::link($record))
                 // Le panneau titré de l'action, comme sur la page (décision 2026-12-10-avis-photo-et-regle).
-                : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link']);
+                // Le membre : le titre de l'offre sous le titre du panneau ; l'hôte l'a avant les dates (décision
+                // 2026-12-18-avis-cartes-sous-titre-du-panneau).
+                : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link'], subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
             $offer = $record->offer;
             if ($offer !== null && $this->user !== null && (int) $offer->user_id !== (int) $this->user->getAuthIdentifier()) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
@@ -239,7 +241,7 @@ class MyReviewsListing extends BookingListing
                 ->quote($review?->comment, 1000)
                 // En panneau à la hauteur de son contenu, comme Booking.com : son formulaire tant qu'il se modifie, sinon l'avis
                 // en entier, en lecture (décision 2026-12-10-avis-panneau), titré de l'action (décision 2026-12-10-avis-photo-et-regle).
-                ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN));
+                ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN), subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
         }
 
         // Sur lui : ceux qu'il lit déjà (`constrain`).
@@ -259,7 +261,9 @@ class MyReviewsListing extends BookingListing
             ->line($record->type->label().' '.$record->period($locale));
 
         // L'avis en entier, en panneau (décision 2026-12-10-avis-panneau).
-        return $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED))
+        // Le titre de l'offre sous le titre du panneau, chez l'un comme chez l'autre (décision
+        // 2026-12-18-avis-cartes-sous-titre-du-panneau).
+        return $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED), subtitle: ReviewPanel::navigationSubtitle($record))
             ->rating($review?->rating, 1)
             ->reviewLayout(framed: true);
     }

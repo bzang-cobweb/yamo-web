@@ -100,8 +100,9 @@ class OfferSpaceApiTest extends TestCase
         $this->assertSame(['Annonce', $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
         // La photo en rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
         $this->assertSame('rounded', $page['header']['image_shape']);
-        // Ses deux pastilles, comme sur sa carte de « Mes offres » : son statut, puis, publiée, son affichage.
-        $this->assertSame([['label' => 'Publiée', 'tone' => 'success'], $offer->fresh()->displayTag('fr')], $page['header']['tags']);
+        // Son statut sur la photo, en haut à gauche (décision 2026-12-18-page-annonce-statut-sur-photo) ; publiée, son
+        // affichage dessous.
+        $this->assertSame([['label' => 'Publiée', 'tone' => 'success'], [$offer->fresh()->displayTag('fr')]], [$page['header']['image_tag'], $page['header']['tags']]);
 
         $links = collect($page['data'])->keyBy('key');
         // « Pack » avant « Avis » (« page offre, inverser position liens pack et avis »).
@@ -221,7 +222,7 @@ class OfferSpaceApiTest extends TestCase
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$draft->getKey()}")->assertOk()->json();
         // Un brouillon : sa seule pastille de statut, pas d'affichage.
-        $this->assertSame([['label' => 'Brouillon', 'tone' => 'warning']], $page['header']['tags']);
+        $this->assertSame([['label' => 'Brouillon', 'tone' => 'warning'], []], [$page['header']['image_tag'], $page['header']['tags']]);
         // Un brouillon peut avoir sa place dans un pack (décision 2026-12-14-brouillon-dans-un-pack) : « Pack » ; aucun pack
         // du compte, « Prendre un pack », sur le lien et en bas.
         $this->assertSame('Prendre un pack', collect($page['data'])->firstWhere('key', 'subscription')['description']);

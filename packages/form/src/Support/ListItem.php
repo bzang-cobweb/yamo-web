@@ -458,11 +458,13 @@ final class ListItem
      *
      * @param  array<string, string>|null  $filter
      */
-    public function tap(string $label, ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null): self
+    public function tap(string $label, ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?array $filter = null, ?string $list = null, ?string $panel = null, ?string $opensIn = null, ?string $subtitle = null): self
     {
         // `$opensIn` with `$form`: `sheet`, the form opens in a panel, like a button of the card (an invitation received,
         // decision 2026-12-14-invitations-recues-liste).
-        $this->tap = [...$this->describeAction($label, 'default', $confirm, $submission, $form, $record, $link, $filter, $list, $panel), ...($opensIn === null ? [] : ['opens_in' => $opensIn])];
+        // `$subtitle` with `$panel`: under its title, the panel's subtitle (the offer of a review, decision
+        // 2026-12-18-avis-cartes-sous-titre-du-panneau).
+        $this->tap = [...$this->describeAction($label, 'default', $confirm, $submission, $form, $record, $link, $filter, $list, $panel), ...($opensIn === null ? [] : ['opens_in' => $opensIn]), ...($subtitle === null || $subtitle === '' ? [] : ['subtitle' => $subtitle])];
 
         return $this;
     }
@@ -506,6 +508,7 @@ final class ListItem
             ...(isset($action['filter']) ? ['list' => $action['list'], 'filter' => $action['filter']] : []),
             ...(isset($action['panel']) ? ['panel' => $action['panel']] : []),
             ...(isset($action['opens_in']) ? ['opens_in' => $action['opens_in']] : []),
+            ...(isset($action['subtitle']) ? ['subtitle' => $action['subtitle']] : []),
             ...(isset($action['icon']) ? ['icon' => $action['icon']] : []),
         ];
     }
