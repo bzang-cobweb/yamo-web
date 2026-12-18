@@ -77,17 +77,17 @@ class OfferCountersApiTest extends AuthFilamentTestCase
         $this->offer(['title' => ['fr' => 'Villa à Bonapriso']]);
         $this->offer(['status' => 'draft']);
 
-        $this->assertSame(['title' => '2 offres', 'subtitle' => null], $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.heading'));
-        $this->assertSame('1 offre', $this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Akwa')->json('data.heading.title'));
+        $this->assertSame(['title' => '2 annonces', 'subtitle' => null], $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.heading'));
+        $this->assertSame('1 annonce', $this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Akwa')->json('data.heading.title'));
         // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
         $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse?search=Kribi')->json('data.heading'));
 
         // Au-delà du plafond : « Plus de 1000 logements » (décision 2026-11-25-recherche-plus-de-1000) ; à 1000 tout juste,
         // le nombre exact. Ici, plafond à 1 et à 2.
         config(['offer.browse_count_cap' => 1]);
-        $this->assertSame('Plus de 1 offres', $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.heading.title'));
+        $this->assertSame('Plus de 1 annonces', $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.heading.title'));
         config(['offer.browse_count_cap' => 2]);
-        $this->assertSame('2 offres', $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.heading.title'));
+        $this->assertSame('2 annonces', $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.heading.title'));
     }
 
     public function test_the_search_and_the_home_count_a_view_except_for_the_owner(): void

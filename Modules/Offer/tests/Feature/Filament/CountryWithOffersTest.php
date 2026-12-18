@@ -33,7 +33,7 @@ class CountryWithOffersTest extends AuthFilamentTestCase
 
         Livewire::test(EditCountry::class, ['record' => $country->getKey()])
             ->callAction(DeleteAction::class)
-            ->assertNotified('Ce pays a encore des offres : il ne peut pas être supprimé.');
+            ->assertNotified('Ce pays a encore des annonces : il ne peut pas être supprimé.');
 
         $this->assertModelExists($country);
         $this->assertTrue($offer->fresh()->country->is($country));

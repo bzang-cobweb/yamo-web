@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Forms\WishlistDeleteForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Models\WishlistItem;
@@ -114,7 +115,7 @@ class WishlistOffersListing extends Listing
         return $this->chosenList($filters)?->isRecent() ? 2 : 1;
     }
 
-    /** Le menu ⋮ d'une liste nommée : « Renommer » (son formulaire), « Supprimer » (après confirmation). */
+    /** Le menu ⋮ d'une liste nommée : « Renommer » et « Supprimer », chacun son formulaire en panneau. */
     public function headerActionsFor(array $filters): array
     {
         $list = $this->chosenList($filters);
@@ -124,12 +125,8 @@ class WishlistOffersListing extends Listing
 
         return [
             $this->headerAction(__('offer::offer.wishlists.rename'), form: WishlistForm::name(), record: $list->getKey()),
-            $this->headerAction(
-                __('offer::offer.wishlists.delete'),
-                'destructive',
-                __('offer::offer.wishlists.delete_confirm', ['name' => $list->displayName()]),
-                Submission::toRoute('api.v1.wishlists.destroy', SuccessAction::BACK, __('offer::offer.wishlists.deleted'), true, ['wishlist' => $list->getKey()]),
-            ),
+            // Son formulaire dans un panneau, plus une confirmation (décision 2026-12-18-favoris-supprimer-en-panneau).
+            $this->headerAction(__('offer::offer.wishlists.delete'), 'destructive', form: WishlistDeleteForm::name(), record: $list->getKey()),
         ];
     }
 

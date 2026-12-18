@@ -114,7 +114,7 @@ class OfferApiTest extends TestCase
             // « Mes avis », toujours là, ouvert sur « Donnés » sans avis à donner (contrat 2026-12-10-mes-avis).
             ['key' => 'reviews', 'label' => 'Avis', 'icon' => ['ios' => 'star.bubble', 'android' => 'reviews'], 'description' => null, 'list' => 'offer.my_reviews', 'group' => $traveler, 'filter' => ['role' => 'client', 'view' => 'given']],
             ['key' => 'favorites', 'label' => 'Mes favoris', 'icon' => ['ios' => 'heart', 'android' => 'favorite'], 'description' => null, 'list' => 'offer.wishlists', 'group' => $traveler],
-            ['key' => 'offers', 'label' => 'Mes offres', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Espace annonceur']],
+            ['key' => 'offers', 'label' => 'Mes annonces', 'icon' => ['ios' => 'building.2', 'android' => 'apartment'], 'description' => null, 'list' => 'offer.mine', 'group' => ['key' => 'host', 'label' => 'Espace annonceur']],
         ], array_slice($menu, 0, 4));
         // Puis « Partenaire » (décision 2026-11-24-partenaires-par-les-membres) ; plus de « Tarifs » (décision
         // 2026-12-05-tarifs-hors-mon-espace).
@@ -145,7 +145,7 @@ class OfferApiTest extends TestCase
         UserAddress::factory()->for($user)->create();
 
         $data = $this->asUser($user)->getJson('/api/v1/forms/offer.offer')->assertOk()
-            ->assertJsonPath('data.title', 'Ajouter : Offre')
+            ->assertJsonPath('data.title', 'Ajouter : Annonce')
             ->assertJsonPath('data.submit.endpoint', '/v1/offers')
             ->json('data.fields');
 
@@ -153,7 +153,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
             // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
-            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'cancellation', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'cancellation', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -352,7 +352,7 @@ class OfferApiTest extends TestCase
         $this->assertSame([
             // Sans catégorie créée, pas de champ « Catégorie ».
             ['property_type', 'rental_type', 'title', 'description'],
-            ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title'],
+            ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title'],
             ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'],
             ['sale_price', 'negotiable', 'cancellation', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
@@ -821,7 +821,7 @@ class OfferApiTest extends TestCase
         Offer::factory()->create(['title' => 'Autre']);
 
         $data = $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->assertOk()
-            ->assertJsonPath('data.title', 'Mes offres')
+            ->assertJsonPath('data.title', 'Mes annonces')
             // « Ajouter » dans le menu ⋮ de la barre du haut, plus de bouton en bas (décision
             // 2026-12-02-mes-offres-ajouter-en-menu) : la page du formulaire.
             ->assertJsonPath('data.create', null)
@@ -848,7 +848,7 @@ class OfferApiTest extends TestCase
         $this->assertCount(1, $data);
         $this->assertSame((string) $mine->getKey(), $data[0]['id']);
         // Le nombre, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        $this->assertSame(['title' => '1 offre', 'subtitle' => null], $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->json('data.heading'));
+        $this->assertSame(['title' => '1 annonce', 'subtitle' => null], $this->asUser($user)->getJson('/api/v1/lists/offer.mine')->json('data.heading'));
         // En titre, la ligne du type ; dessous, le titre saisi (décision 2026-11-21-cartes-titre-compose-en-tete).
         // Le titre saisi en tête, la ligne du type dessous (décision 2026-12-12-mes-offres-titre-saisi-en-tete).
         $this->assertSame(OfferCardTitle::of($mine->fresh(), 'fr'), [$data[0]['title'], $data[0]['subtitle']]);
@@ -951,10 +951,10 @@ class OfferApiTest extends TestCase
 
         // Brouillon ou archivé : refusé, sur le champ « Statut » ; retirer : refusé ; plus de « Retirer » sur la fiche.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'draft']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette offre a une réservation en attente ou acceptée']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette annonce a une réservation en attente ou acceptée']);
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'archived']))->assertUnprocessable();
         $this->asUser($user)->deleteJson("/api/v1/offers/{$offer->getKey()}")->assertForbidden()
-            ->assertJsonPath('message', 'Cette offre a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.');
+            ->assertJsonPath('message', 'Cette annonce a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.');
         $this->assertNull($this->asUser($user)->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.delete'));
         // Le reste se modifie, statut inchangé.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['title' => 'Nouveau titre']))->assertNoContent();
@@ -1002,7 +1002,7 @@ class OfferApiTest extends TestCase
             $this->assertEmpty(array_intersect(['Publier', 'Dépublier'], $labels($offer)));
         }
         $publish = collect($menus[(string) $draft->getKey()])->firstWhere('label', 'Publier');
-        $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'Offre publiée.'], [$publish['method'], $publish['endpoint'], $publish['success']['message']]);
+        $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'Annonce publiée.'], [$publish['method'], $publish['endpoint'], $publish['success']['message']]);
 
         // Les envois.
         $this->asUser($user)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertNoContent();

@@ -59,7 +59,7 @@ class SubscriptionPricingTest extends TestCase
         // ligne.
         // Sans le type « Offres » au-dessus (« ne plus afficher le type de l'abonnement »).
         $this->assertSame([null, (string) __('subscription::subscription.pricing.offer_intro')], [$offers['heading']['title'], $offers['heading']['subtitle']]);
-        $this->assertStringStartsWith('Un pack permet de regrouper et d\'afficher vos offres', $offers['heading']['subtitle']);
+        $this->assertStringStartsWith('Un pack permet de regrouper et d\'afficher vos annonces', $offers['heading']['subtitle']);
         $this->assertSame([], $offers['filters']);
         // Un seul type par page, sans barre du bas (décision 2026-12-14-tarifs-un-seul-type).
         $this->assertEmpty($offers['section_tabs'] ?? []);
@@ -68,9 +68,9 @@ class SubscriptionPricingTest extends TestCase
         $this->assertSame([(string) $free->getKey(), (string) $three->getKey(), (string) $five->getKey()], array_column($offers['items'], 'id'));
         $money = fn (int $amount): string => UserSubscription::formatAmount($amount, $this->cameroon->currency, 'fr');
         $this->assertSame([
-            ['1 offre', 'Essai gratuit pendant 2 mois', null, null],
-            ['3 offres', $money(12000).' par mois', 'Soit '.$money(4000).' par offre', null],
-            ['5 offres', $money(15000).' par mois', 'Soit '.$money(3000).' par offre', '−25 %'],
+            ['1 annonce', 'Essai gratuit pendant 2 mois', null, null],
+            ['3 annonces', $money(12000).' par mois', 'Soit '.$money(4000).' par annonce', null],
+            ['5 annonces', $money(15000).' par mois', 'Soit '.$money(3000).' par annonce', '−25 %'],
         ], array_map(fn (array $item): array => [$item['title'], $item['subtitle'], $item['detail'] ?? null, $item['tag']['label'] ?? null], $offers['items']));
         // Le pack gratuit mis en avant, en vert ; les autres non (décision 2026-12-14-carte-mise-en-avant).
         $this->assertSame(['success', null, null], array_map(fn (array $item): ?string => $item['emphasis'] ?? null, $offers['items']));

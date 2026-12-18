@@ -101,7 +101,7 @@ class OfferVisibilityApiTest extends TestCase
         // (décision 2026-12-03-offre-hors-periode-fiche).
         $page = $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data');
         $this->assertNull($page['booking']);
-        $this->assertSame(['availability', "Cette offre n'est plus disponible pour le moment."], [$page['sections'][0]['key'], $page['sections'][0]['text']]);
+        $this->assertSame(['availability', "Cette annonce n'est plus disponible pour le moment."], [$page['sections'][0]['key'], $page['sections'][0]['text']]);
         $publisher = collect($page['sections'])->firstWhere('key', 'publisher');
         $this->assertNull($publisher['action'] ?? null);
         // Son auteur : ni la mention ni de changement.

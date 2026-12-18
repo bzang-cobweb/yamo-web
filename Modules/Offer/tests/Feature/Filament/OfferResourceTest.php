@@ -64,7 +64,7 @@ class OfferResourceTest extends AuthFilamentTestCase
         $removed = Offer::factory()->create();
         $removed->delete();
 
-        $this->get(OfferResource::getUrl('index'))->assertOk()->assertSee('Offres');
+        $this->get(OfferResource::getUrl('index'))->assertOk()->assertSee('Annonces');
 
         Livewire::test(ListOffers::class)
             ->assertCanSeeTableRecords([$published, $draft])

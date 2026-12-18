@@ -126,9 +126,9 @@ class ApplicationTest extends AuthFilamentTestCase
         Livewire::test(EditSettings::class)
             ->assertDontSee('Appliquer le paiement pour les propriétaires')
             ->assertDontSee('Appliquer le paiement pour les partenaires')
-            ->assertDontSee("Durée d'affichage d'une offre")
+            ->assertDontSee("Durée d'affichage d'une annonce")
             ->assertDontSee("Durée d'affichage d'un partenaire")
-            ->assertSee("« Prolonger » d'une offre")
+            ->assertSee("« Prolonger » d'une annonce")
             ->fillForm(['offer_extend_days' => 10, 'partner_extend_days' => 3])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -203,7 +203,7 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertSame([10, 10], [Setting::homeOffersPerCity(), Setting::homePartners()]);
 
         Livewire::test(EditSettings::class)
-            ->assertSee('Offres par ville')
+            ->assertSee('Annonces par ville')
             ->fillForm(['home_offers_per_city' => 6, 'home_partners' => 4])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -222,7 +222,7 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertSame(2, Setting::homeFeatured());
 
         Livewire::test(EditSettings::class)
-            ->assertSee('Offres « À la une »')
+            ->assertSee('Annonces « À la une »')
             ->fillForm(['home_featured' => 4])
             ->call('save')
             ->assertHasNoFormErrors();

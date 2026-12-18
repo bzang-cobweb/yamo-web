@@ -96,7 +96,7 @@ class ProjectInitCommandTest extends TestCase
         $token = $member->createToken('iPhone')->plainTextToken;
         // « Mes offres » est dans le menu de l'onglet `space` (demande du 2026-12-01).
         $menu = $this->withToken($token)->getJson('/api/v1/auth/me/menu/space')->assertOk()->json('data');
-        $this->assertContains('Mes offres', array_column($menu, 'label'));
+        $this->assertContains('Mes annonces', array_column($menu, 'label'));
         $fields = array_column($this->withToken($token)->getJson('/api/v1/forms/offer.offer')->assertOk()->json('data.fields'), 'name');
         $this->assertContains('surface', $fields);
     }

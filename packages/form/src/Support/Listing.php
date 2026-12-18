@@ -490,6 +490,17 @@ abstract class Listing
     }
 
     /**
+     * Under « Filters » in the filters panel: the list's own title for a list only signed-in accounts see (« Mes
+     * réservations »), nothing for a public list (decision 2026-12-18-filtres-sous-titre-liste).
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    public function filtersSubtitleFor(array $filters): ?string
+    {
+        return $this->canBeViewedBy(null) ? null : $this->titleFor($filters);
+    }
+
+    /**
      * The title according to the chosen filters (« Demandes · Studio meublé »); the default
      * title by default.
      *

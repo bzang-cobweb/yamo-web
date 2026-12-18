@@ -105,17 +105,17 @@ class MyPacksTest extends TestCase
         $this->assertSame([(string) $ended->getKey()], $find('1'));
         $this->assertSame([], $find('zzzqqq'));
         // Nommé : son nom en titre, « Pack 3 offres » dessous, sans son prix (décision 2026-12-17-page-pack-sans-prix).
-        $this->assertSame(['Studios de Douala', 'Pack 3 offres'], array_values(array_intersect_key($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('header'), array_flip(['title', 'subtitle']))));
+        $this->assertSame(['Studios de Douala', 'Pack 3 annonces'], array_values(array_intersect_key($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('header'), array_flip(['title', 'subtitle']))));
         $pack->update(['name' => null]);
         // Un pack en attente de paiement compte aussi : « 3 packs ».
         app(SubscriptionService::class)->buyPack((int) $owner->getKey(), Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 7, 'price' => 7000]), $owner);
         $this->assertSame('3 packs', collect($menu())->firstWhere('key', 'my_packs')['description']);
         // Son prix par mois sur sa carte, comme le prix d'une offre (« mettre prix dans cards mes packs »).
-        $bought = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('title', 'Pack 7 offres');
+        $bought = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items'))->firstWhere('title', 'Pack 7 annonces');
         $this->assertSame('7 000 FCFA / mois', str_replace(["\u{202F}", "\u{00A0}"], ' ', $bought['highlight']));
         $until = $pack->fresh()->expires_at->locale('fr')->isoFormat('ll');
         // En cours : sa date dans sa pastille, comme un partenaire (décision 2026-12-17-pastilles-des-packs), plus en détail.
-        $this->assertSame(['Pack 3 offres', '1/3 offres', null, "Expire le {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, $items[0]['tag']['label']]);
+        $this->assertSame(['Pack 3 annonces', '1/3 annonces', null, "Expire le {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, $items[0]['tag']['label']]);
         // Une carte ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
         $this->assertSame('/profile/menu/pack.'.$pack->getKey(), $items[0]['tap']['link']);
         // Sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») : son nom, sa taille et son
@@ -123,7 +123,7 @@ class MyPacksTest extends TestCase
         $packPage = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertOk()->json();
         // Pas de menu ⋮ (« page pack enlever le menu »).
         $this->assertSame([], $packPage['menu']);
-        $this->assertSame(['Pack', 'Pack 3 offres'], [$packPage['title'], $packPage['header']['title']]);
+        $this->assertSame(['Pack', 'Pack 3 annonces'], [$packPage['title'], $packPage['header']['title']]);
         // Sans nom, son titre suffit : pas de sous-titre, ni son prix (décision 2026-12-17-page-pack-sans-prix).
         $this->assertNull($packPage['header']['subtitle'] ?? null);
         $this->assertSame("Expire le {$until}", $packPage['header']['tags'][0]['label']);
@@ -138,14 +138,14 @@ class MyPacksTest extends TestCase
         $freePack = SubscriptionPack::query()->latest('id')->firstOrFail();
         $payment = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$freePack->getKey())->json('data'))->firstWhere('key', 'payment');
         $this->assertSame(['Gratuit', true, null], [$payment['description'], $payment['info'] ?? null, $payment['form'] ?? null]);
-        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()], '1/3 offres'], [$links['offers']['list'], $links['offers']['filter'], $links['offers']['description']]);
+        $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()], '1/3 annonces'], [$links['offers']['list'], $links['offers']['filter'], $links['offers']['description']]);
         // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans
         // pack -> offres »).
         $this->assertNull($packPage['footer'] ?? null);
         // Un autre compte : pas de page.
         $this->api($this->member(), 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertNotFound();
         // Fini : « Expiré le … », comme un partenaire (décision 2026-12-17-pastilles-des-packs).
-        $this->assertSame(['Pack 1 offre', 'Expiré le '.$ended->fresh()->expires_at->locale('fr')->isoFormat('ll')], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
+        $this->assertSame(['Pack 1 annonce', 'Expiré le '.$ended->fresh()->expires_at->locale('fr')->isoFormat('ll')], [str_replace("'", '’', $items[1]['title']), $items[1]['tag']['label']]);
         // Fini : « Prolonger ce pack » en bas de sa page, ses formules dans un panneau ; en cours loin de sa fin, aucun
         // (décision 2026-12-17-page-pack-prolonger).
         $endedFooter = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$ended->getKey())->assertOk()->json('footer');
@@ -160,9 +160,9 @@ class MyPacksTest extends TestCase
         // pastille (décision 2026-12-15-page-pack-infos-en-tete).
         // « Offres du pack », le nom du pack dessous ; plus d'informations avant la recherche, elles sont sur la page du pack
         // (« est-ce qu'on a besoin du contenu avant la recherche dans la page pack offres ? », « oui, fais les trois »).
-        $this->assertSame(['Offres du pack', 'Pack 3 offres', null], [$offers['title'], $offers['subtitle'], $offers['intro'] ?? null]);
+        $this->assertSame(['Annonces du pack', 'Pack 3 annonces', null], [$offers['title'], $offers['subtitle'], $offers['intro'] ?? null]);
         // Avant la liste, son nombre d'offres, comme les autres listes.
-        $this->assertSame('1/3 offres', $offers['heading']['title']);
+        $this->assertSame('1/3 annonces', $offers['heading']['title']);
         $this->assertSame([(string) $first->getKey()], array_column($offers['items'], 'id'));
         // La recherche, sur le titre de ses offres.
         $this->assertSame(__('form::mobile.form.search', [], 'fr'), $offers['search']);
@@ -171,7 +171,7 @@ class MyPacksTest extends TestCase
         $this->assertSame([], $find('zzzqqq'));
         // Aucun résultat : pas de nombre (règle des listes vides) ; son nom reste sous le titre.
         $empty = $this->api($owner, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()], 'search' => 'zzzqqq']))->json('data');
-        $this->assertSame([null, 'Pack 3 offres'], [$empty['heading'], $empty['subtitle']]);
+        $this->assertSame([null, 'Pack 3 annonces'], [$empty['heading'], $empty['subtitle']]);
         // Une par ligne, la carte de « Mes offres » (« page pack cards offres comme dans mes offres ») : son statut sur la
         // photo.
         $this->assertSame([1, null, 'Publiée', true], [$offers['columns'] ?? 1, $offers['items'][0]['image_layout'] ?? null, $offers['items'][0]['tag']['label'], $offers['items'][0]['tag']['on_image']]);
@@ -189,7 +189,7 @@ class MyPacksTest extends TestCase
         $this->assertSame('/profile/menu/offer.'.$first->getKey(), $card['link']);
         $this->assertArrayHasKey('image', $card);
         // La croix sur la photo, après confirmation.
-        $this->assertSame(['Retirer du pack', "Retirer cette offre du pack ? Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.", true, true], [$card['delete']['label'], $card['delete']['confirm'], $card['delete']['on_image'], $card['delete']['confirm_on_image']]);
+        $this->assertSame(['Retirer du pack', "Retirer cette annonce du pack ? Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.", true, true], [$card['delete']['label'], $card['delete']['confirm'], $card['delete']['on_image'], $card['delete']['confirm_on_image']]);
         // La croix ouvre un formulaire dans un panneau (« faire un formulaire pour retirer une offre du pack ») : l'offre en
         // tête, ce que le retrait change, « Retirer du pack » en rouge ; la confirmation reste pour une app qui ne le
         // connaît pas.
@@ -201,7 +201,7 @@ class MyPacksTest extends TestCase
         // Pas le sien, ou une offre hors de ce pack : rien.
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.remove_offer?record='.$pack->getKey().'.'.$card['id'])->assertNotFound();
         $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.remove_offer?record='.$pack->getKey().'.999999')->assertNotFound();
-        $this->assertSame(['Ajouter des offres', 'subscription.pack.add', (string) $pack->getKey(), 'sheet'], [$offers['footer']['label'], $offers['footer']['form'], $offers['footer']['record'], $offers['footer']['opens_in']]);
+        $this->assertSame(['Ajouter des annonces', 'subscription.pack.add', (string) $pack->getKey(), 'sheet'], [$offers['footer']['label'], $offers['footer']['form'], $offers['footer']['record'], $offers['footer']['opens_in']]);
         // Pas de menu ⋮ : le bouton du bas seul (« enlever le menu »).
         $this->assertSame([], $offers['header_actions'] ?? []);
         // Pas le sien : aucune carte.
@@ -230,9 +230,9 @@ class MyPacksTest extends TestCase
         $this->assertSame([$b->getTranslation('title', 'fr'), 'Rue Joss, Douala'], [$option['label'], $option['hint']]);
         $this->assertEqualsCanonicalizing([(string) $b->getKey(), (string) $c->getKey(), (string) $d->getKey(), (string) $draft->getKey()], array_map(fn (array $option): string => (string) $option['value'], $field['options']));
         // « nom du pack . x/y places » : ses places occupées sur ses places.
-        $this->assertSame('Pack 3 offres · 1/3 places', $form['subtitle']);
+        $this->assertSame('Pack 3 annonces · 1/3 places', $form['subtitle']);
         // Le titre du panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
-        $this->assertSame('Sélectionner des offres', $form['title']);
+        $this->assertSame('Sélectionner des annonces', $form['title']);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.add?record='.$pack->getKey())->assertNotFound();
 
         $url = '/api/v1/subscription-packs/'.$pack->getKey().'/offers';
@@ -283,7 +283,7 @@ class MyPacksTest extends TestCase
         $action = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('data'))->firstWhere('key', 'name');
         $this->assertSame(['subscription.pack.rename', (string) $pack->getKey()], [$action['form'], $action['record']]);
         $field = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.pack.rename?record='.$pack->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'name');
-        $this->assertSame(['text', 'Nom', 50, 'Pack 3 offres', true], [$field['type'], $field['label'], $field['max_length'], $field['placeholder'], $field['required']]);
+        $this->assertSame(['text', 'Nom', 50, 'Pack 3 annonces', true], [$field['type'], $field['label'], $field['max_length'], $field['placeholder'], $field['required']]);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.rename?record='.$pack->getKey())->assertNotFound();
 
         $url = '/api/v1/subscription-packs/'.$pack->getKey();
@@ -293,7 +293,7 @@ class MyPacksTest extends TestCase
 
         // Son nom sur sa carte et dans la barre de sa page.
         $this->assertSame('Studios de Douala', $card()['title']);
-        $this->assertSame(['Offres du pack', 'Studios de Douala'], [$page()['title'], $page()['subtitle']]);
+        $this->assertSame(['Annonces du pack', 'Studios de Douala'], [$page()['title'], $page()['subtitle']]);
         // Obligatoire : vide, refusé ; le nom reste.
         $this->api($owner, 'PUT', $url, ['name' => ''])->assertUnprocessable()->assertJsonValidationErrors(['name']);
         $this->assertSame('Studios de Douala', $pack->fresh()->name);

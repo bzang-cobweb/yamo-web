@@ -68,7 +68,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5]);
         $pack = SubscriptionPack::query()->create(['type' => 'offer', 'user_id' => User::factory()->create()->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 5]);
         $bought = UserSubscription::factory()->for($pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
-        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->assertTableColumnStateSet('pack', '0/5 offres', $bought);
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->assertTableColumnStateSet('pack', '0/5 annonces', $bought);
         // Le filtre « Membre » : ceux qui ont au moins un pack (celui du partenaire compris) ; choisi, ses packs seulement.
         $this->assertContains($pack->user_id, array_keys(Livewire::test(ListUserSubscriptions::class)->instance()->getTable()->getFilter('member')->getOptions()));
         Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->filterTable('member', $pack->user_id)
@@ -258,9 +258,9 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->assertOk()
             ->assertSee($bought->reference)
             ->assertSee('Studios de Douala')
-            ->assertSee('Pack · Pack 5 offres')
+            ->assertSee('Pack · Pack 5 annonces')
             ->assertSee($holder->getFilamentName())
-            ->assertSee('0/5 offres');
+            ->assertSee('0/5 annonces');
         // En tête, ni valider ni refuser sans `subscriptions.update`.
         Livewire::test(ViewUserSubscription::class, ['record' => $bought->getKey()])
             ->assertActionHidden('validate')
@@ -274,6 +274,6 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         foreach ($offers as $offer) {
             $page->assertSee(OfferResource::getUrl('edit', ['record' => $offer]), false);
         }
-        $page->assertSee('2/5 offres')->assertSee(UserResource::getUrl('edit', ['record' => $holder]), false);
+        $page->assertSee('2/5 annonces')->assertSee(UserResource::getUrl('edit', ['record' => $holder]), false);
     }
 }

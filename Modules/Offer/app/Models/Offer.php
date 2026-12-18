@@ -116,6 +116,9 @@ class Offer extends Model implements Conversable, HasMedia, Packable
      */
     public const TITLE_MAX_LENGTH = 50;
 
+    /** 200 caractères au plus pour sa description (décision 2026-12-18-description-offre-200). */
+    public const DESCRIPTION_MAX_LENGTH = 200;
+
     /**
      * Un texte manquant dans `$locale` s'affiche dans la langue d'origine de l'offre,
      * puis la langue par défaut, puis une autre (décision 2026-11-19-contrat-langue-saisie-allemand).

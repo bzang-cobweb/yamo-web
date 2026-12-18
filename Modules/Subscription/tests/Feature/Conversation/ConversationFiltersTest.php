@@ -110,12 +110,12 @@ class ConversationFiltersTest extends TestCase
         $this->assertSame($partnerName, $all['Stay']['title']);
         $this->assertStringStartsWith('Stay : ', $all['Stay']['subtitle']);
         $this->assertSame($partnerName, $all['Abonnement · 6 mois · Paiement en attente']['title']);
-        $this->assertSame((string) $owner->display_name, $all["Pack 1 offre\nPack 1 offre · 1 mois · Paiement en attente"]['title']);
+        $this->assertSame((string) $owner->display_name, $all["Pack 1 annonce\nPack 1 annonce · 1 mois · Paiement en attente"]['title']);
         // Nommé, son nom en tête de sa carte (« messages cards le nom du pack n'est pas affiché »).
         // Le pack acheté (les offres fabriquées ont chacune le leur, décision 2026-12-15-offre-affichee-seulement-dans-un-pack).
         SubscriptionPack::query()->where('type', 'offer')->whereHas('subscriptions')->sole()->update(['name' => 'Studios de Douala']);
         $named = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.items'))->keyBy($line);
-        $this->assertTrue($named->has("Studios de Douala\nPack 1 offre · 1 mois · Paiement en attente"));
+        $this->assertTrue($named->has("Studios de Douala\nPack 1 annonce · 1 mois · Paiement en attente"));
         $this->assertSame(['avatar_inline'], $all->pluck('image_layout')->unique()->values()->all());
 
         // Les sujets suivent « Concerne » : leurs options portent leur parent.

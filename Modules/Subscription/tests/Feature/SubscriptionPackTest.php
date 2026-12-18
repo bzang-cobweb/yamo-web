@@ -113,14 +113,14 @@ class SubscriptionPackTest extends TestCase
         $option = collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['options'][0];
         // Sans nom, « Pack 3 offres » ; nommé, son nom, sa taille en deuxième ligne (« choisir un pack, ajouter le nom du
         // pack dans la radio button »).
-        $this->assertSame('Pack 3 offres', $option['label']);
+        $this->assertSame('Pack 3 annonces', $option['label']);
         // Ses offres sur ses places (« x/y offres »), puis sa fin ; sans son prix (« oui, retirer le prix »).
-        $this->assertStringStartsWith('0/3 offres · jusqu’au ', str_replace("'", '’', $option['hint']));
+        $this->assertStringStartsWith('0/3 annonces · jusqu’au ', str_replace("'", '’', $option['hint']));
         $pack->update(['name' => 'Les stars']);
         $option = collect($this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data.fields'))->firstWhere('name', 'subscription')['options'][0];
         $this->assertSame('Les stars', $option['label']);
         // Nommé : plus de « Pack 3 offres », « 0/3 offres » le dit (« remplace pack x offres »).
-        $this->assertSame('0/3 offres · jusqu’au '.$pack->expires_at->copy()->locale('fr')->isoFormat('ll'), str_replace("'", '’', $option['hint']));
+        $this->assertSame('0/3 annonces · jusqu’au '.$pack->expires_at->copy()->locale('fr')->isoFormat('ll'), str_replace("'", '’', $option['hint']));
 
         // Ajoutée à la main : les dates du pack, sans nouvel abonnement.
         $this->api($owner, 'POST', "/api/v1/offers/{$a->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertNoContent();
@@ -188,7 +188,7 @@ class SubscriptionPackTest extends TestCase
         // Sa deuxième ligne : « Paiement en attente » à la place de sa fin.
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer.'.$b->getKey())->json('data');
         $hints = collect(collect($form['steps'][0]['fields'] ?? $form['fields'])->firstWhere('name', 'subscription')['options'])->pluck('hint', 'value');
-        $this->assertSame('0/1 offre · Paiement en attente', $hints['pack.'.$awaiting->getKey()]);
+        $this->assertSame('0/1 annonce · Paiement en attente', $hints['pack.'.$awaiting->getKey()]);
 
         // Elle y entre : sans dates jusqu'à la validation du paiement.
         $this->api($owner, 'POST', "/api/v1/offers/{$b->getKey()}/extend", ['subscription' => 'pack.'.$awaiting->getKey()])->assertNoContent();

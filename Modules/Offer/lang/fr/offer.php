@@ -1,6 +1,6 @@
 <?php
 
-// Offres, communes à tous les domaines (décision 2026-11-18-offres-et-domaines).
+// Annonces, communes à tous les domaines (décision 2026-11-18-annonces-et-domaines).
 
 return [
     // Montrer les dates occupées (décision 2026-11-29-consentements).
@@ -10,35 +10,35 @@ return [
     'address_visibility' => "Quand montrer l'adresse",
     'address_visibility_help' => 'Les autres membres voient toujours la ville.',
     'address_visibilities' => [
-        'always' => 'Toujours, sur la fiche de l\'offre',
+        'always' => 'Toujours, sur la fiche de l\'annonce',
         'accepted' => 'Après une réservation acceptée',
         'never' => 'Jamais',
     ],
-    // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-offres-des-membres-identifies).
+    // Pas encore identifié : le bouton de « Mes logements » ouvre l'identification (décision 2026-11-29-annonces-des-membres-identifies).
     'identify_to_add' => 'Identifiez-vous pour ajouter',
-    // L'entrée du menu ⋮ de « Mes offres » (décision 2026-12-02-mes-offres-ajouter-en-menu).
+    // L'entrée du menu ⋮ de « Mes annonces » (décision 2026-12-02-mes-annonces-ajouter-en-menu).
     'add_in_menu' => 'Ajouter',
-    // La barre du bas de « Mes offres » (décision 2026-12-02-barre-mes-offres).
+    // La barre du bas de « Mes annonces » (décision 2026-12-02-barre-mes-annonces).
     'section' => ['notifications' => 'Notifications'],
-    'singular' => 'offre',
-    'plural' => 'offres',
-    'title' => 'Offres',
-    'navigation_group' => 'Offres',
+    'singular' => 'annonce',
+    'plural' => 'annonces',
+    'title' => 'Annonces',
+    'navigation_group' => 'Annonces',
     'owner' => 'Propriétaire',
     'title_field' => 'Titre',
     'description' => 'Description',
     'category' => 'Catégorie',
     'country' => 'Pays',
-    'price_currency_help' => "Dans la devise du pays de l'offre.",
+    'price_currency_help' => "Dans la devise du pays de l'annonce.",
     'price' => 'Prix',
     'currency' => 'Devise',
     'address' => 'Adresse',
-    'address_country' => "L'adresse doit être dans le pays de l'offre.",
+    'address_country' => "L'adresse doit être dans le pays de l'annonce.",
     'address_help' => 'Choisie parmi les adresses de votre compte.',
     'status' => 'Statut',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Cette offre a une réservation en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
-    'delete_locked' => 'Cette offre a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
+    'status_locked' => 'Cette annonce a une réservation en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
+    'delete_locked' => 'Cette annonce a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
     'published_at' => 'Publiée le',
     'photos' => 'Photos',
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
@@ -48,7 +48,7 @@ return [
         'published' => 'Publiée',
         'archived' => 'Archivée',
     ],
-    'one_per_account' => 'Votre compte a déjà une offre.',
+    'one_per_account' => 'Votre compte a déjà une annonce.',
     'category_resource' => [
         'singular' => 'catégorie',
         'plural' => 'catégories',
@@ -56,7 +56,7 @@ return [
         'slug' => 'Slug',
         'slug_help' => 'Tiré du nom à la création ; il ne change plus.',
         'position' => 'Position',
-        'offers_count' => 'Offres',
+        'offers_count' => 'Annonces',
         'parent' => 'Catégorie parente',
         'parent_none' => 'Aucune (catégorie racine)',
         'children' => 'Sous-catégories',
@@ -70,43 +70,43 @@ return [
         'saved' => 'Enregistré.',
     ],
     'browse' => [
-        'empty' => "Aucune offre publiée dans ce pays pour l'instant.",
+        'empty' => "Aucune annonce publiée dans ce pays pour l'instant.",
     ],
     'list' => [
-        // Sur la carte de « Mes offres » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
+        // Sur la carte de « Mes annonces » et sous « Réservations » de sa page (décision 2026-12-12-en-attente-en-cours).
         'pending_short' => '{1} :count en attente|[2,*] :count en attente',
         'ongoing_short' => '{1} :count en cours|[2,*] :count en cours',
         // Le nombre de la liste, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        'count' => '{0} Aucune offre|{1} :count offre|[2,*] :count offres',
+        'count' => '{0} Aucune annonce|{1} :count annonce|[2,*] :count annonces',
         // Au-delà de 1000, dans la recherche (décision 2026-11-25-recherche-plus-de-1000).
-        'count_over' => 'Plus de :count offres',
+        'count_over' => 'Plus de :count annonces',
         // Le nombre des favoris (décision 2026-11-25-nombre-favoris).
         'favorites_count' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
-        // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
+        // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-annonces).
         'views' => '{0} Aucune vue|{1} :count vue|[2,*] :count vues',
-        // Décision 2026-12-02-mes-offres-avis-favoris.
+        // Décision 2026-12-02-mes-annonces-avis-favoris.
         'saves' => '{0} Aucun favori|{1} :count favori|[2,*] :count favoris',
         'empty' => 'Rien pour l\'instant.',
         'view' => 'Voir',
         'create' => 'Ajouter',
-        'confirm' => 'Retirer cette offre ?',
+        'confirm' => 'Retirer cette annonce ?',
         'remove' => 'Retirer',
-        'removed' => 'Offre retirée.',
-        // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-offres-periode-affichage).
+        'removed' => 'Annonce retirée.',
+        // Publiée, hors de sa période d'affichage (décision 2026-12-03-mes-annonces-periode-affichage).
         'published_from' => 'À partir du :date',
         'not_shown' => 'Pas affichée',
         'expired_on' => 'Expirée le :date',
-        // Publiée, sa fin dans la pastille (décision 2026-12-03-offre-publiee-jusqu-au), raccourcie comme celle d'un partenaire
-        // (décision 2026-12-17-offre-expire-le).
+        // Publiée, sa fin dans la pastille (décision 2026-12-03-annonce-publiee-jusqu-au), raccourcie comme celle d'un partenaire
+        // (décision 2026-12-17-annonce-expire-le).
         'published_until' => 'Expire le :date',
         'expires_today' => "Expire aujourd'hui",
         'expires_tomorrow' => 'Expire demain',
         'expires_in' => 'Expire dans :count jours',
         // Publier, dépublier (décision 2026-11-23-publier-depublier-menu).
         'publish' => 'Publier',
-        'published' => 'Offre publiée.',
+        'published' => 'Annonce publiée.',
         'unpublish' => 'Dépublier',
-        'unpublished' => 'Offre repassée en brouillon.',
+        'unpublished' => 'Annonce repassée en brouillon.',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => "En vedette jusqu'au",
@@ -115,18 +115,18 @@ return [
     'clicks_count' => 'Clics',
     'featured_help' => 'Vide : pas en vedette. Plus tard, une mise en avant payée par le propriétaire remplira cette date.',
     'boosted_until' => "En vedette dans la région jusqu'au",
-    'boosted_help' => "Vide : pas en vedette dans sa région. En vedette, l'offre passe en tête du carrousel de sa région sur l'accueil, jusqu'à ce jour inclus.",
+    'boosted_help' => "Vide : pas en vedette dans sa région. En vedette, l'annonce passe en tête du carrousel de sa région sur l'accueil, jusqu'à ce jour inclus.",
     'favorites' => [
         'title' => 'Mes favoris',
-        'empty' => "Aucun favori pour l'instant. Touchez le cœur d'une offre pour la retrouver ici.",
-        'own_offer' => 'Vous ne pouvez pas mettre votre propre offre en favori.',
+        'empty' => "Aucun favori pour l'instant. Touchez le cœur d'une annonce pour la retrouver ici.",
+        'own_offer' => 'Vous ne pouvez pas mettre votre propre annonce en favori.',
     ],
     // Listes de favoris (décision 2026-11-27-listes-de-favoris).
     'wishlists' => [
         'default_name' => 'Favoris',
         'recent' => 'Récemment consultés',
-        'count' => '{0} Aucune offre|{1} :count offre|[2,*] :count offres',
-        'empty' => "Aucune offre dans cette liste pour l'instant.",
+        'count' => '{0} Aucune annonce|{1} :count annonce|[2,*] :count annonces',
+        'empty' => "Aucune annonce dans cette liste pour l'instant.",
         'choose' => 'Enregistrer dans une liste',
         'create' => 'Créer une liste',
         'create_submit' => 'Créer',
@@ -137,28 +137,29 @@ return [
         'save' => 'Enregistrer',
         'renamed' => 'Liste renommée.',
         'delete' => 'Supprimer',
-        'delete_confirm' => 'Supprimer la liste « :name » ?',
+        'delete_title' => 'Supprimer la liste',
+        'delete_text' => 'La liste est supprimée ; les annonces restent en ligne et dans vos autres listes.',
         'deleted' => 'Liste supprimée.',
         'remove' => 'Retirer',
-        'remove_confirm' => 'Retirer cette offre de la liste ?',
-        'removed' => 'Offre retirée de la liste.',
+        'remove_confirm' => 'Retirer cette annonce de la liste ?',
+        'removed' => 'Annonce retirée de la liste.',
         // « Enregistrer dans une liste » (décision 2026-12-01-panneau-favoris-servi).
         'none' => "Aucune liste pour l'instant.",
         'saved' => 'Enregistrée dans « :name ».',
         'created' => 'Enregistrée dans la nouvelle liste.',
-        'too_many' => "Vous avez déjà :max listes : rangez l'offre dans l'une d'elles.",
+        'too_many' => "Vous avez déjà :max listes : rangez l'annonce dans l'une d'elles.",
     ],
     // Section « Accès » du back-office (décision 2026-11-19-acces-avis-backoffice).
     'access' => 'Accès',
-    // Décision 2026-11-23-offre-paye-a-partir-du.
+    // Décision 2026-11-23-annonce-paye-a-partir-du.
     'starts_at' => 'Payé à partir du',
-    'starts_help' => "Si le paiement est appliqué (page Application), l'offre n'est visible des autres qu'à partir de cette date ; vide : dès maintenant.",
-    // Les dates d'une offre, celles de son pack (décision 2026-12-17-periode-lue-sur-le-pack).
+    'starts_help' => "Si le paiement est appliqué (page Application), l'annonce n'est visible des autres qu'à partir de cette date ; vide : dès maintenant.",
+    // Les dates d'une annonce, celles de son pack (décision 2026-12-17-periode-lue-sur-le-pack).
     'pack_period_help' => 'Celles de son pack : elles changent avec lui (achat, prolongation).',
     'expires_at' => "Payé jusqu'au",
-    'expires_help' => "Si le paiement est appliqué (page Application), l'offre n'est plus visible des autres après cette date ; vide : pas visible.",
+    'expires_help' => "Si le paiement est appliqué (page Application), l'annonce n'est plus visible des autres après cette date ; vide : pas visible.",
     'reviews' => 'Avis',
-    // Onglets de l'offre dans le back-office (décision 2026-11-19-ombre-coeur-onglets-offre).
+    // Onglets de l'annonce dans le back-office (décision 2026-11-19-ombre-coeur-onglets-annonce).
     'tabs' => [
         'stats' => 'Statistiques',
         'listing' => 'Général',
@@ -176,14 +177,14 @@ return [
         'yes' => 'Oui',
         'no' => 'Non',
     ],
-    // Adresse saisie (décision 2026-11-19-contrat-adresse-offre-recherche).
+    // Adresse saisie (décision 2026-11-19-contrat-adresse-annonce-recherche).
     'street' => 'Rue',
     'street_help' => 'Tapez au moins 3 caractères : les adresses connues sont proposées.',
     'zip' => 'Code postal',
     'city' => 'Ville',
-    // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
+    // Indications sur l'adresse (décision 2026-11-19-description-adresse-annonce).
     'show_address' => 'Afficher l\'adresse',
-    'show_address_help' => 'Sinon, la fiche de l\'offre ne montre pas sa localisation.',
+    'show_address_help' => 'Sinon, la fiche de l\'annonce ne montre pas sa localisation.',
     'phone' => 'Téléphone de contact',
     'email' => 'E-mail de contact',
     'contact_help' => 'Montré au voyageur dans sa réservation ; vide, celui de votre compte.',
@@ -220,9 +221,9 @@ return [
     ],
     // « 3 avis », avant la liste complète des avis (décision 2026-11-25-liste-avis-titre-nombre).
     'reviews_count' => '{1} :count avis|[2,*] :count avis',
-    // Hors de sa période d'affichage, pour les autres (décision 2026-12-03-offre-hors-periode-fiche).
+    // Hors de sa période d'affichage, pour les autres (décision 2026-12-03-annonce-hors-periode-fiche).
     'unavailable' => [
-        'text' => "Cette offre n'est plus disponible pour le moment.",
+        'text' => "Cette annonce n'est plus disponible pour le moment.",
         'tag' => 'Plus disponible',
     ],
     'section_titles' => [
@@ -234,15 +235,15 @@ return [
         'rules' => 'Règles',
         'reviews' => 'Avis',
     ],
-    // Bouton de la barre fixe de sa propre offre (décision 2026-11-19-fiche-bouton-modifier).
+    // Bouton de la barre fixe de sa propre annonce (décision 2026-11-19-fiche-bouton-modifier).
     'edit' => 'Modifier',
     // Groupes du menu du profil (décision 2026-11-19-contrat-reservations-logements-profil).
     'profile_groups' => [
         'traveler' => 'Espace client',
         'host' => 'Espace annonceur',
     ],
-    // La page d'une offre, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre).
-    // Les événements du calendrier exporté d'une offre (décision 2026-12-11-exporter-le-calendrier).
+    // La page d'une annonce, ouverte par sa carte de « Mes annonces » (décision 2026-12-05-page-annonce).
+    // Les événements du calendrier exporté d'une annonce (décision 2026-12-11-exporter-le-calendrier).
     'calendar_export' => [
         'stay' => 'Séjour réservé',
         'visit' => 'Visite',
@@ -257,7 +258,7 @@ return [
         'features' => 'Indiquez les équipements',
         'address' => 'Précisez l\'adresse',
     ],
-    // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
+    // Les statistiques d'une annonce (décision 2026-12-11-statistiques-annonce).
     'stats' => [
         'recent' => ':total au total · :week sur 7 jours · :month sur 30 jours',
         'conversion' => 'Réservations sur 30 jours',
@@ -270,21 +271,21 @@ return [
     ],
     'space' => [
         'next_booking' => 'Prochaine : :date',
-        // Dupliquer une offre (décision 2026-12-11-dupliquer-une-offre).
+        // Dupliquer une annonce (décision 2026-12-11-dupliquer-une-annonce).
         'duplicate' => 'Dupliquer',
-        'duplicated' => 'Offre dupliquée : la copie est en brouillon dans « Mes offres ».',
+        'duplicated' => 'Annonce dupliquée : la copie est en brouillon dans « Mes annonces ».',
         'copy_suffix' => '(copie)',
-        // Partager une offre (décision 2026-12-11-partager-une-offre).
+        // Partager une annonce (décision 2026-12-11-partager-une-annonce).
         'share' => 'Partager sur WhatsApp',
         'share_text' => '« :title » sur :app : :link',
         // Exporter le calendrier (décision 2026-12-11-exporter-le-calendrier).
         'calendar_export' => 'Exporter le calendrier',
-        // Les conséquences de la suppression (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
-        'remove_text' => 'Elle n\'apparaîtra plus dans « Mes offres », les recherches ni les favoris : personne ne pourra plus la voir ni la réserver. Si elle est dans un pack, sa place se libère. Vous ne pourrez pas la récupérer.',
-        'remove_title' => 'Supprimer l\'offre',
+        // Les conséquences de la suppression (« supprimer l'annonce formulaire mettre une description qui explique les conséquences »).
+        'remove_text' => 'Elle n\'apparaîtra plus dans « Mes annonces », les recherches ni les favoris : personne ne pourra plus la voir ni la réserver. Si elle est dans un pack, sa place se libère. Vous ne pourrez pas la récupérer.',
+        'remove_title' => 'Supprimer l\'annonce',
         'remove' => 'Supprimer',
-        'remove_confirm' => 'Supprimer cette offre ?',
-        'removed' => 'Offre supprimée.',
+        'remove_confirm' => 'Supprimer cette annonce ?',
+        'removed' => 'Annonce supprimée.',
         'photos_count' => '{0} Aucune photo|{1} :count photo|[2,*] :count photos',
         'information' => 'Informations',
         'information_description' => 'Photos, description, prix et adresse',
@@ -304,8 +305,8 @@ return [
         'reviews_link' => 'Avis',
         'messages_count' => '{0} Aucun message|{1} :count message|[2,*] :count messages',
     ],
-    // La ligne en tête de « Info » d'une notification qui concerne une offre (décision 2026-12-06-info-lien-offre-partout).
-    'info_line' => 'Offre',
-    // « Offre » dans le filtre « Concerne » des notifications (décision 2026-12-06-filtre-offre-ou-partenaire).
-    'notify_subject' => 'Offre',
+    // La ligne en tête de « Info » d'une notification qui concerne une annonce (décision 2026-12-06-info-lien-annonce-partout).
+    'info_line' => 'Annonce',
+    // « Annonce » dans le filtre « Concerne » des notifications (décision 2026-12-06-filtre-annonce-ou-partenaire).
+    'notify_subject' => 'Annonce',
 ];

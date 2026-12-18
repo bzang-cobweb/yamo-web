@@ -56,6 +56,6 @@ final class OfferCalendarController
                 'SUMMARY:'.Ics::escape(__('offer::offer.calendar_export.blocked')),
             ]);
 
-        return Ics::response('Offres', $locale, [...$bookings->all(), ...$blocked->all()], 'offre-'.$offer->getKey().'.ics');
+        return Ics::response('Annonces', $locale, [...$bookings->all(), ...$blocked->all()], 'annonce-'.$offer->getKey().'.ics');
     }
 }

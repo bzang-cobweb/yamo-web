@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // En tête d'une conversation longue (décision 2026-12-09-conversation-par-pages-et-mes-offres).
+    // En tête d'une conversation longue (décision 2026-12-09-conversation-par-pages-et-mes-annonces).
     'older' => 'Voir les messages précédents',
     'empty' => 'Le message est vide.',
     'closed' => 'Cette discussion est close : on n\'y écrit plus.',

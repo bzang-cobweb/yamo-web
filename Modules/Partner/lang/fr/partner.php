@@ -78,7 +78,7 @@ return [
         ],
         'group' => 'Espace partenaire',
         'count' => '{0} Aucun partenaire|{1} :count partenaire|[2,*] :count partenaires',
-        // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-offres).
+        // Le nombre de vues, sur les cartes du propriétaire (décision 2026-11-25-compteurs-annonces).
         'views' => '{0} 0 vue|{1} :count vue|[2,*] :count vues',
         // Le nombre de clics, pour ses comptes (décision 2026-11-27-fiche-statistiques).
         'clicks' => '{0} 0 clic|{1} :count clic|[2,*] :count clics',

@@ -48,7 +48,7 @@ return [
         'visit' => 'le :date',
         // Une visite avec une seconde date proposée.
     ],
-    'own_offer' => 'Vous ne pouvez pas faire de réservation sur votre propre offre.',
+    'own_offer' => 'Vous ne pouvez pas faire de réservation sur votre propre annonce.',
     // Le bouton d'une demande terminée, et de l'invitation à donner son avis (décision 2026-11-22-avis-apres-demande-terminee).
     // La sortie de booking:complete (décision 2026-11-22-statut-termine-enregistre).
     'completed_count' => ':count réservation(s) passée(s) au statut « Terminée ».',
@@ -113,8 +113,8 @@ return [
         'submit_visit' => 'Envoyer la réservation',
         'sent_stay' => 'Réservation de séjour envoyée. Retrouvez-la, avec son total, dans « Mes réservations ».',
         'sent_visit' => 'Réservation de visite envoyée. Le propriétaire vous répondra.',
-        'pending_exists' => 'Vous avez déjà une réservation en attente pour cette offre.',
-        'own_overlap' => 'Vous avez déjà une réservation pour cette offre sur ces dates.',
+        'pending_exists' => 'Vous avez déjà une réservation en attente pour cette annonce.',
+        'own_overlap' => 'Vous avez déjà une réservation pour cette annonce sur ces dates.',
         'edit_title' => 'Modifier la :request',
         'save' => 'Enregistrer',
         'updated' => ':Request modifiée.',
@@ -317,7 +317,7 @@ return [
             'body_visit' => 'Votre visite de « :offer » (:period) est terminée. Laissez un avis.',
             'sms' => ':app : votre séjour à « :offer » est terminé. Laissez un avis dans l\'app.',
             'sms_visit' => ':app : votre visite de « :offer » est terminée. Laissez un avis dans l\'app.',
-            'open_app' => 'Ouvrez l\'app pour donner votre avis sur l\'offre.',
+            'open_app' => 'Ouvrez l\'app pour donner votre avis sur l\'annonce.',
             'sent' => ':count invitation(s) à donner son avis envoyée(s).',
         ],
         // « demande de séjour », « demande de visite » : les textes d'une annulation (décision 2026-11-22-annulation-visite-sejour).
@@ -328,7 +328,7 @@ return [
     'resource' => [
         'singular' => 'Réservation',
         'plural' => 'Réservations',
-        'offer' => 'Offre',
+        'offer' => 'Annonce',
         'guest' => 'Client',
         'type' => 'Type',
         'check_in' => 'Arrivée',
@@ -363,7 +363,7 @@ return [
         'filter_pending' => 'En attente',
         'filter_past' => 'Passée',
         'filter_city' => 'Ville',
-        'filter_offer' => 'Offre',
+        'filter_offer' => 'Annonce',
         'requests_all' => 'Réservations',
         // Le lien de « Mon espace », sous « Hôte » (décision 2026-12-08-mon-espace-demandes-recues).
         'received_link' => 'Réservations reçues',
@@ -398,13 +398,13 @@ return [
         'offer_status' => 'Statut',
         'filter_booking_status' => 'Réservation',
     ],
-    // Le calendrier d'une offre (décision 2026-11-19-contrat-calendrier-offre).
+    // Le calendrier d'une annonce (décision 2026-11-19-contrat-calendrier-annonce).
     'calendar' => [
         'title' => 'Calendrier',
         'button' => 'Calendrier',
         // Le jour dans « Bloquer » et sa confirmation (décision 2026-12-02-calendrier-sans-erreur).
         'day_format' => 'dddd D MMMM',
-        'block_text' => 'Plus personne ne pourra réserver cette offre à cette date.',
+        'block_text' => 'Plus personne ne pourra réserver cette annonce à cette date.',
         'block_text_refuse' => '{1} La réservation en attente ce jour-là sera refusée, et son auteur prévenu.|[2,*] Les :count réservations en attente ce jour-là seront refusées, et leurs auteurs prévenus.',
         'block_submit' => 'Rendre indisponible',
         'block' => 'Rendre indisponible le :date',
@@ -452,7 +452,7 @@ return [
         'dates' => 'Dates',
         'price' => 'Prix',
         'host' => 'Hôte',
-        'view_offer' => 'Voir l\'offre',
+        'view_offer' => 'Voir l\'annonce',
         'open' => 'Voir la réservation',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).
         'arrival' => 'Arrivée',

@@ -48,14 +48,14 @@ return [
             'delete' => 'Supprimer des adresses',
         ],
         'offers' => [
-            'view' => 'Voir les offres',
-            'create' => 'Créer des offres',
-            'update' => 'Modifier les offres et les catégories',
-            'delete' => 'Supprimer des offres',
+            'view' => 'Voir les annonces',
+            'create' => 'Créer des annonces',
+            'update' => 'Modifier les annonces et les catégories',
+            'delete' => 'Supprimer des annonces',
         ],
         'offer_reviews' => [
-            'view' => 'Voir les avis sur les offres',
-            'delete' => 'Supprimer des avis sur les offres',
+            'view' => 'Voir les avis sur les annonces',
+            'delete' => 'Supprimer des avis sur les annonces',
         ],
         'partners' => [
             'view' => 'Voir les partenaires',

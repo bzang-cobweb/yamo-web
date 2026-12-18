@@ -52,6 +52,7 @@ return [
     'rooms_help' => 'Half rooms are allowed (3.5).',
     'bedrooms' => 'Bedrooms',
     'bathrooms' => 'Bathrooms',
+    'kitchens' => 'Kitchens',
     'cameras' => 'Security cameras',
     'free_parking' => 'Free parking',
     'borehole' => 'Borehole',

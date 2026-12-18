@@ -180,7 +180,8 @@ class OfferForm extends Form
             Field::textarea('description')
                 ->label(__('offer::offer.description'))
                 ->default($offer?->getTranslation('description', $this->locale()))
-                ->maxLength(Field::TEXTAREA_MAX_LENGTH),
+                // 200 caractères au plus (décision 2026-12-18-description-offre-200).
+                ->maxLength(Offer::DESCRIPTION_MAX_LENGTH),
             $categories === [] ? null : Field::select('category_id')
                 ->label(__('offer::offer.category'))
                 ->options($categories)

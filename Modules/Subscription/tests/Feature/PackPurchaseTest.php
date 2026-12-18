@@ -123,13 +123,13 @@ class PackPurchaseTest extends TestCase
         // « Prendre ce pack » dans un panneau à la hauteur de son contenu, pas une alerte.
         $this->assertSame(['Prendre ce pack', ['form' => 'subscription.pack.buy', 'record' => (string) $five->getKey()], 'sheet'], [$card['tap']['label'], $card['tap']['form'], $card['tap']['opens_in']]);
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.buy?record='.$five->getKey())->assertOk()->json('data');
-        $this->assertSame(['Pack 5 offres', $perMonth, 'Prendre ce pack', '/v1/subscription-plans/'.$five->getKey().'/packs', 'close'], [$form['title'], $form['subtitle'], $form['submit']['label'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
+        $this->assertSame(['Pack 5 annonces', $perMonth, 'Prendre ce pack', '/v1/subscription-plans/'.$five->getKey().'/packs', 'close'], [$form['title'], $form['subtitle'], $form['submit']['label'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
         $this->assertStringStartsWith('Vous recevrez la référence', $form['description']);
         $this->assertTrue($form['fit_content']);
 
         // Son nom, obligatoire, 50 caractères au plus (décision 2026-12-15-nom-du-pack).
         $name = collect($form['fields'])->firstWhere('name', 'name');
-        $this->assertSame(['text', true, 50, 'Pack 5 offres'], [$name['type'], $name['required'], $name['max_length'], $name['placeholder']]);
+        $this->assertSame(['text', true, 50, 'Pack 5 annonces'], [$name['type'], $name['required'], $name['max_length'], $name['placeholder']]);
         $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$five->getKey().'/packs')->assertUnprocessable()->assertJsonValidationErrors(['name']);
         $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$five->getKey().'/packs', ['name' => str_repeat('a', 51)])->assertUnprocessable()->assertJsonValidationErrors(['name']);
         $this->assertSame(0, SubscriptionPack::query()->count());
@@ -143,21 +143,21 @@ class PackPurchaseTest extends TestCase
         $this->assertSame([SubscriptionStatusEnum::PENDING, (int) $pack->getKey()], [$taken->status, (int) $taken->subscription_pack_id]);
         $this->assertMatchesRegularExpression('/^STAY-CMPKSB-[A-HJ-NP-Z2-9]{6}$/', $taken->reference);
         $sms = Notification::sent($owner, SubscriptionNotification::class)->sole()->toSms($owner);
-        $this->assertStringContainsString('Pour activer « Pack 5 offres » pendant 1 mois, payez '.Number::currency(1500, 'XAF', 'fr')." avec la référence {$taken->reference}", $sms);
+        $this->assertStringContainsString('Pour activer « Pack 5 annonces » pendant 1 mois, payez '.Number::currency(1500, 'XAF', 'fr')." avec la référence {$taken->reference}", $sms);
         $this->assertStringEndsWith('Orange Money : 6 99 00 00 00.', $sms);
 
         // « Mes packs » : en attente de paiement, sans sa référence (décision 2026-12-18-cartes-packs-sans-reference) ; sa page le dit, sans offre à ajouter, avec sa conversation.
         $item = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.items.0');
-        $this->assertSame(['Studios de Douala', '0/5 offres', null, 'Paiement en attente', 'warning'], [$item['title'], $item['subtitle'], $item['detail'] ?? null, $item['tag']['label'], $item['tag']['tone']]);
+        $this->assertSame(['Studios de Douala', '0/5 annonces', null, 'Paiement en attente', 'warning'], [$item['title'], $item['subtitle'], $item['detail'] ?? null, $item['tag']['label'], $item['tag']['tone']]);
         $page = $this->packPage($owner, $pack);
         // « Pack » dans la barre ; avant la recherche son nom, « Pack 5 offres », ses places, son prix, sa pastille (décision
         // 2026-12-15-page-pack-infos-en-tete) ; sans offre à y mettre, pas de bouton en bas ; « Messages » dans
         // le menu ⋮.
-        $this->assertSame(['Offres du pack', 'Studios de Douala', null, null, null], [$page['title'], $page['subtitle'], $page['intro'] ?? null, $page['heading'], $page['footer']]);
+        $this->assertSame(['Annonces du pack', 'Studios de Douala', null, null, null], [$page['title'], $page['subtitle'], $page['intro'] ?? null, $page['heading'], $page['footer']]);
         $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
         // Plus de menu ⋮ ; « Offres du pack » en titre, le nom du pack dessous (« pages offres pack […] enlever le menu »,
         // « mets "Offres du pack" ») : « Renommer », « Paiement » et « Supprimer » sont sur la page du pack.
-        $this->assertSame([[], 'Offres du pack', 'Studios de Douala'], [$page['header_actions'] ?? [], $page['title'], $page['subtitle'] ?? null]);
+        $this->assertSame([[], 'Annonces du pack', 'Studios de Douala'], [$page['header_actions'] ?? [], $page['title'], $page['subtitle'] ?? null]);
         $packLinks = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->json('data'))->keyBy('key');
         $this->assertSame(['name', 'payment', 'offers', 'messages', 'remove'], $packLinks->keys()->all());
         // Plus de « Messages » sous la recherche (« Oui, le retirer ») : il est sur la page du pack, vers sa conversation,
@@ -172,13 +172,13 @@ class PackPurchaseTest extends TestCase
         $panel = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertOk()->json('data');
         $this->assertSame(['Paiement', 'Orange Money : 6 99 00 00 00.', true], [$panel['navigation_title'], $panel['description'], $panel['submit']['hidden']]);
         // Son nom sous « Paiement », la date de la demande après son statut (décision 2026-12-18-paiement-sous-titre-et-date).
-        $this->assertSame(['5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois', $taken->reference, 'Paiement en attente', $taken->created_at->copy()->locale('fr')->isoFormat('ll')], array_column($panel['fields'], 'default'));
+        $this->assertSame(['5 annonces · '.Number::currency(1500, 'XAF', 'fr').' / mois', $taken->reference, 'Paiement en attente', $taken->created_at->copy()->locale('fr')->isoFormat('ll')], array_column($panel['fields'], 'default'));
         $this->assertSame(['Demandé le', $pack->displayLabel('fr')], [$panel['fields'][3]['label'], $panel['navigation_subtitle']]);
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertNotFound();
         // Avant le paiement, une offre y entre (décision 2026-12-14-offres-avant-paiement) : « Ajouter des offres » en bas ;
         // elle y a sa place, sans dates : pas affichée avant la validation.
         $offer = $this->offer($owner);
-        $this->assertSame('Ajouter des offres', $this->packPage($owner, $pack)['footer']['label']);
+        $this->assertSame('Ajouter des annonces', $this->packPage($owner, $pack)['footer']['label']);
         $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/offers', ['offers' => [$offer->getKey()]])->assertNoContent();
         $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
         $this->assertFalse($offer->fresh()->isVisibleToOthers());
@@ -188,8 +188,8 @@ class PackPurchaseTest extends TestCase
         $this->assertSame('Studios de Douala', $thread->json('data.heading.title'));
         $this->assertSame(['subscription', 'reference'], array_column($thread->json('data.info_lines'), 'key'));
         // « Pack : 5 offres · 1 500 FCFA / mois » ; sous son nom, ses places sans « Paiement en attente », déjà dans la pastille.
-        $this->assertSame(['Pack', '5 offres · '.Number::currency(1500, 'XAF', 'fr').' / mois'], [$thread->json('data.info_lines.0.label'), $thread->json('data.info_lines.0.value')]);
-        $this->assertSame(['1/5 offres', 'title'], [$thread->json('data.heading.subtitle'), $thread->json('data.heading.title_style')]);
+        $this->assertSame(['Pack', '5 annonces · '.Number::currency(1500, 'XAF', 'fr').' / mois'], [$thread->json('data.info_lines.0.label'), $thread->json('data.info_lines.0.value')]);
+        $this->assertSame(['1/5 annonces', 'title'], [$thread->json('data.heading.subtitle'), $thread->json('data.heading.title_style')]);
         // Dans le menu ⋮, d'abord « Voir le pack », vers sa page ; puis « Paiement » (« fil message pour pack mettre un lien
         // vers le pack dans le menu »).
         $this->assertSame(['pack', 'Voir le pack', '/profile/menu/pack.'.$pack->getKey()], [$thread->json('data.menu.0.key'), $thread->json('data.menu.0.label'), $thread->json('data.menu.0.link')]);
@@ -206,8 +206,8 @@ class PackPurchaseTest extends TestCase
         $pack->refresh();
         $this->assertSame([today()->toDateString(), today()->addMonthNoOverflow()->subDay()->toDateString()], [$pack->starts_at->toDateString(), $pack->expires_at->toDateString()]);
         // Dans « Info » de son fil, sous son nom, ses places sans date : elle est dans la pastille.
-        $this->assertSame('1/5 offres', $this->api($owner, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.heading.subtitle'));
-        $this->assertStringContainsString("« Pack 5 offres » court jusqu'au", Notification::sent($owner, SubscriptionNotification::class)->last()->toSms($owner));
+        $this->assertSame('1/5 annonces', $this->api($owner, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.heading.subtitle'));
+        $this->assertStringContainsString("« Pack 5 annonces » court jusqu'au", Notification::sent($owner, SubscriptionNotification::class)->last()->toSms($owner));
         $draft = $this->offer($owner, 'draft');
         // L'offre ajoutée avant le paiement prend ses dates et s'affiche.
         $this->assertSame($pack->expires_at->toDateString(), $offer->fresh()->expires_at->toDateString());
@@ -228,7 +228,7 @@ class PackPurchaseTest extends TestCase
         $card = collect($this->api($owner, 'GET', '/api/v1/lists/subscription.pricing.offer')->json('data.items'))->firstWhere('id', (string) $free->getKey());
         $this->assertSame('subscription.pack.buy', $card['tap']['form']['form']);
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.buy?record='.$free->getKey())->assertOk()->json('data');
-        $this->assertSame(['Pack 10 offres', 'Essai gratuit pendant 6 mois', "Il démarre aujourd'hui.", "Activer l'essai gratuit"], [$form['title'], $form['subtitle'], $form['description'], $form['submit']['label']]);
+        $this->assertSame(['Pack 10 annonces', 'Essai gratuit pendant 6 mois', "Il démarre aujourd'hui.", "Activer l'essai gratuit"], [$form['title'], $form['subtitle'], $form['description'], $form['submit']['label']]);
         $this->api($owner, 'POST', '/api/v1/subscription-plans/'.$free->getKey().'/packs', ['name' => 'Essai'])->assertNoContent();
 
         $pack = SubscriptionPack::query()->sole();
@@ -312,7 +312,7 @@ class PackPurchaseTest extends TestCase
         $plan = collect($form['fields'])->firstWhere('name', 'plan');
         $this->assertSame(['list', 1, false, [(string) $free->getKey()]], [$plan['display'], $plan['max_selected'], $plan['searchable'] ?? false, $plan['default']]);
         $this->assertSame([(string) $free->getKey(), (string) $five->getKey()], array_column($plan['options'], 'value'));
-        $this->assertSame(['1 offre', 'Essai gratuit pendant 2 mois'], [$plan['options'][0]['label'], $plan['options'][0]['hint']]);
+        $this->assertSame(['1 annonce', 'Essai gratuit pendant 2 mois'], [$plan['options'][0]['label'], $plan['options'][0]['hint']]);
 
         // Le nom est obligatoire.
         $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $free->getKey()]])->assertUnprocessable()->assertJsonValidationErrors(['name']);
@@ -348,7 +348,7 @@ class PackPurchaseTest extends TestCase
         // affiche les packs existants ») ; « Prendre un nouveau pack ».
         // Combien il a de packs en sous-titre du formulaire, qu'ils n'ont pas de place en description (« x packs disponibles
         // […] utiliser plutôt le sous-titre et le texte dans la description du formulaire ») ; l'étape, son bouton seul.
-        $this->assertSame(['1 pack disponible', "Aucun de vos packs n'a de place pour cette offre.", null, null, 'Prendre un nouveau pack'], [$form['subtitle'], str_replace('’', "'", (string) $form['description']), $form['steps'][0]['title'], $form['steps'][0]['subtitle'], $form['steps'][0]['next_label']]);
+        $this->assertSame(['1 pack disponible', "Aucun de vos packs n'a de place pour cette annonce.", null, null, 'Prendre un nouveau pack'], [$form['subtitle'], str_replace('’', "'", (string) $form['description']), $form['steps'][0]['title'], $form['steps'][0]['subtitle'], $form['steps'][0]['next_label']]);
         $this->assertNull(collect($form['fields'])->firstWhere('name', 'packs'));
         // Son bouton dans le contenu ; les autres étapes gardent la barre du bas.
         $this->assertSame([true, false, false], array_map(fn (array $step): bool => $step['inline_submit'] ?? false, $form['steps']));
@@ -545,7 +545,7 @@ class PackPurchaseTest extends TestCase
         $owner->update(['first_name' => 'Awa', 'last_name' => 'Ngono']);
         $taken = app(SubscriptionService::class)->buyPack((int) $owner->getKey(), $this->plan(5, 1500), $owner);
 
-        $this->assertSame('Pack 5 offres', $taken->target()->subscriptionTitle('fr'));
+        $this->assertSame('Pack 5 annonces', $taken->target()->subscriptionTitle('fr'));
         $this->assertSame([$owner->getKey()], $taken->target()->subscriptionOwners()->map->getKey()->all());
     }
 }

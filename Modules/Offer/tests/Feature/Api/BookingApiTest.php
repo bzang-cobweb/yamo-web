@@ -116,7 +116,7 @@ class BookingApiTest extends TestCase
         $this->asUser($unfurnished->user)->getJson('/api/v1/forms/offer.booking?record='.$unfurnished->getKey())->assertOk();
         $this->asUser($unfurnished->user)->postJson("/api/v1/offers/{$unfurnished->getKey()}/bookings", ['check_in' => now()->addDays(3)->toDateString()])
             ->assertForbidden()
-            ->assertJsonPath('message', 'Vous ne pouvez pas faire de réservation sur votre propre offre.');
+            ->assertJsonPath('message', 'Vous ne pouvez pas faire de réservation sur votre propre annonce.');
         // Le titre composé, sous le titre (décision 2026-11-22-fiche-titres-centres).
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.composed_title', OfferCardTitle::of($furnished, 'fr')[1]);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.delete', null);
@@ -261,7 +261,7 @@ class BookingApiTest extends TestCase
         // non (décision 2026-11-21-meuble-plusieurs-reservations).
         $this->asUser($guest)->postJson($url, $this->stay())->assertNoContent();
         $this->asUser($guest)->postJson($url, $this->stay(['check_in' => today()->addDays(7)->toDateString(), 'check_out' => today()->addDays(10)->toDateString()]))
-            ->assertJsonValidationErrors(['check_in' => 'Vous avez déjà une réservation pour cette offre sur ces dates.']);
+            ->assertJsonValidationErrors(['check_in' => 'Vous avez déjà une réservation pour cette annonce sur ces dates.']);
         $this->asUser($guest)->postJson($url, $this->stay(['check_in' => today()->addDays(8)->toDateString(), 'check_out' => today()->addDays(11)->toDateString()]))->assertNoContent();
 
         // Pas la sienne ; pas une offre non publiée.
@@ -821,7 +821,7 @@ class BookingApiTest extends TestCase
         // Sans offre : « Offre », ses offres réservées, en liste déroulante toujours visible (décision
         // 2026-12-08-filtre-offre-reservations).
         $offerFilter = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.filters'))->keyBy('name')['offer'];
-        $this->assertSame(['Offre', 'select', true], [$offerFilter['label'], $offerFilter['type'], $offerFilter['searchable']]);
+        $this->assertSame(['Annonce', 'select', true], [$offerFilter['label'], $offerFilter['type'], $offerFilter['searchable']]);
         $this->assertContains((string) $offer->getKey(), array_column($offerFilter['options'], 'value'));
         $this->assertSame([], array_diff(array_column($offerFilter['options'], 'value'), Offer::query()->where('user_id', $owner->getKey())->whereHas('bookings')->pluck('id')->map(fn ($id) => (string) $id)->all()));
         $this->assertNull($offerFilter['visible_when'] ?? null);
@@ -962,7 +962,7 @@ class BookingApiTest extends TestCase
         // La région avant la ville (décision 2026-11-25-region-de-l-adresse).
         $this->assertSame(['period', 'status', 'booking_type', 'property_type', 'rental_type', 'region', 'city', 'offer'], $filters->keys()->all());
         // Décision 2026-11-21-reservations-filtre-logement : les logements qu'il a demandés, par leur titre.
-        $this->assertSame(['Offre', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
+        $this->assertSame(['Annonce', 'select', true], [$filters['offer']['label'], $filters['offer']['type'], $filters['offer']['searchable']]);
         $this->assertSame(array_map('strval', [$pending->offer_id, $upcoming->offer_id, $refused->offer_id]), array_column($filters['offer']['options'], 'value'));
         // Chaque logement avec sa photo devant son titre ; sans photo, pas d'image (décision 2026-11-27-select-images).
         $this->assertArrayNotHasKey('image', $filters['offer']['options'][0]);
@@ -1106,5 +1106,23 @@ class BookingApiTest extends TestCase
             collect([$homes['pending'], $homes['refused']])->map(fn ($home): string => (string) $home->getKey())->sort()->values()->all(),
             $ids('pending&filter[booking_status][]=refused'),
         );
+    }
+
+    public function test_my_bookings_filter_only_offers_i_booked_and_names_the_list_under_filters(): void
+    {
+        $guest = $this->member();
+        $other = $this->member();
+        $booked = $this->home(true);
+        $notMine = $this->home(true);
+        Booking::factory()->for($guest)->for($booked)->create(['check_in' => today()->addDays(3), 'check_out' => today()->addDays(5)]);
+        // Une offre réservée par un autre compte : pas dans son filtre (décision 2026-12-18-filtres-sous-titre-liste).
+        Booking::factory()->for($other)->for($notMine)->create(['check_in' => today()->addDays(3), 'check_out' => today()->addDays(5)]);
+
+        $list = $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings')->assertOk()->json('data');
+        $offer = collect($list['filters'])->firstWhere('name', 'offer');
+        $this->assertSame([(string) $booked->getKey()], array_column($offer['options'], 'value'));
+        // « Mes réservations » sous « Filtres », une liste privée ; une liste publique, rien.
+        $this->assertSame($list['title'], $list['filters_subtitle']);
+        $this->assertArrayNotHasKey('filters_subtitle', $this->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse')->json('data'));
     }
 }

@@ -38,6 +38,7 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\PackRemoveOfferForm;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Forms\WishlistCreateForm;
+use Modules\Offer\Forms\WishlistDeleteForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
@@ -167,6 +168,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
         $this->app->make(ListingRegistry::class)->register(MemberOffersListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
+        $this->app->make(FormRegistry::class)->register(WishlistDeleteForm::class);
         // « Enregistrer dans une liste », le panneau du cœur vide, et « Créer une liste » (décision
         // 2026-12-01-panneau-favoris-servi).
         $this->app->make(ListingRegistry::class)->register(WishlistPickerListing::class);

@@ -142,7 +142,8 @@ abstract class OfferForm
                                         ->maxLength(Offer::TITLE_MAX_LENGTH),
                                     Textarea::make("description.{$locale}")
                                         ->label(__('offer::offer.description'))
-                                        ->maxLength(Field::TEXTAREA_MAX_LENGTH)
+                                        // 200 caractères au plus, comme dans l'app (décision 2026-12-18-description-offre-200).
+                                        ->maxLength(Offer::DESCRIPTION_MAX_LENGTH)
                                         ->rows(4),
                                 ], 'texts')->columnSpanFull(),
                             ]),

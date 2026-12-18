@@ -175,7 +175,7 @@ class OfferMessageApiTest extends TestCase
         $this->assertSame(OfferCardTitle::of($this->offer, 'fr')[1], $page['type_label']);
         $this->assertNotNull($page['type_label']);
         // Plus de « Info » : dans le menu ⋮, « Voir l'offre », sa fiche (décision 2026-12-09-message-lien-offre).
-        $this->assertSame([['key' => 'offer', 'label' => "Voir l'offre", 'link' => '/offers/'.$this->offer->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
+        $this->assertSame([['key' => 'offer', 'label' => "Voir l'annonce", 'link' => '/offers/'.$this->offer->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
         $this->assertArrayNotHasKey('info_lines', $page);
         // Une offre que le membre ne peut plus ouvrir (dépubliée) : pas de lien ; son éditeur, lui, le garde.
         $this->offer->update(['status' => 'draft']);

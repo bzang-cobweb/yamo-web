@@ -3,11 +3,11 @@
 return [
     'title' => 'Messages',
     'empty' => 'Aucune discussion pour le moment.',
-    // « Concerne » et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
+    // « Concerne » et ses sujets (décision 2026-12-09-filtre-messages-annonces-partenaires).
     'about' => 'Concerne',
-    'abouts' => ['offers' => 'Offres', 'partners' => 'Partenaires'],
+    'abouts' => ['offers' => 'Annonces', 'partners' => 'Partenaires'],
     'topic' => 'Sujet',
-    // Au singulier ; « Question » : ce qu'un visiteur demande sur une offre avant de réserver (décision
+    // Au singulier ; « Question » : ce qu'un visiteur demande sur une annonce avant de réserver (décision
     // 2026-12-12-sujets-des-messages).
     'topics' => ['booking' => 'Réservation', 'question' => 'Question', 'offer_subscription' => 'Pack', 'partner_subscription' => 'Abonnement', 'validation' => 'Validation'],
     // Lues ou non (décision 2026-12-09-filtre-messages-lus).

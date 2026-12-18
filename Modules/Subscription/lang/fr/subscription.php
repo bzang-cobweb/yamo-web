@@ -39,7 +39,7 @@ return [
         'created_at' => 'Demandé le',
     ],
     'types' => [
-        'offer' => 'Offre',
+        'offer' => 'Annonce',
         'partner' => 'Partenaire',
         'pack' => 'Pack',
     ],
@@ -82,8 +82,8 @@ return [
             'body_pack' => 'Le paiement de « :title » (référence :reference) n\'a pas été validé : :reason',
         ],
     ],
-    // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
-    // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
+    // « Prolonger » sur la carte d'une annonce ou d'un partenaire, et son message.
+    // La page de l'abonnement d'une annonce ou d'un partenaire (décision 2026-12-04-page-abonnement).
     'history' => [
         'menu' => 'Abonnement',
         'title' => 'Abonnement',
@@ -123,7 +123,7 @@ return [
         'awaiting' => '{1} :count message sans réponse|[2,*] :count messages sans réponse',
     ],
     'extend' => 'Prolonger',
-    // La carte d'une offre ou d'un partenaire, son abonnement en attente.
+    // La carte d'une annonce ou d'un partenaire, son abonnement en attente.
     // L'écran « Prolonger » : les abonnements proposés, un seul à choisir (décision 2026-12-04-formules-abonnement).
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
     'confirm' => [
@@ -170,28 +170,28 @@ return [
         'period_from' => 'À partir du :date, sans fin',
         'period_until' => "Jusqu'au :date",
         // Décision 2026-12-13-formule-une-seule-fois.
-        'once_per_target' => 'Une seule fois par offre ou partenaire',
+        'once_per_target' => 'Une seule fois par annonce ou partenaire',
         'once_per_target_short' => 'Une seule fois',
-        'help_once_per_target' => "Coché, une offre ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
-        'unique' => "Un abonnement de cette durée et de ce nombre d'offres existe déjà pour ce type et ce pays.",
+        'help_once_per_target' => "Coché, une annonce ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
+        'unique' => "Un abonnement de cette durée et de ce nombre d'annonces existe déjà pour ce type et ce pays.",
     ],
     'user_plural' => 'Abonnements membres',
-    // Les packs d'offres (contrat 2026-12-14-abonnements-packs).
+    // Les packs d'annonces (contrat 2026-12-14-abonnements-packs).
     'pack' => [
         'delete_title' => 'Supprimer le pack',
-        'offers_link' => 'Offres',
-        // Le titre de la liste des offres d'un pack, le nom du pack dessous (décision 2026-12-15-pack-offres-titre-offres).
-        'offers_title' => 'Offres du pack',
-        'members' => 'Offres du pack',
-        'offers' => '{1} :count offre|[2,*] :count offres',
-        'open' => 'Voir ses offres',
-        'no_offer' => 'Aucune offre dans ce pack : ajoutez-en.',
+        'offers_link' => 'Annonces',
+        // Le titre de la liste des annonces d'un pack, le nom du pack dessous (décision 2026-12-15-pack-annonces-titre-annonces).
+        'offers_title' => 'Annonces du pack',
+        'members' => 'Annonces du pack',
+        'offers' => '{1} :count annonce|[2,*] :count annonces',
+        'open' => 'Voir ses annonces',
+        'no_offer' => 'Aucune annonce dans ce pack : ajoutez-en.',
         'remove_text' => "Sa place dans « :pack » se libère. Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.",
         'remove_one' => 'Retirer du pack',
         'mine' => 'Mes packs',
         'page_title' => 'Pack',
-        'title' => '{1} Pack :count offre|[2,*] Pack :count offres',
-        'occupied' => '{1} :used/:count offre|[2,*] :used/:count offres',
+        'title' => '{1} Pack :count annonce|[2,*] Pack :count annonces',
+        'occupied' => '{1} :used/:count annonce|[2,*] :used/:count annonces',
         'until' => "Jusqu'au :date",
         'ended_on' => 'Terminé le :date',
         'running' => 'En cours',
@@ -209,25 +209,25 @@ return [
         'line_pending' => '{1} :count en attente|[2,*] :count en attente',
         'line_running' => '{1} :count en cours|[2,*] :count en cours',
         'empty' => 'Aucun pack pour l\'instant.',
-        'add' => 'Ajouter des offres',
-        // Le titre de son panneau (« formulaire ajouter des offres titre du panel sélectionner des offres »).
-        'add_title' => 'Sélectionner des offres',
-        'offers_field' => 'Offres',
-        'offers_placeholder' => 'Choisir les offres',
+        'add' => 'Ajouter des annonces',
+        // Le titre de son panneau (« formulaire ajouter des annonces titre du panel sélectionner des annonces »).
+        'add_title' => 'Sélectionner des annonces',
+        'offers_field' => 'Annonces',
+        'offers_placeholder' => 'Choisir les annonces',
         'free_places' => '{0} Aucune place libre|{1} :count place libre|[2,*] :count places libres',
-        'choose' => 'Choisissez des offres proposées.',
+        'choose' => 'Choisissez des annonces proposées.',
         'too_many' => '{0} Plus aucune place libre.|{1} Une seule place libre.|[2,*] :count places libres au plus.',
         'add_submit' => 'Ajouter',
-        'added' => 'Offres ajoutées au pack.',
-        'removed' => 'Offre retirée du pack.',
-        'remove_confirm' => "Retirer cette offre du pack ? Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.",
+        'added' => 'Annonces ajoutées au pack.',
+        'removed' => 'Annonce retirée du pack.',
+        'remove_confirm' => "Retirer cette annonce du pack ? Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.",
         'free_for' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
-        'per_item' => 'Soit :price par offre',
-        'items' => '{1} :count offre|[2,*] :count offres',
+        'per_item' => 'Soit :price par annonce',
+        'items' => '{1} :count annonce|[2,*] :count annonces',
         'places' => "{1} :count place libre · jusqu'au :date|[2,*] :count places libres · jusqu'au :date",
-        'used' => '{1} Pack · :used sur :count offre|[2,*] Pack · :used sur :count offres',
-        'max_items' => "Nombre d'offres",
-        'help_max_items' => "Combien d'offres un abonnement de cette formule couvre ; 1 pour un partenaire.",
+        'used' => '{1} Pack · :used sur :count annonce|[2,*] Pack · :used sur :count annonces',
+        'max_items' => "Nombre d'annonces",
+        'help_max_items' => "Combien d'annonces un abonnement de cette formule couvre ; 1 pour un partenaire.",
         // Acheter un pack (contrat 2026-12-14-acheter-un-pack).
         'awaiting_payment' => 'Paiement en attente',
         'refused' => 'Refusé',
@@ -238,8 +238,8 @@ return [
         'buy_text' => 'Vous recevrez la référence et les instructions de paiement. Le pack démarrera dès réception du paiement, pour un mois.',
         'buy_free_text' => 'Il démarre aujourd\'hui.',
         'buy_free_submit' => 'Activer l\'essai gratuit',
-        // « Prendre un pack » depuis la page d'une offre (décision 2026-12-16-prendre-un-pack-depuis-une-offre).
-        'no_room' => 'Aucun de vos packs n\'a de place pour cette offre.',
+        // « Prendre un pack » depuis la page d'une annonce (décision 2026-12-16-prendre-un-pack-depuis-une-annonce).
+        'no_room' => 'Aucun de vos packs n\'a de place pour cette annonce.',
         'available' => '{1} :count pack disponible|[2,*] :count packs disponibles',
         // « Les packs » depuis « Mes packs » (décision 2026-12-16-les-packs-en-panneau).
         'taken' => 'Pack pris. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
@@ -247,9 +247,9 @@ return [
         'name_help' => 'Donnez un nom à votre pack pour le retrouver facilement parmi vos packs. Vous pourrez le changer depuis sa page.',
         'plan_field' => 'Formule',
         'save' => 'Enregistrer',
-        'taken_for_offer' => 'Pack pris, l\'offre y est ajoutée. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
+        'taken_for_offer' => 'Pack pris, l\'annonce y est ajoutée. S\'il est payant, sa référence et le paiement sont dans « Mes packs ».',
         'bought' => 'Pack demandé : sa référence et le paiement sont dans « Mes packs ».',
-        'bought_free' => 'Essai gratuit activé : ajoutez-y vos offres depuis « Mes packs ».',
+        'bought_free' => 'Essai gratuit activé : ajoutez-y vos annonces depuis « Mes packs ».',
         'choose_title' => 'Choisir un pack',
         'choose_submit' => 'Ajouter au pack',
         'extend' => 'Prolonger ce pack',
@@ -264,12 +264,12 @@ return [
         'rename_submit' => 'Enregistrer',
         'renamed' => 'Pack renommé.',
         'delete' => 'Supprimer le pack',
-        'delete_confirm' => 'Supprimer ce pack ? Sa demande, ses paiements et ses messages avec l\'équipe seront supprimés, et ses offres en sortiront. C\'est définitif.',
+        'delete_confirm' => 'Supprimer ce pack ? Sa demande, ses paiements et ses messages avec l\'équipe seront supprimés, et ses annonces en sortiront. C\'est définitif.',
         'deleted' => 'Pack supprimé.',
     ],
     // La page « Tarifs » (décision 2026-12-04-page-tarifs).
     'pricing' => [
-        // L'entrée du menu ⋮ de « Mes offres » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
+        // L'entrée du menu ⋮ de « Mes annonces » et « Mes partenaires » (décision 2026-12-04-menu-abonnements).
         'menu' => 'Tarifs',
         // Celui des partenaires, dans « Espace partenaire » et en titre de leur liste (décision 2026-12-17-tarifs-partenaires-abonnements).
         'partner_menu' => 'Abonnements',
@@ -280,17 +280,17 @@ return [
         'saving' => '−:percent %',
         'trial' => '{1} Essai gratuit pendant :count mois|[2,*] Essai gratuit pendant :count mois',
         'title' => 'Tarifs',
-        // Le titre de « Tarifs » des offres : leurs abonnements sont des packs (« renommer titre tarifs par packs »).
+        // Le titre de « Tarifs » des annonces : leurs abonnements sont des packs (« renommer titre tarifs par packs »).
         'offer_title' => 'Packs',
         'type' => 'Pour',
         'types' => [
-            'offer' => 'Offres',
+            'offer' => 'Annonces',
             'partner' => 'Partenaires',
         ],
         'empty' => "Aucun abonnement proposé pour l'instant.",
         'intro' => 'Un abonnement payé et validé pour être affiché.',
         // En tête de « Packs » : à quoi sert un pack (« afficher un message qui indique à quoi sert un pack »).
         // Avec son paiement (« mentionner aussi le paiement d'un pack »), en deux phrases (« texte trop long »).
-        'offer_intro' => 'Un pack permet de regrouper et d\'afficher vos offres pendant sa durée. Un pack payant se règle hors de l\'application et démarre dès réception du paiement.',
+        'offer_intro' => 'Un pack permet de regrouper et d\'afficher vos annonces pendant sa durée. Un pack payant se règle hors de l\'application et démarre dès réception du paiement.',
     ],
 ];

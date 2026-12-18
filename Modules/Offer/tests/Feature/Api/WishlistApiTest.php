@@ -87,7 +87,7 @@ class WishlistApiTest extends TestCase
         $panel = $this->picker($member, $offer)->assertOk()->json('data');
         $this->assertSame('Enregistrer dans une liste', $panel['title']);
         $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey()], $panel['footer']);
-        $this->assertSame([['Été', '1 offre']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
+        $this->assertSame([['Été', '1 annonce']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
         // Comme « Mes favoris » : la photo en haut, deux par ligne (décision 2026-12-01-panneau-favoris-cartes-accueil).
         $this->assertSame(2, $panel['columns']);
         $this->assertArrayNotHasKey('image_layout', $panel['items'][0]);
@@ -164,7 +164,7 @@ class WishlistApiTest extends TestCase
         $this->assertNull($this->picker($member, $offer)->json('data.footer'));
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Liste 11'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name' => "Vous avez déjà 10 listes : rangez l'offre dans l'une d'elles."]);
+            ->assertJsonValidationErrors(['name' => "Vous avez déjà 10 listes : rangez l'annonce dans l'une d'elles."]);
         $this->assertSame(10, Wishlist::query()->ownedBy($member->getKey())->custom()->count());
         $first = Wishlist::query()->ownedBy($member->getKey())->where('name', 'Liste 1')->sole();
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/wishlists/{$first->getKey()}")->assertNoContent();
@@ -183,7 +183,7 @@ class WishlistApiTest extends TestCase
         $this->assertNull($this->picker($member, $offer)->json('data.footer'));
         $this->api($member, 'PUT', "/api/v1/offers/{$offer->getKey()}/favorite", ['name' => 'Trois'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name' => "Vous avez déjà 2 listes : rangez l'offre dans l'une d'elles."]);
+            ->assertJsonValidationErrors(['name' => "Vous avez déjà 2 listes : rangez l'annonce dans l'une d'elles."]);
     }
 
     public function test_saving_refuses_another_members_list_the_recent_list_and_a_too_long_name(): void
@@ -216,7 +216,7 @@ class WishlistApiTest extends TestCase
         $recent = $wishlistService->recentList($member);
         $this->assertNotNull($recent);
         $this->assertSame(
-            [[(string) $recent->getKey(), 'Récemment consultés', 'Aucune offre'], [(string) $second->getKey(), 'Vacances', '2 offres'], [(string) $first->getKey(), 'Favoris', '1 offre']],
+            [[(string) $recent->getKey(), 'Récemment consultés', 'Aucune annonce'], [(string) $second->getKey(), 'Vacances', '2 annonces'], [(string) $first->getKey(), 'Favoris', '1 annonce']],
             array_map(fn (array $item): array => [$item['id'], $item['title'], $item['subtitle']], $data['items']),
         );
         $this->assertSame('/wishlists/'.$second->getKey(), $data['items'][1]['link']);
@@ -238,10 +238,13 @@ class WishlistApiTest extends TestCase
         $this->assertArrayNotHasKey('columns', $data);
         $this->assertSame([
             ['label' => 'Renommer', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist', 'record' => (string) $list->getKey()], 'link' => null],
-            ['label' => 'Supprimer', 'style' => 'destructive', 'confirm' => 'Supprimer la liste « Été » ?', 'submission' => [
-                'method' => 'DELETE', 'endpoint' => '/v1/wishlists/'.$list->getKey(), 'destructive' => true, 'success' => ['action' => 'back', 'message' => 'Liste supprimée.'],
-            ], 'form' => null, 'link' => null],
+            // Son formulaire en panneau (décision 2026-12-18-favoris-supprimer-en-panneau).
+            ['label' => 'Supprimer', 'style' => 'destructive', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist.delete', 'record' => (string) $list->getKey()], 'link' => null],
         ], $data['header_actions']);
+        // « Supprimer la liste », son nom dessous, à la hauteur du contenu ; « Supprimer » en rouge, puis retour.
+        $delete = $this->api($member, 'GET', '/api/v1/forms/offer.wishlist.delete?record='.$list->getKey())->assertOk()->json('data');
+        $this->assertSame(['Supprimer la liste', 'Été', true, 'Supprimer', 'DELETE', '/v1/wishlists/'.$list->getKey(), true, 'back'], [$delete['navigation_title'], $delete['navigation_subtitle'], $delete['fit_content'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['endpoint'], $delete['submit']['destructive'], $delete['submit']['success']['action']]);
+        $this->api($this->member(), 'GET', '/api/v1/forms/offer.wishlist.delete?record='.$list->getKey())->assertNotFound();
 
         // « Renommer » : le formulaire servi, son nom rempli, puis l'envoi.
         $form = $this->api($member, 'GET', '/api/v1/forms/offer.wishlist?record='.$list->getKey())->assertOk()->json('data');

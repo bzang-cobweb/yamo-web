@@ -1,6 +1,6 @@
 <?php
 
-// Avis sur les offres (décision 2026-11-19-contrat-avis-offres).
+// Avis sur les annonces (décision 2026-11-19-contrat-avis-annonces).
 return [
     'rating' => 'Note',
     'comment' => 'Commentaire',
@@ -10,21 +10,21 @@ return [
     'save' => 'Publier votre avis',
     'saved' => 'Merci, votre avis est publié.',
     'delete' => 'Supprimer votre avis',
-    'delete_confirm' => 'Supprimer votre avis sur cette offre ?',
+    'delete_confirm' => 'Supprimer votre avis sur cette annonce ?',
     'deleted' => 'Votre avis est supprimé.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'Vous pourrez donner votre avis après un séjour terminé dans ce logement.',
     // Décision 2026-12-06-vente-arbitrages-audit.
-    'not_for_sale' => 'On ne donne pas d\'avis sur une offre à vendre.',
+    'not_for_sale' => 'On ne donne pas d\'avis sur une annonce à vendre.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
     'edit_expired' => 'Le délai pour modifier votre avis est passé.',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
-    'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre offre.',
+    'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre annonce.',
     'resource' => [
         'singular' => 'avis',
         'plural' => 'Avis',
-        'offer' => 'Offre',
+        'offer' => 'Annonce',
         'author' => 'Auteur',
         'rating' => 'Note',
         'comment' => 'Commentaire',
@@ -43,7 +43,7 @@ return [
         'to_give' => 'Avis à donner',
         'given' => 'Vos avis',
         'received' => 'Avis sur vous',
-        // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
+        // L'annonceur : les avis des membres sur ses annonces (décision 2026-12-10-avis-sur-vos-annonces).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
         'received_offers' => 'Avis clients',
         'received_offers_count' => '{0} Aucun avis client|{1} :count avis client|[2,*] :count avis clients',

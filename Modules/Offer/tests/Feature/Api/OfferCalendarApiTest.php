@@ -464,7 +464,7 @@ class OfferCalendarApiTest extends TestCase
         $this->asUser($offer->user)->deleteJson("/api/v1/offers/{$offer->getKey()}/blocked-dates/{$this->date(30)}")->assertNoContent();
         $this->assertSame(0, $offer->blockedDates()->count());
         // Sans demande en attente : le texte simple.
-        $this->assertSame('Plus personne ne pourra réserver cette offre à cette date.', $this->asUser($offer->user)->getJson('/api/v1/forms/offer.calendar.block?record='.$free['action']['form']['record'])->json('data.description'));
+        $this->assertSame('Plus personne ne pourra réserver cette annonce à cette date.', $this->asUser($offer->user)->getJson('/api/v1/forms/offer.calendar.block?record='.$free['action']['form']['record'])->json('data.description'));
 
         // Rendre indisponible un jour qui a une demande en attente : elle est refusée, avec « Ces dates ne sont plus
         // disponibles. », et son membre prévenu ; une demande en attente un autre jour ne bouge pas.

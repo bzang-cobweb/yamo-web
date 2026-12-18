@@ -43,6 +43,8 @@ class ListingResource extends JsonResource
             // Under the title, in the top bar (the price per month of a pack, decision 2026-12-14-pack-sous-titre-barre);
             // only when there is one.
             ...(($subtitle = $this->resource->subtitleFor($filters)) === null ? [] : ['subtitle' => $subtitle]),
+            // Under « Filters » in its panel: the list's title, for a private list (decision 2026-12-18-filtres-sous-titre-liste).
+            ...(($filtersSubtitle = $this->resource->filtersSubtitleFor($filters)) === null || $this->resource->filtersFor($filters) === [] ? [] : ['filters_subtitle' => $filtersSubtitle]),
             /** Heading under the filters, above the items: a title and a subtitle; `null`: none. */
             'heading' => $silent ? null : $this->resource->headingFor($filters, is_string($search) ? $search : null),
             // Above the search, what the list is about (a pack, decision 2026-12-15-page-pack-infos-en-tete); only when

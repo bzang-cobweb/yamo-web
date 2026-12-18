@@ -52,6 +52,7 @@ return [
     'rooms_help' => 'Halbe Zimmer sind erlaubt (3,5).',
     'bedrooms' => 'Schlafzimmer',
     'bathrooms' => 'Badezimmer',
+    'kitchens' => 'Küchen',
     'cameras' => 'Überwachungskameras',
     'free_parking' => 'Kostenloser Parkplatz',
     'borehole' => 'Brunnen',

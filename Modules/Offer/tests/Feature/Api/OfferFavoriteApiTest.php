@@ -156,7 +156,7 @@ class OfferFavoriteApiTest extends TestCase
         $this->assertArrayNotHasKey('title_link', $favorites['items'][0]);
         $this->assertArrayNotHasKey('subtitle_link', $favorites['items'][0]);
         // Le nombre, sous les filtres (décision 2026-11-22-listes-nombre-en-tete).
-        $this->assertSame('1 offre', $favorites['heading']['title']);
+        $this->assertSame('1 annonce', $favorites['heading']['title']);
         // Comme à l'accueil : en titre, la ligne du type ; dessous, le titre saisi (décision 2026-11-21-cartes-titre-compose-en-tete).
         $this->assertSame(['Location', $offer->getTranslation('title', 'fr')], [$favorites['items'][0]['title'], $favorites['items'][0]['subtitle']]);
 

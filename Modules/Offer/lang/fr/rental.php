@@ -1,14 +1,14 @@
 <?php
 
-// Domaine « location de logements » (décision 2026-11-18-offres-et-domaines).
+// Domaine « location de logements » (décision 2026-11-18-annonces-et-domaines).
 
 return [
-    'singular' => 'Offre',
-    'plural' => 'Offres',
-    'mine' => 'Mes offres',
-    'add' => 'Ajouter une offre',
+    'singular' => 'Annonce',
+    'plural' => 'Annonces',
+    'mine' => 'Mes annonces',
+    'add' => 'Ajouter une annonce',
     'request' => 'Réservation',
-    // Sous le type d'offre d'une offre déjà publiée (décision 2026-12-06-vente-type-offre).
+    // Sous le type d'annonce d'une annonce déjà publiée (décision 2026-12-06-vente-type-annonce).
     'fixed_once_published' => 'Une vente publiée reste une vente.',
     'rent_once_published' => 'Une location publiée ne devient pas une vente.',
     'sale_price' => 'Prix de vente',
@@ -17,7 +17,7 @@ return [
     'yes' => 'Oui',
     'no' => 'Non',
     'property_type' => 'Bien',
-    // Transaction, ex-type de location (décisions 2026-11-20-contrat-type-de-location, 2026-12-06-vente-type-offre et 2026-12-06-libelle-transaction).
+    // Transaction, ex-type de location (décisions 2026-11-20-contrat-type-de-location, 2026-12-06-vente-type-annonce et 2026-12-06-libelle-transaction).
     'rental_type' => 'Transaction',
     'rental_types' => [
         'long_term' => 'Location',
@@ -52,6 +52,7 @@ return [
     'rooms_help' => 'Les demi-pièces sont admises (3,5).',
     'bedrooms' => 'Chambres',
     'bathrooms' => 'Salles de bain',
+    'kitchens' => 'Cuisines',
     'cameras' => 'Caméras de surveillance',
     'free_parking' => 'Parking gratuit',
     'borehole' => 'Forage',
@@ -71,7 +72,7 @@ return [
     'weekly_discount_help' => 'Pour un séjour de 7 jours ou plus, en pour cent.',
     'monthly_discount' => 'Réduction au mois',
     'monthly_discount_help' => 'Pour un séjour de 28 jours ou plus, en pour cent.',
-    // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
+    // Règle d'annulation d'une annonce (décision 2026-12-11-regle-d-annulation-par-annonce).
     'cancellation' => 'Règle d\'annulation',
     'cancellation_help' => 'Vide : la règle de l\'application, rappelée dans « Réserver ».',
     'cancellations' => [
@@ -99,15 +100,15 @@ return [
     ],
     // Filtres de la vitrine (décision 2026-11-19-contrat-filtres-vitrine).
     'filters' => [
-        'amenities_help' => 'Les offres qui ont tous les équipements choisis.',
-        'rules_help' => 'Les offres qui ont toutes les règles choisies.',
+        'amenities_help' => 'Les annonces qui ont tous les équipements choisis.',
+        'rules_help' => 'Les annonces qui ont toutes les règles choisies.',
         'any' => 'Tous',
         'furnished' => 'Oui',
         'unfurnished' => 'Non',
         'bedrooms' => 'Chambres',
         'bathrooms' => 'Salles de bain',
         'available_from' => 'Libre le',
-        'available_from_help' => 'Les offres disponibles à cette date ou avant.',
+        'available_from_help' => 'Les annonces disponibles à cette date ou avant.',
     ],
     // Équipements (décision 2026-11-19-contrat-multiselect-intervalle-equipements).
     'amenities_label' => 'Équipements',

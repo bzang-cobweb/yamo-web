@@ -6,9 +6,9 @@
 return [
     'tabs' => [
         'home' => 'Accueil',
-        // L'onglet de recherche des offres (décision 2026-11-23-onglet-recherche).
+        // L'onglet de recherche des annonces (décision 2026-11-23-onglet-recherche).
         'search' => 'Recherche',
-        // L'onglet à l'icône du logo : réservations, favoris, offres, partenaires (demande du 2026-12-01).
+        // L'onglet à l'icône du logo : réservations, favoris, annonces, partenaires (demande du 2026-12-01).
         'space' => 'Mon espace',
         'profile' => 'Profil',
     ],
@@ -35,7 +35,7 @@ return [
         'guest' => [
             'notifications' => 'Connectez-vous pour suivre vos réservations et vos messages.',
             'notificationsSubtitle' => 'Vos réservations et vos messages arrivent ici.',
-            'profile' => 'Connectez-vous pour gérer vos réservations et vos offres.',
+            'profile' => 'Connectez-vous pour gérer vos réservations et vos annonces.',
             'profileSubtitle' => 'Connectez-vous ou créez votre compte.',
         ],
         // Le panneau « Se connecter ou s'inscrire » (décision 2026-11-28-connexion-panneau).

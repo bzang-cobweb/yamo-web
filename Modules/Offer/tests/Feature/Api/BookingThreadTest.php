@@ -339,7 +339,7 @@ class BookingThreadTest extends TestCase
                 ['key' => 'total', 'label' => 'Total', 'value' => (string) $booking->formattedTotal('fr')],
             ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['offer', 'host', 'member', 'phone', 'email', 'contact'], true))));
             // En tête, l'offre, en lien vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
-            $this->assertSame(['key' => 'offer', 'label' => 'Offre', 'value' => $this->offer->getTranslation('title', 'fr'), 'link' => '/offers/'.$this->offer->getKey()], $page['booking']['lines'][0]);
+            $this->assertSame(['key' => 'offer', 'label' => 'Annonce', 'value' => $this->offer->getTranslation('title', 'fr'), 'link' => '/offers/'.$this->offer->getKey()], $page['booking']['lines'][0]);
         }
 
         // L'adresse du logement, avant les dates (décision 2026-11-21-detail-reservation-adresse).
@@ -625,7 +625,7 @@ class BookingThreadTest extends TestCase
         // Les boutons s'ouvrent en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
         $this->assertSame(['sheet', 'sheet'], [$footer($this->owner)['opens_in'], $footer($this->owner)['secondary']['opens_in']]);
         // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
-        $this->assertSame(["Voir l'offre", '/offers/'.$booking->offer_id], [$page['header']['link']['label'], $page['header']['link']['link']]);
+        $this->assertSame(["Voir l'annonce", '/offers/'.$booking->offer_id], [$page['header']['link']['label'], $page['header']['link']['link']]);
         $groups = collect($page['data'])->keyBy('key');
         $this->assertSame(['Dates', 'Client', 'Prix'], [$groups['group-dates']['label'], $groups['group-contact']['label'], $groups['group-price']['label']]);
         $this->assertSame('/members/'.$this->guest->getKey(), $groups['group-contact']['link']);

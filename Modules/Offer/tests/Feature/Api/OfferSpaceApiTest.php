@@ -97,7 +97,7 @@ class OfferSpaceApiTest extends TestCase
 
         $page = $this->asUser($owner)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json();
         [$title, $line] = OfferCardTitle::of($offer->fresh(), 'fr');
-        $this->assertSame(['Offre', $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
+        $this->assertSame(['Annonce', $title, $line, 1, true], [$page['title'], $page['header']['title'], $page['header']['subtitle'], $page['header']['subtitle_lines'], $page['header']['image_placeholder']]);
         // La photo en rectangle aux coins arrondis, comme la page d'une réservation (décision 2026-12-11-page-offre-photo-rectangle).
         $this->assertSame('rounded', $page['header']['image_shape']);
         // Ses deux pastilles, comme sur sa carte de « Mes offres » : son statut, puis, publiée, son affichage.
@@ -237,9 +237,9 @@ class OfferSpaceApiTest extends TestCase
         // « Supprimer l'offre » dans la barre, le titre de l'offre en titre du formulaire (« titre du formulaire le titre de
         // l'offre », « pas du panel »).
         $this->assertSame([OfferCardTitle::of($draft, 'fr')[0], implode("\n", array_filter([OfferCardTitle::of($draft, 'fr')[1], $draft->addressLine()]))], [$form['title'], $form['subtitle']]);
-        $this->assertSame(["Supprimer l'offre", 'Supprimer', 'DELETE', true, 'back'], [$form['navigation_title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
+        $this->assertSame(["Supprimer l'annonce", 'Supprimer', 'DELETE', true, 'back'], [$form['navigation_title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
         // Ses conséquences : disparue de « Mes offres », des recherches et des favoris, sa place de pack libérée, sans retour.
-        $this->assertStringStartsWith("Elle n'apparaîtra plus dans « Mes offres »", $form['description']);
+        $this->assertStringStartsWith("Elle n'apparaîtra plus dans « Mes annonces »", $form['description']);
         $this->assertStringContainsString('Vous ne pourrez pas la récupérer.', $form['description']);
         $this->asUser($this->member())->getJson('/api/v1/forms/offer.delete?record='.$draft->getKey())->assertNotFound();
 

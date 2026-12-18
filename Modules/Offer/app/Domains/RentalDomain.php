@@ -286,6 +286,11 @@ class RentalDomain extends Domain
                 ->label(__('offer::rental.bathrooms'))
                 ->visibleWhen('property_type', self::buildingTypes())
                 ->rules(['integer', 'min:0', 'max:20']),
+            // Comme les salles de bain : facultatif, pas pour un terrain (décision 2026-12-18-cuisines).
+            Field::number('kitchens')
+                ->label(__('offer::rental.kitchens'))
+                ->visibleWhen('property_type', self::buildingTypes())
+                ->rules(['integer', 'min:0', 'max:20']),
             // Les cases de « Équipements » : wifi, parking… caméras, forage, groupe électrogène (décision 2026-11-25-equipements-en-categories).
             $this->flagField('feature_flags')->visibleWhen('property_type', self::buildingTypes()),
             // Un terrain à vendre : son titre foncier, oui ou non (décision 2026-12-06-contrat-vente).
@@ -563,7 +568,7 @@ class RentalDomain extends Domain
         return [
             // « Présentation » (décision 2026-11-19-etape-1-presentation).
             ['title' => __('offer::rental.steps.presentation'), 'fields' => ['property_type', 'rental_type', 'category_id', 'title', 'description']],
-            ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'feature_flags', 'land_title']],
+            ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
             ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
