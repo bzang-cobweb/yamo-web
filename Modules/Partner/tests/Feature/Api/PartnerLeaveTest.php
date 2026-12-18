@@ -70,9 +70,11 @@ class PartnerLeaveTest extends TestCase
         $leave = ['Quitter le partenaire', 'destructive', ['form' => 'partner.leave', 'record' => (string) $partner->getKey()]];
         $this->assertSame([$leave], $actions($helper));
         $this->assertSame(['Inviter un membre', $leave], [$actions($admin)[0][0], $actions($admin)[1]]);
-        // Son formulaire : son nom, ce qui change, « Quitter » en rouge.
+        // Son formulaire : son nom sous la barre (décision 2026-12-18-partenaire-nom-sous-la-barre), ce qui change,
+        // « Quitter » en rouge.
         $form = $this->asUser($helper)->getJson('/api/v1/forms/partner.leave?record='.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame(['Quitter le partenaire', 'Chez Awa', 'Quitter', 'DELETE', true, 'profile'], [$form['navigation_title'], $form['title'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
+        $this->assertNull($form['title'] ?? null);
+        $this->assertSame(['Quitter le partenaire', 'Chez Awa', 'Quitter', 'DELETE', true, 'profile'], [$form['navigation_title'], $form['navigation_subtitle'], $form['submit']['label'], $form['submit']['method'], $form['submit']['destructive'], $form['submit']['success']['action']]);
         $this->assertStringStartsWith('Vous ne verrez plus sa page', $form['description']);
 
         $this->asUser($helper)->deleteJson('/api/v1/partners/'.$partner->getKey().'/membership')->assertNoContent();

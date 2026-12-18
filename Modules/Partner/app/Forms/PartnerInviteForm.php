@@ -41,9 +41,22 @@ class PartnerInviteForm extends Form
         return $this->identifierFields();
     }
 
-    public function title(): string
+    /** « Inviter un membre » dans la barre, son nom dessous (décision 2026-12-18-partenaire-nom-sous-la-barre). */
+    public function navigationTitle(): string
     {
         return (string) __('partner::partner.invitation.invite');
+    }
+
+    public function navigationSubtitle(): ?string
+    {
+        $name = trim((string) $this->partner?->getTranslation('name', app()->getLocale()));
+
+        return $name === '' ? null : $name;
+    }
+
+    public function title(): ?string
+    {
+        return null;
     }
 
     /** « Elle recevra une invitation à rejoindre … ; son nom ne vous sera montré que si elle accepte. » */

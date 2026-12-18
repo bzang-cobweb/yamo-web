@@ -55,8 +55,8 @@ final class PartnerLeaveForm extends Form
         return (string) __('partner::partner.member.leave_title');
     }
 
-    /** Son nom. */
-    public function title(): ?string
+    /** Son nom, sous le titre de la barre (décision 2026-12-18-partenaire-nom-sous-la-barre). */
+    public function navigationSubtitle(): ?string
     {
         $name = trim((string) $this->partner?->getTranslation('name', app()->getLocale()));
 

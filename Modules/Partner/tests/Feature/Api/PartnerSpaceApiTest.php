@@ -156,7 +156,7 @@ class PartnerSpaceApiTest extends TestCase
         $remove = collect($page['data'])->firstWhere('key', 'remove');
         $this->assertSame(['remove', 'Supprimer', 'partner.delete', (string) $partner->getKey(), 'sheet', true], [$remove['key'], $remove['label'], $remove['form'], $remove['record'], $remove['opens_in'], $remove['destructive']]);
         $delete = $this->asUser($admin)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertOk()->json('data');
-        $this->assertSame(['Supprimer le partenaire', $partner->getTranslation('name', 'fr'), 'Supprimer', 'DELETE', true, 'back', true], [$delete['navigation_title'], $delete['title'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['destructive'], $delete['submit']['success']['action'], $delete['fit_content']]);
+        $this->assertSame(['Supprimer le partenaire', $partner->getTranslation('name', 'fr'), 'Supprimer', 'DELETE', true, 'back', true], [$delete['navigation_title'], $delete['navigation_subtitle'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['destructive'], $delete['submit']['success']['action'], $delete['fit_content']]);
         $this->assertNotSame('', $delete['description']);
         // Un compte rattaché sans être administrateur : « Voir la page publique » seul, ni « Supprimer », ni son formulaire.
         $this->assertSame(['public'], array_column($this->asUser($helper)->getJson($menu)->assertOk()->json('menu'), 'key'));
@@ -280,6 +280,11 @@ class PartnerSpaceApiTest extends TestCase
 
         // « Statistiques » : ses vues et ses clics.
         $this->assertSame([['Vues', '63'], ['Clics', '4']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
+        // Son nom sous le titre des deux panneaux, à la hauteur de leurs lignes (décision 2026-12-18-partenaire-nom-sous-la-barre).
+        foreach (['.history', '.stats'] as $page) {
+            $panel = $this->asUser($admin)->getJson($menu.$page)->json();
+            $this->assertSame([$partner->getTranslation('name', 'fr'), true], [$panel['subtitle'], $panel['fit_content']]);
+        }
     }
 
     public function test_the_member_panel_is_a_served_form(): void
@@ -314,18 +319,18 @@ class PartnerSpaceApiTest extends TestCase
         $phone = collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'phone');
         $this->assertSame([null, 'tel:+237670000005'], [$phone['prefix'] ?? null, $phone['url']]);
         $this->assertStringNotContainsString('•', (string) $phone['label']);
-        // Pour un administrateur : « Attribuer rôle administrateur », un lien (décision 2026-12-13-membre-administrateur-en-lien),
-        // enregistré aussitôt, puis rechargé.
-        $this->assertSame(['link', 'Attribuer rôle administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
+        // Pour un administrateur : « Attribuer rôle administrateur », un bouton (décision
+        // 2026-12-18-membre-administrateur-en-bouton), enregistré aussitôt, puis rechargé.
+        $this->assertSame(['button', 'Attribuer rôle administrateur', 'PATCH', ['is_admin' => true], 'reload'], [$actions['admin']['type'], $actions['admin']['label'], $actions['admin']['submission']['method'], $actions['admin']['submission']['body'], $actions['admin']['submission']['success']['action']]);
         // « Retirer membre » : en rouge, après confirmation, puis le panneau se ferme.
         $this->assertSame(['Retirer membre', 'Retirer ce membre du groupe ?', true, 'DELETE', 'back'], [$actions['remove']['label'], $actions['remove']['confirm'], $actions['remove']['destructive'], $actions['remove']['submission']['method'], $actions['remove']['submission']['success']['action']]);
 
         // Fait administrateur : « Retirer rôle administrateur ».
         $this->asUser($admin)->patchJson('/api'.$actions['admin']['submission']['endpoint'], $actions['admin']['submission']['body'])->assertNoContent();
         $unmake = collect($form($admin, $helper)->json('data.after_submit'))->firstWhere('key', 'admin');
-        // En rouge, comme « Attribuer rôle administrateur ».
-        $this->assertSame(['Retirer rôle administrateur', true], [$unmake['label'], $unmake['destructive'] ?? false]);
-        $this->assertTrue($actions['admin']['destructive'] ?? false);
+        // Un bouton, comme « Attribuer rôle administrateur », plus en rouge (décision 2026-12-18-membre-administrateur-en-bouton).
+        $this->assertSame(['Retirer rôle administrateur', 'button', false], [$unmake['label'], $unmake['type'], $unmake['destructive'] ?? false]);
+        $this->assertFalse($actions['admin']['destructive'] ?? false);
 
         // Son propre panneau, ou celui d'un compte qui n'est pas administrateur : ni « Administrateur » ni « Retirer ».
         $this->assertSame([], collect($form($admin, $admin)->json('data.after_submit'))->whereIn('key', ['admin', 'remove'])->all());

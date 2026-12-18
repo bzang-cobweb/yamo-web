@@ -328,7 +328,8 @@ final class PartnerSpaceMenu
             ? [$this->row('none', __('partner::partner.notify.changes.none'), null)]
             : array_map(fn (array $line): array => $this->row($line['key'], $line['label'], $line['value'], $line['link'] ?? null), $lines);
 
-        return ['title' => __('partner::partner.notify.changes.menu'), 'data' => array_values($rows)];
+        // Son nom sous le titre, le panneau à la hauteur de ses lignes (décision 2026-12-18-partenaire-nom-sous-la-barre).
+        return ['title' => __('partner::partner.notify.changes.menu'), 'subtitle' => self::panelSubtitle($partner), 'fit_content' => true, 'data' => array_values($rows)];
     }
 
     /**
@@ -341,10 +342,19 @@ final class PartnerSpaceMenu
         $views = (int) $partner->views_count;
         $clicks = (int) $partner->clicks_count;
 
-        return ['title' => __('partner::mobile.partners.statistics'), 'data' => [
+        // Comme « Historique » : son nom sous le titre, à la hauteur de ses lignes.
+        return ['title' => __('partner::mobile.partners.statistics'), 'subtitle' => self::panelSubtitle($partner), 'fit_content' => true, 'data' => [
             $this->row('views', __('partner::mobile.partners.views'), (string) $views, null, ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('partner::mobile.partners.clicks'), (string) $clicks, null, ['ios' => 'hand.tap', 'android' => 'touch_app']),
         ]];
+    }
+
+    /** Son nom, sous le titre d'un panneau ; sans nom, rien. */
+    private static function panelSubtitle(Partner $partner): ?string
+    {
+        $name = trim((string) $partner->getTranslation('name', app()->getLocale()));
+
+        return $name === '' ? null : $name;
     }
 
     /**

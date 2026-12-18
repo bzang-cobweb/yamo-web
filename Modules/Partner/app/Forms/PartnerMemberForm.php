@@ -163,11 +163,9 @@ class PartnerMemberForm extends Form
         }
         $parameters = ['partner' => $partner->getKey(), 'user' => $member->getKey()];
         $admin = $partner->hasAdmin($member->getKey());
-        // Un lien, comme « Retirer membre », pas un bouton (décision 2026-12-13-membre-administrateur-en-lien).
-        $actions[] = FormAction::link($admin ? __('partner::partner.member.unmake_admin') : __('partner::partner.member.make_admin'))
+        // Un bouton, plus un lien (décision 2026-12-18-membre-administrateur-en-bouton) ; « Retirer membre » reste un lien rouge.
+        $actions[] = FormAction::button($admin ? __('partner::partner.member.unmake_admin') : __('partner::partner.member.make_admin'))
             ->key('admin')
-            // En rouge, l'un comme l'autre (décision 2026-12-13-membre-administrateur-en-lien).
-            ->destructive()
             ->spaced()
             ->submission(Submission::toRoute('api.v1.partners.members.update', SuccessAction::RELOAD, $admin ? __('partner::partner.member.admin_unmade') : __('partner::partner.member.admin_made'), parameters: $parameters))
             ->body(['is_admin' => ! $admin]);
