@@ -1230,8 +1230,8 @@ class DemoSeeder extends Seeder
         ['Appartement meublé haut standing', 'Upscale furnished flat', 'furnished', 'apartment', 95, 4, 3, 60000, 0],
         ['Studio à Bonamoussadi', 'Studio in Bonamoussadi', 'long_term', 'studio', 25, 1, 0, 80000, 5000],
         ['Appartement 3 pièces en préparation', '3-room flat (draft)', 'long_term', 'apartment', 80, 3, 2, 220000, 12000],
-        ['Chambre meublée (brouillon)', 'Furnished room (draft)', 'shared', 'room', 13, 1, 1, 50000, 3000],
-        ['Ancien studio meublé (archivé)', 'Former furnished studio (archived)', 'furnished', 'studio', 27, 1, 0, 22000, 0],
-        ['Ancienne maison à louer (archivée)', 'Former house for rent (archived)', 'long_term', 'house', 140, 5, 3, 380000, 20000],
+        ['Chambre meublée à Bonamoussadi', 'Furnished room in Bonamoussadi', 'shared', 'room', 13, 1, 1, 50000, 3000],
+        ['Studio meublé au centre de Yaoundé', 'Furnished studio in central Yaoundé', 'furnished', 'studio', 27, 1, 0, 22000, 0],
+        ['Maison à louer à Bastos', 'House for rent in Bastos', 'long_term', 'house', 140, 5, 3, 380000, 20000],
     ];
 }
