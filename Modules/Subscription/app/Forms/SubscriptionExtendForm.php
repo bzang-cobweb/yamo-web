@@ -223,9 +223,12 @@ class SubscriptionExtendForm extends Form
     /** Comment se paie un abonnement payant. */
     public function description(): ?string
     {
-        // Une mise en avant : à quoi elle sert et son paiement.
+        // Une mise en avant : à quoi elle sert et son paiement ; la première, ouverte directement depuis la page de l'annonce,
+        // l'explique en détail (« pourquoi il y a 2 pages pour mettre à la une », décision 2026-12-19-mise-en-avant-directe).
         if ($this->isPromotion()) {
-            return (string) __('subscription::subscription.promotion.'.$this->type.'.intro');
+            $first = $this->target instanceof Packable && $this->target->packIdFor((string) $this->type) === null;
+
+            return (string) __('subscription::subscription.promotion.'.$this->type.($first ? '.details' : '.intro'));
         }
         // Choisir un pack ne se paie pas.
         if ($this->target === null || $this->target instanceof Packable) {

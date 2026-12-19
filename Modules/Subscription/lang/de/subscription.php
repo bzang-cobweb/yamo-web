@@ -317,13 +317,19 @@ return [
             'label' => 'Hervorgehoben',
             'title' => 'Abonnement Hervorgehoben',
             'intro' => 'Ihr Inserat erscheint während der Laufzeit im Block „Hervorgehoben“ der Startseite und oben in der Suche. Ein kostenpflichtiger Tarif wird außerhalb der App bezahlt; die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "Mit diesem Abo wird Ihre Anzeige während der gewählten Dauer hervorgehoben:\n• sie erscheint im Block „Im Fokus“ oben auf der Startseite, den alle Besucher ihres Landes sehen; die Anzeigen dieses Blocks werden bei jeder Anzeige zufällig aus den hervorgehobenen gezogen: Gibt es mehr als Plätze, ist Ihre nicht jedes Mal dabei;\n• sie steht in der Suche ganz oben, vor den anderen Anzeigen;\n• am Ende kehrt sie an ihren gewohnten Platz zurück, ohne etwas zu verlieren.\nSie muss veröffentlicht und angezeigt sein (in einem laufenden Paket), um hervorgehoben zu werden. Wählen Sie ein Angebot mit „Hervorheben“: ein kostenpflichtiges Angebot wird außerhalb der App mit seiner Referenz bezahlt, und die Hervorhebung beginnt nach Zahlungseingang.",
             'buy' => 'Hervorheben',
             'until' => 'Hervorgehoben bis :date',
         ],
         'offer_boosted' => [
             'label' => 'In der Region hervorgehoben',
             'title' => 'Abonnement In der Region hervorgehoben',
-            'intro' => 'Ihr Inserat steht während der Laufzeit vorne im Karussell seiner Region auf der Startseite. Ein kostenpflichtiger Tarif wird außerhalb der App bezahlt; die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            'intro' => 'Ihr Inserat steht während der Laufzeit vorne im Karussell seiner Region auf der Startseite und in der Suche seiner Region, nach den Anzeigen „Im Fokus“. Ein kostenpflichtiger Tarif wird außerhalb der App bezahlt; die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "Mit diesem Abo wird Ihre Anzeige während der gewählten Dauer in ihrer Region hervorgehoben:\n• sie steht ganz vorne im Karussell ihrer Region auf der Startseite, das Besucher sehen, die in dieser Region suchen;\n• sie steht in der Suche ihrer Region ganz oben, direkt nach den Anzeigen „Im Fokus“;\n• sie bleibt dort vor den anderen Anzeigen der Region; die hervorgehobenen Anzeigen werden bei jeder Anzeige zufällig untereinander gezogen: Gibt es mehr als Plätze, ist Ihre nicht jedes Mal dabei;\n• am Ende kehrt sie an ihren gewohnten Platz zurück, ohne etwas zu verlieren.\nSie muss veröffentlicht und angezeigt sein (in einem laufenden Paket), um hervorgehoben zu werden. Wählen Sie ein Angebot mit „In der Region hervorheben“: ein kostenpflichtiges Angebot wird außerhalb der App mit seiner Referenz bezahlt, und die Hervorhebung beginnt nach Zahlungseingang.",
             'buy' => 'In der Region hervorheben',
             'until' => 'In der Region hervorgehoben bis :date',
         ],

@@ -317,13 +317,19 @@ return [
             'label' => 'Featured',
             'title' => 'Featured subscription',
             'intro' => 'Your listing appears in the “Featured” block of the home page and at the top of the search for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "With this subscription, your listing is promoted for the whole period you choose:\n• it appears in the “Featured” block at the top of the home page, seen by every visitor in its country; the listings in this block are drawn at random from the featured ones each time it is shown: when there are more of them than places, yours is not there every time;\n• it comes first in search results, ahead of other listings;\n• at the end, it returns to its usual place, losing nothing.\nIt must be published and displayed (in a running pack) to be promoted. Choose a plan with “Feature”: a paid plan is paid outside the app with its reference, and the promotion starts as soon as the payment is received.",
             'buy' => 'Feature',
             'until' => 'Featured until :date',
         ],
         'offer_boosted' => [
             'label' => 'Featured in the region',
             'title' => 'Featured in the region subscription',
-            'intro' => "Your listing comes first in its region's carousel on the home page for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.",
+            'intro' => "Your listing comes first in its region's carousel on the home page and in search results in its region, after the “Featured” listings, for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.",
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "With this subscription, your listing is promoted in its region for the whole period you choose:\n• it comes first in its region's carousel on the home page, the one visitors looking in that region see;\n• it comes first in search results in its region, right after the “Featured” listings;\n• it stays ahead of the region's other listings; featured listings are drawn at random among themselves each time it is shown: when there are more of them than places, yours is not there every time;\n• at the end, it returns to its usual place, losing nothing.\nIt must be published and displayed (in a running pack) to be promoted. Choose a plan with “Feature in the region”: a paid plan is paid outside the app with its reference, and the promotion starts as soon as the payment is received.",
             'buy' => 'Feature in the region',
             'until' => 'Featured in the region until :date',
         ],

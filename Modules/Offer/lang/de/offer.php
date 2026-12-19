@@ -117,7 +117,7 @@ return [
     'clicks_count' => 'Klicks',
     'featured_help' => 'Sein Paket „Hervorgehoben“ und dessen Ende: das Inserat steht bis einschließlich zu diesem Tag im Block „Hervorgehoben“ der Startseite und oben in der Suche. Der Eigentümer kauft es als Paket.',
     'boosted_until' => 'In der Region hervorgehoben bis',
-    'boosted_help' => 'Sein Paket „In der Region hervorgehoben“ und dessen Ende: das Inserat steht bis einschließlich zu diesem Tag vorne im Karussell seiner Region auf der Startseite. Der Eigentümer kauft es als Paket.',
+    'boosted_help' => 'Sein Paket „In der Region hervorgehoben“ und dessen Ende: das Inserat steht bis einschließlich zu diesem Tag vorne im Karussell seiner Region auf der Startseite und in der Suche seiner Region, nach den hervorgehobenen Anzeigen. Der Eigentümer kauft es als Paket.',
     'favorites' => [
         'title' => 'Meine Favoriten',
         'empty' => 'Noch keine Favoriten. Tippen Sie auf das Herz eines Angebots, um es hier wiederzufinden.',
@@ -187,6 +187,8 @@ return [
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
     'show_address' => 'Adresse anzeigen',
     'show_address_help' => 'Sonst zeigt die Seite des Angebots seinen Standort nicht.',
+    // Le bien et la transaction, en lecture seule en édition (décision 2026-12-19-bien-et-transaction-fixes).
+    'fixed_on_edit' => 'Bei der Erstellung der Anzeige gewählt: ändert sich nicht mehr.',
     'phone' => 'Kontakttelefon',
     'contact_help' => 'Wird dem Gast in seiner Buchung angezeigt, sobald sie angenommen ist; leer, die Ihres Kontos.',
     'indication' => 'Wegbeschreibung',

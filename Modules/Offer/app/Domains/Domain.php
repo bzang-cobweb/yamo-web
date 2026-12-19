@@ -125,6 +125,18 @@ abstract class Domain
     }
 
     /**
+     * Les attributs choisis à la création, qu'on ne change plus en éditant l'annonce, publiée ou non (« quand on édite une
+     * annonce, on ne peut plus changer le bien et la transaction », décision 2026-12-19-bien-et-transaction-fixes) ;
+     * aucun par défaut.
+     *
+     * @return list<string>
+     */
+    public function fixedOnEdit(): array
+    {
+        return [];
+    }
+
+    /**
      * La qualité de l'annonce (décision 2026-12-11-qualite-de-l-annonce) : chaque critère, le champ de l'étape où le
      * compléter, s'il est rempli et ce qu'il faut faire sinon. Aucun par défaut.
      *

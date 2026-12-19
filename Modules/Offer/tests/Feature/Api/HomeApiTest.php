@@ -103,6 +103,28 @@ class HomeApiTest extends TestCase
         $this->assertFalse($past->fresh()->isBoosted());
     }
 
+    public function test_the_search_of_a_region_shows_featured_then_boosted_offers_first(): void
+    {
+        // « faut-il aussi que les mises en vedette passent en tête de la recherche ? » → « oui » (décision
+        // 2026-12-19-vedette-en-tete-de-la-recherche) : d'abord « À la une », puis « En vedette » de la région, chacune la
+        // fin la plus lointaine d'abord, puis les autres.
+        $littoral = Region::factory()->create(['country_id' => $this->cameroon->getKey(), 'position' => 1]);
+        $centre = Region::factory()->create(['country_id' => $this->cameroon->getKey(), 'position' => 2]);
+        $douala = Address::factory()->for($this->cameroon)->create(['city' => 'Douala', 'region_id' => $littoral->getKey()]);
+        $yaounde = Address::factory()->for($this->cameroon)->create(['city' => 'Yaoundé', 'region_id' => $centre->getKey()]);
+        $plain = Offer::factory()->at($douala)->create(['status' => 'published']);
+        $boostedSoon = Offer::factory()->at($douala)->boostedUntil(today()->addDay())->create(['status' => 'published']);
+        $boostedLater = Offer::factory()->at($douala)->boostedUntil(today()->addWeek())->create(['status' => 'published']);
+        $featured = Offer::factory()->at($douala)->featuredUntil(today()->addDay())->create(['status' => 'published']);
+        $elsewhere = Offer::factory()->at($yaounde)->boostedUntil(today()->addMonth())->create(['status' => 'published']);
+        $newer = Offer::factory()->at($douala)->create(['status' => 'published']);
+
+        $ids = array_column($this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse?filter[region]='.$littoral->getKey())->assertOk()->json('data.items'), 'id');
+        $this->assertSame(array_map(fn (Offer $offer): string => (string) $offer->getKey(), [$featured, $boostedLater, $boostedSoon, $newer, $plain]), $ids);
+        // Celle d'une autre région, dans la sienne seulement.
+        $this->assertNotContains((string) $elsewhere->getKey(), $ids);
+    }
+
     public function test_a_carousel_draws_among_the_most_recent_offers_of_its_region_only(): void
     {
         // Décision 2026-11-25-accueil-a-grande-echelle : au plus 200 offres, les plus récentes.

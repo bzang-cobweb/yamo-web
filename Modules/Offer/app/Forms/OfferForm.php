@@ -356,7 +356,10 @@ class OfferForm extends Form
             return $field;
         }
         if (count($allowed) === 1) {
-            return $field->default($allowed[0])->readonly()->help(__('offer::rental.fixed_once_published'));
+            // Choisi à la création (le bien, la transaction) ; sinon une vente publiée.
+            $help = in_array($field->name, $this->domain()->fixedOnEdit(), true) ? 'offer::offer.fixed_on_edit' : 'offer::rental.fixed_once_published';
+
+            return $field->default($allowed[0])->readonly()->help(__($help));
         }
 
         return $field->onlyOptions($allowed)->help(__('offer::rental.rent_once_published'));
@@ -370,8 +373,20 @@ class OfferForm extends Form
     private function valuesOncePublished(): array
     {
         $offer = $this->offer;
+        if ($offer === null) {
+            return [];
+        }
+        $values = $offer->published_at === null ? [] : $this->domain()->valuesOncePublished($offer);
+        // En édition, publiée ou non : le bien et la transaction restent ceux de la création (décision
+        // 2026-12-19-bien-et-transaction-fixes).
+        foreach ($this->domain()->fixedOnEdit() as $name) {
+            $current = $offer->detail($name);
+            if (is_scalar($current) && (string) $current !== '') {
+                $values[$name] = [(string) $current];
+            }
+        }
 
-        return $offer?->published_at === null ? [] : $this->domain()->valuesOncePublished($offer);
+        return $values;
     }
 
     /**

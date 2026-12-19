@@ -117,7 +117,7 @@ return [
     'clicks_count' => 'Clicks',
     'featured_help' => 'Its “Featured” pack and its end: the listing is in the “Featured” block of the home page and at the top of the search until that day included. The owner buys it as a pack.',
     'boosted_until' => 'Featured in the region until',
-    'boosted_help' => 'Its “Featured in the region” pack and its end: the listing comes first in its region\'s carousel on the home page until that day included. The owner buys it as a pack.',
+    'boosted_help' => 'Its “Featured in the region” pack and its end: the listing comes first in its region\'s carousel on the home page and in search results in its region, after the “Featured” listings, until that day included. The owner buys it as a pack.',
     'favorites' => [
         'title' => 'My favorites',
         'empty' => 'No favorites yet. Tap the heart of an offer to find it here.',
@@ -187,6 +187,8 @@ return [
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-offre).
     'show_address' => 'Show the address',
     'show_address_help' => 'Otherwise, the offer page does not show its location.',
+    // Le bien et la transaction, en lecture seule en édition (décision 2026-12-19-bien-et-transaction-fixes).
+    'fixed_on_edit' => 'Chosen when the listing was created: it no longer changes.',
     'phone' => 'Contact phone',
     'contact_help' => 'Shown to the guest from their booking once accepted; if empty, the one of your account.',
     'indication' => 'Directions to the address',

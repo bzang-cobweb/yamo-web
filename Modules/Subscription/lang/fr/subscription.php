@@ -323,13 +323,19 @@ return [
             'label' => 'À la une',
             'title' => 'Abonnement À la une',
             'intro' => "Votre annonce apparaît dans le bloc « À la une » de l'accueil et en tête de la recherche pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "Avec cet abonnement, votre annonce est mise en avant pendant toute la durée choisie :\n• elle apparaît dans le bloc « À la une », en haut de l'accueil, que voient tous les visiteurs de son pays ; les annonces de ce bloc sont tirées au hasard parmi celles à la une à chaque affichage : quand elles sont plus nombreuses que les places, la vôtre n'y figure pas à chaque fois ;\n• elle passe en tête de la recherche, avant les autres annonces ;\n• à la fin, elle retrouve sa place habituelle, sans rien perdre.\nElle doit être publiée et affichée (dans un pack en cours) pour être mise en avant. Choisissez une formule avec « Mettre à la une » : une formule payante se règle hors de l'application avec sa référence, et la mise en avant démarre dès réception du paiement.",
             'buy' => 'Mettre à la une',
             'until' => "À la une jusqu'au :date",
         ],
         'offer_boosted' => [
             'label' => 'En vedette dans la région',
             'title' => 'Abonnement En vedette dans la région',
-            'intro' => "Votre annonce passe en tête du carrousel de sa région sur l'accueil pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            'intro' => "Votre annonce passe en tête du carrousel de sa région sur l'accueil et de la recherche dans sa région, après les annonces « À la une », pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
+            // 2026-12-19-mise-en-avant-explication).
+            'details' => "Avec cet abonnement, votre annonce est mise en avant dans sa région pendant toute la durée choisie :\n• elle passe en tête du carrousel de sa région sur l'accueil, celui que voient les visiteurs qui cherchent dans cette région ;\n• elle passe en tête de la recherche dans sa région, juste après les annonces « À la une » ;\n• elle y reste devant les autres annonces de la région ; les annonces en vedette sont tirées au hasard entre elles à chaque affichage : quand elles sont plus nombreuses que les places, la vôtre n'y figure pas à chaque fois ;\n• à la fin, elle retrouve sa place habituelle, sans rien perdre.\nElle doit être publiée et affichée (dans un pack en cours) pour être mise en avant. Choisissez une formule avec « Mettre en vedette dans la région » : une formule payante se règle hors de l'application avec sa référence, et la mise en avant démarre dès réception du paiement.",
             'buy' => 'Mettre en vedette dans la région',
             'until' => "En vedette jusqu'au :date",
         ],

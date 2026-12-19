@@ -117,7 +117,7 @@ return [
     'clicks_count' => 'Clics',
     'featured_help' => 'Son pack « À la une » et sa fin : l\'annonce est dans le bloc « À la une » de l\'accueil et en tête de la recherche jusqu\'à ce jour inclus. Le propriétaire l\'achète comme un pack.',
     'boosted_until' => "En vedette dans la région jusqu'au",
-    'boosted_help' => 'Son pack « En vedette dans la région » et sa fin : l\'annonce passe en tête du carrousel de sa région sur l\'accueil jusqu\'à ce jour inclus. Le propriétaire l\'achète comme un pack.',
+    'boosted_help' => 'Son pack « En vedette dans la région » et sa fin : l\'annonce passe en tête du carrousel de sa région sur l\'accueil et de la recherche dans sa région, après les annonces « À la une », jusqu\'à ce jour inclus. Le propriétaire l\'achète comme un pack.',
     'favorites' => [
         'title' => 'Mes favoris',
         'empty' => "Aucun favori pour l'instant. Touchez le cœur d'une annonce pour la retrouver ici.",
@@ -187,6 +187,8 @@ return [
     // Indications sur l'adresse (décision 2026-11-19-description-adresse-annonce).
     'show_address' => 'Afficher l\'adresse',
     'show_address_help' => 'Sinon, la fiche de l\'annonce ne montre pas sa localisation.',
+    // Le bien et la transaction, en lecture seule en édition (décision 2026-12-19-bien-et-transaction-fixes).
+    'fixed_on_edit' => "Choisi à la création de l'annonce : il ne change plus.",
     'phone' => 'Téléphone de contact',
     'contact_help' => 'Montré au client depuis sa réservation, une fois acceptée ; vide, celui de votre compte.',
     'indication' => "Indications sur l'adresse",

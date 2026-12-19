@@ -493,8 +493,12 @@ final class OfferSpaceMenu
             $pack !== null && ! $pack->isRunning() ? $pack->periodLabel($locale) : null,
             $pending !== null ? (string) __('subscription::subscription.card_pending') : null,
         ]));
-        // Sa page « Abonnement », toujours (décision 2026-12-18-mise-en-avant-page-abonnement).
-        $target = ['menu' => self::name($offer).'.'.$type];
+        // Sans abonnement encore : ses formules directement, dans un panneau, l'explication en tête (« pourquoi il y a 2
+        // pages pour mettre à la une », décision 2026-12-19-mise-en-avant-directe) ; sinon sa page « Abonnement » (décision
+        // 2026-12-18-mise-en-avant-page-abonnement).
+        $target = $pack === null && $extend !== null
+            ? ['form' => SubscriptionExtendForm::name(), 'record' => $extend, 'opens_in' => 'sheet']
+            : ['menu' => self::name($offer).'.'.$type];
 
         return $this->entry($type, $label, $icon, $line, $target);
     }
@@ -522,7 +526,9 @@ final class OfferSpaceMenu
             return [
                 ...$base,
                 'header' => ['tags' => []],
-                'data' => [$this->row('none', (string) __('subscription::subscription.promotion.none'), (string) __('subscription::subscription.promotion.'.$type.'.intro'), ['ios' => 'creditcard', 'android' => 'credit_card'])],
+                // À quoi sert l'abonnement, en détail, sans icône (« bien expliquer dans le détail à quoi va servir cet
+                // abonnement et enlever l'icône dans ce bloc », décision 2026-12-19-mise-en-avant-explication).
+                'data' => [['key' => 'none', 'label' => (string) __('subscription::subscription.promotion.none'), 'description' => (string) __('subscription::subscription.promotion.'.$type.'.details'), 'info' => true]],
                 'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.'.$type.'.buy'), ...$sheet($extend)],
             ];
         }

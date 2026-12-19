@@ -94,20 +94,29 @@ class OfferPromotionPackTest extends TestCase
         $plan = $this->plan(Offer::FEATURED, 1, 10000);
         $this->plan('offer', 1, 500);
 
-        // Sur sa page, après « Pack » : « À la une », « Mettre à la une », qui ouvre sa page « Abonnement » ; sans formule
-        // « En vedette dans la région », pas de ligne.
+        // Sur sa page, après « Pack » : « À la une », « Mettre à la une », qui ouvre directement ses formules en panneau, sans
+        // abonnement encore (décision 2026-12-19-mise-en-avant-directe) ; sans formule « En vedette dans la région », pas de ligne.
         $links = $this->links($owner, $offer);
         $record = Offer::FEATURED.'.'.$offer->getKey();
-        $this->assertSame(['À la une', 'Mettre à la une', 'offer.'.$offer->getKey().'.offer_featured'], [$links['offer_featured']['label'], $links['offer_featured']['description'], $links['offer_featured']['menu']]);
+        $this->assertSame(['À la une', 'Mettre à la une', 'subscription.extend', $record, 'sheet', null], [$links['offer_featured']['label'], $links['offer_featured']['description'], $links['offer_featured']['form'], $links['offer_featured']['record'], $links['offer_featured']['opens_in'], $links['offer_featured']['menu'] ?? null]);
         $this->assertArrayNotHasKey('offer_boosted', $links);
         // Sa page « Abonnement », sans abonnement encore : à quoi il sert, « Mettre à la une » en bas, ses formules en panneau.
         $page = $this->promotionPage($owner, $offer, Offer::FEATURED);
         $this->assertSame(['À la une', $offer->subscriptionTitle('fr'), ['none'], 'Mettre à la une', 'subscription.extend', $record, 'sheet'], [$page['title'], $page['subtitle'], array_column($page['data'], 'key'), $page['footer']['label'], $page['footer']['form'], $page['footer']['record'], $page['footer']['opens_in']]);
+        // Sans abonnement : à quoi il sert, en détail, sans icône (décision 2026-12-19-mise-en-avant-explication).
+        $none = $page['data'][0];
+        $this->assertSame(["Aucun abonnement pour l'instant", null], [$none['label'], $none['icon'] ?? null]);
+        $this->assertStringContainsString("bloc « À la une », en haut de l'accueil", $none['description']);
+        $this->assertStringContainsString('pack en cours', $none['description']);
+        // Le tirage au hasard du bloc, quand elles sont plus nombreuses que les places (« il faut aussi dire qu'elle est
+        // tirée de façon aléatoire »).
+        $this->assertStringContainsString('tirées au hasard', $none['description']);
 
         // Ses formules, comme celles d'un partenaire : sa durée et son prix ; envoyé à sa route, puis la confirmation.
         $form = $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record='.$record)->assertOk()->json('data');
         $this->assertSame(['Mettre à la une', 'Choisir cette formule', '/v1/offers/'.$offer->getKey().'/promote/offer_featured', 'next'], [$form['navigation_title'], $form['submit']['label'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
-        $this->assertSame((string) __('subscription::subscription.promotion.offer_featured.intro'), $form['description']);
+        // La première : l'explication détaillée en tête, celle qu'on lisait sur la page (décision 2026-12-19-mise-en-avant-directe).
+        $this->assertSame((string) __('subscription::subscription.promotion.offer_featured.details'), $form['description']);
         $this->assertSame([[(string) $plan->getKey(), '1 mois']], array_map(fn (array $option): array => [$option['value'], $option['label']], $form['fields'][0]['options']));
 
         // Choisie : son pack à elle, d'une place, en attente de paiement ; son pack de publication et son affichage ne

@@ -99,6 +99,12 @@ class RentalDomain extends Domain
         return ['rental_type' => $this->isSale($offer) ? [RentalTypeEnum::SALE->value] : RentalTypeEnum::rentValues()];
     }
 
+    /** Le bien et la transaction, choisis à la création (décision 2026-12-19-bien-et-transaction-fixes). */
+    public function fixedOnEdit(): array
+    {
+        return ['property_type', 'rental_type'];
+    }
+
     public function isSale(Offer $offer): bool
     {
         return RentalTypeEnum::of($offer)?->isSale() === true;

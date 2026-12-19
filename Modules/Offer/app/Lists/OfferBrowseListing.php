@@ -89,31 +89,43 @@ class OfferBrowseListing extends Listing
     private ?array $pinnedIds = null;
 
     /**
-     * Les vedettes épinglées : les `pinnedLimit()` premières, la date la plus
-     * lointaine d'abord, hors recherche (la même pour toutes les pages).
+     * Les épinglées, dans l'ordre : d'abord celles « À la une », la fin la plus lointaine d'abord ; puis celles « En
+     * vedette dans la région », de même (« faut-il aussi que les mises en vedette passent en tête de la recherche ? » →
+     * « oui », décision 2026-12-19-vedette-en-tete-de-la-recherche) — la recherche se fait dans une seule région, que ses
+     * filtres appliquent aussi aux épinglées. Au plus `pinnedLimit()`, les mêmes pour toutes les pages.
      *
      * @return list<int>
      */
     private function pinnedIds(): array
     {
-        return $this->pinnedIds ??= Offer::query()
-            ->visibleToOthers()
-            ->featured()
-            // La fin de son pack « À la une » la plus lointaine d'abord (contrat 2026-12-18-mise-en-avant-par-packs).
-            ->orderByPromotionEnd('featured_pack_id')->orderByDesc('id')
-            ->limit($this->pinnedLimit())
-            ->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+        if ($this->pinnedIds !== null) {
+            return $this->pinnedIds;
+        }
+        $ids = fn (Builder $query): array => $query->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+        // La fin de son pack « À la une » la plus lointaine d'abord (contrat 2026-12-18-mise-en-avant-par-packs).
+        $featured = $ids(Offer::query()->visibleToOthers()->featured()->orderByPromotionEnd('featured_pack_id')->orderByDesc('id')->limit($this->pinnedLimit()));
+        $boosted = $ids(Offer::query()->visibleToOthers()->boosted()->whereNotIn('id', $featured)->orderByPromotionEnd('boosted_pack_id')->orderByDesc('id')->limit($this->pinnedLimit()));
+
+        return $this->pinnedIds = array_slice([...$featured, ...$boosted], 0, $this->pinnedLimit());
     }
 
     /**
-     * Les offres en vedette, en tête de la première page, la date la plus lointaine
-     * d'abord (décision 2026-11-19-contrat-vedette-favoris). Aucun badge.
+     * Les offres mises en avant, en tête de la première page, dans l'ordre de `pinnedIds()` (décisions
+     * 2026-11-19-contrat-vedette-favoris et 2026-12-19-vedette-en-tete-de-la-recherche). Aucun badge.
      *
      * @return Builder<Offer>
      */
     protected function pinned(): ?Builder
     {
-        return $this->base()->whereIn('id', $this->pinnedIds())->orderByPromotionEnd('featured_pack_id')->orderByDesc('id');
+        $ids = $this->pinnedIds();
+        $query = $this->base()->whereIn('id', $ids);
+        if ($ids === []) {
+            return $query;
+        }
+        // Leur rang, des entiers seulement.
+        $rank = 'case '.$query->qualifyColumn('id').implode('', array_map(fn (int $id, int $at): string => ' when '.$id.' then '.$at, $ids, array_keys($ids))).' end';
+
+        return $query->orderByRaw($rank);
     }
 
     /**
