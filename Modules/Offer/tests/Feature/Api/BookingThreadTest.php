@@ -215,6 +215,32 @@ class BookingThreadTest extends TestCase
         $this->assertFalse($booking->fresh()->show_address);
     }
 
+    public function test_existing_bookings_follow_a_changed_address_setting(): void
+    {
+        // Décision 2026-12-19-adresse-reservations-alignees : « Oui, aligner ».
+        $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
+        $this->offer->update(['address_visibility' => 'never']);
+        $booking = $this->request(3);
+        app(BookingService::class)->answer($booking, true);
+        $keys = fn (User $reader): array => array_column($this->page($reader, $booking)['booking']['lines'], 'key');
+        $this->assertNotContains('address', $keys($this->guest));
+
+        // « Jamais » → « Toujours » : la réservation acceptée la montre.
+        $this->offer->update(['address_visibility' => 'always']);
+        $this->assertTrue($booking->fresh()->show_address);
+        $this->assertContains('address', $keys($this->guest));
+
+        // → « Jamais » : elle ne la montre plus.
+        $this->offer->update(['address_visibility' => 'never']);
+        $this->assertFalse($booking->fresh()->show_address);
+        $this->assertNotContains('address', $keys($this->guest));
+
+        // Un autre changement de l'offre ne touche pas un choix fait pour une réservation.
+        app(BookingService::class)->showAddress($booking->fresh(), true);
+        $this->offer->update(['phone' => '+237690000003']);
+        $this->assertTrue($booking->fresh()->show_address);
+    }
+
     public function test_an_address_shown_after_acceptance_appears_once_the_request_is_accepted(): void
     {
         // Décision 2026-11-29-consentements.
@@ -266,7 +292,7 @@ class BookingThreadTest extends TestCase
         $waiting = ['key' => 'contact', 'label' => 'Coordonnées', 'value' => 'Visibles une fois la réservation acceptée'];
         $this->assertSame([$waiting], $contact($this->guest));
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
             $waiting,
         ], $contact($this->owner));
 
@@ -281,7 +307,7 @@ class BookingThreadTest extends TestCase
         ], $host);
         // Sans téléphone : pas de ligne.
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
             ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
@@ -314,6 +340,7 @@ class BookingThreadTest extends TestCase
                 'title' => $this->offer->getTranslation('title', 'fr'),
                 'subtitle' => 'Location meublée · Studio',
                 'link' => '/offers/'.$this->offer->getKey(),
+                'opens_in' => 'page',
             ], $page['heading']);
             // Le statut, en encadré en tête de page (décision 2026-12-04-encadre-statut-seul) ; l'autre partie dans la barre
             // (la page d'une conversation n'a plus l'étape d'une notification ouverte : décision

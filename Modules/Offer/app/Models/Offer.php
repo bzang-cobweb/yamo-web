@@ -182,6 +182,13 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             // L'adresse peut-elle être montrée dans une demande : sauf « jamais » (décision 2026-11-29-consentements).
             $offer->show_address = $offer->address_visibility !== self::ADDRESS_NEVER;
         });
+        // Le réglage changé : ses réservations déjà faites le suivent aussi, celles acceptées comprises (« Oui, aligner »,
+        // décision 2026-12-19-adresse-reservations-alignees) ; « après une demande acceptée » reste tranché à l'affichage.
+        static::saved(function (Offer $offer): void {
+            if ($offer->wasChanged('address_visibility')) {
+                $offer->bookings()->update(['show_address' => $offer->show_address]);
+            }
+        });
     }
 
     /**
