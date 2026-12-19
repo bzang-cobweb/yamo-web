@@ -183,7 +183,7 @@ class MyReviewsListing extends BookingListing
         /** @var Booking $record */
         if ($this->view === self::PENDING) {
             // La carte d'une réservation, sans son statut (tous terminés) : à sa place, le cœur des favoris, comme sur les
-            // cartes d'offres, jamais sur ses propres offres (demande du 2026-12-10, décision 2026-12-10-avis-a-donner-coeur).
+            // cartes d'offres, les siennes comprises (décisions 2026-12-10-avis-a-donner-coeur et 2026-12-19-favoris-ses-propres-annonces).
             $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
             $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
             // L'hôte note le voyageur : en tête, le voyageur, comme « Avis sur vous » ; dessous, le logement et le séjour
@@ -198,7 +198,7 @@ class MyReviewsListing extends BookingListing
                 // 2026-12-18-avis-cartes-sous-titre-du-panneau).
                 : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link'], subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
             $offer = $record->offer;
-            if ($offer !== null && $this->user !== null && (int) $offer->user_id !== (int) $this->user->getAuthIdentifier()) {
+            if ($offer !== null && $this->user !== null) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
             }
 
@@ -229,10 +229,10 @@ class MyReviewsListing extends BookingListing
                     ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
                     ->reviewLayout(framed: true);
 
-            // Le cœur des favoris sur la photo, comme « Avis à donner », jamais sur ses propres offres (décision
-            // 2026-12-12-vos-avis-photo).
+            // Le cœur des favoris sur la photo, comme « Avis à donner », ses propres offres comprises (décisions
+            // 2026-12-12-vos-avis-photo et 2026-12-19-favoris-ses-propres-annonces).
             $offer = $record->offer;
-            if (! $owner && $offer !== null) {
+            if ($offer !== null) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
             }
 

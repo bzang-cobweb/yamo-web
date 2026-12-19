@@ -132,17 +132,18 @@ class WishlistApiTest extends TestCase
         $this->assertSame(1, app(WishlistService::class)->recentList($member)?->items()->count());
     }
 
-    public function test_the_panel_is_empty_without_a_heart_and_its_form_refuses_ones_own_offer(): void
+    public function test_the_panel_works_on_ones_own_offer_too(): void
     {
         $member = $this->member();
         $own = Offer::factory()->create(['status' => 'published', 'user_id' => $member->getKey()]);
         app(WishlistService::class)->add($member, Offer::factory()->create(['status' => 'published']), name: 'Été');
 
-        // Sa propre offre : ni liste ni bouton ; le formulaire est refusé.
+        // Sa propre offre : ses listes et le bouton, comme pour une autre (« on peut mettre en favoris ses propres
+        // annonces », décision 2026-12-19-favoris-ses-propres-annonces).
         $panel = $this->picker($member, $own)->assertOk()->json('data');
-        $this->assertSame([], $panel['items']);
-        $this->assertNull($panel['footer']);
-        $this->api($member, 'GET', "/api/v1/forms/offer.wishlist.create?record={$own->getKey()}")->assertForbidden();
+        $this->assertNotSame([], $panel['items']);
+        $this->assertNotNull($panel['footer']);
+        $this->api($member, 'GET', "/api/v1/forms/offer.wishlist.create?record={$own->getKey()}")->assertOk();
         $this->api(null, 'GET', '/api/v1/lists/offer.wishlist-picker')->assertUnauthorized();
     }
 

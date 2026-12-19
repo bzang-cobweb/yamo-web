@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
 /**
@@ -28,8 +29,8 @@ class MemberController
         // Caché à ce compte (sa « Visibilité du profil ») : le minimum plutôt qu'une erreur (décision
         // 2026-12-19-profil-minimal).
         $profile = $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
-            ? $this->profile->show($member, $locale, $viewer, self::role($request))
-            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null);
+            ? $this->profile->show($member, $locale, $viewer, self::booking($request, $viewer, $member))
+            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, self::booking($request, $viewer, $member));
         if ($request->boolean('panel')) {
             $profile['description'] = null;
             // Ses notes en texte, pas en lien (« quand on clique sur client ou annonceur : on affiche les 2 notes comme
@@ -44,13 +45,24 @@ class MemberController
     }
 
     /**
-     * Son rôle pour celui qui l'ouvre (`?role=client|advertiser`, « Client » ou « Annonceur » d'une réservation) : la
-     * seule note de ce rôle (décision 2026-12-19-panneau-membre-note-du-role) ; sinon `null`, ses deux notes.
+     * La réservation d'où il est ouvert (`?booking={id}`, « Client » ou « Annonceur » de sa page), entre ces deux comptes
+     * seulement : elle donne son rôle (la seule note de ce rôle) et, acceptée, son téléphone (décisions
+     * 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation) ; sinon `null`.
      */
-    private static function role(Request $request): ?string
+    private static function booking(Request $request, mixed $viewer, User $member): ?Booking
     {
-        $role = $request->query('role');
+        $id = $request->query('booking');
+        if (! $viewer instanceof User || ! is_string($id) || ! ctype_digit($id)) {
+            return null;
+        }
+        $booking = Booking::query()->with('offer')->find((int) $id);
+        $client = (int) $booking?->user_id;
+        $owner = (int) $booking?->offer?->user_id;
+        $parties = [$client, $owner];
+        sort($parties);
+        $asked = [(int) $viewer->getKey(), (int) $member->getKey()];
+        sort($asked);
 
-        return in_array($role, [MemberProfile::ROLE_CLIENT, MemberProfile::ROLE_ADVERTISER], true) ? $role : null;
+        return $booking !== null && $client !== $owner && $parties === $asked ? $booking : null;
     }
 }

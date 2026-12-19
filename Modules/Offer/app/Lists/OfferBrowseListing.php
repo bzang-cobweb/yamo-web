@@ -337,8 +337,8 @@ class OfferBrowseListing extends Listing
             ->highlight(implode(' · ', array_filter([...$domain->itemDetails($record), $price])) ?: null)
             ->link('/offers/'.$record->getKey());
 
-        // Un cœur pour un membre connecté, jamais sur ses propres offres.
-        if ($this->user !== null && (int) $record->user_id !== (int) $this->user->getAuthIdentifier()) {
+        // Un cœur pour un membre connecté, ses propres annonces comprises (décision 2026-12-19-favoris-ses-propres-annonces).
+        if ($this->user !== null) {
             $item->favorite((bool) $record->is_favorite, $record->favoriteRemoval(), ...$record->favoritePicker());
         }
 

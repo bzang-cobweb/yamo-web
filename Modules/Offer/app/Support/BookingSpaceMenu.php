@@ -200,8 +200,9 @@ final class BookingSpaceMenu
     }
 
     /**
-     * « Messages » : le fil de la demande, avec son icône, « 2 messages non lus » en deuxième ligne, comme sur la page
-     * d'une offre ou d'un pack ; rien sans conversation (la ligne « Discussion » le dit).
+     * « Messages » : le fil de la demande, « 2 messages non lus » en deuxième ligne ; sans icône, comme les autres liens de
+     * la page (« dans réservation enlever icône sur les liens pour être conforme avec tous les liens », décision
+     * 2026-12-19-reservation-liens-sans-icone) ; rien sans conversation (la ligne « Discussion » le dit).
      *
      * @return list<array<string, mixed>>
      */
@@ -216,7 +217,6 @@ final class BookingSpaceMenu
         return [[
             'key' => 'messages',
             'label' => (string) __('offer::offer.space.messages'),
-            'icon' => ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'],
             ...($unread === 0 ? [] : ['description' => trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread])]),
             'link' => $link,
         ]];
@@ -311,9 +311,9 @@ final class BookingSpaceMenu
             if ($values === []) {
                 continue;
             }
-            // Le client, avec son rôle : son panneau ne montre que sa note comme client (« afficher seulement la note du
-            // rôle », décision 2026-12-19-panneau-membre-note-du-role).
-            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink.(str_starts_with($memberLink, '/members/') ? '?role=client' : '') : null;
+            // Le client, avec cette réservation : son panneau en tire son rôle (sa seule note comme client) et, acceptée, son
+            // téléphone (décisions 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
+            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink.(str_starts_with($memberLink, '/members/') ? '?booking='.$booking->getKey() : '') : null;
             // Le client : sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
             $opens = $link === null ? ['info' => true] : ['link' => $link, ...(str_starts_with($link, '/members/') ? ['opens_in' => 'sheet'] : [])];
             // Les dates de sa demande en attente : le bloc ouvre « Modifier » dans un panneau (décision
@@ -384,7 +384,7 @@ final class BookingSpaceMenu
         $visible = Gate::forUser($user)->allows('viewMember', $host);
 
         // Sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
-        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey().'?role=advertiser', 'opens_in' => 'sheet'] : ['info' => true])]];
+        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey().'?booking='.$booking->getKey(), 'opens_in' => 'sheet'] : ['info' => true])]];
     }
 
     /**

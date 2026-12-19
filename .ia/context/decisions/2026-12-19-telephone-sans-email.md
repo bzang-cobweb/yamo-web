@@ -1,4 +1,5 @@
 # `2026-12-19` — Contact d'une réservation : le téléphone sur la page de l'autre, plus d'e-mail de contact
+Remplacée en partie par : 2026-12-19-telephone-panneau-reservation-seulement.md (où le téléphone se voit)
 
 - **Remplace** (en partie) : `2026-11-21-contact-offre.md` (l'e-mail de contact de l'offre),
   `2026-12-08-page-demande-membre-hote.md` (« les coordonnées de l'hôte restent dans Info de la discussion », qui

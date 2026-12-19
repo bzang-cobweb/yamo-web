@@ -169,15 +169,14 @@ class GuestReviewApiTest extends TestCase
         // (décision 2026-12-19-telephone-sans-email).
         $panel = collect($this->api($this->guest, 'GET', '/api/v1/members/'.$this->owner->getKey().'?panel=1')->json('data.facts'))->firstWhere('label', 'Note comme annonceur');
         $this->assertSame(['label' => 'Note comme annonceur', 'value' => $advertiser['value']], $panel);
-        // Ouvert avec un rôle : la seule note de ce rôle (« afficher seulement la note du rôle », décision
-        // 2026-12-19-panneau-membre-note-du-role). Le propriétaire a aussi été client ailleurs.
-        $labels = fn (string $query): array => array_column($this->api($this->guest, 'GET', '/api/v1/members/'.$this->owner->getKey().'?panel=1'.$query)->json('data.facts'), 'label');
-        $this->assertContains('Note comme annonceur', $labels('&role=advertiser'));
-        $this->assertNotContains('Note comme client', $labels('&role=advertiser'));
-        $this->assertNotContains('Note comme annonceur', $labels('&role=client'));
-        $guestLabels = fn (string $query): array => array_column($this->api($this->owner, 'GET', '/api/v1/members/'.$this->guest->getKey().'?panel=1'.$query)->json('data.facts'), 'label');
-        $this->assertContains('Note comme client', $guestLabels('&role=client'));
-        $this->assertContains('Note comme client', $guestLabels(''));
+        // Ouvert depuis une réservation : son rôle dans celle-ci, la seule note de ce rôle (« afficher seulement la note du
+        // rôle », décision 2026-12-19-panneau-membre-note-du-role).
+        $labels = fn (User $reader, User $member, string $query): array => array_column($this->api($reader, 'GET', '/api/v1/members/'.$member->getKey().'?panel=1'.$query)->json('data.facts'), 'label');
+        $this->assertContains('Note comme annonceur', $labels($this->guest, $this->owner, '&booking='.$booking->getKey()));
+        $this->assertContains('Note comme client', $labels($this->owner, $this->guest, '&booking='.$booking->getKey()));
+        $this->assertNotContains('Note comme annonceur', $labels($this->owner, $this->guest, '&booking='.$booking->getKey()));
+        // Une réservation qui n'est pas entre eux : ignorée, ses deux notes.
+        $this->assertContains('Note comme client', $labels($this->owner, $this->guest, '&booking=999999'));
         $advertiserList = $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.advertiser_reviews?filter[member]='.$this->owner->getKey())->assertOk()->json('data');
         $this->assertSame(['Note comme annonceur', 2], [$advertiserList['title'], count($advertiserList['items'])]);
 

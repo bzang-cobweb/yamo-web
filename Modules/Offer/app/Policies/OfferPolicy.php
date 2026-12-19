@@ -183,33 +183,22 @@ class OfferPolicy
     }
 
     /**
-     * Mettre une offre en favori (décision 2026-11-19-contrat-vedette-favoris) : mêmes règles qu'un avis — visible des
-     * autres, dans sa période d'affichage (sinon 404), pas la sienne (403).
+     * Mettre une offre en favori (décision 2026-11-19-contrat-vedette-favoris) : visible des autres, dans sa période
+     * d'affichage (sinon 404) ; la sienne aussi (« on peut mettre en favoris ses propres annonces », décision
+     * 2026-12-19-favoris-ses-propres-annonces).
      */
     public function favorite(User $user, Offer $offer): Response
     {
-        if (! $offer->isVisibleToOthers()) {
-            return Response::denyAsNotFound();
-        }
-
-        return (int) $offer->user_id === (int) $user->getKey()
-            ? Response::deny(__('offer::offer.favorites.own_offer'))
-            : Response::allow();
+        return $offer->isVisibleToOthers() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**
      * La retirer de ses favoris : sa fiche s'ouvre pour les autres (sinon 404), même hors de sa période d'affichage
-     * (décision 2026-12-03-offre-hors-periode-fiche) ; pas la sienne (403).
+     * (décision 2026-12-03-offre-hors-periode-fiche) ; la sienne aussi (décision 2026-12-19-favoris-ses-propres-annonces).
      */
     public function unfavorite(User $user, Offer $offer): Response
     {
-        if (! $offer->isViewableByOthers()) {
-            return Response::denyAsNotFound();
-        }
-
-        return (int) $offer->user_id === (int) $user->getKey()
-            ? Response::deny(__('offer::offer.favorites.own_offer'))
-            : Response::allow();
+        return $offer->isViewableByOthers() ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function create(User $user): bool

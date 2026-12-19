@@ -167,15 +167,17 @@ class OfferFavoriteApiTest extends TestCase
         $this->assertFalse($this->api($member, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.favorite.active'));
     }
 
-    public function test_no_heart_for_a_visitor_nor_on_ones_own_offer(): void
+    public function test_no_heart_for_a_visitor_but_one_on_ones_own_offer(): void
     {
         $owner = $this->member();
         $offer = Offer::factory()->for($owner)->create(['status' => 'published']);
 
         $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.favorite'));
         $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.favorite'));
-        $this->assertNull($this->api($owner, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.favorite'));
-        $this->assertNull($this->api($owner, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.favorite'));
+        // Ses propres annonces aussi (« on peut mettre en favoris ses propres annonces », décision
+        // 2026-12-19-favoris-ses-propres-annonces).
+        $this->assertNotNull($this->api($owner, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.favorite'));
+        $this->assertNotNull($this->api($owner, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.favorite'));
         $this->assertNull($this->api($owner, 'GET', '/api/v1/lists/offer.mine')->json('data.items.0.favorite'));
     }
 
@@ -186,13 +188,14 @@ class OfferFavoriteApiTest extends TestCase
         $draft = Offer::factory()->create(['status' => 'draft']);
         $elsewhere = Offer::factory()->create(['status' => 'published', 'country_id' => Country::factory()->create(['code' => 'SN'])->getKey()]);
 
-        $this->api($owner, 'PUT', "/api/v1/offers/{$own->getKey()}/favorite")->assertForbidden();
+        // Sa propre annonce, oui (décision 2026-12-19-favoris-ses-propres-annonces).
+        $this->api($owner, 'PUT', "/api/v1/offers/{$own->getKey()}/favorite")->assertNoContent();
         $this->api($owner, 'PUT', "/api/v1/offers/{$draft->getKey()}/favorite")->assertNotFound();
         $this->api($owner, 'PUT', "/api/v1/offers/{$elsewhere->getKey()}/favorite")->assertNotFound();
         $this->api(null, 'PUT', "/api/v1/offers/{$draft->getKey()}/favorite")->assertUnauthorized();
         $this->api(null, 'GET', '/api/v1/lists/offer.wishlists')->assertUnauthorized();
         $this->api(null, 'GET', '/api/v1/lists/offer.wishlist')->assertUnauthorized();
-        $this->assertSame(0, WishlistItem::query()->count());
+        $this->assertSame([$own->getKey()], WishlistItem::query()->pluck('offer_id')->all());
     }
 
     public function test_an_archived_offer_leaves_my_favorites_and_comes_back_when_republished(): void

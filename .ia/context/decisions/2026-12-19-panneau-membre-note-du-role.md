@@ -1,4 +1,5 @@
 # `2026-12-19` — Panneau « Client » ou « Annonceur » d'une réservation : la seule note du rôle
+Remplacée en partie par : 2026-12-19-telephone-de-cette-reservation.md (le lien porte la réservation, `?booking=`)
 
 - **Type** : décision
 - **Question posée** : « comment se fait-il que le client et l'annonceur sont les mêmes pour studio meublé akwa »

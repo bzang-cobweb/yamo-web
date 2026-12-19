@@ -195,10 +195,12 @@ class BookingThreadTest extends TestCase
         $this->owner->forceFill(['phone' => '+237690000001', 'email' => 'hote@example.test'])->save();
         $this->guest->forceFill(['phone' => '+237670000009', 'email' => 'membre@example.test'])->save();
         $booking = $this->request(3);
-        $phone = function (User $reader, User $member): ?array {
+        // Le panneau ouvert par « Annonceur » ou « Client » de la page de cette réservation.
+        $phone = function (User $reader, User $member, ?string $query = null) use (&$booking): ?array {
             $this->app['auth']->forgetGuards();
+            $query ??= '?panel=1&booking='.$booking->getKey();
             $facts = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr'])
-                ->getJson('/api/v1/members/'.$member->getKey().'?panel=1')->assertOk()->json('data.facts');
+                ->getJson('/api/v1/members/'.$member->getKey().$query)->assertOk()->json('data.facts');
 
             return collect($facts)->firstWhere('label', 'Téléphone');
         };
@@ -218,6 +220,19 @@ class BookingThreadTest extends TestCase
         // Jamais l'e-mail ; pas à un autre membre.
         $this->assertStringNotContainsString('example.test', (string) json_encode($phone($this->guest, $this->owner)));
         $this->assertNull($phone(User::factory()->create(), $this->owner));
+        // Jamais sur sa page ouverte ailleurs, ni dans un panneau sans rôle ou avec le mauvais (« attention le téléphone est
+        // maintenant affiché sur le profil »).
+        $this->assertNull($phone($this->guest, $this->owner, ''));
+        $this->assertNull($phone($this->guest, $this->owner, '?panel=1'));
+        $this->assertNull($phone($this->guest, $this->owner, '?panel=1&booking=999999'));
+        // Une autre réservation entre eux, en attente : rien dans son panneau, même avec la première acceptée (« je vois
+        // l'adresse et le téléphone alors que la réservation n'est pas encore acceptée », décision
+        // 2026-12-19-telephone-de-cette-reservation).
+        $accepted = $booking;
+        $booking = $this->request(20);
+        $this->assertNull($phone($this->guest, $this->owner));
+        $this->assertNull($phone($this->owner, $this->guest));
+        $booking = $accepted;
         // Le bloc « Client » de la page de la réservation : le nom seul, le téléphone étant sur sa page.
         $this->app['auth']->forgetGuards();
         $page = $this->withToken($this->owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
@@ -678,13 +693,14 @@ class BookingThreadTest extends TestCase
         // dans l'offre de ce test, pas de bloc d'adresse.
         // Le membre ou l'hôte après le prix (décision 2026-12-08-membre-apres-prix).
         // La référence en premier, comme en tête du reçu (décision 2026-12-12-reference-en-premier).
-        // « Messages » juste après « Prix », vers sa conversation, avec son icône ; lu, sans deuxième ligne.
+        // « Messages » juste après « Prix », vers sa conversation ; lu, sans deuxième ligne.
         // Plus de lien « Avis » (décision 2026-12-18-page-reservation-avis, retirée).
         $this->assertSame(['group-reference', 'group-dates', 'group-price', 'messages', 'group-contact'], array_column($page['data'], 'key'));
         // Les photos de l'annonce, en carrousel et en galerie, comme sa fiche (décision 2026-12-18-reserves-app-espaces-et-galerie).
         $this->assertSame($booking->offer->headerPhotos(), ['photos' => $page['header']['photos'], 'gallery' => $page['header']['gallery']]);
         $messages = collect($page['data'])->firstWhere('key', 'messages');
-        $this->assertSame(['Messages', ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $booking->conversation(Conversation::TOPIC_BOOKING)->appLink()], [$messages['label'], $messages['icon'], $messages['link']]);
+        // Sans icône, comme les autres liens de la page (décision 2026-12-19-reservation-liens-sans-icone).
+        $this->assertSame(['Messages', null, $booking->conversation(Conversation::TOPIC_BOOKING)->appLink()], [$messages['label'], $messages['icon'] ?? null, $messages['link']]);
         $this->assertArrayNotHasKey('description', $messages);
         $this->assertSame(['Référence', $booking->refresh()->reference], [$page['data'][0]['label'], $page['data'][0]['description']]);
         // Les boutons s'ouvrent en panneau (décision 2026-12-08-page-demande-boutons-en-panneau).
@@ -693,13 +709,14 @@ class BookingThreadTest extends TestCase
         $this->assertSame(["Voir l'annonce", '/offers/'.$booking->offer_id], [$page['header']['link']['label'], $page['header']['link']['link']]);
         $groups = collect($page['data'])->keyBy('key');
         $this->assertSame(['Dates', 'Client', 'Prix'], [$groups['group-dates']['label'], $groups['group-contact']['label'], $groups['group-price']['label']]);
-        // Avec son rôle : son panneau ne montre que sa note comme client (décision 2026-12-19-panneau-membre-note-du-role).
-        $this->assertSame('/members/'.$this->guest->getKey().'?role=client', $groups['group-contact']['link']);
+        // Avec cette réservation : son panneau en tire son rôle, sa seule note comme client (décision
+        // 2026-12-19-panneau-membre-note-du-role).
+        $this->assertSame('/members/'.$this->guest->getKey().'?booking='.$booking->getKey(), $groups['group-contact']['link']);
         $this->assertStringContainsString("\n", $groups['group-dates']['description']);
         // Chez le membre, « Hôte » à la place du contact : le nom du propriétaire, vers sa page.
         $guestPage = collect($space($this->guest)['data'])->keyBy('key');
         $this->assertNull($guestPage->get('group-contact'));
-        $this->assertSame(['Annonceur', (string) $this->owner->display_name, '/members/'.$this->owner->getKey().'?role=advertiser'], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
+        $this->assertSame(['Annonceur', (string) $this->owner->display_name, '/members/'.$this->owner->getKey().'?booking='.$booking->getKey()], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
         // Pas de menu ⋮, propriétaire compris (décision 2026-12-08-page-demande-sans-menu).
         $this->assertSame([], $space($this->owner)['menu']);
         // En attente : le bloc des dates ouvre « Modifier » chez le membre ; une simple ligne chez le propriétaire.
