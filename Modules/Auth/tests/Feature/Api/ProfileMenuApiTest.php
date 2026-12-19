@@ -109,7 +109,7 @@ class ProfileMenuApiTest extends TestCase
     public function test_the_privacy_lines_follow_the_current_settings(): void
     {
         $user = $this->user();
-        $user->forceFill(['privacy_settings' => [PrivacySettings::VISIBILITY => PrivacySettings::IDENTIFIED, PrivacySettings::REVIEW_LOCATION => true], 'terms_version' => '0.9'])->save();
+        $user->forceFill(['privacy_settings' => [PrivacySettings::VISIBILITY => PrivacySettings::IDENTIFIED, PrivacySettings::SHOW_LOCATION => false], 'terms_version' => '0.9'])->save();
 
         $lines = array_column($this->submenu($user, 'privacy')['data'], 'description', 'key');
         $this->assertSame([__('auth::privacy.visibility.options.identified', [], 'fr'), 'Version 0.9'], [$lines['profile-visibility'], $lines['legal']]);

@@ -28,7 +28,8 @@ class OfferReviewResource extends JsonResource
             /** Le prénom de l'auteur seulement. */
             'author' => (string) $review->user->display_name,
             /** Son pays, sa région et sa ville (« Douala, Littoral, Cameroun »), s'il l'autorise ; `null` sinon (décision 2026-11-27-confidentialite). */
-            'author_location' => $review->user->reviewLocation(),
+            // Toujours vide : jamais de ville ni de pays sous un avis (décision 2026-12-19-lieu-sur-le-profil) ; gardée pour l'app.
+            'author_location' => null,
             'rating' => $review->rating,
             'comment' => $review->comment,
             'created_at' => $review->created_at?->toIso8601String(),

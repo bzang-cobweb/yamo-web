@@ -8,6 +8,7 @@ return [
     'since_label' => 'Since',
     'city' => 'City',
     'country' => 'Country',
+    'birth_year' => 'Year of birth',
     'stays' => 'Stays',
     // Les deux notes du membre (décisions 2026-12-07-noter-le-membre et 2026-12-12-notes-client-annonceur).
     'guest_rating' => 'Rating as a client',

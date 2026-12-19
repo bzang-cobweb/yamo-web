@@ -262,11 +262,11 @@ class OfferFiltersApiTest extends TestCase
         $unidentified = $this->home('Douala', 80000, ['property_type' => 'studio'], ['user_id' => User::factory()->create()->getKey()]);
         $unidentified->user->forceFill(['identified_at' => null])->save();
 
-        // Seules les offres des membres identifiés sont visibles (décision 2026-11-29-offres-des-membres-identifies) :
-        // « Non » ne trouve plus rien.
+        // Les offres des membres non identifiés sont visibles aussi (décision 2026-12-19-annonce-auteur-non-identifie) :
+        // « Non » les trouve.
         $this->assertSame([(string) $identified->getKey()], $this->ids('?filter[identified]=yes'));
-        $this->assertSame([], $this->ids('?filter[identified]=no'));
-        $this->assertSame([(string) $identified->getKey()], $this->ids('?filter[identified]=any'));
+        $this->assertSame([(string) $unidentified->getKey()], $this->ids('?filter[identified]=no'));
+        $this->assertEqualsCanonicalizing([(string) $identified->getKey(), (string) $unidentified->getKey()], $this->ids('?filter[identified]=any'));
     }
 
     public function test_filters_combine_with_each_other_and_the_search(): void

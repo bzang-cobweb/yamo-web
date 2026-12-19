@@ -7,6 +7,8 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Support\PrivacySettings;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Lists\MemberAdvertiserReviewListing;
+use Modules\Offer\Lists\MemberClientReviewListing;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
@@ -34,7 +36,8 @@ class MemberProfile
         // 2026-12-07-page-membre-depuis).
         $facts = $member->created_at === null ? [] : [['label' => __('offer::member.since_label', [], $locale), 'value' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')]];
         // Sa ville et son pays : ceux de sa résidence (décision 2026-12-07-pays-region-de-la-residence).
-        $residence = $member->residenceAddress();
+        // Seulement s'il le veut (« ces réglages doivent concerner le profil pas les avis », décision 2026-12-19-lieu-sur-le-profil).
+        $residence = $member->privacySettings()[PrivacySettings::SHOW_LOCATION] ? $member->residenceAddress() : null;
         $city = trim((string) $residence?->city);
         $city = $city === '' ? null : $city;
         if ($city !== null) {
@@ -45,16 +48,20 @@ class MemberProfile
         if ($country !== '') {
             $facts[] = ['label' => __('offer::member.country', [], $locale), 'value' => $country];
         }
+        // Son année de naissance, s'il le veut, jamais la date entière (décision 2026-12-19-annee-de-naissance-sur-le-profil).
+        if ($member->privacySettings()[PrivacySettings::SHOW_BIRTH_YEAR] && $member->birth_date !== null) {
+            $facts[] = ['label' => __('offer::member.birth_year', [], $locale), 'value' => (string) $member->birth_date->year];
+        }
         $facts[] = ['label' => __('offer::member.stays', [], $locale), 'value' => (string) $this->stays($member)];
         // Ses deux notes, chacune s'il en a (décision 2026-12-07-noter-le-membre) : comme voyageur, celles des
         // propriétaires ; comme propriétaire, la moyenne des avis sur ses offres.
         $guest = GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
         if ((int) ($guest->total ?? 0) > 0) {
-            $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => $this->rating((float) $guest->average, (int) $guest->total, $locale)];
+            $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => self::rating((float) $guest->average, (int) $guest->total, $locale), ...$this->reviewsLink(MemberClientReviewListing::name(), $member)];
         }
         $host = OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
         if ((int) ($host->total ?? 0) > 0) {
-            $facts[] = ['label' => __('offer::member.host_rating', [], $locale), 'value' => $this->rating((float) $host->average, (int) $host->total, $locale)];
+            $facts[] = ['label' => __('offer::member.host_rating', [], $locale), 'value' => self::rating((float) $host->average, (int) $host->total, $locale), ...$this->reviewsLink(MemberAdvertiserReviewListing::name(), $member)];
         }
         $facts[] = ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($member->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)];
         // Cachée s'il ne veut pas la montrer (décision 2026-12-07-afficher-ma-description).
@@ -74,6 +81,17 @@ class MemberProfile
             // Ses 10 biens les plus récents ; la flèche ouvre la liste entière s'il en a plus.
             'offers' => (new MemberOffersListing($viewer))->carousel($member),
         ];
+    }
+
+    /**
+     * Sa note mène à ses avis de ce type, dans un panneau (« plutôt mettre un lien sur la note de chaque type », décision
+     * 2026-12-19-profil-notes-vers-les-avis) ; `link` reste pour une app plus ancienne.
+     *
+     * @return array{link: string, list: string, filter: array<string, string>, opens_in: string}
+     */
+    private function reviewsLink(string $list, User $member): array
+    {
+        return ['link' => '/lists/'.$list, 'list' => $list, 'filter' => ['member' => (string) $member->getKey()], 'opens_in' => 'sheet'];
     }
 
     /**
@@ -114,7 +132,7 @@ class MemberProfile
         $stays = $this->stays($member);
 
         return implode(' · ', array_filter([
-            (int) ($guest->total ?? 0) > 0 ? __('offer::member.summary_rating', ['rating' => $this->rating((float) $guest->average, (int) $guest->total, $locale)], $locale) : null,
+            (int) ($guest->total ?? 0) > 0 ? __('offer::member.summary_rating', ['rating' => self::rating((float) $guest->average, (int) $guest->total, $locale)], $locale) : null,
             trans_choice('offer::member.summary_stays', $stays, ['count' => $stays], $locale),
             $member->isIdentified() ? __('offer::member.summary_identified', [], $locale) : null,
             $member->created_at === null ? null : __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale),
@@ -122,7 +140,8 @@ class MemberProfile
     }
 
     /** « 4,8 (12) » : la moyenne au dixième, avec la virgule sauf en anglais, et le nombre de notes. */
-    private function rating(float $average, int $count, string $locale): string
+    /** « 4,8 (2) » : sa note moyenne et le nombre d'avis, le même sur sa page et en tête de ses avis. */
+    public static function rating(float $average, int $count, string $locale): string
     {
         return number_format(round($average, 1), 1, $locale === 'en' ? '.' : ',', '').' ('.$count.')';
     }

@@ -76,23 +76,23 @@ class PrivacyApiTest extends TestCase
         // Plus de choix « propriétaires » (décision 2026-12-07-visibilite-du-profil).
         $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'owners'])
             ->assertUnprocessable()->assertJsonValidationErrors('profile_visibility');
-        // Le lieu sous les avis ne bouge pas.
-        $this->assertFalse($user->fresh()->privacySettings()['review_location']);
+        // La ville et le pays ne bougent pas.
+        $this->assertTrue($user->fresh()->privacySettings()['show_location']);
     }
 
-    public function test_the_review_location_is_a_switch_off_by_default_in_the_profile_visibility(): void
+    public function test_the_location_is_a_profile_switch_on_by_default(): void
     {
-        // Venu de l'ancienne page « Avis », qui n'existe plus (décision 2026-11-30-avis-dans-visibilite).
+        // Sa ville et son pays sur son profil, plus sous ses avis (décision 2026-12-19-lieu-sur-le-profil).
         $user = User::factory()->create(['locale' => 'fr']);
 
         $field = collect($this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.visibility')->assertOk()->json('data.fields'))
-            ->firstWhere('name', 'review_location');
-        $this->assertSame(['switch', 'Afficher mon pays, ma région et ma ville', false], [$field['type'], $field['label'], $field['default']]);
+            ->firstWhere('name', 'show_location');
+        $this->assertSame(['switch', 'Afficher ma ville et mon pays', true], [$field['type'], $field['label'], $field['default']]);
 
-        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'review_location' => true])->assertOk();
-        $this->assertTrue($user->fresh()->privacySettings()['review_location']);
-        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'review_location' => false])->assertOk();
-        $this->assertFalse($user->fresh()->privacySettings()['review_location']);
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_location' => false])->assertOk();
+        $this->assertFalse($user->fresh()->privacySettings()['show_location']);
+        $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/visibility', ['profile_visibility' => 'anyone', 'show_location' => true])->assertOk();
+        $this->assertTrue($user->fresh()->privacySettings()['show_location']);
 
         $this->asUser($user)->getJson('/api/v1/forms/auth.profile.privacy.reviews')->assertNotFound();
         $this->asUser($user)->patchJson('/api/v1/auth/me/privacy/reviews', ['review_location' => true])->assertNotFound();

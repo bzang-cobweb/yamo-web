@@ -528,8 +528,9 @@ class Offer extends Model implements Conversable, HasMedia, Packable
 
     /**
      * Les offres que les autres que leur auteur peuvent ouvrir (décisions 2026-11-19-contrat-paiement-visibilite-avis et
-     * 2026-12-03-offre-hors-periode-fiche) : publiées, du pays courant, et dont l'auteur est identifié (décision
-     * 2026-11-29-offres-des-membres-identifies), dans leur période d'affichage ou non. Hors de sa période, sa fiche s'ouvre
+     * 2026-12-03-offre-hors-periode-fiche) : publiées et du pays courant, que leur auteur soit identifié ou non (« afficher
+     * aussi une annonce même si son auteur n'est pas identifié », décision 2026-12-19-annonce-auteur-non-identifie), dans
+     * leur période d'affichage ou non. Hors de sa période, sa fiche s'ouvre
      * (lien partagé, favoris) mais ne se réserve pas ; voir `isViewableByOthers()` et `scopeVisibleToOthers()`.
      *
      * @param  Builder<Offer>  $query
@@ -537,8 +538,7 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public function scopeViewableByOthers(Builder $query): void
     {
         $query->where($query->qualifyColumn('status'), OfferStatusEnum::PUBLISHED)
-            ->visibleCountry()
-            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('identified_at'));
+            ->visibleCountry();
     }
 
     /**
@@ -813,11 +813,9 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         if ($this->status !== OfferStatusEnum::PUBLISHED) {
             return false;
         }
-        if (! $this->isInCountry()) {
-            return false;
-        }
 
-        return $this->user?->isIdentified() === true;
+        // Son auteur identifié ou non (décision 2026-12-19-annonce-auteur-non-identifie).
+        return $this->isInCountry();
     }
 
     /** La règle de `scopeVisibleToOthers()`, pour une offre chargée : dans les listes, et elle se réserve. */

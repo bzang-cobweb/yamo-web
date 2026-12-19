@@ -246,7 +246,7 @@ class MemberPrivacyTest extends TestCase
         $this->assertSame('/members/'.$owner->getKey(), $actor($guest)['link']);
     }
 
-    public function test_a_review_shows_the_author_location_only_when_allowed(): void
+    public function test_the_location_shows_on_the_profile_only_when_allowed_and_never_under_a_review(): void
     {
         $region = Region::factory()->create(['country_id' => $this->cameroon->getKey(), 'name' => ['fr' => 'Littoral', 'en' => 'Littoral']]);
         $author = User::factory()->create(['first_name' => 'Awa']);
@@ -257,9 +257,33 @@ class MemberPrivacyTest extends TestCase
         $reviews = fn (): array => $this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson("/api/v1/offers/{$offer->getKey()}/reviews")->assertOk()->json('data.items');
 
+        // Jamais sous un avis (« on affiche jamais la ville et le pays dans les avis », décision 2026-12-19-lieu-sur-le-profil).
         $this->assertNull($reviews()[0]['author_location']);
+        // Ses libellés dans sa langue : en français.
+        $viewer = User::factory()->create(['locale' => 'fr']);
+        $place = function () use ($viewer, $author): array {
+            $facts = array_column($this->actingAs($viewer)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+                ->getJson('/api/v1/members/'.$author->getKey())->assertOk()->json('data.facts'), 'value', 'label');
 
-        $author->forceFill(['privacy_settings' => ['review_location' => true]])->save();
-        $this->assertSame('Douala, Littoral, Cameroun', $reviews()[0]['author_location']);
+            return [$facts['Ville'] ?? null, $facts['Pays'] ?? null];
+        };
+        // Sur son profil, par défaut ; caché s'il le veut.
+        $this->assertSame(['Douala', 'Cameroun'], $place());
+        $author->forceFill(['privacy_settings' => ['show_location' => false]])->save();
+        $this->assertSame([null, null], $place());
+    }
+
+    public function test_the_birth_year_shows_on_the_profile_only_when_allowed(): void
+    {
+        // Non par défaut ; l'année seule (décision 2026-12-19-annee-de-naissance-sur-le-profil).
+        $member = User::factory()->create(['birth_date' => '1990-06-15']);
+        // Ses libellés dans sa langue : en français.
+        $viewer = User::factory()->create(['locale' => 'fr']);
+        $year = fn (): ?string => array_column($this->actingAs($viewer)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/members/'.$member->getKey())->assertOk()->json('data.facts'), 'value', 'label')['Année de naissance'] ?? null;
+
+        $this->assertNull($year());
+        $member->forceFill(['privacy_settings' => ['show_birth_year' => true]])->save();
+        $this->assertSame('1990', $year());
     }
 }

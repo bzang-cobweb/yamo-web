@@ -13,7 +13,7 @@ use Modules\Offer\Models\Offer;
 /**
  * Les biens d'un membre (décision 2026-12-07-afficher-mes-biens) : ses offres visibles des autres, les plus récentes
  * d'abord, en cartes comme la recherche. Le membre en filtre caché (`member`). Ouverte depuis la flèche du carrousel de
- * sa page (`/members/{id}/offers`). Rien si le lecteur ne peut pas voir sa page, ou s'il a coupé « Afficher mes biens ».
+ * sa page (`/members/{id}/offers`). Rien si le lecteur ne peut pas voir sa page, ou s'il a coupé « Afficher mes annonces ».
  * Ni recherche, ni filtres, ni vedettes en tête.
  */
 class MemberOffersListing extends OfferBrowseListing
@@ -147,7 +147,7 @@ class MemberOffersListing extends OfferBrowseListing
         ];
     }
 
-    /** Il les montre : « Afficher mes biens », et le lecteur peut voir sa page (décision 2026-12-07-visibilite-du-profil). */
+    /** Il les montre : « Afficher mes annonces », et le lecteur peut voir sa page (décision 2026-12-07-visibilite-du-profil). */
     private static function shows(User $member, ?Authenticatable $viewer): bool
     {
         if (! $member->privacySettings()[PrivacySettings::SHOW_OFFERS]) {

@@ -686,11 +686,11 @@ class OfferApiTest extends TestCase
         $this->assertTrue($offer->fresh()->isVisibleToOthers());
         $this->assertSame([today()->toDateString(), today()->addMonth()->toDateString()], [$offer->fresh()->starts_at->toDateString(), $offer->fresh()->expires_at->toDateString()]);
 
-        // Identification retirée : l'offre n'est plus visible que de lui, dans « Mes logements ».
+        // Identification retirée : l'offre reste visible des autres (décision 2026-12-19-annonce-auteur-non-identifie).
         $user->forceFill(['identified_at' => null])->save();
         $this->app['auth']->forgetGuards();
-        $this->assertFalse($offer->fresh()->isVisibleToOthers());
-        $this->assertFalse(Offer::query()->visibleToOthers()->whereKey($offer->getKey())->exists());
+        $this->assertTrue($offer->fresh()->isVisibleToOthers());
+        $this->assertTrue(Offer::query()->visibleToOthers()->whereKey($offer->getKey())->exists());
         $this->assertSame([(string) $offer->getKey()], collect($this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.items'))->pluck('id')->all());
     }
 

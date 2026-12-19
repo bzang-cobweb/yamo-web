@@ -53,7 +53,7 @@ class OfferReviewListingApiTest extends TestCase
         $this->assertCount(3, $data['items']);
         $item = collect($data['items'])->firstWhere('title', 'Paul');
         $this->assertSame('Bon rapport qualité-prix.', $item['subtitle']);
-        $this->assertEquals(['average' => 4, 'count' => 1], $item['rating']);
+        $this->assertEquals(['average' => 4, 'count' => 1, 'show_value' => true], $item['rating']);
         // La date formatée par le serveur, la même que sur la fiche (décision 2026-11-25-dates-formatees-serveur).
         $fiche = $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/offers/'.$offer->getKey())->json('data.reviews.latest');
         $this->assertSame(collect($fiche)->firstWhere('author', 'Paul')['date'], $item['detail']);

@@ -12,8 +12,8 @@ use Modules\Auth\Support\PrivacySettings;
 /**
  * « Visibilité du profil », dans « Confidentialité » (`PATCH /api/v1/auth/me/privacy/visibility`, décision
  * 2026-11-27-confidentialite) : un choix unique, en boutons radio, parmi tout le monde, les propriétaires, mes contacts,
- * les propriétaires et mes contacts (tout le monde par défaut) ; sa photo ; son lieu sous ses avis (décision
- * 2026-11-30-avis-dans-visibilite).
+ * les propriétaires et mes contacts (tout le monde par défaut) ; sa photo ; sa ville et son pays sur son profil
+ * (décision 2026-12-19-lieu-sur-le-profil).
  */
 class ProfileVisibilityForm extends Form
 {
@@ -48,11 +48,17 @@ class ProfileVisibilityForm extends Form
                 ->label(__('auth::privacy.visibility.show_offers'))
                 ->help(__('auth::privacy.visibility.show_offers_help'))
                 ->default($settings[PrivacySettings::SHOW_OFFERS]),
-            // Son lieu sous ses avis, venu de l'ancienne page « Avis » (décision 2026-11-30-avis-dans-visibilite).
-            Field::switch(PrivacySettings::REVIEW_LOCATION)
-                ->label(__('auth::privacy.reviews.label'))
-                ->help(__('auth::privacy.reviews.help'))
-                ->default($settings[PrivacySettings::REVIEW_LOCATION]),
+            // Sa ville et son pays sur son profil, plus sous ses avis (« ces réglages doivent concerner le profil pas les
+            // avis », décision 2026-12-19-lieu-sur-le-profil).
+            Field::switch(PrivacySettings::SHOW_LOCATION)
+                ->label(__('auth::privacy.visibility.show_location'))
+                ->help(__('auth::privacy.visibility.show_location_help'))
+                ->default($settings[PrivacySettings::SHOW_LOCATION]),
+            // Son année de naissance sur son profil, jamais la date entière (décision 2026-12-19-annee-de-naissance-sur-le-profil).
+            Field::switch(PrivacySettings::SHOW_BIRTH_YEAR)
+                ->label(__('auth::privacy.visibility.show_birth_year'))
+                ->help(__('auth::privacy.visibility.show_birth_year_help'))
+                ->default($settings[PrivacySettings::SHOW_BIRTH_YEAR]),
         ];
     }
 

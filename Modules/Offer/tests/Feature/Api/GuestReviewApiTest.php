@@ -7,6 +7,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\UserAddressService;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -154,6 +155,25 @@ class GuestReviewApiTest extends TestCase
         // Comme propriétaire : la moyenne des avis publiés sur ses offres.
         OfferReview::factory()->forOffer(Offer::factory()->for($this->owner, 'user')->create())->create(['rating' => 5]);
         $this->assertSame('4,5 (2)', $line($this->owner, 'Note comme annonceur'));
+
+        // Chaque note mène à ses avis, dans un panneau (décision 2026-12-19-profil-notes-vers-les-avis).
+        $fact = fn (User $member, string $label): array => collect($this->api($this->guest, 'GET', '/api/v1/members/'.$member->getKey())->json('data.facts'))->firstWhere('label', $label);
+        $client = $fact($this->guest, 'Note comme client');
+        $this->assertSame(['offer.member.client_reviews', ['member' => (string) $this->guest->getKey()], 'sheet'], [$client['list'], $client['filter'], $client['opens_in']]);
+        $clientList = $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.client_reviews?filter[member]='.$this->guest->getKey())->assertOk()->json('data');
+        // Sa note en tête du contenu, sans recherche.
+        $this->assertSame(['Note comme client', 2, '4,0 (2)', null], [$clientList['title'], count($clientList['items']), $clientList['heading']['title'], $clientList['search']]);
+        $advertiser = $fact($this->owner, 'Note comme annonceur');
+        $this->assertSame('offer.member.advertiser_reviews', $advertiser['list']);
+        $advertiserList = $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.advertiser_reviews?filter[member]='.$this->owner->getKey())->assertOk()->json('data');
+        $this->assertSame(['Note comme annonceur', 2], [$advertiserList['title'], count($advertiserList['items'])]);
+
+        // La personne de chaque carte : jamais sa ville ni son pays (décision 2026-12-19-lieu-sur-le-profil).
+        $card = fn (): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.client_reviews?filter[member]='.$this->guest->getKey())->json('data.items.0');
+        app(UserAddressService::class)->saveResidence($this->owner, ['country_id' => Country::query()->where('code', 'CM')->value('id'), 'street' => 'Rue 1', 'city' => 'Douala']);
+        $this->assertSame([(string) $this->owner->display_name, 'avatar_inline', null], [$card()['title'], $card()['image_layout'], $card()['line'] ?? null]);
+        $this->owner->forceFill(['privacy_settings' => ['show_location' => true]])->save();
+        $this->assertNull($card()['line'] ?? null);
     }
 
     public function test_my_received_ratings_stay_hidden_until_i_give_my_review(): void

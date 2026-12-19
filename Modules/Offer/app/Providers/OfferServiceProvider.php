@@ -42,6 +42,8 @@ use Modules\Offer\Forms\WishlistDeleteForm;
 use Modules\Offer\Forms\WishlistForm;
 use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\BookingListing;
+use Modules\Offer\Lists\MemberAdvertiserReviewListing;
+use Modules\Offer\Lists\MemberClientReviewListing;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Lists\MyOfferConversationListing;
 use Modules\Offer\Lists\MyPackListing;
@@ -170,6 +172,9 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(MyReviewsListing::class);
         $this->app->make(ListingRegistry::class)->register(WishlistOffersListing::class);
         $this->app->make(ListingRegistry::class)->register(MemberOffersListing::class);
+        // Les avis sur un membre, par type, ouverts par ses notes (décision 2026-12-19-profil-notes-vers-les-avis).
+        $this->app->make(ListingRegistry::class)->register(MemberClientReviewListing::class);
+        $this->app->make(ListingRegistry::class)->register(MemberAdvertiserReviewListing::class);
         $this->app->make(FormRegistry::class)->register(WishlistForm::class);
         $this->app->make(FormRegistry::class)->register(WishlistDeleteForm::class);
         // « Enregistrer dans une liste », le panneau du cœur vide, et « Créer une liste » (décision

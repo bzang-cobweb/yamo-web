@@ -88,6 +88,9 @@ final class ListItem
 
     private bool $framed = false;
 
+    /** In a review card, the rating as a number after the stars, « (4,5) ». */
+    private bool $ratingValueShown = false;
+
     /** Removal: label, confirmation question and submission (all null without removal). */
     private ?string $deleteLabel = null;
 
@@ -373,6 +376,9 @@ final class ListItem
         // In a card, with its frame, like the other cards (« Vos avis », « Avis sur vous », decision
         // 2026-12-10-avis-en-cartes); by default a line between reviews, as on an offer's page.
         $this->framed = $framed;
+        // Always the rating as a number after the stars, framed or not, on an offer's page too (« mettre toujours la
+        // note », decision 2026-12-19-avis-note-toujours).
+        $this->ratingValueShown = true;
 
         return $this;
     }
@@ -701,7 +707,7 @@ final class ListItem
             ...($this->unreadCount > 0 ? ['unread_count' => $this->unreadCount] : []),
             'image' => $this->image,
             /** Average rating (1 to 5, to one decimal) and number of ratings; `null` without a rating. */
-            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : []), ...($this->ratingSingleStar ? ['single_star' => true] : [])],
+            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : []), ...($this->ratingSingleStar ? ['single_star' => true] : []), ...($this->ratingValueShown ? ['show_value' => true] : [])],
             /** The members who saved it: a heart and the number, next to the views (decision 2026-12-02-mes-offres-avis-favoris); absent: none. */
             ...($this->saves === null ? [] : ['saves' => $this->saves]),
             ...($this->clicks === null ? [] : ['clicks' => $this->clicks]),

@@ -1,0 +1,138 @@
+<?php
+
+namespace Modules\Offer\Lists;
+
+use Bza\Form\Support\Field;
+use Bza\Form\Support\Listing;
+use Bza\Form\Support\ListItem;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Models\User;
+use Modules\Notification\Support\ActorData;
+use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\GuestReview;
+use Modules\Offer\Services\MemberProfile;
+
+/**
+ * Les avis des annonceurs sur un membre, comme client : ouverte par le lien de sa « Note comme client », sur sa page de
+ * profil (« plutôt mettre un lien sur la note de chaque type », décision 2026-12-19-profil-notes-vers-les-avis).
+ * Sa note en tête du contenu (« 4,8 (2) »), sans recherche (« pas de recherche dans ces 2 listes et ne pas afficher la note »), une carte par avis (l'annonceur, les
+ * étoiles et la date, le commentaire). Seulement les avis déjà lisibles, et seulement si sa page est visible de ce compte.
+ */
+class MemberClientReviewListing extends Listing
+{
+    /** Le champ caché du membre. */
+    public const MEMBER = 'member';
+
+    public static function name(): string
+    {
+        return 'offer.member.client_reviews';
+    }
+
+    public function canBeViewedBy(?Authenticatable $user): bool
+    {
+        return $user instanceof User;
+    }
+
+    public function title(): string
+    {
+        return (string) __('offer::member.guest_rating');
+    }
+
+    /** Son nom sous le titre. */
+    public function subtitleFor(array $filters): ?string
+    {
+        return $this->chosenMember($filters)?->display_name;
+    }
+
+    /**
+     * En tête du contenu, sa note : « 4,8 (2) ».
+     *
+     * @return array{title: string|null, subtitle: string|null}
+     */
+    public function headingFor(array $filters, ?string $search = null): array
+    {
+        $member = $this->chosenMember($filters);
+        $average = $member === null ? null : GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->avg('rating');
+        $count = $this->countFor($search, $filters);
+
+        return [
+            // Sa note en titre du contenu, « 4,8 (2) », comme sur sa page (« mettre un titre dans le contenu qui est la note »).
+            'title' => $average === null || $count === 0 ? null : MemberProfile::rating((float) $average, $count, $this->locale()),
+            'subtitle' => null,
+        ];
+    }
+
+    /** @return list<Field> */
+    public function filters(): array
+    {
+        return [Field::hidden(self::MEMBER)];
+    }
+
+    /** Toujours : les avis sur le membre choisi ; sans membre visible, aucun. */
+    protected function constrain(Builder $query, array $filters): void
+    {
+        $member = $this->chosenMember($filters);
+        if ($member === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        $query->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()));
+    }
+
+    /** Sans recherche (« pas de recherche dans ces 2 listes »). */
+    public function searchPlaceholder(): ?string
+    {
+        return null;
+    }
+
+    public function emptyText(): string
+    {
+        return __('offer::mobile.offer.noReviews');
+    }
+
+    /** @return Builder<GuestReview> */
+    public function query(): Builder
+    {
+        return GuestReview::query()->revealed()->with('user')->orderByDesc('updated_at')->orderByDesc('id');
+    }
+
+    public function item(Model $record): ListItem
+    {
+        /** @var GuestReview $record */
+        // La personne comme sur « Avis sur vous » (« cards avis ajouter personne », décision 2026-12-19-profil-notes-vers-les-avis) :
+        // sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom et la date ; le commentaire en citation, les étoiles.
+        $actor = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
+
+        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? $record->user?->display_name ?? ''))
+            ->avatar($actor['photo'] ?? null, '', inline: true)
+            ->date($record->created_at?->toIso8601String())
+            ->quote($record->comment, 1000)
+            ->rating($record->rating, 1)
+            // Sans cadre, un trait entre les avis, comme avant (« garder un affichage comme avant sans bordures »).
+            ->reviewLayout();
+    }
+
+    /**
+     * Le membre des filtres, si sa page est visible de ce compte (décision 2026-12-07-visibilite-du-profil).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function chosenMember(array $filters): ?User
+    {
+        if (! isset($filters[self::MEMBER]) || ! is_scalar($filters[self::MEMBER]) || ! $this->user instanceof User) {
+            return null;
+        }
+        $member = User::query()->find((string) $filters[self::MEMBER]);
+
+        return $member !== null && Gate::forUser($this->user)->allows('viewMember', $member) ? $member : null;
+    }
+
+    private function locale(): string
+    {
+        return $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
+    }
+}

@@ -119,8 +119,8 @@ class OfferReviewListing extends Listing
         /** @var OfferReview $record */
         // La date formatée par le serveur, comme sur la fiche (décision 2026-11-25-dates-formatees-serveur).
         return ListItem::make($record->getKey(), (string) $record->user?->display_name, $record->comment)
-            // Le lieu de l'auteur, s'il l'autorise, avant la date (décision 2026-11-27-confidentialite).
-            ->detail(implode(' · ', array_filter([$record->user?->reviewLocation($this->locale()), DisplayTime::date($record->created_at, 'll', $this->locale())])))
+            // Jamais sa ville ni son pays (« on affiche jamais la ville et le pays dans les avis », décision 2026-12-19-lieu-sur-le-profil).
+            ->detail(DisplayTime::date($record->created_at, 'll', $this->locale()))
             ->rating($record->rating, 1)
             // Comme sur la fiche : le prénom, « ★★★★★ · 18 nov. 2026 », le commentaire.
             ->reviewLayout();
