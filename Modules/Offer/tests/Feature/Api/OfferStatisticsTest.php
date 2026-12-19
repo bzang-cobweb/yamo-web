@@ -81,4 +81,35 @@ class OfferStatisticsTest extends TestCase
         $this->assertSame(["Occupation en {$month}", round(300 / $days).' % (3 jours sur '.$days.')'], [$stats['occupancy']['label'], $stats['occupancy']['description']]);
         $this->assertSame(["Revenus de {$month}", '30 000 FCFA'], [$stats['revenue']['label'], $clean($stats['revenue']['description'])]);
     }
+
+    public function test_the_two_promotion_zones_of_the_home_count_their_appearances_and_openings_over_30_days(): void
+    {
+        // « ajouter les statistiques sur ces 2 zones à l'accueil », « rajouter aussi sur les statistiques mais le faire sur
+        // 30 jours seulement » (décision 2026-12-20-statistiques-zones-mises-en-avant).
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner, 'user')->featuredUntil(today()->addWeek())->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
+        $home = fn () => $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk()->json('data');
+
+        // Deux accueils : deux apparitions dans « À la une », la carte dit sa zone.
+        $home();
+        $featured = collect($home()['featured'])->firstWhere('id', (string) $offer->getKey());
+        $this->assertSame('/offers/'.$offer->getKey().'?from=featured', $featured['link']);
+        // Une ouverture depuis là, une autre d'ailleurs : une seule pour la zone.
+        $this->postJson('/api/v1/offers/'.$offer->getKey().'/click', ['from' => 'featured'])->assertNoContent();
+        $this->postJson('/api/v1/offers/'.$offer->getKey().'/click')->assertNoContent();
+        // Une zone inconnue : ignorée.
+        $this->postJson('/api/v1/offers/'.$offer->getKey().'/click', ['from' => 'ailleurs'])->assertNoContent();
+
+        $this->app['auth']->forgetGuards();
+        $menu = fn (string $page): array => collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.{$page}")->assertOk()->json('data'))->keyBy('key')->all();
+        // Dans « Statistiques », sur 30 jours, seulement la zone où elle a un abonnement.
+        $stats = $menu('stats');
+        $this->assertSame(['Bloc « À la une » sur 30 jours', '2 apparitions · 1 ouverture'], [$stats['featured_stats']['label'], $stats['featured_stats']['description']]);
+        $this->assertArrayNotHasKey('boosted_stats', $stats);
+        // Sur sa page « À la une ».
+        $this->app['auth']->forgetGuards();
+        $page = $menu(Offer::FEATURED);
+        $this->assertSame('2 apparitions · 1 ouverture', $page['featured_stats']['description']);
+    }
 }

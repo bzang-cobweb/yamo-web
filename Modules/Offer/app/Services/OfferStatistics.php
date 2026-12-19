@@ -20,18 +20,24 @@ final class OfferStatistics
     public const TABLE = 'offer_daily_stats';
 
     /**
-     * Un de plus aujourd'hui pour chaque offre, dans la colonne `views` ou `clicks`.
+     * Les colonnes comptées jour par jour : les vues et ouvertures de la fiche, et celles des deux zones de mise en avant
+     * de l'accueil (décision 2026-12-20-statistiques-zones-mises-en-avant).
+     */
+    public const COLUMNS = ['views', 'clicks', 'featured_views', 'featured_clicks', 'boosted_views', 'boosted_clicks'];
+
+    /**
+     * Un de plus aujourd'hui pour chaque offre, dans la colonne `$column` (une de `COLUMNS`).
      *
      * @param  list<int>  $offerIds
      */
     public static function record(array $offerIds, string $column): void
     {
-        if ($offerIds === []) {
+        if ($offerIds === [] || ! in_array($column, self::COLUMNS, true)) {
             return;
         }
         $date = today()->toDateString();
         DB::table(self::TABLE)->upsert(
-            array_map(fn (int $id): array => ['offer_id' => $id, 'date' => $date, 'views' => $column === 'views' ? 1 : 0, 'clicks' => $column === 'clicks' ? 1 : 0], $offerIds),
+            array_map(fn (int $id): array => ['offer_id' => $id, 'date' => $date, ...array_fill_keys(self::COLUMNS, 0), $column => 1], $offerIds),
             ['offer_id', 'date'],
             [$column => DB::raw(self::TABLE.'.'.$column.' + 1')],
         );

@@ -195,10 +195,14 @@ class OfferBrowseListing extends Listing
         $carousels = [];
         foreach (OfferRegions::of(Offer::query()->visibleToOthers()) as $region) {
             $items = $this->regionDraw((int) $region->getKey(), $perCity);
-            // Chacune compte une vue (décision 2026-11-25-compteurs-offres).
-            app(OfferCounterService::class)->countViews($items, $this->user);
+            // Chacune compte une vue (décision 2026-11-25-compteurs-offres) ; celles en vedette dans la région, aussi en
+            // tête de ce carrousel (décision 2026-12-20-statistiques-zones-mises-en-avant).
+            $boosted = $items->filter(fn (Offer $offer): bool => $offer->isBoosted())->modelKeys();
+            $counter = app(OfferCounterService::class);
+            $counter->countViews($items->whereNotIn('id', $boosted), $this->user);
+            $counter->countViews($items->whereIn('id', $boosted), $this->user, Offer::BOOSTED_ZONE);
             $items = $items
-                ->map(fn (Offer $offer): array => $this->item($offer)->toArray())
+                ->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $boosted, true) ? Offer::BOOSTED_ZONE : null))
                 ->values()
                 ->all();
             if ($items !== []) {
@@ -261,6 +265,9 @@ class OfferBrowseListing extends Listing
         $this->photoConversion = 'home';
         $count ??= Setting::homeFeatured();
         $offers = $this->base()->featured()->inRandomOrder()->limit($count)->get();
+        // Celles à la une : leurs apparitions et ouvertures dans ce bloc, comptées à part (décision
+        // 2026-12-20-statistiques-zones-mises-en-avant).
+        $promoted = $offers->modelKeys();
 
         $missing = $count - $offers->count();
         if ($missing > 0) {
@@ -274,10 +281,28 @@ class OfferBrowseListing extends Listing
                 ->get());
         }
 
-        // Chacune compte une vue (décision 2026-11-25-compteurs-offres).
-        app(OfferCounterService::class)->countViews($offers, $this->user);
+        // Chacune compte une vue (décision 2026-11-25-compteurs-offres) ; celles à la une, aussi dans ce bloc.
+        $counter = app(OfferCounterService::class);
+        $counter->countViews($offers->whereNotIn('id', $promoted), $this->user);
+        $counter->countViews($offers->whereIn('id', $promoted), $this->user, Offer::FEATURED_ZONE);
 
-        return $offers->map(fn (Offer $offer): array => $this->item($offer)->toArray())->values()->all();
+        return $offers->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $promoted, true) ? Offer::FEATURED_ZONE : null))->values()->all();
+    }
+
+    /**
+     * Sa carte ; dans une zone de mise en avant, son lien la dit (`/offers/12?from=featured`), pour compter ses ouvertures
+     * depuis là (décision 2026-12-20-statistiques-zones-mises-en-avant).
+     *
+     * @return array<string, mixed>
+     */
+    private function zoneItem(Offer $offer, ?string $zone): array
+    {
+        $item = $this->item($offer)->toArray();
+        if ($zone !== null) {
+            $item['link'] = '/offers/'.$offer->getKey().'?from='.$zone;
+        }
+
+        return $item;
     }
 
     /** Le nombre de cartes du bloc « Récemment consultés » de l'accueil. */

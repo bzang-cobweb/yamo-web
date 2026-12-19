@@ -385,6 +385,9 @@ final class OfferSpaceMenu
             $this->row('views', __('offer::offer.space.views'), $recent('views', (int) $offer->views_count), ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('offer::offer.space.clicks'), $recent('clicks', (int) $offer->clicks_count), ['ios' => 'hand.tap', 'android' => 'touch_app']),
             $this->row('saves', __('offer::offer.space.saves'), (string) $this->saves($offer), ['ios' => 'heart', 'android' => 'favorite']),
+            // Les deux zones de mise en avant de l'accueil, sur 30 jours, quand elle y a eu un abonnement (« rajouter aussi
+            // sur les statistiques mais le faire sur 30 jours seulement », décision 2026-12-20-statistiques-zones-mises-en-avant).
+            ...$this->zoneRows($offer),
         ];
         // Les réservations reçues sur 30 jours, et pour combien d'ouvertures de la fiche.
         $bookings = $stats->bookingsSince($offer, 30);
@@ -551,6 +554,9 @@ final class OfferSpaceMenu
                 : null,
             // « Messages » : son fil d'abonnement, ses non-lus en deuxième ligne.
             $thread === null ? null : $this->entry('messages', (string) __('subscription::subscription.pack.thread'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]), ['link' => $thread]),
+            // Ses apparitions et ouvertures dans sa zone de l'accueil, sur 30 jours (« ajouter les statistiques sur ces 2 zones
+            // à l'accueil », décision 2026-12-20-statistiques-zones-mises-en-avant).
+            ...$this->zoneRows($offer, $type),
             // « Supprimer », en lien rouge, quand il ne court pas (décision 2026-12-18-supprimer-abonnement-partout).
             PackDeleteForm::link($pack, $user),
         ]));
@@ -561,6 +567,35 @@ final class OfferSpaceMenu
             'data' => $rows,
             'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.extend'), ...$sheet($extend)],
         ];
+    }
+
+    /**
+     * Ses apparitions et ouvertures dans les zones de mise en avant de l'accueil (le bloc « À la une », la tête du
+     * carrousel de sa région), sur 30 jours : celle de `$type`, ou chacune où elle a un abonnement (décision
+     * 2026-12-20-statistiques-zones-mises-en-avant).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function zoneRows(Offer $offer, ?string $type = null): array
+    {
+        $stats = app(OfferStatistics::class);
+        $zones = [Offer::FEATURED => [Offer::FEATURED_ZONE, $offer->featuredPack], Offer::BOOSTED => [Offer::BOOSTED_ZONE, $offer->boostedPack]];
+        $rows = [];
+        foreach ($zones as $promotion => [$zone, $pack]) {
+            if ($type !== null && $type !== $promotion) {
+                continue;
+            }
+            if ($type === null && $pack === null) {
+                continue;
+            }
+            $views = $stats->last($offer, $zone.'_views', 30);
+            $clicks = $stats->last($offer, $zone.'_clicks', 30);
+            $value = trans_choice('offer::offer.stats.appearances', $views, ['count' => $views]).' · '.trans_choice('offer::offer.stats.openings', $clicks, ['count' => $clicks]);
+            $icon = $zone === Offer::FEATURED_ZONE ? ['ios' => 'star.circle', 'android' => 'workspace_premium'] : ['ios' => 'arrow.up.circle', 'android' => 'trending_up'];
+            $rows[] = $this->row($zone.'_stats', (string) __('offer::offer.stats.zone_'.$zone), $value, $icon);
+        }
+
+        return $rows;
     }
 
     private function entry(string $key, string $label, ?array $icon, ?string $description, array $target): array

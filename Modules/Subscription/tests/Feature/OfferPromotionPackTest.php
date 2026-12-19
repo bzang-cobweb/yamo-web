@@ -165,7 +165,8 @@ class OfferPromotionPackTest extends TestCase
         $this->assertStringStartsWith("À la une jusqu'au", $this->links($owner, $offer)['offer_featured']['description']);
         // Sa page : sa période, et « Prolonger l'abonnement » en bas.
         $page = $this->promotionPage($owner, $offer, Offer::FEATURED);
-        $this->assertSame(['period', 'payment', 'messages'], array_column($page['data'], 'key'));
+        // Puis ses apparitions et ouvertures dans le bloc, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).
+        $this->assertSame(['period', 'payment', 'messages', 'featured_stats'], array_column($page['data'], 'key'));
         $this->assertSame(["Prolonger l'abonnement", $record], [$page['footer']['label'], $page['footer']['record']]);
         $this->assertSame($until, $offer->expires_at->toDateString());
 

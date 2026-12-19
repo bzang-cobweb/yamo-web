@@ -119,6 +119,14 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     /** Le type de ses packs « En vedette dans la région ». */
     public const BOOSTED = 'offer_boosted';
 
+    /**
+     * Les zones de mise en avant de l'accueil, pour leurs statistiques : le bloc « À la une », la tête du carrousel de sa
+     * région (décision 2026-12-20-statistiques-zones-mises-en-avant). Aussi le `?from=` du lien de leurs cartes.
+     */
+    public const FEATURED_ZONE = 'featured';
+
+    public const BOOSTED_ZONE = 'boosted';
+
     /** Ses types de mise en avant. */
     public const PROMOTION_TYPES = [self::FEATURED, self::BOOSTED];
 

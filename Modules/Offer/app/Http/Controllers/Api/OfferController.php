@@ -36,7 +36,9 @@ class OfferController
      */
     public function click(Request $request, Offer $offer, OfferCounterService $offerCounterService): Response
     {
-        abort_unless($offerCounterService->click($offer, $request->user('sanctum')), 404);
+        // Ouverte depuis une zone de mise en avant de l'accueil (`from`, servi dans le lien de sa carte) : comptée aussi là.
+        $zone = $request->input('from');
+        abort_unless($offerCounterService->click($offer, $request->user('sanctum'), in_array($zone, [Offer::FEATURED_ZONE, Offer::BOOSTED_ZONE], true) ? $zone : null), 404);
 
         return response()->noContent();
     }

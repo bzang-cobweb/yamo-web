@@ -263,6 +263,11 @@ return [
     ],
     // Les statistiques d'une offre (décision 2026-12-11-statistiques-offre).
     'stats' => [
+        // Les deux zones de mise en avant de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).
+        'zone_featured' => 'Block „Im Fokus“ in 30 Tagen',
+        'zone_boosted' => 'In der Region hervorgehoben in 30 Tagen',
+        'appearances' => '{0} Keine Einblendung|{1} :count Einblendung|[2,*] :count Einblendungen',
+        'openings' => '{0} kein Öffnen|{1} :count Öffnen|[2,*] :count Öffnungen',
         'recent' => ':total insgesamt · :week in 7 Tagen · :month in 30 Tagen',
         'conversion' => 'Buchungen in 30 Tagen',
         'bookings' => '{0} Keine|{1} 1 Buchung|[2,*] :count Buchungen',
