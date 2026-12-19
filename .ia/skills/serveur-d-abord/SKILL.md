@@ -49,8 +49,7 @@ Le serveur décrit l'action avec la même forme partout :
 
 | Ce qu'elle fait | Champs servis |
 |---|---|
-| Ouvrir un formulaire en page | `form`, `record` |
-| Ouvrir un formulaire en panneau | `form`, `record`, `opens_in: 'sheet'` |
+| Ouvrir un formulaire | `form`, `record`, `opens_in` (voir « Servir un lien ») |
 | Ouvrir un écran de l'app | `link` |
 | Ouvrir une liste | `list`, `filter` |
 | Envoyer, avec ou sans confirmation | `method`, `endpoint`, `success`, `confirm` |
@@ -60,6 +59,23 @@ Le serveur décrit l'action avec la même forme partout :
   contourner côté serveur.
 - Côté serveur, une icône sert son action dans cette forme commune, sans champ inventé pour un seul écran.
 
+## Servir un lien
+
+Tout lien servi dit comment il s'ouvre (contrat 2026-12-19-ouverture-servie-partout) ; l'app l'ouvre par un seul
+geste, `openServed` (`mobile/src/shared/navigation/served.ts`), et montre les panneaux dans un hôte posé à la racine.
+Changer page ↔ panneau se fait donc côté serveur seulement.
+
+- **La cible**, fabriquée par `AppScreen` (`packages/form/src/Support/AppScreen.php`) : `form($nom, $record)`,
+  `list($nom)` (ses filtres à côté, `filter`), `page($nom)`, `member($id)`, ou un écran de l'app (`/offers/12`).
+  `AppScreen::kind($lien)` la lit comme l'app.
+- **La façon**, `opens_in` : `AppScreen::PAGE` (vraie page), `SHEET` (panneau à la hauteur du contenu), `MODAL` (la
+  feuille plein écran d'un formulaire). Un écran de l'app s'ouvre toujours en page (`AppScreen::opensIn()`).
+- **À côté du lien** : `opens_in` sur un objet qui porte un `link` ou un `form` ; sinon une clé sœur
+  (`link_opens_in` d'une carte pour ses liens de titre, de sous-titre et d'œil ; `link_opens_in` et
+  `secondary_link_opens_in` d'un fil).
+- **Sans `opens_in`**, l'app garde la façon d'avant de cet endroit : toujours le servir, explicitement, pour un lien
+  nouveau.
+
 ## Signaux d'alerte dans une revue
 
 - Un texte écrit dans l'app (hors messages d'erreur génériques et textes d'avant la connexion au serveur).
@@ -68,6 +84,8 @@ Le serveur décrit l'action avec la même forme partout :
 - Un `if` de l'app sur un nom de liste, de formulaire ou de domaine.
 - Une icône avec son propre `onPress` au lieu de passer par `ActionIcon`, ou qui ne sait pas ouvrir un formulaire
   servi (page ou panneau).
+- Un `router.push` de l'app vers un formulaire, une liste, une page servie ou un profil servis, au lieu de
+  `openServed` ; un lien nouveau servi sans `opens_in`.
 
 ## Règles absolues
 

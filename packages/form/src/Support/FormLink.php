@@ -13,18 +13,20 @@ final readonly class FormLink
         public string $label,
         /** Name of the form it opens (`auth.profile.email.verify`). */
         public string $form,
+        /** How the form opens (contract 2026-12-19-ouverture-servie-partout): its modal by default, as before. */
+        public string $opensIn = AppScreen::MODAL,
     ) {}
 
-    public static function make(string $label, string $form): self
+    public static function make(string $label, string $form, string $opensIn = AppScreen::MODAL): self
     {
-        return new self($label, $form);
+        return new self($label, $form, $opensIn);
     }
 
     /**
-     * @return array{label: string, form: string}
+     * @return array{label: string, form: string, opens_in: string}
      */
     public function toArray(): array
     {
-        return ['label' => $this->label, 'form' => $this->form];
+        return ['label' => $this->label, 'form' => $this->form, 'opens_in' => $this->opensIn];
     }
 }

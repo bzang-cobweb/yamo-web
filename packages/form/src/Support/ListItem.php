@@ -91,6 +91,9 @@ final class ListItem
     /** In a review card, the rating as a number after the stars, « (4,5) ». */
     private bool $ratingValueShown = false;
 
+    /** How its title, subtitle and view links open. */
+    private string $linkOpensIn = AppScreen::PAGE;
+
     /** Removal: label, confirmation question and submission (all null without removal). */
     private ?string $deleteLabel = null;
 
@@ -370,6 +373,14 @@ final class ListItem
      * (the first name), then the rating stars and the separate line (the date, formatted by the server) separated by a
      * dot, then the subtitle (the comment).
      */
+    /** How its title, subtitle and view links open: `page` (by default) or `sheet` (contract 2026-12-19-ouverture-servie-partout). */
+    public function linkOpensIn(string $opensIn): self
+    {
+        $this->linkOpensIn = $opensIn;
+
+        return $this;
+    }
+
     public function reviewLayout(bool $framed = false): self
     {
         $this->layout = 'review';
@@ -729,6 +740,8 @@ final class ListItem
             /** Screen opened by tapping the title alone; absent: the title opens the card. */
             ...($this->titleLink === null ? [] : ['title_link' => $this->titleLink]),
             ...($this->subtitleLink === null ? [] : ['subtitle_link' => $this->subtitleLink]),
+            // How its title, subtitle and view links open (contract 2026-12-19-ouverture-servie-partout): as a page, as before.
+            ...($this->titleLink === null && $this->subtitleLink === null && $this->viewLink === null ? [] : ['link_opens_in' => $this->linkOpensIn]),
             ...($this->subtitleLines === null ? [] : ['subtitle_lines' => $this->subtitleLines]),
             ...($this->imageFit === null ? [] : ['image_fit' => $this->imageFit]),
             ...($this->imageLayout === null ? [] : ['image_layout' => $this->imageLayout]),

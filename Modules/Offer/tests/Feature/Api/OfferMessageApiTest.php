@@ -178,12 +178,13 @@ class OfferMessageApiTest extends TestCase
             'title' => 'Studio Bonapriso',
             'subtitle' => OfferCardTitle::of($this->offer, 'fr')[1],
             'link' => '/offers/'.$this->offer->getKey(),
+            'opens_in' => 'page',
         ], $page['heading']);
         // Sous le titre de la page, son titre composé (décision 2026-12-09-message-offre-sous-titre).
         $this->assertSame(OfferCardTitle::of($this->offer, 'fr')[1], $page['type_label']);
         $this->assertNotNull($page['type_label']);
         // Plus de « Info » : dans le menu ⋮, « Voir l'offre », sa fiche (décision 2026-12-09-message-lien-offre).
-        $this->assertSame([['key' => 'offer', 'label' => "Voir l'annonce", 'link' => '/offers/'.$this->offer->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
+        $this->assertSame([['key' => 'offer', 'label' => "Voir l'annonce", 'link' => '/offers/'.$this->offer->getKey(), 'record' => null, 'empty' => null, 'opens_in' => 'page']], $page['menu']);
         $this->assertArrayNotHasKey('info_lines', $page);
         // Une offre que le membre ne peut plus ouvrir (dépubliée) : pas de lien ; son éditeur, lui, le garde.
         $this->offer->update(['status' => 'draft']);

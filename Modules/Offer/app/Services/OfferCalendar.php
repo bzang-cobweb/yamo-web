@@ -4,6 +4,7 @@ namespace Modules\Offer\Services;
 
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -188,6 +189,8 @@ class OfferCalendar
                 'image' => MediaUrl::onRequestHost($offer->photoUrl('list')),
                 // Son calendrier, sur ce jour : on y répond et on y bloque.
                 'link' => '/offers/'.$offer->getKey().'/calendar?day='.$day->toDateString(),
+                // Un écran de l'app : en page (contrat 2026-12-19-ouverture-servie-partout).
+                'opens_in' => AppScreen::PAGE,
                 'tags' => $tags,
                 'rank' => $state === 'conflict' ? 0 : ($awaiting > 0 ? 1 : 2),
             ];

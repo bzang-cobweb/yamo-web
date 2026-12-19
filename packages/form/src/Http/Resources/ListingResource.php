@@ -2,6 +2,7 @@
 
 namespace Bza\Form\Http\Resources;
 
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Illuminate\Database\Eloquent\Model;
@@ -53,7 +54,9 @@ class ListingResource extends JsonResource
             /** Text displayed when the list is empty; then no heading. */
             'empty' => $empty,
             /** Create button: label and form opened (bound to `record`, with an `icon`, if any); absent for a read-only list. */
-            'create' => $this->resource->createFor($filters),
+            // With how its form opens (contract 2026-12-19-ouverture-servie-partout): as before, bound to a record in a
+            // panel, otherwise its modal.
+            'create' => ($create = $this->resource->createFor($filters)) === null ? null : [...$create, 'opens_in' => $create['opens_in'] ?? (isset($create['record']) ? AppScreen::SHEET : AppScreen::MODAL)],
             /** A link under the search field that opens an app screen; absent: none (decision 2026-12-05-lien-sous-la-recherche). */
             ...(($topLink = $this->resource->topLinkFor($filters)) === null ? [] : ['top_link' => $topLink]),
             /** Button of the fixed bottom bar: label, form (bound to `record`, if any) or app screen opened; `null`: none. */

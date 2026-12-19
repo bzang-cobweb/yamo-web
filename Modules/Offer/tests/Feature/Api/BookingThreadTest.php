@@ -292,7 +292,7 @@ class BookingThreadTest extends TestCase
         $waiting = ['key' => 'contact', 'label' => 'Coordonnées', 'value' => 'Visibles une fois la réservation acceptée'];
         $this->assertSame([$waiting], $contact($this->guest));
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
             $waiting,
         ], $contact($this->owner));
 
@@ -307,7 +307,7 @@ class BookingThreadTest extends TestCase
         ], $host);
         // Sans téléphone : pas de ligne.
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
             ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
@@ -340,6 +340,7 @@ class BookingThreadTest extends TestCase
                 'title' => $this->offer->getTranslation('title', 'fr'),
                 'subtitle' => 'Location meublée · Studio',
                 'link' => '/offers/'.$this->offer->getKey(),
+                'opens_in' => 'page',
             ], $page['heading']);
             // Le statut, en encadré en tête de page (décision 2026-12-04-encadre-statut-seul) ; l'autre partie dans la barre
             // (la page d'une conversation n'a plus l'étape d'une notification ouverte : décision
@@ -365,7 +366,7 @@ class BookingThreadTest extends TestCase
                 ['key' => 'total', 'label' => 'Total', 'value' => (string) $booking->formattedTotal('fr')],
             ], array_values(array_filter($page['booking']['lines'], fn (array $line): bool => ! in_array($line['key'], ['offer', 'host', 'member', 'phone', 'email', 'contact'], true))));
             // En tête, l'offre, en lien vers sa fiche (décision 2026-12-06-info-lien-offre-partout).
-            $this->assertSame(['key' => 'offer', 'label' => 'Annonce', 'value' => $this->offer->getTranslation('title', 'fr'), 'link' => '/offers/'.$this->offer->getKey()], $page['booking']['lines'][0]);
+            $this->assertSame(['key' => 'offer', 'label' => 'Annonce', 'value' => $this->offer->getTranslation('title', 'fr'), 'link' => '/offers/'.$this->offer->getKey(), 'opens_in' => 'page'], $page['booking']['lines'][0]);
         }
 
         // L'adresse du logement, avant les dates (décision 2026-11-21-detail-reservation-adresse).

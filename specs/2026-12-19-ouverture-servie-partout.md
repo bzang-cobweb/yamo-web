@@ -68,3 +68,40 @@ serveur peut alors passer n'importe quel lien de page en panneau (ou l'inverse) 
 ## Ce que j'ai décidé seul
 
 - Sans `opens_in`, le comportement actuel de chaque endroit (pas un défaut unique) : rien ne bouge à la livraison.
+- Les actions sous un formulaire (`after_submit`) gardent leur ouverture en place (elles remplacent le contenu du
+  formulaire, comme le parcours de connexion) : hors de l'ouvreur unique.
+- Les constructeurs d'actions génériques (actions et toucher d'une carte, actions d'en-tête, pied d'une liste, lignes
+  de menu) ne servent pas de `opens_in` quand rien n'est dit : leur façon par défaut dépend de l'écran qui les montre
+  (dans un panneau ou non), la fixer côté serveur changerait l'écran. L'absence vaut « comme avant », comme le prévoit
+  le contrat ; tout lien nouveau sert son `opens_in`.
+- Un lien `tel:` ou `mailto:` d'une ligne de fil ne reçoit pas de `opens_in` (il n'ouvre rien de servi).
+- Une carte porte une seule façon pour ses trois liens secondaires (titre, sous-titre, œil) : `link_opens_in`.
+
+## Ce qui a été fait
+
+- App : `openServed` et l'hôte de panneaux racine (`ServedSheetHost`) ; tous les endroits de l'inventaire passent par
+  eux — cartes (toucher, actions, liens de titre, de sous-titre et d'œil), actions d'en-tête, création et pied d'une
+  liste, menus du profil et en-tête des pages servies, carrousels, faits d'une fiche et d'un profil, liens sous un
+  formulaire, calendrier, boutons, menu ⋮, en-tête et lignes d'un fil, « Récemment consultés », « Modifier » d'une
+  fiche. Test de l'ouvreur : chaque sorte de cible, chaque façon (`served.test.ts`, 17 cas).
+- Serveur : `AppScreen` étendu (`list`, `member`, `kind`, `opensIn`, `PAGE`/`SHEET`/`MODAL`) ; `opens_in` explicite,
+  égal à avant, sur les liens d'un fil (`ConversationPage::withOpenings`), sous un formulaire (`FormLink`), la création
+  d'une liste, les liens d'une carte, le calendrier, « Récemment consultés ». Tests (`AppScreenTest`).
+- Suites : web 1304 vertes, mobile 757 vertes, `tsc` sans erreur ; aucune dépendance ajoutée.
+- Vu sur l'émulateur Android (profil, note en lien, panneau d'avis) et le simulateur iPhone (ligne « Client » d'une
+  réservation vers le profil).
+- QA indépendante : GO, 0 bloquant (`.ia/runs/2026-12-19-ouverture-servie-partout/qa-check.md`) ; le seul mineur est
+  corrigé.
+- Guide « Servir un lien » dans la skill `serveur-d-abord` ; décision `2026-12-19-ouverture-servie-livree`.
+
+## Ce que je n'ai pas vérifié
+
+- Sur appareil : chaque endroit en `sheet` forcé côté serveur (seuls les parcours principaux, dans leur façon d'avant).
+- Une app d'avant le chantier contre le nouveau serveur, autrement que par les tests de repli.
+- Le lint signale « Cannot access refs during render » sur `NotificationDetailScreen.tsx:79`, du code non touché,
+  apparu après le changement du composant.
+
+## Ce qui reste en suspens
+
+- Les liens dans le texte d'un fil et les auteurs de ses messages passent par l'ouvreur mais sans `opens_in` propre.
+- Servir `opens_in` explicite aussi dans les constructeurs d'actions génériques, si l'on veut un jour s'en passer.

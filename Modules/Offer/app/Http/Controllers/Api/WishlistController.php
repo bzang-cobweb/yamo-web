@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Controllers\Api;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,7 +22,7 @@ class WishlistController
      * Le bloc « Récemment consultés » de l'accueil : son titre, l'écran de la liste entière et ses dernières offres
      * visibles, en cartes comme l'accueil ; `null` sans offre consultée.
      *
-     * @return JsonResponse{data: array{title: string, link: string, items: list<array<string, mixed>>}|null}
+     * @return JsonResponse{data: array{title: string, link: string, opens_in: string, items: list<array<string, mixed>>}|null}
      */
     public function recent(Request $request, WishlistService $wishlistService): JsonResponse
     {
@@ -32,6 +33,8 @@ class WishlistController
         return response()->json(['data' => $items === [] || $recent === null ? null : [
             'title' => $recent->displayName(),
             'link' => '/wishlists/'.$recent->getKey(),
+            // Un écran de l'app : en page (contrat 2026-12-19-ouverture-servie-partout).
+            'opens_in' => AppScreen::PAGE,
             'items' => $items,
         ]]);
     }

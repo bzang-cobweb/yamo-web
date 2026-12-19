@@ -222,6 +222,7 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame([
             'id' => (string) $house->getKey(), 'title' => 'Maison Bonapriso', 'subtitle' => null, 'image' => null,
             'link' => '/offers/'.$house->getKey().'/calendar?day='.$this->date($b + 6),
+            'opens_in' => 'page',
             'tags' => [['label' => '1 en attente', 'tone' => 'warning']],
         ], $panel['offers'][0]);
         $this->assertSame([['label' => '1 acceptée', 'tone' => 'success']], $panel['offers'][1]['tags']);

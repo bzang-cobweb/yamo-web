@@ -2,6 +2,7 @@
 
 namespace Modules\Conversation\Http\Resources;
 
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -96,6 +97,41 @@ final class ConversationPage
         if ($subject instanceof Conversable && ! $subject->acceptsMessages($conversation->topic)) {
             $data['link'] = null;
             $data['link_label'] = null;
+        }
+
+        return self::withOpenings($data);
+    }
+
+    /**
+     * Chaque lien du fil dit comment il s'ouvre (contrat 2026-12-19-ouverture-servie-partout), sauf s'il le dit déjà :
+     * comme avant, un formulaire ou un profil dans un panneau du fil, le reste en page ; pas un `tel:` ni un `mailto:`.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withOpenings(array $data): array
+    {
+        $opening = fn (mixed $link): ?string => is_string($link) && str_starts_with($link, '/') ? AppScreen::opensIn($link, in_array(AppScreen::kind($link), ['form', 'member'], true) ? AppScreen::SHEET : AppScreen::PAGE) : null;
+        // Sur `$target`, la façon d'ouvrir son lien `$link`, s'il en a une et ne la dit pas déjà.
+        $say = function (array $target, string $link, string $key) use ($opening): array {
+            if (! isset($target[$key]) && ($opensIn = $opening($target[$link] ?? null)) !== null) {
+                $target[$key] = $opensIn;
+            }
+
+            return $target;
+        };
+        $data = $say($data, 'link', 'link_opens_in');
+        $data = $say($data, 'secondary_link', 'secondary_link_opens_in');
+        if (is_array($data['heading'] ?? null)) {
+            $data['heading'] = $say($data['heading'], 'link', 'opens_in');
+        }
+        foreach (['menu', 'lines', 'info_lines'] as $key) {
+            if (is_array($data[$key] ?? null)) {
+                $data[$key] = array_map(fn (mixed $entry): mixed => is_array($entry) ? $say($entry, 'link', 'opens_in') : $entry, $data[$key]);
+            }
+        }
+        if (is_array($data['booking']['lines'] ?? null)) {
+            $data['booking']['lines'] = array_map(fn (mixed $line): mixed => is_array($line) ? $say($line, 'link', 'opens_in') : $line, $data['booking']['lines']);
         }
 
         return $data;

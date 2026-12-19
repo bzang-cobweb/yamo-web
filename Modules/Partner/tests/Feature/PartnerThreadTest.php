@@ -157,7 +157,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
             $this->assertTrue($page['group']);
             // Le menu ⋮ : « Voir le partenaire » seul, sa page (décision 2026-12-18-fil-voir-le-partenaire) ; « Membres » et
             // « Historique » sont sur la page du partenaire, la dernière modification reste gardée sur lui.
-            $this->assertSame([['key' => 'partner_page', 'label' => 'Voir le partenaire', 'link' => '/pages/partner.'.$partner->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
+            $this->assertSame([['key' => 'partner_page', 'label' => 'Voir le partenaire', 'link' => '/pages/partner.'.$partner->getKey(), 'record' => null, 'empty' => null, 'opens_in' => 'page']], $page['menu']);
             $this->assertNull($page['lines']);
             $this->assertSame(['changed_at', 'changed_by', 'description_before', 'description_after'], array_column($this->changeLines($partner), 'key'));
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision
@@ -182,6 +182,7 @@ class PartnerThreadTest extends AuthFilamentTestCase
                 'title' => (string) $partner->getTranslation('name', 'fr'),
                 'subtitle' => null,
                 'link' => '/partners/'.$partner->getKey(),
+                'opens_in' => 'page',
             ], $page['heading']);
         }
         // Ouverte : lue (l'autre compte avait la réponse à lire).
