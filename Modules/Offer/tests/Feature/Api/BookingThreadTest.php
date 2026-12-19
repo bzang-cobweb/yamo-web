@@ -13,6 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\Masks;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Auth\Tests\Concerns\FakeSmsSender;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Notifications\MessageReceived;
@@ -181,9 +182,47 @@ class BookingThreadTest extends TestCase
             fn (array $line): bool => in_array($line['key'], ['phone', 'email'], true),
         ), 'value', 'key');
 
-        $this->assertSame(['phone' => Masks::phone('+237670000001'), 'email' => Masks::email('hote@example.test')], $contact());
-        $this->offer->update(['phone' => '+237690000002', 'email' => 'logement@example.test']);
-        $this->assertSame(['phone' => Masks::phone('+237690000002'), 'email' => Masks::email('logement@example.test')], $contact());
+        // Le téléphone seul, plus d'e-mail (décision 2026-12-19-telephone-sans-email).
+        $this->assertSame(['phone' => Masks::phone('+237670000001')], $contact());
+        $this->offer->update(['phone' => '+237690000002']);
+        $this->assertSame(['phone' => Masks::phone('+237690000002')], $contact());
+    }
+
+    public function test_each_side_sees_the_other_ones_phone_on_their_page_once_the_booking_is_accepted(): void
+    {
+        // « le téléphone se voit une fois la réservation acceptée dans la réservation quand on clique sur client ou
+        // annonceur » (décision 2026-12-19-telephone-sans-email).
+        $this->owner->forceFill(['phone' => '+237690000001', 'email' => 'hote@example.test'])->save();
+        $this->guest->forceFill(['phone' => '+237670000009', 'email' => 'membre@example.test'])->save();
+        $booking = $this->request(3);
+        $phone = function (User $reader, User $member): ?array {
+            $this->app['auth']->forgetGuards();
+            $facts = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr'])
+                ->getJson('/api/v1/members/'.$member->getKey().'?panel=1')->assertOk()->json('data.facts');
+
+            return collect($facts)->firstWhere('label', 'Téléphone');
+        };
+
+        // En attente : ni l'un ni l'autre.
+        $this->assertNull($phone($this->guest, $this->owner));
+        $this->assertNull($phone($this->owner, $this->guest));
+
+        app(BookingService::class)->answer($booking, true);
+        // Acceptée : le client voit celui de l'annonceur (son compte, l'annonce n'en ayant pas), l'annonceur celui du client.
+        // En entier ; le toucher appelle (« faire lien téléphone normal », « téléphone pas affiché en entier »).
+        $this->assertSame(['label' => 'Téléphone', 'value' => PhoneNumbers::international('+237690000001'), 'link' => 'tel:+237690000001'], $phone($this->guest, $this->owner));
+        $this->assertSame(['label' => 'Téléphone', 'value' => PhoneNumbers::international('+237670000009'), 'link' => 'tel:+237670000009'], $phone($this->owner, $this->guest));
+        // Celui de l'annonce, s'il y en a un.
+        $this->offer->update(['phone' => '+237690000002']);
+        $this->assertSame('tel:+237690000002', $phone($this->guest, $this->owner)['link']);
+        // Jamais l'e-mail ; pas à un autre membre.
+        $this->assertStringNotContainsString('example.test', (string) json_encode($phone($this->guest, $this->owner)));
+        $this->assertNull($phone(User::factory()->create(), $this->owner));
+        // Le bloc « Client » de la page de la réservation : le nom seul, le téléphone étant sur sa page.
+        $this->app['auth']->forgetGuards();
+        $page = $this->withToken($this->owner->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
+            ->getJson('/api/v1/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data');
+        $this->assertSame((string) $this->guest->display_name, collect($page)->firstWhere('key', 'group-contact')['description']);
     }
 
     public function test_the_owner_shows_or_hides_the_address_to_the_requester(): void
@@ -301,18 +340,17 @@ class BookingThreadTest extends TestCase
         // Acceptée : pour le membre, le téléphone et l'e-mail de l'offre, sans le nom de l'hôte (décision
         // 2026-11-21-detail-reservation-contact-ordre).
         $host = $contact($this->guest);
+        // Le téléphone seul, plus d'e-mail (décision 2026-12-19-telephone-sans-email).
         $this->assertSame([
             ['key' => 'phone', 'label' => 'Téléphone', 'value' => Masks::phone('+237690000001'), 'link' => 'tel:+237690000001'],
-            ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('hote@example.test'), 'link' => 'mailto:hote@example.test'],
         ], $host);
         // Sans téléphone : pas de ligne.
         $this->assertSame([
             ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
-            ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
         $lines = $this->page($this->guest, $booking)['booking']['lines'];
-        $this->assertSame(['offer', 'arrival', 'departure', 'phone', 'whatsapp', 'email', 'days', 'guests'], array_slice(array_column($lines, 'key'), 0, 8));
+        $this->assertSame(['offer', 'arrival', 'departure', 'phone', 'whatsapp', 'days', 'guests'], array_slice(array_column($lines, 'key'), 0, 7));
         // WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
         $this->assertSame(['key' => 'whatsapp', 'label' => 'WhatsApp', 'value' => 'Écrire', 'link' => 'https://wa.me/'.preg_replace('/\D/', '', '+237690000001')], collect($lines)->firstWhere('key', 'whatsapp'));
     }
@@ -655,12 +693,13 @@ class BookingThreadTest extends TestCase
         $this->assertSame(["Voir l'annonce", '/offers/'.$booking->offer_id], [$page['header']['link']['label'], $page['header']['link']['link']]);
         $groups = collect($page['data'])->keyBy('key');
         $this->assertSame(['Dates', 'Client', 'Prix'], [$groups['group-dates']['label'], $groups['group-contact']['label'], $groups['group-price']['label']]);
-        $this->assertSame('/members/'.$this->guest->getKey(), $groups['group-contact']['link']);
+        // Avec son rôle : son panneau ne montre que sa note comme client (décision 2026-12-19-panneau-membre-note-du-role).
+        $this->assertSame('/members/'.$this->guest->getKey().'?role=client', $groups['group-contact']['link']);
         $this->assertStringContainsString("\n", $groups['group-dates']['description']);
         // Chez le membre, « Hôte » à la place du contact : le nom du propriétaire, vers sa page.
         $guestPage = collect($space($this->guest)['data'])->keyBy('key');
         $this->assertNull($guestPage->get('group-contact'));
-        $this->assertSame(['Hôte', (string) $this->owner->display_name, '/members/'.$this->owner->getKey()], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
+        $this->assertSame(['Annonceur', (string) $this->owner->display_name, '/members/'.$this->owner->getKey().'?role=advertiser'], [$guestPage['group-host']['label'], $guestPage['group-host']['description'], $guestPage['group-host']['link']]);
         // Pas de menu ⋮, propriétaire compris (décision 2026-12-08-page-demande-sans-menu).
         $this->assertSame([], $space($this->owner)['menu']);
         // En attente : le bloc des dates ouvre « Modifier » chez le membre ; une simple ligne chez le propriétaire.

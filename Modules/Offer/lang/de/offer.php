@@ -188,8 +188,7 @@ return [
     'show_address' => 'Adresse anzeigen',
     'show_address_help' => 'Sonst zeigt die Seite des Angebots seinen Standort nicht.',
     'phone' => 'Kontakttelefon',
-    'email' => 'Kontakt-E-Mail',
-    'contact_help' => 'Wird dem Gast in seiner Buchung angezeigt; leer, die Ihres Kontos.',
+    'contact_help' => 'Wird dem Gast auf Ihrem Profil angezeigt, sobald seine Buchung angenommen ist; leer, die Ihres Kontos.',
     'indication' => 'Wegbeschreibung',
     'indication_placeholder' => 'Z. B. hinter dem Markt, blaues Tor',
     // Blocs d'informations (décision 2026-11-19-contrat-offer-informations).

@@ -239,8 +239,9 @@ class OfferForm extends Form
                 ->label(__('offer::offer.show_taken_dates'))
                 ->help(__('offer::offer.show_taken_dates_help'))
                 ->default($offer?->show_taken_dates ?? true)),
-            // Le téléphone et l'e-mail de contact de l'offre, facultatifs : montrés au membre qui la demande ;
-            // vides, ceux du compte (décision 2026-11-21-contact-offre).
+            // Le téléphone de contact de l'offre, facultatif : montré au client sur la page de l'annonceur, ouverte depuis sa
+            // réservation acceptée ; vide, celui du compte (décisions 2026-11-21-contact-offre et 2026-12-19-telephone-sans-email).
+            // Plus d'e-mail de contact (« supprimer l'email de l'annonce »).
             Field::phone('phone')
                 ->label(__('offer::offer.phone'))
                 ->help(__('offer::offer.contact_help'))
@@ -248,11 +249,6 @@ class OfferForm extends Form
                 ->default($offer?->phone === null
                     ? ['country' => CurrentCountry::get()?->code, 'number' => null]
                     : ['country' => (new PhoneNumber($offer->phone))->getCountry(), 'number' => PhoneNumbers::national($offer->phone)]),
-            Field::email('email')
-                ->label(__('offer::offer.email'))
-                ->help(__('offer::offer.contact_help'))
-                ->default($offer?->email)
-                ->rules(['nullable', 'max:255']),
             Field::select('status')
                 ->label(__('offer::offer.status'))
                 ->options(OfferStatusEnum::options())

@@ -275,7 +275,6 @@ class OfferService
             'phone' => array_key_exists('phone', $data)
                 ? (filled($data['phone']) ? PhoneNumbers::toE164((string) $data['phone'], (string) ($data['phone_country'] ?? '')) : null)
                 : $offer?->phone,
-            'email' => array_key_exists('email', $data) ? (filled($data['email']) ? trim((string) $data['email']) : null) : $offer?->email,
             // Montrer les dates occupées (décision 2026-11-29-consentements) : absent de l'envoi, gardé.
             'show_taken_dates' => array_key_exists('show_taken_dates', $data) ? filter_var($data['show_taken_dates'], FILTER_VALIDATE_BOOL) : ($offer?->show_taken_dates ?? true),
             // Quand l'adresse est montrée (décision 2026-11-29-consentements) : absent de l'envoi, gardé.

@@ -276,6 +276,11 @@ final class BookingSpaceMenu
             if ($group === 'contact' && ! $owner) {
                 continue;
             }
+            // Le nom seul : son téléphone est sur sa page, ouverte par le bloc, une fois la réservation acceptée (« le
+            // téléphone se voit […] quand on clique sur client ou annonceur », décision 2026-12-19-telephone-sans-email).
+            if ($group === 'contact' && $key !== 'member') {
+                continue;
+            }
             if ($key === 'member' && is_string($line['link'] ?? null)) {
                 $memberLink = $line['link'];
             }
@@ -306,7 +311,9 @@ final class BookingSpaceMenu
             if ($values === []) {
                 continue;
             }
-            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink : null;
+            // Le client, avec son rôle : son panneau ne montre que sa note comme client (« afficher seulement la note du
+            // rôle », décision 2026-12-19-panneau-membre-note-du-role).
+            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink.(str_starts_with($memberLink, '/members/') ? '?role=client' : '') : null;
             // Le client : sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
             $opens = $link === null ? ['info' => true] : ['link' => $link, ...(str_starts_with($link, '/members/') ? ['opens_in' => 'sheet'] : [])];
             // Les dates de sa demande en attente : le bloc ouvre « Modifier » dans un panneau (décision
@@ -363,8 +370,8 @@ final class BookingSpaceMenu
     }
 
     /**
-     * « Hôte », chez le membre : le nom affiché du propriétaire, vers sa page s'il peut la voir (décisions
-     * 2026-12-08-page-demande-membre-hote et 2026-12-07-visibilite-du-profil).
+     * « Annonceur », chez le membre : le nom affiché du propriétaire, vers sa page s'il peut la voir (décisions
+     * 2026-12-08-page-demande-membre-hote, 2026-12-07-visibilite-du-profil et 2026-12-19-bloc-annonceur).
      *
      * @return list<array<string, mixed>>
      */
@@ -377,7 +384,7 @@ final class BookingSpaceMenu
         $visible = Gate::forUser($user)->allows('viewMember', $host);
 
         // Sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
-        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey(), 'opens_in' => 'sheet'] : ['info' => true])]];
+        return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey().'?role=advertiser', 'opens_in' => 'sheet'] : ['info' => true])]];
     }
 
     /**

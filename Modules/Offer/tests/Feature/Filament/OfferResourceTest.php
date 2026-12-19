@@ -174,10 +174,10 @@ class OfferResourceTest extends AuthFilamentTestCase
 
         // Le contact de l'offre (décision 2026-11-21-contact-offre) : saisi en international, gardé en E.164.
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
-            ->fillForm(['phone' => '+41 79 123 45 67', 'email' => 'contact@example.test'])
+            ->fillForm(['phone' => '+41 79 123 45 67'])
             ->call('save')
             ->assertHasNoFormErrors();
-        $this->assertSame(['+41791234567', 'contact@example.test'], [$offer->fresh()->phone, $offer->fresh()->email]);
+        $this->assertSame('+41791234567', $offer->fresh()->phone);
     }
 
     public function test_the_domain_schema_validates_in_the_back_office_too(): void

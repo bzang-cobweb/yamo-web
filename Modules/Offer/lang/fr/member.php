@@ -10,6 +10,8 @@ return [
     'country' => 'Pays',
     'birth_year' => 'Année de naissance',
     'stays' => 'Séjours',
+    // Son téléphone, à l'autre partie d'une réservation acceptée (décision 2026-12-19-telephone-sans-email).
+    'phone' => 'Téléphone',
     // Les deux notes du membre (décisions 2026-12-07-noter-le-membre et 2026-12-12-notes-client-annonceur).
     'guest_rating' => 'Note comme client',
     'host_rating' => 'Note comme annonceur',

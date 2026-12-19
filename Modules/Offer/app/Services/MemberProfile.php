@@ -4,6 +4,7 @@ namespace Modules\Offer\Services;
 
 use App\Support\MediaUrl;
 use Modules\Auth\Models\User;
+use Modules\Auth\Support\PhoneNumbers;
 use Modules\Auth\Support\PrivacySettings;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -23,14 +24,20 @@ use Modules\Offer\Models\OfferReview;
  * - sa ville et son nombre de séjours acceptés ;
  * - ses biens, en carrousel (décision 2026-12-07-afficher-mes-biens).
  *
- * Jamais son e-mail, son téléphone ni son adresse précise.
+ * Jamais son e-mail ni son adresse précise ; son téléphone, à l'autre partie d'une réservation acceptée seulement.
  */
 class MemberProfile
 {
+    /** Ouvert comme client d'une réservation : sa seule note comme client. */
+    public const ROLE_CLIENT = 'client';
+
+    /** Ouvert comme annonceur d'une réservation : sa seule note comme annonceur. */
+    public const ROLE_ADVERTISER = 'advertiser';
+
     /**
      * @return array{title: string, name: string, initials: string, photo: string|null, since: null, description: string|null, facts: list<array{label: string, value: string}>, offers: array{title: string, link: string|null, items: list<array<string, mixed>>}|null}
      */
-    public function show(User $member, string $locale, ?User $viewer = null): array
+    public function show(User $member, string $locale, ?User $viewer = null, ?string $role = null): array
     {
         // « Depuis » en première ligne, le mois court et l'année (« déc. 2026 ») ; plus sous son nom (décision
         // 2026-12-07-page-membre-depuis).
@@ -56,14 +63,17 @@ class MemberProfile
         // Ses deux notes, chacune s'il en a (décision 2026-12-07-noter-le-membre) : comme voyageur, celles des
         // propriétaires ; comme propriétaire, la moyenne des avis sur ses offres.
         $guest = GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
-        if ((int) ($guest->total ?? 0) > 0) {
+        // Ouvert avec un rôle (« Client », « Annonceur » d'une réservation) : la seule note de ce rôle (« afficher seulement
+        // la note du rôle », décision 2026-12-19-panneau-membre-note-du-role).
+        if ((int) ($guest->total ?? 0) > 0 && $role !== self::ROLE_ADVERTISER) {
             $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => self::rating((float) $guest->average, (int) $guest->total, $locale), ...$this->reviewsLink(MemberClientReviewListing::name(), $member)];
         }
         $host = OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
-        if ((int) ($host->total ?? 0) > 0) {
+        if ((int) ($host->total ?? 0) > 0 && $role !== self::ROLE_CLIENT) {
             $facts[] = ['label' => __('offer::member.host_rating', [], $locale), 'value' => self::rating((float) $host->average, (int) $host->total, $locale), ...$this->reviewsLink(MemberAdvertiserReviewListing::name(), $member)];
         }
         $facts[] = ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($member->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)];
+        $facts = [...$facts, ...$this->phone($member, $viewer, $locale)];
         // Cachée s'il ne veut pas la montrer (décision 2026-12-07-afficher-ma-description).
         $description = $member->privacySettings()[PrivacySettings::SHOW_DESCRIPTION] ? trim((string) $member->description) : '';
 
@@ -102,10 +112,12 @@ class MemberProfile
      *
      * @return array{title: string, name: string, initials: string, photo: string|null, since: null, description: null, facts: list<array{label: string, value: string}>, offers: null}
      */
-    public function minimal(User $member, string $locale): array
+    public function minimal(User $member, string $locale, ?User $viewer = null): array
     {
         $facts = $member->created_at === null ? [] : [['label' => __('offer::member.since_label', [], $locale), 'value' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')]];
         $facts[] = ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($member->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)];
+        // Son téléphone, même caché : une réservation acceptée entre eux le donne.
+        $facts = [...$facts, ...$this->phone($member, $viewer, $locale)];
 
         return [
             // Sans titre, donc sans bordure (« page de profil enlever le titre et donc la bordure », décision
@@ -119,6 +131,43 @@ class MemberProfile
             'facts' => $facts,
             'offers' => null,
         ];
+    }
+
+    /**
+     * Son téléphone, pour `$viewer` seulement s'ils ont une réservation acceptée ensemble, dans un sens ou dans l'autre
+     * (« le téléphone se voit une fois la réservation acceptée dans la réservation quand on clique sur client ou
+     * annonceur », décision 2026-12-19-telephone-sans-email) : l'annonceur, celui de l'annonce de la plus récente, sinon
+     * celui de son compte ; le client, celui de son compte. En entier, au format international (il n'est
+     * pas masqué comme dans les lignes d'une demande, décision 2026-11-27-email-telephone-masques) ; le toucher appelle ce
+     * numéro. Jamais son e-mail.
+     *
+     * @return list<array{label: string, value: string, link: string}>
+     */
+    private function phone(User $member, ?User $viewer, string $locale): array
+    {
+        if ($viewer === null || $viewer->is($member)) {
+            return [];
+        }
+        $accepted = [BookingStatusEnum::ACCEPTED, BookingStatusEnum::COMPLETED];
+        $booking = Booking::query()
+            ->whereIn('status', $accepted)
+            ->where(fn ($query) => $query
+                ->where(fn ($hosted) => $hosted->where('user_id', $viewer->getKey())->whereHas('offer', fn ($offer) => $offer->where('user_id', $member->getKey())))
+                ->orWhere(fn ($booked) => $booked->where('user_id', $member->getKey())->whereHas('offer', fn ($offer) => $offer->where('user_id', $viewer->getKey()))))
+            ->with('offer')
+            ->latest('id')
+            ->first();
+        if ($booking === null) {
+            return [];
+        }
+        $phone = (string) ((int) $booking->user_id === (int) $member->getKey() ? $member->phone : ($booking->offer?->phone ?? $member->phone));
+        if ($phone === '') {
+            return [];
+        }
+
+        // Le toucher appelle ce numéro (« enlever lien whatsapp sur téléphone et faire lien téléphone normal »).
+        // En entier (« téléphone pas affiché en entier ») : c'est lui qu'on vient chercher.
+        return [['label' => __('offer::member.phone', [], $locale), 'value' => PhoneNumbers::international($phone), 'link' => 'tel:'.$phone]];
     }
 
     /**

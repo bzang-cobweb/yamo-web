@@ -96,8 +96,9 @@ class BookingThreadDetailsService
             // 2026-11-29-consentements). Le nom du membre, vers sa page, reste.
             $revealed = $booking->isAccepted();
             $contact = $mine
-                ? $this->contactLines(null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, $revealed ? ($offer?->email ?? $host?->email) : null)
-                : $this->contactLines('member', $booking->user, $revealed ? $booking->user?->phone : null, $revealed ? $booking->user?->email : null);
+                // Le téléphone seul, plus l'e-mail (« supprimer l'email de l'annonce », décision 2026-12-19-telephone-sans-email).
+                ? $this->contactLines(null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, null)
+                : $this->contactLines('member', $booking->user, $revealed ? $booking->user?->phone : null, null);
             if (! $revealed) {
                 $contact[] = ['key' => 'contact', 'label' => __('offer::booking.lines.contact'), 'value' => __('offer::booking.contact_after_acceptance')];
             }

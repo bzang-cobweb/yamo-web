@@ -153,7 +153,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
             // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
-            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'cancellation', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'cancellation', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -250,18 +250,20 @@ class OfferApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['rule_flags' => ['999999']]))->assertUnprocessable();
     }
 
-    public function test_an_offer_has_its_own_contact_phone_and_email(): void
+    public function test_an_offer_has_its_own_contact_phone_and_no_email(): void
     {
-        // Décision 2026-11-21-contact-offre : facultatifs ; le téléphone en E.164 ; vides, effacés.
+        // Décision 2026-11-21-contact-offre : facultatif ; en E.164 ; vide, effacé. Plus d'e-mail de contact : envoyé, il
+        // est ignoré (décision 2026-12-19-telephone-sans-email).
         $user = $this->member();
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['phone' => '0791234567', 'phone_country' => 'CH', 'email' => 'contact@example.test']))->assertNoContent();
         $offer = Offer::query()->sole();
-        $this->assertSame(['+41791234567', 'contact@example.test'], [$offer->phone, $offer->email]);
+        $this->assertSame(['+41791234567', null], [$offer->phone, $offer->email]);
         $fields = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey())->json('data.fields'))->keyBy('name');
         $this->assertSame('CH', $fields['phone']['default']['country'] ?? null);
 
-        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['phone' => '', 'phone_country' => 'CH', 'email' => '']))->assertNoContent();
-        $this->assertSame([null, null], [$offer->fresh()->phone, $offer->fresh()->email]);
+        $this->assertArrayNotHasKey('email', $fields->all());
+        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['phone' => '', 'phone_country' => 'CH']))->assertNoContent();
+        $this->assertNull($offer->fresh()->phone);
     }
 
     public function test_a_furnished_home_has_no_charges(): void
@@ -357,7 +359,7 @@ class OfferApiTest extends TestCase
             ['sale_price', 'negotiable', 'cancellation', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
             ['informations'],
-            ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone', 'email'],
+            ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone'],
             ['photos'],
         ], array_column($steps, 'fields'));
         $this->assertSame([['field' => 'rental_type', 'value' => 'sale', 'values' => ['sale']]], $steps[3]['visible_when']);

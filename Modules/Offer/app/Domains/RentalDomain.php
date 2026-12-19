@@ -585,7 +585,7 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.rules'), 'fields' => $this->ruleAttributes(), 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()], ['field' => 'property_type', 'values' => self::buildingTypes()]]],
             // Les blocs d'informations, à part (décision 2026-11-19-etape-informations).
             ['title' => __('offer::rental.steps.informations'), 'fields' => ['informations']],
-            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone', 'email']],
+            ['title' => __('offer::rental.steps.place'), 'fields' => ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone']],
             // Les photos en dernier (décision 2026-11-19-contrat-champ-upload-photos).
             ['title' => __('offer::rental.steps.photos'), 'fields' => ['photos']],
         ];

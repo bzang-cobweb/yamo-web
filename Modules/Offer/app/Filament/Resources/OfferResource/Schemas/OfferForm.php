@@ -224,11 +224,6 @@ abstract class OfferForm
                                     ->rule('phone:INTERNATIONAL')
                                     ->formatStateUsing(fn (?string $state): ?string => $state === null ? null : PhoneNumbers::international($state))
                                     ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? (new PhoneNumber((string) $state))->formatE164() : null),
-                                TextInput::make('email')
-                                    ->label(__('offer::offer.email'))
-                                    ->helperText(__('offer::offer.contact_help'))
-                                    ->email()
-                                    ->maxLength(255),
                             ]),
                         // Le prix et ce qui l'accompagne (décision 2026-11-19-onglet-prix) ; pas d'onglet
                         // pour un domaine sans prix.

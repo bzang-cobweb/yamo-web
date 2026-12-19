@@ -455,7 +455,7 @@ return [
         'discussion' => 'Discussion',
         'dates' => 'Dates',
         'price' => 'Price',
-        'host' => 'Host',
+        'host' => 'Advertiser',
         'view_offer' => 'View the offer',
         'open' => 'View the booking',
         // L'avis de l'autre partie sur la page d'une demande (décision 2026-12-08-avis-de-l-autre-partie).

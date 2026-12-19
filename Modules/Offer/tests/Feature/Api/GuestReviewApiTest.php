@@ -165,6 +165,19 @@ class GuestReviewApiTest extends TestCase
         $this->assertSame(['Note comme client', 2, '4,0 (2)', null], [$clientList['title'], count($clientList['items']), $clientList['heading']['title'], $clientList['search']]);
         $advertiser = $fact($this->owner, 'Note comme annonceur');
         $this->assertSame('offer.member.advertiser_reviews', $advertiser['list']);
+        // Dans le panneau ouvert depuis une réservation (« Client », « Annonceur ») : les notes en texte, sans lien
+        // (décision 2026-12-19-telephone-sans-email).
+        $panel = collect($this->api($this->guest, 'GET', '/api/v1/members/'.$this->owner->getKey().'?panel=1')->json('data.facts'))->firstWhere('label', 'Note comme annonceur');
+        $this->assertSame(['label' => 'Note comme annonceur', 'value' => $advertiser['value']], $panel);
+        // Ouvert avec un rôle : la seule note de ce rôle (« afficher seulement la note du rôle », décision
+        // 2026-12-19-panneau-membre-note-du-role). Le propriétaire a aussi été client ailleurs.
+        $labels = fn (string $query): array => array_column($this->api($this->guest, 'GET', '/api/v1/members/'.$this->owner->getKey().'?panel=1'.$query)->json('data.facts'), 'label');
+        $this->assertContains('Note comme annonceur', $labels('&role=advertiser'));
+        $this->assertNotContains('Note comme client', $labels('&role=advertiser'));
+        $this->assertNotContains('Note comme annonceur', $labels('&role=client'));
+        $guestLabels = fn (string $query): array => array_column($this->api($this->owner, 'GET', '/api/v1/members/'.$this->guest->getKey().'?panel=1'.$query)->json('data.facts'), 'label');
+        $this->assertContains('Note comme client', $guestLabels('&role=client'));
+        $this->assertContains('Note comme client', $guestLabels(''));
         $advertiserList = $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.advertiser_reviews?filter[member]='.$this->owner->getKey())->assertOk()->json('data');
         $this->assertSame(['Note comme annonceur', 2], [$advertiserList['title'], count($advertiserList['items'])]);
 
