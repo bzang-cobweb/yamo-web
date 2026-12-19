@@ -47,11 +47,28 @@ class MyPackListing extends Listing
      */
     public function footerFor(array $filters): ?array
     {
-        // « Les packs » dans un panneau, où l'on choisit une formule et la prend (décision 2026-12-16-les-packs-en-panneau) ;
-        // avec un pack déjà, « Prendre un nouveau pack » (décision 2026-12-16-mes-packs-sans-pack-ouvre-les-packs).
+        // Plus de bouton en bas : l'icône « + » de la barre (décision 2026-12-19-mes-packs-icone-plus).
+        return null;
+    }
+
+    /**
+     * « + » dans la barre du haut, comme l'icône de la discussion sur la page d'une réservation (« faire pareil pour mes
+     * packs avec une icon + pour prendre un nouveau pack », décision 2026-12-19-mes-packs-icone-plus) : « Les packs » dans
+     * un panneau, où l'on choisit une formule et la prend (décision 2026-12-16-les-packs-en-panneau).
+     */
+    public function barActionFor(array $filters): ?array
+    {
+        // Avec un pack déjà, « Prendre un nouveau pack » ; sinon « Voir les packs » (décision
+        // 2026-12-16-mes-packs-sans-pack-ouvre-les-packs) : son libellé pour l'accessibilité.
         $label = $this->user instanceof User && self::hasAny($this->user) ? 'buy_new' : 'see';
 
-        return ['label' => (string) __('subscription::subscription.pack.'.$label), 'form' => PackChooseForm::name(), 'link' => null, 'opens_in' => 'sheet'];
+        return [
+            'key' => 'add',
+            'label' => (string) __('subscription::subscription.pack.'.$label),
+            'icon' => ['ios' => 'plus', 'android' => 'add'],
+            'form' => ['form' => PackChooseForm::name(), 'record' => ''],
+            'opens_in' => 'sheet',
+        ];
     }
 
     /** Le compte a-t-il déjà un pack d'offres, quel qu'il soit ? Sans pack, « Mes packs » ouvre « Les packs ». */

@@ -145,7 +145,7 @@ class OfferApiTest extends TestCase
         UserAddress::factory()->for($user)->create();
 
         $data = $this->asUser($user)->getJson('/api/v1/forms/offer.offer')->assertOk()
-            ->assertJsonPath('data.title', 'Ajouter : Annonce')
+            ->assertJsonPath('data.title', 'Ajouter une annonce')
             ->assertJsonPath('data.submit.endpoint', '/v1/offers')
             ->json('data.fields');
 
@@ -662,11 +662,10 @@ class OfferApiTest extends TestCase
         // (décision 2026-12-02-mes-offres-ajouter-en-menu).
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertForbidden();
         // Plus de « Tarifs » : il est dans « Espace annonceur » (décision 2026-12-14-tarifs-espace-annonceur).
+        // Le « + » de la barre (décision 2026-12-19-mes-packs-icone-plus) : l'identification, dans sa modale.
         $this->assertSame(
-            [
-                ['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/forms/auth.identity'],
-            ],
-            $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
+            ['key' => 'add', 'label' => 'Identifiez-vous pour ajouter', 'icon' => ['ios' => 'plus', 'android' => 'add'], 'form' => ['form' => 'auth.identity', 'record' => '']],
+            $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.bar_action'),
         );
 
         // Identifié : il ajoute ; sans abonnement, pas de période, pas encore affichée, « Prolonger » s'offre (décision
@@ -831,9 +830,11 @@ class OfferApiTest extends TestCase
             // 2026-12-02-mes-offres-ajouter-en-menu) : la page du formulaire.
             ->assertJsonPath('data.create', null)
             ->assertJsonPath('data.footer', null)
-            ->assertJsonPath('data.header_actions.0.label', 'Ajouter')
-            ->assertJsonPath('data.header_actions.0.link', '/forms/offer.offer')
-            ->assertJsonPath('data.header_actions.0.opens_in', 'page')
+            // Le « + » de la barre, l'annonce en page (décision 2026-12-19-mes-packs-icone-plus).
+            ->assertJsonPath('data.bar_action.label', 'Ajouter une annonce')
+            ->assertJsonPath('data.bar_action.form.form', 'offer.offer')
+            ->assertJsonPath('data.bar_action.opens_in', 'page')
+            ->assertJsonMissingPath('data.header_actions')
             // La barre du bas : « Mes offres » et les messages de ses offres (décisions 2026-12-02-barre-mes-offres et
             // 2026-12-09-sans-notifications-execution).
             ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')

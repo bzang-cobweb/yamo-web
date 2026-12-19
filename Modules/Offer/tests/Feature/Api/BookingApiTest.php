@@ -434,11 +434,11 @@ class BookingApiTest extends TestCase
         // Comme une carte de « Messages » (décision 2026-12-10-demandes-comme-messages) : le membre en tête, sa photo ou
         // l'icône, son nom ; dessous, où en est la demande et le logement ; puis les dates. Sans pastille de statut.
         $this->assertNull($item['tag'] ?? null);
-        $this->assertSame([(string) $guest->display_name, 'avatar_inline', '', $offer->getTranslation('title', 'fr')."\nSéjour ".$booking->period('fr'), null], [$item['title'], $item['image_layout'], $item['initials'], $item['subtitle'], $item['detail'] ?? null]);
+        // Le type et les dates en gras (décision 2026-12-19-cartes-recues-alignees).
+        $this->assertSame([(string) $guest->display_name, 'avatar_inline', '', $offer->getTranslation('title', 'fr'), 'Séjour '.$booking->period('fr'), null], [$item['title'], $item['image_layout'], $item['initials'], $item['subtitle'], $item['highlight'], $item['detail'] ?? null]);
         $this->assertArrayNotHasKey('title_link', $item);
         $this->assertNull($item['rating']);
-        // Sans total (décision 2026-11-22-demandes-sans-total).
-        $this->assertNull($item['highlight']);
+        // Sans total (décision 2026-11-22-demandes-sans-total) : en gras, les dates seules.
         // Ni menu ni bouton : la carte ouvre le détail de la demande (décision 2026-11-22-demandes-carte-seule) ; on
         // répond sur la page de la demande (décision 2026-12-02-repondre-sur-la-demande).
         $this->assertFalse($this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.menu'));

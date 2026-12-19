@@ -19,7 +19,7 @@ return [
         'chooseStartFirst' => "Choisissez d'abord l'arrivée.",
         'search' => 'Rechercher…',
         'retry' => 'Réessayer',
-        'next' => 'Suivant',
+        'next' => 'Continuer',
         'previous' => 'Précédent',
         // Champ note en étoiles, lu par l'accessibilité.
         'ratingValue' => ':value sur 5',

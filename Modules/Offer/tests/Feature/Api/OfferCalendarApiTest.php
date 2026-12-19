@@ -415,9 +415,9 @@ class OfferCalendarApiTest extends TestCase
         // Le même statut, placé à droite dans le calendrier (décision 2026-12-07-calendrier-statut-a-droite).
         // Sans le titre de l'offre : le calendrier est le sien (« dans page detail calendrier cards enlever le titre de
         // l'offre ») ; la liste le garde.
-        $this->assertStringStartsWith($offer->getTranslation('title', 'fr')."\n", $received['subtitle']);
-        $withoutOffer = substr($received['subtitle'], strlen($offer->getTranslation('title', 'fr')) + 1);
-        $this->assertSame([$received['title'], $withoutOffer, $received['detail'] ?? null, $received['image_layout']], [$card['title'], $card['subtitle'], $card['detail'] ?? null, $card['image_layout']]);
+        $this->assertSame([$offer->getTranslation('title', 'fr'), null], [$received['subtitle'], $card['subtitle']]);
+        // Le type et les dates en gras, des deux côtés (décision 2026-12-19-cartes-recues-alignees).
+        $this->assertSame([$received['title'], $received['highlight'], $received['detail'] ?? null, $received['image_layout']], [$card['title'], $card['highlight'], $card['detail'] ?? null, $card['image_layout']]);
         // Le nom du membre sans lien (décision 2026-11-22-calendrier-membre-sans-lien).
         $this->assertArrayNotHasKey('title_link', $card);
         // Sans la pastille des non lues, même avec une notification non lue (décision 2026-11-22-calendrier-sans-non-lues).

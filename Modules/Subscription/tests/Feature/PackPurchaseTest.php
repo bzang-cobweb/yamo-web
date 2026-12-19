@@ -113,7 +113,8 @@ class PackPurchaseTest extends TestCase
         // « Voir les packs » en bas, toujours visible : « Les packs » dans un panneau (décision
         // 2026-12-16-les-packs-en-panneau) ; plus dans le menu ⋮.
         $mine = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data');
-        $this->assertSame(['Voir les packs', 'subscription.pack.choose_plan', null, 'sheet'], [$mine['footer']['label'], $mine['footer']['form'], $mine['footer']['link'], $mine['footer']['opens_in']]);
+        // Le « + » de la barre, plus en bas (décision 2026-12-19-mes-packs-icone-plus).
+        $this->assertSame(['Voir les packs', 'subscription.pack.choose_plan', 'sheet', null], [$mine['bar_action']['label'], $mine['bar_action']['form']['form'], $mine['bar_action']['opens_in'], $mine['footer']]);
         $this->assertSame([], $mine['header_actions'] ?? []);
         $this->assertSame([], $mine['items']);
 
@@ -178,7 +179,7 @@ class PackPurchaseTest extends TestCase
         // Avant le paiement, une offre y entre (décision 2026-12-14-offres-avant-paiement) : « Ajouter des offres » en bas ;
         // elle y a sa place, sans dates : pas affichée avant la validation.
         $offer = $this->offer($owner);
-        $this->assertSame('Ajouter des annonces', $this->packPage($owner, $pack)['footer']['label']);
+        $this->assertSame('Ajouter des annonces', $this->packPage($owner, $pack)['bar_action']['label']);
         $this->api($owner, 'POST', '/api/v1/subscription-packs/'.$pack->getKey().'/offers', ['offers' => [$offer->getKey()]])->assertNoContent();
         $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->subscription_pack_id, $offer->fresh()->expires_at]);
         $this->assertFalse($offer->fresh()->isVisibleToOthers());

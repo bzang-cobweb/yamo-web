@@ -86,9 +86,9 @@ class BookingAnswerDeadlineTest extends TestCase
         $booking = $this->request($guest);
         $owner = $booking->offer->user;
 
-        // Sur sa carte de « Réservations reçues » : le temps qui reste, en orange, en bas.
+        // Sur sa carte de « Réservations reçues » : le temps qui reste, en orange, en bas, comme sur sa page (décision 2026-12-19-cartes-recues-alignees).
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
-        $this->assertSame([['Répondre sous 47 h', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
+        $this->assertSame([['Réponse attendue sous 47 h', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
 
         // Échéance passée : toujours en attente, l'hôte peut encore répondre ; plus de temps restant (décision
         // 2026-12-19-expiration-a-la-date-seule).

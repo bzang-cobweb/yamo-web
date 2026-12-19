@@ -3,7 +3,6 @@
 namespace Modules\Partner\Lists;
 
 use App\Support\MediaUrl;
-use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,11 +84,28 @@ class MyPartnerListing extends Listing
      */
     public function headerActionsFor(array $filters): array
     {
+        // Plus dans le menu ⋮ : le « + » de la barre (décision 2026-12-19-mes-packs-icone-plus).
+        return [];
+    }
+
+    /**
+     * « + » dans la barre du haut, comme « Mes packs » (« faire pareil pour mes partenaires », décision
+     * 2026-12-19-mes-packs-icone-plus) : le formulaire d'ajout en page (décision 2026-12-19-routes-forms-et-pages). Pas
+     * proposé à qui ne peut pas créer.
+     */
+    public function barActionFor(array $filters): ?array
+    {
         if ($this->user === null || ! $this->user->can('create', Partner::class)) {
-            return [];
+            return null;
         }
 
-        return [$this->headerAction(__('partner::partner.member.add_menu'), link: AppScreen::form(PartnerForm::name()), opensIn: 'page')];
+        return [
+            'key' => 'add',
+            'label' => (string) __('partner::partner.member.add'),
+            'icon' => ['ios' => 'plus', 'android' => 'add'],
+            'form' => ['form' => PartnerForm::name(), 'record' => ''],
+            'opens_in' => 'page',
+        ];
     }
 
     /**

@@ -49,6 +49,12 @@ abstract class Domain
         return __('offer::offer.list.create');
     }
 
+    /** Titre du formulaire d'ajout : « Ajouter : Article » par défaut. */
+    public function createTitle(): string
+    {
+        return __('offer::offer.form.create_title', ['label' => $this->label()]);
+    }
+
     /**
      * Une demande sur une offre, titre de ses notifications (« Demande de logement »).
      */

@@ -50,6 +50,12 @@ class RentalDomain extends Domain
         return __('offer::rental.add');
     }
 
+    /** « Ajouter une annonce » (« formulaire ajouter une annonce titre: ajouter une annonce », décision 2026-12-19-titre-ajouter-une-annonce). */
+    public function createTitle(): string
+    {
+        return $this->addLabel();
+    }
+
     public function requestLabel(): string
     {
         return __('offer::rental.request');

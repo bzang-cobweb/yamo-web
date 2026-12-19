@@ -268,9 +268,9 @@ class MyPartnerApiTest extends TestCase
         // 2026-11-24-devenir-partenaire et 2026-12-03-mes-partenaires-ajouter-en-menu).
         $mine = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk();
         $this->assertNull($mine->json('data.footer'));
-        $this->assertSame(['Ajouter', '/forms/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
-        // Plus de « Tarifs » : il est dans « Espace partenaire » du profil (décision 2026-12-14-tarifs-partenaires-espace-partenaire).
-        $this->assertCount(1, $mine->json('data.header_actions'));
+        // Le « + » de la barre, en page (décision 2026-12-19-mes-packs-icone-plus) ; plus dans le menu ⋮.
+        $this->assertSame(['Ajouter un partenaire', 'partner.partner', 'page'], [$mine->json('data.bar_action.label'), $mine->json('data.bar_action.form.form'), $mine->json('data.bar_action.opens_in')]);
+        $this->assertNull($mine->json('data.header_actions'));
 
         // Invalides : un nom ou une description manquants, un lien qui n'en est pas un ; le logo est facultatif
         // (décision 2026-11-24-partenaire-description-obligatoire).

@@ -68,7 +68,7 @@ return [
     'expired' => 'Cette réservation a expiré : sa date est passée.',
     // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
     'answer_left' => ['under_hour' => 'moins d\'1 h', 'hours' => '{1} :count h|[2,*] :count h', 'days' => '{1} :count jour|[2,*] :count jours'],
-    'answer_due' => ['owner' => 'Répondre sous :left', 'guest' => 'Réponse attendue sous :left'],
+    'answer_due' => ['guest' => 'Réponse attendue sous :left'],
     'not_cancellable' => 'Cette réservation ne peut plus être annulée.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’une heure de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count heures de l’arrivée.',

@@ -78,7 +78,10 @@ class MyPacksTest extends TestCase
         // 2026-12-16-mes-packs-sans-pack-ouvre-les-packs) ; le bouton du bas, « Voir les packs ».
         $none = collect($menu())->firstWhere('key', 'my_packs');
         $this->assertSame(['Aucun pack', 'subscription.pack.choose_plan', 'sheet', null], [$none['description'], $none['form'] ?? null, $none['opens_in'] ?? null, $none['list'] ?? null]);
-        $this->assertSame('Voir les packs', $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.footer.label'));
+        // « + » dans la barre, plus de bouton en bas (décision 2026-12-19-mes-packs-icone-plus).
+        $mine = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data');
+        $this->assertNull($mine['footer']);
+        $this->assertSame(['add', 'Voir les packs', ['ios' => 'plus', 'android' => 'add'], ['form' => 'subscription.pack.choose_plan', 'record' => ''], 'sheet'], [$mine['bar_action']['key'], $mine['bar_action']['label'], $mine['bar_action']['icon'], $mine['bar_action']['form'], $mine['bar_action']['opens_in']]);
 
         $pack = $this->pack($first, 3);
         $ended = $this->pack($this->offer($owner), 1);
@@ -91,7 +94,7 @@ class MyPacksTest extends TestCase
         $this->assertSame(array_search('offers', $keys, true) + 1, array_search('my_packs', $keys, true));
         $link = collect($menu())->firstWhere('key', 'my_packs');
         $this->assertSame(['Mes packs', 'subscription.packs.mine', 'Espace annonceur', '2 packs', null], [$link['label'], $link['list'], $link['group']['label'], $link['description'], $link['form'] ?? null]);
-        $this->assertSame(['Prendre un nouveau pack', 'subscription.pack.choose_plan', 'sheet'], array_values(array_intersect_key($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.footer'), array_flip(['label', 'form', 'opens_in']))));
+        $this->assertSame('Prendre un nouveau pack', $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->json('data.bar_action.label'));
 
         // Les siens seulement, en cours d'abord ; une carte ouvre ses offres.
         $items = $this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data.items');
@@ -203,8 +206,9 @@ class MyPacksTest extends TestCase
         // Pas le sien, ou une offre hors de ce pack : rien.
         $this->api($this->member(), 'GET', '/api/v1/forms/subscription.pack.remove_offer?record='.$pack->getKey().'.'.$card['id'])->assertNotFound();
         $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.remove_offer?record='.$pack->getKey().'.999999')->assertNotFound();
-        $this->assertSame(['Ajouter des annonces', 'subscription.pack.add', (string) $pack->getKey(), 'sheet'], [$offers['footer']['label'], $offers['footer']['form'], $offers['footer']['record'], $offers['footer']['opens_in']]);
-        // Pas de menu ⋮ : le bouton du bas seul (« enlever le menu »).
+        // Le « + » de la barre (décision 2026-12-19-mes-packs-icone-plus), plus de bouton en bas.
+        $this->assertSame(['add', 'Ajouter des annonces', 'subscription.pack.add', (string) $pack->getKey(), 'sheet', null], [$offers['bar_action']['key'], $offers['bar_action']['label'], $offers['bar_action']['form']['form'], $offers['bar_action']['form']['record'], $offers['bar_action']['opens_in'], $offers['footer']]);
+        // Pas de menu ⋮ (« enlever le menu »).
         $this->assertSame([], $offers['header_actions'] ?? []);
         // Pas le sien : aucune carte.
         $this->assertSame([], $this->api($this->member(), 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()]]))->json('data.items'));

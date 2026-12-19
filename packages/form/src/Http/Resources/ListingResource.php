@@ -68,6 +68,8 @@ class ListingResource extends JsonResource
             /** Cards per row; absent: one (decision 2026-11-27-listes-de-favoris). */
             ...($columns > 1 ? ['columns' => $columns] : []),
             /** The « ⋮ » menu of the top bar: actions shaped like a card's buttons; absent: none. */
+            /** An icon of the top bar, left of the « ⋮ » menu; absent: none. */
+            ...(($barAction = $this->resource->barActionFor($filters)) === null ? [] : ['bar_action' => $barAction]),
             ...($headerActions === [] ? [] : ['header_actions' => array_map(fn (array $action): array => [
                 'label' => $action['label'],
                 'style' => $action['style'],

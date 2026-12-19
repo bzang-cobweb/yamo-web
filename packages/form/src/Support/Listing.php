@@ -456,6 +456,19 @@ abstract class Listing
     }
 
     /**
+     * An icon in the top bar, left of the « ⋮ » menu (the « + » of « Mes packs », decision 2026-12-19-mes-packs-icone-plus):
+     * `key`, `label` (accessibility), `icon` (`ios`, `android`), and what it does, shaped like a served action (`form`
+     * with `opens_in`, `link`, `list`…); `null` by default: none.
+     *
+     * @param  array<string, mixed>  $filters  validated filters
+     * @return array<string, mixed>|null
+     */
+    public function barActionFor(array $filters): ?array
+    {
+        return null;
+    }
+
+    /**
      * An action of the top bar menu (`headerActionsFor()`): it opens the form `$form` bound to `$record` in a panel,
      * sends `$submission` after `$confirm`, opens the app screen `$link` (a form's page, `/forms/offer.offer`:
      * « Ajouter » of « Mes offres », decision 2026-12-02-mes-offres-ajouter-en-menu), or opens the served list `$list`

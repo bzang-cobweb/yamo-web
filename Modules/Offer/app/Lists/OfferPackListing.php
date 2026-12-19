@@ -144,13 +144,29 @@ class OfferPackListing extends Listing
      */
     public function footerFor(array $filters): ?array
     {
+        // Plus de bouton en bas : le « + » de la barre (décision 2026-12-19-mes-packs-icone-plus).
+        return null;
+    }
+
+    /**
+     * « + » dans la barre du haut, comme « Mes packs » (« faire pareil pour annonces du pack », décision
+     * 2026-12-19-mes-packs-icone-plus) : « Ajouter des annonces » dans un panneau (décision
+     * 2026-12-15-selecteur-dans-le-panneau), quand le pack a de la place.
+     */
+    public function barActionFor(array $filters): ?array
+    {
         $pack = $this->chosenPack($filters);
         if ($pack === null || $this->addablePack($filters) === null) {
             return null;
         }
 
-        // Dans un panneau, comme depuis le menu ⋮ (décision 2026-12-15-selecteur-dans-le-panneau).
-        return ['label' => (string) __('subscription::subscription.pack.add'), 'form' => PackAddForm::name(), 'link' => null, 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'];
+        return [
+            'key' => 'add',
+            'label' => (string) __('subscription::subscription.pack.add'),
+            'icon' => ['ios' => 'plus', 'android' => 'add'],
+            'form' => ['form' => PackAddForm::name(), 'record' => (string) $pack->getKey()],
+            'opens_in' => 'sheet',
+        ];
     }
 
     public function item(Model $record): ListItem

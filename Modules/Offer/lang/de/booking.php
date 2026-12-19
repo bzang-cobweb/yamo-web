@@ -68,7 +68,7 @@ return [
     'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
     // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
     'answer_left' => ['under_hour' => 'weniger als 1 Std.', 'hours' => '{1} :count Std.|[2,*] :count Std.', 'days' => '{1} :count Tag|[2,*] :count Tage'],
-    'answer_due' => ['owner' => 'Antworten innerhalb von :left', 'guest' => 'Antwort erwartet innerhalb von :left'],
+    'answer_due' => ['guest' => 'Antwort erwartet innerhalb von :left'],
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',

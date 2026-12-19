@@ -3,7 +3,6 @@
 namespace Modules\Offer\Lists;
 
 use App\Support\MediaUrl;
-use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -125,11 +124,30 @@ class OfferListing extends Listing
      */
     public function headerActionsFor(array $filters): array
     {
-        $form = $this->addForm();
+        // Plus dans le menu ⋮ : le « + » de la barre (« faire pareil pour mes annonces », décision
+        // 2026-12-19-mes-packs-icone-plus).
+        return [];
+    }
 
-        // L'annonce en page, pas en modale (« ajouter une annonce [...] le faire dans une page pas un panel », décision
-        // 2026-12-19-routes-forms-et-pages) ; l'identification garde sa modale.
-        return $form === null ? [] : [$this->headerAction($form['label'], link: AppScreen::form($form['form']), opensIn: $form['form'] === OfferForm::name() ? 'page' : null)];
+    /**
+     * « + » dans la barre du haut, comme « Mes packs » (décision 2026-12-19-mes-packs-icone-plus) : l'annonce en page, pas
+     * en modale (décision 2026-12-19-routes-forms-et-pages) ; pas encore identifié, l'identification, dans sa modale.
+     */
+    public function barActionFor(array $filters): ?array
+    {
+        $form = $this->addForm();
+        if ($form === null) {
+            return null;
+        }
+        $adds = $form['form'] === OfferForm::name();
+
+        return [
+            'key' => 'add',
+            'label' => $adds ? app(DomainRegistry::class)->require()->addLabel() : (string) $form['label'],
+            'icon' => ['ios' => 'plus', 'android' => 'add'],
+            'form' => ['form' => $form['form'], 'record' => ''],
+            ...($adds ? ['opens_in' => 'page'] : []),
+        ];
     }
 
     /**

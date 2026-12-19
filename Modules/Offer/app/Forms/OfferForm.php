@@ -495,7 +495,13 @@ class OfferForm extends Form
             return (string) $this->allSteps()[$this->section - 1]->title;
         }
 
-        return __('offer::offer.form.'.($this->offer === null ? 'create_title' : 'edit_title'), ['label' => $this->domain()->label()]);
+        // L'ajout : le titre du domaine, « Ajouter une annonce » pour la location (décision
+        // 2026-12-19-titre-ajouter-une-annonce).
+        if ($this->offer === null) {
+            return $this->domain()->createTitle();
+        }
+
+        return __('offer::offer.form.edit_title', ['label' => $this->domain()->label()]);
     }
 
     public function submission(): Submission
