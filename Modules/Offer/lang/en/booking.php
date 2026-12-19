@@ -67,7 +67,6 @@ return [
     'review_cta' => 'Leave a review',
     'expired' => 'This booking has expired: its date has passed.',
     // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
-    'expired_unanswered' => 'This booking has expired: the host did not answer in time.',
     'answer_left' => ['under_hour' => 'less than 1 h', 'hours' => '{1} :count h|[2,*] :count h', 'days' => '{1} :count day|[2,*] :count days'],
     'answer_due' => ['owner' => 'Answer within :left', 'guest' => 'Answer expected within :left'],
     'not_cancellable' => 'This booking can no longer be cancelled.',

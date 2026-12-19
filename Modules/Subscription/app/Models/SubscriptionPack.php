@@ -620,10 +620,14 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (($owner = $this->owner()) !== null) {
             return $owner->conversationPage($topic, $reader);
         }
-        // Un abonnement de mise en avant : « Abonnement » en titre, « En vedette dans la région · 1 mois » dessous (décision
-        // 2026-12-18-mise-en-avant-fil-titre).
+        // Un abonnement de mise en avant : le titre de son annonce en titre (« fil messages pour booted et featured mettre le
+        // titre de l'annonce comme titre de la page »), « En vedette dans la région · 1 mois » dessous (décision
+        // 2026-12-18-mise-en-avant-fil-titre) ; l'annonce sortie de son pack, « Abonnement ».
         if ($this->isPromotion()) {
-            return [...$this->subscriptionPage(), 'title' => (string) __('subscription::subscription.label')];
+            $target = $this->promotedTarget();
+            $title = $target instanceof Subscribable ? $target->subscriptionTitle(app()->getLocale()) : (string) __('subscription::subscription.label');
+
+            return [...$this->subscriptionPage(), 'title' => $title];
         }
 
         return $this->subscriptionPage();

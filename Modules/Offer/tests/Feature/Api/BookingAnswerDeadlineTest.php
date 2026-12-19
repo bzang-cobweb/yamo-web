@@ -90,14 +90,24 @@ class BookingAnswerDeadlineTest extends TestCase
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
         $this->assertSame([['Répondre sous 47 h', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
 
-        // Échéance passée : expirée, sans réponse possible, avec un message qui le dit.
+        // Échéance passée : toujours en attente, l'hôte peut encore répondre ; plus de temps restant (décision
+        // 2026-12-19-expiration-a-la-date-seule).
         $this->travel(49)->hours();
+        $booking->refresh();
+        $this->assertFalse($booking->isExpired());
+        $this->assertTrue($booking->isAwaitingAnswer());
+        $this->assertNull($booking->answerTimeLeft('fr'));
+        $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0');
+        $this->assertSame([['En attente', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
+
+        // Sa date passée sans réponse : expirée, sans réponse possible, avec un message qui le dit.
+        $this->travel(9)->days();
         $booking->refresh();
         $this->assertTrue($booking->isExpired());
         $this->assertFalse($booking->isAwaitingAnswer());
         $this->assertSame(['label' => 'Expirée', 'tone' => 'neutral'], $booking->statusTag());
         $this->asUser($owner)->postJson("/api/v1/bookings/{$booking->getKey()}/answer", ['answer' => 'accept'])
-            ->assertForbidden()->assertJsonPath('message', "Cette réservation a expiré : l'hôte n'a pas répondu à temps.");
+            ->assertForbidden()->assertJsonPath('message', 'Cette réservation a expiré : sa date est passée.');
         // Rangée par sa date (décision 2026-12-10-periodes-par-date) : toujours dans « À venir », « Expirée », sans délai.
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0');
         $this->assertSame((string) $booking->getKey(), $card['id']);

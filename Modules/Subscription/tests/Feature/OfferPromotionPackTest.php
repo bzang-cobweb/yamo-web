@@ -122,9 +122,11 @@ class OfferPromotionPackTest extends TestCase
         $payment = $this->api($owner, 'GET', '/api/v1/forms/subscription.pack.payment?record='.$pack->getKey())->assertOk()->json('data');
         $this->assertSame(['À la une', '1 mois · '.Number::currency(10000, 'XAF', 'fr'), $offer->subscriptionTitle('fr')], [$payment['fields'][0]['label'], $payment['fields'][0]['default'], $payment['navigation_subtitle']]);
         $this->assertSame('Abonnement À la une', $pack->titleLabel('fr'));
-        // Son fil : « Abonnement » en titre, « À la une · 1 mois » dessous (décision 2026-12-18-mise-en-avant-fil-titre).
+        // Son fil : le titre de l'annonce en titre, « À la une · 1 mois » dessous (décision 2026-12-18-mise-en-avant-fil-titre).
         $thread = $this->api($owner, 'GET', '/api/v1'.$pack->conversationLinkFor('subscription', $owner))->assertOk()->json('data');
-        $this->assertSame(['Abonnement', 'À la une · 1 mois'], [$thread['title'], $thread['type_label']]);
+        $this->assertSame([$offer->subscriptionTitle('fr'), 'À la une · 1 mois'], [$thread['title'], $thread['type_label']]);
+        // Dans le contenu, son en-tête : le titre de l'annonce, sa sorte dessous.
+        $this->assertSame([$offer->subscriptionTitle('fr'), 'À la une'], [$thread['heading']['title'], $thread['heading']['subtitle']]);
         // Sa carte dans « Messages » : « Abonnement » seul, sa sorte dessous.
         $card = $pack->conversationCard('subscription', $owner);
         $this->assertSame('Abonnement', $card['name']);

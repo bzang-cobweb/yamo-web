@@ -56,6 +56,9 @@ class MemberApiTest extends TestCase
         $member->forceFill(['identified_at' => now()])->save();
         $this->assertSame('Oui', $this->withToken($viewer->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM'])
             ->getJson("/api/v1/members/{$member->getKey()}")->json('data.facts.4.value'));
+        // Son panneau (réservation, fil) : sans sa présentation (décision 2026-12-19-panneau-membre-sans-description).
+        $this->assertNull($this->withToken($viewer->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM'])
+            ->getJson("/api/v1/members/{$member->getKey()}?panel=1")->assertOk()->json('data.description'));
         $this->assertStringNotContainsString('paul@example.test', (string) $response->getContent());
         $this->assertStringNotContainsString('690000099', (string) $response->getContent());
 

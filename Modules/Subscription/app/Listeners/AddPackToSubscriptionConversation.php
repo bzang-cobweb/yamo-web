@@ -23,11 +23,13 @@ final class AddPackToSubscriptionConversation
         $locale = app()->getLocale();
         // Ses places seulement : ni statut ni date, déjà dans la pastille (« enlever texte paiement en attente déjà dans
         // pastille », « info paiement pack enlever date dans le texte »).
-        // Un abonnement de mise en avant : le nom de son annonce dessous, plutôt que ses places (décision
-        // 2026-12-18-mise-en-avant-terme-abonnement).
+        // Le titre de l'annonce en titre, sa sorte dessous (« fil messages pour booted et featured mettre le titre de
+        // l'annonce comme titre de la page », décision 2026-12-18-mise-en-avant-fil-titre).
         $promoted = $pack->promotedTarget();
-        $subtitle = $promoted instanceof Subscribable ? $promoted->subscriptionTitle($locale) : $pack->occupiedLabel($locale);
-        $event->data['heading'] = ['title' => $pack->displayLabel($locale), 'subtitle' => $subtitle, 'link' => $pack->subscriptionLink(),
+        [$title, $subtitle] = $promoted instanceof Subscribable
+            ? [$promoted->subscriptionTitle($locale), $pack->kindLabel($locale)]
+            : [$pack->displayLabel($locale), $pack->occupiedLabel($locale)];
+        $event->data['heading'] = ['title' => $title, 'subtitle' => $subtitle, 'link' => $pack->subscriptionLink(),
             // Son nom en grand, comme le titre d'une page (« appliquer le style titre sur le titre du contenu dans info paiement »).
             'title_style' => 'title'];
         // Dans le menu ⋮, en premier, la page du pack (« fil message pour pack mettre un lien vers le pack dans le menu »),

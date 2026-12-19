@@ -101,8 +101,10 @@ final class BookingSpaceMenu
                 // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
                 'subtitle' => $booking->threadSubtitle($locale),
                 'subtitle_lines' => 1,
-                // Le statut, puis l'échéance d'une réservation acceptée (décision 2026-12-10-compte-a-rebours).
-                'tags' => $this->tags($booking, $owner, $locale),
+                // Le statut sur la photo, en haut à gauche, comme la page d'une annonce (« réservation page déplacer la pastille
+                // sur l'image en haut à gauche », décision 2026-12-19-page-reservation-statut-sur-photo) ; dessous, l'échéance
+                // d'une réservation acceptée (décision 2026-12-10-compte-a-rebours).
+                ...(static fn (array $tags): array => ['image_tag' => $tags[0], 'tags' => array_slice($tags, 1)])($this->tags($booking, $owner, $locale)),
                 // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
                 'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
             ],
@@ -127,9 +129,12 @@ final class BookingSpaceMenu
     {
         // En attente avec une échéance : « Répondre sous 18 h » à la place de « En attente », de la même couleur (décision
         // 2026-12-10-repondre-sous-a-la-place).
+        // Le client garde « En attente » ; l'annonceur, « Réponse attendue sous 18 h » (« page réservation pastille en attente
+        // reste pour le client mais réponse attendue sous xxx pour l'annonceur », décision
+        // 2026-12-19-page-reservation-pastille-attente).
         $left = $booking->answerTimeLeft($locale);
-        if ($left !== null) {
-            return [['label' => (string) __('offer::booking.answer_due.'.($owner ? 'owner' : 'guest'), ['left' => $left], $locale), 'tone' => $booking->statusTag()['tone']]];
+        if ($left !== null && $owner) {
+            return [['label' => (string) __('offer::booking.answer_due.guest', ['left' => $left], $locale), 'tone' => $booking->statusTag()['tone']]];
         }
         $countdown = $booking->countdown($locale);
 

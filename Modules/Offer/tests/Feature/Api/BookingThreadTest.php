@@ -590,8 +590,11 @@ class BookingThreadTest extends TestCase
         // en orange : « Répondre sous 47 h » pour l'hôte, « Réponse attendue sous 47 h » pour le client (décision
         // 2026-12-10-delai-de-reponse).
         // À la place de « En attente », de la même couleur (décision 2026-12-10-repondre-sous-a-la-place).
-        $this->assertSame([['label' => 'Répondre sous 47 h', 'tone' => 'warning']], $page['header']['tags']);
-        $this->assertSame([['label' => 'Réponse attendue sous 47 h', 'tone' => 'warning']], $space($this->guest)['header']['tags']);
+        // Sur la photo, en haut à gauche (décision 2026-12-19-page-reservation-statut-sur-photo).
+        // L'annonceur : « Réponse attendue sous 47 h » ; le client garde « En attente » (décision
+        // 2026-12-19-page-reservation-pastille-attente).
+        $this->assertSame([['label' => 'Réponse attendue sous 47 h', 'tone' => 'warning'], []], [$page['header']['image_tag'], $page['header']['tags']]);
+        $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $space($this->guest)['header']['image_tag']);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision
         // 2026-12-08-discussion-dans-la-barre).
@@ -642,7 +645,7 @@ class BookingThreadTest extends TestCase
         app(BookingService::class)->answer($booking, true);
         // L'échéance à côté du statut, en rouge comme sur la carte (décision 2026-12-10-compte-a-rebours).
         // Sa couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
-        $this->assertSame([['label' => 'Acceptée', 'tone' => 'success'], ['label' => $booking->fresh()->countdown('fr'), 'tone' => $booking->fresh()->countdownTone()]], $space($this->guest)['header']['tags']);
+        $this->assertSame([['label' => 'Acceptée', 'tone' => 'success'], [['label' => $booking->fresh()->countdown('fr'), 'tone' => $booking->fresh()->countdownTone()]]], [$space($this->guest)['header']['image_tag'], $space($this->guest)['header']['tags']]);
         $this->assertNotSame('danger', $booking->fresh()->countdownTone());
         $this->assertNotNull($booking->fresh()->countdown('fr'));
         $this->assertSame(['Annuler', 'offer.booking.cancel'], [$footer($this->guest)['label'], $footer($this->guest)['form']]);

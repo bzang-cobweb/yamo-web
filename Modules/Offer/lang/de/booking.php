@@ -67,7 +67,6 @@ return [
     'review_cta' => 'Bewertung abgeben',
     'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
     // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
-    'expired_unanswered' => 'Diese Buchung ist abgelaufen: Der Gastgeber hat nicht rechtzeitig geantwortet.',
     'answer_left' => ['under_hour' => 'weniger als 1 Std.', 'hours' => '{1} :count Std.|[2,*] :count Std.', 'days' => '{1} :count Tag|[2,*] :count Tage'],
     'answer_due' => ['owner' => 'Antworten innerhalb von :left', 'guest' => 'Antwort erwartet innerhalb von :left'],
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
