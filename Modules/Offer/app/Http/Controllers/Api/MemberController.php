@@ -4,6 +4,7 @@ namespace Modules\Offer\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Offer\Services\MemberProfile;
 
@@ -24,7 +25,11 @@ class MemberController
         $viewer = $request->user();
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
 
-        $profile = $this->profile->show($member, $locale, $viewer instanceof User ? $viewer : null);
+        // Caché à ce compte (sa « Visibilité du profil ») : le minimum plutôt qu'une erreur (décision
+        // 2026-12-19-profil-minimal).
+        $profile = $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
+            ? $this->profile->show($member, $locale, $viewer)
+            : $this->profile->minimal($member, $locale);
         if ($request->boolean('panel')) {
             $profile['description'] = null;
         }

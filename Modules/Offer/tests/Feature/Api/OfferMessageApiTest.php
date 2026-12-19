@@ -80,7 +80,7 @@ class OfferMessageApiTest extends TestCase
         return collect($this->api($reader, 'GET', "/api/v1/offers/{$this->offer->getKey()}")->assertOk()->json('data.sections'))->firstWhere('key', 'publisher');
     }
 
-    public function test_the_publisher_section_offers_to_send_a_message_except_to_the_publisher(): void
+    public function test_the_publisher_section_offers_to_send_a_message_to_everyone(): void
     {
         // Le formulaire, dans un panneau, décidé par le serveur (décision 2026-12-06-ouverture-servie).
         $action = ['label' => 'Envoyer un message', 'link' => '/forms/offer.message?record='.$this->offer->getKey(), 'opens_in' => 'sheet'];
@@ -88,7 +88,12 @@ class OfferMessageApiTest extends TestCase
         $this->assertSame($action, $this->publisherSection($this->member)['action']);
         // Sans connexion aussi : le formulaire demande la connexion.
         $this->assertSame($action, $this->publisherSection(null)['action']);
-        $this->assertNull($this->publisherSection($this->publisher)['action']);
+        // L'annonceur aussi : le même bouton, le même formulaire, qui s'ouvre ; son envoi reste refusé (décision
+        // 2026-12-19-fiche-annonceur-sans-restriction).
+        $this->assertSame($action, $this->publisherSection($this->publisher)['action']);
+        $this->api($this->publisher, 'GET', '/api/v1/forms/offer.message?record='.$this->offer->getKey())->assertOk();
+        // Son nom, vers son profil, pour lui aussi.
+        $this->assertSame('/members/'.$this->publisher->getKey(), $this->publisherSection($this->publisher)['rows'][0]['link']);
     }
 
     public function test_a_member_who_already_wrote_finds_the_conversation(): void
@@ -143,8 +148,11 @@ class OfferMessageApiTest extends TestCase
         // Sans prénom au-dessus du champ (décision 2026-11-27-message-sans-prenom).
         $this->assertNull($form['subtitle']);
         $this->assertSame((string) $this->member->getKey(), $form['fields'][1]['default']);
-        // Sa propre offre, sans membre : il s'écrirait à lui-même.
-        $this->api($this->publisher, 'GET', '/api/v1/forms/offer.message?record='.$this->offer->getKey())->assertForbidden();
+        // Sa propre offre, sans membre : le formulaire s'ouvre (décision 2026-12-19-fiche-annonceur-sans-restriction),
+        // l'envoi reste refusé : il s'écrirait à lui-même.
+        $this->api($this->publisher, 'GET', '/api/v1/forms/offer.message?record='.$this->offer->getKey())->assertOk();
+        $submit = $this->api($this->publisher, 'GET', '/api/v1/forms/offer.message?record='.$this->offer->getKey())->json('data.submit');
+        $this->api($this->publisher, $submit['method'], '/api'.$submit['endpoint'], ['message' => 'Bonjour'])->assertForbidden();
     }
 
     public function test_a_member_writes_to_the_publisher_who_replies_in_the_same_thread(): void

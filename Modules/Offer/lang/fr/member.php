@@ -13,8 +13,7 @@ return [
     'guest_rating' => 'Note comme client',
     'host_rating' => 'Note comme annonceur',
     // Ses biens, en carrousel puis en liste (décision 2026-12-07-afficher-mes-biens).
-    'offers' => 'Biens',
-    'offers_of' => 'Biens de :name',
+    'offers' => 'Annonces',
     'offers_empty' => 'Aucun bien publié.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
     'summary_rating' => 'Note client :rating',

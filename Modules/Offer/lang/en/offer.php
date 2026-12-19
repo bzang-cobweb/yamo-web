@@ -230,7 +230,7 @@ return [
     ],
     'section_titles' => [
         'availability' => 'Availability',
-        'publisher' => 'Publisher',
+        'publisher' => 'Advertiser',
         'description' => 'Description',
         'location' => 'Location',
         'facts' => 'Features',

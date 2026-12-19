@@ -68,7 +68,7 @@ class OfferDetailResource extends JsonResource
         $informations = $this->informations($offer, $locale);
         $reviews = $this->reviews($offer, $request);
         $description = $offer->getTranslation('description', $locale) ?: null;
-        $publisher = $this->publisher($offer, $locale);
+        $publisher = $this->publisher($offer, $locale, $request->user('sanctum'));
 
         // Les sections de la fiche, dans l'ordre et l'ouverture de `offer.sections` ; une section sans contenu (`null`)
         // n'est pas ajoutée.
@@ -132,8 +132,8 @@ class OfferDetailResource extends JsonResource
             /** Blocs d'informations, dans l'ordre (décision 2026-11-19-contrat-offer-informations) : titre et description dans la langue demandée, retours à la ligne gardés. */
             'informations' => $informations,
             'published_at' => $offer->published_at?->toIso8601String(),
-            /** La date de publication, formatée (« 18 novembre 2026 », décision 2026-11-25-dates-formatees-serveur). */
-            'published_on' => DisplayTime::date($offer->published_at, 'LL', $locale),
+            /** Plus de date de publication sur la fiche (« page publique annonce enlever la date de publication », décision 2026-12-19-fiche-sans-date-de-publication). */
+            'published_on' => null,
             /** Plus de statut sur la fiche, même pour son propriétaire : il est sur la carte de « Mes offres » (décision 2026-12-04-barre-fiche-sans-proprietaire). */
             'status' => null,
             /** Les avis (décision 2026-11-19-contrat-avis-offres) : moyenne, nombre, 5 derniers, le sien, s'il peut en donner un, et le retrait du sien ; `null` pour une offre non publiée. */
@@ -422,17 +422,23 @@ class OfferDetailResource extends JsonResource
      * « Éditeur » (décision 2026-11-25-fiche-publiee-par) : le prénom de l'auteur seul, depuis quand il est membre, au
      * format court des avis (« 19 nov. 2026 », décision 2026-11-25-editeur-date-comme-avis), et s'il est identifié par l'équipe (décision 2026-11-25-identification). Sans auteur : rien.
      *
-     * @return list<array{label: string, value: string}>
+     * Son nom mène à sa page de profil, pour tout membre connecté (« lien juste sur le nom qui va sur la page de profil »,
+     * décision 2026-12-19-fiche-annonceur-lien-profil) ; caché, le minimum (décision 2026-12-19-profil-minimal).
+     *
+     * @return list<array{label: string, value: string, link?: string}>
      */
-    private function publisher(Offer $offer, string $locale): array
+    private function publisher(Offer $offer, string $locale, mixed $reader = null): array
     {
         $author = $offer->user;
         if ($author === null) {
             return [];
         }
+        // Pour tout membre connecté, lui compris (décision 2026-12-19-fiche-annonceur-sans-restriction) : caché, son
+        // profil montre le minimum (décision 2026-12-19-profil-minimal).
+        $profile = $reader instanceof User ? ['link' => '/members/'.$author->getKey()] : [];
 
         return array_values(array_filter([
-            filled($author->display_name) ? ['label' => __('offer::offer.publisher.name', [], $locale), 'value' => (string) $author->display_name] : null,
+            filled($author->display_name) ? ['label' => __('offer::offer.publisher.name', [], $locale), 'value' => (string) $author->display_name, ...$profile] : null,
             $author->created_at === null ? null : ['label' => __('offer::offer.publisher.since', [], $locale), 'value' => (string) DisplayTime::date($author->created_at, 'll', $locale)],
             ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($author->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)],
         ]));
@@ -449,8 +455,10 @@ class OfferDetailResource extends JsonResource
      */
     private function publisherAction(Offer $offer, bool $owner, mixed $reader): ?array
     {
+        // L'annonceur sur sa propre annonce : le même bouton, le même formulaire (« envoyer message ouvre le formulaire
+        // même si c'est l'annonceur », décision 2026-12-19-fiche-annonceur-sans-restriction).
         if ($owner) {
-            return null;
+            return ['label' => (string) __('offer::message.action'), 'link' => AppScreen::form(OfferMessageForm::name(), $offer->getKey()), 'opens_in' => self::OPENS_IN_SHEET];
         }
 
         // Son échange sur cette offre, s'il en a un (chantier 2026-12-08-conversations).

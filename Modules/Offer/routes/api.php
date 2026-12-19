@@ -83,10 +83,10 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/wishl
     Route::delete('{wishlist}/offers/{offer}', [WishlistController::class, 'removeOffer'])->can('removeOffer', 'wishlist')->whereNumber(['wishlist', 'offer'])->name('offers.destroy');
 });
 
-// La page publique d'un membre, pour un compte connecté (décision 2026-11-19-page-membre).
+// La page publique d'un membre, pour un compte connecté (décision 2026-11-19-page-membre) ; cachée à ce compte, le
+// minimum (décision 2026-12-19-profil-minimal).
 Route::middleware(['auth:sanctum', RequireOfferDomain::class, 'throttle:60,1'])
     ->get('v1/members/{member}', [MemberController::class, 'show'])
-    ->can('viewMember', 'member')
     ->whereNumber('member')
     ->name('v1.members.show');
 

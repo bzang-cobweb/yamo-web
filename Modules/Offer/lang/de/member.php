@@ -13,8 +13,7 @@ return [
     'guest_rating' => 'Bewertung als Kunde',
     'host_rating' => 'Bewertung als Anbieter',
     // Ses biens, en carrousel puis en liste (décision 2026-12-07-afficher-mes-biens).
-    'offers' => 'Objekte',
-    'offers_of' => 'Objekte von :name',
+    'offers' => 'Anzeigen',
     'offers_empty' => 'Kein veröffentlichtes Objekt.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
     'summary_rating' => 'Kundenbewertung :rating',

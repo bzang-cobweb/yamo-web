@@ -61,7 +61,9 @@ class MemberProfile
         $description = $member->privacySettings()[PrivacySettings::SHOW_DESCRIPTION] ? trim((string) $member->description) : '';
 
         return [
-            'title' => __('offer::member.title', [], $locale),
+            // Sans titre, donc sans bordure (« page de profil enlever le titre et donc la bordure », décision
+            // 2026-12-19-profil-sans-titre).
+            'title' => '',
             'name' => (string) $member->display_name,
             'initials' => (string) $member->initials,
             'photo' => MediaUrl::onRequestHost($member->publicAvatarUrl('detail')),
@@ -71,6 +73,33 @@ class MemberProfile
             'facts' => $facts,
             // Ses 10 biens les plus récents ; la flèche ouvre la liste entière s'il en a plus.
             'offers' => (new MemberOffersListing($viewer))->carousel($member),
+        ];
+    }
+
+    /**
+     * Le profil d'un membre qui le cache à `$viewer` (sa « Visibilité du profil ») : le minimum, ce que montre déjà la
+     * fiche de ses annonces — son nom, sa photo publique, depuis quand il est membre, s'il est identifié ; ni
+     * présentation, ni ville, ni séjours, ni notes, ni biens (« même si l'annonceur a choisi de cacher son profil ouvrir
+     * quand même le profil avec le minimum d'info », décision 2026-12-19-profil-minimal).
+     *
+     * @return array{title: string, name: string, initials: string, photo: string|null, since: null, description: null, facts: list<array{label: string, value: string}>, offers: null}
+     */
+    public function minimal(User $member, string $locale): array
+    {
+        $facts = $member->created_at === null ? [] : [['label' => __('offer::member.since_label', [], $locale), 'value' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')]];
+        $facts[] = ['label' => __('offer::offer.publisher.identified', [], $locale), 'value' => __($member->isIdentified() ? 'offer::offer.publisher.yes' : 'offer::offer.publisher.no', [], $locale)];
+
+        return [
+            // Sans titre, donc sans bordure (« page de profil enlever le titre et donc la bordure », décision
+            // 2026-12-19-profil-sans-titre).
+            'title' => '',
+            'name' => (string) $member->display_name,
+            'initials' => (string) $member->initials,
+            'photo' => MediaUrl::onRequestHost($member->publicAvatarUrl('detail')),
+            'since' => null,
+            'description' => null,
+            'facts' => $facts,
+            'offers' => null,
         ];
     }
 

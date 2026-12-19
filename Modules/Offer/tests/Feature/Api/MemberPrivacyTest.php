@@ -49,6 +49,26 @@ class MemberPrivacyTest extends TestCase
             ->getJson("/api/v1/members/{$member->getKey()}");
     }
 
+    /**
+     * Caché à ce compte : le profil minimal, plus une erreur (décision 2026-12-19-profil-minimal) — ni présentation, ni
+     * séjours, ni biens.
+     */
+    private function assertMinimal(TestResponse $response): void
+    {
+        $response->assertOk();
+        // Depuis quand il est membre, s'il est identifié : rien d'autre.
+        $this->assertCount(2, $response->json('data.facts'));
+        $this->assertNull($response->json('data.description'));
+        $this->assertNull($response->json('data.offers'));
+    }
+
+    /** Visible de ce compte : le profil entier (ses séjours en plus, au moins). */
+    private function assertFull(TestResponse $response): void
+    {
+        $response->assertOk();
+        $this->assertGreaterThan(2, count($response->json('data.facts')));
+    }
+
     private function member(string $visibility): User
     {
         return User::factory()->create(['privacy_settings' => ['profile_visibility' => $visibility]]);
@@ -56,8 +76,8 @@ class MemberPrivacyTest extends TestCase
 
     public function test_anyone_sees_a_profile_open_to_everyone(): void
     {
-        $this->page(User::factory()->create(), User::factory()->create())->assertOk();
-        $this->page(User::factory()->create(), $this->member('anyone'))->assertOk();
+        $this->assertFull($this->page(User::factory()->create(), User::factory()->create()));
+        $this->assertFull($this->page(User::factory()->create(), $this->member('anyone')));
     }
 
     public function test_identified_only_needs_an_identified_viewer(): void
@@ -66,9 +86,9 @@ class MemberPrivacyTest extends TestCase
         $member = $this->member('identified');
         $viewer = User::factory()->create(['identified_at' => null]);
 
-        $this->page($viewer, $member)->assertNotFound();
+        $this->assertMinimal($this->page($viewer, $member));
         $viewer->forceFill(['identified_at' => now()])->save();
-        $this->page($viewer, $member)->assertOk();
+        $this->assertFull($this->page($viewer, $member));
     }
 
     public function test_the_profile_photo_is_shown_only_when_allowed(): void
@@ -104,7 +124,9 @@ class MemberPrivacyTest extends TestCase
         Offer::factory()->for($member, 'user')->create(['status' => 'draft']);
 
         $carousel = $this->page($viewer, $member)->assertOk()->json('data.offers');
-        $this->assertSame('Biens', $carousel['title']);
+        $this->assertSame('Annonces', $carousel['title']);
+        // La liste entière dans un panneau (décision 2026-12-19-annonces-du-membre-en-panneau).
+        $this->assertSame(['offer.member', ['member' => (string) $member->getKey()], 'sheet'], [$carousel['list'], $carousel['filter'], $carousel['opens_in']]);
         $this->assertSame('/members/'.$member->getKey().'/offers', $carousel['link']);
         $this->assertSame($offers->take(10)->map(fn (Offer $offer): string => (string) $offer->getKey())->all(), array_column($carousel['items'], 'id'));
 
@@ -113,11 +135,16 @@ class MemberPrivacyTest extends TestCase
         $list = $this->withToken($viewer->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])
             ->getJson('/api/v1/lists/offer.member?filter%5Bmember%5D='.$member->getKey())->assertOk()->json('data');
         $this->assertCount(11, $list['items']);
-        $this->assertSame('Biens de '.$member->display_name, $list['title']);
+        // « Annonces », son nom dessous (décision 2026-12-19-profil-annonces).
+        $this->assertSame(['Annonces', (string) $member->display_name], [$list['title'], $list['subtitle']]);
+        // Deux petites cartes par ligne (décision 2026-12-19-annonces-du-membre-en-panneau).
+        $this->assertSame(2, $list['columns']);
 
         // Deux ou moins, ceux de l'écran : pas de flèche (décision 2026-12-07-page-membre-identifie-pays).
         $offers->slice(2)->each(fn (Offer $offer) => $offer->forceFill(['status' => 'archived'])->save());
         $this->assertNull($this->page($viewer, $member)->json('data.offers.link'));
+        // Ni le panneau de la liste entière.
+        $this->assertNull($this->page($viewer, $member)->json('data.offers.opens_in'));
         Offer::factory()->for($member, 'user')->create(['status' => 'published']);
         $this->assertSame('/members/'.$member->getKey().'/offers', $this->page($viewer, $member)->json('data.offers.link'));
     }
@@ -156,10 +183,10 @@ class MemberPrivacyTest extends TestCase
         $owner = User::factory()->create(['identified_at' => now()]);
         Offer::factory()->for($owner, 'user')->create();
 
-        $this->page(User::factory()->create(), $member)->assertNotFound();
-        $this->page($owner, $member)->assertNotFound();
+        $this->assertMinimal($this->page(User::factory()->create(), $member));
+        $this->assertMinimal($this->page($owner, $member));
         // Sa propre page, toujours.
-        $this->page($member, $member)->assertOk();
+        $this->assertFull($this->page($member, $member));
     }
 
     public function test_a_request_shows_the_guest_to_the_owner_and_the_owner_only_once_accepted(): void
@@ -169,15 +196,15 @@ class MemberPrivacyTest extends TestCase
         $booking = Booking::factory()->for($guest)->for(Offer::factory()->for($owner, 'user')->create())->create(['status' => 'pending']);
 
         // Celui qui fait le premier pas se montre ; l'autre, pas encore.
-        $this->page($owner, $guest)->assertOk();
-        $this->page($guest, $owner)->assertNotFound();
+        $this->assertFull($this->page($owner, $guest));
+        $this->assertMinimal($this->page($guest, $owner));
 
         // Un refus n'ouvre rien.
         $booking->forceFill(['status' => 'refused'])->save();
-        $this->page($guest, $owner)->assertNotFound();
+        $this->assertMinimal($this->page($guest, $owner));
 
         $booking->forceFill(['status' => 'accepted'])->save();
-        $this->page($guest, $owner)->assertOk();
+        $this->assertFull($this->page($guest, $owner));
     }
 
     public function test_a_message_shows_its_writer_and_the_publisher_only_once_he_replies(): void
@@ -188,11 +215,11 @@ class MemberPrivacyTest extends TestCase
 
         // Écrire à un propriétaire ne montre pas son profil.
         $this->write($writer, $offer);
-        $this->page($publisher, $writer)->assertOk();
-        $this->page($writer, $publisher)->assertNotFound();
+        $this->assertFull($this->page($publisher, $writer));
+        $this->assertMinimal($this->page($writer, $publisher));
 
         $this->write($publisher, $offer, $writer);
-        $this->page($writer, $publisher)->assertOk();
+        $this->assertFull($this->page($writer, $publisher));
     }
 
     public function test_the_name_links_to_the_page_only_when_it_can_be_seen(): void

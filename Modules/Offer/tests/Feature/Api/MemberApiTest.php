@@ -47,7 +47,8 @@ class MemberApiTest extends TestCase
             ->getJson("/api/v1/members/{$member->getKey()}")
             ->assertOk();
 
-        $response->assertJsonPath('data.title', 'Profil')
+        // Sans titre (décision 2026-12-19-profil-sans-titre).
+        $response->assertJsonPath('data.title', '')
             ->assertJsonPath('data.name', 'paul.etoa')
             ->assertJsonPath('data.since', null)
             ->assertJsonPath('data.description', 'Réalisateur de clips.')

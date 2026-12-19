@@ -424,6 +424,17 @@ class OfferBookingForm extends Form
     }
 
     /**
+     * Le titre de l'annonce sous le titre du panneau (« formulaire réserver titre de l'annonce comme sous-titre du panel »,
+     * décision 2026-12-19-reserver-sous-titre-annonce).
+     */
+    public function navigationSubtitle(): ?string
+    {
+        $title = trim((string) $this->offer?->getTranslation('title', app()->getLocale()));
+
+        return $title === '' ? null : $title;
+    }
+
+    /**
      * Pas de titre de l'offre en tête du formulaire : le titre du panneau suffit (décision 2026-12-06-demande-sans-titre,
      * remplace 2026-11-21-titre-offre-reservation).
      */

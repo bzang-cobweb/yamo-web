@@ -54,7 +54,13 @@ class OfferMessageForm extends Form
 
         $offer = Offer::query()->whereKey((int) $offerKey)->first() ?? abort(404);
         $member = $memberKey === null ? null : (User::query()->whereKey((int) $memberKey)->first() ?? abort(404));
-        Gate::forUser($this->user)->authorize('message', [$offer, $member]);
+        // L'annonceur sur sa propre annonce : le formulaire s'ouvre aussi (« envoyer message ouvre le formulaire même si
+        // c'est l'annonceur », décision 2026-12-19-fiche-annonceur-sans-restriction) ; son envoi reste refusé par la règle
+        // `message` (on ne s'écrit pas à soi-même).
+        $own = $member === null && (int) $offer->user_id === (int) $this->user?->getAuthIdentifier();
+        if (! $own) {
+            Gate::forUser($this->user)->authorize('message', [$offer, $member]);
+        }
 
         $this->offer = $offer;
         $this->member = $member;

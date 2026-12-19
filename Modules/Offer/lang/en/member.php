@@ -13,8 +13,7 @@ return [
     'guest_rating' => 'Rating as a client',
     'host_rating' => 'Rating as an advertiser',
     // Ses biens, en carrousel puis en liste (décision 2026-12-07-afficher-mes-biens).
-    'offers' => 'Properties',
-    'offers_of' => 'Properties of :name',
+    'offers' => 'Listings',
     'offers_empty' => 'No published property.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
     'summary_rating' => 'Client rating :rating',

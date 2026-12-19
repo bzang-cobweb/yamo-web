@@ -47,12 +47,24 @@ class MemberOffersListing extends OfferBrowseListing
         return __('offer::member.offers');
     }
 
-    /** « Biens de awa.n » : son nom affiché (décision 2026-12-07-nom-affiche-membre). */
+    /** « Annonces », le nom du membre dessous (« page annonces du membre mettre titre: annonces et comme sous-titre le nom du membre », décision 2026-12-19-profil-annonces). */
     public function titleFor(array $filters): string
+    {
+        return $this->title();
+    }
+
+    /** Son nom affiché (décision 2026-12-07-nom-affiche-membre), sous « Annonces ». */
+    public function subtitleFor(array $filters): ?string
     {
         $member = $this->chosenMember($filters);
 
-        return $member === null ? $this->title() : __('offer::member.offers_of', ['name' => $member->display_name]);
+        return $member === null ? null : (string) $member->display_name;
+    }
+
+    /** Deux petites cartes par ligne, comme « Récemment consultés » (« annonces membre faire les petites cards 2 par ligne », décision 2026-12-19-annonces-du-membre-en-panneau). */
+    public function columnsFor(array $filters): int
+    {
+        return 2;
     }
 
     public function emptyText(): string
@@ -106,7 +118,7 @@ class MemberOffersListing extends OfferBrowseListing
      * Le carrousel de sa page : ses `ON_PAGE` biens les plus récents, en cartes comme l'accueil ; le lien de la liste
      * entière s'il en a plus de `ARROW_AFTER`. `null` sans bien à montrer.
      *
-     * @return array{title: string, link: string|null, items: list<array<string, mixed>>}|null
+     * @return array{title: string, link: string|null, list: string, filter: array<string, string>, opens_in: string, items: list<array<string, mixed>>}|null
      */
     public function carousel(User $member): ?array
     {
@@ -122,7 +134,15 @@ class MemberOffersListing extends OfferBrowseListing
 
         return [
             'title' => __('offer::member.offers'),
-            'link' => $offers->count() > self::ARROW_AFTER ? '/members/'.$member->getKey().'/offers' : null,
+            // La flèche seulement au-delà de deux annonces, celles de l'écran (« la flèche vers cette liste s'affiche si
+            // seulement plus de 2 annonces du membre ») : la liste entière dans un panneau (décision
+            // 2026-12-19-annonces-du-membre-en-panneau) ; `link` reste pour une app plus ancienne.
+            ...($offers->count() > self::ARROW_AFTER ? [
+                'link' => '/members/'.$member->getKey().'/offers',
+                'list' => self::name(),
+                'filter' => [self::MEMBER => (string) $member->getKey()],
+                'opens_in' => 'sheet',
+            ] : ['link' => null]),
             'items' => $offers->map(fn (Offer $offer): array => $this->item($offer)->toArray())->values()->all(),
         ];
     }

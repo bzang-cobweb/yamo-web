@@ -118,7 +118,9 @@ class BookingApiTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('message', 'Vous ne pouvez pas faire de réservation sur votre propre annonce.');
         // Le titre composé, sous le titre (décision 2026-11-22-fiche-titres-centres).
-        $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.composed_title', OfferCardTitle::of($furnished, 'fr')[1]);
+        $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.composed_title', OfferCardTitle::of($furnished, 'fr')[1])
+            // Plus de date de publication (décision 2026-12-19-fiche-sans-date-de-publication).
+            ->assertJsonPath('data.published_on', null);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$furnished->getKey()}")->assertJsonPath('data.delete', null);
         $this->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/offers/{$unfurnished->getKey()}")->assertJsonPath('data.edit', null);
     }
@@ -145,6 +147,8 @@ class BookingApiTest extends TestCase
         $guest = $this->member();
         $offer = $this->home(true);
         $stay = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk();
+        // Le titre de l'annonce sous le titre du panneau (décision 2026-12-19-reserver-sous-titre-annonce).
+        $this->assertSame($offer->getTranslation('title', 'fr'), $stay->json('data.navigation_subtitle'));
         // Une meublée : « Je demande » un séjour ou une visite, puis les champs du choix (décision 2026-12-06-contrat-vente).
         $this->assertSame(['type', 'check_in', 'check_out', 'guests', 'visit_date', 'message'], array_column($stay->json('data.fields'), 'name'));
         $fields = collect($stay->json('data.fields'))->keyBy('name');

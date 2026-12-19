@@ -251,9 +251,9 @@ class OfferDetailApiTest extends TestCase
         $sections = $this->show($offer)->json('data.sections');
         // Caractéristiques, localisation, description, puis le reste ; seule la première ouverte (décisions
         // 2026-11-22-fiche-localisation-apres-caracteristiques et 2026-11-22-fiche-premiere-section-ouverte).
-        // « Éditeur » en tête, ouverte avec les caractéristiques (décision 2026-11-25-fiche-publiee-par).
+        // « Annonceur » (décision 2026-12-19-fiche-annonceur-lien-profil) en tête, ouverte avec les caractéristiques (décision 2026-11-25-fiche-publiee-par).
         $this->assertSame([
-            ['key' => 'publisher', 'type' => 'rows', 'title' => 'Éditeur', 'open' => true],
+            ['key' => 'publisher', 'type' => 'rows', 'title' => 'Annonceur', 'open' => true],
             ['key' => 'facts', 'type' => 'rows', 'title' => 'Caractéristiques', 'open' => true],
             ['key' => 'location', 'type' => 'text', 'title' => 'Localisation', 'open' => false],
             ['key' => 'description', 'type' => 'text', 'title' => 'Description', 'open' => false],
@@ -304,6 +304,13 @@ class OfferDetailApiTest extends TestCase
             ['label' => 'Membre depuis', 'value' => '14 mars 2025'],
             ['label' => 'Identifié', 'value' => 'Oui'],
         ], $rows());
+
+        // Un membre connecté : son nom mène à sa page de profil ; un visiteur, sans lien (décision
+        // 2026-12-19-fiche-annonceur-lien-profil).
+        $reader = User::factory()->create(['locale' => 'fr']);
+        $name = collect($this->withToken($reader->createToken('t')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.sections'))->firstWhere('key', 'publisher')['rows'][0];
+        $this->assertSame(['label' => 'Publié par', 'value' => 'Awa', 'link' => '/members/'.$offer->user->getKey()], $name);
     }
 
     public function test_a_hidden_address_is_not_shown_except_to_its_owner(): void
