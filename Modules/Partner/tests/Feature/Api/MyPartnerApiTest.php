@@ -231,7 +231,7 @@ class MyPartnerApiTest extends TestCase
         // Sur la première ligne de la carte, sans position imposée (décision 2026-12-17-mes-partenaires-pastilles-premiere-ligne).
         $this->assertNull($item['tag']['position'] ?? null);
         // La carte ouvre la page du partenaire (décision 2026-12-05-page-partenaire).
-        $this->assertSame([1, '/profile/menu/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
+        $this->assertSame([1, '/pages/partner.'.$partner->getKey()], [$item['subtitle_lines'], $item['link']]);
         // Le logo en entier, à gauche, comme la page « Partenaires » (décision 2026-11-24-mes-partenaires-comme-partenaires).
         $this->assertSame(['contain', 'side'], [$item['image_fit'], $item['image_layout']]);
         // Sous le nom, ni slogan ni description (décision 2026-12-14-mes-partenaires-sans-slogan).
@@ -250,7 +250,7 @@ class MyPartnerApiTest extends TestCase
         // Avec sa conversation de validation (ouverte par sa demande), toucher la carte ouvre la page du partenaire, dont « Validation » ouvre le fil (décision
         // 2026-12-05-page-partenaire) ; plus de « Messages » dans le menu de la carte.
         $card = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->json('data.items.0');
-        $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $card['link']);
+        $this->assertSame('/pages/partner.'.$partner->getKey(), $card['link']);
         $page = collect($this->asUser($user)->withHeader('X-Country', 'CM')->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
         // « Validation » (décision 2026-12-05-lien-validation) : son statut en deuxième ligne.
         // Sa conversation de validation (chantier 2026-12-08-conversations).
@@ -268,7 +268,7 @@ class MyPartnerApiTest extends TestCase
         // 2026-11-24-devenir-partenaire et 2026-12-03-mes-partenaires-ajouter-en-menu).
         $mine = $this->asUser($user)->getJson('/api/v1/lists/partner.mine')->assertOk();
         $this->assertNull($mine->json('data.footer'));
-        $this->assertSame(['Ajouter', '/profile/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
+        $this->assertSame(['Ajouter', '/forms/partner.partner'], [$mine->json('data.header_actions.0.label'), $mine->json('data.header_actions.0.link')]);
         // Plus de « Tarifs » : il est dans « Espace partenaire » du profil (décision 2026-12-14-tarifs-partenaires-espace-partenaire).
         $this->assertCount(1, $mine->json('data.header_actions'));
 

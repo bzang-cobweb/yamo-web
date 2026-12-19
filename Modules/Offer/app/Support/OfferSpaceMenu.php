@@ -5,6 +5,7 @@ namespace Modules\Offer\Support;
 use App\Support\AppLink;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
@@ -101,7 +102,7 @@ final class OfferSpaceMenu
     /** Le chemin de l'app qui l'ouvre. */
     public static function link(Offer $offer): string
     {
-        return '/profile/menu/'.self::name($offer);
+        return AppScreen::page(self::name($offer));
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
@@ -20,7 +21,7 @@ class SubscriptionMessageForm extends Form
     /** « Écrire » au sujet d'un abonnement, ouvert en panneau. */
     public static function link(UserSubscription $subscription): string
     {
-        return '/profile/'.self::name().'?record='.$subscription->getKey();
+        return AppScreen::form(self::name(), $subscription->getKey());
     }
 
     public const MAX_LENGTH = 1000;

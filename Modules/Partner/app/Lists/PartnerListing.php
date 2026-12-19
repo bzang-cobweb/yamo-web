@@ -49,7 +49,8 @@ class PartnerListing extends Listing
             return null;
         }
 
-        return ['label' => $label, 'form' => PartnerForm::name(), 'link' => null];
+        // En page, pas en modale (décision 2026-12-19-routes-forms-et-pages).
+        return ['label' => $label, 'form' => PartnerForm::name(), 'link' => null, 'opens_in' => 'page'];
     }
 
     public function title(): string

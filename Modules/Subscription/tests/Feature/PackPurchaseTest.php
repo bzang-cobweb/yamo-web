@@ -192,9 +192,9 @@ class PackPurchaseTest extends TestCase
         $this->assertSame(['1/5 annonces', 'title'], [$thread->json('data.heading.subtitle'), $thread->json('data.heading.title_style')]);
         // Dans le menu ⋮, d'abord « Voir le pack », vers sa page ; puis « Paiement » (« fil message pour pack mettre un lien
         // vers le pack dans le menu »).
-        $this->assertSame(['pack', 'Voir le pack', '/profile/menu/pack.'.$pack->getKey()], [$thread->json('data.menu.0.key'), $thread->json('data.menu.0.label'), $thread->json('data.menu.0.link')]);
+        $this->assertSame(['pack', 'Voir le pack', '/pages/pack.'.$pack->getKey()], [$thread->json('data.menu.0.key'), $thread->json('data.menu.0.label'), $thread->json('data.menu.0.link')]);
         // « Paiement » ouvre le même panneau que sur sa page (décision 2026-12-18-fil-paiement-comme-la-page).
-        $this->assertSame(['Paiement', '/profile/subscription.pack.payment?record='.$pack->getKey()], [collect($thread->json('data.menu'))->firstWhere('key', 'info')['label'], collect($thread->json('data.menu'))->firstWhere('key', 'info')['link']]);
+        $this->assertSame(['Paiement', '/forms/subscription.pack.payment?record='.$pack->getKey()], [collect($thread->json('data.menu'))->firstWhere('key', 'info')['label'], collect($thread->json('data.menu'))->firstWhere('key', 'info')['link']]);
         // « Écrire » ouvre un panneau titré du nom de l'app, pas « Écrire à l'équipe ».
         $this->assertSame(config('app.name'), $this->api($owner, 'GET', '/api/v1/forms/subscription.message?record='.$taken->getKey())->assertOk()->json('data.title'));
         $this->assertSame('Orange Money : 6 99 00 00 00.', $thread->json('data.summary'));
@@ -367,7 +367,7 @@ class PackPurchaseTest extends TestCase
         $next = $this->api($owner, 'POST', "/api/v1/subscription-packs/take/offer/{$offer->getKey()}", ['plan' => [(string) $one->getKey()], 'name' => 'Nouveau'])->assertOk()->json('next');
         $pack = SubscriptionPack::query()->latest('id')->firstOrFail();
         $purchase = $pack->pendingSubscription();
-        $this->assertSame('/profile/subscription.confirmation?record='.$purchase->getKey(), $next);
+        $this->assertSame('/forms/subscription.confirmation?record='.$purchase->getKey(), $next);
         $confirmation = $this->api($owner, 'GET', '/api/v1/forms/subscription.confirmation?record='.$purchase->getKey())->assertOk()->json('data');
         // Le titre de l'annonce reste sous le titre du panneau (décision 2026-12-18-confirmation-sous-titre-annonce).
         $this->assertSame(['Prendre un pack', $offer->subscriptionTitle('fr')], [$confirmation['navigation_title'], $confirmation['navigation_subtitle']]);

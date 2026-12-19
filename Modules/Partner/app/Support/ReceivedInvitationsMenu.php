@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Support;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Partner\Forms\PartnerInvitationAnswerForm;
@@ -10,7 +11,7 @@ use Modules\Partner\Models\PartnerInvitation;
 
 /**
  * « Invitations en attente » (décision 2026-12-05-invitations-en-attente-liste) : un sous-menu du profil
- * (`/profile/menu/invitations.received`), ouvert par le bouton du bas de « Mes partenaires ». Une ligne par invitation
+ * (`/pages/invitations.received`), ouvert par le bouton du bas de « Mes partenaires ». Une ligne par invitation
  * ouverte reçue par le compte, de la plus ancienne à la plus récente : le nom du partenaire, « Expire le … » ; elle
  * ouvre son formulaire « Accepter » dans un panneau à sa hauteur, « Refuser » en lien dessous (décision
  * 2026-12-13-invitation-recue-formulaire) ; son sous-menu (`invitations.{id}`) reste pour les liens déjà envoyés : « Voir le partenaire » s'il peut voir sa fiche, « Accepter », « Refuser »
@@ -28,7 +29,7 @@ final class ReceivedInvitationsMenu
     /** L'écran de l'app qui l'ouvre. */
     public static function link(): string
     {
-        return '/profile/menu/'.self::NAME;
+        return AppScreen::page(self::NAME);
     }
 
     /** @return array<string, mixed>|null */
@@ -94,8 +95,8 @@ final class ReceivedInvitationsMenu
                     : null,
                 // Leur formulaire par-dessus, dans un panneau ; le lien reste pour une app qui ne l'ouvre pas ainsi (décision
                 // 2026-12-13-invitation-recue-en-panneau).
-                ['key' => 'accept', 'label' => (string) __('partner::partner.invitation.accept'), 'icon' => ['ios' => 'checkmark.circle', 'android' => 'check_circle'], 'description' => (string) __('partner::partner.invitation.accept_description'), 'link' => '/profile/'.PartnerInvitationAnswerForm::name().'?record='.$invitation->getKey(), 'form' => PartnerInvitationAnswerForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
-                ['key' => 'decline', 'label' => (string) __('partner::partner.invitation.decline'), 'icon' => ['ios' => 'xmark.circle', 'android' => 'cancel'], 'description' => (string) __('partner::partner.invitation.decline_description'), 'link' => '/profile/'.PartnerInvitationDeclineForm::name().'?record='.$invitation->getKey(), 'form' => PartnerInvitationDeclineForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
+                ['key' => 'accept', 'label' => (string) __('partner::partner.invitation.accept'), 'icon' => ['ios' => 'checkmark.circle', 'android' => 'check_circle'], 'description' => (string) __('partner::partner.invitation.accept_description'), 'link' => AppScreen::form(PartnerInvitationAnswerForm::name(), $invitation->getKey()), 'form' => PartnerInvitationAnswerForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
+                ['key' => 'decline', 'label' => (string) __('partner::partner.invitation.decline'), 'icon' => ['ios' => 'xmark.circle', 'android' => 'cancel'], 'description' => (string) __('partner::partner.invitation.decline_description'), 'link' => AppScreen::form(PartnerInvitationDeclineForm::name(), $invitation->getKey()), 'form' => PartnerInvitationDeclineForm::name(), 'record' => (string) $invitation->getKey(), 'opens_in' => 'sheet'],
             ])),
         ];
     }

@@ -15,7 +15,7 @@ use Modules\Subscription\Support\ExtendAction;
 
 /**
  * La page d'un pack, comme la page d'une offre (« page pack faire une page comme page d'une offre avec les liens dans la
- * zone de contenu ») : `/profile/menu/pack.{id}`. En tête, son nom, sa taille et son prix, sa pastille ; puis « Nom »
+ * zone de contenu ») : `/pages/pack.{id}`. En tête, son nom, sa taille et son prix, sa pastille ; puis « Nom »
  * (renommer), « Paiement » (son abonnement à payer et les indications), « Offres » (la liste de ses offres) et
  * « Messages » (sa conversation avec l'équipe, ses non lus en deuxième ligne), « Supprimer » (pas en cours). Pas de
  * bouton en bas ; le menu ⋮ : « Prolonger ce pack ». Son détenteur seul ; un autre compte : `null` (404).

@@ -115,7 +115,7 @@ class OfferPromotionPackTest extends TestCase
         $next = $this->api($owner, 'POST', '/api/v1/offers/'.$offer->getKey().'/promote/offer_featured', ['subscription' => [(string) $plan->getKey()]])->assertOk()->json('next');
         $pack = SubscriptionPack::query()->where('type', Offer::FEATURED)->sole();
         $purchase = $pack->pendingSubscription();
-        $this->assertSame('/profile/subscription.confirmation?record='.$purchase->getKey(), $next);
+        $this->assertSame('/forms/subscription.confirmation?record='.$purchase->getKey(), $next);
         $confirmation = $this->api($owner, 'GET', '/api/v1/forms/subscription.confirmation?record='.$purchase->getKey())->assertOk()->json('data');
         // « Abonnement » et non « pack » ; le titre de l'annonce sous le titre du panneau.
         $this->assertSame(['Mettre à la une', $offer->subscriptionTitle('fr')], [$confirmation['navigation_title'], $confirmation['navigation_subtitle']]);
@@ -125,6 +125,10 @@ class OfferPromotionPackTest extends TestCase
         // Son fil : « Abonnement » en titre, « À la une · 1 mois » dessous (décision 2026-12-18-mise-en-avant-fil-titre).
         $thread = $this->api($owner, 'GET', '/api/v1'.$pack->conversationLinkFor('subscription', $owner))->assertOk()->json('data');
         $this->assertSame(['Abonnement', 'À la une · 1 mois'], [$thread['title'], $thread['type_label']]);
+        // Sa carte dans « Messages » : « Abonnement » seul, sa sorte dessous.
+        $card = $pack->conversationCard('subscription', $owner);
+        $this->assertSame('Abonnement', $card['name']);
+        $this->assertStringStartsWith("Abonnement\nÀ la une · 1 mois", $card['context']);
         $this->assertStringStartsWith('Votre demande est enregistrée', $confirmation['description']);
         $this->assertSame(['À la une', '1 mois · '.Number::currency(10000, 'XAF', 'fr')], [collect($confirmation['fields'])->firstWhere('name', 'plan')['label'], collect($confirmation['fields'])->firstWhere('name', 'plan')['default']]);
         $offer->refresh();

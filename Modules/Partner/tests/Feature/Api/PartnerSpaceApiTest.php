@@ -262,7 +262,7 @@ class PartnerSpaceApiTest extends TestCase
         // Sans photo : l'icône d'utilisateur, pas d'initiales (décision 2026-12-13-membres-partenaire-icone).
         $this->assertSame([null, 'avatar', ''], [$list['items'][0]['image'], $list['items'][0]['image_layout'], $list['items'][0]['initials']]);
         // Le panneau d'un membre : le formulaire servi `partner.member` (décision 2026-12-05-membre-formulaire-servi).
-        $this->assertSame(['', 'form', '/profile/partner.member?record='.$partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
+        $this->assertSame(['', 'form', '/forms/partner.member?record='.$partner->getKey().'.'.$helper->getKey()], [$list['items'][1]['tap']['label'], $list['items'][1]['tap']['panel']['name'], $list['items'][1]['tap']['panel']['record']]);
         $this->assertSame([[], null], [$list['items'][1]['actions'], $list['items'][1]['delete']]);
         // Un compte rattaché sans être administrateur : la liste aussi ; un autre compte : aucun membre.
         $this->assertCount(2, $members($helper)['items']);

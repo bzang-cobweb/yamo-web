@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Support\Currency;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Submission;
 use Illuminate\Http\Request;
@@ -189,7 +190,7 @@ class OfferDetailResource extends JsonResource
             // Écrire ou modifier son avis : le formulaire et où il s'ouvre, décidés par le serveur (décision
             // 2026-12-06-ouverture-servie) ; `null` quand il ne peut pas en donner.
             'write' => $stay !== null
-                ? ['link' => '/profile/'.OfferReviewForm::name().'?record='.$stay->getKey(), 'opens_in' => self::OPENS_IN_SHEET]
+                ? ['link' => AppScreen::form(OfferReviewForm::name(), $stay->getKey()), 'opens_in' => self::OPENS_IN_SHEET]
                 : null,
             /**
              * « Voir tous les avis » ouvre ce panneau, à sa hauteur maximale, titré « Avis » (décision
@@ -297,7 +298,7 @@ class OfferDetailResource extends JsonResource
             // 2026-12-06-contrat-vente).
             'label' => count($types) > 1 ? (string) __('offer::booking.actions.any') : $type->actionLabel(),
             'form' => OfferBookingForm::name(),
-            'link' => '/profile/'.OfferBookingForm::name().'?record='.$offer->getKey(),
+            'link' => AppScreen::form(OfferBookingForm::name(), $offer->getKey()),
             'opens_in' => self::OPENS_IN_SHEET,
         ];
     }
@@ -460,7 +461,7 @@ class OfferDetailResource extends JsonResource
         // La conversation déjà ouverte : sa page ; sinon le formulaire, dans un panneau (décision 2026-12-06-ouverture-servie).
         return $conversation !== null
             ? ['label' => (string) __('offer::message.action'), 'link' => $conversation, 'opens_in' => self::OPENS_IN_PAGE]
-            : ['label' => (string) __('offer::message.action'), 'link' => '/profile/'.OfferMessageForm::name().'?record='.$offer->getKey(), 'opens_in' => self::OPENS_IN_SHEET];
+            : ['label' => (string) __('offer::message.action'), 'link' => AppScreen::form(OfferMessageForm::name(), $offer->getKey()), 'opens_in' => self::OPENS_IN_SHEET];
     }
 
     /**

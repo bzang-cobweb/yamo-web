@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Forms;
 
 use App\Models\Setting;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Illuminate\Support\Facades\Gate;
@@ -36,7 +37,7 @@ final class SubscriptionConfirmationForm extends Form
      */
     public static function link(UserSubscription $subscription): string
     {
-        return '/profile/'.self::name().'?record='.$subscription->getKey();
+        return AppScreen::form(self::name(), $subscription->getKey());
     }
 
     public function forRecord(string $key): static

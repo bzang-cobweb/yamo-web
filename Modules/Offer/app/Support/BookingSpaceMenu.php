@@ -3,6 +3,7 @@
 namespace Modules\Offer\Support;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\ListItem;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
@@ -48,7 +49,7 @@ final class BookingSpaceMenu
     /** Le chemin de l'app qui l'ouvre. */
     public static function link(Booking|int|string $booking): string
     {
-        return '/profile/menu/'.self::name($booking);
+        return AppScreen::page(self::name($booking));
     }
 
     /** La page courte ouverte depuis le calendrier (décision 2026-12-07-calendrier-page-courte). */
@@ -461,7 +462,7 @@ final class BookingSpaceMenu
     {
         $form = $this->reviewForm($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
 
-        return $form === null ? null : '/profile/'.$form.'?record='.$booking->getKey();
+        return $form === null ? null : AppScreen::form($form, $booking->getKey());
     }
 
     private function readsOther(Booking $booking, bool $mine, bool $owner): bool
@@ -538,7 +539,7 @@ final class BookingSpaceMenu
         return [
             'label' => (string) __($owner ? 'offer::guest_review.button' : 'offer::booking.review_cta'),
             'form' => $form,
-            'link' => '/profile/'.$form.'?record='.$booking->getKey(),
+            'link' => AppScreen::form($form, $booking->getKey()),
         ];
     }
 

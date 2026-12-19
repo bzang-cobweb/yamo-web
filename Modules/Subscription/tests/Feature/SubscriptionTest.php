@@ -126,7 +126,7 @@ class SubscriptionTest extends TestCase
         // Envoyée par la liste, dans un tableau ; la réponse donne le lien de l'étape suivante.
         $next = $this->api($admin, 'POST', "/api/v1/partners/{$partner->getKey()}/extend", ['subscription' => [(string) $plan->getKey()]])->assertOk()->json('next');
         $taken = UserSubscription::query()->sole();
-        $this->assertSame('/profile/subscription.confirmation?record='.$taken->getKey(), $next);
+        $this->assertSame('/forms/subscription.confirmation?record='.$taken->getKey(), $next);
         // L'étape de confirmation de cet achat : d'abord le succès, en titre et en texte ; ensuite les informations de
         // paiement, en lecture seule ; sans bouton. Un simple membre, non.
         $confirm = $this->api($admin, 'GET', '/api/v1/forms/subscription.confirmation?record='.$taken->getKey())->assertOk()->json('data');
@@ -176,8 +176,8 @@ class SubscriptionTest extends TestCase
         $this->assertNotContains('extend', array_column($thread(), 'key'));
         // « Voir le partenaire » en premier, puis « Paiement », le même panneau que sur sa page (décisions
         // 2026-12-18-fil-voir-le-partenaire et 2026-12-18-fil-paiement-comme-la-page).
-        $this->assertSame(['partner_page', 'Voir le partenaire', '/profile/menu/partner.'.$partner->getKey()], [$thread()[0]['key'], $thread()[0]['label'], $thread()[0]['link']]);
-        $this->assertSame('/profile/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id, collect($thread())->firstWhere('key', 'info')['link']);
+        $this->assertSame(['partner_page', 'Voir le partenaire', '/pages/partner.'.$partner->getKey()], [$thread()[0]['key'], $thread()[0]['label'], $thread()[0]['link']]);
+        $this->assertSame('/forms/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id, collect($thread())->firstWhere('key', 'info')['link']);
         // Ses administrateurs sont prévenus ; pas un simple membre.
         Notification::assertSentToTimes($admin, SubscriptionNotification::class, 1);
         Notification::assertNotSentTo($member, SubscriptionNotification::class);
@@ -193,13 +193,13 @@ class SubscriptionTest extends TestCase
         // Sa page : « Écrire » à l'équipe, pas aux autres comptes du partenaire (décision 2026-12-04-messages-abonnement).
         $page = $this->conversationPage($admin, $partner)->assertOk();
         $taken = $partner->fresh()->subscriptions()->sole();
-        $this->assertSame('/profile/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
+        $this->assertSame('/forms/subscription.message?record='.$taken->getKey(), $page->json('data.link'));
         // Le nom du partenaire en titre de la page (décision 2026-12-04-entete-abonnement-partenaire).
         $this->assertSame([$partner->getTranslation('name', 'fr'), '/partners/'.$partner->getKey()], [$page->json('data.heading.title'), $page->json('data.heading.link')]);
 
         // Refusé : « Prolonger » revient au menu ⋮ de son fil, il ouvre les formules dans un panneau.
         app(SubscriptionService::class)->refuse($taken->fresh(), User::factory()->create(), 'Paiement non reçu.');
         $extend = collect($thread())->firstWhere('key', 'extend');
-        $this->assertSame(['Prolonger', '/profile/subscription.extend?record=partner.'.$partner->getKey()], [$extend['label'], $extend['link']]);
+        $this->assertSame(['Prolonger', '/forms/subscription.extend?record=partner.'.$partner->getKey()], [$extend['label'], $extend['link']]);
     }
 }

@@ -562,7 +562,7 @@ class BookingThreadTest extends TestCase
         $footer = fn (User $reader): ?array => $space($reader)['footer'];
         $menu = fn (User $reader): array => collect($space($reader)['menu'])->keyBy('key')->all();
         $thread = fn (User $reader): array => $this->page($reader, $booking);
-        $write = ['/profile/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
+        $write = ['/forms/offer.booking.message?record='.$booking->getKey(), 'Écrire'];
         // La pastille de « Discussion » : la demande reçue, non lue tant que le propriétaire n'a pas ouvert sa conversation.
         $this->assertSame(1, $space($this->owner)['bar_action']['badge']);
         // Le bloc « Messages », ses non lues en deuxième ligne (« ajouter un bloc messages dans page réservation après le
@@ -715,7 +715,7 @@ class BookingThreadTest extends TestCase
         $this->assertSame(false, $list['items'][0]['favorite']['active']);
         $this->assertSame(['Avis', '1 avis à donner', [(string) $booking->getKey()]], [$list['title'], $list['heading']['title'], array_column($list['items'], 'id')]);
         // Touchée, son formulaire d'avis en panneau (décision 2026-12-10-avis-panneau).
-        $this->assertSame(['form', '/profile/offer.review?record='.$booking->getKey(), 'Donner votre avis'], [$list['items'][0]['tap']['panel']['name'], $list['items'][0]['tap']['panel']['record'], $list['items'][0]['tap']['label']]);
+        $this->assertSame(['form', '/forms/offer.review?record='.$booking->getKey(), 'Donner votre avis'], [$list['items'][0]['tap']['panel']['name'], $list['items'][0]['tap']['panel']['record'], $list['items'][0]['tap']['label']]);
         // La vue, un filtre servi en boutons au-dessus de la recherche (décision 2026-12-10-avis-filtre-en-haut) ; pas
         // d'onglets.
         $view = collect($list['filters'])->firstWhere('name', 'view');
@@ -759,7 +759,7 @@ class BookingThreadTest extends TestCase
         $this->assertNotNull($given[0]['detail']);
         // Touché, l'avis en entier en panneau (décision 2026-12-10-avis-panneau).
         // Encore modifiable : son formulaire.
-        $this->assertSame([['Parfait.', null, '/profile/offer.review?record='.$booking->getKey()]], array_map(fn (array $item): array => [$item['quote'], $item['link'] ?? null, $item['tap']['panel']['record']], $given));
+        $this->assertSame([['Parfait.', null, '/forms/offer.review?record='.$booking->getKey()]], array_map(fn (array $item): array => [$item['quote'], $item['link'] ?? null, $item['tap']['panel']['record']], $given));
         // Son panneau : le titre de l'offre en sous-titre (décision 2026-12-18-avis-cartes-sous-titre-du-panneau).
         $this->assertSame($composed, $given[0]['tap']['subtitle']);
         $shown = $call($this->guest, 'GET', '/forms/offer.review.show?record='.$booking->getKey().'.given')->assertOk()->json('data');
@@ -787,7 +787,7 @@ class BookingThreadTest extends TestCase
         $ownerReceived = $reviews($this->owner, 'received', 'advertiser');
         // Vide : pas de titre, le texte de liste vide seul (décision 2026-12-11-liste-vide-sans-doublon).
         $this->assertSame([[], null, 'Avis clients'], [$ownerReceived['items'], $ownerReceived['heading'], array_column(collect($ownerReceived['filters'])->firstWhere('name', 'view')['options'], 'label')[2]]);
-        $this->assertSame(['form', '/profile/offer.booking.review-guest?record='.$booking->getKey()], [$reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['name'], $reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['record']]);
+        $this->assertSame(['form', '/forms/offer.booking.review-guest?record='.$booking->getKey()], [$reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['name'], $reviews($this->owner, 'pending', 'advertiser')['items'][0]['tap']['panel']['record']]);
         // L'avis du membre donné : le propriétaire le lira une fois le sien envoyé (décision 2026-12-09-avis-formulaire-note).
         $this->assertSame('Le client a déjà donné son avis : vous le lirez une fois le vôtre envoyé.', $notice($this->owner, 'offer.booking.review-guest'));
         // Le sien donné : plus de note.

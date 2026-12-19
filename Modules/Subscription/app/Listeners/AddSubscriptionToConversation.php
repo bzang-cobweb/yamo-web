@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Listeners;
 
 use App\Models\Setting;
+use Bza\Form\Support\AppScreen;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
@@ -76,7 +77,7 @@ final class AddSubscriptionToConversation
         // 2026-12-18-fil-paiement-comme-la-page).
         if ($target instanceof SubscriptionPack && $event->reader instanceof User && Gate::forUser($event->reader)->allows('manage', $target)) {
             $event->data['menu'] = array_map(
-                fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'link' => '/profile/'.PackPaymentForm::name().'?record='.$target->getKey()] : $entry,
+                fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'link' => AppScreen::form(PackPaymentForm::name(), $target->getKey())] : $entry,
                 (array) ($event->data['menu'] ?? []),
             );
         }
@@ -118,7 +119,7 @@ final class AddSubscriptionToConversation
         if ($record !== null) {
             $event->data['menu'] = [
                 ...($event->data['menu'] ?? []),
-                ['key' => 'extend', 'label' => (string) __('subscription::subscription.extend'), 'link' => '/profile/'.SubscriptionExtendForm::name().'?record='.$record, 'record' => null, 'empty' => null],
+                ['key' => 'extend', 'label' => (string) __('subscription::subscription.extend'), 'link' => AppScreen::form(SubscriptionExtendForm::name(), $record), 'record' => null, 'empty' => null],
             ];
         }
     }

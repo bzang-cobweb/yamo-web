@@ -225,7 +225,7 @@ class PartnerApiTest extends TestCase
         $member = User::factory()->create(['locale' => 'fr']);
         $member->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
         $this->withToken($member->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/partners')
-            ->assertOk()->assertJsonPath('meta.become', ['label' => 'Devenir partenaire', 'form' => PartnerForm::name(), 'link' => null]);
+            ->assertOk()->assertJsonPath('meta.become', ['label' => 'Devenir partenaire', 'form' => PartnerForm::name(), 'link' => null, 'opens_in' => 'page']);
     }
 
     public function test_the_page_shows_no_status(): void
@@ -350,7 +350,7 @@ class PartnerApiTest extends TestCase
 
         $member = User::factory()->create(['locale' => 'fr']);
         $member->assignRole(Role::findOrCreate(RoleEnum::MEMBER->value, 'web'));
-        $this->assertSame(['label' => 'Devenir partenaire', 'form' => 'partner.partner', 'link' => null], $this->withHeaders($headers)->withToken($member->createToken('iPhone')->plainTextToken)->getJson('/api/v1/lists/partner.all')->assertOk()->json('data.footer'));
+        $this->assertSame(['label' => 'Devenir partenaire', 'form' => 'partner.partner', 'link' => null, 'opens_in' => 'page'], $this->withHeaders($headers)->withToken($member->createToken('iPhone')->plainTextToken)->getJson('/api/v1/lists/partner.all')->assertOk()->json('data.footer'));
     }
 
     public function test_no_partner_an_empty_list_but_still_the_become_partner_action(): void

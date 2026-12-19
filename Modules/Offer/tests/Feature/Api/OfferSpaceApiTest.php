@@ -77,7 +77,7 @@ class OfferSpaceApiTest extends TestCase
 
         // La carte ouvre la page, sans menu.
         $card = collect($this->asUser($owner)->getJson('/api/v1/lists/offer.mine')->assertOk()->json('data.items'))->firstWhere('id', (string) $offer->getKey());
-        $this->assertSame("/profile/menu/offer.{$offer->getKey()}", $card['link']);
+        $this->assertSame("/pages/offer.{$offer->getKey()}", $card['link']);
         $this->assertSame([], $card['actions']);
         // Ses compteurs restent : une demande en attente.
         $this->assertSame('1 en attente', collect($card['counters'])->first()['label']);

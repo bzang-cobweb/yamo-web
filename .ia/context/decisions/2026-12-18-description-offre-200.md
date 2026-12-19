@@ -1,7 +1,7 @@
 # Description d'une annonce : 200 caractères au plus
 
 - **Date** : 2026-12-18
-- **Statut** : active
+- **Statut** : remplacée par 2026-12-18-description-offre-1000
 - **Tranché par** : demande de l'humain (v1), exécutée en mode nuit
 - **Demande** : « Offre information champ description max 200 caractères ».
 

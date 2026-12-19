@@ -152,12 +152,12 @@ class PartnerThreadTest extends AuthFilamentTestCase
             $accepted = collect($page['history'])->firstWhere('label', 'Partenaire accepté');
             $this->assertSame(['Stay', ''], [$accepted['actor']['name'], $accepted['actor']['link']]);
             // Un membre touché dans le fil : son panneau de membre, sans actions (décision 2026-12-14-fil-partenaire-panneau-membre).
-            $this->assertSame('/profile/partner.member.card?record='.$partner->getKey().'.'.$author->getKey(), $page['history'][0]['actor']['link']);
+            $this->assertSame('/forms/partner.member.card?record='.$partner->getKey().'.'.$author->getKey(), $page['history'][0]['actor']['link']);
             // Une conversation de groupe (décision 2026-11-27-notification-group).
             $this->assertTrue($page['group']);
             // Le menu ⋮ : « Voir le partenaire » seul, sa page (décision 2026-12-18-fil-voir-le-partenaire) ; « Membres » et
             // « Historique » sont sur la page du partenaire, la dernière modification reste gardée sur lui.
-            $this->assertSame([['key' => 'partner_page', 'label' => 'Voir le partenaire', 'link' => '/profile/menu/partner.'.$partner->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
+            $this->assertSame([['key' => 'partner_page', 'label' => 'Voir le partenaire', 'link' => '/pages/partner.'.$partner->getKey(), 'record' => null, 'empty' => null]], $page['menu']);
             $this->assertNull($page['lines']);
             $this->assertSame(['changed_at', 'changed_by', 'description_before', 'description_after'], array_column($this->changeLines($partner), 'key'));
             // Même pour un administrateur, pas de « Modifier » : il est sur la carte de « Mes partenaires » (décision

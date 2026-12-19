@@ -76,7 +76,7 @@ class StartPartnerThreadsTest extends TestCase
             $this->app['auth']->forgetGuards();
             $client = $this->withToken($reader->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
             $link = $client->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0.link');
-            $this->assertSame('/profile/menu/partner.'.$partner->getKey(), $link);
+            $this->assertSame('/pages/partner.'.$partner->getKey(), $link);
             $links = collect($client->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('data'))->keyBy('key');
             // Sa conversation de validation (chantier 2026-12-08-conversations).
             $this->assertSame($partner->conversation(Conversation::TOPIC_VALIDATION)->appLink(), $links['validation']['link']);

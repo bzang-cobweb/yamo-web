@@ -4,6 +4,7 @@ namespace Modules\Partner\Forms;
 
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\FormAction;
 use Bza\Form\Support\Submission;
@@ -44,7 +45,7 @@ class PartnerMemberForm extends Form
     /** Ouvert depuis le fil du partenaire : sans « Attribuer / Retirer rôle administrateur » ni « Retirer membre ». */
     public static function threadLink(Partner $partner, User $member): string
     {
-        return '/profile/'.PartnerMemberCardForm::name().'?record='.self::record($partner, $member);
+        return AppScreen::form(PartnerMemberCardForm::name(), self::record($partner, $member));
     }
 
     /** Les actions d'un administrateur sur un autre compte : oui, ici ; pas dans le fil. */

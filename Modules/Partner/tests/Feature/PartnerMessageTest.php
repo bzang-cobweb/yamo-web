@@ -92,12 +92,12 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         // Un autre membre le lit dans la conversation : « Partenaire message », le texte ; « Écrire ».
         $page = $this->api($third, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data');
-        $this->assertSame(['Écrire', '/profile/partner.message?record='.$partner->getKey()], [$page['link_label'], $page['link']]);
+        $this->assertSame(['Écrire', '/forms/partner.message?record='.$partner->getKey()], [$page['link_label'], $page['link']]);
         $this->assertSame(['Partenaire message', 'On repeint jeudi ?'], [$page['history'][0]['label'], $page['history'][0]['message']]);
         // Le menu ⋮ : « Voir le partenaire » seul, sa page de gestion (décision 2026-12-18-fil-voir-le-partenaire) ; plus
         // de lignes (décision 2026-12-05-fil-partenaire-menu-info).
         $this->assertNull($page['lines']);
-        $this->assertSame([['partner_page', 'Voir le partenaire', '/profile/menu/partner.'.$partner->getKey()]], array_map(fn (array $entry): array => [$entry['key'], $entry['label'], $entry['link']], $page['menu']));
+        $this->assertSame([['partner_page', 'Voir le partenaire', '/pages/partner.'.$partner->getKey()]], array_map(fn (array $entry): array => [$entry['key'], $entry['label'], $entry['link']], $page['menu']));
     }
 
     public function test_only_the_recipient_is_notified_other_members_get_no_email_or_sms(): void

@@ -3,6 +3,7 @@
 namespace Modules\Partner\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
@@ -18,7 +19,7 @@ class PartnerMessageForm extends Form
     /** « Écrire » dans la conversation de validation du partenaire `$partnerId`. */
     public static function link(int $partnerId): string
     {
-        return '/profile/'.self::name().'?record='.$partnerId;
+        return AppScreen::form(self::name(), $partnerId);
     }
 
     /** Le nombre de caractères d'un message, au plus. */

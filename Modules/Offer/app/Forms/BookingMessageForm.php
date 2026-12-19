@@ -3,6 +3,7 @@
 namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
@@ -19,7 +20,7 @@ class BookingMessageForm extends Form
     /** « Écrire » dans une demande, ouvert en panneau. */
     public static function link(Booking $booking): string
     {
-        return '/profile/'.self::name().'?record='.$booking->getKey();
+        return AppScreen::form(self::name(), $booking->getKey());
     }
 
     public const MAX_LENGTH = 1000;

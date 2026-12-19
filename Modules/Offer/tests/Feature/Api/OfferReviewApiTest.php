@@ -123,7 +123,7 @@ class OfferReviewApiTest extends TestCase
         $reviews = $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews');
         $this->assertTrue($reviews['can_review']);
         // Le formulaire et où il s'ouvre, décidés par le serveur : un panneau (décision 2026-12-06-ouverture-servie).
-        $this->assertSame(['link' => '/profile/offer.review?record='.$this->stayOf($awa, $offer), 'opens_in' => 'sheet'], $reviews['write']);
+        $this->assertSame(['link' => '/forms/offer.review?record='.$this->stayOf($awa, $offer), 'opens_in' => 'sheet'], $reviews['write']);
         // « Voir tous les avis » ouvre le panneau servi (décision 2026-12-02-avis-en-panneau-servi).
         $this->assertSame(['name' => 'offer.reviews', 'title' => 'Avis'], $reviews['all_panel']);
         $this->assertSame(['method' => 'DELETE', 'endpoint' => "/v1/offers/{$offer->getKey()}/review"], array_intersect_key($reviews['delete'], ['method' => 1, 'endpoint' => 1]));

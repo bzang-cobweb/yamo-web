@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Models;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -566,23 +567,23 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         }
         // Un abonnement de mise en avant : la page de son annonce.
         if (($offer = $this->promotedTarget()) !== null) {
-            return '/profile/menu/offer.'.$offer->getKey();
+            return AppScreen::page('offer.'.$offer->getKey());
         }
 
         return '/lists/subscription.packs.mine';
     }
 
-    /** Sa page dans l'app, servie par le module des offres (`PackSpaceMenu`) : `/profile/menu/pack.12`. */
+    /** Sa page dans l'app, servie par le module des offres (`PackSpaceMenu`) : `/pages/pack.12`. */
     public function pageLink(): string
     {
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionLink();
         }
         if (($offer = $this->promotedTarget()) !== null) {
-            return '/profile/menu/offer.'.$offer->getKey();
+            return AppScreen::page('offer.'.$offer->getKey());
         }
 
-        return '/profile/menu/pack.'.$this->getKey();
+        return AppScreen::page('pack.'.$this->getKey());
     }
 
     // Sa conversation d'abonnement (`Conversable`) : son détenteur et l'équipe.
@@ -637,7 +638,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (($owner = $this->owner()) !== null) {
             return $owner->conversationCard($topic, $reader);
         }
-        $name = $this->displayLabel();
+        // Un abonnement de mise en avant : « Abonnement » seul, sa sorte dessous (« En vedette dans la région · 1 mois ·
+        // … », décision 2026-12-18-mise-en-avant-fil-titre).
+        $name = $this->isPromotion() ? (string) __('subscription::subscription.label') : $this->displayLabel();
         $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
         $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
 

@@ -117,7 +117,7 @@ class MyPacksTest extends TestCase
         // En cours : sa date dans sa pastille, comme un partenaire (décision 2026-12-17-pastilles-des-packs), plus en détail.
         $this->assertSame(['Pack 3 annonces', '1/3 annonces', null, "Expire le {$until}"], [$items[0]['title'], $items[0]['subtitle'], $items[0]['detail'] ?? null, $items[0]['tag']['label']]);
         // Une carte ouvre directement la liste de ses offres (décision 2026-12-14-page-pack-liste).
-        $this->assertSame('/profile/menu/pack.'.$pack->getKey(), $items[0]['tap']['link']);
+        $this->assertSame('/pages/pack.'.$pack->getKey(), $items[0]['tap']['link']);
         // Sa page, comme celle d'une offre (« page pack faire une page comme page d'une offre ») : son nom, sa taille et son
         // prix, sa pastille ; « Nom », « Paiement », « Offres » (la liste de ses offres), « Messages ».
         $packPage = $this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$pack->getKey())->assertOk()->json();
@@ -186,7 +186,7 @@ class MyPacksTest extends TestCase
         Booking::factory()->for($first)->for($this->member())->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->addDays(3), 'check_out' => today()->addDays(5)]);
         $again = $this->api($owner, 'GET', '/api/v1/lists/offer.pack?'.http_build_query(['filter' => ['pack' => $pack->getKey()]]))->json('data.items');
         $this->assertSame([], collect($again)->firstWhere('id', (string) $first->getKey())['counters'] ?? []);
-        $this->assertSame('/profile/menu/offer.'.$first->getKey(), $card['link']);
+        $this->assertSame('/pages/offer.'.$first->getKey(), $card['link']);
         $this->assertArrayHasKey('image', $card);
         // La croix sur la photo, après confirmation.
         $this->assertSame(['Retirer du pack', "Retirer cette annonce du pack ? Elle ne sera plus affichée tant qu'elle n'entre pas dans un pack.", true, true], [$card['delete']['label'], $card['delete']['confirm'], $card['delete']['on_image'], $card['delete']['confirm_on_image']]);

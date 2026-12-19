@@ -140,7 +140,7 @@ class InviteReviewsCommandTest extends TestCase
         // qui redirige vers la page de la réservation dans l'app.
         app()->setLocale('fr');
         $booking = $this->booking(1);
-        $path = 'profile/menu/'.BookingSpaceMenu::name($booking);
+        $path = 'pages/'.BookingSpaceMenu::name($booking);
 
         $member = (new BookingReviewInvitation($booking))->toMail($booking->user);
         $owner = (new GuestReviewInvitation($booking))->toMail($booking->offer->user);

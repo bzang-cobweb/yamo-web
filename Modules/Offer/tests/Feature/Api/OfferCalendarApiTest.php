@@ -328,7 +328,7 @@ class OfferCalendarApiTest extends TestCase
         $this->assertSame([(string) $pending->user->display_name, 'En attente', []], [$page['header']['title'], $page['header']['tags'][0]['label'], $page['data']]);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         $this->assertSame(['Accepter', 'Refuser'], [$page['footer']['label'], $page['footer']['secondary']['label']]);
-        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), $page['menu'][0]['link']);
+        $this->assertSame('/pages/booking.'.$pending->getKey(), $page['menu'][0]['link']);
 
         // Séjour terminé : le bloc « Votre avis » et le bas ouvrent « Laisser votre avis ».
         $done = $this->stay($offer, -6, -3, BookingStatusEnum::COMPLETED);

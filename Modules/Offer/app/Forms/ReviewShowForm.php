@@ -3,6 +3,7 @@
 namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
@@ -46,7 +47,7 @@ class ReviewShowForm extends Form
     /** Le lien du panneau de l'avis `$view` (`given`, `received`) de la demande `$booking`. */
     public static function link(Booking $booking, string $view): string
     {
-        return '/profile/'.self::name().'?record='.$booking->getKey().'.'.$view;
+        return AppScreen::form(self::name(), $booking->getKey().'.'.$view);
     }
 
     public function canBeViewedBy(?Authenticatable $user): bool

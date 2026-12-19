@@ -3,6 +3,7 @@
 namespace Modules\Partner\Lists;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -194,7 +195,7 @@ class PartnerMembersListing extends Listing
             ? $item->link('/members/'.$record->getKey())
             // Le formulaire servi `partner.member`, dans le panneau `form` (décision 2026-12-05-membre-formulaire-servi) ;
             // sans libellé, le panneau n'a pas de titre (décision 2026-12-13-panneau-sans-titre).
-            : $item->tap('', panel: 'form', record: '/profile/'.PartnerMemberForm::name().'?record='.PartnerMemberForm::record($partner, $record));
+            : $item->tap('', panel: 'form', record: AppScreen::form(PartnerMemberForm::name(), PartnerMemberForm::record($partner, $record)));
     }
 
     /** Le filtre d'un lien : la liste des membres de `$partner`. */

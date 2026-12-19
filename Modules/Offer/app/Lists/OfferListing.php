@@ -3,6 +3,7 @@
 namespace Modules\Offer\Lists;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -126,7 +127,9 @@ class OfferListing extends Listing
     {
         $form = $this->addForm();
 
-        return $form === null ? [] : [$this->headerAction($form['label'], link: '/profile/'.$form['form'])];
+        // L'annonce en page, pas en modale (« ajouter une annonce [...] le faire dans une page pas un panel », décision
+        // 2026-12-19-routes-forms-et-pages) ; l'identification garde sa modale.
+        return $form === null ? [] : [$this->headerAction($form['label'], link: AppScreen::form($form['form']), opensIn: $form['form'] === OfferForm::name() ? 'page' : null)];
     }
 
     /**

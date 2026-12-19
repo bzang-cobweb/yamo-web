@@ -664,7 +664,7 @@ class OfferApiTest extends TestCase
         // Plus de « Tarifs » : il est dans « Espace annonceur » (décision 2026-12-14-tarifs-espace-annonceur).
         $this->assertSame(
             [
-                ['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/profile/auth.identity'],
+                ['label' => 'Identifiez-vous pour ajouter', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => null, 'link' => '/forms/auth.identity'],
             ],
             $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.header_actions'),
         );
@@ -753,6 +753,11 @@ class OfferApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['indication' => str_repeat('a', 501)]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('indication');
+        // La description : 1000 caractères au plus (décision 2026-12-18-description-offre-1000).
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['description' => str_repeat('a', 1001)]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('description');
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['description' => str_repeat('a', 1000)]))->assertSuccessful();
     }
 
     public function test_editing_moves_the_offer_address_keeps_or_clears_the_indication(): void
@@ -827,7 +832,8 @@ class OfferApiTest extends TestCase
             ->assertJsonPath('data.create', null)
             ->assertJsonPath('data.footer', null)
             ->assertJsonPath('data.header_actions.0.label', 'Ajouter')
-            ->assertJsonPath('data.header_actions.0.link', '/profile/offer.offer')
+            ->assertJsonPath('data.header_actions.0.link', '/forms/offer.offer')
+            ->assertJsonPath('data.header_actions.0.opens_in', 'page')
             // La barre du bas : « Mes offres » et les messages de ses offres (décisions 2026-12-02-barre-mes-offres et
             // 2026-12-09-sans-notifications-execution).
             ->assertJsonPath('data.section_tabs.0.list', 'offer.mine')
@@ -863,7 +869,7 @@ class OfferApiTest extends TestCase
         $this->assertStringNotContainsString('Publiée', $data[0]['highlight']);
         $this->assertStringContainsString('900', $data[0]['highlight']);
         // La carte ouvre la page de l'offre, sans menu ni « Éditer » : tout est sur la page (décision 2026-12-05-page-offre).
-        $this->assertSame("/profile/menu/offer.{$mine->getKey()}", $data[0]['link']);
+        $this->assertSame("/pages/offer.{$mine->getKey()}", $data[0]['link']);
         $this->assertSame([], $data[0]['actions']);
         $this->assertNull($data[0]['delete']);
         $this->assertNull($data[0]['edit']);

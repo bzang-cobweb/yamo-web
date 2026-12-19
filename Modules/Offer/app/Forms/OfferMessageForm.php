@@ -3,6 +3,7 @@
 namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
@@ -25,7 +26,7 @@ class OfferMessageForm extends Form
      */
     public static function replyLink(int $offerId, int $memberId, bool $forPublisher): string
     {
-        return '/profile/'.self::name().'?record='.$offerId.($forPublisher ? '.'.$memberId : '');
+        return AppScreen::form(self::name(), $offerId.($forPublisher ? '.'.$memberId : ''));
     }
 
     /** Le nombre de caractères d'un message, au plus. */

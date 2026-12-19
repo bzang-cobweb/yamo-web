@@ -3,6 +3,7 @@
 namespace Modules\Partner\Lists;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,7 +89,7 @@ class MyPartnerListing extends Listing
             return [];
         }
 
-        return [$this->headerAction(__('partner::partner.member.add_menu'), link: '/profile/'.PartnerForm::name())];
+        return [$this->headerAction(__('partner::partner.member.add_menu'), link: AppScreen::form(PartnerForm::name()), opensIn: 'page')];
     }
 
     /**

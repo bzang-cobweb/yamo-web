@@ -100,13 +100,13 @@ class BookingApiTest extends TestCase
         $this->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->getJson("/api/v1/offers/{$furnished->getKey()}")
             // Le lien du formulaire et où il s'ouvre, décidés par le serveur : un panneau (décision 2026-12-06-ouverture-servie).
             // Une meublée : séjour ou visite au choix, « Demander » (décision 2026-12-06-contrat-vente).
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet']);
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/forms/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet']);
         $this->asUser($this->member())->getJson("/api/v1/offers/{$unfurnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Réserver une visite', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$unfurnished->getKey(), 'opens_in' => 'sheet']);
+            ->assertJsonPath('data.booking', ['type' => 'visit', 'label' => 'Réserver une visite', 'form' => 'offer.booking', 'link' => '/forms/offer.booking?record='.$unfurnished->getKey(), 'opens_in' => 'sheet']);
         // Son auteur voit la même barre : « Réserver », ni « Modifier » ni « Retirer » (décision
         // 2026-12-04-barre-fiche-sans-proprietaire).
         $this->asUser($furnished->user)->getJson("/api/v1/offers/{$furnished->getKey()}")
-            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/profile/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet'])
+            ->assertJsonPath('data.booking', ['type' => 'stay', 'label' => 'Réserver', 'form' => 'offer.booking', 'link' => '/forms/offer.booking?record='.$furnished->getKey(), 'opens_in' => 'sheet'])
             ->assertJsonPath('data.edit', null)
             ->assertJsonPath('data.delete', null)
             ->assertJsonPath('data.status', null);
@@ -627,7 +627,7 @@ class BookingApiTest extends TestCase
         $this->assertNull($items[(string) $pending->getKey()]['favorite']);
         $this->assertNull($items[(string) $pending->getKey()]['delete']);
         // La page de la demande (décision 2026-12-07-page-demande).
-        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), $items[(string) $pending->getKey()]['link']);
+        $this->assertSame('/pages/booking.'.$pending->getKey(), $items[(string) $pending->getKey()]['link']);
         // Ni œil vers la fiche ni panneau des avis ; le titre de l'offre n'est pas un lien (décision
         // 2026-12-02-reservations-carte-recentree).
         $card = $items[(string) $pending->getKey()];
@@ -643,7 +643,7 @@ class BookingApiTest extends TestCase
         $this->assertSame([], collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['counters']);
         $this->travel(1)->minutes();
         // Avec une étape reçue, plus récente : toujours la page de la demande.
-        $this->assertSame('/profile/menu/booking.'.$pending->getKey(), collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
+        $this->assertSame('/pages/booking.'.$pending->getKey(), collect(['today', 'upcoming'])->flatMap(fn (string $period): array => $this->asUser($guest)->getJson('/api/v1/lists/offer.bookings?filter[period]='.$period)->json('data.items'))->keyBy('id')[(string) $pending->getKey()]['link']);
         // Une étape non lue de sa conversation : le nombre en rond vert, plus en pastille de texte (décision
         // 2026-12-12-non-lus-en-rond-voyageur) ; lue : rien.
         $conversation = app(ConversationService::class)->for($pending, Conversation::TOPIC_BOOKING);
@@ -893,7 +893,7 @@ class BookingApiTest extends TestCase
         $silentCard = collect($this->asUser($owner)->getJson("/api/v1/lists/offer.space.bookings?filter[offer]={$offer->getKey()}&filter[period]=upcoming")->json('data.items'))->firstWhere('id', (string) $silent->getKey());
         $this->assertSame($silent->created_at->toIso8601String(), $silentCard['date']);
         // La page de la demande (décision 2026-12-07-page-demande).
-        $this->assertSame('/profile/menu/booking.'.$first->getKey(), $firstCard['link']);
+        $this->assertSame('/pages/booking.'.$first->getKey(), $firstCard['link']);
 
         // Le dernier message du fil, d'un côté ou de l'autre, sa première ligne (décision 2026-11-22-demandes-dernier-message).
         app(MessageService::class)->send(app(ConversationService::class)->for($second, Conversation::TOPIC_BOOKING), $second->user, "Arrivée vers 18 h.\nMerci !", [], alert: false);

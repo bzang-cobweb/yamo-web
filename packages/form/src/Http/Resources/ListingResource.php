@@ -77,6 +77,8 @@ class ListingResource extends JsonResource
                 'link' => $action['link'] ?? null,
                 // A served list opened in a panel, with its filters (decision 2026-12-04-tarifs-en-panneau); absent: none.
                 ...(isset($action['list']) ? ['list' => $action['list'], 'filter' => (object) ($action['filter'] ?? [])] : []),
+                // `page`: the form of `link` on a real page, not its modal (decision 2026-12-19-routes-forms-et-pages).
+                ...(isset($action['opens_in']) ? ['opens_in' => $action['opens_in']] : []),
             ], $headerActions)]),
             /** Help text of the search field; `null`: list not searchable, `?search=` ignored. */
             'search' => $this->resource->searchPlaceholder(),

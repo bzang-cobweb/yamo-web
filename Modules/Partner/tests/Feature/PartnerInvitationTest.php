@@ -152,8 +152,8 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertSame('Peinture Akwa', $menu['title']);
         $this->assertSame([
             ['partner', 'Voir la page publique', '/partners/'.$partner->getKey()],
-            ['accept', 'Accepter', '/profile/partner.invitation.accept?record='.$invitation->getKey()],
-            ['decline', 'Refuser', '/profile/partner.invitation.decline?record='.$invitation->getKey()],
+            ['accept', 'Accepter', '/forms/partner.invitation.accept?record='.$invitation->getKey()],
+            ['decline', 'Refuser', '/forms/partner.invitation.decline?record='.$invitation->getKey()],
         ], array_map(fn (array $row): array => [$row['key'], $row['label'], $row['link']], $menu['data']));
         // « Accepter » et « Refuser » : leur formulaire par-dessus, en panneau.
         $this->assertSame([

@@ -83,7 +83,7 @@ class OfferMessageApiTest extends TestCase
     public function test_the_publisher_section_offers_to_send_a_message_except_to_the_publisher(): void
     {
         // Le formulaire, dans un panneau, décidé par le serveur (décision 2026-12-06-ouverture-servie).
-        $action = ['label' => 'Envoyer un message', 'link' => '/profile/offer.message?record='.$this->offer->getKey(), 'opens_in' => 'sheet'];
+        $action = ['label' => 'Envoyer un message', 'link' => '/forms/offer.message?record='.$this->offer->getKey(), 'opens_in' => 'sheet'];
 
         $this->assertSame($action, $this->publisherSection($this->member)['action']);
         // Sans connexion aussi : le formulaire demande la connexion.
@@ -95,7 +95,7 @@ class OfferMessageApiTest extends TestCase
     {
         // Décision 2026-11-27-message-vers-conversation : « Envoyer un message » ouvre la page de sa dernière notification
         // du fil, une fois un premier message envoyé ; le formulaire avant.
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $this->publisherSection($this->member)['action']['link']);
+        $this->assertSame('/forms/offer.message?record='.$this->offer->getKey(), $this->publisherSection($this->member)['action']['link']);
         $this->send($this->member, 'Bonjour')->assertNoContent();
         $this->travel(1)->seconds();
         $this->send($this->member, 'Encore une question')->assertNoContent();
@@ -109,7 +109,7 @@ class OfferMessageApiTest extends TestCase
         $this->api($this->member, 'GET', '/api/v1/conversations/'.$exchange->conversation(Conversation::TOPIC_QUESTION)->uuid)->assertOk();
         // Un autre membre, qui n'a rien écrit : le formulaire.
         $other = User::factory()->create();
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $this->publisherSection($other)['action']['link']);
+        $this->assertSame('/forms/offer.message?record='.$this->offer->getKey(), $this->publisherSection($other)['action']['link']);
     }
 
     public function test_the_form_is_served_to_a_member_and_to_the_publisher_replying(): void
@@ -161,7 +161,7 @@ class OfferMessageApiTest extends TestCase
 
         // Le membre voit la conversation : son message, et « Écrire » à l'éditeur.
         $page = $this->api($this->member, 'GET', '/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey(), $page['link']);
+        $this->assertSame('/forms/offer.message?record='.$this->offer->getKey(), $page['link']);
         $this->assertSame('Écrire', $page['link_label']);
         $this->assertSame(['Le studio est-il libre en décembre ?'], array_column($page['history'], 'message'));
         // L'en-tête de l'offre, comme pour une demande (décision 2026-11-26-booking-summary) : son titre vers sa fiche,
@@ -196,7 +196,7 @@ class OfferMessageApiTest extends TestCase
         }
 
         // Pour l'éditeur, « Écrire » répond à ce membre.
-        $this->assertSame('/profile/offer.message?record='.$this->offer->getKey().'.'.$this->member->getKey(), $this->api($this->publisher, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.link'));
+        $this->assertSame('/forms/offer.message?record='.$this->offer->getKey().'.'.$this->member->getKey(), $this->api($this->publisher, 'GET', '/api/v1/conversations/'.$conversation->uuid)->json('data.link'));
     }
 
     public function test_who_may_write(): void

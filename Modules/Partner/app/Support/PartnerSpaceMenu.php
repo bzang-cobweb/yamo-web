@@ -3,6 +3,7 @@
 namespace Modules\Partner\Support;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
@@ -35,7 +36,7 @@ final class PartnerSpaceMenu
     /** Le chemin de l'app qui l'ouvre. */
     public static function link(Partner $partner): string
     {
-        return '/profile/menu/'.self::name($partner);
+        return AppScreen::page(self::name($partner));
     }
 
     /**

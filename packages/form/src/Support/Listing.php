@@ -457,15 +457,17 @@ abstract class Listing
 
     /**
      * An action of the top bar menu (`headerActionsFor()`): it opens the form `$form` bound to `$record` in a panel,
-     * sends `$submission` after `$confirm`, opens the app screen `$link` (a form's page, `/profile/offer.offer`:
+     * sends `$submission` after `$confirm`, opens the app screen `$link` (a form's page, `/forms/offer.offer`:
      * « Ajouter » of « Mes offres », decision 2026-12-02-mes-offres-ajouter-en-menu), or opens the served list `$list`
      * in a panel, with `$filter` already chosen (« Tarifs », decision 2026-12-04-tarifs-en-panneau). Style: `primary`,
      * `destructive` or `default`.
      *
      * @param  array<string, string>  $filter
-     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string, filter?: array<string, string>}
+     *                                         `$opensIn`: `page` opens the form of `$link` on a real page, with its back arrow, instead of its modal (« Ajouter »,
+     *                                         decision 2026-12-19-routes-forms-et-pages).
+     * @return array{label: string, style: string, confirm: string|null, submission: Submission|null, form: array{form: string, record: string}|null, link: string|null, list?: string, filter?: array<string, string>, opens_in?: string}
      */
-    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?string $list = null, array $filter = []): array
+    final protected function headerAction(string $label, string $style = 'default', ?string $confirm = null, ?Submission $submission = null, ?string $form = null, string|int|null $record = null, ?string $link = null, ?string $list = null, array $filter = [], ?string $opensIn = null): array
     {
         return [
             'label' => $label,
@@ -475,6 +477,7 @@ abstract class Listing
             'form' => $form === null ? null : ['form' => $form, 'record' => (string) $record],
             'link' => $link,
             ...($list === null ? [] : ['list' => $list, 'filter' => $filter]),
+            ...($opensIn === null ? [] : ['opens_in' => $opensIn]),
         ];
     }
 
