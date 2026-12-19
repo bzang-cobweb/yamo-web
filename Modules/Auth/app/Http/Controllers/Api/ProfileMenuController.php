@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Http\Controllers\Api;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Http\Request;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\ProfileMenuService;
@@ -24,7 +25,9 @@ class ProfileMenuController
         /** @var User $user */
         $user = $request->user();
 
-        return ['data' => $profileMenuService->for($user)->all()];
+        // Chaque formulaire dit comment il s'ouvre : sans indication, sa modale, comme avant (décision
+        // 2026-12-19-sans-indication-une-page).
+        return AppScreen::withFormOpenings(['data' => $profileMenuService->for($user)->all()]);
     }
 
     /**
@@ -52,6 +55,6 @@ class ProfileMenuController
         /** @var User $user */
         $user = $request->user();
 
-        return $profileMenuService->submenu($user, $menu) ?? abort(404);
+        return AppScreen::withFormOpenings($profileMenuService->submenu($user, $menu) ?? abort(404));
     }
 }

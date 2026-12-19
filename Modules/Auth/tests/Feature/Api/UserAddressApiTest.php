@@ -86,7 +86,7 @@ class UserAddressApiTest extends TestCase
                 'empty' => "Aucune adresse pour l'instant.",
                 // « Ajouter une adresse » en bouton dans la barre du bas (décision 2026-11-21-ajout-adresse-barre-du-bas).
                 'create' => null,
-                'footer' => ['label' => 'Ajouter une adresse', 'form' => 'auth.address', 'link' => null],
+                'footer' => ['label' => 'Ajouter une adresse', 'form' => 'auth.address', 'link' => null, 'opens_in' => 'modal'],
                 'menu' => false,
                 // À la hauteur maximale dans un panneau, par défaut (décision 2026-12-01-panneau-hauteur-servie).
                 'fit_content' => false,
@@ -118,7 +118,7 @@ class UserAddressApiTest extends TestCase
             'quote' => null,
             'favorite' => null,
             'link' => null,
-            'edit' => ['form' => 'auth.address', 'record' => (string) $mine->getKey()],
+            'edit' => ['form' => 'auth.address', 'record' => (string) $mine->getKey(), 'opens_in' => 'modal'],
             'actions' => [],
             'tag' => null,
             'second_tag' => null,

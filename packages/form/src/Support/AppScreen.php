@@ -61,6 +61,36 @@ final class AppScreen
     }
 
     /**
+     * Every served form that does not say how it opens gets its modal, as before (decision
+     * 2026-12-19-sans-indication-une-page: without `opens_in`, the app opens a page): a node with a `form` (a name, or
+     * `{form, record}`) or a form `link`, and no `opens_in`; the old `page: true` of a menu line stays a page. Walks the whole payload.
+     *
+     * @param  array<array-key, mixed>  $payload
+     * @return array<array-key, mixed>
+     */
+    public static function withFormOpenings(array $payload): array
+    {
+        $named = fn (mixed $form): bool => (is_string($form) && $form !== '') || (is_array($form) && is_string($form['form'] ?? null) && $form['form'] !== '');
+        $nested = array_key_exists('form', $payload) && is_array($payload['form']);
+        if (($payload['opens_in'] ?? null) === null) {
+            if (array_key_exists('form', $payload) && $named($payload['form'])) {
+                $payload['opens_in'] = ($payload['page'] ?? false) === true ? self::PAGE : self::MODAL;
+            } elseif (is_string($payload['link'] ?? null) && self::kind($payload['link']) === 'form' && ! str_starts_with($payload['link'], '/forms/page/')) {
+                // A form served as a link (`/forms/x?record=1`): its modal too.
+                $payload['opens_in'] = self::MODAL;
+            }
+        }
+        foreach ($payload as $key => $value) {
+            // A `{form, record}` target is the node's own: not a link of its own.
+            if (is_array($value) && ! ($nested && $key === 'form')) {
+                $payload[$key] = self::withFormOpenings($value);
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
      * How `$link` opens: an app screen always as a page; otherwise `$opensIn`.
      */
     public static function opensIn(string $link, string $opensIn): string

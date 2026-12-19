@@ -125,10 +125,14 @@ final class ConversationPage
         if (is_array($data['heading'] ?? null)) {
             $data['heading'] = $say($data['heading'], 'link', 'opens_in');
         }
-        foreach (['menu', 'lines', 'info_lines'] as $key) {
+        foreach (['menu', 'lines', 'info_lines', 'links', 'text_links'] as $key) {
             if (is_array($data[$key] ?? null)) {
                 $data[$key] = array_map(fn (mixed $entry): mixed => is_array($entry) ? $say($entry, 'link', 'opens_in') : $entry, $data[$key]);
             }
+        }
+        // L'auteur de chaque message ou étape : son profil, ou sa carte de membre d'un partenaire.
+        if (is_array($data['history'] ?? null)) {
+            $data['history'] = array_map(fn (mixed $step): mixed => is_array($step) && is_array($step['actor'] ?? null) ? [...$step, 'actor' => $say($step['actor'], 'link', 'opens_in')] : $step, $data['history']);
         }
         if (is_array($data['booking']['lines'] ?? null)) {
             $data['booking']['lines'] = array_map(fn (mixed $line): mixed => is_array($line) ? $say($line, 'link', 'opens_in') : $line, $data['booking']['lines']);

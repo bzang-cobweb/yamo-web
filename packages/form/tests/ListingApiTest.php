@@ -40,7 +40,7 @@ class ListingApiTest extends TestCase
             ->assertJsonPath('data.search', 'Search a note')
             ->assertJsonPath('data.items.0.id', (string) $note->id)
             ->assertJsonPath('data.items.0.title', 'Alpha')
-            ->assertJsonPath('data.items.0.edit', ['form' => 'test.contact', 'record' => (string) $note->id])
+            ->assertJsonPath('data.items.0.edit', ['form' => 'test.contact', 'record' => (string) $note->id, 'opens_in' => 'modal'])
             ->assertJsonPath('data.next_cursor', null);
     }
 

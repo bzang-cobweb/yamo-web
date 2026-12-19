@@ -3,6 +3,7 @@
 namespace Modules\Offer\Lists;
 
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -104,6 +105,8 @@ class WishlistPickerListing extends Listing
             'form' => WishlistCreateForm::name(),
             'link' => null,
             'record' => (string) $offer->getKey(),
+            // Dans le panneau du cœur : en panneau, comme avant (décision 2026-12-19-sans-indication-une-page).
+            'opens_in' => AppScreen::SHEET,
         ];
     }
 

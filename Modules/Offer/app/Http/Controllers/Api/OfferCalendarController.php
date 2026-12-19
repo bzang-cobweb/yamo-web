@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Controllers\Api;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,7 +31,7 @@ class OfferCalendarController
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
         $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : today();
 
-        return response()->json(['data' => $this->calendar->month($offer, $month, $this->locale($request))]);
+        return response()->json(['data' => AppScreen::withFormOpenings($this->calendar->month($offer, $month, $this->locale($request)))]);
     }
 
     /**
@@ -41,7 +42,7 @@ class OfferCalendarController
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['data' => $this->calendar->day($offer, $this->date($date), $user, $this->locale($request))]);
+        return response()->json(['data' => AppScreen::withFormOpenings($this->calendar->day($offer, $this->date($date), $user, $this->locale($request)))]);
     }
 
     /**
@@ -55,7 +56,7 @@ class OfferCalendarController
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['data' => $this->calendar->overview($user, $month, $this->locale($request))]);
+        return response()->json(['data' => AppScreen::withFormOpenings($this->calendar->overview($user, $month, $this->locale($request)))]);
     }
 
     /**

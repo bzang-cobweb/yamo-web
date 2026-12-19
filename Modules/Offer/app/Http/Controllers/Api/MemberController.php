@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Controllers\Api;
 
+use Bza\Form\Support\AppScreen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -41,7 +42,7 @@ class MemberController
             );
         }
 
-        return response()->json(['data' => $profile]);
+        return response()->json(['data' => AppScreen::withFormOpenings($profile)]);
     }
 
     /**

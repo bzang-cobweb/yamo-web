@@ -44,4 +44,22 @@ class AppScreenTest extends TestCase
         $this->assertSame([null, 'page', 'page'], array_map(fn (array $entry): ?string => $entry['opens_in'] ?? null, $data['menu']));
         $this->assertSame('sheet', $data['info_lines'][0]['opens_in']);
     }
+
+    public function test_a_served_form_without_its_opening_gets_its_modal_as_before(): void
+    {
+        $payload = AppScreen::withFormOpenings(['data' => [
+            ['key' => 'a', 'form' => 'auth.address'],
+            ['key' => 'b', 'form' => 'auth.notifications', 'page' => true],
+            ['key' => 'c', 'form' => 'offer.offer', 'opens_in' => 'sheet'],
+            ['key' => 'd', 'menu' => 'offer.3'],
+            ['key' => 'e', 'link' => '/forms/offer.message?record=1'],
+            ['key' => 'f', 'link' => '/forms/page/offer.offer'],
+            ['label' => 'Modifier', 'form' => ['form' => 'offer.offer', 'record' => '3']],
+        ]]);
+
+        // Without it: a page (decision 2026-12-19-sans-indication-une-page); so a modal is said, a page is not.
+        $this->assertSame(['modal', 'page', 'sheet', null, 'modal', null, 'modal'], array_map(fn (array $node): ?string => $node['opens_in'] ?? null, $payload['data']));
+        // The `{form, record}` target of an action is not a link of its own.
+        $this->assertArrayNotHasKey('opens_in', $payload['data'][6]['form']);
+    }
 }

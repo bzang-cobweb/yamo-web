@@ -88,7 +88,7 @@ class WishlistApiTest extends TestCase
         $panel = $this->picker($member, $offer)->assertOk()->json('data');
         // Le titre de l'annonce dessous (décision 2026-12-18-enregistrer-liste-sous-titre).
         $this->assertSame(['Enregistrer dans une liste', OfferCardTitle::of($offer, 'fr')[0]], [$panel['title'], $panel['subtitle']]);
-        $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey()], $panel['footer']);
+        $this->assertSame(['label' => 'Créer une liste', 'form' => 'offer.wishlist.create', 'link' => null, 'record' => (string) $offer->getKey(), 'opens_in' => 'sheet'], $panel['footer']);
         $this->assertSame([['Été', '1 annonce']], array_map(fn (array $item): array => [$item['title'], $item['subtitle']], $panel['items']));
         // Comme « Mes favoris » : la photo en haut, deux par ligne (décision 2026-12-01-panneau-favoris-cartes-accueil).
         $this->assertSame(2, $panel['columns']);
@@ -242,9 +242,9 @@ class WishlistApiTest extends TestCase
         $this->assertSame('Mes favoris', $data['subtitle']);
         $this->assertArrayNotHasKey('columns', $data);
         $this->assertSame([
-            ['label' => 'Renommer', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist', 'record' => (string) $list->getKey()], 'link' => null],
+            ['label' => 'Renommer', 'style' => 'default', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist', 'record' => (string) $list->getKey()], 'link' => null, 'opens_in' => 'sheet'],
             // Son formulaire en panneau (décision 2026-12-18-favoris-supprimer-en-panneau).
-            ['label' => 'Supprimer', 'style' => 'destructive', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist.delete', 'record' => (string) $list->getKey()], 'link' => null],
+            ['label' => 'Supprimer', 'style' => 'destructive', 'confirm' => null, 'submission' => null, 'form' => ['form' => 'offer.wishlist.delete', 'record' => (string) $list->getKey()], 'link' => null, 'opens_in' => 'sheet'],
         ], $data['header_actions']);
         // « Supprimer la liste », son nom dessous, à la hauteur du contenu ; « Supprimer » en rouge, puis retour.
         $delete = $this->api($member, 'GET', '/api/v1/forms/offer.wishlist.delete?record='.$list->getKey())->assertOk()->json('data');

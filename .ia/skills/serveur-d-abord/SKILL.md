@@ -73,8 +73,11 @@ Changer page ↔ panneau se fait donc côté serveur seulement.
 - **À côté du lien** : `opens_in` sur un objet qui porte un `link` ou un `form` ; sinon une clé sœur
   (`link_opens_in` d'une carte pour ses liens de titre, de sous-titre et d'œil ; `link_opens_in` et
   `secondary_link_opens_in` d'un fil).
-- **Sans `opens_in`**, l'app garde la façon d'avant de cet endroit : toujours le servir, explicitement, pour un lien
-  nouveau.
+- **Sans `opens_in`, une page** : la seule règle de l'app (décision 2026-12-19-sans-indication-une-page). Tout ce qui
+  ne s'ouvre pas en page le dit. `AppScreen::withFormOpenings()` donne sa modale à un formulaire servi sans indication
+  (listes, menus, pages servies, calendrier, profil) ; les actions du haut d'une liste et un fil servent `sheet`.
+- **Une liste montrée dans un panneau** ne peut pas ouvrir une page : ses éléments servent `sheet` (côté serveur, l'app
+  ne fait rien de spécial).
 
 ## Signaux d'alerte dans une revue
 

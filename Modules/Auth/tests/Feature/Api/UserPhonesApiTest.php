@@ -99,7 +99,7 @@ class UserPhonesApiTest extends TestCase
 
     public function test_the_primary_number_is_never_listed_and_the_footer_always_adds_an_extra_number(): void
     {
-        $footer = ['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null];
+        $footer = ['label' => 'Ajouter un numéro', 'form' => 'auth.profile.phones.create', 'link' => null, 'opens_in' => 'modal'];
 
         // Principal non vérifié, ou absent : pas de carte, le même bouton en bas, sans menu « ⋮ ».
         foreach ([$this->member(['phone_verified_at' => null]), User::factory()->create(['locale' => 'fr', 'phone' => null])] as $user) {

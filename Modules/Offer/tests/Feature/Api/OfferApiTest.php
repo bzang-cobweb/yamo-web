@@ -666,7 +666,7 @@ class OfferApiTest extends TestCase
         // Plus de « Tarifs » : il est dans « Espace annonceur » (décision 2026-12-14-tarifs-espace-annonceur).
         // Le « + » de la barre (décision 2026-12-19-mes-packs-icone-plus) : l'identification, dans sa modale.
         $this->assertSame(
-            ['key' => 'add', 'label' => 'Identifiez-vous pour ajouter', 'icon' => ['ios' => 'plus', 'android' => 'add'], 'form' => ['form' => 'auth.identity', 'record' => '']],
+            ['key' => 'add', 'label' => 'Identifiez-vous pour ajouter', 'icon' => ['ios' => 'plus', 'android' => 'add'], 'form' => ['form' => 'auth.identity', 'record' => ''], 'opens_in' => 'modal'],
             $this->asUser($user)->withHeader('X-Country', 'CH')->getJson('/api/v1/lists/offer.mine')->json('data.bar_action'),
         );
 

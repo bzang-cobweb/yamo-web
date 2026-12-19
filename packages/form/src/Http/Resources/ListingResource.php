@@ -38,7 +38,8 @@ class ListingResource extends JsonResource
         // An empty list with its empty text: no heading, the text says it once (decision 2026-12-11-liste-vide-sans-doublon).
         $silent = $items === [] && ! is_string($cursor) && $empty !== null && $this->resource->hidesHeadingWhenEmpty();
 
-        return [
+        // Every form says how it opens: without it, its modal, as before (decision 2026-12-19-sans-indication-une-page).
+        return AppScreen::withFormOpenings([
             'name' => $this->resource->key(),
             'title' => $this->resource->titleFor($filters),
             // Under the title, in the top bar (the price per month of a pack, decision 2026-12-14-pack-sous-titre-barre);
@@ -82,8 +83,9 @@ class ListingResource extends JsonResource
                 'link' => $action['link'] ?? null,
                 // A served list opened in a panel, with its filters (decision 2026-12-04-tarifs-en-panneau); absent: none.
                 ...(isset($action['list']) ? ['list' => $action['list'], 'filter' => (object) ($action['filter'] ?? [])] : []),
-                // `page`: the form of `link` on a real page, not its modal (decision 2026-12-19-routes-forms-et-pages).
-                ...(isset($action['opens_in']) ? ['opens_in' => $action['opens_in']] : []),
+                // How it opens; without it, as before: a list or a form in a panel over this list (decision
+                // 2026-12-19-sans-indication-une-page).
+                ...(($opensIn = $action['opens_in'] ?? (isset($action['list']) || $action['form'] !== null ? AppScreen::SHEET : null)) === null ? [] : ['opens_in' => $opensIn]),
             ], $headerActions)]),
             /** Help text of the search field; `null`: list not searchable, `?search=` ignored. */
             'search' => $this->resource->searchPlaceholder(),
@@ -93,6 +95,6 @@ class ListingResource extends JsonResource
             'next_cursor' => $page->nextCursor()?->encode(),
             /** Page items: `image` is the photo displayed above the title; `edit` opens the form bound to the record (`?record=`), `delete` describes the removal. */
             'items' => $items,
-        ];
+        ]);
     }
 }
