@@ -292,7 +292,7 @@ class BookingThreadTest extends TestCase
         $waiting = ['key' => 'contact', 'label' => 'Coordonnées', 'value' => 'Visibles une fois la réservation acceptée'];
         $this->assertSame([$waiting], $contact($this->guest));
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
             $waiting,
         ], $contact($this->owner));
 
@@ -307,7 +307,7 @@ class BookingThreadTest extends TestCase
         ], $host);
         // Sans téléphone : pas de ligne.
         $this->assertSame([
-            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey(), 'opens_in' => 'sheet'],
+            ['key' => 'member', 'label' => 'Client', 'value' => 'lea.m', 'link' => '/members/'.$this->guest->getKey()],
             ['key' => 'email', 'label' => 'E-mail', 'value' => Masks::email('membre@example.test'), 'link' => 'mailto:membre@example.test'],
         ], $contact($this->owner));
         // Après l'adresse ; sans adresse, après le titre composé et les dates (décision 2026-11-22-detail-lignes-titre-dates-adresse).
@@ -340,7 +340,6 @@ class BookingThreadTest extends TestCase
                 'title' => $this->offer->getTranslation('title', 'fr'),
                 'subtitle' => 'Location meublée · Studio',
                 'link' => '/offers/'.$this->offer->getKey(),
-                'opens_in' => 'page',
             ], $page['heading']);
             // Le statut, en encadré en tête de page (décision 2026-12-04-encadre-statut-seul) ; l'autre partie dans la barre
             // (la page d'une conversation n'a plus l'étape d'une notification ouverte : décision
