@@ -16,6 +16,10 @@ return [
         'views' => 'Aufrufe',
         // Le panneau « Statistiques » de la fiche : vues et clics (décision 2026-11-27-fiche-statistiques).
         'statistics' => 'Statistiken',
+        // Le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
+        'home_stats' => 'Startseiten-Karussell in 30 Tagen',
+        'appearances' => '{0} Keine Einblendung|{1} :count Einblendung|[2,*] :count Einblendungen',
+        'openings' => '{0} kein Öffnen|{1} :count Öffnen|[2,*] :count Öffnungen',
         'clicks' => 'Klicks',
         // La recherche de la liste des membres (décision 2026-11-27-membres-recherche).
         'members_search' => 'Mitglied suchen',

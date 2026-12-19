@@ -82,7 +82,9 @@ class Subscription extends Model
             ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()))
             // Un pack payant dure un mois ; seul son nombre d'offres change (décision 2026-12-14-packs-mensuels) ; un pack à 0
             // dit ses mois (décision 2026-12-14-pack-gratuit-en-mois).
-            ->when(app(SubscribableTypes::class)->isPacked($type), fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('months', 1)->orWhere('price', 0)))
+            // Pas une mise en avant : ses formules disent leur durée, comme dans le back-office (contrat
+            // 2026-12-20-partenaire-en-vedette).
+            ->when(app(SubscribableTypes::class)->isPacked($type) && ! app(SubscribableTypes::class)->isPromotion($type), fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('months', 1)->orWhere('price', 0)))
             // Du moins cher au plus cher, le gratuit d'abord (décision 2026-12-14-tarifs-prix-croissant).
             ->orderBy('price')
             ->orderBy('months')

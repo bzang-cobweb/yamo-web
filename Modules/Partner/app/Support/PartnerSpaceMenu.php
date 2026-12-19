@@ -12,6 +12,7 @@ use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Lists\PartnerMembersListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
+use Modules\Partner\Services\PartnerStatistics;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
@@ -48,7 +49,7 @@ final class PartnerSpaceMenu
     public function resolve(User $user, string $rest): ?array
     {
         [$key, $page] = array_pad(explode('.', $rest, 2), 2, null);
-        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'info', 'history', 'stats', 'subscription'], true)) {
+        if (! ctype_digit((string) $key) || ! in_array($page, [null, 'info', 'history', 'stats', 'subscription', 'featured'], true)) {
             return null;
         }
         $partner = Partner::query()->find((int) $key);
@@ -61,6 +62,7 @@ final class PartnerSpaceMenu
             'history' => $this->history($partner),
             'stats' => $this->statistics($partner),
             'subscription' => $this->subscription($user, $partner),
+            'featured' => $this->featuredPage($user, $partner),
             default => $this->page($user, $partner),
         };
     }
@@ -113,6 +115,12 @@ final class PartnerSpaceMenu
             // son affichage (« Pas affiché »).
             $line = $partner->isPublishedForDisplay() ? implode(' · ', array_column($partner->stateTags(), 'label')) : $partner->displayTag()['label'];
             $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $line, $subscription);
+        }
+
+        // « En vedette », sa mise en avant, après « Abonnement » (contrat 2026-12-20-partenaire-en-vedette).
+        $featured = $this->featuredEntry($user, $partner);
+        if ($featured !== null) {
+            $links[] = $featured;
         }
 
         $logo = $partner->logoUrl('list');
@@ -350,7 +358,109 @@ final class PartnerSpaceMenu
         return ['title' => __('partner::mobile.partners.statistics'), 'subtitle' => self::panelSubtitle($partner), 'fit_content' => true, 'data' => [
             $this->row('views', __('partner::mobile.partners.views'), (string) $views, null, ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('partner::mobile.partners.clicks'), (string) $clicks, null, ['ios' => 'hand.tap', 'android' => 'touch_app']),
+            // Le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
+            $this->homeRow($partner),
         ]];
+    }
+
+    /**
+     * « Carrousel de l'accueil sur 30 jours » : « 12 apparitions · 3 ouvertures » (décision
+     * 2026-12-20-statistiques-carrousel-partenaires).
+     *
+     * @return array<string, mixed>
+     */
+    private function homeRow(Partner $partner): array
+    {
+        $stats = app(PartnerStatistics::class);
+        $views = $stats->last($partner, 'home_views', 30);
+        $clicks = $stats->last($partner, 'home_clicks', 30);
+        $value = trans_choice('partner::mobile.partners.appearances', $views, ['count' => $views]).' · '.trans_choice('partner::mobile.partners.openings', $clicks, ['count' => $clicks]);
+
+        return $this->row('home_stats', __('partner::mobile.partners.home_stats'), $value, null, ['ios' => 'rectangle.stack', 'android' => 'view_carousel']);
+    }
+
+    /**
+     * « En vedette » sur sa page, pour qui le gère (contrat 2026-12-20-partenaire-en-vedette) : sans abonnement encore, ses
+     * formules directement dans un panneau, « Mettre en vedette » en deuxième ligne, s'il est affiché et qu'une formule
+     * lui est proposée ; avec un abonnement, sa page, « En vedette jusqu'au … » ou sa période, « Paiement en attente ».
+     *
+     * @return array<string, mixed>|null
+     */
+    private function featuredEntry(User $user, Partner $partner): ?array
+    {
+        if (! $this->showsSubscription($user, $partner)) {
+            return null;
+        }
+        $locale = app()->getLocale();
+        $pack = $partner->featuredPack;
+        $extend = ExtendAction::record($partner, Gate::forUser($user)->allows('promote', $partner), Partner::FEATURED);
+        if ($pack === null && $extend === null) {
+            return null;
+        }
+        $line = implode(' · ', array_filter([
+            $pack === null ? (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.buy') : null,
+            $pack !== null && $pack->isRunning() ? (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')]) : null,
+            $pack !== null && ! $pack->isRunning() ? $pack->periodLabel($locale) : null,
+            $pack?->pendingSubscription() !== null ? (string) __('subscription::subscription.card_pending') : null,
+        ]));
+        $target = $pack === null && $extend !== null ? self::plansSheet($extend) : ['menu' => self::name($partner).'.featured'];
+
+        return $this->entry('featured', (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.label'), ['ios' => 'star.circle', 'android' => 'workspace_premium'], $line, $target);
+    }
+
+    /**
+     * Sa page « En vedette », comme celle de la mise en avant d'une annonce (contrat 2026-12-20-partenaire-en-vedette) :
+     * sans abonnement, à quoi il sert et « Mettre en vedette » en bas ; avec, sa période, son paiement, un refus, ses
+     * messages, ses statistiques du carrousel de l'accueil sur 30 jours, « Supprimer » quand il ne court pas, et
+     * « Prolonger l'abonnement » en bas.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function featuredPage(User $user, Partner $partner): ?array
+    {
+        if (! $this->showsSubscription($user, $partner)) {
+            return null;
+        }
+        $locale = app()->getLocale();
+        $pack = $partner->featuredPack;
+        $extend = ExtendAction::record($partner, Gate::forUser($user)->allows('promote', $partner), Partner::FEATURED);
+        $base = ['title' => (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.label'), 'subtitle' => (string) $partner->getTranslation('name', $locale)];
+        if ($pack === null) {
+            return [
+                ...$base,
+                'header' => ['tags' => []],
+                'data' => [['key' => 'none', 'label' => (string) __('subscription::subscription.promotion.none'), 'description' => (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.details'), 'info' => true]],
+                'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.'.Partner::FEATURED.'.buy'), ...self::plansSheet($extend)],
+            ];
+        }
+        $shown = $pack->pendingSubscription()
+            ?? $pack->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first()
+            ?? $pack->subscriptions()->latest('id')->first();
+        $date = fn ($day): string => $day->copy()->locale($locale)->isoFormat('ll');
+        $thread = $pack->conversationLinkFor(Conversation::TOPIC_SUBSCRIPTION, $user);
+        $unread = $pack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $user);
+        $refused = $shown?->status === SubscriptionStatusEnum::REFUSED;
+        $rows = array_values(array_filter([
+            $shown?->status === SubscriptionStatusEnum::VALIDATED && $pack->starts_at !== null && $pack->expires_at !== null
+                ? $this->row('period', __('subscription::subscription.plans.period'), (string) __('subscription::subscription.history.period', ['from' => $date($pack->starts_at), 'to' => $date($pack->expires_at)], $locale), null, ['ios' => 'calendar', 'android' => 'event'])
+                : null,
+            $shown === null ? null : $this->entry('payment', __('subscription::subscription.info.menu'), ['ios' => 'banknote', 'android' => 'payments'], $pack->infoLine($shown, $locale), $shown->amount > 0 ? ['form' => PackPaymentForm::name(), 'record' => (string) $pack->getKey(), 'opens_in' => 'sheet'] : ['info' => true]),
+            $refused && trim((string) $shown->refusal_reason) !== ''
+                ? $this->row('reason', __('subscription::subscription.fields.refusal_reason'), (string) $shown->refusal_reason, null, ['ios' => 'exclamationmark.circle', 'android' => 'error'])
+                : null,
+            $thread === null ? null : $this->entry('messages', __('subscription::subscription.pack.thread'), ['ios' => 'bubble.left.and.bubble.right', 'android' => 'forum'], $unread === 0 ? null : trans_choice('offer::booking.profile.unread_count', $unread, ['count' => $unread]), ['link' => $thread]),
+            // Ses apparitions et ouvertures dans le carrousel de l'accueil, sur 30 jours (décision
+            // 2026-12-20-statistiques-carrousel-partenaires).
+            $this->homeRow($partner),
+            PackDeleteForm::link($pack, $user),
+        ]));
+
+        return [
+            ...$base,
+            'header' => ['tags' => [...$pack->stateTags($locale), ...($refused ? [['label' => $shown->status->label(), 'tone' => $shown->status->tone()]] : [])]],
+            'data' => $rows,
+            'footer' => $extend === null ? null : ['label' => __('subscription::subscription.promotion.extend'), ...self::plansSheet($extend)],
+        ];
     }
 
     /** Son nom, sous le titre d'un panneau ; sans nom, rien. */

@@ -44,6 +44,7 @@ return [
         'pack' => 'Pack',
         'offer_featured' => 'À la une',
         'offer_boosted' => 'En vedette dans la région',
+        'partner_featured' => 'Partenaire en vedette',
     ],
     'months' => '{1} :count mois|[2,*] :count mois',
     'choose' => 'Choisissez un abonnement.',
@@ -78,7 +79,7 @@ return [
             'title' => 'Abonnement validé',
             'body' => 'Paiement reçu : « :title » est affiché jusqu\'au :date.',
             'body_pack' => 'Paiement reçu : « :title » court jusqu\'au :date.',
-            'body_promotion' => "Paiement reçu : « :title » est mise en avant jusqu'au :date.",
+            'body_promotion' => "Paiement reçu : la mise en avant de « :title » court jusqu'au :date.",
         ],
         'refused' => [
             'title' => 'Abonnement refusé',
@@ -296,6 +297,7 @@ return [
             'partner' => 'Partenaires',
             'offer_featured' => 'À la une',
             'offer_boosted' => 'En vedette dans la région',
+            'partner_featured' => 'Partenaire en vedette',
         ],
         'empty' => "Aucun abonnement proposé pour l'instant.",
         'intro' => 'Un abonnement payé et validé pour être affiché.',
@@ -338,6 +340,18 @@ return [
             'details' => "Avec cet abonnement, votre annonce est mise en avant dans sa région pendant toute la durée choisie :\n• elle passe en tête du carrousel de sa région sur l'accueil, celui que voient les visiteurs qui cherchent dans cette région ;\n• elle passe en tête de la recherche dans sa région, juste après les annonces « À la une » ;\n• elle y reste devant les autres annonces de la région ; les annonces en vedette sont tirées au hasard entre elles à chaque affichage : quand elles sont plus nombreuses que les places, la vôtre n'y figure pas à chaque fois ;\n• à la fin, elle retrouve sa place habituelle, sans rien perdre.\nElle doit être publiée et affichée (dans un pack en cours) pour être mise en avant. Choisissez une formule avec « Mettre en vedette dans la région » : une formule payante se règle hors de l'application avec sa référence, et la mise en avant démarre dès réception du paiement.",
             'buy' => 'Mettre en vedette dans la région',
             'until' => "En vedette jusqu'au :date",
+        ],
+        'partner_featured' => [
+            'label' => 'En vedette',
+            'title' => 'Abonnement En vedette',
+            'intro' => "Votre partenaire passe en tête du carrousel de partenaires de l'accueil et de la page « Partenaires » pendant sa durée. Une formule payante se règle hors de l'application ; la mise en avant démarre ou se prolonge dès réception du paiement.",
+            // À quoi sert l'abonnement, en détail, en tête de ses formules (contrat 2026-12-20-partenaire-en-vedette).
+            'details' => "Avec cet abonnement, votre partenaire est mis en avant pendant toute la durée choisie :\n• il passe en tête du carrousel de partenaires de l'accueil, que voient tous les visiteurs de son pays ; les partenaires en vedette sont tirés au hasard entre eux à chaque affichage : quand ils sont plus nombreux que les places, le vôtre n'y figure pas à chaque fois ;\n• il passe en tête de la page « Partenaires » ;\n• à la fin, il retrouve sa place habituelle, sans rien perdre.\nIl doit être affiché (son abonnement en cours) pour être mis en avant. Choisissez une formule avec « Mettre en vedette » : une formule payante se règle hors de l'application avec sa référence, et la mise en avant démarre dès réception du paiement.",
+            'buy' => 'Mettre en vedette',
+            'until' => "En vedette jusqu'au :date",
+            'view' => 'Voir le partenaire',
+            'pending_text' => 'Votre demande est enregistrée. Réglez-la avec sa référence ci-dessous : la mise en avant démarre ou se prolonge dès réception du paiement. Vous retrouverez ces informations sur la page du partenaire, dans « En vedette ».',
+            'validated_text' => 'Votre partenaire est mis en avant pendant sa durée.',
         ],
     ],
 ];

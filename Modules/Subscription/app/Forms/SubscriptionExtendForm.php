@@ -9,6 +9,7 @@ use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -39,7 +40,11 @@ class SubscriptionExtendForm extends Form
         [$type, $id] = array_pad(explode('.', $key, 2), 2, '');
         abort_unless($type !== '' && ctype_digit($id), 404);
         $target = app(SubscribableTypes::class)->find($type, (int) $id) ?? abort(404);
-        Gate::forUser($this->user)->authorize('extend', $target);
+        // Une mise en avant : la règle `promote` de sa cible quand elle en a une (un partenaire : affiché, contrat
+        // 2026-12-20-partenaire-en-vedette) ; sinon `extend`.
+        $policy = Gate::getPolicyFor($target);
+        $ability = app(SubscribableTypes::class)->isPromotion($type) && $policy !== null && method_exists($policy, 'promote') ? 'promote' : 'extend';
+        Gate::forUser($this->user)->authorize($ability, $target);
         $this->target = $target;
         $this->type = $type;
 
@@ -226,7 +231,7 @@ class SubscriptionExtendForm extends Form
         // Une mise en avant : à quoi elle sert et son paiement ; la première, ouverte directement depuis la page de l'annonce,
         // l'explique en détail (« pourquoi il y a 2 pages pour mettre à la une », décision 2026-12-19-mise-en-avant-directe).
         if ($this->isPromotion()) {
-            $first = $this->target instanceof Packable && $this->target->packIdFor((string) $this->type) === null;
+            $first = $this->target instanceof Promotable && $this->target->packIdFor((string) $this->type) === null;
 
             return (string) __('subscription::subscription.promotion.'.$this->type.($first ? '.details' : '.intro'));
         }
@@ -276,7 +281,7 @@ class SubscriptionExtendForm extends Form
     /** La mise en avant d'une annonce (`offer_featured.3`), comme l'abonnement d'un partenaire. */
     private function isPromotion(): bool
     {
-        return $this->target instanceof Packable && app(SubscribableTypes::class)->isPromotion($this->type);
+        return $this->target instanceof Promotable && app(SubscribableTypes::class)->isPromotion($this->type);
     }
 
     public function submission(): ?Submission

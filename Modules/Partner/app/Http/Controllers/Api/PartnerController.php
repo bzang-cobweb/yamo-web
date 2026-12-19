@@ -50,7 +50,9 @@ class PartnerController
     {
         Gate::forUser($request->user('sanctum'))->authorize('view', $partner);
         // Seul un partenaire affiché compte un clic.
-        abort_unless($partnerService->click($partner, $request->user('sanctum')), 404);
+        // `from=home` : ouvert depuis le carrousel de l'accueil, compté aussi là (décision
+        // 2026-12-20-statistiques-carrousel-partenaires).
+        abort_unless($partnerService->click($partner, $request->user('sanctum'), $request->input('from') === 'home'), 404);
 
         return response()->noContent();
     }

@@ -132,10 +132,11 @@ class PartnerApiTest extends TestCase
         $headers = ['Accept-Language' => 'fr', 'X-Country' => 'CM'];
         $first = Partner::factory()->for($this->cameroon)->create(['position' => 1]);
         $second = Partner::factory()->for($this->cameroon)->create(['position' => 2]);
-        // Jusqu'à son jour inclus : aujourd'hui compte encore (décision 2026-11-25-vedette-en-dates).
-        $soon = Partner::factory()->for($this->cameroon)->create(['position' => 3, 'featured_until' => today()]);
-        $later = Partner::factory()->for($this->cameroon)->create(['position' => 4, 'featured_until' => now()->addWeek()]);
-        Partner::factory()->for($this->cameroon)->create(['position' => 5, 'featured_until' => now()->subDay()]);
+        // Par son abonnement « En vedette », jusqu'à son jour inclus : aujourd'hui compte encore (contrat
+        // 2026-12-20-partenaire-en-vedette).
+        $soon = Partner::factory()->for($this->cameroon)->featuredUntil(today())->create(['position' => 3]);
+        $later = Partner::factory()->for($this->cameroon)->featuredUntil(now()->addWeek())->create(['position' => 4]);
+        Partner::factory()->for($this->cameroon)->featuredUntil(now()->subDay())->create(['position' => 5]);
         $ids = fn (Partner ...$partners): array => array_map(fn (Partner $partner): string => (string) $partner->getKey(), $partners);
 
         // La page « Partenaires » : les vedettes, la plus lointaine d'abord, puis l'ordre du back-office ; une vedette

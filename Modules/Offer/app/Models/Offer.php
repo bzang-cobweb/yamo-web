@@ -7,6 +7,7 @@ use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\Submission;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -686,6 +687,12 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public function packHolderId(): ?int
     {
         return $this->user_id === null ? null : (int) $this->user_id;
+    }
+
+    /** Sa page dans l'app, où sont ses mises en avant (contrat 2026-12-20-partenaire-en-vedette). */
+    public function promotionPageLink(): string
+    {
+        return AppScreen::page('offer.'.$this->getKey());
     }
 
     public function canHoldPackPlace(?string $type = null): bool

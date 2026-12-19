@@ -161,7 +161,7 @@ final class SubscriptionConfirmationForm extends Form
         // Un pack d'annonces : il démarre dès réception du paiement.
         // Une mise en avant : sur la page de l'annonce, plus dans « Mes packs ».
         if ($this->isOfferPack() && app(SubscribableTypes::class)->isPromotion($this->pack?->type)) {
-            return (string) __($this->pending() ? 'subscription::subscription.promotion.pending_text' : 'subscription::subscription.promotion.validated_text');
+            return $this->pack->promotionText($this->pending() ? 'pending_text' : 'validated_text');
         }
         if ($this->isOfferPack()) {
             return (string) __($this->pending() ? 'subscription::subscription.confirm.pack_pending_text' : 'subscription::subscription.confirm.pack_validated_text');

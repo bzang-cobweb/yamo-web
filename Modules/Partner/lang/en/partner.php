@@ -39,7 +39,6 @@ return [
         'starts_at' => 'Starts',
         'expires_at' => 'Expires on',
         'featured_until' => 'Featured until',
-        'featured_help' => 'Empty: not featured. Featured, it comes before the other partners, on the home page and on the Partners page.',
         'contact_email' => 'Contact email',
         'contact_phone' => 'Contact phone',
         'views_count' => 'Views',

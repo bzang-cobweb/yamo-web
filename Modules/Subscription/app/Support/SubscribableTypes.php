@@ -4,6 +4,7 @@ namespace Modules\Subscription\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 
 /**
@@ -68,12 +69,22 @@ final class SubscribableTypes
         return array_map(fn (array $entry): string => $entry['model'], $this->types);
     }
 
-    /** Le type `$type` est-il en packs (contrat 2026-12-14-abonnements-packs) : son modèle est `Packable` (une offre) ? */
+    /**
+     * Le type `$type` est-il en packs (contrat 2026-12-14-abonnements-packs) : son modèle est `Packable` (une offre), ou
+     * c'est une mise en avant, sur sa propre colonne, d'un modèle `Promotable` (« En vedette » d'un partenaire, dont
+     * l'abonnement à lui n'est pas en packs : contrat 2026-12-20-partenaire-en-vedette) ? Décidé par type, pas par modèle.
+     */
     public function isPacked(mixed $type): bool
     {
         $model = is_string($type) ? ($this->types[$type]['model'] ?? null) : null;
+        if ($model === null) {
+            return false;
+        }
+        if (is_subclass_of($model, Packable::class)) {
+            return true;
+        }
 
-        return $model !== null && is_subclass_of($model, Packable::class);
+        return $this->column($type) !== self::DEFAULT_COLUMN && is_subclass_of($model, Promotable::class);
     }
 
     /**

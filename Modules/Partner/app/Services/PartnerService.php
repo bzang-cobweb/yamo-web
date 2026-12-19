@@ -39,13 +39,16 @@ class PartnerService
     {
         // Les vedettes d'abord, tirées au hasard, puis les autres (décision 2026-11-25-vedettes-d-abord).
         $count = Setting::homePartners();
-        $featured = Partner::query()->visible()->featured()->with('media')->inRandomOrder()->limit($count)->get();
+        // En vedette : son abonnement « En vedette » court (contrat 2026-12-20-partenaire-en-vedette).
+        $featured = Partner::query()->visible()->featured()->with(['media', 'featuredPack'])->inRandomOrder()->limit($count)->get();
         $others = $featured->count() >= $count ? collect() : Partner::query()->visible()->whereKeyNot($featured->modelKeys())->with('media')->inRandomOrder()->limit($count - $featured->count())->get();
-        // Rangés : les vedettes, la date la plus lointaine d'abord, puis l'ordre du back-office.
-        $partners = $featured->sortBy([['featured_until', 'desc'], ['position', 'asc'], ['id', 'asc']])
+        // Rangés : les vedettes, la fin de leur abonnement « En vedette » la plus lointaine d'abord, puis l'ordre du back-office.
+        $partners = $featured->sortBy(fn (Partner $partner): array => [-(int) $partner->featuredPack?->expires_at?->getTimestamp(), (int) $partner->position, (int) $partner->getKey()])
             ->concat($others->sortBy([['position', 'asc'], ['id', 'asc']]))
             ->values();
-        $this->countViews($partners, $viewer);
+        // Leurs apparitions dans le carrousel de l'accueil, aussi jour par jour (décision
+        // 2026-12-20-statistiques-carrousel-partenaires).
+        $this->countViews($partners, $viewer, home: true);
 
         return $partners;
     }
@@ -56,7 +59,7 @@ class PartnerService
      *
      * @param  iterable<Model>  $partners
      */
-    public function countViews(iterable $partners, ?Authenticatable $viewer): void
+    public function countViews(iterable $partners, ?Authenticatable $viewer, bool $home = false): void
     {
         $ids = [];
         foreach ($partners as $partner) {
@@ -68,6 +71,9 @@ class PartnerService
         }
 
         Partner::query()->whereKey($ids)->increment('views_count');
+        if ($home) {
+            PartnerStatistics::record($ids, 'home_views');
+        }
     }
 
     /**
@@ -99,7 +105,7 @@ class PartnerService
      * La page d'un partenaire visible ouverte, par n'importe quel lien : un clic de plus, sauf pour ses propres comptes
      * (décisions 2026-11-25-compteurs-partenaires et 2026-11-25-clic-a-l-ouverture). Faux s'il n'est pas visible.
      */
-    public function click(Partner $partner, ?Authenticatable $viewer = null): bool
+    public function click(Partner $partner, ?Authenticatable $viewer = null, bool $fromHome = false): bool
     {
         if (! Partner::query()->visible()->whereKey($partner->getKey())->exists()) {
             return false;
@@ -109,6 +115,11 @@ class PartnerService
         }
 
         $partner->increment('clicks_count');
+        // Ouvert depuis le carrousel de l'accueil : une ouverture de plus là (décision
+        // 2026-12-20-statistiques-carrousel-partenaires).
+        if ($fromHome) {
+            PartnerStatistics::record([(int) $partner->getKey()], 'home_clicks');
+        }
 
         return true;
     }

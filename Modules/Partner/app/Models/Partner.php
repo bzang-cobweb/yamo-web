@@ -5,6 +5,7 @@ namespace Modules\Partner\Models;
 use App\Models\Concerns\HasCountry;
 use App\Models\Concerns\HasDisplayPeriod;
 use App\Models\Setting;
+use Bza\Form\Support\AppScreen;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -35,7 +37,9 @@ use Modules\Partner\Services\PartnerLogoService;
 use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\OwnsPack;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Support\SubscribableTypes;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -56,14 +60,17 @@ use Spatie\Translatable\HasTranslations;
  * @property string|null $contact_phone
  * @property int $views_count
  * @property int $clicks_count
- * @property Carbon|null $featured_until en vedette jusqu'à cette date (décision 2026-11-25-vedettes-d-abord)
+ * @property int|null $featured_pack_id son pack « En vedette », d'une place (contrat 2026-12-20-partenaire-en-vedette)
  * @property-read Collection<int, User> $users les comptes qui l'administrent
  * @property int|null $subscription_pack_id son pack, d'une place (décision 2026-12-16-pack-partenaire)
  */
-#[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'featured_until', 'position', 'contact_email', 'contact_phone'])]
+#[Fillable(['country_id', 'name', 'slogan', 'description', 'website', 'cta_label', 'status', 'starts_at', 'expires_at', 'position', 'contact_email', 'contact_phone'])]
 #[UseFactory(PartnerFactory::class)]
-class Partner extends Model implements Conversable, HasMedia, OwnsPack
+class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotable
 {
+    /** Sa mise en avant, « En vedette », par un abonnement (contrat 2026-12-20-partenaire-en-vedette). */
+    public const FEATURED = 'partner_featured';
+
     /** La table des comptes rattachés, avec `is_admin` (décision 2026-12-05-table-partner-users). */
     public const MEMBERS_TABLE = 'partner_users';
 
@@ -127,7 +134,6 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
             'position' => 'integer',
             'views_count' => 'integer',
             'clicks_count' => 'integer',
-            'featured_until' => 'date',
             // La dernière modification depuis l'app : `changes` (champ, avant, après), `by`, `at` (décision
             // 2026-11-26-partenaire-dernieres-modifications).
             'last_changes' => 'array',
@@ -556,14 +562,92 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack
     }
 
     /**
-     * En vedette : jusqu'à son jour inclus (décisions 2026-11-25-vedettes-d-abord et 2026-11-25-vedette-en-dates), comme
-     * une offre.
+     * En vedette maintenant : son abonnement « En vedette » court (contrat 2026-12-20-partenaire-en-vedette ; avant, une
+     * date saisie à la main, décision 2026-11-25-vedette-en-dates).
      *
      * @param  Builder<Partner>  $query
      */
     public function scopeFeatured(Builder $query): void
     {
-        $query->whereDate($query->qualifyColumn('featured_until'), '>=', today());
+        $query->whereHas('featuredPack', fn (Builder $pack) => $pack->running());
+    }
+
+    /**
+     * Pas en vedette maintenant.
+     *
+     * @param  Builder<Partner>  $query
+     */
+    public function scopeNotFeatured(Builder $query): void
+    {
+        $query->whereDoesntHave('featuredPack', fn (Builder $pack) => $pack->running());
+    }
+
+    /**
+     * La fin de son abonnement « En vedette » la plus lointaine d'abord.
+     *
+     * @param  Builder<Partner>  $query
+     */
+    public function scopeOrderByFeaturedEnd(Builder $query): void
+    {
+        $query->orderByDesc(SubscriptionPack::query()->select('expires_at')->whereColumn('subscription_packs.id', $query->qualifyColumn('featured_pack_id')));
+    }
+
+    /** @return BelongsTo<SubscriptionPack, $this> son pack « En vedette » */
+    public function featuredPack(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPack::class, 'featured_pack_id');
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->featuredPack?->isRunning() === true;
+    }
+
+    // Sa mise en avant (`Promotable`, contrat 2026-12-20-partenaire-en-vedette) : son pack « En vedette », sur sa colonne ;
+    // son abonnement à lui reste le sien (`OwnsPack`).
+
+    /** Le compte qui détient son pack « En vedette » : celui qui l'a pris, sinon son premier administrateur. */
+    public function packHolderId(): ?int
+    {
+        $holder = $this->featuredPack?->user_id ?? $this->subscriptionOwners()->first()?->getKey();
+
+        return $holder === null ? null : (int) $holder;
+    }
+
+    /** Toujours : il n'est mis en avant que s'il est affiché (`scopeVisible`). */
+    public function canHoldPackPlace(?string $type = null): bool
+    {
+        return true;
+    }
+
+    public function packIdFor(?string $type = null): ?int
+    {
+        $id = $this->getAttribute(app(SubscribableTypes::class)->column($type ?? app(SubscribableTypes::class)->typeOf($this)));
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function joinPack(SubscriptionPack $pack): void
+    {
+        $column = app(SubscribableTypes::class)->column($pack->type);
+        $this->forceFill([$column => $pack->getKey()])->saveQuietly();
+        $this->setRelation(Str::camel(Str::beforeLast($column, '_id')), $pack);
+    }
+
+    public function leavePack(?string $type = null): void
+    {
+        $column = app(SubscribableTypes::class)->column($type ?? app(SubscribableTypes::class)->typeOf($this));
+        $left = static::query()->withoutGlobalScopes()->whereKey($this->getKey())->whereNotNull($column)->update([$column => null]);
+        if ($left > 0) {
+            $this->setRawAttributes(array_merge($this->getAttributes(), [$column => null]), true);
+            $this->unsetRelation(Str::camel(Str::beforeLast($column, '_id')));
+        }
+    }
+
+    /** Sa page dans l'app, où se trouve « En vedette ». */
+    public function promotionPageLink(): string
+    {
+        return AppScreen::page('partner.'.$this->getKey());
     }
 
     /**

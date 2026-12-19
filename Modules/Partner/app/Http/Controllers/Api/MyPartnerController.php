@@ -72,6 +72,18 @@ class MyPartnerController
         return response()->json(['next' => SubscriptionConfirmationForm::link($subscription)]);
     }
 
+    /**
+     * « Mettre en vedette » : la formule choisie, dans son pack « En vedette » créé au premier achat puis prolongé, comme
+     * la mise en avant d'une annonce ; puis sa confirmation (contrat 2026-12-20-partenaire-en-vedette).
+     */
+    public function promote(Request $request, Partner $partner, SubscriptionService $subscriptionService): JsonResponse
+    {
+        $user = $request->user();
+        $subscription = $subscriptionService->requestPromotion($partner, Partner::FEATURED, $request->input(SubscriptionExtendForm::FIELD), $user instanceof User ? $user : null);
+
+        return response()->json(['next' => SubscriptionConfirmationForm::link($subscription)]);
+    }
+
     public function destroy(Partner $partner): Response
     {
         $partner->delete();

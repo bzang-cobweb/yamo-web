@@ -11,7 +11,10 @@ use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Services\PartnerService;
 use Modules\Subscription\Models\Subscription;
+use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\SubscribableTypes;
 use Tests\TestCase;
 
 /**
@@ -279,12 +282,86 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertNotSame('Aucune modification enregistrée.', collect($this->asUser($admin)->getJson($menu)->json('data'))->firstWhere('key', 'history')['description']);
 
         // « Statistiques » : ses vues et ses clics.
-        $this->assertSame([['Vues', '63'], ['Clics', '4']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
+        // Puis le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
+        $this->assertSame([['Vues', '63'], ['Clics', '4'], ["Carrousel de l'accueil sur 30 jours", 'Aucune apparition · aucune ouverture']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
         // Son nom sous le titre des deux panneaux, à la hauteur de leurs lignes (décision 2026-12-18-partenaire-nom-sous-la-barre).
         foreach (['.history', '.stats'] as $page) {
             $panel = $this->asUser($admin)->getJson($menu.$page)->json();
             $this->assertSame([$partner->getTranslation('name', 'fr'), true], [$panel['subtitle'], $panel['fit_content']]);
         }
+    }
+
+    public function test_the_home_carousel_counts_appearances_and_openings_over_30_days(): void
+    {
+        // « faire la même chose pour les partenaires avec le carousel à l'accueil » (décision
+        // 2026-12-20-statistiques-carrousel-partenaires).
+        $admin = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $service = app(PartnerService::class);
+        // Deux apparitions dans le carrousel, une ailleurs (la page « Partenaires ») ; les siennes ne comptent pas.
+        $service->countViews([$partner], null, home: true);
+        $service->countViews([$partner], null, home: true);
+        $service->countViews([$partner], null);
+        $service->countViews([$partner], $admin, home: true);
+        // Une ouverture depuis le carrousel, une d'ailleurs.
+        $this->assertTrue($service->click($partner, null, fromHome: true));
+        $this->assertTrue($service->click($partner, null));
+
+        $stats = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.stats')->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame('2 apparitions · 1 ouverture', $stats['home_stats']['description']);
+        // Plus de 30 jours après : plus rien.
+        $this->travel(31)->days();
+        $stats = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.stats')->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame('Aucune apparition · aucune ouverture', $stats['home_stats']['description']);
+    }
+
+    public function test_an_admin_features_the_partner_with_a_subscription_without_touching_its_own(): void
+    {
+        // Contrat 2026-12-20-partenaire-en-vedette.
+        $admin = $this->member();
+        $helper = $this->member();
+        $partner = $this->partner();
+        $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
+        $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        $plan = Subscription::factory()->create(['type' => Partner::FEATURED, 'country_id' => $this->cameroon->getKey(), 'months' => 2, 'price' => 15000, 'active' => true]);
+        $menu = '/api/v1/auth/me/menu/partner.'.$partner->getKey();
+        $links = fn (User $user): array => collect($this->asUser($user)->getJson($menu)->assertOk()->json('data'))->keyBy('key')->all();
+        $record = Partner::FEATURED.'.'.$partner->getKey();
+
+        // Sans abonnement : « En vedette », « Mettre en vedette », ses formules directement dans un panneau.
+        $featured = $links($admin)['featured'];
+        $this->assertSame(['En vedette', 'Mettre en vedette', 'subscription.extend', $record, 'sheet'], [$featured['label'], $featured['description'], $featured['form'], $featured['record'], $featured['opens_in']]);
+        // Pas pour un membre qui ne l'administre pas.
+        $this->assertArrayNotHasKey('featured', $links($helper));
+        // Ses formules : l'explication en tête, la formule de deux mois proposée.
+        $form = $this->asUser($admin)->getJson('/api/v1/forms/subscription.extend?record='.$record)->assertOk()->json('data');
+        $this->assertSame((string) __('subscription::subscription.promotion.partner_featured.details'), $form['description']);
+        $this->assertSame(['/v1/partners/'.$partner->getKey().'/promote'], [$form['submit']['endpoint']]);
+
+        // La prendre : en attente de paiement ; sa page dit le paiement ; son abonnement à lui ne bouge pas.
+        $displayUntil = $partner->fresh()->expires_at?->toDateString();
+        $this->asUser($admin)->postJson('/api/v1/partners/'.$partner->getKey().'/promote', ['subscription' => (string) $plan->getKey()])->assertOk();
+        $partner = $partner->fresh();
+        $pack = $partner->featuredPack;
+        $this->assertSame([Partner::FEATURED, false], [$pack->type, $partner->isFeatured()]);
+        $this->assertSame($displayUntil, $partner->expires_at?->toDateString());
+        $this->assertNotSame($pack->getKey(), $partner->subscription_pack_id);
+        $this->assertSame('/pages/partner.'.$partner->getKey().'.featured', '/pages/'.$links($admin)['featured']['menu']);
+        // Validée : en vedette, en tête du carrousel de l'accueil.
+        app(SubscriptionService::class)->validate($pack->pendingSubscription(), null);
+        $partner = $partner->fresh();
+        $this->assertTrue($partner->isFeatured());
+        $this->assertSame($displayUntil, $partner->expires_at?->toDateString());
+        $home = array_column($this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/partners')->assertOk()->json('data'), 'id');
+        $this->assertSame((string) $partner->getKey(), $home[0]);
+        // Sa page « En vedette » : sa période, son paiement, ses statistiques du carrousel ; un autre administrateur la voit.
+        $page = collect($this->asUser($admin)->getJson($menu.'.featured')->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame(['period', 'payment', 'home_stats'], array_values(array_intersect($page->keys()->all(), ['period', 'payment', 'home_stats'])));
+        $this->assertStringStartsWith("En vedette jusqu'au", $links($admin)['featured']['description']);
+        // Son type à lui reste `partner` : son abonnement normal n'est pas une mise en avant.
+        $this->assertSame('partner', app(SubscribableTypes::class)->typeOf($partner));
+        $this->assertFalse(app(SubscribableTypes::class)->isPacked('partner'));
     }
 
     public function test_the_member_panel_is_a_served_form(): void

@@ -109,6 +109,20 @@ class PartnerPolicy
         return $partner->canExtendDisplay() && $partner->pendingSubscription() === null ? $admin : Response::deny();
     }
 
+    /**
+     * Le mettre en vedette (contrat 2026-12-20-partenaire-en-vedette) : un administrateur, quand il est affiché, que son
+     * abonnement à lui court ou non vers sa fin ; un achat en attente se lit sur sa page « En vedette ».
+     */
+    public function promote(User $user, Partner $partner): Response
+    {
+        $admin = $this->admin($user, $partner);
+        if ($admin->denied()) {
+            return $admin;
+        }
+
+        return $partner->isVisible() ? $admin : Response::deny();
+    }
+
     public function deleteAny(User $user): bool
     {
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::DELETE_PARTNERS);

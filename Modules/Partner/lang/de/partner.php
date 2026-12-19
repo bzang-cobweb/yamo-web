@@ -39,7 +39,6 @@ return [
         'starts_at' => 'Beginn',
         'expires_at' => 'Läuft ab am',
         'featured_until' => 'Hervorgehoben bis',
-        'featured_help' => 'Leer: nicht hervorgehoben. Hervorgehoben steht er vor den anderen Partnern, auf der Startseite und auf der Partnerseite.',
         'contact_email' => 'Kontakt-E-Mail',
         'contact_phone' => 'Kontakttelefon',
         'views_count' => 'Aufrufe',

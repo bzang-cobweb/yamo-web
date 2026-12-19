@@ -8,6 +8,7 @@ use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Forms\SubscriptionExtendForm;
 use Modules\Subscription\Lists\SubscriptionHistoryListing;
@@ -82,7 +83,7 @@ final class ExtendAction
         $choices = match (true) {
             // Une mise en avant : ses formules, sans achat en attente de paiement, comme un partenaire (décision
             // 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
-            $target instanceof Packable && app(SubscribableTypes::class)->isPromotion($type) => SubscriptionPack::query()->find($target->packIdFor($type))?->pendingSubscription() !== null
+            $target instanceof Promotable && app(SubscribableTypes::class)->isPromotion($type) => SubscriptionPack::query()->find($target->packIdFor($type))?->pendingSubscription() !== null
                 ? collect()
                 : $service->promotionPlansFor($target, (string) $type),
             $target instanceof Packable => $service->packsFor($target, $type),

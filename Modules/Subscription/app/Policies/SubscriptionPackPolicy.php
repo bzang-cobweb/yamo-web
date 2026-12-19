@@ -4,6 +4,7 @@ namespace Modules\Subscription\Policies;
 
 use Illuminate\Auth\Access\Response;
 use Modules\Auth\Models\User;
+use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\SubscriptionPack;
 
 /**
@@ -19,6 +20,12 @@ class SubscriptionPackPolicy
         }
         $owner = $pack->owner();
         if ($owner !== null && $owner->subscriptionOwners()->contains(fn (User $admin): bool => (int) $admin->getKey() === (int) $user->getKey())) {
+            return Response::allow();
+        }
+        // Une mise en avant d'un partenaire : ses administrateurs, pas seulement celui qui l'a prise (contrat
+        // 2026-12-20-partenaire-en-vedette).
+        $target = $pack->promotedTarget();
+        if ($target instanceof Subscribable && $target->subscriptionOwners()->contains(fn (User $admin): bool => (int) $admin->getKey() === (int) $user->getKey())) {
             return Response::allow();
         }
 

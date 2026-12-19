@@ -66,7 +66,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // « Concerne : Partenaires » dans « Messages », et ses sujets (décision 2026-12-09-filtre-messages-offres-partenaires).
         $topic = fn (string $topic) => fn ($query) => $query->where('conversations.topic', $topic)->where('conversations.subject_type', Conversation::typeOf(Partner::class));
         // Ses abonnements : le fil de son pack (décision 2026-12-16-pack-partenaire).
-        $packs = fn () => SubscriptionPack::query()->select('id')->where('type', 'partner');
+        // Et celui de sa mise en avant (contrat 2026-12-20-partenaire-en-vedette).
+        $packs = fn () => SubscriptionPack::query()->select('id')->whereIn('type', ['partner', Partner::FEATURED]);
         ConversationListing::about(
             'partners',
             fn (): string => (string) __('conversation::list.abouts.partners'),
@@ -125,6 +126,9 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PartnerInvitationForm::class);
         // Un partenaire se prolonge par un abonnement (décision 2026-12-04-formules-abonnement).
         $this->app->make(SubscribableTypes::class)->register('partner', Partner::class, 'api.v1.partners.extend', 'partner');
+        // Sa mise en avant, « En vedette », dans son pack sur sa colonne, après le type `partner` qui reste le sien (contrat
+        // 2026-12-20-partenaire-en-vedette).
+        $this->app->make(SubscribableTypes::class)->register(Partner::FEATURED, Partner::class, 'api.v1.partners.promote', 'partner', column: 'featured_pack_id');
         // Son type court dans les conversations (décision 2026-12-16-types-des-conversations).
         Conversation::subjectType('partner', Partner::class);
         $this->app->make(ListingRegistry::class)->register(MyPartnerListing::class);

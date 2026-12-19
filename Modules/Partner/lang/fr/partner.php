@@ -39,7 +39,6 @@ return [
         'starts_at' => 'Début',
         'expires_at' => 'Expire le',
         'featured_until' => "En vedette jusqu'au",
-        'featured_help' => "Vide : pas en vedette. En vedette, il passe avant les autres partenaires, sur l'accueil et sur la page Partenaires.",
         'contact_email' => 'E-mail de contact',
         'contact_phone' => 'Téléphone de contact',
         'views_count' => 'Vues',

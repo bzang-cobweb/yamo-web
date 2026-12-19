@@ -17,6 +17,7 @@ use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
@@ -73,7 +74,7 @@ class SubscriptionService
      *
      * @return Collection<int, Subscription>
      */
-    public function promotionPlansFor(Packable&Model $target, string $type): Collection
+    public function promotionPlansFor(Promotable&Model $target, string $type): Collection
     {
         $countryId = (int) $target->getAttribute('country_id');
         if (! $this->types->isPromotion($type) || ! in_array($type, $this->types->packedTypesOf($target), true) || $countryId === 0) {
@@ -93,7 +94,7 @@ class SubscriptionService
      * prolongé ; gratuit, validé aussitôt ; payant, en attente de paiement. Une formule qui ne lui est pas proposée : une
      * erreur sur le champ `subscription`.
      */
-    public function requestPromotion(Packable&Model $target, string $type, mixed $planId, ?User $user): UserSubscription
+    public function requestPromotion(Promotable&Model $target, string $type, mixed $planId, ?User $user): UserSubscription
     {
         if (is_array($planId) && count($planId) === 1) {
             $planId = reset($planId);
@@ -317,7 +318,7 @@ class SubscriptionService
             // Verrouillé : pas supprimé pendant que l'équipe le valide.
             $pack = SubscriptionPack::query()->lockForUpdate()->findOrFail($pack->getKey());
             abort_if($pack->isRunning(), 403);
-            $pack->members()->get()->each(fn (Model $member) => $member instanceof Packable ? $member->leavePack($pack->type) : null);
+            $pack->members()->get()->each(fn (Model $member) => $member instanceof Promotable ? $member->leavePack($pack->type) : null);
             UserSubscription::query()->where('subscription_pack_id', $pack->getKey())->delete();
             // Sa conversation part avec lui (`HasConversation`).
             $pack->delete();

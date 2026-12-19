@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -19,6 +20,7 @@ use Modules\Location\Models\Country;
 use Modules\Subscription\Concerns\HasSubscriptions;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
+use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -161,7 +163,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         // Gardée sur l'instance, pas en relation : une notification en file recharge ses relations, et celle-ci n'en est pas une.
         if ($this->ownerResolved === false) {
             $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
-            $owner = $model !== null && is_subclass_of($model, OwnsPack::class) ? $this->members()->first() : null;
+            // Pas un abonnement de mise en avant : son partenaire n'en est pas le propriétaire, il y est mis en avant
+            // (contrat 2026-12-20-partenaire-en-vedette).
+            $owner = $model !== null && is_subclass_of($model, OwnsPack::class) && ! $this->isPromotion() ? $this->members()->first() : null;
             $this->ownerResolved = $owner instanceof OwnsPack && $owner instanceof Model ? $owner : null;
         }
 
@@ -175,6 +179,17 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function isPromotion(): bool
     {
         return app(SubscribableTypes::class)->isPromotion($this->type);
+    }
+
+    /**
+     * Le texte `promotion.{type}.$key` de sa mise en avant s'il existe (celle d'un partenaire, contrat
+     * 2026-12-20-partenaire-en-vedette), sinon `promotion.$key` (celle d'une annonce).
+     */
+    public function promotionText(string $key, ?string $locale = null): string
+    {
+        $own = 'subscription::subscription.promotion.'.$this->type.'.'.$key;
+
+        return (string) __(Lang::has($own, $locale) ? $own : 'subscription::subscription.promotion.'.$key, [], $locale);
     }
 
     /** L'annonce d'un abonnement de mise en avant ; sinon `null`. */
@@ -565,9 +580,9 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionLink();
         }
-        // Un abonnement de mise en avant : la page de son annonce.
-        if (($offer = $this->promotedTarget()) !== null) {
-            return AppScreen::page('offer.'.$offer->getKey());
+        // Un abonnement de mise en avant : la page de sa cible (une annonce, un partenaire).
+        if (($target = $this->promotedTarget()) instanceof Promotable) {
+            return $target->promotionPageLink();
         }
 
         return '/lists/subscription.packs.mine';
@@ -579,8 +594,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionLink();
         }
-        if (($offer = $this->promotedTarget()) !== null) {
-            return AppScreen::page('offer.'.$offer->getKey());
+        if (($target = $this->promotedTarget()) instanceof Promotable) {
+            return $target->promotionPageLink();
         }
 
         return AppScreen::page('pack.'.$this->getKey());

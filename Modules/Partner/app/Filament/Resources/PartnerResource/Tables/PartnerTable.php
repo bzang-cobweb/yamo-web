@@ -60,12 +60,12 @@ abstract class PartnerTable
                     ->date()
                     ->placeholder('—')
                     ->sortable(),
-                // Décision 2026-11-25-vedettes-d-abord.
-                TextColumn::make('featured_until')
+                // La fin de son abonnement « En vedette », lue sur son pack (contrat 2026-12-20-partenaire-en-vedette ;
+                // avant, une date saisie à la main).
+                TextColumn::make('featuredPack.expires_at')
                     ->label(__('partner::partner.fields.featured_until'))
                     ->date()
-                    ->placeholder('—')
-                    ->sortable(),
+                    ->placeholder('—'),
                 TextColumn::make('views_count')
                     ->label(__('partner::partner.fields.views_count'))
                     ->numeric()

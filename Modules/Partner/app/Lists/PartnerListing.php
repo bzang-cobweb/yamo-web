@@ -64,19 +64,19 @@ class PartnerListing extends Listing
     public function query(): Builder
     {
         // Les vedettes, épinglées en tête (`pinned()`), sont exclues ici (décision 2026-11-25-vedettes-d-abord).
-        return Partner::query()->visible()->where(fn (Builder $notFeatured) => $notFeatured->whereNull('featured_until')->orWhereDate('featured_until', '<', today()))
+        return Partner::query()->visible()->notFeatured()
             ->with('media')->orderBy('position')->orderBy('id');
     }
 
     /**
-     * Les partenaires en vedette, en tête de la première page : la date la plus lointaine d'abord, puis l'ordre du
-     * back-office (décision 2026-11-25-vedettes-d-abord).
+     * Les partenaires en vedette (leur abonnement « En vedette » court, contrat 2026-12-20-partenaire-en-vedette), en tête
+     * de la première page : sa fin la plus lointaine d'abord, puis l'ordre du back-office (décision 2026-11-25-vedettes-d-abord).
      *
      * @return Builder<Partner>
      */
     protected function pinned(): Builder
     {
-        return Partner::query()->visible()->featured()->with('media')->orderByDesc('featured_until')->orderBy('position')->orderBy('id');
+        return Partner::query()->visible()->featured()->with('media')->orderByFeaturedEnd()->orderBy('position')->orderBy('id');
     }
 
     /** Toutes les vedettes, sans limite. */

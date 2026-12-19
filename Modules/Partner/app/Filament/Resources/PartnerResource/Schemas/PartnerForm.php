@@ -5,7 +5,6 @@ namespace Modules\Partner\Filament\Resources\PartnerResource\Schemas;
 use App\Filament\Schemas\TranslatableTabs;
 use Bza\Form\Support\Locales;
 use Bza\MediaManager\Filament\Forms\PickFromLibrary;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
@@ -87,15 +86,8 @@ abstract class PartnerForm
                                     ->default(PartnerStatusEnum::PENDING->value)
                                     ->required()
                                     ->columnSpanFull(),
-                                DatePicker::make('starts_at')
-                                    ->label(__('partner::partner.fields.starts_at')),
-                                DatePicker::make('expires_at')
-                                    ->label(__('partner::partner.fields.expires_at')),
-                                // Décision 2026-11-25-vedettes-d-abord : comme une offre.
-                                DatePicker::make('featured_until')
-                                    ->label(__('partner::partner.fields.featured_until'))
-                                    ->helperText(__('partner::partner.fields.featured_help'))
-                                    ->columnSpanFull(),
+                                // Plus de dates saisies à la main : sa période vient de son abonnement, sa mise en avant de son
+                                // abonnement « En vedette » (contrat 2026-12-20-partenaire-en-vedette).
                             ]),
                         Tab::make(__('partner::partner.sections.contact'))
                             ->columns(2)

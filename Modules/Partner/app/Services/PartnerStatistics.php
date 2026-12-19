@@ -1,0 +1,45 @@
+<?php
+
+namespace Modules\Partner\Services;
+
+use Illuminate\Support\Facades\DB;
+use Modules\Partner\Models\Partner;
+
+/**
+ * Les apparitions d'un partenaire dans le carrousel de l'accueil et ses ouvertures depuis là, jour par jour (décision
+ * 2026-12-20-statistiques-carrousel-partenaires), comme celles des zones de mise en avant d'une annonce.
+ */
+final class PartnerStatistics
+{
+    public const TABLE = 'partner_daily_stats';
+
+    /** Les colonnes comptées jour par jour. */
+    public const COLUMNS = ['home_views', 'home_clicks'];
+
+    /**
+     * Un de plus aujourd'hui pour chaque partenaire, dans la colonne `$column` (une de `COLUMNS`).
+     *
+     * @param  list<int>  $partnerIds
+     */
+    public static function record(array $partnerIds, string $column): void
+    {
+        if ($partnerIds === [] || ! in_array($column, self::COLUMNS, true)) {
+            return;
+        }
+        $date = today()->toDateString();
+        DB::table(self::TABLE)->upsert(
+            array_map(fn (int $id): array => ['partner_id' => $id, 'date' => $date, ...array_fill_keys(self::COLUMNS, 0), $column => 1], $partnerIds),
+            ['partner_id', 'date'],
+            [$column => DB::raw(self::TABLE.'.'.$column.' + 1')],
+        );
+    }
+
+    /** Les `$column` des `$days` derniers jours, aujourd'hui compris. */
+    public function last(Partner $partner, string $column, int $days): int
+    {
+        return (int) DB::table(self::TABLE)
+            ->where('partner_id', $partner->getKey())
+            ->whereDate('date', '>', today()->subDays($days)->toDateString())
+            ->sum($column);
+    }
+}
