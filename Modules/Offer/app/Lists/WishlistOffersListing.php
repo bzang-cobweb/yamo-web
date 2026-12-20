@@ -148,7 +148,7 @@ class WishlistOffersListing extends Listing
             // 2026-11-19-contrat-paiement-visibilite-avis et 2026-12-03-offre-hors-periode-fiche).
             ->whereHas('offer', fn (Builder $offer) => $offer->viewableByOthers())
             // Et s'il est en favori, pour le cœur de « Récemment consultés » (décision 2026-12-18-recents-croix-et-coeur).
-            ->with(['offer' => fn ($offer) => $offer->with(['address', 'media', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier())])
+            ->with(['offer' => fn ($offer) => $offer->with(['address', 'media', 'country', 'user'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier())])
             ->orderByDesc('id');
     }
 
@@ -168,9 +168,12 @@ class WishlistOffersListing extends Listing
             // Les étoiles ouvrent ses avis dans un panneau ; pas d'œil, la carte ouvre déjà la fiche (décision
             // 2026-11-27-favoris-etoiles-avis).
             ->ratingPanel((string) __('offer::offer.reviews'), 'offer.reviews', $offer->getKey());
-        // Hors de sa période d'affichage : « Plus disponible », en gris (décision 2026-12-03-offre-hors-periode-fiche).
-        if (! $offer->isInDisplayPeriod()) {
-            $item->tag((string) __('offer::offer.unavailable.tag'), 'neutral');
+        // Hors de sa période d'affichage, ou son auteur suspendu : « Plus disponible », en gris (décision
+        // 2026-12-03-offre-hors-periode-fiche, contrat 2026-12-20-suspension-et-suite-des-signalements). Sur la photo en
+        // haut à gauche (« mettre la pastille dans l'image en haut à gauche »), sauf dans « Récemment consultés », où la
+        // croix occupe ce coin : sous la photo.
+        if (! $offer->isVisibleToOthers()) {
+            $item->tag((string) __('offer::offer.unavailable.tag'), 'neutral', onImage: $this->chosen?->isRecent() !== true);
         }
 
         $list = $this->chosen;

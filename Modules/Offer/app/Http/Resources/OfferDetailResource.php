@@ -73,12 +73,10 @@ class OfferDetailResource extends JsonResource
         // Les sections de la fiche, dans l'ordre et l'ouverture de `offer.sections` ; une section sans contenu (`null`)
         // n'est pas ajoutée.
         $this->sections = [];
-        // Hors de sa période d'affichage, pour les autres : en tête, elle n'est plus disponible ; ni « Réserver » ni
-        // « Envoyer un message » (décision 2026-12-03-offre-hors-periode-fiche).
+        // Hors de sa période d'affichage, ou son auteur suspendu, pour les autres : ni « Réserver » ni « Envoyer un
+        // message » (décision 2026-12-03-offre-hors-periode-fiche) ; « Plus disponible » à la place de « Réserver »,
+        // plus de bloc « Disponibilité » (décision 2026-12-20-plus-disponible-dans-la-barre).
         $unavailable = ! $owner && ! $offer->isVisibleToOthers();
-        if ($unavailable) {
-            $this->addSection('availability', 'text', true, ['text' => (string) __('offer::offer.unavailable.text', [], $locale), 'note' => null]);
-        }
         foreach ((array) config('offer.sections', []) as $group => $open) {
             $open = (bool) $open;
             match ((string) $group) {
@@ -149,6 +147,8 @@ class OfferDetailResource extends JsonResource
             'sections' => $this->sections(),
             /** Bouton de la barre fixe (décision 2026-11-19-contrat-reservations) : « Réserver » (séjour) ou « Demander une visite », et le formulaire à ouvrir avec l'offre ; `null` si le domaine ne le propose pas. Un visiteur non connecté le voit aussi : l'app le mène d'abord à la connexion. */
             'booking' => $this->booking($offer, $domain),
+            /** Annonce plus disponible pour ce membre (hors période ou auteur suspendu) : le texte d'un bouton gris, inactif, à la place de « Réserver » (décision 2026-12-20-plus-disponible-dans-la-barre) ; `null` sinon. */
+            'unavailable' => $unavailable ? (string) __('offer::offer.unavailable.tag', [], $locale) : null,
             /** La barre du bas est la même pour tous, son propriétaire compris : plus de « Modifier » ni de « Retirer », ils sont dans le menu de la carte de « Mes offres » (décision 2026-12-04-barre-fiche-sans-proprietaire). */
             'edit' => null,
             'delete' => null,

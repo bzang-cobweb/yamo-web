@@ -7,6 +7,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\SuspensionService;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
@@ -97,15 +98,17 @@ class OfferVisibilityApiTest extends TestCase
         $undated = $this->home($owner, 'Buéa', now()->addMonth());
         $undated->update(['starts_at' => null, 'expires_at' => null]);
 
-        // Hors des listes ; sa fiche s'ouvre, sans « Réserver » ni « Envoyer un message », « Disponibilité » en tête
-        // (décision 2026-12-03-offre-hors-periode-fiche).
+        // Hors des listes ; sa fiche s'ouvre, sans « Réserver » ni « Envoyer un message » (décision
+        // 2026-12-03-offre-hors-periode-fiche) : « Plus disponible » à sa place, plus de bloc « Disponibilité » (décision
+        // 2026-12-20-plus-disponible-dans-la-barre).
         $page = $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data');
         $this->assertNull($page['booking']);
-        $this->assertSame(['availability', "Cette annonce n'est plus disponible pour le moment."], [$page['sections'][0]['key'], $page['sections'][0]['text']]);
+        $this->assertSame('Plus disponible', $page['unavailable']);
+        $this->assertNotContains('availability', array_column($page['sections'], 'key'));
         $publisher = collect($page['sections'])->firstWhere('key', 'publisher');
         $this->assertNull($publisher['action'] ?? null);
         // Son auteur : ni la mention ni de changement.
-        $this->assertNotSame('availability', $this->api($owner, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data.sections.0.key'));
+        $this->assertNull($this->api($owner, 'GET', "/api/v1/offers/{$expired->getKey()}")->assertOk()->json('data.unavailable'));
         // Publiée sans dates : hors des listes, sa fiche s'ouvre sans « Réserver » ; aucune offre dans les listes.
         $this->assertNull($this->api(null, 'GET', "/api/v1/offers/{$never->getKey()}")->assertOk()->json('data.booking'));
         $this->assertSame([], $this->browse());
@@ -117,6 +120,32 @@ class OfferVisibilityApiTest extends TestCase
             $this->assertSame('Publiée', $mine[(string) $offer->getKey()]['tag']['label']);
             $this->assertSame(['label' => 'Pas affichée', 'tone' => 'neutral'], $mine[(string) $offer->getKey()]['second_tag']);
         }
+    }
+
+    public function test_a_suspended_members_offer_stays_in_favorites_marked_unavailable(): void
+    {
+        // « dans favoris les annonces d'un membre suspendu doivent afficher la pastille indisponible » (contrat
+        // 2026-12-20-suspension-et-suite-des-signalements).
+        $owner = $this->member();
+        $visitor = $this->member();
+        $offer = $this->home($owner, 'Douala', now()->addMonth());
+        $list = app(WishlistService::class)->add($visitor, $offer);
+        $tag = fn (): ?array => collect($this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey())->assertOk()->json('data.items'))->keyBy('id')[(string) $offer->getKey()]['tag'] ?? null;
+        $this->assertNull($tag());
+
+        app(SuspensionService::class)->suspend($owner, 'Fraude.', null);
+        // Sa fiche : « Plus disponible » à la place de « Réserver » (décision 2026-12-20-plus-disponible-dans-la-barre).
+        $page = $this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data');
+        $this->assertSame([null, 'Plus disponible'], [$page['booking'], $page['unavailable']]);
+        // Sur la photo en haut à gauche ; dans « Récemment consultés », où la croix occupe ce coin, sous la photo.
+        $this->assertSame(['label' => 'Plus disponible', 'tone' => 'neutral', 'on_image' => true], $tag());
+        $recent = app(WishlistService::class)->ensureRecentList($visitor);
+        $recent->items()->create(['offer_id' => $offer->getKey()]);
+        $recentItem = collect($this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$recent->getKey())->assertOk()->json('data.items'))->keyBy('id')[(string) $offer->getKey()];
+        $this->assertSame(['label' => 'Plus disponible', 'tone' => 'neutral'], $recentItem['tag']);
+
+        app(SuspensionService::class)->reactivate($owner->fresh());
+        $this->assertNull($tag());
     }
 
     public function test_expired_offers_stay_reachable_but_not_bookable(): void
@@ -148,7 +177,7 @@ class OfferVisibilityApiTest extends TestCase
         // Ses favoris gardent l'offre expirée, « Plus disponible » en gris.
         $favorites = collect($this->api($visitor, 'GET', '/api/v1/lists/offer.wishlist?filter[wishlist]='.$list->getKey())->assertOk()->json('data.items'))->keyBy('id');
         $this->assertEqualsCanonicalizing([(string) $paid->getKey(), (string) $expired->getKey()], $favorites->keys()->all());
-        $this->assertSame(['label' => 'Plus disponible', 'tone' => 'neutral'], $favorites[(string) $expired->getKey()]['tag']);
+        $this->assertSame(['label' => 'Plus disponible', 'tone' => 'neutral', 'on_image' => true], $favorites[(string) $expired->getKey()]['tag']);
         $this->assertNull($favorites[(string) $paid->getKey()]['tag'] ?? null);
 
         // Avis et favori : on lit ses avis, on n'en donne pas, on ne la range pas ; on la retire.
