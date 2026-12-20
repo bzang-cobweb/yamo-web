@@ -7,8 +7,8 @@ use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Notification\Support\StatusBox;
 
 /**
- * La page du fil d'un signalement (contrat 2026-12-20-suivi-des-signalements) : sous « Signalement », le membre signalé
- * et le motif ; son statut en tête, comme dans les autres fils ; pas de menu « Info », il n'aurait rien à montrer.
+ * La page du fil d'un signalement (contrat 2026-12-20-suivi-des-signalements) : sous « Signalement · <motif> », le membre
+ * signalé ; son statut en tête, comme dans les autres fils ; pas de menu « Info », il n'aurait rien à montrer.
  */
 final class AddMemberReportToConversation
 {
@@ -19,7 +19,7 @@ final class AddMemberReportToConversation
             return;
         }
 
-        $event->data['type_label'] = implode(' · ', array_filter([$report->reported?->display_name, $report->reason->label()]));
+        $event->data['type_label'] = $report->reported?->display_name;
         // Le statut en tête, comme toute conversation qui en a un (décision 2026-12-05-statut-notification-partout).
         $tag = $report->statusTag();
         $event->data['tag'] = $tag;

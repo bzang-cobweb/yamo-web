@@ -61,6 +61,7 @@ return [
     // Le suivi pour son auteur (contrat 2026-12-20-suivi-des-signalements).
     'see' => 'Voir mon signalement',
     'already' => 'Vous avez déjà signalé ce membre.',
+    'already_notice' => 'Vous avez déjà signalé ce membre. Suivez votre signalement dans Messages, ou dans Profil › Confidentialité › Mes signalements.',
     'thread' => [
         'title' => 'Signalement',
         'reported' => 'Signalement · :reason',

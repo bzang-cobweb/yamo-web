@@ -60,6 +60,7 @@ return [
     // Follow-up for the reporter (contract 2026-12-20-suivi-des-signalements).
     'see' => 'View my report',
     'already' => 'You have already reported this member.',
+    'already_notice' => 'You have already reported this member. Follow your report in Messages, or in Profile › Privacy › My reports.',
     'thread' => [
         'title' => 'Report',
         'reported' => 'Report · :reason',

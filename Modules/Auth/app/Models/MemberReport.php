@@ -164,13 +164,14 @@ class MemberReport extends Model implements Conversable
         return $topic === self::TOPIC;
     }
 
-    /** « Signalement », et « Écrire » à l'équipe pour son auteur. */
+    /** « Signalement · <motif> », et « Écrire » à l'équipe pour son auteur. */
     public function conversationPage(string $topic, User $reader): array
     {
         $author = (int) $reader->getKey() === (int) $this->reporter_id;
 
         return [
-            'title' => (string) __('auth::report.thread.title'),
+            // « Signalement · <motif> » ; le membre signalé en sous-titre (`AddMemberReportToConversation`).
+            'title' => (string) __('auth::report.thread.reported', ['reason' => $this->reason->label()]),
             'link' => $author ? AppScreen::form(MemberReportMessageForm::name(), $this->getKey()) : null,
             'link_label' => $author ? (string) __('auth::report.thread.write') : null,
         ];

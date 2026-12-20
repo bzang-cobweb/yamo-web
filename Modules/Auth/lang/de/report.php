@@ -60,6 +60,7 @@ return [
     // Verfolgung für die meldende Person (Vertrag 2026-12-20-suivi-des-signalements).
     'see' => 'Meine Meldung ansehen',
     'already' => 'Sie haben dieses Mitglied bereits gemeldet.',
+    'already_notice' => 'Sie haben dieses Mitglied bereits gemeldet. Verfolgen Sie Ihre Meldung unter Nachrichten oder unter Profil › Datenschutz › Meine Meldungen.',
     'thread' => [
         'title' => 'Meldung',
         'reported' => 'Meldung · :reason',

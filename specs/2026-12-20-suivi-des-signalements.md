@@ -67,7 +67,8 @@ formulaire de signalement ne propose pas de bloquer ; le blocage d'un membre n'e
   L'équipe n'est pas alertée de l'ouverture d'un signalement (elle le voit au back-office) ; elle l'est d'un message
   de l'auteur, comme dans tout fil.
 - **Le second signalement** est refusé avec « Vous avez déjà signalé ce membre. », sans index unique en base : des
-  doublons existaient peut-être déjà.
+  doublons existaient peut-être déjà. Le formulaire, rouvert depuis une page restée à « Signaler », le dit aussi (ni champ
+  ni bouton, où suivre le signalement) : l'app ne sait pas remplacer un formulaire servi par un fil.
 - **Le statut** (« En cours », « Traité ») en pastille en tête du fil et au bout de sa carte dans « Messages », comme
   pour les autres fils (« mettre le statut dans le fil messages comme pour les autres »).
 - **La carte dans « Messages »** : « Signalement · <statut> », le membre, « <motif> · <date du signalement> » (« plutot :
@@ -75,8 +76,10 @@ formulaire de signalement ne propose pas de bloquer ; le blocage d'un membre n'e
 - **« Concerne » de « Messages »** propose « Signalements » (après Annonces et Partenaires) ; choisi, son statut
   (« En cours », « Traité ») s'affiche directement : un « Concerne » d'un seul sujet n'a pas de puces de sujet
   (`ConversationListing`, règle générale).
-- **La page du fil** n'a pas de menu « Info » (il n'aurait rien à montrer) ; sous « Signalement », le membre signalé
-  et le motif.
+- **La page du fil** a pour titre « Signalement · <motif> » et pour sous-titre le membre signalé (« fil messages : titre :
+  signalement . motif, sous-titre : nom membre signalé ») ; pas de menu « Info » (il n'aurait rien à montrer).
+- **Après l'envoi du signalement**, la page et le panneau du membre se rechargent dans l'app (`onDone` du panneau) :
+  « Voir mon signalement » sans relancer (correction demandée : « il faut recharger la page de profil »).
 - **« Mes signalements »** se place dans « Confidentialité », après « Recevoir une copie de mes données » ; sa ligne
   grise dit « 1 en cours · 2 traités ».
 - **Au back-office**, l'action « Messages (n) » en haut du signalement montre le fil et envoie la réponse, en orange

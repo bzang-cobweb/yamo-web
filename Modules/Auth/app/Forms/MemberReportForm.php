@@ -8,6 +8,7 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Enums\MemberReportReasonEnum;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
 /**
@@ -21,6 +22,9 @@ final class MemberReportForm extends Form
     public const MESSAGE_MAX = 1000;
 
     private ?User $member = null;
+
+    /** Déjà signalé par ce compte : plus de formulaire, seulement où suivre son signalement. */
+    private bool $alreadyReported = false;
 
     public static function name(): string
     {
@@ -38,12 +42,20 @@ final class MemberReportForm extends Form
         $member = User::query()->find((int) $key) ?? abort(404);
         abort_if($this->user !== null && $member->is($this->user), 404);
         $this->member = $member;
+        // Une page restée à « Signaler » (pas rechargée) rouvre le formulaire : déjà signalé, il le dit au lieu de proposer
+        // un second signalement, que le serveur refuserait (contrat 2026-12-20-suivi-des-signalements).
+        $this->alreadyReported = $this->user !== null && MemberReport::query()
+            ->where('reporter_id', $this->user->getAuthIdentifier())->where('reported_id', $member->getKey())->exists();
 
         return $this;
     }
 
     public function fields(): array
     {
+        if ($this->alreadyReported) {
+            return [];
+        }
+
         return [
             Field::radio('reason')
                 ->label(__('auth::report.reason'))
@@ -70,7 +82,18 @@ final class MemberReportForm extends Form
 
     public function description(): ?string
     {
-        return (string) __('auth::report.description');
+        return $this->alreadyReported ? null : (string) __('auth::report.description');
+    }
+
+    /** Déjà signalé : où suivre son signalement. */
+    public function notice(): ?string
+    {
+        return $this->alreadyReported ? (string) __('auth::report.already_notice') : null;
+    }
+
+    public function hidesSubmit(): bool
+    {
+        return $this->alreadyReported;
     }
 
     public function fitsContent(): bool
@@ -85,7 +108,7 @@ final class MemberReportForm extends Form
 
     public function submission(): ?Submission
     {
-        return $this->member === null
+        return $this->member === null || $this->alreadyReported
             ? null
             : Submission::toRoute('api.v1.members.report', SuccessAction::CLOSE, (string) __('auth::report.sent'), parameters: ['member' => $this->member->getKey()]);
     }
