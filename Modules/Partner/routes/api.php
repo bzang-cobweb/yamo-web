@@ -17,6 +17,8 @@ use Modules\Partner\Models\Partner;
 Route::middleware('throttle:60,1')->get('v1/partners', [PartnerController::class, 'index'])->can('viewAny', Partner::class)->name('v1.partners.index');
 // La fiche d'un partenaire ; la page « Partenaires » est la liste `partner.all` (décision 2026-11-23-partenaires-liste-detail).
 Route::middleware('throttle:60,1')->get('v1/partners/{partner}', [PartnerController::class, 'show'])->whereNumber('partner')->name('v1.partners.show');
+// Les logos et cartes apparus à l'écran, signalés par lots (décision 2026-12-20-vues-reelles).
+Route::middleware('throttle:120,1')->post('v1/partners/views', [PartnerController::class, 'views'])->name('v1.partners.views');
 Route::middleware('throttle:30,1')->post('v1/partners/{partner}/click', [PartnerController::class, 'click'])->whereNumber('partner')->name('v1.partners.click');
 
 // « Mes partenaires » : un membre propose, modifie et retire ses partenaires (décision

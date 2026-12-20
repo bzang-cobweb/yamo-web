@@ -8,7 +8,6 @@ use Bza\Form\Support\ListItem;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Modules\Partner\Forms\PartnerForm;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Services\PartnerService;
@@ -96,9 +95,10 @@ class PartnerListing extends Listing
         PartnerService::search($query, $term);
     }
 
-    protected function served(Collection $records): void
+    /** Les partenaires de la page comptent une vue quand l'app voit leur carte apparaître (décision 2026-12-20-vues-reelles). */
+    public function seen(): ?array
     {
-        app(PartnerService::class)->countViews($records, $this->user);
+        return PartnerService::seenTarget(PartnerService::SEEN_LIST);
     }
 
     public function item(Model $record): ListItem

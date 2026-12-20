@@ -77,19 +77,38 @@ class PartnerApiTest extends TestCase
         $this->assertSame(['Wouri Movers', 'https://wouri.test/en'], [$english['name'], $english['website']]);
     }
 
-    public function test_each_listing_counts_a_view_and_each_touch_a_click(): void
+    /** Les partenaires vus à l'écran, signalés par l'app (décision 2026-12-20-vues-reelles). */
+    private function seen(array $ids, string $zone = 'home', ?string $token = null)
+    {
+        $request = $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
+        if ($token !== null) {
+            $request = $request->withToken($token);
+        }
+
+        return $request->postJson('/api/v1/partners/views', ['zone' => $zone, 'ids' => array_map(fn (Partner $partner): int => (int) $partner->getKey(), $ids)]);
+    }
+
+    public function test_a_partner_seen_on_screen_counts_a_view_and_each_touch_a_click(): void
     {
         $partner = Partner::factory()->for($this->cameroon)->create();
         $hidden = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PENDING]);
 
-        $this->partners()->assertOk();
-        $this->partners()->assertOk();
+        // Servir le carrousel ne compte rien : l'app signale ce qui apparaît, à l'adresse servie (décision
+        // 2026-12-20-vues-reelles).
+        $this->partners()->assertOk()->assertJsonPath('meta.seen', ['endpoint' => '/v1/partners/views', 'zone' => 'home']);
+        $this->assertSame(0, $partner->fresh()->views_count);
+
+        $this->seen([$partner, $hidden])->assertNoContent();
+        $this->seen([$partner])->assertNoContent();
         $this->withHeader('X-Country', 'CM')->postJson("/api/v1/partners/{$partner->getKey()}/click")->assertNoContent();
 
         $this->assertSame([2, 1], [$partner->fresh()->views_count, $partner->fresh()->clicks_count]);
         // Un partenaire invisible ne compte rien.
         $this->withHeader('X-Country', 'CM')->postJson("/api/v1/partners/{$hidden->getKey()}/click")->assertNotFound();
         $this->assertSame([0, 0], [$hidden->fresh()->views_count, $hidden->fresh()->clicks_count]);
+        // Une zone inconnue ou trop de partenaires d'un coup : refusé.
+        $this->seen([$partner], 'elsewhere')->assertUnprocessable();
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/partners/views', ['zone' => 'home', 'ids' => range(1, 51)])->assertUnprocessable();
     }
 
     public function test_the_partners_page_counts_a_view_and_partner_accounts_count_nothing(): void
@@ -103,13 +122,14 @@ class PartnerApiTest extends TestCase
         $mine->users()->attach($member->getKey(), ['is_admin' => false]);
         $token = $member->createToken('iPhone')->plainTextToken;
 
-        // La page « Partenaires » compte une vue, comme le carrousel de l'accueil.
-        $this->withHeaders($headers)->getJson('/api/v1/lists/partner.all')->assertOk();
+        // La page « Partenaires » sert où signaler ses cartes vues ; vues, elles comptent, comme au carrousel de l'accueil.
+        $this->withHeaders($headers)->getJson('/api/v1/lists/partner.all')->assertOk()->assertJsonPath('data.seen', ['endpoint' => '/v1/partners/views', 'zone' => 'list']);
+        $this->seen([$mine, $other], 'list')->assertNoContent();
         $this->assertSame([1, 1], [$mine->fresh()->views_count, $other->fresh()->views_count]);
 
         // Un compte du partenaire ne compte ni vue ni clic pour lui, mais compte pour les autres.
-        $this->withHeaders($headers)->withToken($token)->getJson('/api/v1/lists/partner.all')->assertOk();
-        $this->withHeaders($headers)->withToken($token)->getJson('/api/v1/partners')->assertOk();
+        $this->seen([$mine, $other], 'list', $token)->assertNoContent();
+        $this->seen([$mine, $other], 'home', $token)->assertNoContent();
         $this->withHeaders($headers)->withToken($token)->postJson("/api/v1/partners/{$mine->getKey()}/click")->assertNoContent();
         $this->withHeaders($headers)->withToken($token)->postJson("/api/v1/partners/{$other->getKey()}/click")->assertNoContent();
 
@@ -171,8 +191,8 @@ class PartnerApiTest extends TestCase
             sort($sorted);
             $this->assertSame($sorted, $order);
         });
-        // Seuls les partenaires servis comptent une vue.
-        $this->assertSame(10 + 6 * 3, (int) Partner::query()->sum('views_count'));
+        // Servis, ils ne comptent pas de vue : seuls ceux vus à l'écran (décision 2026-12-20-vues-reelles).
+        $this->assertSame(0, (int) Partner::query()->sum('views_count'));
     }
 
     public function test_the_expiry_date_hides_a_partner_and_so_does_no_date(): void
@@ -202,8 +222,11 @@ class PartnerApiTest extends TestCase
         $headers = ['Accept-Language' => 'fr', 'X-Country' => 'CM'];
 
         // Tous, au-delà du nombre de l'accueil, dans l'ordre, sans compte ; page après page comme toutes les listes.
-        // Chacun compte une vue, l'invisible non (décision 2026-11-25-compteurs-partenaires).
+        // Vus à l'écran, chacun compte une vue, l'invisible non (décisions 2026-11-25-compteurs-partenaires et
+        // 2026-12-20-vues-reelles).
         $this->assertSame(array_map('strval', [$a->getKey(), $b->getKey(), $c->getKey()]), array_column($this->withHeaders($headers)->getJson('/api/v1/lists/partner.all')->assertOk()->json('data.items'), 'id'));
+        $this->assertSame(0, (int) Partner::query()->sum('views_count'));
+        $this->seen([$a, $b, $c, $hidden], 'list')->assertNoContent();
         $this->assertSame(3, (int) Partner::query()->sum('views_count'));
         $this->assertSame(0, $hidden->fresh()->views_count);
 
@@ -357,6 +380,6 @@ class PartnerApiTest extends TestCase
     public function test_no_partner_an_empty_list_but_still_the_become_partner_action(): void
     {
         // La carte « Devenir partenaire » reste seule dans le carrousel (décision 2026-11-25-accueil-carte-devenir-partenaire).
-        $this->partners()->assertOk()->assertExactJson(['data' => [], 'meta' => ['become' => ['label' => 'Devenir partenaire', 'form' => null, 'link' => '/sign-in']]]);
+        $this->partners()->assertOk()->assertExactJson(['data' => [], 'meta' => ['become' => ['label' => 'Devenir partenaire', 'form' => null, 'link' => '/sign-in'], 'seen' => ['endpoint' => '/v1/partners/views', 'zone' => 'home']]]);
     }
 }

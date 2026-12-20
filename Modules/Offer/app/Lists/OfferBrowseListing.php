@@ -11,7 +11,6 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\Concerns\FiltersOffers;
 use Modules\Offer\Models\Offer;
@@ -183,7 +182,7 @@ class OfferBrowseListing extends Listing
      * 2026-11-23-accueil-carrousels-par-ville), `$perCity` offres visibles tirées au hasard, en cartes comme la liste.
      * Les régions dans l'ordre du back-office ; chacune avec le filtre de la recherche qu'ouvre « Voir tout ».
      *
-     * @return list<array{title: string, filter: array{region: string}, items: list<array<string, mixed>>}>
+     * @return list<array{title: string, filter: array{region: string}, items: list<array<string, mixed>>, seen: array{endpoint: string, zone: string}}>
      */
     public function regionCarousels(?int $perCity = null): array
     {
@@ -195,18 +194,15 @@ class OfferBrowseListing extends Listing
         $carousels = [];
         foreach (OfferRegions::of(Offer::query()->visibleToOthers()) as $region) {
             $items = $this->regionDraw((int) $region->getKey(), $perCity);
-            // Chacune compte une vue (décision 2026-11-25-compteurs-offres) ; celles en vedette dans la région, aussi en
-            // tête de ce carrousel (décision 2026-12-20-statistiques-zones-mises-en-avant).
+            // Les vues se comptent quand l'app voit les cartes apparaître, à l'adresse servie avec le carrousel (décision
+            // 2026-12-20-vues-reelles).
             $boosted = $items->filter(fn (Offer $offer): bool => $offer->isBoosted())->modelKeys();
-            $counter = app(OfferCounterService::class);
-            $counter->countViews($items->whereNotIn('id', $boosted), $this->user);
-            $counter->countViews($items->whereIn('id', $boosted), $this->user, Offer::BOOSTED_ZONE);
             $items = $items
                 ->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $boosted, true) ? Offer::BOOSTED_ZONE : null))
                 ->values()
                 ->all();
             if ($items !== []) {
-                $carousels[] = ['title' => OfferRegions::name($region), 'filter' => ['region' => (string) $region->getKey()], 'items' => $items];
+                $carousels[] = ['title' => OfferRegions::name($region), 'filter' => ['region' => (string) $region->getKey()], 'items' => $items, 'seen' => OfferCounterService::seenTarget('region')];
             }
         }
 
@@ -281,11 +277,7 @@ class OfferBrowseListing extends Listing
                 ->get());
         }
 
-        // Chacune compte une vue (décision 2026-11-25-compteurs-offres) ; celles à la une, aussi dans ce bloc.
-        $counter = app(OfferCounterService::class);
-        $counter->countViews($offers->whereNotIn('id', $promoted), $this->user);
-        $counter->countViews($offers->whereIn('id', $promoted), $this->user, Offer::FEATURED_ZONE);
-
+        // Les vues se comptent quand l'app voit les cartes apparaître (décision 2026-12-20-vues-reelles).
         return $offers->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $promoted, true) ? Offer::FEATURED_ZONE : null))->values()->all();
     }
 
@@ -337,12 +329,12 @@ class OfferBrowseListing extends Listing
     }
 
     /**
-     * Les offres d'une page de la recherche comptent une vue, les vedettes épinglées comprises (décision
-     * 2026-11-25-compteurs-offres).
+     * Les offres de la recherche, les vedettes épinglées comprises, comptent une vue quand l'app voit leur carte
+     * apparaître (décisions 2026-11-25-compteurs-offres et 2026-12-20-vues-reelles).
      */
-    protected function served(Collection $records): void
+    public function seen(): ?array
     {
-        app(OfferCounterService::class)->countViews($records, $this->user);
+        return OfferCounterService::seenTarget('search');
     }
 
     /**

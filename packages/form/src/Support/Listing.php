@@ -121,6 +121,17 @@ abstract class Listing
     protected function served(Collection $records): void {}
 
     /**
+     * Where the app reports the cards that appeared on screen (`endpoint`, `zone`), which then count a view (decision
+     * 2026-12-20-vues-reelles); `null`: nothing reported.
+     *
+     * @return array{endpoint: string, zone: string}|null
+     */
+    public function seen(): ?array
+    {
+        return null;
+    }
+
+    /**
      * The filters offered by the list, as fields (decision
      * 2026-11-19-contrat-filtres-vitrine); none by default. Received values
      * go through `validFilters()` before `applyFilters()`.

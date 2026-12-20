@@ -8,12 +8,54 @@ use Modules\Offer\Models\Offer;
 
 /**
  * Les vues et les clics d'une offre, sur les mêmes critères que les partenaires (décision
- * 2026-11-25-compteurs-offres). Une vue : l'offre est servie dans un carrousel de l'accueil, le bloc « À la une » ou la
- * recherche. Un clic : sa fiche est ouverte, par n'importe quel lien (décision 2026-11-25-clic-a-l-ouverture). Rien pour
+ * 2026-11-25-compteurs-offres). Une vue : sa carte est apparue à l'écran dans un carrousel de l'accueil, le bloc « À la
+ * une » ou la recherche, signalée par l'app (décision 2026-12-20-vues-reelles). Un clic : sa fiche est ouverte, par n'importe quel lien (décision 2026-11-25-clic-a-l-ouverture). Rien pour
  * son propriétaire. Le clic d'un membre connecté range aussi l'offre dans ses « Récemment consultés ».
  */
 class OfferCounterService
 {
+    /** Où l'app signale les cartes vues : un carrousel d'une région, le bloc « À la une », la recherche. */
+    public const SEEN_ZONES = ['region', 'featured', 'search'];
+
+    /** Au plus ce nombre de cartes par signalement. */
+    public const SEEN_MAX = 50;
+
+    /** L'adresse servie avec une liste ou un carrousel, où l'app signale ses cartes vues. */
+    public static function seenTarget(string $zone): array
+    {
+        return ['endpoint' => '/v1/offers/views', 'zone' => $zone];
+    }
+
+    /**
+     * Des cartes apparues à l'écran dans `$zone` (décision 2026-12-20-vues-reelles) : une vue chacune, parmi les offres
+     * que les autres voient ; dans un carrousel de région, celles en vedette dans la région aussi là ; dans le bloc
+     * « À la une », celles à la une aussi là.
+     *
+     * @param  list<int>  $ids
+     */
+    public function seen(array $ids, ?Authenticatable $viewer, string $zone): void
+    {
+        $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, self::SEEN_MAX);
+        if ($ids === []) {
+            return;
+        }
+        $offers = Offer::query()->visibleToOthers()->whereKey($ids)->with(['featuredPack', 'boostedPack'])->get();
+
+        $promotedZone = match ($zone) {
+            'region' => Offer::BOOSTED_ZONE,
+            'featured' => Offer::FEATURED_ZONE,
+            default => null,
+        };
+        if ($promotedZone === null) {
+            $this->countViews($offers, $viewer);
+
+            return;
+        }
+        $promoted = $offers->filter(fn (Offer $offer): bool => $this->stillPromotedIn($offer, $promotedZone));
+        $this->countViews($offers->diff($promoted), $viewer);
+        $this->countViews($promoted, $viewer, $promotedZone);
+    }
+
     /**
      * Une vue de plus pour chaque offre affichée, sauf celles de `$viewer`.
      *

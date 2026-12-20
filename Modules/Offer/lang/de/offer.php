@@ -268,8 +268,10 @@ return [
         // Les deux zones de mise en avant de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).
         'zone_featured' => 'Block „Im Fokus“ in 30 Tagen',
         'zone_boosted' => 'In der Region hervorgehoben in 30 Tagen',
-        'appearances' => '{0} Keine Einblendung|{1} :count Einblendung|[2,*] :count Einblendungen',
-        'openings' => '{0} kein Öffnen|{1} :count Öffnen|[2,*] :count Öffnungen',
+        // « Vues » plutôt qu'« apparitions » (« faire pareil pour apparition en vues »).
+        'appearances' => '{0} Keine Ansicht|{1} :count Ansicht|[2,*] :count Ansichten',
+        // « Clics » plutôt qu'« ouvertures » (« renommer ouvertures en clics »).
+        'openings' => '{0} kein Klick|{1} :count Klick|[2,*] :count Klicks',
         'recent' => ':total insgesamt · :month in 30 Tagen',
         'conversion' => 'Buchungen in 30 Tagen',
         'bookings' => '{0} Keine|{1} 1 Buchung|[2,*] :count Buchungen',

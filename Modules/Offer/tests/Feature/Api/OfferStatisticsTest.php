@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
@@ -13,6 +14,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferCounterService;
+use Modules\Offer\Services\OfferStatistics;
 use Tests\TestCase;
 
 /**
@@ -90,10 +92,13 @@ class OfferStatisticsTest extends TestCase
         $offer = Offer::factory()->for($owner, 'user')->featuredUntil(today()->addWeek())->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
         $home = fn () => $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk()->json('data');
 
-        // Deux accueils : deux apparitions dans « À la une », la carte dit sa zone.
-        $home();
+        // Deux fois vue dans « À la une » (décision 2026-12-20-vues-reelles) ; la carte dit sa zone.
         $featured = collect($home()['featured'])->firstWhere('id', (string) $offer->getKey());
         $this->assertSame('/offers/'.$offer->getKey().'?from=featured', $featured['link']);
+        $this->postJson('/api/v1/offers/views', ['zone' => 'featured', 'ids' => [$offer->getKey()]])->assertNoContent();
+        $this->postJson('/api/v1/offers/views', ['zone' => 'featured', 'ids' => [$offer->getKey()]])->assertNoContent();
+        // Vue dans un carrousel de région, sans y être en vedette : pas une vue de cette zone-là.
+        $this->postJson('/api/v1/offers/views', ['zone' => 'region', 'ids' => [$offer->getKey()]])->assertNoContent();
         // Une ouverture depuis là, une autre d'ailleurs : une seule pour la zone.
         $this->postJson('/api/v1/offers/'.$offer->getKey().'/click', ['from' => 'featured'])->assertNoContent();
         $this->postJson('/api/v1/offers/'.$offer->getKey().'/click')->assertNoContent();
@@ -105,11 +110,25 @@ class OfferStatisticsTest extends TestCase
             ->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.{$page}")->assertOk()->json('data'))->keyBy('key')->all();
         // Dans « Statistiques », sur 30 jours, seulement la zone où elle a un abonnement.
         $stats = $menu('stats');
-        $this->assertSame(['Bloc « À la une » sur 30 jours', '2 apparitions · 1 ouverture'], [$stats['featured_stats']['label'], $stats['featured_stats']['description']]);
+        $this->assertSame(['Bloc « À la une » sur 30 jours', '2 vues · 1 clic'], [$stats['featured_stats']['label'], $stats['featured_stats']['description']]);
         $this->assertArrayNotHasKey('boosted_stats', $stats);
         // Sur sa page « À la une ».
         $this->app['auth']->forgetGuards();
         $page = $menu(Offer::FEATURED);
-        $this->assertSame('2 apparitions · 1 ouverture', $page['featured_stats']['description']);
+        $this->assertSame('2 vues · 1 clic', $page['featured_stats']['description']);
+    }
+
+    public function test_a_card_seen_in_a_region_carousel_counts_there_only_when_boosted(): void
+    {
+        // Décision 2026-12-20-vues-reelles : vue dans le carrousel de sa région, en vedette là, une vue de cette zone.
+        $boosted = Offer::factory()->boostedUntil(today()->addWeek())->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
+        $plain = Offer::factory()->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
+
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/views', ['zone' => 'region', 'ids' => [$boosted->getKey(), $plain->getKey()]])->assertNoContent();
+
+        $row = fn (Offer $offer): ?object => DB::table(OfferStatistics::TABLE)->where('offer_id', $offer->getKey())->first();
+        $this->assertSame([1, 1], [(int) $row($boosted)->views, (int) $row($boosted)->boosted_views]);
+        $this->assertSame([1, 0], [(int) $row($plain)->views, (int) $row($plain)->boosted_views]);
+        $this->assertSame([1, 1], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
     }
 }

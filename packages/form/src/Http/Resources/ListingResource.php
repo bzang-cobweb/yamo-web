@@ -95,6 +95,8 @@ class ListingResource extends JsonResource
             'next_cursor' => $page->nextCursor()?->encode(),
             /** Page items: `image` is the photo displayed above the title; `edit` opens the form bound to the record (`?record=`), `delete` describes the removal. */
             'items' => $items,
+            /** Where the app reports the cards that appeared on screen, which count a view; absent: nothing reported (decision 2026-12-20-vues-reelles). */
+            ...(($seen = $this->resource->seen()) === null ? [] : ['seen' => $seen]),
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
@@ -90,25 +91,49 @@ class OfferCountersApiTest extends AuthFilamentTestCase
         $this->assertSame('2 annonces', $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.heading.title'));
     }
 
-    public function test_the_search_and_the_home_count_a_view_except_for_the_owner(): void
+    /** Les cartes vues à l'écran, signalées par l'app (décision 2026-12-20-vues-reelles). */
+    private function seen(?User $user, string $zone, Offer ...$offers): TestResponse
+    {
+        $request = $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
+        $this->app['auth']->forgetGuards();
+        if ($user !== null) {
+            $request = $request->withToken($user->createToken('iPhone')->plainTextToken);
+        }
+
+        return $request->postJson('/api/v1/offers/views', ['zone' => $zone, 'ids' => array_map(fn (Offer $offer): int => (int) $offer->getKey(), $offers)]);
+    }
+
+    public function test_a_card_seen_on_screen_counts_a_view_except_for_the_owner(): void
     {
         $owner = $this->member();
         $mine = $this->offer(['user_id' => $owner->getKey()]);
         $other = $this->offer();
         $draft = $this->offer(['status' => 'draft']);
 
-        // La recherche, puis l'accueil : les villes et « À la une » (2 offres, les deux y sont).
-        $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk();
-        $this->api(null, 'GET', '/api/v1/home')->assertOk();
+        // La recherche et l'accueil servent où signaler leurs cartes vues, sans compter de vue (décision
+        // 2026-12-20-vues-reelles).
+        $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'search'], $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.seen'));
+        $home = $this->api(null, 'GET', '/api/v1/home')->assertOk()->json('data');
+        $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'featured'], $home['featured_seen']);
+        $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'region'], $home['carousels'][0]['seen']);
+        $this->assertSame([0, 0], $this->counters($other));
+
+        // Vues dans la recherche, un carrousel et « À la une » : une vue à chaque fois ; un brouillon, rien.
+        $this->seen(null, 'search', $mine, $other, $draft)->assertNoContent();
+        $this->seen(null, 'region', $mine, $other)->assertNoContent();
+        $this->seen(null, 'featured', $mine, $other)->assertNoContent();
         $this->assertSame([3, 0], $this->counters($other));
         $this->assertSame([3, 0], $this->counters($mine));
         $this->assertSame([0, 0], $this->counters($draft));
 
         // Son propriétaire ne compte pas de vue pour elle.
-        $this->api($owner, 'GET', '/api/v1/lists/offer.browse')->assertOk();
-        $this->api($owner, 'GET', '/api/v1/home')->assertOk();
+        $this->seen($owner, 'search', $mine, $other)->assertNoContent();
         $this->assertSame([3, 0], $this->counters($mine));
-        $this->assertSame([6, 0], $this->counters($other));
+        $this->assertSame([4, 0], $this->counters($other));
+
+        // Une zone inconnue, plus de 50 cartes d'un coup : refusé.
+        $this->seen(null, 'ailleurs', $other)->assertUnprocessable();
+        $this->postJson('/api/v1/offers/views', ['zone' => 'search', 'ids' => range(1, 51)])->assertUnprocessable();
     }
 
     public function test_a_touched_card_counts_a_click_except_for_the_owner_and_the_detail_counts_nothing(): void

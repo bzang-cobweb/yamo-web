@@ -44,6 +44,24 @@ class OfferController
     }
 
     /**
+     * Des cartes apparues à l'écran (`zone` : un carrousel d'une région, « À la une », la recherche ; `ids`) : une vue
+     * chacune, sauf pour son propriétaire (décision 2026-12-20-vues-reelles). Sans connexion possible.
+     *
+     * @unauthenticated
+     */
+    public function views(Request $request, OfferCounterService $offerCounterService): Response
+    {
+        $data = $request->validate([
+            'zone' => ['required', 'string', 'in:'.implode(',', OfferCounterService::SEEN_ZONES)],
+            'ids' => ['required', 'array', 'max:'.OfferCounterService::SEEN_MAX],
+            'ids.*' => ['integer'],
+        ]);
+        $offerCounterService->seen($data['ids'], $request->user('sanctum'), $data['zone']);
+
+        return response()->noContent();
+    }
+
+    /**
      * La fiche d'une offre, ouverte sans connexion : publiée et du pays courant ;
      * le propriétaire connecté voit aussi la sienne en brouillon ou archivée.
      * Toute autre offre répond 404.

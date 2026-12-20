@@ -268,8 +268,10 @@ return [
         // Les deux zones de mise en avant de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).
         'zone_featured' => 'Bloc « À la une » sur 30 jours',
         'zone_boosted' => 'En vedette dans la région sur 30 jours',
-        'appearances' => '{0} Aucune apparition|{1} :count apparition|[2,*] :count apparitions',
-        'openings' => '{0} aucune ouverture|{1} :count ouverture|[2,*] :count ouvertures',
+        // « Vues » plutôt qu'« apparitions » (« faire pareil pour apparition en vues »).
+        'appearances' => '{0} Aucune vue|{1} :count vue|[2,*] :count vues',
+        // « Clics » plutôt qu'« ouvertures » (« renommer ouvertures en clics »).
+        'openings' => '{0} aucun clic|{1} :count clic|[2,*] :count clics',
         'recent' => ':total au total · :month sur 30 jours',
         'conversion' => 'Réservations sur 30 jours',
         'bookings' => '{0} Aucune|{1} 1 réservation|[2,*] :count réservations',

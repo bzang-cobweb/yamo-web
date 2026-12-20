@@ -20,8 +20,10 @@ return [
         // Le total, puis les 30 derniers jours, pas 7 (« je ne veux pas la statistique sur 7 jours ») (décision 2026-12-20-statistiques-partenaires-par-jour).
         'recent' => ':total au total · :month sur 30 jours',
         'home_stats' => "Carrousel de l'accueil sur 30 jours",
-        'appearances' => '{0} Aucune apparition|{1} :count apparition|[2,*] :count apparitions',
-        'openings' => '{0} aucune ouverture|{1} :count ouverture|[2,*] :count ouvertures',
+        // « Vues » plutôt qu'« apparitions » (« faire pareil pour apparition en vues »).
+        'appearances' => '{0} Aucune vue|{1} :count vue|[2,*] :count vues',
+        // « Clics » plutôt qu'« ouvertures » (« renommer ouvertures en clics »).
+        'openings' => '{0} aucun clic|{1} :count clic|[2,*] :count clics',
         'clicks' => 'Clics',
         // La recherche de la liste des membres (décision 2026-11-27-membres-recherche).
         'members_search' => 'Rechercher un membre',

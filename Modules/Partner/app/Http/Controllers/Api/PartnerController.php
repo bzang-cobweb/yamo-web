@@ -26,7 +26,29 @@ class PartnerController
     public function index(Request $request, PartnerService $partnerService): AnonymousResourceCollection
     {
         return PartnerResource::collection($partnerService->shown($request->user('sanctum')))
-            ->additional(['meta' => ['become' => (new PartnerListing($request->user('sanctum')))->footer()]]);
+            ->additional(['meta' => [
+                'become' => (new PartnerListing($request->user('sanctum')))->footer(),
+                // Où l'app signale les logos vus à l'écran (décision 2026-12-20-vues-reelles).
+                'seen' => PartnerService::seenTarget(PartnerService::SEEN_HOME),
+            ]]);
+    }
+
+    /**
+     * Des partenaires apparus à l'écran (`zone` : le carrousel de l'accueil ou la page « Partenaires » ; `ids`) : une vue
+     * chacun, sauf pour ses propres comptes (décision 2026-12-20-vues-reelles). Sans connexion possible.
+     *
+     * @unauthenticated
+     */
+    public function views(Request $request, PartnerService $partnerService): Response
+    {
+        $data = $request->validate([
+            'zone' => ['required', 'string', 'in:'.PartnerService::SEEN_HOME.','.PartnerService::SEEN_LIST],
+            'ids' => ['required', 'array', 'max:'.PartnerService::SEEN_MAX],
+            'ids.*' => ['integer'],
+        ]);
+        $partnerService->seen($data['ids'], $request->user('sanctum'), $data['zone'] === PartnerService::SEEN_HOME);
+
+        return response()->noContent();
     }
 
     /**

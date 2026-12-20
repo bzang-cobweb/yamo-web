@@ -166,7 +166,7 @@ class HomeApiTest extends TestCase
 
     public function test_no_city_no_carousel(): void
     {
-        $this->home()->assertOk()->assertExactJson(['data' => ['featured' => [], 'carousels' => []]]);
+        $this->home()->assertOk()->assertExactJson(['data' => ['featured' => [], 'featured_seen' => ['endpoint' => '/v1/offers/views', 'zone' => 'featured'], 'carousels' => []]]);
     }
 
     /**

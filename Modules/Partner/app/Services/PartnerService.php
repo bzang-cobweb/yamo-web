@@ -30,8 +30,7 @@ class PartnerService
     /**
      * Des partenaires visibles tirés au hasard, autant que réglé dans « Application » (décision
      * 2026-11-23-accueil-nombres-reglables), puis rangés dans l'ordre du back-office (décision
-     * 2026-11-23-partenaires-triables), les vedettes d'abord (décision 2026-11-25-vedettes-d-abord) ; chacun compte une vue, sauf pour ses propres comptes (décision
-     * 2026-11-25-compteurs-partenaires).
+     * 2026-11-23-partenaires-triables), les vedettes d'abord (décision 2026-11-25-vedettes-d-abord). Leurs vues se comptent quand l'app les voit (décision 2026-12-20-vues-reelles).
      *
      * @return Collection<int, Partner>
      */
@@ -46,11 +45,39 @@ class PartnerService
         $partners = $featured->sortBy(fn (Partner $partner): array => [-(int) $partner->featuredPack?->expires_at?->getTimestamp(), (int) $partner->position, (int) $partner->getKey()])
             ->concat($others->sortBy([['position', 'asc'], ['id', 'asc']]))
             ->values();
-        // Leurs apparitions dans le carrousel de l'accueil, aussi jour par jour (décision
-        // 2026-12-20-statistiques-carrousel-partenaires).
-        $this->countViews($partners, $viewer, home: true);
+        // Leurs vues se comptent quand l'app voit leur logo apparaître (décision 2026-12-20-vues-reelles).
 
         return $partners;
+    }
+
+    /** Le carrousel de l'accueil et la page « Partenaires », où l'app signale les partenaires vus. */
+    public const SEEN_HOME = 'home';
+
+    public const SEEN_LIST = 'list';
+
+    /** Au plus ce nombre de partenaires par signalement. */
+    public const SEEN_MAX = 50;
+
+    /** L'adresse servie avec le carrousel ou la page, où l'app signale les partenaires vus. */
+    public static function seenTarget(string $zone): array
+    {
+        return ['endpoint' => '/v1/partners/views', 'zone' => $zone];
+    }
+
+    /**
+     * Des partenaires apparus à l'écran (décision 2026-12-20-vues-reelles) : une vue chacun, parmi les partenaires
+     * visibles ; dans le carrousel de l'accueil, aussi là (décision 2026-12-20-statistiques-carrousel-partenaires).
+     *
+     * @param  list<int>  $ids
+     */
+    public function seen(array $ids, ?Authenticatable $viewer, bool $home): void
+    {
+        $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, self::SEEN_MAX);
+        if ($ids === []) {
+            return;
+        }
+
+        $this->countViews(Partner::query()->visible()->whereKey($ids)->get(['id']), $viewer, $home);
     }
 
     /**
