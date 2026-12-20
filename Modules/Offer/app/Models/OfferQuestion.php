@@ -5,6 +5,7 @@ namespace Modules\Offer\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -78,9 +79,14 @@ class OfferQuestion extends Model implements Conversable
         return (string) __('offer::message.notify.title');
     }
 
-    /** Tant que l'offre s'ouvre aux autres. */
+    /** Tant que l'offre s'ouvre aux autres, et que ni l'un ni l'autre n'a bloqué l'autre. */
     public function acceptsMessages(string $topic): bool
     {
-        return $topic === Conversation::TOPIC_QUESTION && $this->offer !== null && ! $this->offer->trashed() && $this->offer->isViewableByOthers();
+        if ($topic !== Conversation::TOPIC_QUESTION || $this->offer === null || $this->offer->trashed() || ! $this->offer->isViewableByOthers()) {
+            return false;
+        }
+
+        // Plus de message entre deux membres en blocage (contrat 2026-12-20-bloquer-un-membre).
+        return ! MemberBlock::between((int) $this->user_id, (int) $this->offer->user_id);
     }
 }

@@ -61,6 +61,7 @@ return [
         'details' => 'Meine Angaben',
         'privacy' => 'Datenschutz',
         'reports' => 'Meine Meldungen',
+        'blockedMembers' => 'Blockierte Mitglieder',
         'identity' => 'Identifizierung',
         'password' => 'Passwort',
         'preferences' => 'Einstellungen',

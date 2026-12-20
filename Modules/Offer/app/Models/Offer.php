@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Number;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -574,6 +575,11 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         // 2026-12-20-suspension-et-suite-des-signalements).
         $query->viewableByOthers()->inDisplayPeriod()
             ->whereHas('user', fn (Builder $owner) => $owner->notSuspended());
+        // Ni celles d'un membre en blocage avec le lecteur, dans un sens ou l'autre (contrat 2026-12-20-bloquer-un-membre).
+        $blocked = MemberBlock::idsBetweenViewer();
+        if ($blocked !== []) {
+            $query->whereNotIn($query->qualifyColumn('user_id'), $blocked);
+        }
     }
 
     /** Publiée : sa période d'affichage est posée si elle manque ou est finie (décision 2026-12-03-periode-a-la-publication). */
@@ -854,6 +860,11 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         }
         // Son auteur suspendu : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
         if ($this->user?->isSuspended() === true) {
+            return false;
+        }
+        // Son auteur en blocage avec le lecteur : comme hors période, sa fiche dit « Plus disponible » (contrat
+        // 2026-12-20-bloquer-un-membre).
+        if (in_array((int) $this->user_id, MemberBlock::idsBetweenViewer(), true)) {
             return false;
         }
 

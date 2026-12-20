@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Filament\Resources\UserResource;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 
 /**
@@ -63,6 +64,10 @@ abstract class MemberReportInfolist
                         TextEntry::make('note')
                             ->label(__('auth::report.note'))
                             ->placeholder('—'),
+                        // Son auteur a-t-il aussi bloqué le membre ? (contrat 2026-12-20-bloquer-un-membre)
+                        TextEntry::make('reporter_blocked')
+                            ->label(__('auth::block.report_blocked'))
+                            ->state(fn (MemberReport $record): string => (string) __(MemberBlock::has((int) $record->reporter_id, (int) $record->reported_id) ? 'auth::block.yes' : 'auth::block.no')),
                         // Ses autres signalements, vers la liste filtrée sur ce membre.
                         TextEntry::make('others')
                             ->label(__('auth::report.others'))

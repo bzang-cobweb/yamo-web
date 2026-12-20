@@ -19,9 +19,11 @@ use Modules\Auth\Forms\PreferencesForm;
 use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\ResidenceForm;
+use Modules\Auth\Lists\BlockedMemberListing;
 use Modules\Auth\Lists\MemberReportListing;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
@@ -66,6 +68,8 @@ enum ProfileMenuKey: string
     case PERSONAL_DATA = 'personal-data';
     /** « Mes signalements », s'il en a fait (contrat 2026-12-20-suivi-des-signalements). */
     case REPORTS = 'reports';
+    /** « Membres bloqués », s'il en a bloqué (contrat 2026-12-20-bloquer-un-membre). */
+    case BLOCKED = 'blocked-members';
     case DELETE_ACCOUNT = 'delete-account';
     /** Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements). */
     case LEGAL = 'legal';
@@ -112,6 +116,7 @@ enum ProfileMenuKey: string
             // Les numéros supplémentaires (décision 2026-11-29-numero-et-numeros-supplementaires).
             self::EXTRA_PHONES => UserPhoneListing::class,
             self::REPORTS => MemberReportListing::class,
+            self::BLOCKED => BlockedMemberListing::class,
             default => null,
         };
     }
@@ -194,6 +199,7 @@ enum ProfileMenuKey: string
             self::PROFILE_VISIBILITY => ['eye', 'visibility'],
             self::PERSONAL_DATA => ['square.and.arrow.down', 'download'],
             self::REPORTS => ['exclamationmark.bubble', 'report'],
+            self::BLOCKED => ['hand.raised', 'block'],
             self::DELETE_ACCOUNT => ['trash', 'delete'],
             self::LEGAL => ['doc.text', 'description'],
             self::NOTIFICATIONS => ['bell', 'notifications'],
@@ -205,7 +211,8 @@ enum ProfileMenuKey: string
     }
 
     /**
-     * Proposé à ce compte : « Mes signalements » seulement s'il en a fait (contrat 2026-12-20-suivi-des-signalements).
+     * Proposé à ce compte : « Mes signalements » seulement s'il en a fait (contrat 2026-12-20-suivi-des-signalements),
+     * « Membres bloqués » seulement s'il en a bloqué (contrat 2026-12-20-bloquer-un-membre).
      */
     public function isAvailableFor(User $user): bool
     {
@@ -213,7 +220,11 @@ enum ProfileMenuKey: string
             return false;
         }
 
-        return $this !== self::REPORTS || MemberReport::query()->where('reporter_id', $user->getKey())->exists();
+        return match ($this) {
+            self::REPORTS => MemberReport::query()->where('reporter_id', $user->getKey())->exists(),
+            self::BLOCKED => MemberBlock::query()->where('blocker_id', $user->getKey())->exists(),
+            default => true,
+        };
     }
 
     /**
@@ -248,6 +259,7 @@ enum ProfileMenuKey: string
             self::PROFILE_VISIBILITY => 'profileVisibility',
             self::PERSONAL_DATA => 'personalData',
             self::REPORTS => 'reports',
+            self::BLOCKED => 'blockedMembers',
             self::DELETE_ACCOUNT => 'deleteAccount',
             self::LEGAL => 'legal',
             self::NOTIFICATIONS => 'notifications',
@@ -277,6 +289,7 @@ enum ProfileMenuKey: string
             self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY], ['app' => config('app.name')]),
             self::PERSONAL_DATA => __('auth::mobile.profile.privacyLines.personalData'),
             self::REPORTS => self::reports($user),
+            self::BLOCKED => trans_choice('auth::block.members_count', $count = MemberBlock::query()->where('blocker_id', $user->getKey())->count(), ['count' => $count]),
             self::LEGAL => __('auth::mobile.profile.privacyLines.legal', ['version' => $user->terms_version ?? LegalDocuments::version()]),
             self::DELETE_ACCOUNT => __('auth::mobile.profile.privacyLines.deleteAccount', ['days' => (int) config('auth.account_deletion.grace_days')]),
             default => null,

@@ -6,7 +6,9 @@ use Bza\Form\Support\AppScreen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Forms\MemberBlockForm;
 use Modules\Auth\Forms\MemberReportForm;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Offer\Models\Booking;
@@ -30,17 +32,32 @@ class MemberController
         // Suspendu : sa page ne s'ouvre plus pour les autres (contrat 2026-12-20-suspension-et-suite-des-signalements).
         abort_if($member->isSuspended() && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
+        $booking = self::booking($request, $viewer, $member);
+        // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux, qui continue : bloqué
+        // par ce membre, sa page ne s'ouvre plus, comme un compte suspendu ; l'ayant bloqué, le minimum et « Débloquer ».
+        $blocks = $viewer instanceof User && $booking === null && ! $viewer->is($member);
+        abort_if($blocks && MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey()), 404);
+        $blocked = $blocks && MemberBlock::has((int) $viewer->getKey(), (int) $member->getKey());
 
         // Caché à ce compte (sa « Visibilité du profil ») : le minimum plutôt qu'une erreur (décision
         // 2026-12-19-profil-minimal).
-        $profile = $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
-            ? $this->profile->show($member, $locale, $viewer, self::booking($request, $viewer, $member))
-            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, self::booking($request, $viewer, $member));
+        $profile = ! $blocked && $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
+            ? $this->profile->show($member, $locale, $viewer, $booking)
+            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, $booking);
+        if ($blocked) {
+            $profile['description'] = (string) __('auth::block.you_blocked');
+        }
         // « Signaler », en bas de sa page et de son panneau, pour un autre compte connecté (décision
         // 2026-12-20-signaler-un-membre).
         // Déjà signalé par ce compte : « Voir mon signalement », qui ouvre son fil (contrat 2026-12-20-suivi-des-signalements).
         $profile['report'] = $viewer instanceof User && ! $viewer->is($member) ? self::report($viewer, $member) : null;
-        if ($request->boolean('panel')) {
+        // Les liens du bas, dans l'ordre : « Signaler » (ou « Voir mon signalement »), « Bloquer » (ou « Débloquer ») ;
+        // l'app les affiche sans les connaître (contrat 2026-12-20-bloquer-un-membre).
+        $profile['links'] = $viewer instanceof User && ! $viewer->is($member) ? array_values(array_filter([
+            $blocked ? null : $profile['report'],
+            ['label' => (string) __($blocked ? 'auth::block.unblock' : 'auth::block.block'), 'form' => MemberBlockForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => AppScreen::SHEET],
+        ])) : [];
+        if ($request->boolean('panel') && ! $blocked) {
             $profile['description'] = null;
             // Ses notes en texte, pas en lien (« quand on clique sur client ou annonceur : on affiche les 2 notes comme
             // texte pas comme lien », décision 2026-12-19-telephone-sans-email) ; le téléphone garde son lien d'appel.

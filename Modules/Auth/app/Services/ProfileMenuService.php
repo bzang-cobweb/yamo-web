@@ -55,6 +55,8 @@ class ProfileMenuService
             ProfileMenuKey::PERSONAL_DATA,
             // Ses signalements, s'il en a fait (contrat 2026-12-20-suivi-des-signalements).
             ProfileMenuKey::REPORTS,
+            // Les membres qu'il a bloqués, s'il en a (contrat 2026-12-20-bloquer-un-membre).
+            ProfileMenuKey::BLOCKED,
             // Les textes juridiques, avant la suppression (décision 2026-11-29-consentements).
             ProfileMenuKey::LEGAL,
             ProfileMenuKey::DELETE_ACCOUNT,

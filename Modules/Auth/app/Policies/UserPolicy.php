@@ -3,6 +3,7 @@
 namespace Modules\Auth\Policies;
 
 use Filament\Facades\Filament;
+use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
@@ -42,6 +43,15 @@ class UserPolicy
 
         // Site et API : chacun voit son propre compte.
         return $model->is($user);
+    }
+
+    /**
+     * Bloquer ou débloquer `$member` depuis l'app (contrat 2026-12-20-bloquer-un-membre) : tout compte connecté, pas
+     * soi-même (404).
+     */
+    public function block(User $user, User $member): Response
+    {
+        return $user->is($member) ? Response::denyAsNotFound() : Response::allow();
     }
 
     /**

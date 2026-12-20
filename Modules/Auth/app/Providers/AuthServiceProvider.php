@@ -23,6 +23,7 @@ use Modules\Auth\Forms\ForgotPasswordForm;
 use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\LoginForm;
+use Modules\Auth\Forms\MemberBlockForm;
 use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Forms\MemberReportMessageForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
@@ -41,6 +42,7 @@ use Modules\Auth\Forms\ResidenceForm;
 use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Forms\UserAddressForm;
 use Modules\Auth\Forms\UserPhoneForm;
+use Modules\Auth\Lists\BlockedMemberListing;
 use Modules\Auth\Lists\MemberReportListing;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
@@ -102,6 +104,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(MemberReportForm::class);
         // Écrire à l'équipe dans le fil de son signalement (contrat 2026-12-20-suivi-des-signalements).
         $registry->register(MemberReportMessageForm::class);
+        // « Bloquer » / « Débloquer » un membre (contrat 2026-12-20-bloquer-un-membre).
+        $registry->register(MemberBlockForm::class);
         $registry->register(RegisterStartForm::class);
         $registry->register(PersonalInfoForm::class);
         $registry->register(PreferredNameForm::class);
@@ -134,6 +138,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(UserPhoneListing::class);
         // « Mes signalements » (contrat 2026-12-20-suivi-des-signalements).
         $this->app->make(ListingRegistry::class)->register(MemberReportListing::class);
+        // « Membres bloqués » (contrat 2026-12-20-bloquer-un-membre).
+        $this->app->make(ListingRegistry::class)->register(BlockedMemberListing::class);
         // Le fil d'un signalement, sous son type court (décision 2026-12-16-types-des-conversations).
         Conversation::subjectType('member_report', MemberReport::class);
         // « Signalements » dans « Concerne » de « Messages », après les annonces et les partenaires, et son statut

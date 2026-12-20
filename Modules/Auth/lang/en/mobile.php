@@ -61,6 +61,7 @@ return [
         'details' => 'My details',
         'privacy' => 'Privacy',
         'reports' => 'My reports',
+        'blockedMembers' => 'Blocked members',
         'identity' => 'Identification',
         'password' => 'Password',
         'preferences' => 'Preferences',

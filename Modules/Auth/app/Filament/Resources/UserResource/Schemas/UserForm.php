@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Forms\PersonalInfoForm;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\AvatarService;
 use Modules\Auth\Services\IdentityDocumentService;
@@ -46,6 +47,7 @@ abstract class UserForm
                         static::getGeneralTab(),
                         static::getIdentityTab(),
                         static::getSuspensionTab(),
+                        static::getBlocksTab(),
                         static::getAccessTab(),
                     ]),
             ]);
@@ -179,6 +181,27 @@ abstract class UserForm
                 TextEntry::make('suspension_reason')
                     ->label(__('auth::user.suspension_reason'))
                     ->columnSpanFull(),
+            ]);
+    }
+
+    /**
+     * Ses blocages, quand il en a (contrat 2026-12-20-bloquer-un-membre) : combien de membres il a bloqués, par combien il
+     * est bloqué ; pour information, l'équipe n'a rien à faire.
+     */
+    public static function getBlocksTab(): Tab
+    {
+        $count = fn (string $column, ?User $record): int => $record === null ? 0 : MemberBlock::query()->where($column, $record->getKey())->count();
+        $members = fn (int $count): string => trans_choice('auth::block.members_count', $count, ['count' => $count]);
+
+        return Tab::make(__('auth::block.list'))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($count('blocker_id', $record) + $count('blocked_id', $record)) > 0)
+            ->schema([
+                TextEntry::make('blocks')
+                    ->label(__('auth::block.admin_blocks'))
+                    ->state(fn (?User $record): string => $members($count('blocker_id', $record))),
+                TextEntry::make('blocked_by')
+                    ->label(__('auth::block.admin_blocked_by'))
+                    ->state(fn (?User $record): string => $members($count('blocked_id', $record))),
             ]);
     }
 
