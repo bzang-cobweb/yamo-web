@@ -767,10 +767,12 @@ class BookingThreadTest extends TestCase
         $leave = $call($this->owner, 'GET', "/forms/offer.booking.review-guest?record={$booking->getKey()}")->assertOk()->json('data');
         $this->assertSame(['Inviter à donner un avis', null, null, 'center'], [$invite['navigation_title'], $invite['title'], $invite['subtitle'], $invite['title_align']]);
         $this->assertSame($leave['avatar'], $invite['avatar']);
-        // Le titre de l'offre avant les dates, sous le voyageur, plus sous la barre (décision
-        // 2026-12-18-avis-hote-titre-avant-dates).
-        $this->assertSame([null, null], [$leave['navigation_subtitle'] ?? null, $invite['navigation_subtitle'] ?? null]);
-        $this->assertStringStartsWith(OfferCardTitle::of($booking->offer, 'fr')[0]."\n", $invite['avatar']['subtitle']);
+        // Le titre de l'annonce sous la barre, dans les deux (décision 2026-12-20-avis-hote-titre-sous-la-barre).
+        $this->assertNotNull($invite['navigation_subtitle'] ?? null);
+        $this->assertSame($leave['navigation_subtitle'], $invite['navigation_subtitle']);
+        // Sous le voyageur, les dates seules ; le titre de l'annonce est sous la barre.
+        $this->assertSame(OfferCardTitle::of($booking->offer, 'fr')[0], $invite['navigation_subtitle']);
+        $this->assertStringNotContainsString(OfferCardTitle::of($booking->offer, 'fr')[0], $invite['avatar']['subtitle']);
         $this->assertSame((string) $this->guest->display_name, $invite['avatar']['name']);
         // Un message facultatif, cité dans l'invitation (décision 2026-12-08-inviter-avis-message).
         $this->assertSame(['message', 'textarea', false], [$invite['fields'][0]['name'], $invite['fields'][0]['type'], (bool) ($invite['fields'][0]['required'] ?? false)]);

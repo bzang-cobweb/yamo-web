@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-20-avis-hote-titre-sous-la-barre.md
+
 # Avis de l'hôte : le titre de l'annonce avant les dates
 
 - **Date** : 2026-12-18
