@@ -8,6 +8,7 @@ use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferQuestion;
@@ -112,6 +113,23 @@ class MemberBlockApiTest extends TestCase
         $this->assertFalse($question->fresh()->acceptsMessages('question'));
         // Leur réservation continue : son panneau, ouvert depuis elle, s'ouvre encore.
         $this->api($guest, 'GET', "/members/{$host->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk();
+        // L'hôte, qui a bloqué, ouvre le client depuis la réservation : le panneau normal, sans lien en bas ; sur sa page,
+        // « Débloquer ».
+        $panel = $this->api($host, 'GET', "/members/{$guest->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk()->json('data');
+        $this->assertSame([[], null], [$panel['links'], $panel['report']]);
+        $this->assertSame(['Débloquer'], array_column($this->api($host, 'GET', "/members/{$guest->getKey()}")->assertOk()->json('data.links'), 'label'));
+
+        // En cours et acceptée : son téléphone, pour se joindre.
+        $guest->forceFill(['phone' => '+237690000077', 'phone_verified_at' => now()])->save();
+        $host->forceFill(['phone' => '+237690000088', 'phone_verified_at' => now()])->save();
+        $booking->forceFill(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => now()->addDays(3), 'check_out' => now()->addDays(5)])->save();
+        $facts = fn (): array => array_column($this->api($host, 'GET', "/members/{$guest->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk()->json('data.facts'), 'label');
+        $this->assertContains('Téléphone', $facts());
+        // Terminée, refusée, annulée : la réservation ne continue plus, le blocage s'applique aussi depuis elle, sans téléphone.
+        $booking->forceFill(['status' => BookingStatusEnum::REFUSED])->save();
+        $this->api($guest, 'GET', "/members/{$host->getKey()}?panel=1&booking={$booking->getKey()}")->assertNotFound();
+        $this->assertSame('Vous avez bloqué ce membre.', $this->api($host, 'GET', "/members/{$guest->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk()->json('data.description'));
+        $this->assertNotContains('Téléphone', $facts());
         $this->api($guest, 'GET', "/members/{$host->getKey()}")->assertNotFound();
     }
 }

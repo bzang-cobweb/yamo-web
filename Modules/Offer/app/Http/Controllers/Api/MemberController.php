@@ -11,6 +11,7 @@ use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
@@ -33,17 +34,23 @@ class MemberController
         abort_if($member->isSuspended() && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
         $booking = self::booking($request, $viewer, $member);
-        // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux, qui continue : bloqué
-        // par ce membre, sa page ne s'ouvre plus, comme un compte suspendu ; l'ayant bloqué, le minimum et « Débloquer ».
-        $blocks = $viewer instanceof User && $booking === null && ! $viewer->is($member);
+        // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux encore en cours (en
+        // attente, ou acceptée et pas terminée : son fil est ouvert), qui continue ; terminée, refusée, annulée ou expirée, le
+        // blocage s'applique (« dans une réservation terminée ou refusée on affiche toujours le membre bloqué »). Bloqué par
+        // ce membre, sa page ne s'ouvre plus, comme un compte suspendu ; l'ayant bloqué, le minimum.
+        $ongoing = $booking !== null && $booking->acceptsMessages(Conversation::TOPIC_BOOKING);
+        $blocks = $viewer instanceof User && ! $ongoing && ! $viewer->is($member);
         abort_if($blocks && MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey()), 404);
-        $blocked = $blocks && MemberBlock::has((int) $viewer->getKey(), (int) $member->getKey());
+        // Bloqué par ce compte : depuis une réservation entre eux aussi, le lien du bas dit « Débloquer ».
+        $hasBlocked = $viewer instanceof User && ! $viewer->is($member) && MemberBlock::has((int) $viewer->getKey(), (int) $member->getKey());
+        $blocked = $blocks && $hasBlocked;
 
         // Caché à ce compte (sa « Visibilité du profil ») : le minimum plutôt qu'une erreur (décision
         // 2026-12-19-profil-minimal).
         $profile = ! $blocked && $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
             ? $this->profile->show($member, $locale, $viewer, $booking)
-            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, $booking);
+            // Bloqué : le minimum, sans le téléphone d'une réservation qui ne continue plus.
+            : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, $blocked ? null : $booking);
         if ($blocked) {
             $profile['description'] = (string) __('auth::block.you_blocked');
         }
@@ -54,9 +61,15 @@ class MemberController
         // Les liens du bas, dans l'ordre : « Signaler » (ou « Voir mon signalement »), « Bloquer » (ou « Débloquer ») ;
         // l'app les affiche sans les connaître (contrat 2026-12-20-bloquer-un-membre).
         $profile['links'] = $viewer instanceof User && ! $viewer->is($member) ? array_values(array_filter([
-            $blocked ? null : $profile['report'],
-            ['label' => (string) __($blocked ? 'auth::block.unblock' : 'auth::block.block'), 'form' => MemberBlockForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => AppScreen::SHEET],
+            $hasBlocked ? null : $profile['report'],
+            ['label' => (string) __($hasBlocked ? 'auth::block.unblock' : 'auth::block.block'), 'form' => MemberBlockForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => AppScreen::SHEET],
         ])) : [];
+        if ($request->boolean('panel')) {
+            // Ni « Signaler » ni « Bloquer » dans son panneau : sur sa page seulement (« enlever les liens signaler et bloquer
+            // dans le panneau membre »).
+            $profile['report'] = null;
+            $profile['links'] = [];
+        }
         if ($request->boolean('panel') && ! $blocked) {
             $profile['description'] = null;
             // Ses notes en texte, pas en lien (« quand on clique sur client ou annonceur : on affiche les 2 notes comme

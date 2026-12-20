@@ -76,11 +76,11 @@ class MemberApiTest extends TestCase
         $viewer = User::factory()->create(['locale' => 'fr']);
         $get = fn (User $reader, string $query = ''): array => $this->actingAs($reader, 'sanctum')->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/members/{$member->getKey()}".$query)->assertOk()->json('data');
 
-        // Sur sa page et son panneau, « Signaler » ouvre son formulaire dans un panneau ; pas sur son propre profil.
-        foreach (['', '?panel=1'] as $query) {
-            $report = $get($viewer, $query)['report'];
-            $this->assertSame(['Signaler', 'sheet'], [$report['label'], $report['opens_in']]);
-        }
+        // Sur sa page, « Signaler » ouvre son formulaire dans un panneau ; pas dans son panneau (« enlever les liens signaler
+        // et bloquer dans le panneau membre »), ni sur son propre profil.
+        $report = $get($viewer)['report'];
+        $this->assertSame(['Signaler', 'sheet'], [$report['label'], $report['opens_in']]);
+        $this->assertSame([null, []], [$get($viewer, '?panel=1')['report'], $get($viewer, '?panel=1')['links']]);
         $this->assertNull($get($member)['report']);
 
         // Son formulaire : son nom en tête, quatre motifs (pas de « faux profil »), un message obligatoire.
@@ -99,13 +99,10 @@ class MemberApiTest extends TestCase
         $this->assertDatabaseHas('member_reports', ['reporter_id' => $viewer->getKey(), 'reported_id' => $member->getKey(), 'reason' => 'fraud', 'message' => "Paiement hors de l'app.", 'handled_at' => null]);
         $this->actingAs($member, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'other', 'message' => 'Moi.'])->assertNotFound();
 
-        // Déjà signalé : « Voir mon signalement » ouvre son fil, sur sa page et son panneau (contrat
-        // 2026-12-20-suivi-des-signalements).
+        // Déjà signalé : « Voir mon signalement » ouvre son fil, sur sa page (contrat 2026-12-20-suivi-des-signalements).
         $thread = MemberReport::query()->sole()->conversationFor();
-        foreach (['', '?panel=1'] as $query) {
-            $report = $get($viewer, $query)['report'];
-            $this->assertSame(['Voir mon signalement', '/conversations/'.$thread->uuid, 'page'], [$report['label'], $report['link'], $report['opens_in']]);
-        }
+        $report = $get($viewer)['report'];
+        $this->assertSame(['Voir mon signalement', '/conversations/'.$thread->uuid, 'page'], [$report['label'], $report['link'], $report['opens_in']]);
     }
 
     public function test_a_suspended_member_has_his_page_closed_and_his_offers_hidden_until_reactivated(): void

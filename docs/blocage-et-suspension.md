@@ -18,8 +18,8 @@ plus bas) ; signaler ne bloque rien.
 
 ### Où
 
-- **Bloquer** : le lien « Bloquer », en bas de la page d'un membre et de son panneau, à côté de « Signaler ». Il ouvre un
-  panneau de confirmation qui dit ce que fait le blocage.
+- **Bloquer** : le lien « Bloquer », en bas de la page d'un membre, à côté de « Signaler » (pas dans le panneau d'un
+  membre, ouvert depuis une réservation ou un fil). Il ouvre un panneau de confirmation qui dit ce que fait le blocage.
 - **Débloquer** : le même lien, devenu « Débloquer », sur la page du membre bloqué ; ou **Profil › Confidentialité ›
   Membres bloqués**, qui liste les membres bloqués et propose « Débloquer » pour chacun. Cette entrée n'apparaît que si
   le membre a bloqué quelqu'un.
@@ -40,8 +40,9 @@ Le blocage vaut **dans les deux sens** : l'un a bloqué l'autre, et ni l'un ni l
 ### Ce qui ne change pas
 
 - **Les réservations déjà faites continuent**, quel que soit leur état, avec leur fil de messages : un séjour en cours
-  doit pouvoir se dérouler. Ouvert depuis une de leurs réservations, le panneau de l'autre reste normal, téléphone
-  compris.
+  doit pouvoir se dérouler. Ouvert depuis une de leurs réservations **encore en cours** (en attente, ou acceptée et pas
+  terminée), le panneau de l'autre reste normal, téléphone compris ; terminée, refusée, annulée ou expirée, le blocage
+  s'applique aussi depuis elle.
 - Les avis déjà laissés restent.
 - Deux membres qui administrent le même partenaire continuent à se voir dans son espace et son fil.
 
