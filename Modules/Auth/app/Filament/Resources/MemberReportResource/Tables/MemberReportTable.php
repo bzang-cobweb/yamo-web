@@ -2,17 +2,16 @@
 
 namespace Modules\Auth\Filament\Resources\MemberReportResource\Tables;
 
-use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
+use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Models\MemberReport;
 
 /**
- * Les signalements, les plus récents d'abord, ceux à traiter par défaut (décision 2026-12-20-signaler-un-membre) : qui,
- * quel membre, le motif, le message ; « Marquer traité ».
+ * Les signalements, les plus récents d'abord, ceux à traiter par défaut (décision 2026-12-20-signaler-un-membre) : quand,
+ * quel membre, par qui, le motif, le statut ; la ligne ouvre son détail.
  */
 abstract class MemberReportTable
 {
@@ -32,11 +31,6 @@ abstract class MemberReportTable
                 TextColumn::make('reason')
                     ->label(__('auth::report.reason'))
                     ->state(fn (MemberReport $record): string => $record->reason->label()),
-                TextColumn::make('message')
-                    ->label(__('auth::report.message'))
-                    ->wrap()
-                    ->limit(200)
-                    ->placeholder('—'),
                 TextColumn::make('status')
                     ->label(__('auth::report.status'))
                     ->badge()
@@ -54,11 +48,10 @@ abstract class MemberReportTable
                     )
                     ->default(false),
             ])
-            ->recordActions([
-                Action::make('handle')
-                    ->label(__('auth::report.handle'))
-                    ->visible(fn (MemberReport $record): bool => $record->handled_at === null && (Auth::user()?->can('update', $record) ?? false))
-                    ->action(fn (MemberReport $record) => $record->forceFill(['handled_at' => now(), 'handled_by' => Auth::id()])->save()),
-            ]);
+            // La ligne ouvre son détail, avec le message et « Marquer traité » (« enlever la colonne message et le lien marqué
+            // traité de la liste, ouvrir une page de détail avec liens sur les 2 membres »).
+            ->recordUrl(fn (MemberReport $record): string => MemberReportResource::getUrl('view', ['record' => $record]))
+            // La suppression de plusieurs à la fois (« ajouter la suppression »).
+            ->toolbarActions(MemberReportResource::getBulkActions());
     }
 }

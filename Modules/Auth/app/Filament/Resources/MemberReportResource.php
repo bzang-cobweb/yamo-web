@@ -2,9 +2,13 @@
 
 namespace Modules\Auth\Filament\Resources;
 
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Auth\Filament\Resources\MemberReportResource\InfoLists\MemberReportInfolist;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ListMemberReports;
+use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
 use Modules\Auth\Filament\Resources\MemberReportResource\Tables\MemberReportTable;
 use Modules\Auth\Models\MemberReport;
 
@@ -20,6 +24,11 @@ class MemberReportResource extends AbstractAuthResource
 
     protected static ?int $navigationSort = 15;
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return MemberReportInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return MemberReportTable::configure($table);
@@ -29,7 +38,14 @@ class MemberReportResource extends AbstractAuthResource
     {
         return [
             'index' => ListMemberReports::route('/'),
+            'view' => ViewMemberReport::route('/{record}'),
         ];
+    }
+
+    /** Son titre : le membre signalé. */
+    public static function getRecordTitle(?Model $record): string
+    {
+        return $record instanceof MemberReport ? (string) $record->reported?->display_name : (string) __('auth::report.singular');
     }
 
     /** Ceux à traiter, dans le menu. */
