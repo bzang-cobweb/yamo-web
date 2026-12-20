@@ -162,7 +162,8 @@ class OfferPromotionPackTest extends TestCase
         $this->offer($this->member());
         $this->assertSame((string) $offer->getKey(), $this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.id'));
         $this->assertContains((string) $offer->getKey(), array_column($this->api(null, 'GET', '/api/v1/home')->json('data.featured'), 'id'));
-        $this->assertStringStartsWith("À la une jusqu'au", $this->links($owner, $offer)['offer_featured']['description']);
+        // Sa deuxième ligne : ses pastilles, « Expire le … » (décision 2026-12-20-mise-en-avant-ligne-expire).
+        $this->assertStringStartsWith('Expire', $this->links($owner, $offer)['offer_featured']['description']);
         // Sa page : sa période, et « Prolonger l'abonnement » en bas.
         $page = $this->promotionPage($owner, $offer, Offer::FEATURED);
         // Puis ses apparitions et ouvertures dans le bloc, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).

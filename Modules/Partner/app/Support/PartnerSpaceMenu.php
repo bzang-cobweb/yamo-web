@@ -398,12 +398,12 @@ final class PartnerSpaceMenu
         if ($pack === null && $extend === null) {
             return null;
         }
-        $line = implode(' · ', array_filter([
-            $pack === null ? (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.buy') : null,
-            $pack !== null && $pack->isRunning() ? (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')]) : null,
-            $pack !== null && ! $pack->isRunning() ? $pack->periodLabel($locale) : null,
-            $pack?->pendingSubscription() !== null ? (string) __('subscription::subscription.card_pending') : null,
-        ]));
+        // Avec un abonnement, ses pastilles, comme le lien « Abonnement » : « Expire le 14 janv. 2027 », « Expire dans 3
+        // jours », « Expiré le … », « Paiement en attente » (« 2ème ligne lien en vedette si date expire le xxxx »,
+        // décision 2026-12-20-mise-en-avant-ligne-expire).
+        $line = $pack === null
+            ? (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.buy')
+            : implode(' · ', array_column($pack->stateTags($locale), 'label'));
         $target = $pack === null && $extend !== null ? self::plansSheet($extend) : ['menu' => self::name($partner).'.featured'];
 
         return $this->entry('featured', (string) __('subscription::subscription.promotion.'.Partner::FEATURED.'.label'), ['ios' => 'star.circle', 'android' => 'workspace_premium'], $line, $target);

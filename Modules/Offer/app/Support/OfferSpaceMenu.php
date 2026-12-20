@@ -489,13 +489,12 @@ final class OfferSpaceMenu
         if ($pack === null && $extend === null) {
             return null;
         }
-        $pending = $pack?->pendingSubscription();
-        $line = implode(' · ', array_filter([
-            $pack === null ? (string) __('subscription::subscription.promotion.'.$type.'.buy') : null,
-            $pack !== null && $pack->isRunning() ? (string) __('subscription::subscription.promotion.'.$type.'.until', ['date' => $pack->expires_at->copy()->locale($locale)->isoFormat('ll')]) : null,
-            $pack !== null && ! $pack->isRunning() ? $pack->periodLabel($locale) : null,
-            $pending !== null ? (string) __('subscription::subscription.card_pending') : null,
-        ]));
+        // Avec un abonnement, ses pastilles, comme le lien « Abonnement » d'un partenaire : « Expire le 14 janv. 2027 »,
+        // « Expire dans 3 jours », « Expiré le … », « Paiement en attente » (« faire pareil pour à la une et en vedette dans
+        // la région », décision 2026-12-20-mise-en-avant-ligne-expire).
+        $line = $pack === null
+            ? (string) __('subscription::subscription.promotion.'.$type.'.buy')
+            : implode(' · ', array_column($pack->stateTags($locale), 'label'));
         // Sans abonnement encore : ses formules directement, dans un panneau, l'explication en tête (« pourquoi il y a 2
         // pages pour mettre à la une », décision 2026-12-19-mise-en-avant-directe) ; sinon sa page « Abonnement » (décision
         // 2026-12-18-mise-en-avant-page-abonnement).

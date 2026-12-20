@@ -361,7 +361,8 @@ class PartnerSpaceApiTest extends TestCase
         // Sa page « En vedette » : sa période, son paiement, ses statistiques du carrousel ; un autre administrateur la voit.
         $page = collect($this->asUser($admin)->getJson($menu.'.featured')->assertOk()->json('data'))->keyBy('key');
         $this->assertSame(['period', 'payment', 'home_stats'], array_values(array_intersect($page->keys()->all(), ['period', 'payment', 'home_stats'])));
-        $this->assertStringStartsWith("En vedette jusqu'au", $links($admin)['featured']['description']);
+        // Sa deuxième ligne : ses pastilles, « Expire le … » (décision 2026-12-20-mise-en-avant-ligne-expire).
+        $this->assertStringStartsWith('Expire', $links($admin)['featured']['description']);
         // Son type à lui reste `partner` : son abonnement normal n'est pas une mise en avant.
         $this->assertSame('partner', app(SubscribableTypes::class)->typeOf($partner));
         $this->assertFalse(app(SubscribableTypes::class)->isPacked('partner'));
