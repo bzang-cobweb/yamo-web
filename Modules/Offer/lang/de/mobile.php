@@ -32,4 +32,8 @@ return [
         // Le lien vers la fiche, sous les lignes d'une demande (décision 2026-11-20-lignes-demande).
         'view' => 'Angebot ansehen',
     ],
+    // La page d'un membre qui ne s'ouvre plus, compte suspendu (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'member' => [
+        'unavailable' => 'Dieses Profil ist nicht mehr verfügbar.',
+    ],
 ];

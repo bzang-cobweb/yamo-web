@@ -114,6 +114,8 @@ class MemberApiTest extends TestCase
         $this->assertNotContains((string) $offer->getKey(), $browse());
         $this->assertFalse($offer->fresh()->isVisibleToOthers());
         $this->assertTrue($offer->fresh()->isViewableByOthers());
+        // L'app dit pourquoi, par un texte servi.
+        $this->assertSame("Ce profil n'est plus disponible.", $this->withHeader('Accept-Language', 'fr')->getJson('/api/v1/messages')->assertOk()->json('data.messages')['member.unavailable']);
 
         // Réactivé : tout revient.
         app(SuspensionService::class)->reactivate($member->fresh());
