@@ -42,4 +42,17 @@ return [
         'suspended' => 'Konto gesperrt',
         'deleted' => 'Konto gelöscht',
     ],
+    // Les conversations entre les deux membres (contrat 2026-12-20-conversations-signalees).
+    'conversations' => 'Unterhaltungen zwischen ihnen',
+    'conversations_none' => 'Keine Unterhaltung zwischen ihnen.',
+    'conversation' => 'Unterhaltung',
+    'conversation_last' => 'letzte Nachricht am :date',
+    'conversation_reads' => 'Vom Team gelesen',
+    'conversation_read_only' => 'Nur lesen',
+    'conversation_read_only_help' => 'Die zwischen beiden Mitgliedern ausgetauschten Nachrichten, der Reihe nach. Hier kann nichts geschrieben werden und nichts wird für sie als gelesen markiert; Ihr Lesen wird bei der Meldung gespeichert.',
+    'conversation_empty' => 'Keine Nachrichten.',
+    'conversation_system' => 'Stay',
+    'conversation_read' => 'Lesen',
+    'conversation_reader' => 'Gelesen von',
+    'conversation_read_at' => 'Am',
 ];

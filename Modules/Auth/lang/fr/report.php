@@ -43,4 +43,17 @@ return [
         'suspended' => 'Compte suspendu',
         'deleted' => 'Compte supprimé',
     ],
+    // Les conversations entre les deux membres (contrat 2026-12-20-conversations-signalees).
+    'conversations' => 'Conversations entre eux',
+    'conversations_none' => 'Aucune conversation entre eux.',
+    'conversation' => 'Conversation',
+    'conversation_last' => 'dernier message le :date',
+    'conversation_reads' => 'Lectures par l\'équipe',
+    'conversation_read_only' => 'Lecture seule',
+    'conversation_read_only_help' => 'Les messages échangés entre les deux membres, dans l\'ordre. Rien ne s\'y écrit et rien n\'est marqué lu pour eux ; votre lecture est enregistrée sur le signalement.',
+    'conversation_empty' => 'Aucun message.',
+    'conversation_system' => 'Stay',
+    'conversation_read' => 'lecture',
+    'conversation_reader' => 'Lu par',
+    'conversation_read_at' => 'Le',
 ];

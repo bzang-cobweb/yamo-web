@@ -28,6 +28,15 @@ class MemberReportPolicy
         return $this->viewAny($user);
     }
 
+    /**
+     * Lire les conversations entre les deux membres (contrat 2026-12-20-conversations-signalees) : avec une permission à
+     * part, en plus de celle de lire le signalement.
+     */
+    public function viewConversations(User $user, MemberReport $report): bool
+    {
+        return $this->view($user, $report) && $user->hasPermissionTo(PermissionEnum::VIEW_REPORTED_CONVERSATIONS);
+    }
+
     public function create(User $user): bool
     {
         return false;

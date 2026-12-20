@@ -8,7 +8,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Filament\Resources\MemberReportResource\InfoLists\MemberReportInfolist;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ListMemberReports;
+use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ReadReportedConversation;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
+use Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers\ConversationReadsRelationManager;
 use Modules\Auth\Filament\Resources\MemberReportResource\Tables\MemberReportTable;
 use Modules\Auth\Models\MemberReport;
 
@@ -34,11 +36,19 @@ class MemberReportResource extends AbstractAuthResource
         return MemberReportTable::configure($table);
     }
 
+    /** Les lectures des conversations entre les deux membres (contrat 2026-12-20-conversations-signalees). */
+    public static function getRelations(): array
+    {
+        return [ConversationReadsRelationManager::class];
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListMemberReports::route('/'),
             'view' => ViewMemberReport::route('/{record}'),
+            // Une conversation entre les deux membres, en lecture seule (contrat 2026-12-20-conversations-signalees).
+            'conversation' => ReadReportedConversation::route('/{record}/conversations/{conversation}'),
         ];
     }
 

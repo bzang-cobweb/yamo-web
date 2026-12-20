@@ -70,5 +70,8 @@ return [
         'settings' => [
             'update' => 'Edit the application settings',
         ],
+        'conversations' => [
+            'view_reported' => 'Read conversations between a reported member and the reporter',
+        ],
     ],
 ];

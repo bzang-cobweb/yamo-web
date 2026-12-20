@@ -3,11 +3,14 @@
 namespace Modules\Auth\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Enums\MemberReportReasonEnum;
+use Modules\Conversation\Models\Conversation;
 
 /**
  * Le signalement d'un membre par un autre (décision 2026-12-20-signaler-un-membre) : vu et traité par l'équipe dans le
@@ -53,6 +56,34 @@ class MemberReport extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    /**
+     * Les conversations où le membre signalé et l'auteur du signalement sont tous deux participants, de groupe comprises,
+     * les plus récentes d'abord (contrat 2026-12-20-conversations-signalees).
+     *
+     * @return Collection<int, Conversation>
+     */
+    public function conversationsBetween(): Collection
+    {
+        return Conversation::query()
+            ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reporter_id))
+            ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reported_id))
+            ->orderByDesc('last_message_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /** L'une d'elles, par son uuid, sinon `null` : aucune autre conversation ne se lit depuis ce signalement. */
+    public function conversationBetween(string $uuid): ?Conversation
+    {
+        return $this->conversationsBetween()->firstWhere('uuid', $uuid);
+    }
+
+    /** @return HasMany<MemberReportConversationRead, $this> ses lectures au back-office, les plus récentes d'abord */
+    public function conversationReads(): HasMany
+    {
+        return $this->hasMany(MemberReportConversationRead::class)->orderByDesc('read_at')->orderByDesc('id');
     }
 
     /** Les autres signalements du même membre. */

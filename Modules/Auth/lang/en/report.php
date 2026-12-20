@@ -42,4 +42,17 @@ return [
         'suspended' => 'Account suspended',
         'deleted' => 'Account deleted',
     ],
+    // Les conversations entre les deux membres (contrat 2026-12-20-conversations-signalees).
+    'conversations' => 'Conversations between them',
+    'conversations_none' => 'No conversation between them.',
+    'conversation' => 'Conversation',
+    'conversation_last' => 'last message on :date',
+    'conversation_reads' => 'Read by the team',
+    'conversation_read_only' => 'Read only',
+    'conversation_read_only_help' => 'The messages exchanged between both members, in order. Nothing can be written here and nothing is marked as read for them; your reading is recorded on the report.',
+    'conversation_empty' => 'No messages.',
+    'conversation_system' => 'Stay',
+    'conversation_read' => 'reading',
+    'conversation_reader' => 'Read by',
+    'conversation_read_at' => 'On',
 ];

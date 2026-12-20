@@ -70,5 +70,8 @@ return [
         'settings' => [
             'update' => 'Einstellungen der Anwendung bearbeiten',
         ],
+        'conversations' => [
+            'view_reported' => 'Unterhaltungen zwischen einem gemeldeten Mitglied und dem Meldenden lesen',
+        ],
     ],
 ];

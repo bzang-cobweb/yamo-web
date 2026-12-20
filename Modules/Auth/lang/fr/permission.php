@@ -70,5 +70,8 @@ return [
         'settings' => [
             'update' => 'Modifier les réglages de l\'application',
         ],
+        'conversations' => [
+            'view_reported' => 'Lire les conversations entre un membre signalé et l\'auteur du signalement',
+        ],
     ],
 ];

@@ -57,6 +57,10 @@ enum PermissionEnum: string
 
     case UPDATE_SETTINGS = 'settings.update';
 
+    // Lire les conversations entre un membre signalé et l'auteur du signalement (contrat
+    // 2026-12-20-conversations-signalees).
+    case VIEW_REPORTED_CONVERSATIONS = 'conversations.view_reported';
+
     public function label(): string
     {
         return __('auth::permission.names.'.$this->value);
