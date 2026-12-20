@@ -1,0 +1,20 @@
+# Documentation de Stay
+
+Stay met en relation des membres qui proposent des logements (à louer, meublés ou non, ou à vendre) et des membres qui
+les cherchent, dans un pays donné. L'app mobile affiche ce que le serveur lui sert ; le back-office permet à l'équipe de
+suivre les annonces, les réservations, les abonnements et les comptes.
+
+Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans le code. Chacune répond à une question.
+
+## Réservations
+
+- [Les cartes de réservations](reservations-cartes.md) — que montre une carte de réservation, pour chaque acteur (client,
+  annonceur) et chaque période (à venir, en cours, passée) ?
+- [Les rappels des réservations](reservations-rappels.md) — quels messages le système envoie-t-il de lui-même autour d'une
+  réservation, à qui et quand ?
+- [Les avis](avis.md) — qui peut donner un avis après une réservation, quand, et qui le lit ?
+
+## Membres et modération
+
+- [Bloquer un membre, suspendre un compte](blocage-et-suspension.md) — que se passe-t-il quand un membre en bloque un
+  autre, quand l'équipe suspend un compte depuis le back-office, et quelle suite est donnée à un signalement ?
