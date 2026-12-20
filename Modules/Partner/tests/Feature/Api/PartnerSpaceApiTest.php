@@ -191,7 +191,10 @@ class PartnerSpaceApiTest extends TestCase
         // « Présentation » sans le logo, le contact, puis le logo, son lien à lui (décisions 2026-12-05-etape-logo et
         // 2026-12-09-logo-derniere-etape).
         $this->assertSame(['presentation', 'contact', 'logo'], $links->keys()->all());
-        $this->assertSame(['Logo', 'Aucun logo', $partner->getKey().'.logo'], [$links['logo']['label'], $links['logo']['description'], $links['logo']['record']]);
+        // Sans icône, comme la page « Informations » d'une annonce (décision 2026-12-20-informations-partenaire-sans-icone).
+        $this->assertSame([null, null, null], $links->pluck('icon')->values()->all());
+        // Sans logo : « Non renseigné » (« logo 2ème ligne non renseigné si vide »).
+        $this->assertSame(['Logo', 'Non renseigné', $partner->getKey().'.logo'], [$links['logo']['label'], $links['logo']['description'], $links['logo']['record']]);
         $presentation = $this->asUser($admin)->getJson('/api/v1/forms/partner.partner?record='.$partner->getKey().'.presentation')->assertOk()->json('data');
         $this->assertSame(['name', 'slogan', 'description'], collect($presentation['fields'])->pluck('name')->reject(fn (string $name): bool => $name === 'content_locale')->values()->all());
         $this->assertSame(['Présentation', 'Chez Awa · Le goût du Wouri'], [$links['presentation']['label'], $links['presentation']['description']]);

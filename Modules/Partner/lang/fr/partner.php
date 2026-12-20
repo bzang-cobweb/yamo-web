@@ -58,7 +58,8 @@ return [
         'choose' => 'Choisir un abonnement',
         'no_subscription' => 'Aucun abonnement pour l\'instant',
         'information_description' => 'Présentation, contact et logo',
-        'no_logo' => 'Aucun logo',
+        // « Non renseigné » si vide (« logo 2ème ligne non renseigné si vide »).
+        'no_logo' => 'Non renseigné',
         // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
         'validation' => 'Validation',
     ],

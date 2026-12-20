@@ -58,7 +58,7 @@ return [
         'choose' => 'Choose a subscription',
         'no_subscription' => 'No subscription yet',
         'information_description' => 'Presentation, contact and logo',
-        'no_logo' => 'No logo',
+        'no_logo' => 'Not provided',
         // Le fil du partenaire, nommé d'après sa validation (décision 2026-12-05-lien-validation).
         'validation' => 'Validation',
     ],

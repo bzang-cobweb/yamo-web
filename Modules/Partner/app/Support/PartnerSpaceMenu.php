@@ -189,18 +189,18 @@ final class PartnerSpaceMenu
         $locale = app()->getLocale();
         $text = fn (string $field): string => (string) $partner->getTranslation($field, $locale);
         $values = [
-            // Le logo : « Aucun logo » s'il manque ; sinon rien, il se voit en haut de la page.
+            // Le logo : « Non renseigné » s'il manque ; sinon rien, il se voit en haut de la page.
             'logo' => [$partner->logoUrl() === null ? __('partner::partner.space.no_logo') : ''],
             'presentation' => [$text('name'), $text('slogan')],
             // L'e-mail ; sans e-mail, le lien ; sans l'un ni l'autre, le téléphone (décision 2026-12-05-contact-ligne).
             'contact' => [collect([(string) $partner->contact_email, $text('website'), (string) $partner->contact_phone])->first(fn (string $value): bool => trim($value) !== '', '')],
         ];
-        $icons = ['logo' => ['ios' => 'photo', 'android' => 'image'], 'presentation' => ['ios' => 'person.text.rectangle', 'android' => 'badge'], 'contact' => ['ios' => 'phone', 'android' => 'call']];
-
         $links = [];
         foreach (PartnerForm::FORM_STEPS as $step) {
             $line = implode(' · ', array_filter($values[$step], fn (string $value): bool => trim($value) !== ''));
-            $links[] = $this->entry($step, PartnerForm::stepLabel($step), $icons[$step], $line !== '' ? $line : null, [
+            // Sans icône, comme la page « Informations » d'une annonce (« page informations partenaire tous liens n'ont pas
+            // d'icône », décision 2026-12-20-informations-partenaire-sans-icone).
+            $links[] = $this->entry($step, PartnerForm::stepLabel($step), null, $line !== '' ? $line : null, [
                 'form' => PartnerForm::name(),
                 'record' => PartnerForm::stepRecord($partner, $step),
             ]);
@@ -491,7 +491,7 @@ final class PartnerSpaceMenu
      * @param  array<string, mixed>  $target
      * @return array<string, mixed>
      */
-    private function entry(string $key, string $label, array $icon, ?string $description, array $target): array
+    private function entry(string $key, string $label, ?array $icon, ?string $description, array $target): array
     {
         return ['key' => $key, 'label' => $label, 'icon' => $icon, 'description' => $description, ...$target];
     }
