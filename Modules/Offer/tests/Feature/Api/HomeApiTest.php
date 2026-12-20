@@ -101,6 +101,11 @@ class HomeApiTest extends TestCase
         $this->assertGreaterThan(1, $draws->map(fn (array $ids): string => $ids[0])->unique()->count());
         // Une remontée passée reprend sa place, au hasard parmi les autres.
         $this->assertFalse($past->fresh()->isBoosted());
+        // « Sponsorisé » sur les remontées seulement (décision 2026-12-20-annonce-sponsorisee) ; pas dans le bloc « À la une ».
+        $items = $this->home()->json('data.carousels.0.items');
+        $tags = collect($items)->mapWithKeys(fn (array $item): array => [$item['id'] => $item['tag']['label'] ?? null]);
+        $this->assertSame(['Sponsorisé', 'Sponsorisé'], [$tags[(string) $today->getKey()], $tags[(string) $later->getKey()]]);
+        $this->assertSame([null], $tags->except([(string) $today->getKey(), (string) $later->getKey()])->unique()->values()->all());
     }
 
     public function test_the_search_of_a_region_shows_featured_then_boosted_offers_first(): void
@@ -119,7 +124,10 @@ class HomeApiTest extends TestCase
         $elsewhere = Offer::factory()->at($yaounde)->boostedUntil(today()->addMonth())->create(['status' => 'published']);
         $newer = Offer::factory()->at($douala)->create(['status' => 'published']);
 
-        $ids = array_column($this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse?filter[region]='.$littoral->getKey())->assertOk()->json('data.items'), 'id');
+        $items = $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse?filter[region]='.$littoral->getKey())->assertOk()->json('data.items');
+        $ids = array_column($items, 'id');
+        // « Sponsorisé » sur les épinglées seulement (décision 2026-12-20-annonce-sponsorisee).
+        $this->assertSame(['Sponsorisé', 'Sponsorisé', 'Sponsorisé', null, null], array_map(fn (array $item): ?string => $item['tag']['label'] ?? null, $items));
         $this->assertSame(array_map(fn (Offer $offer): string => (string) $offer->getKey(), [$featured, $boostedLater, $boostedSoon, $newer, $plain]), $ids);
         // Celle d'une autre région, dans la sienne seulement.
         $this->assertNotContains((string) $elsewhere->getKey(), $ids);

@@ -225,6 +225,8 @@ return [
     // « 3 avis », avant la liste complète des avis (décision 2026-11-25-liste-avis-titre-nombre).
     'reviews_count' => '{1} :count Bewertung|[2,*] :count Bewertungen',
     // Hors de sa période d'affichage, pour les autres (décision 2026-12-03-offre-hors-periode-fiche).
+    // Une annonce en tête par son abonnement de mise en avant (décision 2026-12-20-annonce-sponsorisee).
+    'sponsored' => 'Gesponsert',
     'unavailable' => [
         'text' => 'Dieses Angebot ist derzeit nicht verfügbar.',
         'tag' => 'Nicht verfügbar',

@@ -297,7 +297,13 @@ class OfferBrowseListing extends Listing
      */
     private function zoneItem(Offer $offer, ?string $zone): array
     {
-        $item = $this->item($offer)->toArray();
+        $item = $this->item($offer);
+        // En tête du carrousel de sa région par son abonnement : « Sponsorisé » ; pas dans le bloc « À la une », dont le
+        // titre le dit déjà (décision 2026-12-20-annonce-sponsorisee).
+        if ($zone === Offer::BOOSTED_ZONE) {
+            self::sponsored($item);
+        }
+        $item = $item->toArray();
         if ($zone !== null) {
             $item['link'] = '/offers/'.$offer->getKey().'?from='.$zone;
         }
@@ -378,7 +384,21 @@ class OfferBrowseListing extends Listing
         if ($this->user !== null) {
             $item->favorite((bool) $record->is_favorite, $record->favoriteRemoval(), ...$record->favoritePicker());
         }
+        // En tête de la recherche par son abonnement (« À la une », « En vedette ») : « Sponsorisé » sur sa photo (décision
+        // 2026-12-20-annonce-sponsorisee). Seules les épinglées de cette recherche le sont (`pinnedIds()` déjà calculé).
+        if (in_array((int) $record->getKey(), $this->pinnedIds ?? [], true)) {
+            self::sponsored($item);
+        }
 
         return $item;
+    }
+
+    /**
+     * « Sponsorisé », en gris sur sa photo : sa place vient d'un abonnement de mise en avant (« oui, fais-le avec
+     * « Sponsorisé » », décision 2026-12-20-annonce-sponsorisee).
+     */
+    private static function sponsored(ListItem $item): ListItem
+    {
+        return $item->tag((string) __('offer::offer.sponsored'), 'neutral', onImage: true);
     }
 }
