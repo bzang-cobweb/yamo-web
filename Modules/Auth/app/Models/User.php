@@ -47,6 +47,9 @@ use Spatie\Permission\Traits\HasRoles;
 #[UseFactory(UserFactory::class)]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, HasMedia, HasName
 {
+    /** Le nom d'un membre (son pseudonyme, `name`) : 30 caractères au plus (« limiter à 30 caractère le nom d'un membre »). */
+    public const NAME_MAX_LENGTH = 30;
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, InteractsWithMedia, Notifiable, SoftDeletes;
 

@@ -22,14 +22,14 @@ class PreferredNameForm extends Form
 
     /**
      * Le pseudonyme, prérempli : facultatif (vide, il ne change pas), unique parmi les comptes, même en attente de
-     * suppression. Repris par « Mes informations » (`PersonalInfoForm`).
+     * suppression ; 30 caractères au plus. Repris par « Mes informations » (`PersonalInfoForm`).
      */
     public static function nameField(?User $user): Field
     {
         return Field::text('name')
             ->label(__('auth::user.name'))
             ->default($user?->name)
-            ->maxLength(255)
+            ->maxLength(User::NAME_MAX_LENGTH)
             ->rules([Rule::unique(User::class, 'name')->ignore($user?->getKey())]);
     }
 

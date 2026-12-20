@@ -60,7 +60,7 @@ abstract class UserForm
                 TextInput::make('name')
                     ->label(__('auth::user.name'))
                     ->helperText(__('auth::user.name_help'))
-                    ->maxLength(255)
+                    ->maxLength(User::NAME_MAX_LENGTH)
                     ->unique(ignoreRecord: true)
                     ->required()
                     ->columnSpanFull(),

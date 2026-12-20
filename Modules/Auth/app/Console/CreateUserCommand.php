@@ -50,7 +50,7 @@ class CreateUserCommand extends Command
         ];
 
         $validator = Validator::make($data, [
-            'name' => ['required', 'string', 'max:255', Rule::unique(User::class)],
+            'name' => ['required', 'string', 'max:'.User::NAME_MAX_LENGTH, Rule::unique(User::class)],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             // Un compte a un e-mail et/ou un téléphone, jamais aucun des deux, et
