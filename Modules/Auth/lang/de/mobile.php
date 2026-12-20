@@ -60,7 +60,7 @@ return [
         'personalInfo' => 'Persönliche Angaben',
         'details' => 'Meine Angaben',
         'privacy' => 'Datenschutz',
-        'reports' => 'Meine Meldungen',
+        'reports' => 'Meldungen',
         'blockedMembers' => 'Blockierte Mitglieder',
         'identity' => 'Identifizierung',
         'password' => 'Passwort',

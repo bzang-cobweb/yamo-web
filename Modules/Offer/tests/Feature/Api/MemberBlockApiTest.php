@@ -59,10 +59,14 @@ class MemberBlockApiTest extends TestCase
 
         // La confirmation, puis le blocage.
         $form = $this->api($me, 'GET', '/forms/member.block?record='.$other->getKey())->assertOk()->json('data');
-        $this->assertSame(['Bloquer paul.etoa ?', 'Bloquer'], [$form['title'], $form['submit']['label']]);
+        $this->assertSame(['Bloquer', 'paul.etoa', null, 'Bloquer'], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'] ?? null, $form['submit']['label']]);
         $this->api($me, 'POST', "/members/{$other->getKey()}/block")->assertNoContent();
         $this->api($me, 'POST', "/members/{$other->getKey()}/block")->assertNoContent();
         $this->assertSame(1, MemberBlock::query()->count());
+        // Bloqué : le même lien ouvre « Débloquer », à la hauteur de son contenu.
+        $form = $this->api($me, 'GET', '/forms/member.block?record='.$other->getKey())->assertOk()->json('data');
+        $this->assertSame(['Débloquer', 'paul.etoa', null, 'Débloquer', true], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'] ?? null, $form['submit']['label'], $form['fit_content'] ?? null]);
+        $this->assertSame('DELETE', $form['submit']['method']);
         $this->api($me, 'POST', "/members/{$me->getKey()}/block")->assertNotFound();
 
         // Pour moi : sa page au minimum, « Vous avez bloqué ce membre. », seulement « Débloquer » ; ses annonces, plus dans
@@ -81,8 +85,13 @@ class MemberBlockApiTest extends TestCase
         $privacy = array_column($this->api($me, 'GET', '/auth/me/menu/privacy')->assertOk()->json('data'), 'key');
         $this->assertContains('blocked-members', $privacy);
         $this->assertNotContains('blocked-members', array_column($this->api($other, 'GET', '/auth/me/menu/privacy')->assertOk()->json('data'), 'key'));
-        $items = $this->api($me, 'GET', '/lists/auth.blocked')->assertOk()->json('data.items');
+        $blockedList = $this->api($me, 'GET', '/lists/auth.blocked')->assertOk()->json('data');
+        $items = $blockedList['items'];
+        $this->assertSame('1 membre bloqué', $blockedList['heading']['title'] ?? null);
         $this->assertSame(['paul.etoa'], array_column($items, 'title'));
+        // « Débloquer » ouvre la même confirmation que depuis son profil, dans un panneau.
+        $unblock = $items[0]['actions'][0];
+        $this->assertSame(['Débloquer', 'member.block', (string) $other->getKey(), 'sheet'], [$unblock['label'], $unblock['form']['form'] ?? $unblock['form'], (string) ($unblock['form']['record'] ?? $unblock['record']), $unblock['opens_in']]);
         $this->api($me, 'DELETE', "/members/{$other->getKey()}/block")->assertNoContent();
         $this->assertContains((string) $hisOffer->getKey(), $this->browse($me));
         $this->api($other, 'GET', "/members/{$me->getKey()}")->assertOk();

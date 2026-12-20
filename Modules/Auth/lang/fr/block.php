@@ -20,4 +20,5 @@ return [
     'report_blocked' => "L'auteur a aussi bloqué ce membre",
     'yes' => 'Oui',
     'no' => 'Non',
+    'list_count' => '{1} :count membre bloqué|[2,*] :count membres bloqués',
 ];

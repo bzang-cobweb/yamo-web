@@ -20,4 +20,5 @@ return [
     'report_blocked' => 'The reporter also blocked this member',
     'yes' => 'Yes',
     'no' => 'No',
+    'list_count' => '{1} :count blocked member|[2,*] :count blocked members',
 ];

@@ -61,7 +61,7 @@ return [
     // Le suivi pour son auteur (contrat 2026-12-20-suivi-des-signalements).
     'see' => 'Voir mon signalement',
     'already' => 'Vous avez déjà signalé ce membre.',
-    'already_notice' => 'Vous avez déjà signalé ce membre. Suivez votre signalement dans Messages, ou dans Profil › Confidentialité › Mes signalements.',
+    'already_notice' => 'Vous avez déjà signalé ce membre. Suivez votre signalement dans Messages, ou dans Profil › Confidentialité › Signalements.',
     'thread' => [
         'title' => 'Signalement',
         'reported' => 'Signalement · :reason',
@@ -88,7 +88,8 @@ return [
         'sms' => ':app — :subject : :text',
     ],
     'mine' => [
-        'title' => 'Mes signalements',
+        'title' => 'Signalements',
+        'count' => '{1} :count signalement|[2,*] :count signalements',
         'pending' => 'En cours',
         'handled' => 'Traité',
         'gone' => 'Membre supprimé',

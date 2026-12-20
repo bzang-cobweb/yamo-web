@@ -128,7 +128,10 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         $this->assertContains('reports', $privacy());
 
         // Une ligne : le membre, le motif, « En cours », vers son fil (ouvert pour un signalement d'avant le suivi).
-        $items = $this->api($author)->getJson('/api/v1/lists/auth.reports')->assertOk()->json('data.items');
+        $list = $this->api($author)->getJson('/api/v1/lists/auth.reports')->assertOk()->json('data');
+        $items = $list['items'];
+        // En titre, leur nombre ; la photo du membre, sinon l'icône d'utilisateur.
+        $this->assertSame(['1 signalement', ''], [$list['heading']['title'] ?? null, $items[0]['initials'] ?? null]);
         $this->assertCount(1, $items);
         $conversation = Conversation::query()->where('topic', MemberReport::TOPIC)->sole();
         $this->assertSame([(string) $reported->display_name, 'En cours', '/conversations/'.$conversation->uuid], [$items[0]['title'], $items[0]['tag']['label'], $items[0]['link']]);

@@ -60,7 +60,7 @@ return [
         'personalInfo' => 'Personal information',
         'details' => 'My details',
         'privacy' => 'Privacy',
-        'reports' => 'My reports',
+        'reports' => 'Reports',
         'blockedMembers' => 'Blocked members',
         'identity' => 'Identification',
         'password' => 'Password',

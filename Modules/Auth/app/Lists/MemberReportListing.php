@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Lists;
 
+use App\Support\MediaUrl;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
 /**
- * « Mes signalements », sous « Confidentialité » (contrat 2026-12-20-suivi-des-signalements) : les signalements du compte,
+ * « Signalements », sous « Confidentialité » (contrat 2026-12-20-suivi-des-signalements) : les signalements du compte,
  * les plus récents d'abord ; le membre, le motif et la date, « En cours » ou « Traité » ; chacun ouvre son fil.
  */
 class MemberReportListing extends Listing
@@ -45,9 +46,19 @@ class MemberReportListing extends Listing
             (string) ($record->reported?->display_name ?? __('auth::report.mine.gone')),
             $record->reason->label().' · '.$record->created_at?->translatedFormat('j M Y'),
         )
+            // Sa photo, sinon l'icône d'utilisateur, comme « Membres bloqués ».
+            ->avatar(MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
             ->tag($tag['label'], $tag['tone'])
             ->unreadCount($unread)
             ->link($conversation->appLink());
+    }
+
+    /** Sous les filtres, en titre, leur nombre, comme les autres listes (décision 2026-11-22-listes-nombre-en-tete). */
+    public function headingFor(array $filters, ?string $search = null): ?array
+    {
+        $count = $this->countFor($search, $filters);
+
+        return $count === 0 ? null : ['title' => trans_choice('auth::report.mine.count', $count, ['count' => $count]), 'subtitle' => null];
     }
 
     public function emptyText(): ?string

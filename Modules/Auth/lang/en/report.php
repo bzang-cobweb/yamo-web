@@ -60,7 +60,7 @@ return [
     // Follow-up for the reporter (contract 2026-12-20-suivi-des-signalements).
     'see' => 'View my report',
     'already' => 'You have already reported this member.',
-    'already_notice' => 'You have already reported this member. Follow your report in Messages, or in Profile › Privacy › My reports.',
+    'already_notice' => 'You have already reported this member. Follow your report in Messages, or in Profile › Privacy › Reports.',
     'thread' => [
         'title' => 'Report',
         'reported' => 'Report · :reason',
@@ -86,7 +86,8 @@ return [
         'sms' => ':app — :subject: :text',
     ],
     'mine' => [
-        'title' => 'My reports',
+        'title' => 'Reports',
+        'count' => '{1} :count report|[2,*] :count reports',
         'pending' => 'In progress',
         'handled' => 'Reviewed',
         'gone' => 'Deleted member',

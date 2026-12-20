@@ -60,7 +60,7 @@ return [
     // Verfolgung für die meldende Person (Vertrag 2026-12-20-suivi-des-signalements).
     'see' => 'Meine Meldung ansehen',
     'already' => 'Sie haben dieses Mitglied bereits gemeldet.',
-    'already_notice' => 'Sie haben dieses Mitglied bereits gemeldet. Verfolgen Sie Ihre Meldung unter Nachrichten oder unter Profil › Datenschutz › Meine Meldungen.',
+    'already_notice' => 'Sie haben dieses Mitglied bereits gemeldet. Verfolgen Sie Ihre Meldung unter Nachrichten oder unter Profil › Datenschutz › Meldungen.',
     'thread' => [
         'title' => 'Meldung',
         'reported' => 'Meldung · :reason',
@@ -86,7 +86,8 @@ return [
         'sms' => ':app — :subject: :text',
     ],
     'mine' => [
-        'title' => 'Meine Meldungen',
+        'title' => 'Meldungen',
+        'count' => '{1} :count Meldung|[2,*] :count Meldungen',
         'pending' => 'In Bearbeitung',
         'handled' => 'Bearbeitet',
         'gone' => 'Gelöschtes Mitglied',

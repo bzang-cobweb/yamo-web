@@ -20,4 +20,5 @@ return [
     'report_blocked' => 'Die meldende Person hat das Mitglied auch blockiert',
     'yes' => 'Ja',
     'no' => 'Nein',
+    'list_count' => '{1} :count blockiertes Mitglied|[2,*] :count blockierte Mitglieder',
 ];

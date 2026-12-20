@@ -46,9 +46,15 @@ final class MemberBlockForm extends Form
         return [];
     }
 
-    public function title(): string
+    /** « Bloquer » ou « Débloquer » dans la barre du panneau, le nom du membre dessous, comme « Signaler ». */
+    public function navigationTitle(): string
     {
-        return (string) __($this->blocked ? 'auth::block.unblock_title' : 'auth::block.block_title', ['name' => (string) $this->member?->display_name]);
+        return (string) __($this->blocked ? 'auth::block.unblock' : 'auth::block.block');
+    }
+
+    public function navigationSubtitle(): ?string
+    {
+        return $this->member === null ? null : (string) $this->member->display_name;
     }
 
     public function description(): ?string
