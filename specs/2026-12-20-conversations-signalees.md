@@ -68,18 +68,19 @@ les deux membres se sont écrit dans l'app, et seulement cela, comme le font Air
 - **Le droit est vérifié avant d'enregistrer** : un refus ne laisse aucune trace de lecture.
 - **Le nom d'une conversation** au back-office est celui que l'auteur du signalement voit sur sa carte de « Messages »
   (« Validation · Meubles Akwa », « Réservation de visite acceptée · Appartement… »).
-- **Les lectures** sont un onglet sous le signalement (relation manager « Lectures par l'équipe », à la demande « en
-  faire une relation manager c'est mieux ») : lu par, conversation, date ; en lecture seule, la ligne rouvre la
-  conversation, visible avec la permission.
+- **Un seul onglet « Conversations »** sous le signalement (relation manager, à la demande « en faire une relation
+  manager c'est mieux » puis « enlever donc "Conversations entre eux" ») : une ligne par conversation entre les deux
+  membres, avec son sujet, son dernier message et sa dernière lecture par l'équipe (qui, quand, combien de lectures) ;
+  la ligne ouvre la lecture. Plus de bloc dans le détail. Visible avec la permission.
 - **Pièces jointes** : les messages n'en ont pas aujourd'hui ; la question ne se pose pas.
-- Le module Auth lit désormais les conversations (module Conversation) pour ce bloc.
+- Le module Auth lit désormais les conversations (module Conversation) pour cet onglet.
 
 ## Ce qui a été fait
 
 Migration `member_report_conversation_reads` (appliquée en local) ; permission `conversations.view_reported` (créée en
 local) et ses textes fr, en, de ; `MemberReport::conversationsBetween()`, `conversationBetween()`,
-`conversationReads()` ; règle `viewConversations` ; bloc « Conversations entre eux » sur le détail d'un signalement et
-l'onglet « Lectures par l'équipe » (relation manager) ; page de lecture seule `/admin/member-reports/{signalement}/conversations/{uuid}` ; tests
+`conversationReads()` ; règle `viewConversations` ; onglet « Conversations » (relation manager) sous le signalement, avec
+les lectures ; page de lecture seule `/admin/member-reports/{signalement}/conversations/{uuid}` ; tests
 (`ReportedConversationTest` : sans permission, avec, conversation d'un autre membre introuvable, rien de lu pour les
 membres, super administrateur). Suites Auth et Conversation : 423 tests verts. Les 22 conversations réelles du
 signalement local (155 lignes) se lisent sans erreur sur MariaDB.

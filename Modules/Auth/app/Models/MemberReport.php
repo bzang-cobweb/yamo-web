@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Enums\MemberReportActionEnum;
@@ -66,12 +67,19 @@ class MemberReport extends Model
      */
     public function conversationsBetween(): Collection
     {
-        return Conversation::query()
-            ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reporter_id))
-            ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reported_id))
-            ->orderByDesc('last_message_at')
-            ->orderByDesc('id')
-            ->get();
+        return $this->conversations()->orderByDesc('last_message_at')->orderByDesc('conversations.id')->get();
+    }
+
+    /**
+     * La même chose en relation, pour l'onglet du back-office : celles de l'auteur du signalement où le membre signalé
+     * participe aussi.
+     *
+     * @return BelongsToMany<Conversation, $this>
+     */
+    public function conversations(): BelongsToMany
+    {
+        return $this->belongsToMany(Conversation::class, 'conversation_participants', 'user_id', 'conversation_id', 'reporter_id')
+            ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reported_id));
     }
 
     /** L'une d'elles, par son uuid, sinon `null` : aucune autre conversation ne se lit depuis ce signalement. */

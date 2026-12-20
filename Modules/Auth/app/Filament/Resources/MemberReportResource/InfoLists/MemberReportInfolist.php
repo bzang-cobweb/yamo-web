@@ -5,13 +5,9 @@ namespace Modules\Auth\Filament\Resources\MemberReportResource\InfoLists;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\HtmlString;
 use Modules\Auth\Filament\Resources\MemberReportResource;
-use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ReadReportedConversation;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\MemberReport;
-use Modules\Conversation\Models\Conversation;
 
 /**
  * Le détail d'un signalement (« ouvrir une page de détail avec liens sur les 2 membres », décision
@@ -75,31 +71,6 @@ abstract class MemberReportInfolist
                             ->color(fn (MemberReport $record): ?string => $record->othersAboutSameMember() === 0 ? null : 'primary')
                             ->columnSpanFull(),
                     ]),
-                // Les conversations entre les deux membres, à lire sur une page à part ; leurs lectures dans l'onglet en dessous (contrat
-                // 2026-12-20-conversations-signalees) ; avec la permission de les lire.
-                Section::make(__('auth::report.conversations'))
-                    ->visible(fn (MemberReport $record): bool => Auth::user()?->can('viewConversations', $record) ?? false)
-                    ->schema([
-                        TextEntry::make('conversations_between')
-                            ->hiddenLabel()
-                            ->state(fn (MemberReport $record): HtmlString|string => self::conversations($record)),
-                    ]),
             ]);
-    }
-
-    /** Les conversations entre eux, chacune vers sa page de lecture ; aucune : une phrase. */
-    private static function conversations(MemberReport $record): HtmlString|string
-    {
-        $conversations = $record->conversationsBetween();
-        if ($conversations->isEmpty()) {
-            return (string) __('auth::report.conversations_none');
-        }
-
-        return new HtmlString($conversations->map(fn (Conversation $conversation): string => sprintf(
-            '<a href="%s" class="text-primary-600 hover:underline">%s</a> <span class="text-gray-500">· %s</span>',
-            e(MemberReportResource::getUrl('conversation', ['record' => $record, 'conversation' => $conversation->uuid])),
-            e(ReadReportedConversation::label($conversation, $record)),
-            e((string) __('auth::report.conversation_last', ['date' => $conversation->last_message_at?->translatedFormat('j M Y, H:i') ?? '—'])),
-        ))->implode('<br>'));
     }
 }

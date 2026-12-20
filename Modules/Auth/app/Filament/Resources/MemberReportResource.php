@@ -10,7 +10,7 @@ use Modules\Auth\Filament\Resources\MemberReportResource\InfoLists\MemberReportI
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ListMemberReports;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ReadReportedConversation;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
-use Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers\ConversationReadsRelationManager;
+use Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers\ConversationsRelationManager;
 use Modules\Auth\Filament\Resources\MemberReportResource\Tables\MemberReportTable;
 use Modules\Auth\Models\MemberReport;
 
@@ -36,10 +36,10 @@ class MemberReportResource extends AbstractAuthResource
         return MemberReportTable::configure($table);
     }
 
-    /** Les lectures des conversations entre les deux membres (contrat 2026-12-20-conversations-signalees). */
+    /** Les conversations entre les deux membres et leurs lectures (contrat 2026-12-20-conversations-signalees). */
     public static function getRelations(): array
     {
-        return [ConversationReadsRelationManager::class];
+        return [ConversationsRelationManager::class];
     }
 
     public static function getPages(): array

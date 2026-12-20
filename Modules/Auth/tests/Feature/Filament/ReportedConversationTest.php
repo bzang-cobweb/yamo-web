@@ -8,7 +8,7 @@ use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ReadReportedConversation;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
-use Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers\ConversationReadsRelationManager;
+use Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers\ConversationsRelationManager;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
@@ -49,13 +49,10 @@ class ReportedConversationTest extends AuthFilamentTestCase
         [$report, $between] = $this->scene();
         $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
 
-        Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])
-            ->assertOk()
-            ->assertDontSee('Conversations entre eux')
-            ->assertDontSee(MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $between->uuid]));
+        Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])->assertOk();
         $this->get(MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $between->uuid]))->assertForbidden();
         $this->assertSame(0, $report->conversationReads()->count());
-        $this->assertFalse(ConversationReadsRelationManager::canViewForRecord($report, ViewMemberReport::class));
+        $this->assertFalse(ConversationsRelationManager::canViewForRecord($report, ViewMemberReport::class));
     }
 
     public function test_with_the_permission_their_conversation_is_read_only_and_each_reading_is_recorded(): void
@@ -64,23 +61,18 @@ class ReportedConversationTest extends AuthFilamentTestCase
         $reader = $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::VIEW_REPORTED_CONVERSATIONS);
         $url = MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $between->uuid]);
 
-        // Sur le signalement : leur conversation seulement, vers sa page de lecture.
+        // L'onglet « Conversations » du signalement : leur conversation seulement, la ligne vers sa page de lecture.
         $this->assertEquals([$between->getKey()], $report->conversationsBetween()->modelKeys());
-        Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])
-            ->assertSee('Conversations entre eux')
-            ->assertSee($url);
+        $tab = fn () => Livewire::test(ConversationsRelationManager::class, ['ownerRecord' => $report, 'pageClass' => ViewMemberReport::class]);
+        $tab()->assertOk()->assertCanSeeTableRecords([$between])->assertCanNotSeeTableRecords([$elsewhere])->assertSee($url);
 
         // La page : les messages, sans rien pour écrire.
         $this->get($url)->assertOk()->assertSee('Payez-moi hors de l&#039;app.', false)->assertSee('Non merci.')->assertDontSee('Message privé');
         // La lecture enregistrée, visible sur le signalement.
         $read = $report->conversationReads()->sole();
         $this->assertSame([$between->getKey(), $reader->getKey()], [$read->conversation_id, $read->reader_id]);
-        // Dans l'onglet des lectures, sous le signalement : la ligne rouvre la conversation.
-        Livewire::test(ConversationReadsRelationManager::class, ['ownerRecord' => $report, 'pageClass' => ViewMemberReport::class])
-            ->assertOk()
-            ->assertCanSeeTableRecords([$read])
-            ->assertTableColumnStateSet('reader.display_name', $reader->display_name, $read)
-            ->assertSee($url);
+        // Dans l'onglet : qui l'a lue, quand, combien de fois.
+        $tab()->assertSee($reader->display_name)->assertSee('(1)');
 
         // Rien ne change pour les membres : ni lu, ni message.
         $this->assertSame(1, (int) $between->participants()->whereKey($report->reporter_id)->sole()->pivot->unread_count);
@@ -96,7 +88,7 @@ class ReportedConversationTest extends AuthFilamentTestCase
         $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::VIEW_REPORTED_CONVERSATIONS);
         $report = MemberReport::query()->create(['reporter_id' => User::factory()->create()->getKey(), 'reported_id' => User::factory()->create()->getKey(), 'reason' => MemberReportReasonEnum::BEHAVIOR]);
 
-        Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])->assertSee('Aucune conversation entre eux.');
+        Livewire::test(ConversationsRelationManager::class, ['ownerRecord' => $report, 'pageClass' => ViewMemberReport::class])->assertSee('Aucune conversation entre eux.');
     }
 
     public function test_the_super_admin_reads_them_without_the_permission(): void
