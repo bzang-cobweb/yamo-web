@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\SuspensionService;
 use Modules\Auth\Services\UserAddressService;
@@ -97,6 +98,14 @@ class MemberApiTest extends TestCase
         $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'fraud', 'message' => '  Paiement hors de l\'app.  '])->assertNoContent();
         $this->assertDatabaseHas('member_reports', ['reporter_id' => $viewer->getKey(), 'reported_id' => $member->getKey(), 'reason' => 'fraud', 'message' => "Paiement hors de l'app.", 'handled_at' => null]);
         $this->actingAs($member, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'other', 'message' => 'Moi.'])->assertNotFound();
+
+        // Déjà signalé : « Voir mon signalement » ouvre son fil, sur sa page et son panneau (contrat
+        // 2026-12-20-suivi-des-signalements).
+        $thread = MemberReport::query()->sole()->conversationFor();
+        foreach (['', '?panel=1'] as $query) {
+            $report = $get($viewer, $query)['report'];
+            $this->assertSame(['Voir mon signalement', '/conversations/'.$thread->uuid, 'page'], [$report['label'], $report['link'], $report['opens_in']]);
+        }
     }
 
     public function test_a_suspended_member_has_his_page_closed_and_his_offers_hidden_until_reactivated(): void

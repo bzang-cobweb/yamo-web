@@ -19,8 +19,10 @@ use Modules\Auth\Forms\PreferencesForm;
 use Modules\Auth\Forms\PreferredNameForm;
 use Modules\Auth\Forms\ProfileVisibilityForm;
 use Modules\Auth\Forms\ResidenceForm;
+use Modules\Auth\Lists\MemberReportListing;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
@@ -62,6 +64,8 @@ enum ProfileMenuKey: string
     /** Dans « Confidentialité » : qui voit le profil, le lieu sous les avis, demander ses données (décision 2026-11-27-confidentialite). */
     case PROFILE_VISIBILITY = 'profile-visibility';
     case PERSONAL_DATA = 'personal-data';
+    /** « Mes signalements », s'il en a fait (contrat 2026-12-20-suivi-des-signalements). */
+    case REPORTS = 'reports';
     case DELETE_ACCOUNT = 'delete-account';
     /** Les conditions d'utilisation et la politique de confidentialité (décision 2026-11-29-consentements). */
     case LEGAL = 'legal';
@@ -107,6 +111,7 @@ enum ProfileMenuKey: string
             self::ADDRESSES => UserAddressListing::class,
             // Les numéros supplémentaires (décision 2026-11-29-numero-et-numeros-supplementaires).
             self::EXTRA_PHONES => UserPhoneListing::class,
+            self::REPORTS => MemberReportListing::class,
             default => null,
         };
     }
@@ -188,6 +193,7 @@ enum ProfileMenuKey: string
             self::PRIVACY => ['lock', 'lock'],
             self::PROFILE_VISIBILITY => ['eye', 'visibility'],
             self::PERSONAL_DATA => ['square.and.arrow.down', 'download'],
+            self::REPORTS => ['exclamationmark.bubble', 'report'],
             self::DELETE_ACCOUNT => ['trash', 'delete'],
             self::LEGAL => ['doc.text', 'description'],
             self::NOTIFICATIONS => ['bell', 'notifications'],
@@ -196,6 +202,18 @@ enum ProfileMenuKey: string
         };
 
         return ['ios' => $ios, 'android' => $android];
+    }
+
+    /**
+     * Proposé à ce compte : « Mes signalements » seulement s'il en a fait (contrat 2026-12-20-suivi-des-signalements).
+     */
+    public function isAvailableFor(User $user): bool
+    {
+        if (! $this->isAvailable()) {
+            return false;
+        }
+
+        return $this !== self::REPORTS || MemberReport::query()->where('reporter_id', $user->getKey())->exists();
     }
 
     /**
@@ -229,6 +247,7 @@ enum ProfileMenuKey: string
             self::PRIVACY => 'privacy',
             self::PROFILE_VISIBILITY => 'profileVisibility',
             self::PERSONAL_DATA => 'personalData',
+            self::REPORTS => 'reports',
             self::DELETE_ACCOUNT => 'deleteAccount',
             self::LEGAL => 'legal',
             self::NOTIFICATIONS => 'notifications',
@@ -257,6 +276,7 @@ enum ProfileMenuKey: string
             // « Confidentialité » : le réglage actuel, ou ce que fait le lien (décision 2026-11-30-confidentialite-sans-icones).
             self::PROFILE_VISIBILITY => __('auth::privacy.visibility.options.'.$user->privacySettings()[PrivacySettings::VISIBILITY], ['app' => config('app.name')]),
             self::PERSONAL_DATA => __('auth::mobile.profile.privacyLines.personalData'),
+            self::REPORTS => self::reports($user),
             self::LEGAL => __('auth::mobile.profile.privacyLines.legal', ['version' => $user->terms_version ?? LegalDocuments::version()]),
             self::DELETE_ACCOUNT => __('auth::mobile.profile.privacyLines.deleteAccount', ['days' => (int) config('auth.account_deletion.grace_days')]),
             default => null,
@@ -267,6 +287,19 @@ enum ProfileMenuKey: string
         }
 
         return $value === '' ? __('auth::mobile.profile.notProvided') : $value;
+    }
+
+    /** « 1 en cours · 2 traités ». */
+    private static function reports(User $user): string
+    {
+        $reports = MemberReport::query()->where('reporter_id', $user->getKey());
+        $pending = (clone $reports)->whereNull('handled_at')->count();
+        $handled = (clone $reports)->whereNotNull('handled_at')->count();
+
+        return implode(' · ', array_filter([
+            $pending > 0 ? trans_choice('auth::mobile.profile.privacyLines.reportsPending', $pending, ['count' => $pending]) : null,
+            $handled > 0 ? trans_choice('auth::mobile.profile.privacyLines.reportsHandled', $handled, ['count' => $handled]) : null,
+        ]));
     }
 
     /**

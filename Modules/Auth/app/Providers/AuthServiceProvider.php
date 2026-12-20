@@ -6,11 +6,13 @@ use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Modules\Auth\Console\CreateUserCommand;
+use Modules\Auth\Console\OpenMemberReportThreadsCommand;
 use Modules\Auth\Console\PurgeDeletedAccountsCommand;
 use Modules\Auth\Forms\CodeForm;
 use Modules\Auth\Forms\DeleteAccountForm;
@@ -22,6 +24,7 @@ use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\LoginForm;
 use Modules\Auth\Forms\MemberReportForm;
+use Modules\Auth\Forms\MemberReportMessageForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
 use Modules\Auth\Forms\PasswordForm;
 use Modules\Auth\Forms\PersonalDataForm;
@@ -38,6 +41,7 @@ use Modules\Auth\Forms\ResidenceForm;
 use Modules\Auth\Forms\SessionNewPasswordForm;
 use Modules\Auth\Forms\UserAddressForm;
 use Modules\Auth\Forms\UserPhoneForm;
+use Modules\Auth\Lists\MemberReportListing;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
 use Modules\Auth\Models\MemberReport;
@@ -56,6 +60,8 @@ use Modules\Auth\Sms\LogSmsSender;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
+use Modules\Conversation\Lists\ConversationListing;
+use Modules\Conversation\Models\Conversation;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class AuthServiceProvider extends ModuleServiceProvider
@@ -94,6 +100,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(LoginForm::class);
         // « Signaler » un membre (décision 2026-12-20-signaler-un-membre).
         $registry->register(MemberReportForm::class);
+        // Écrire à l'équipe dans le fil de son signalement (contrat 2026-12-20-suivi-des-signalements).
+        $registry->register(MemberReportMessageForm::class);
         $registry->register(RegisterStartForm::class);
         $registry->register(PersonalInfoForm::class);
         $registry->register(PreferredNameForm::class);
@@ -124,6 +132,13 @@ class AuthServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(UserAddressListing::class);
         // « Mes numéros » (décision 2026-11-27-plusieurs-numeros).
         $this->app->make(ListingRegistry::class)->register(UserPhoneListing::class);
+        // « Mes signalements » (contrat 2026-12-20-suivi-des-signalements).
+        $this->app->make(ListingRegistry::class)->register(MemberReportListing::class);
+        // Le fil d'un signalement, sous son type court (décision 2026-12-16-types-des-conversations).
+        Conversation::subjectType('member_report', MemberReport::class);
+        // « Signalements » dans « Concerne » de « Messages », après les annonces et les partenaires, et son statut
+        // (« mettre le type signalement dans concerne et ses statuts quand il est sélectionné »).
+        $this->app->booted(fn () => self::reportsInMessages());
 
         // Connexion API : 5 essais par minute pour un même identifiant (e-mail ou
         // numéro) depuis une même adresse ; à l'étape du mot de passe, pour un même défi.
@@ -133,6 +148,34 @@ class AuthServiceProvider extends ModuleServiceProvider
         RateLimiter::for('auth-register', fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->ip()));
         // Codes (envoi, validation, renvoi) : 10 appels par minute depuis une même adresse.
         RateLimiter::for('auth-codes', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+    }
+
+    /** « Concerne » : « Signalements », son sujet et ses statuts (« En cours », « Traité »). */
+    private static function reportsInMessages(): void
+    {
+        $reports = fn (Builder $query) => $query->where('conversations.subject_type', Conversation::typeOf(MemberReport::class))->where('conversations.topic', MemberReport::TOPIC);
+        ConversationListing::about(
+            'reports',
+            fn (): string => (string) __('auth::report.plural'),
+            $reports,
+            [
+                MemberReport::TOPIC => [
+                    'label' => fn (): string => (string) __('auth::report.singular'),
+                    'apply' => $reports,
+                    'status' => [
+                        'options' => fn (): array => ['pending' => (string) __('auth::report.mine.pending'), 'handled' => (string) __('auth::report.mine.handled')],
+                        'apply' => fn (Builder $query, array $statuses) => $query->whereIn('conversations.subject_id', MemberReport::query()->select('id')->where(function (Builder $status) use ($statuses): void {
+                            if (in_array('pending', $statuses, true)) {
+                                $status->orWhereNull('handled_at');
+                            }
+                            if (in_array('handled', $statuses, true)) {
+                                $status->orWhereNotNull('handled_at');
+                            }
+                        })),
+                    ],
+                ],
+            ],
+        );
     }
 
     /**
@@ -153,6 +196,7 @@ class AuthServiceProvider extends ModuleServiceProvider
     protected array $commands = [
         CreateUserCommand::class,
         PurgeDeletedAccountsCommand::class,
+        OpenMemberReportThreadsCommand::class,
     ];
 
     /**

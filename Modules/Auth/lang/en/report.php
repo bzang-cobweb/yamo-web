@@ -4,7 +4,7 @@
 return [
     'link' => 'Report',
     'title' => 'Report',
-    'description' => 'Tell us what is wrong: the team will look at this profile. The member will not know you reported them.',
+    'description' => 'Tell us what is wrong: the team will review this profile. The member will not know you reported them. You will follow your report in Messages.',
     'reason' => 'Reason',
     'reasons' => [
         'behavior' => 'Inappropriate behaviour',
@@ -57,4 +57,38 @@ return [
     'conversation_system' => 'Stay',
     'conversation_last_message' => 'Last message',
     'conversation_last_read' => ':name, on :date (:count)',
+    // Follow-up for the reporter (contract 2026-12-20-suivi-des-signalements).
+    'see' => 'View my report',
+    'already' => 'You have already reported this member.',
+    'thread' => [
+        'title' => 'Report',
+        'reported' => 'Report · :reason',
+        'handled' => 'Report reviewed',
+        'handled_text' => 'The team has reviewed your report and taken the necessary action. Thank you for helping us.',
+        'message' => 'Message',
+        'write' => 'Write',
+        'write_title' => 'Write to the team',
+        'placeholder' => 'A new fact, a detail…',
+        'send' => 'Send',
+        'sent' => 'Message sent to the team.',
+        'list' => 'Messages',
+        'reply' => 'Reply',
+        'reply_field' => 'Your reply',
+        'reply_help' => 'Sent to the reporter, signed “Stay”. Do not disclose the action taken.',
+        'replied' => 'Reply sent.',
+    ],
+    'notify' => [
+        'subject' => 'Your report about :name',
+        'greeting' => 'Hello :name,',
+        'open_app' => 'Find it in the app, in the Messages tab.',
+        'salutation' => 'The :app team',
+        'sms' => ':app — :subject: :text',
+    ],
+    'mine' => [
+        'title' => 'My reports',
+        'pending' => 'In progress',
+        'handled' => 'Reviewed',
+        'gone' => 'Deleted member',
+        'empty' => 'You have not reported any member.',
+    ],
 ];

@@ -136,6 +136,16 @@ class ConversationListing extends Listing
         self::$searches[$key] = $search;
     }
 
+    /**
+     * Un « Concerne » d'un seul sujet (« Signalements »).
+     *
+     * @param  array{topics: array<string, mixed>}  $about
+     */
+    private static function singleTopic(array $about): bool
+    {
+        return count($about['topics']) === 1;
+    }
+
     /** Le nom du filtre de statut d'un sujet : `status_booking`. */
     public static function statusField(string $topic): string
     {
@@ -193,14 +203,15 @@ class ConversationListing extends Listing
         $own = $this->ownAbout();
         $abouts = $own !== null && isset(self::$abouts[$own]) ? [$own => self::$abouts[$own]] : self::$abouts;
         $locked = count($abouts) === 1 && $own !== null;
+        // Un « Concerne » d'un seul sujet (« Signalements ») n'a pas de puces de sujet : son statut suit « Concerne ».
         $topic = Field::chips(self::TOPIC)
             ->label((string) __('conversation::list.topic'))
-            ->options(collect($abouts)->flatMap(fn (array $about, string $key): array => array_map(
+            ->options(collect($abouts)->reject(fn (array $about): bool => self::singleTopic($about))->flatMap(fn (array $about, string $key): array => array_map(
                 fn (array $topic): array => ['label' => ($topic['label'])(), 'parent' => $key],
                 $about['topics'],
             ))->all());
         if (! $locked) {
-            $topic->dependsOn(self::ABOUT)->visibleWhen(self::ABOUT, array_keys($abouts));
+            $topic->dependsOn(self::ABOUT)->visibleWhen(self::ABOUT, array_keys(array_filter($abouts, fn (array $about): bool => ! self::singleTopic($about))));
         }
 
         return [
@@ -223,11 +234,14 @@ class ConversationListing extends Listing
             // (décision 2026-12-09-filtre-messages-statuts).
             ...collect($abouts)->flatMap(fn (array $about, string $aboutKey): array => collect($about['topics'])
                 ->filter(fn (array $topic): bool => isset($topic['status']))
-                ->map(function (array $topic, string $topicKey) use ($aboutKey, $locked): Field {
+                ->map(function (array $topic, string $topicKey) use ($about, $aboutKey, $locked): Field {
                     $field = Field::chips(self::statusField($topicKey))
                         ->label((string) __('conversation::list.status'))
-                        ->options(($topic['status']['options'])())
-                        ->visibleWhen(self::TOPIC, $topicKey);
+                        ->options(($topic['status']['options'])());
+                    if (self::singleTopic($about) && ! $locked) {
+                        return $field->visibleWhen(self::ABOUT, $aboutKey);
+                    }
+                    $field->visibleWhen(self::TOPIC, $topicKey);
 
                     return $locked ? $field : $field->alsoVisibleWhen(self::ABOUT, $aboutKey);
                 })
@@ -271,6 +285,10 @@ class ConversationListing extends Listing
         // caché dans l'app, ne filtre pas).
         $topics = [];
         $chosen = array_values(array_filter(array_map('strval', (array) ($filters[self::TOPIC] ?? [])), fn (string $key): bool => $about !== null && isset($about['topics'][$key])));
+        // Un « Concerne » d'un seul sujet : ce sujet, son statut compris.
+        if ($chosen === [] && $about !== null && self::singleTopic($about)) {
+            $chosen = array_keys($about['topics']);
+        }
         foreach ($chosen as $key) {
             $topic = $about['topics'][$key];
             // Son statut, seulement s'il est le seul sujet coché (sinon le filtre est caché dans l'app).

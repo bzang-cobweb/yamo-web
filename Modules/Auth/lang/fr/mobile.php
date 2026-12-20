@@ -60,6 +60,7 @@ return [
         'personalInfo' => 'Informations personnelles',
         'details' => 'Mes informations',
         'privacy' => 'Confidentialité',
+        'reports' => 'Mes signalements',
         'identity' => 'Identification',
         'password' => 'Mot de passe',
         'preferences' => 'Préférences',
@@ -71,6 +72,8 @@ return [
         // La ligne grise sous un lien du menu (décision 2026-11-28-menu-profil-ligne).
         // La deuxième ligne des liens de « Confidentialité » (décision 2026-11-30-confidentialite-sans-icones).
         'privacyLines' => [
+            'reportsPending' => '{1} :count en cours|[2,*] :count en cours',
+            'reportsHandled' => '{1} :count traité|[2,*] :count traités',
             'personalData' => 'Recevoir une copie par e-mail',
             'legal' => 'Version :version',
             'deleteAccount' => 'Définitivement après :days jours',

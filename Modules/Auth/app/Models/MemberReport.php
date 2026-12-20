@@ -2,6 +2,8 @@
 
 namespace Modules\Auth\Models;
 
+use App\Models\Setting;
+use Bza\Form\Support\AppScreen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -11,11 +13,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Enums\MemberReportReasonEnum;
+use Modules\Auth\Enums\RoleEnum;
+use Modules\Auth\Forms\MemberReportMessageForm;
+use Modules\Auth\Services\MemberReportThreadService;
+use Modules\Conversation\Concerns\HasConversation;
+use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
 
 /**
  * Le signalement d'un membre par un autre (décision 2026-12-20-signaler-un-membre) : vu et traité par l'équipe dans le
- * back-office ; le membre signalé n'en sait rien.
+ * back-office ; le membre signalé n'en sait rien. Son fil (`report`), entre son auteur et l'équipe, suit son traitement
+ * (contrat 2026-12-20-suivi-des-signalements).
  *
  * @property int $id
  * @property int $reporter_id
@@ -27,8 +36,20 @@ use Modules\Conversation\Models\Conversation;
  * @property Carbon|null $handled_at
  * @property int|null $handled_by
  */
-class MemberReport extends Model
+class MemberReport extends Model implements Conversable
 {
+    use HasConversation;
+
+    /** La sorte de son fil, entre son auteur et l'équipe. */
+    public const TOPIC = 'report';
+
+    /** Les lignes de son fil : le signalement, une réponse de l'équipe, son traitement. */
+    public const EVENT_REPORTED = 'reported';
+
+    public const EVENT_REPLY = 'reply';
+
+    public const EVENT_HANDLED = 'handled';
+
     protected $fillable = ['reporter_id', 'reported_id', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
 
     protected function casts(): array
@@ -67,7 +88,7 @@ class MemberReport extends Model
      */
     public function conversationsBetween(): Collection
     {
-        return $this->conversations()->orderByDesc('last_message_at')->orderByDesc('conversations.id')->get();
+        return $this->sharedConversations()->orderByDesc('last_message_at')->orderByDesc('conversations.id')->get();
     }
 
     /**
@@ -76,7 +97,7 @@ class MemberReport extends Model
      *
      * @return BelongsToMany<Conversation, $this>
      */
-    public function conversations(): BelongsToMany
+    public function sharedConversations(): BelongsToMany
     {
         return $this->belongsToMany(Conversation::class, 'conversation_participants', 'user_id', 'conversation_id', 'reporter_id')
             ->whereHas('participants', fn (Builder $users) => $users->whereKey($this->reported_id));
@@ -108,5 +129,107 @@ class MemberReport extends Model
     public function scopePending(Builder $query): void
     {
         $query->whereNull('handled_at');
+    }
+
+    /**
+     * Le compte de l'équipe dans son fil : celui qui reçoit les demandes de partenaires, à défaut le premier super
+     * administrateur (contrat 2026-12-20-suivi-des-signalements).
+     */
+    public static function team(): ?User
+    {
+        return Setting::partnerNotifyUser()
+            ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
+    }
+
+    /** Son auteur et l'équipe ; jamais le membre signalé. */
+    public function conversationParticipants(string $topic): array
+    {
+        $participants = [(int) $this->reporter_id => 'member'];
+        $team = self::team();
+        if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
+            $participants[(int) $team->getKey()] = 'team';
+        }
+
+        return $participants;
+    }
+
+    public function conversationIsGroup(string $topic): bool
+    {
+        return false;
+    }
+
+    /** Son auteur peut toujours ajouter des faits, traité ou non. */
+    public function acceptsMessages(string $topic): bool
+    {
+        return $topic === self::TOPIC;
+    }
+
+    /** « Signalement », et « Écrire » à l'équipe pour son auteur. */
+    public function conversationPage(string $topic, User $reader): array
+    {
+        $author = (int) $reader->getKey() === (int) $this->reporter_id;
+
+        return [
+            'title' => (string) __('auth::report.thread.title'),
+            'link' => $author ? AppScreen::form(MemberReportMessageForm::name(), $this->getKey()) : null,
+            'link_label' => $author ? (string) __('auth::report.thread.write') : null,
+        ];
+    }
+
+    /** Sa carte de « Messages » : « Signalement · <statut> », le membre, « <motif> · <date> ». */
+    public function conversationCard(string $topic, User $reader): array
+    {
+        $name = (string) ($this->reported?->display_name ?? '');
+
+        // « Signalement · <statut> », le membre, puis « <motif> · <date> ».
+        return [
+            'context' => implode("\n", array_filter([
+                (string) __('auth::report.thread.title').' · '.$this->statusTag()['label'],
+                $name,
+                $this->reason->label().' · '.$this->created_at?->translatedFormat('j M Y'),
+            ])),
+            'name' => $name,
+            'photo' => null,
+            'kind' => (string) __('auth::report.thread.title'),
+        ];
+    }
+
+    public function conversationStepLabel(ConversationMessage $step): string
+    {
+        return match ($step->event) {
+            self::EVENT_REPORTED => (string) __('auth::report.thread.reported', ['reason' => $this->reason->label()]),
+            self::EVENT_HANDLED => (string) __('auth::report.thread.handled'),
+            default => (string) __('auth::report.thread.message'),
+        };
+    }
+
+    /** Son traitement : une phrase, sans jamais dire la mesure prise ; sinon le texte. */
+    public function conversationStepText(ConversationMessage $step): ?string
+    {
+        return $step->event === self::EVENT_HANDLED ? (string) __('auth::report.thread.handled_text') : $step->body;
+    }
+
+    /**
+     * Son statut pour son auteur : « En cours » ou « Traité », en pastille dans le fil et au bout de sa carte.
+     *
+     * @return array{label: string, tone: string}
+     */
+    public function statusTag(): array
+    {
+        $pending = $this->handled_at === null;
+
+        return ['label' => (string) __($pending ? 'auth::report.mine.pending' : 'auth::report.mine.handled'), 'tone' => $pending ? 'warning' : 'success'];
+    }
+
+    /** Le lien de son fil, pour son auteur. */
+    public function threadLink(): string
+    {
+        return $this->conversationFor()->appLink();
+    }
+
+    /** Son fil, ouvert au premier besoin (pour un signalement d'avant ce fil : à partir de son message, sans alerte). */
+    public function conversationFor(): Conversation
+    {
+        return app(MemberReportThreadService::class)->open($this);
     }
 }

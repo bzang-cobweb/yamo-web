@@ -117,3 +117,5 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
 
 // « Signaler » un membre, depuis sa page ou son panneau (décision 2026-12-20-signaler-un-membre).
 Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/members/{member}/report', [MemberReportController::class, 'store'])->whereNumber('member')->name('v1.members.report');
+// Écrire à l'équipe dans le fil de son signalement (contrat 2026-12-20-suivi-des-signalements).
+Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/member-reports/{report}/messages', [MemberReportController::class, 'message'])->whereNumber('report')->name('v1.member-reports.messages.store');

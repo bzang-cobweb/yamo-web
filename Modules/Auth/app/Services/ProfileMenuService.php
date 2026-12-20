@@ -53,6 +53,8 @@ class ProfileMenuService
         'privacy' => [
             ProfileMenuKey::PROFILE_VISIBILITY,
             ProfileMenuKey::PERSONAL_DATA,
+            // Ses signalements, s'il en a fait (contrat 2026-12-20-suivi-des-signalements).
+            ProfileMenuKey::REPORTS,
             // Les textes juridiques, avant la suppression (décision 2026-11-29-consentements).
             ProfileMenuKey::LEGAL,
             ProfileMenuKey::DELETE_ACCOUNT,
@@ -131,7 +133,7 @@ class ProfileMenuService
         $group = app(ProfileMenuLinks::class)->group(ProfileMenuLinks::ACCOUNT);
 
         return collect($keys)
-            ->filter(fn (ProfileMenuKey $key): bool => $key->isAvailable())
+            ->filter(fn (ProfileMenuKey $key): bool => $key->isAvailableFor($user))
             ->map(fn (ProfileMenuKey $key): array => [
                 'key' => $key->value,
                 'label' => $key->labelFor($user),

@@ -4,7 +4,7 @@
 return [
     'link' => 'Signaler',
     'title' => 'Signaler',
-    'description' => "Dites-nous ce qui ne va pas : l'équipe examinera ce profil. Le membre ne saura pas que vous l'avez signalé.",
+    'description' => "Dites-nous ce qui ne va pas : l'équipe examinera ce profil. Le membre ne saura pas que vous l'avez signalé. Vous suivrez votre signalement dans Messages.",
     'reason' => 'Motif',
     'reasons' => [
         'behavior' => 'Comportement inapproprié',
@@ -58,4 +58,39 @@ return [
     'conversation_system' => 'Stay',
     'conversation_last_message' => 'Dernier message',
     'conversation_last_read' => ':name, le :date (:count)',
+    // Le suivi pour son auteur (contrat 2026-12-20-suivi-des-signalements).
+    'see' => 'Voir mon signalement',
+    'already' => 'Vous avez déjà signalé ce membre.',
+    'thread' => [
+        'title' => 'Signalement',
+        'reported' => 'Signalement · :reason',
+        'handled' => 'Signalement traité',
+        'handled_text' => "L'équipe a examiné votre signalement et pris les mesures nécessaires. Merci de nous avoir aidés.",
+        'message' => 'Message',
+        'write' => 'Écrire',
+        'write_title' => "Écrire à l'équipe",
+        'placeholder' => 'Un fait nouveau, une précision…',
+        'send' => 'Envoyer',
+        'sent' => "Message envoyé à l'équipe.",
+        // Le back-office.
+        'list' => 'Messages',
+        'reply' => 'Répondre',
+        'reply_field' => 'Votre réponse',
+        'reply_help' => "Envoyée à l'auteur du signalement, signée « Stay ». Ne dites pas la mesure prise.",
+        'replied' => 'Réponse envoyée.',
+    ],
+    'notify' => [
+        'subject' => 'Votre signalement de :name',
+        'greeting' => 'Bonjour :name,',
+        'open_app' => "Retrouvez-le dans l'app, onglet Messages.",
+        'salutation' => "L'équipe :app",
+        'sms' => ':app — :subject : :text',
+    ],
+    'mine' => [
+        'title' => 'Mes signalements',
+        'pending' => 'En cours',
+        'handled' => 'Traité',
+        'gone' => 'Membre supprimé',
+        'empty' => "Vous n'avez signalé aucun membre.",
+    ],
 ];

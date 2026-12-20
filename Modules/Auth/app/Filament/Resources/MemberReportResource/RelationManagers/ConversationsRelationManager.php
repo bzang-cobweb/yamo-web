@@ -25,7 +25,7 @@ use Modules\Conversation\Models\Conversation;
  */
 class ConversationsRelationManager extends RelationManager
 {
-    protected static string $relationship = 'conversations';
+    protected static string $relationship = 'sharedConversations';
 
     /** Les lectures de ce signalement, par conversation, chargées une fois pour toute la table. */
     private ?Collection $reads = null;
@@ -113,7 +113,7 @@ class ConversationsRelationManager extends RelationManager
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
-        return __('auth::report.conversations').' ('.$ownerRecord->conversations()->count().')';
+        return __('auth::report.conversations').' ('.$ownerRecord->sharedConversations()->count().')';
     }
 
     public static function getModelLabel(): string

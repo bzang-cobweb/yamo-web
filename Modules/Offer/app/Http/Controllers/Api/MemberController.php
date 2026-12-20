@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Forms\MemberReportForm;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
@@ -37,9 +38,8 @@ class MemberController
             : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, self::booking($request, $viewer, $member));
         // « Signaler », en bas de sa page et de son panneau, pour un autre compte connecté (décision
         // 2026-12-20-signaler-un-membre).
-        $profile['report'] = $viewer instanceof User && ! $viewer->is($member)
-            ? ['label' => (string) __('auth::report.link'), 'form' => MemberReportForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => 'sheet']
-            : null;
+        // Déjà signalé par ce compte : « Voir mon signalement », qui ouvre son fil (contrat 2026-12-20-suivi-des-signalements).
+        $profile['report'] = $viewer instanceof User && ! $viewer->is($member) ? self::report($viewer, $member) : null;
         if ($request->boolean('panel')) {
             $profile['description'] = null;
             // Ses notes en texte, pas en lien (« quand on clique sur client ou annonceur : on affiche les 2 notes comme
@@ -51,6 +51,21 @@ class MemberController
         }
 
         return response()->json(['data' => AppScreen::withFormOpenings($profile)]);
+    }
+
+    /**
+     * « Signaler », ou « Voir mon signalement » s'il l'a déjà signalé.
+     *
+     * @return array<string, string>
+     */
+    private static function report(User $viewer, User $member): array
+    {
+        $report = MemberReport::query()->where('reporter_id', $viewer->getKey())->where('reported_id', $member->getKey())->latest('id')->first();
+        if ($report !== null) {
+            return ['label' => (string) __('auth::report.see'), 'link' => $report->threadLink(), 'opens_in' => AppScreen::PAGE];
+        }
+
+        return ['label' => (string) __('auth::report.link'), 'form' => MemberReportForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => AppScreen::SHEET];
     }
 
     /**

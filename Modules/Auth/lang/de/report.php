@@ -4,7 +4,7 @@
 return [
     'link' => 'Melden',
     'title' => 'Melden',
-    'description' => 'Sagen Sie uns, was nicht stimmt: Das Team prüft dieses Profil. Das Mitglied erfährt nicht, dass Sie es gemeldet haben.',
+    'description' => 'Sagen Sie uns, was nicht stimmt: Das Team prüft dieses Profil. Das Mitglied erfährt nicht, dass Sie es gemeldet haben. Sie verfolgen Ihre Meldung unter Nachrichten.',
     'reason' => 'Grund',
     'reasons' => [
         'behavior' => 'Unangemessenes Verhalten',
@@ -57,4 +57,38 @@ return [
     'conversation_system' => 'Stay',
     'conversation_last_message' => 'Letzte Nachricht',
     'conversation_last_read' => ':name, am :date (:count)',
+    // Verfolgung für die meldende Person (Vertrag 2026-12-20-suivi-des-signalements).
+    'see' => 'Meine Meldung ansehen',
+    'already' => 'Sie haben dieses Mitglied bereits gemeldet.',
+    'thread' => [
+        'title' => 'Meldung',
+        'reported' => 'Meldung · :reason',
+        'handled' => 'Meldung bearbeitet',
+        'handled_text' => 'Das Team hat Ihre Meldung geprüft und die nötigen Maßnahmen ergriffen. Danke für Ihre Hilfe.',
+        'message' => 'Nachricht',
+        'write' => 'Schreiben',
+        'write_title' => 'An das Team schreiben',
+        'placeholder' => 'Eine neue Tatsache, ein Detail…',
+        'send' => 'Senden',
+        'sent' => 'Nachricht an das Team gesendet.',
+        'list' => 'Nachrichten',
+        'reply' => 'Antworten',
+        'reply_field' => 'Ihre Antwort',
+        'reply_help' => 'An die meldende Person gesendet, unterzeichnet mit „Stay“. Nennen Sie nicht die ergriffene Maßnahme.',
+        'replied' => 'Antwort gesendet.',
+    ],
+    'notify' => [
+        'subject' => 'Ihre Meldung zu :name',
+        'greeting' => 'Hallo :name,',
+        'open_app' => 'Sie finden sie in der App unter Nachrichten.',
+        'salutation' => 'Ihr :app-Team',
+        'sms' => ':app — :subject: :text',
+    ],
+    'mine' => [
+        'title' => 'Meine Meldungen',
+        'pending' => 'In Bearbeitung',
+        'handled' => 'Bearbeitet',
+        'gone' => 'Gelöschtes Mitglied',
+        'empty' => 'Sie haben kein Mitglied gemeldet.',
+    ],
 ];
