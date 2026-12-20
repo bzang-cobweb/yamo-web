@@ -283,4 +283,13 @@ return [
         'cancel_text' => 'The person will no longer be able to accept it. You can invite them again.',
         'cancelled' => 'Invitation cancelled.',
     ],
+    // Validation messages in the back office.
+    'team_messages' => [
+        'list' => 'Messages',
+        'none' => 'No messages.',
+        'reply' => 'Reply',
+        'reply_field' => 'Your reply',
+        'reply_help' => 'Sent to the partner\'s members, signed “Stay”.',
+        'replied' => 'Reply sent.',
+    ],
 ];

@@ -16,7 +16,7 @@ use Modules\Subscription\Models\UserSubscription;
 
 /**
  * La fiche d'un abonnement de membre (« faire une page de detail abonnement membre ») : ce qui s'abonne (un pack, son
- * détenteur et ses offres ; un partenaire), le paiement, son traitement, puis ses messages.
+ * détenteur et ses offres ; un partenaire), le paiement, son traitement ; ses messages, par « Messages » en tête.
  */
 abstract class UserSubscriptionInfolist
 {
@@ -49,8 +49,9 @@ abstract class UserSubscriptionInfolist
                             ->label(__('subscription::subscription.fields.type'))
                             ->state(fn (UserSubscription $record): string => implode(' · ', array_filter([
                                 UserSubscriptionTable::typeLabel($record),
-                                // Un pack d'offres, sa taille ; celui d'un partenaire, rien de plus.
-                                $record->target() instanceof SubscriptionPack && $record->target()->owner() === null ? $record->target()->titleLabel($locale) : null,
+                                // Un pack d'offres, sa taille ; celui d'un partenaire, rien de plus ; une mise en avant non plus : son type
+                                // le dit déjà (« Abonnement En vedette dans la région », pas deux fois).
+                                $record->target() instanceof SubscriptionPack && $record->target()->owner() === null && ! $record->target()->isPromotion() ? $record->target()->titleLabel($locale) : null,
                             ]))),
                         // Le membre qui détient le pack.
                         TextEntry::make('member')
@@ -113,14 +114,8 @@ abstract class UserSubscriptionInfolist
                             ->placeholder('—')
                             ->columnSpanFull(),
                     ]),
-                // Ses messages, du plus ancien au plus récent ; répondre : « Messages » en tête de page.
-                Section::make(__('subscription::subscription.message.list'))
-                    ->schema([
-                        TextEntry::make('history')
-                            ->hiddenLabel()
-                            ->state(fn (UserSubscription $record): string => UserSubscriptionTable::history($record))
-                            ->html(),
-                    ]),
+                // Ses messages : « Messages » en tête de page les ouvre (« enlever la section message vu qu'on a le bouton au
+                // header qui l'ouvre »).
             ]);
     }
 

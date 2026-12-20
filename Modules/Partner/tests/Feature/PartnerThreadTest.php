@@ -5,6 +5,7 @@ namespace Modules\Partner\Tests\Feature;
 use App\Models\Setting;
 use Bza\Form\Support\DisplayTime;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -276,5 +277,38 @@ class PartnerThreadTest extends AuthFilamentTestCase
         app()->setLocale('fr');
 
         return PartnerChangeLines::for($partner->fresh());
+    }
+
+    public function test_the_team_reads_and_answers_the_validation_thread_from_the_back_office(): void
+    {
+        // « pareil pour tous les autres comme validation partenaire » : « Messages » sur la fiche d'un partenaire.
+        $author = $this->member();
+        $this->api($author, 'POST', '/partners', ['name' => 'Imprimerie du Wouri', 'slogan' => 'Vite.', 'description' => 'Texte.'])->assertNoContent();
+        $partner = Partner::query()->where('name->fr', 'Imprimerie du Wouri')->sole();
+
+        Filament::setServingStatus();
+        $this->app['auth']->forgetGuards();
+        Auth::shouldUse('web');
+        $this->actingAsUserWith(PermissionEnum::VIEW_PARTNERS, PermissionEnum::UPDATE_PARTNERS);
+        Livewire::test(EditPartner::class, ['record' => $partner->getKey()])
+            ->assertActionVisible('messages')
+            ->callAction('messages', data: ['reply' => ''])
+            ->assertHasFormErrors(['reply' => 'required']);
+        Livewire::test(EditPartner::class, ['record' => $partner->getKey()])
+            ->callAction('messages', data: ['reply' => 'Il manque votre logo.'])
+            ->assertHasNoFormErrors();
+
+        // Dans le fil de l'app : le message, signé « Stay ».
+        $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
+        $history = $this->api($author, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data.history');
+        $last = end($history);
+        $this->assertSame(['Il manque votre logo.', 'Stay'], [$last['message'], $last['actor']['name']]);
+
+        // Sans le droit de modifier le partenaire, ni sa fiche ni « Messages ».
+        Filament::setServingStatus();
+        $this->app['auth']->forgetGuards();
+        Auth::shouldUse('web');
+        $this->actingAsUserWith(PermissionEnum::VIEW_PARTNERS);
+        Livewire::test(EditPartner::class, ['record' => $partner->getKey()])->assertForbidden();
     }
 }

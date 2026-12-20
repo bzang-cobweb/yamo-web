@@ -110,6 +110,21 @@ class PartnerNotifierService
     }
 
     /**
+     * Une réponse de l'équipe depuis le back-office, dans sa conversation de validation, à tous ses membres ; signée « Stay »
+     * dans le fil, comme tout compte du back-office (« pareil pour tous les autres comme validation partenaire »).
+     */
+    public function teamMessage(Partner $partner, User $staff, string $text): void
+    {
+        app(MessageService::class)->send($this->conversation($partner), $staff, $text, $partner->users()->get());
+    }
+
+    /** Sa conversation de validation, ouverte au premier besoin. */
+    public function validationConversation(Partner $partner): Conversation
+    {
+        return $this->conversation($partner);
+    }
+
+    /**
      * `$member` a accepté une invitation (décision 2026-12-05-invitation-acceptee-administrateurs) : une notification dans
      * le fil, dans l'onglet de l'administrateur qui l'a invité (s'il l'est encore, sinon du premier administrateur), par
      * e-mail et SMS seulement pour les autres administrateurs ; jamais au nouveau membre, qui en est l'auteur.

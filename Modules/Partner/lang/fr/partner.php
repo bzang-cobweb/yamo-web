@@ -289,4 +289,13 @@ return [
         'cancel_text' => "La personne ne pourra plus l'accepter. Vous pourrez l'inviter à nouveau.",
         'cancelled' => 'Invitation annulée.',
     ],
+    // Les messages de la validation au back-office (« pareil pour tous les autres comme validation partenaire »).
+    'team_messages' => [
+        'list' => 'Messages',
+        'none' => 'Aucun message.',
+        'reply' => 'Répondre',
+        'reply_field' => 'Votre réponse',
+        'reply_help' => 'Envoyée aux membres du partenaire, signée « Stay ».',
+        'replied' => 'Réponse envoyée.',
+    ],
 ];

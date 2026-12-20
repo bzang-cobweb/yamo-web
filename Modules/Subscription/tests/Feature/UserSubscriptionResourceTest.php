@@ -245,6 +245,22 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         Livewire::test(ListSubscriptions::class)->assertCanSeeTableRecords([$plan])->assertTableColumnExists('once_per_target');
     }
 
+    public function test_the_type_of_a_promotion_is_said_once(): void
+    {
+        // « Abonnement En vedette dans la région · Abonnement En vedette dans la région » : le type d'une mise en avant le dit
+        // déjà, sa taille ne s'ajoute pas.
+        $plan = Subscription::factory()->create(['type' => 'offer_boosted', 'max_items' => 1, 'price' => 5000]);
+        $holder = User::factory()->create();
+        $pack = SubscriptionPack::query()->create(['type' => 'offer_boosted', 'user_id' => $holder->getKey(), 'country_id' => $plan->country_id, 'subscription_id' => $plan->getKey(), 'max_items' => 1]);
+        $bought = UserSubscription::factory()->for($pack, 'pack')->create(['user_id' => $holder->getKey(), 'months' => 1, 'amount' => 5000, 'currency' => 'XAF']);
+
+        $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS);
+        $this->get(UserSubscriptionResource::getUrl('view', ['record' => $bought]))
+            ->assertOk()
+            ->assertSee('Abonnement En vedette dans la région')
+            ->assertDontSee('Abonnement En vedette dans la région · Abonnement En vedette dans la région');
+    }
+
     public function test_the_detail_page_of_a_pack_subscription(): void
     {
         $plan = Subscription::factory()->create(['type' => 'offer', 'max_items' => 5, 'price' => 2000]);

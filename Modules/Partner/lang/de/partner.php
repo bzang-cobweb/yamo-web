@@ -283,4 +283,13 @@ return [
         'cancel_text' => 'Die Person kann sie dann nicht mehr annehmen. Sie können sie erneut einladen.',
         'cancelled' => 'Einladung storniert.',
     ],
+    // Nachrichten der Prüfung im Back-Office.
+    'team_messages' => [
+        'list' => 'Nachrichten',
+        'none' => 'Keine Nachrichten.',
+        'reply' => 'Antworten',
+        'reply_field' => 'Ihre Antwort',
+        'reply_help' => 'An die Mitglieder des Partners gesendet, unterzeichnet mit „Stay“.',
+        'replied' => 'Antwort gesendet.',
+    ],
 ];

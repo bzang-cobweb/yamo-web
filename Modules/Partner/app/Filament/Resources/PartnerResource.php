@@ -3,6 +3,7 @@
 namespace Modules\Partner\Filament\Resources;
 
 use App\Filament\AbstractResource;
+use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
@@ -10,6 +11,10 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Models\ConversationMessage;
+use Modules\Notification\Support\ActorData;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\CreatePartner;
 use Modules\Partner\Filament\Resources\PartnerResource\Pages\EditPartner;
@@ -17,7 +22,9 @@ use Modules\Partner\Filament\Resources\PartnerResource\Pages\ListPartners;
 use Modules\Partner\Filament\Resources\PartnerResource\RelationManagers\UsersRelationManager;
 use Modules\Partner\Filament\Resources\PartnerResource\Schemas\PartnerForm;
 use Modules\Partner\Filament\Resources\PartnerResource\Tables\PartnerTable;
+use Modules\Partner\Forms\PartnerMessageForm;
 use Modules\Partner\Models\Partner;
+use Modules\Partner\Services\PartnerNotifierService;
 use Modules\Partner\Services\PartnerService;
 
 /**
@@ -33,6 +40,67 @@ class PartnerResource extends AbstractResource
     protected static ?int $navigationSort = 30;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /**
+     * « Messages » : le fil de sa validation et la réponse de l'équipe, dans un panneau à droite (`TeamMessages`), pour qui
+     * peut le modifier (« pareil pour tous les autres comme validation partenaire »).
+     */
+    public static function messagesAction(): Action
+    {
+        $thread = fn (Partner $record): Conversation => app(PartnerNotifierService::class)->validationConversation($record);
+        $action = Action::make('messages')
+            ->label(fn (Partner $record): string => TeamMessages::label((string) __('partner::partner.team_messages.list'), self::pending($thread($record))))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->color(fn (Partner $record): string => self::pending($thread($record)) > 0 ? 'warning' : 'gray')
+            ->visible(fn (Partner $record): bool => (bool) auth()->user()?->can('update', $record))
+            ->modalHeading(fn (Partner $record): string => __('partner::partner.team_messages.list').' · '.$record->getTranslation('name', app()->getLocale()))
+            ->modalSubmitActionLabel(__('partner::partner.team_messages.reply'))
+            ->action(function (Partner $record, array $data): void {
+                $staff = auth()->user();
+                if (! $staff instanceof User) {
+                    return;
+                }
+                app(PartnerNotifierService::class)->teamMessage($record, $staff, (string) $data['reply']);
+                Notification::make()->success()->title(__('partner::partner.team_messages.replied'))->send();
+            });
+
+        return TeamMessages::configure(
+            $action,
+            fn (Partner $record): string => self::history($record, $thread($record)),
+            (string) __('partner::partner.team_messages.reply_field'),
+            (string) __('partner::partner.team_messages.reply_help'),
+            PartnerMessageForm::MAX_LENGTH,
+        );
+    }
+
+    /** Les messages de ses membres venus après la dernière intervention de l'équipe (un message, une étape sans auteur). */
+    private static function pending(Conversation $conversation): int
+    {
+        return TeamMessages::pending(
+            $conversation->messages()->with('user')->get(),
+            fn (ConversationMessage $line): bool => ! $line->user instanceof User || ActorData::isBackOffice($line->user),
+            fn (ConversationMessage $line): bool => ! $line->isEvent(),
+        );
+    }
+
+    /** Le fil, en HTML échappé : « 20 déc. 2026 10:30 · Awa Ngono — Partenaire modifié », puis le texte ; l'équipe : « Stay ». */
+    private static function history(Partner $partner, Conversation $conversation): string
+    {
+        $lines = $conversation->messages()->with('user')->get();
+        if ($lines->isEmpty()) {
+            return e((string) __('partner::partner.team_messages.none'));
+        }
+
+        return $lines->map(function (ConversationMessage $line) use ($partner): string {
+            $user = $line->user;
+            $author = ! $user instanceof User || ActorData::isBackOffice($user) ? (string) config('app.name') : (string) ($user->full_name ?: $user->display_name);
+            $when = $line->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
+            $text = $partner->conversationStepText($line);
+
+            return '<p><strong>'.e(trim($when.' · '.$author, ' ·')).'</strong> — '.e($partner->conversationStepLabel($line))
+                .($text === null || $text === '' ? '' : '<br>'.nl2br(e($text))).'</p>';
+        })->implode('');
+    }
 
     /**
      * « Valider » : un partenaire en validation passe en « Publié », pour qui peut le modifier ; ses comptes reçoivent

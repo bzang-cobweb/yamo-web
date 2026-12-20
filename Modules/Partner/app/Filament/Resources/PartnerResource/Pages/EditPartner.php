@@ -41,6 +41,7 @@ class EditPartner extends EditRecord
     {
         return [
             PartnerResource::validateAction(),
+            PartnerResource::messagesAction(),
             DeleteAction::make(),
             RestoreAction::make(),
         ];

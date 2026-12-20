@@ -2,11 +2,11 @@
 
 namespace Modules\Subscription\Filament\Resources\UserSubscriptionResource\Tables;
 
+use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -260,8 +260,8 @@ abstract class UserSubscriptionTable
     {
         // Ses messages et la réponse de l'équipe (décision 2026-12-04-messages-abonnement) : l'historique, du plus ancien au
         // plus récent, puis la réponse, envoyée au propriétaire dans le fil de l'abonnement.
-        return Action::make('messages')
-            ->label(fn (UserSubscription $record): string => __('subscription::subscription.message.list').(($count = SubscriptionMessages::of($record)->count()) > 0 ? ' ('.$count.')' : ''))
+        $action = Action::make('messages')
+            ->label(fn (UserSubscription $record): string => TeamMessages::label((string) __('subscription::subscription.message.list'), SubscriptionMessages::pending($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
             // Le dernier message vient du propriétaire : à répondre, en orange, avec une pastille (décision
             // 2026-12-04-messages-sans-reponse).
@@ -271,17 +271,6 @@ abstract class UserSubscriptionTable
             ->visible(fn (UserSubscription $record): bool => (bool) Auth::user()?->can('reply', $record))
             ->modalHeading(fn (UserSubscription $record): string => __('subscription::subscription.message.list').' · '.$record->reference)
             ->modalSubmitActionLabel(__('subscription::subscription.message.reply'))
-            ->schema(fn (UserSubscription $record): array => [
-                TextEntry::make('history')
-                    ->hiddenLabel()
-                    ->state(self::history($record))
-                    ->html(),
-                Textarea::make('reply')
-                    ->label(__('subscription::subscription.message.reply_field'))
-                    ->required()
-                    ->maxLength(SubscriptionMessageForm::MAX_LENGTH)
-                    ->rows(3),
-            ])
             ->action(function (UserSubscription $record, array $data): void {
                 $user = Auth::user();
                 if (! $user instanceof User) {
@@ -290,5 +279,8 @@ abstract class UserSubscriptionTable
                 app(SubscriptionService::class)->message($record, $user, (string) $data['reply'], fromTeam: true);
                 Notification::make()->title(__('subscription::subscription.message.replied'))->success()->send();
             });
+
+        // Dans un panneau à droite, la réponse en bas au-dessus de « Répondre » (`TeamMessages`).
+        return TeamMessages::configure($action, fn (UserSubscription $record): string => self::history($record), (string) __('subscription::subscription.message.reply_field'), null, SubscriptionMessageForm::MAX_LENGTH);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Support;
 
+use App\Filament\TeamMessages;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
@@ -50,6 +51,16 @@ final class SubscriptionMessages
         $last = self::of($subscription)->reorder()->latest('created_at')->latest('id')->first();
 
         return $last !== null && (((array) $last->data)['from_team'] ?? false) !== true;
+    }
+
+    /** Ses messages du propriétaire venus après la dernière réponse de l'équipe. */
+    public static function pending(UserSubscription $subscription): int
+    {
+        return TeamMessages::pending(
+            self::of($subscription)->get(['id', 'data', 'created_at']),
+            fn (ConversationMessage $message): bool => (((array) $message->data)['from_team'] ?? false) === true,
+            fn (ConversationMessage $message): bool => true,
+        );
     }
 
     /** @return Builder<ConversationMessage> */

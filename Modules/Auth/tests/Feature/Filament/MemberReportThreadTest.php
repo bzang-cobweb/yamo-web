@@ -96,7 +96,10 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         $this->backOffice(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
         Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])
             ->assertActionExists('messages')
+            // Le message de l'auteur attend une réponse : « Messages (1) », pas le total échangé.
+            ->assertActionHasLabel('messages', 'Messages (1)')
             ->callAction('messages', data: ['reply' => 'Merci, nous regardons.'])
+            ->assertActionHasLabel('messages', 'Messages')
             ->callAction('handle', data: ['action' => 'warning', 'note' => 'Averti.']);
 
         $history = $this->api($author)->getJson('/api/v1/conversations/'.$report->conversationFor()->uuid)->assertOk()->json('data.history');

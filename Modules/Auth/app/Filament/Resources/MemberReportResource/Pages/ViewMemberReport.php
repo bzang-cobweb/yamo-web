@@ -3,11 +3,11 @@
 namespace Modules\Auth\Filament\Resources\MemberReportResource\Pages;
 
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
+use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Utilities\Get;
@@ -76,37 +76,37 @@ class ViewMemberReport extends ViewRecord
      */
     private function messagesAction(): Action
     {
-        return Action::make('messages')
-            ->label(fn (MemberReport $record): string => __('auth::report.thread.list').' ('.$record->conversationFor()->messages()->count().')')
+        $action = Action::make('messages')
+            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::report.thread.list'), self::pending($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
             ->color(fn (MemberReport $record): string => self::awaitingReply($record) ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => Auth::user()?->can('update', $record) ?? false)
-            // Dans un panneau à droite (« ouvrir les messages dans un offcanvas à droite »).
-            ->slideOver()
             ->modalHeading(fn (MemberReport $record): string => __('auth::report.thread.list').' · '.($record->reporter?->display_name ?? ''))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
-            ->schema(fn (MemberReport $record): array => [
-                TextEntry::make('history')->hiddenLabel()->state(self::history($record))->html(),
-                Textarea::make('reply')
-                    ->label(__('auth::report.thread.reply_field'))
-                    ->helperText(__('auth::report.thread.reply_help'))
-                    ->required()
-                    ->maxLength(MemberReportForm::MESSAGE_MAX)
-                    ->rows(3),
-            ])
             ->action(function (MemberReport $record, array $data): void {
                 $by = Auth::user();
                 app(MemberReportThreadService::class)->reply($record, $by instanceof User ? $by : null, (string) $data['reply']);
                 Notification::make()->success()->title(__('auth::report.thread.replied'))->send();
             });
+
+        // Dans un panneau à droite, la réponse en bas au-dessus de « Répondre » (`TeamMessages`).
+        return TeamMessages::configure($action, fn (MemberReport $record): string => self::history($record), (string) __('auth::report.thread.reply_field'), (string) __('auth::report.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
     }
 
-    /** Le dernier message vient de son auteur. */
+    /** Des messages de son auteur attendent une réponse. */
     private static function awaitingReply(MemberReport $record): bool
     {
-        $last = $record->conversationFor()->messages()->reorder()->latest('created_at')->latest('id')->first();
+        return self::pending($record) > 0;
+    }
 
-        return $last !== null && $last->event !== MemberReport::EVENT_REPORTED && (int) $last->user_id === (int) $record->reporter_id;
+    /** Les messages de son auteur venus après la dernière réponse de l'équipe (ou son traitement). */
+    private static function pending(MemberReport $record): int
+    {
+        return TeamMessages::pending(
+            $record->conversationFor()->messages()->get(['id', 'type', 'user_id', 'created_at']),
+            fn (ConversationMessage $line): bool => $line->user_id === null,
+            fn (ConversationMessage $line): bool => ! $line->isEvent() && (int) $line->user_id === (int) $record->reporter_id,
+        );
     }
 
     /** L'historique, en HTML échappé : « 20 déc. 2026 10:30 · Awa », ou « Stay » pour l'équipe, puis le texte. */

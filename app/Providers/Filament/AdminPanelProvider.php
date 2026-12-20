@@ -3,10 +3,12 @@
 namespace App\Providers\Filament;
 
 use App\Filament\NavigationGroup;
+use App\Filament\TeamMessages;
 use App\Support\Brand;
 use Bza\ConfigViewer\Filament\ConfigViewerPlugin;
 use Bza\MediaManager\Filament\MediaManagerPlugin;
 use Bza\MigrationViewer\Filament\MigrationViewerPlugin;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,6 +17,8 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\SlideOverPosition;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -27,6 +31,15 @@ use Nwidart\Modules\Facades\Module;
 
 class AdminPanelProvider extends PanelProvider
 {
+    /**
+     * Tout ce qui s'ouvre en fenêtre au back-office s'ouvre dans un panneau à droite (« ouvrir tout ce qui est en modale
+     * en offcanvas », « à droite ») : formulaires d'action, confirmations, messages.
+     */
+    public function boot(): void
+    {
+        Action::configureUsing(fn (Action $action): Action => $action->slideOver()->slideOverPosition(SlideOverPosition::End));
+    }
+
     public function panel(Panel $panel): Panel
     {
         // L'identifiant d'abord : la découverte des composants en dépend.
@@ -46,6 +59,8 @@ class AdminPanelProvider extends PanelProvider
 
         return $panel
             ->login()
+            // La réponse épinglée en bas des panneaux de messages avec l'équipe (`TeamMessages`).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => TeamMessages::STYLE)
             // Violet du logo Stay.
             ->colors([
                 'primary' => Color::hex(Brand::PRIMARY),
