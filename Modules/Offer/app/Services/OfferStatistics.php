@@ -25,7 +25,7 @@ final class OfferStatistics
      * (décision 2026-12-20-vues-carrousel-region) et ses apparitions là, tirée parmi ses cartes, vue ou non (décision
      * 2026-12-20-apparitions-et-vues).
      */
-    public const COLUMNS = ['views', 'clicks', 'featured_views', 'featured_clicks', 'boosted_views', 'boosted_clicks', 'region_views', 'region_appearances'];
+    public const COLUMNS = ['views', 'clicks', 'featured_views', 'featured_clicks', 'boosted_views', 'boosted_clicks', 'region_views', 'region_appearances', 'region_clicks'];
 
     /**
      * Un de plus aujourd'hui pour chaque offre, dans la colonne `$column` (une de `COLUMNS`).

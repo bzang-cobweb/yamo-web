@@ -142,12 +142,20 @@ class OfferStatisticsTest extends TestCase
         $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk();
         $this->assertSame([1, 2, 1], [(int) $row($plain)->region_appearances, (int) $row($plain)->views, (int) $row($plain)->region_views]);
 
+        // Ouvertes depuis le carrousel de leur région, en vedette ou non ; ouverte d'ailleurs, rien pour ce carrousel
+        // (décision 2026-12-20-clics-carrousel-region).
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/'.$plain->getKey().'/click', ['from' => 'region'])->assertNoContent();
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/'.$plain->getKey().'/click')->assertNoContent();
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/'.$boosted->getKey().'/click', ['from' => 'boosted'])->assertNoContent();
+        $this->assertSame([2, 1], [(int) $row($plain)->clicks, (int) $row($plain)->region_clicks]);
+        $this->assertSame([1, 1], [(int) $row($boosted)->boosted_clicks, (int) $row($boosted)->region_clicks]);
+
         // Dans « Statistiques » de son propriétaire, sur 30 jours.
         $plain->user->update(['locale' => 'fr']);
         $this->app['auth']->forgetGuards();
         $stats = collect($this->withToken($plain->user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
             ->getJson("/api/v1/auth/me/menu/offer.{$plain->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
-        $this->assertSame(['Carrousel de sa région sur 30 jours', '1 apparition · 1 vue'], [$stats['region_stats']['label'], $stats['region_stats']['description']]);
+        $this->assertSame(['Carrousel de sa région sur 30 jours', '1 apparition · 1 vue · 1 clic'], [$stats['region_stats']['label'], $stats['region_stats']['description']]);
         $this->assertSame([1, 2], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
     }
 }

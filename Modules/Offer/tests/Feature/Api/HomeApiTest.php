@@ -62,7 +62,8 @@ class HomeApiTest extends TestCase
         $this->assertSame($ids, array_values(array_unique($ids)));
         $this->assertEmpty(array_diff($ids, $doualaOffers->map(fn (Offer $offer): string => (string) $offer->getKey())->all()));
         $this->assertSame([(string) $yaoundeOffer->getKey()], array_column($carousels[1]['items'], 'id'));
-        $this->assertSame('/offers/'.$yaoundeOffer->getKey(), $carousels[1]['items'][0]['link']);
+        // Son lien dit qu'elle est ouverte depuis le carrousel de sa région (décision 2026-12-20-clics-carrousel-region).
+        $this->assertSame('/offers/'.$yaoundeOffer->getKey().'?from=region', $carousels[1]['items'][0]['link']);
         $this->assertArrayHasKey('image', $carousels[1]['items'][0]);
     }
 

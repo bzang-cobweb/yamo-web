@@ -38,7 +38,7 @@ class OfferController
     {
         // Ouverte depuis une zone de mise en avant de l'accueil (`from`, servi dans le lien de sa carte) : comptée aussi là.
         $zone = $request->input('from');
-        abort_unless($offerCounterService->click($offer, $request->user('sanctum'), in_array($zone, [Offer::FEATURED_ZONE, Offer::BOOSTED_ZONE], true) ? $zone : null), 404);
+        abort_unless($offerCounterService->click($offer, $request->user('sanctum'), in_array($zone, [Offer::FEATURED_ZONE, Offer::BOOSTED_ZONE, Offer::REGION_ZONE], true) ? $zone : null), 404);
 
         return response()->noContent();
     }

@@ -137,6 +137,11 @@ class OfferCounterService
         if ($this->stillPromotedIn($offer, $zone)) {
             OfferStatistics::record([(int) $offer->getKey()], $zone.'_clicks');
         }
+        // Ouverte depuis le carrousel de sa région, en vedette là ou non : un clic de ce carrousel (décision
+        // 2026-12-20-clics-carrousel-region).
+        if (in_array($zone, [Offer::REGION_ZONE, Offer::BOOSTED_ZONE], true)) {
+            OfferStatistics::record([(int) $offer->getKey()], Offer::REGION_ZONE.'_clicks');
+        }
         // Un membre connecté : l'offre entre en tête de ses « Récemment consultés » (décision 2026-11-27-listes-de-favoris).
         if ($viewer !== null) {
             app(WishlistService::class)->recordView($viewer, $offer);

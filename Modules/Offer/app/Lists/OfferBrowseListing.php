@@ -199,7 +199,9 @@ class OfferBrowseListing extends Listing
             app(OfferCounterService::class)->drawn($items, $this->user);
             $boosted = $items->filter(fn (Offer $offer): bool => $offer->isBoosted())->modelKeys();
             $items = $items
-                ->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $boosted, true) ? Offer::BOOSTED_ZONE : null))
+                // Son lien dit d'où elle est ouverte : en vedette là, ou simplement le carrousel de sa région (décision
+                // 2026-12-20-clics-carrousel-region).
+                ->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $boosted, true) ? Offer::BOOSTED_ZONE : Offer::REGION_ZONE))
                 ->values()
                 ->all();
             if ($items !== []) {
