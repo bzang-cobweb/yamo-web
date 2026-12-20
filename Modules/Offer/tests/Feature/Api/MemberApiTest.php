@@ -82,6 +82,8 @@ class MemberApiTest extends TestCase
 
         // Son formulaire : son nom en tête, quatre motifs (pas de « faux profil »), un message obligatoire.
         $form = $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/forms/member.report?record='.$member->getKey())->assertOk()->json('data');
+        // Son nom sous « Signaler », dans la barre du panneau.
+        $this->assertSame(['Signaler', (string) $member->display_name, null], [$form['navigation_title'], $form['navigation_subtitle'], $form['title'] ?? null]);
         $reasons = collect($form['fields'])->firstWhere('name', 'reason');
         $this->assertSame(['behavior', 'fraud', 'inappropriate', 'other'], array_column($reasons['options'], 'value'));
         $this->actingAs($member, 'sanctum')->getJson('/api/v1/forms/member.report?record='.$member->getKey())->assertNotFound();

@@ -6,7 +6,8 @@
 - **Décision** :
   - **Le lien** « Signaler », discret (gris souligné), en bas de la page d'un membre et du panneau ouvert depuis une
     réservation, pour un autre compte connecté ; jamais sur son propre profil.
-  - **Le formulaire** (`member.report`, dans un panneau) : le nom du membre, ce qui se passera (l'équipe examine, le
+  - **Le formulaire** (`member.report`, dans un panneau) : le nom du membre sous « Signaler », dans la barre (« mettre nom
+    membre comme sous-titre du panel »), ce qui se passera (l'équipe examine, le
     membre n'en sait rien), un motif obligatoire (comportement inapproprié, fraude ou arnaque, contenu inapproprié,
     autre), un message obligatoire (« message obligatoire ») de 1000 caractères au plus ; « Envoyer le signalement », puis « Merci, votre signalement a été
     transmis à l'équipe. ».

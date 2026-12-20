@@ -12,7 +12,7 @@ use Modules\Auth\Models\User;
 
 /**
  * « Signaler » un membre, depuis sa page ou son panneau, dans un panneau à la hauteur de son contenu (décision
- * 2026-12-20-signaler-un-membre) : `?record={membre}` ; son nom en tête, un motif, un message, tous deux obligatoires ; envoyé à
+ * 2026-12-20-signaler-un-membre) : `?record={membre}` ; son nom sous le titre du panneau, un motif, un message, tous deux obligatoires ; envoyé à
  * `POST /api/v1/members/{member}/report`. Pas soi-même : 404.
  */
 final class MemberReportForm extends Form
@@ -62,8 +62,8 @@ final class MemberReportForm extends Form
         return (string) __('auth::report.title');
     }
 
-    /** Le nom du membre signalé. */
-    public function title(): ?string
+    /** Le nom du membre signalé, sous « Signaler » dans la barre du panneau (« mettre nom membre comme sous-titre du panel »). */
+    public function navigationSubtitle(): ?string
     {
         return $this->member === null ? null : (string) $this->member->display_name;
     }
