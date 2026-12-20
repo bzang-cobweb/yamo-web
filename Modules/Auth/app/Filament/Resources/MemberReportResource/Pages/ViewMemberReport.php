@@ -81,6 +81,8 @@ class ViewMemberReport extends ViewRecord
             ->icon('heroicon-o-chat-bubble-left-right')
             ->color(fn (MemberReport $record): string => self::awaitingReply($record) ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => Auth::user()?->can('update', $record) ?? false)
+            // Dans un panneau à droite (« ouvrir les messages dans un offcanvas à droite »).
+            ->slideOver()
             ->modalHeading(fn (MemberReport $record): string => __('auth::report.thread.list').' · '.($record->reporter?->display_name ?? ''))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
             ->schema(fn (MemberReport $record): array => [
