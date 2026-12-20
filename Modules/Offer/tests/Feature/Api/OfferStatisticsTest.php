@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -118,17 +119,35 @@ class OfferStatisticsTest extends TestCase
         $this->assertSame('2 vues · 1 clic', $page['featured_stats']['description']);
     }
 
-    public function test_a_card_seen_in_a_region_carousel_counts_there_only_when_boosted(): void
+    public function test_a_card_seen_in_a_region_carousel_counts_there_and_as_boosted_only_when_boosted(): void
     {
         // Décision 2026-12-20-vues-reelles : vue dans le carrousel de sa région, en vedette là, une vue de cette zone.
         $boosted = Offer::factory()->boostedUntil(today()->addWeek())->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
-        $plain = Offer::factory()->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
+        // Avec une adresse au Cameroun : dans le carrousel de sa région à l'accueil.
+        $plain = Offer::factory()->at(Address::factory()->for(Country::query()->where('code', 'CM')->firstOrFail())->create(['city' => 'Douala']))->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
 
         $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/views', ['zone' => 'region', 'ids' => [$boosted->getKey(), $plain->getKey()]])->assertNoContent();
 
         $row = fn (Offer $offer): ?object => DB::table(OfferStatistics::TABLE)->where('offer_id', $offer->getKey())->first();
         $this->assertSame([1, 1], [(int) $row($boosted)->views, (int) $row($boosted)->boosted_views]);
         $this->assertSame([1, 0], [(int) $row($plain)->views, (int) $row($plain)->boosted_views]);
-        $this->assertSame([1, 1], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
+        // Toutes, en vedette ou non : une vue dans le carrousel de leur région (décision 2026-12-20-vues-carrousel-region).
+        $this->assertSame([1, 1], [(int) $row($boosted)->region_views, (int) $row($plain)->region_views]);
+        // Vue ailleurs (la recherche) : pas une vue du carrousel.
+        $this->withHeaders(['X-Country' => 'CM'])->postJson('/api/v1/offers/views', ['zone' => 'search', 'ids' => [$plain->getKey()]])->assertNoContent();
+        $this->assertSame([2, 1], [(int) $row($plain)->views, (int) $row($plain)->region_views]);
+
+        // Tirées dans le carrousel de leur région à l'accueil : une apparition, vue ou non (décision
+        // 2026-12-20-apparitions-et-vues) ; pas une vue.
+        $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk();
+        $this->assertSame([1, 2, 1], [(int) $row($plain)->region_appearances, (int) $row($plain)->views, (int) $row($plain)->region_views]);
+
+        // Dans « Statistiques » de son propriétaire, sur 30 jours.
+        $plain->user->update(['locale' => 'fr']);
+        $this->app['auth']->forgetGuards();
+        $stats = collect($this->withToken($plain->user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson("/api/v1/auth/me/menu/offer.{$plain->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame(['Carrousel de sa région sur 30 jours', '1 apparition · 1 vue'], [$stats['region_stats']['label'], $stats['region_stats']['description']]);
+        $this->assertSame([1, 2], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
     }
 }

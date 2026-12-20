@@ -28,8 +28,8 @@ class OfferCounterService
 
     /**
      * Des cartes apparues à l'écran dans `$zone` (décision 2026-12-20-vues-reelles) : une vue chacune, parmi les offres
-     * que les autres voient ; dans un carrousel de région, celles en vedette dans la région aussi là ; dans le bloc
-     * « À la une », celles à la une aussi là.
+     * que les autres voient ; dans un carrousel de région, toutes aussi là (décision 2026-12-20-vues-carrousel-region), et
+     * celles en vedette dans la région aussi en vedette ; dans le bloc « À la une », celles à la une aussi là.
      *
      * @param  list<int>  $ids
      */
@@ -46,34 +46,27 @@ class OfferCounterService
             'featured' => Offer::FEATURED_ZONE,
             default => null,
         };
-        if ($promotedZone === null) {
-            $this->countViews($offers, $viewer);
-
-            return;
+        $ids = $this->countViews($offers, $viewer);
+        if ($zone === Offer::REGION_ZONE) {
+            OfferStatistics::record($ids, Offer::REGION_ZONE.'_views');
         }
-        $promoted = $offers->filter(fn (Offer $offer): bool => $this->stillPromotedIn($offer, $promotedZone));
-        $this->countViews($offers->diff($promoted), $viewer);
-        $this->countViews($promoted, $viewer, $promotedZone);
+        if ($promotedZone !== null) {
+            $promoted = $offers->filter(fn (Offer $offer): bool => $this->stillPromotedIn($offer, $promotedZone))->modelKeys();
+            OfferStatistics::record(array_values(array_intersect($ids, array_map('intval', $promoted))), $promotedZone.'_views');
+        }
     }
 
     /**
-     * Une vue de plus pour chaque offre affichée, sauf celles de `$viewer`.
+     * Une vue de plus pour chaque offre affichée, sauf celles de `$viewer` : les offres comptées.
      *
      * @param  iterable<Model>  $offers
+     * @return list<int>
      */
-    public function countViews(iterable $offers, ?Authenticatable $viewer, ?string $zone = null): void
+    public function countViews(iterable $offers, ?Authenticatable $viewer, ?string $zone = null): array
     {
-        $viewerId = $viewer?->getAuthIdentifier();
-        $ids = [];
-        foreach ($offers as $offer) {
-            /** @var Offer $offer */
-            if ($viewerId !== null && (int) $offer->user_id === (int) $viewerId) {
-                continue;
-            }
-            $ids[] = (int) $offer->getKey();
-        }
+        $ids = $this->notOwnedBy($offers, $viewer);
         if ($ids === []) {
-            return;
+            return [];
         }
 
         Offer::query()->whereKey($ids)->increment('views_count');
@@ -84,6 +77,41 @@ class OfferCounterService
         if ($zone !== null) {
             OfferStatistics::record($ids, $zone.'_views');
         }
+
+        return $ids;
+    }
+
+    /**
+     * Des offres tirées dans le carrousel de leur région, vues ou non (« apparition ça veut dire que [l'élément] est dans
+     * la liste random du carousel », décision 2026-12-20-apparitions-et-vues) : une apparition chacune, sauf celles de
+     * `$viewer`.
+     *
+     * @param  iterable<Model>  $offers
+     */
+    public function drawn(iterable $offers, ?Authenticatable $viewer): void
+    {
+        OfferStatistics::record($this->notOwnedBy($offers, $viewer), Offer::REGION_ZONE.'_appearances');
+    }
+
+    /**
+     * Les identifiants de ces offres, sauf celles de `$viewer` (rien ne compte pour son propriétaire).
+     *
+     * @param  iterable<Model>  $offers
+     * @return list<int>
+     */
+    private function notOwnedBy(iterable $offers, ?Authenticatable $viewer): array
+    {
+        $viewerId = $viewer?->getAuthIdentifier();
+        $ids = [];
+        foreach ($offers as $offer) {
+            /** @var Offer $offer */
+            if ($viewerId !== null && (int) $offer->user_id === (int) $viewerId) {
+                continue;
+            }
+            $ids[] = (int) $offer->getKey();
+        }
+
+        return $ids;
     }
 
     /**

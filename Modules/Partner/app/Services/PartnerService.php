@@ -45,7 +45,9 @@ class PartnerService
         $partners = $featured->sortBy(fn (Partner $partner): array => [-(int) $partner->featuredPack?->expires_at?->getTimestamp(), (int) $partner->position, (int) $partner->getKey()])
             ->concat($others->sortBy([['position', 'asc'], ['id', 'asc']]))
             ->values();
-        // Leurs vues se comptent quand l'app voit leur logo apparaître (décision 2026-12-20-vues-reelles).
+        // Tirés : une apparition chacun, sauf pour ses propres comptes (décision 2026-12-20-apparitions-et-vues) ; leurs
+        // vues se comptent quand l'app voit leur logo (décision 2026-12-20-vues-reelles).
+        PartnerStatistics::record(array_values(array_diff(array_map(fn (Partner $partner): int => (int) $partner->getKey(), $partners->all()), $this->attachedTo($viewer))), 'home_appearances');
 
         return $partners;
     }

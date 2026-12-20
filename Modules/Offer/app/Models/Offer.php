@@ -128,6 +128,9 @@ class Offer extends Model implements Conversable, HasMedia, Packable
 
     public const BOOSTED_ZONE = 'boosted';
 
+    /** Le carrousel de sa région à l'accueil, en vedette ou non : ses vues là (décision 2026-12-20-vues-carrousel-region). */
+    public const REGION_ZONE = 'region';
+
     /** Ses types de mise en avant. */
     public const PROMOTION_TYPES = [self::FEATURED, self::BOOSTED];
 

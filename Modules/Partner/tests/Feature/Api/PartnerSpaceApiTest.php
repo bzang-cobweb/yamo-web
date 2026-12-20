@@ -286,7 +286,7 @@ class PartnerSpaceApiTest extends TestCase
 
         // « Statistiques » : ses vues et ses clics.
         // Puis le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
-        $this->assertSame([['Vues', '63 au total · 0 sur 30 jours'], ['Clics', '4 au total · 0 sur 30 jours'], ["Carrousel de l'accueil sur 30 jours", 'Aucune vue · aucun clic']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
+        $this->assertSame([['Vues', '63 au total · 0 sur 30 jours'], ['Clics', '4 au total · 0 sur 30 jours'], ["Carrousel de l'accueil sur 30 jours", 'Aucune apparition · aucune vue · aucun clic']], array_map(fn (array $row): array => [$row['label'], $row['description']], $this->asUser($admin)->getJson($menu.'.stats')->json('data')));
         // Son nom sous le titre des deux panneaux, à la hauteur de leurs lignes (décision 2026-12-18-partenaire-nom-sous-la-barre).
         foreach (['.history', '.stats'] as $page) {
             $panel = $this->asUser($admin)->getJson($menu.$page)->json();
@@ -302,7 +302,12 @@ class PartnerSpaceApiTest extends TestCase
         $partner = $this->partner();
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
         $service = app(PartnerService::class);
-        // Deux apparitions dans le carrousel, une ailleurs (la page « Partenaires ») ; les siennes ne comptent pas.
+        // Tiré trois fois dans le carrousel, vu ou non (décision 2026-12-20-apparitions-et-vues) ; pas pour ses comptes.
+        $service->shown();
+        $service->shown();
+        $service->shown();
+        $service->shown($admin);
+        // Deux vues dans le carrousel, une ailleurs (la page « Partenaires ») ; les siennes ne comptent pas.
         $service->countViews([$partner], null, home: true);
         $service->countViews([$partner], null, home: true);
         $service->countViews([$partner], null);
@@ -312,14 +317,14 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertTrue($service->click($partner, null));
 
         $stats = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.stats')->assertOk()->json('data'))->keyBy('key');
-        $this->assertSame('2 vues · 1 clic', $stats['home_stats']['description']);
+        $this->assertSame('3 apparitions · 2 vues · 1 clic', $stats['home_stats']['description']);
         // Toutes ses vues et tous ses clics, aussi par jour (décision 2026-12-20-statistiques-partenaires-par-jour) : 3 vues
         // (2 du carrousel, 1 d'ailleurs), 2 clics.
         $this->assertSame(['3 au total · 3 sur 30 jours', '2 au total · 2 sur 30 jours'], [$stats['views']['description'], $stats['clicks']['description']]);
         // Plus de 30 jours après : plus rien.
         $this->travel(31)->days();
         $stats = collect($this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.'.$partner->getKey().'.stats')->assertOk()->json('data'))->keyBy('key');
-        $this->assertSame('Aucune vue · aucun clic', $stats['home_stats']['description']);
+        $this->assertSame('Aucune apparition · aucune vue · aucun clic', $stats['home_stats']['description']);
     }
 
     public function test_an_admin_features_the_partner_with_a_subscription_without_touching_its_own(): void

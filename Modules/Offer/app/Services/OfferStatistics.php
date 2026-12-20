@@ -21,9 +21,11 @@ final class OfferStatistics
 
     /**
      * Les colonnes comptées jour par jour : les vues et ouvertures de la fiche, et celles des deux zones de mise en avant
-     * de l'accueil (décision 2026-12-20-statistiques-zones-mises-en-avant).
+     * de l'accueil (décision 2026-12-20-statistiques-zones-mises-en-avant), et ses vues dans le carrousel de sa région
+     * (décision 2026-12-20-vues-carrousel-region) et ses apparitions là, tirée parmi ses cartes, vue ou non (décision
+     * 2026-12-20-apparitions-et-vues).
      */
-    public const COLUMNS = ['views', 'clicks', 'featured_views', 'featured_clicks', 'boosted_views', 'boosted_clicks'];
+    public const COLUMNS = ['views', 'clicks', 'featured_views', 'featured_clicks', 'boosted_views', 'boosted_clicks', 'region_views', 'region_appearances'];
 
     /**
      * Un de plus aujourd'hui pour chaque offre, dans la colonne `$column` (une de `COLUMNS`).

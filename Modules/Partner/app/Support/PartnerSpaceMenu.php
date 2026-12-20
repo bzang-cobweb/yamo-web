@@ -379,7 +379,7 @@ final class PartnerSpaceMenu
     }
 
     /**
-     * « Carrousel de l'accueil sur 30 jours » : « 12 apparitions · 3 ouvertures » (décision
+     * « Carrousel de l'accueil sur 30 jours » : « 12 apparitions · 5 vues · 3 clics » (décision
      * 2026-12-20-statistiques-carrousel-partenaires).
      *
      * @return array<string, mixed>
@@ -387,9 +387,12 @@ final class PartnerSpaceMenu
     private function homeRow(Partner $partner): array
     {
         $stats = app(PartnerStatistics::class);
+        $drawn = $stats->last($partner, 'home_appearances', 30);
         $views = $stats->last($partner, 'home_views', 30);
         $clicks = $stats->last($partner, 'home_clicks', 30);
-        $value = trans_choice('partner::mobile.partners.appearances', $views, ['count' => $views]).' · '.trans_choice('partner::mobile.partners.openings', $clicks, ['count' => $clicks]);
+        // « 12 apparitions · 5 vues · 1 clic » : tiré dans le carrousel, vu à l'écran, ouvert (décision
+        // 2026-12-20-apparitions-et-vues).
+        $value = trans_choice('partner::mobile.partners.drawn', $drawn, ['count' => $drawn]).' · '.trans_choice('partner::mobile.partners.seen', $views, ['count' => $views]).' · '.trans_choice('partner::mobile.partners.openings', $clicks, ['count' => $clicks]);
 
         return $this->row('home_stats', __('partner::mobile.partners.home_stats'), $value, null, ['ios' => 'rectangle.stack', 'android' => 'view_carousel']);
     }

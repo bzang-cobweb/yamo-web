@@ -266,8 +266,13 @@ return [
     // Les statistiques d'une annonce (décision 2026-12-11-statistiques-annonce).
     'stats' => [
         // Les deux zones de mise en avant de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-zones-mises-en-avant).
+        // Ses vues dans le carrousel de sa région (décision 2026-12-20-vues-carrousel-region).
+        'zone_region' => 'Carrousel de sa région sur 30 jours',
         'zone_featured' => 'Bloc « À la une » sur 30 jours',
         'zone_boosted' => 'En vedette dans la région sur 30 jours',
+        // Apparitions : tiré dans le carrousel, vu ou non ; puis ses vues, en milieu de ligne (décision 2026-12-20-apparitions-et-vues).
+        'drawn' => '{0} Aucune apparition|{1} :count apparition|[2,*] :count apparitions',
+        'seen' => '{0} aucune vue|{1} :count vue|[2,*] :count vues',
         // « Vues » plutôt qu'« apparitions » (« faire pareil pour apparition en vues »).
         'appearances' => '{0} Aucune vue|{1} :count vue|[2,*] :count vues',
         // « Clics » plutôt qu'« ouvertures » (« renommer ouvertures en clics »).

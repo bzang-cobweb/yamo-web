@@ -20,6 +20,9 @@ return [
         // Le total, puis les 30 derniers jours, pas 7 (« je ne veux pas la statistique sur 7 jours ») (décision 2026-12-20-statistiques-partenaires-par-jour).
         'recent' => ':total in total · :month over 30 days',
         'home_stats' => 'Home carousel over 30 days',
+        // Apparitions : tiré dans le carrousel, vu ou non ; puis ses vues, en milieu de ligne (décision 2026-12-20-apparitions-et-vues).
+        'drawn' => '{0} No appearances|{1} :count appearance|[2,*] :count appearances',
+        'seen' => '{0} no views|{1} :count view|[2,*] :count views',
         // « Vues » plutôt qu'« apparitions » (« faire pareil pour apparition en vues »).
         'appearances' => '{0} No view|{1} :count view|[2,*] :count views',
         // « Clics » plutôt qu'« ouvertures » (« renommer ouvertures en clics »).

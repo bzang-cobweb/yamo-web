@@ -385,6 +385,10 @@ final class OfferSpaceMenu
             $this->row('views', __('offer::offer.space.views'), $recent('views', (int) $offer->views_count), ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('offer::offer.space.clicks'), $recent('clicks', (int) $offer->clicks_count), ['ios' => 'hand.tap', 'android' => 'touch_app']),
             $this->row('saves', __('offer::offer.space.saves'), (string) $this->saves($offer), ['ios' => 'heart', 'android' => 'favorite']),
+            // Ses vues dans le carrousel de sa région, sur 30 jours, en vedette ou non (« dans annonces, compter aussi les vues
+            // dans le carrousel de la région », décision 2026-12-20-vues-carrousel-region).
+            // « 12 apparitions · 5 vues » : tirée dans le carrousel, puis vue à l'écran (décision 2026-12-20-apparitions-et-vues).
+            $this->row('region_stats', __('offer::offer.stats.zone_region'), trans_choice('offer::offer.stats.drawn', $drawn = $stats->last($offer, 'region_appearances', 30), ['count' => $drawn]).' · '.trans_choice('offer::offer.stats.seen', $regionViews = $stats->last($offer, 'region_views', 30), ['count' => $regionViews]), ['ios' => 'rectangle.stack', 'android' => 'view_carousel']),
             // Les deux zones de mise en avant de l'accueil, sur 30 jours, quand elle y a eu un abonnement (« rajouter aussi
             // sur les statistiques mais le faire sur 30 jours seulement », décision 2026-12-20-statistiques-zones-mises-en-avant).
             ...$this->zoneRows($offer),

@@ -15,9 +15,10 @@ final class PartnerStatistics
 
     /**
      * Les colonnes comptées jour par jour : toutes ses vues et tous ses clics (comme une annonce, décision
-     * 2026-12-20-statistiques-partenaires-par-jour), et ceux du carrousel de l'accueil.
+     * 2026-12-20-statistiques-partenaires-par-jour), ceux du carrousel de l'accueil, et ses apparitions là, tiré parmi
+     * ses logos, vu ou non (décision 2026-12-20-apparitions-et-vues).
      */
-    public const COLUMNS = ['views', 'clicks', 'home_views', 'home_clicks'];
+    public const COLUMNS = ['views', 'clicks', 'home_views', 'home_clicks', 'home_appearances'];
 
     /**
      * Un de plus aujourd'hui pour chaque partenaire, dans la colonne `$column` (une de `COLUMNS`).

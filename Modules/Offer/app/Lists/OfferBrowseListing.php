@@ -194,8 +194,9 @@ class OfferBrowseListing extends Listing
         $carousels = [];
         foreach (OfferRegions::of(Offer::query()->visibleToOthers()) as $region) {
             $items = $this->regionDraw((int) $region->getKey(), $perCity);
-            // Les vues se comptent quand l'app voit les cartes apparaître, à l'adresse servie avec le carrousel (décision
-            // 2026-12-20-vues-reelles).
+            // Tirées : une apparition chacune (décision 2026-12-20-apparitions-et-vues) ; leurs vues se comptent quand
+            // l'app les voit, à l'adresse servie avec le carrousel (décision 2026-12-20-vues-reelles).
+            app(OfferCounterService::class)->drawn($items, $this->user);
             $boosted = $items->filter(fn (Offer $offer): bool => $offer->isBoosted())->modelKeys();
             $items = $items
                 ->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $boosted, true) ? Offer::BOOSTED_ZONE : null))
