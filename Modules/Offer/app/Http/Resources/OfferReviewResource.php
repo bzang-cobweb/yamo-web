@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Resources;
 
+use App\Support\MediaUrl;
 use Bza\Form\Support\DisplayTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,7 +18,7 @@ use Modules\Offer\Models\OfferReview;
 class OfferReviewResource extends JsonResource
 {
     /**
-     * @return array{id: string, author: string, author_location: string|null, rating: float, comment: string, created_at: string|null, date: string|null}
+     * @return array{id: string, author: string, author_photo: string|null, author_location: string|null, rating: float, comment: string, created_at: string|null, date: string|null}
      */
     public function toArray(Request $request): array
     {
@@ -27,6 +28,8 @@ class OfferReviewResource extends JsonResource
             'id' => (string) $review->getKey(),
             /** Le prénom de l'auteur seulement. */
             'author' => (string) $review->user->display_name,
+            /** Sa photo, s'il la montre ; sinon `null`, l'icône d'une personne (« carte avis dans page annonce mettre une personne »). */
+            'author_photo' => MediaUrl::onRequestHost($review->user->publicAvatarUrl('list')),
             /** Son pays, sa région et sa ville (« Douala, Littoral, Cameroun »), s'il l'autorise ; `null` sinon (décision 2026-11-27-confidentialite). */
             // Toujours vide : jamais de ville ni de pays sous un avis (décision 2026-12-19-lieu-sur-le-profil) ; gardée pour l'app.
             'author_location' => null,

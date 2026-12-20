@@ -259,6 +259,9 @@ class MemberPrivacyTest extends TestCase
 
         // Jamais sous un avis (« on affiche jamais la ville et le pays dans les avis », décision 2026-12-19-lieu-sur-le-profil).
         $this->assertNull($reviews()[0]['author_location']);
+        // Sa photo seulement s'il la montre (décisions 2026-11-29-identifies-et-photo-de-profil et 2026-12-20-avis-avatar) ;
+        // sans photo, `null`.
+        $this->assertNull($reviews()[0]['author_photo']);
         // Ses libellés dans sa langue : en français.
         $viewer = User::factory()->create(['locale' => 'fr']);
         $place = function () use ($viewer, $author): array {
