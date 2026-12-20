@@ -4,6 +4,7 @@ namespace Modules\Auth\Filament\Resources\MemberReportResource\RelationManagers;
 
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,9 @@ use Modules\Conversation\Models\Conversation;
 /**
  * Les conversations entre le membre signalé et l'auteur du signalement, en onglet sous le signalement (contrat
  * 2026-12-20-conversations-signalees) : leur sujet, leur dernier message et qui de l'équipe les a lues. En lecture
- * seule ; la ligne ouvre la conversation. Visible avec la permission de lire ces conversations.
+ * seule ; la ligne ouvre la conversation. Visible avec la permission de lire ces conversations. Un filtre sépare leurs
+ * échanges directs (réservations, questions sur une annonce) des fils où l'équipe participe (validation d'un partenaire
+ * qu'ils administrent ensemble, abonnement) ; « Entre eux seulement » par défaut.
  */
 class ConversationsRelationManager extends RelationManager
 {
@@ -26,6 +29,9 @@ class ConversationsRelationManager extends RelationManager
 
     /** Les lectures de ce signalement, par conversation, chargées une fois pour toute la table. */
     private ?Collection $reads = null;
+
+    /** Le rôle de l'équipe Stay dans les fils d'un partenaire ou d'un abonnement. */
+    private const TEAM_ROLE = 'team';
 
     public function isReadOnly(): bool
     {
@@ -60,7 +66,30 @@ class ConversationsRelationManager extends RelationManager
                     ->state(fn (Conversation $record): ?string => $this->lastRead($record))
                     ->placeholder('—'),
             ])
+            ->filters([
+                SelectFilter::make('with')
+                    ->label(__('auth::report.conversations_filter'))
+                    ->options([
+                        'between' => __('auth::report.conversations_filter_between'),
+                        'team' => __('auth::report.conversations_filter_team'),
+                    ])
+                    ->default('between')
+                    ->placeholder(__('auth::report.conversations_filter_all'))
+                    ->query(fn (Builder $query, array $data): Builder => $this->withTeam($query, $data['value'] ?? null)),
+            ])
             ->recordUrl(fn (Conversation $record): string => MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $record->uuid]));
+    }
+
+    /** « between » : sans l'équipe parmi les participants ; « team » : avec elle ; vide : toutes. */
+    private function withTeam(Builder $query, ?string $value): Builder
+    {
+        $team = fn (Builder $users): Builder => $users->where('conversation_participants.role', self::TEAM_ROLE);
+
+        return match ($value) {
+            'between' => $query->whereDoesntHave('participants', $team),
+            'team' => $query->whereHas('participants', $team),
+            default => $query,
+        };
     }
 
     private function lastRead(Conversation $conversation): ?string

@@ -14,6 +14,8 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferQuestion;
 
 /**
  * Lire au back-office les conversations entre un membre signalé et l'auteur du signalement (contrat
@@ -81,6 +83,28 @@ class ReportedConversationTest extends AuthFilamentTestCase
         // Une conversation qui n'est pas entre eux : introuvable, même en changeant l'adresse.
         $this->get(MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $elsewhere->uuid]))->assertNotFound();
         $this->assertSame(1, $report->conversationReads()->count());
+    }
+
+    public function test_their_direct_exchanges_show_first_and_threads_with_the_team_behind_a_filter(): void
+    {
+        [$report, $between] = $this->scene();
+        $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::VIEW_REPORTED_CONVERSATIONS);
+        // Une question sur une annonce du membre signalé, posée par l'auteur du signalement : un échange direct.
+        $offer = Offer::factory()->create(['user_id' => $report->reported_id]);
+        $question = OfferQuestion::query()->create(['offer_id' => $offer->getKey(), 'user_id' => $report->reporter_id]);
+        $asked = Conversation::factory()->create(['subject_type' => Conversation::typeOf(OfferQuestion::class), 'subject_id' => $question->getKey(), 'topic' => 'question']);
+        $asked->participants()->attach([$report->reporter_id => ['role' => 'member'], $report->reported_id => ['role' => 'owner']]);
+        // Un fil avec l'équipe Stay où les deux membres sont présents (partenaire qu'ils administrent ensemble).
+        $withTeam = Conversation::factory()->create(['subject_type' => Conversation::typeOf(Booking::class), 'subject_id' => $between->subject_id, 'topic' => 'validation']);
+        $withTeam->participants()->attach([User::factory()->create()->getKey() => ['role' => 'team'], $report->reporter_id => ['role' => 'admin'], $report->reported_id => ['role' => 'admin']]);
+
+        $tab = Livewire::test(ConversationsRelationManager::class, ['ownerRecord' => $report, 'pageClass' => ViewMemberReport::class]);
+        // Par défaut : entre eux seulement, questions comprises.
+        $tab->assertCanSeeTableRecords([$between, $asked])->assertCanNotSeeTableRecords([$withTeam]);
+        $tab->filterTable('with', 'team')->assertCanSeeTableRecords([$withTeam])->assertCanNotSeeTableRecords([$between, $asked]);
+        $tab->filterTable('with', null)->assertCanSeeTableRecords([$between, $asked, $withTeam]);
+        // Un fil avec l'équipe reste lisible depuis le signalement.
+        $this->get(MemberReportResource::getUrl('conversation', ['record' => $report, 'conversation' => $withTeam->uuid]))->assertOk();
     }
 
     public function test_no_conversation_between_them_says_so(): void

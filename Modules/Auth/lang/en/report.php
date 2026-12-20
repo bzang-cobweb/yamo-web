@@ -45,6 +45,10 @@ return [
     // Les conversations entre les deux membres (contrat 2026-12-20-conversations-signalees).
     'conversations' => 'Conversations',
     'conversations_none' => 'No conversation between them.',
+    'conversations_filter' => 'With',
+    'conversations_filter_between' => 'Between them only',
+    'conversations_filter_team' => 'With the Stay team',
+    'conversations_filter_all' => 'All',
     'conversation' => 'Conversation',
     'conversation_reads' => 'Read by the team',
     'conversation_read_only' => 'Read only',

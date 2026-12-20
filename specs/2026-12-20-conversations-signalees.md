@@ -72,6 +72,9 @@ les deux membres se sont écrit dans l'app, et seulement cela, comme le font Air
   manager c'est mieux » puis « enlever donc "Conversations entre eux" ») : une ligne par conversation entre les deux
   membres, avec son sujet, son dernier message et sa dernière lecture par l'équipe (qui, quand, combien de lectures) ;
   la ligne ouvre la lecture. Plus de bloc dans le détail. Visible avec la permission.
+- **Filtre « Avec qui »** (à la demande « l'option 2 », décision 2026-12-20-conversations-signalees-filtre-equipe) :
+  « Entre eux seulement » par défaut (réservations, questions sur une annonce), « Avec l'équipe Stay » (validation d'un
+  partenaire, abonnement), « Toutes ». Les questions sur une annonce remontent comme les autres échanges directs.
 - **Pièces jointes** : les messages n'en ont pas aujourd'hui ; la question ne se pose pas.
 - Le module Auth lit désormais les conversations (module Conversation) pour cet onglet.
 
@@ -82,7 +85,7 @@ local) et ses textes fr, en, de ; `MemberReport::conversationsBetween()`, `conve
 `conversationReads()` ; règle `viewConversations` ; onglet « Conversations » (relation manager) sous le signalement, avec
 les lectures ; page de lecture seule `/admin/member-reports/{signalement}/conversations/{uuid}` ; tests
 (`ReportedConversationTest` : sans permission, avec, conversation d'un autre membre introuvable, rien de lu pour les
-membres, super administrateur). Suites Auth et Conversation : 423 tests verts. Les 22 conversations réelles du
+membres, super administrateur, filtre « Avec qui » avec une question sur une annonce). Suites Auth et Conversation : 423 tests verts. Les 22 conversations réelles du
 signalement local (155 lignes) se lisent sans erreur sur MariaDB.
 
 ## Ce que je n'ai pas vérifié
