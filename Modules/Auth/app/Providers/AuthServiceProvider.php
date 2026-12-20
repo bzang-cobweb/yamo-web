@@ -21,6 +21,7 @@ use Modules\Auth\Forms\ForgotPasswordForm;
 use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\LoginForm;
+use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
 use Modules\Auth\Forms\PasswordForm;
 use Modules\Auth\Forms\PersonalDataForm;
@@ -39,11 +40,13 @@ use Modules\Auth\Forms\UserAddressForm;
 use Modules\Auth\Forms\UserPhoneForm;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Auth\Models\UserPhone;
+use Modules\Auth\Policies\MemberReportPolicy;
 use Modules\Auth\Policies\PermissionPolicy;
 use Modules\Auth\Policies\RolePolicy;
 use Modules\Auth\Policies\UserAddressPolicy;
@@ -76,6 +79,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(User::class, UserPolicy::class);
+        // Les signalements de membres, dans le back-office (décision 2026-12-20-signaler-un-membre).
+        Gate::policy(MemberReport::class, MemberReportPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Permission::class, PermissionPolicy::class);
         Gate::policy(UserAddress::class, UserAddressPolicy::class);
@@ -87,6 +92,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         // Formulaires servis à l'app mobile (module Form).
         $registry = $this->app->make(FormRegistry::class);
         $registry->register(LoginForm::class);
+        // « Signaler » un membre (décision 2026-12-20-signaler-un-membre).
+        $registry->register(MemberReportForm::class);
         $registry->register(RegisterStartForm::class);
         $registry->register(PersonalInfoForm::class);
         $registry->register(PreferredNameForm::class);

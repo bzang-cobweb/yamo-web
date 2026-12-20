@@ -8,6 +8,7 @@ use Modules\Auth\Http\Controllers\Api\EmergencyContactController;
 use Modules\Auth\Http\Controllers\Api\IdentityController;
 use Modules\Auth\Http\Controllers\Api\LoginController;
 use Modules\Auth\Http\Controllers\Api\LogoutController;
+use Modules\Auth\Http\Controllers\Api\MemberReportController;
 use Modules\Auth\Http\Controllers\Api\NotificationSettingsController;
 use Modules\Auth\Http\Controllers\Api\PasswordController;
 use Modules\Auth\Http\Controllers\Api\PasswordResetController;
@@ -113,3 +114,6 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
         Route::delete('me/addresses/{userAddress}', [UserAddressController::class, 'destroy'])->can('delete', 'userAddress')->name('me.addresses.destroy');
     });
 });
+
+// « Signaler » un membre, depuis sa page ou son panneau (décision 2026-12-20-signaler-un-membre).
+Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/members/{member}/report', [MemberReportController::class, 'store'])->whereNumber('member')->name('v1.members.report');

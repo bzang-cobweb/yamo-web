@@ -65,4 +65,33 @@ class MemberApiTest extends TestCase
 
         $this->withToken($viewer->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/members/999999')->assertNotFound();
     }
+
+    public function test_another_member_can_be_reported_from_the_page_and_the_panel(): void
+    {
+        // « page profil membre ajouter lien signaler » (décision 2026-12-20-signaler-un-membre).
+        $member = User::factory()->create(['locale' => 'fr']);
+        $viewer = User::factory()->create(['locale' => 'fr']);
+        $get = fn (User $reader, string $query = ''): array => $this->actingAs($reader, 'sanctum')->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/members/{$member->getKey()}".$query)->assertOk()->json('data');
+
+        // Sur sa page et son panneau, « Signaler » ouvre son formulaire dans un panneau ; pas sur son propre profil.
+        foreach (['', '?panel=1'] as $query) {
+            $report = $get($viewer, $query)['report'];
+            $this->assertSame(['Signaler', 'sheet'], [$report['label'], $report['opens_in']]);
+        }
+        $this->assertNull($get($member)['report']);
+
+        // Son formulaire : son nom en tête, quatre motifs (pas de « faux profil »), un message obligatoire.
+        $form = $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/forms/member.report?record='.$member->getKey())->assertOk()->json('data');
+        $reasons = collect($form['fields'])->firstWhere('name', 'reason');
+        $this->assertSame(['behavior', 'fraud', 'inappropriate', 'other'], array_column($reasons['options'], 'value'));
+        $this->actingAs($member, 'sanctum')->getJson('/api/v1/forms/member.report?record='.$member->getKey())->assertNotFound();
+
+        // Envoyé : enregistré pour l'équipe ; un motif obligatoire ; pas soi-même.
+        $this->assertTrue(collect($form['fields'])->firstWhere('name', 'message')['required']);
+        $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['message' => 'Rien.'])->assertUnprocessable()->assertJsonValidationErrors(['reason']);
+        $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'fraud'])->assertUnprocessable()->assertJsonValidationErrors(['message']);
+        $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'fraud', 'message' => '  Paiement hors de l\'app.  '])->assertNoContent();
+        $this->assertDatabaseHas('member_reports', ['reporter_id' => $viewer->getKey(), 'reported_id' => $member->getKey(), 'reason' => 'fraud', 'message' => "Paiement hors de l'app.", 'handled_at' => null]);
+        $this->actingAs($member, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'other', 'message' => 'Moi.'])->assertNotFound();
+    }
 }

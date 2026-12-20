@@ -6,6 +6,7 @@ use Bza\Form\Support\AppScreen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\User;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
@@ -32,6 +33,11 @@ class MemberController
         $profile = $viewer instanceof User && Gate::forUser($viewer)->allows('viewMember', $member)
             ? $this->profile->show($member, $locale, $viewer, self::booking($request, $viewer, $member))
             : $this->profile->minimal($member, $locale, $viewer instanceof User ? $viewer : null, self::booking($request, $viewer, $member));
+        // « Signaler », en bas de sa page et de son panneau, pour un autre compte connecté (décision
+        // 2026-12-20-signaler-un-membre).
+        $profile['report'] = $viewer instanceof User && ! $viewer->is($member)
+            ? ['label' => (string) __('auth::report.link'), 'form' => MemberReportForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => 'sheet']
+            : null;
         if ($request->boolean('panel')) {
             $profile['description'] = null;
             // Ses notes en texte, pas en lien (« quand on clique sur client ou annonceur : on affiche les 2 notes comme

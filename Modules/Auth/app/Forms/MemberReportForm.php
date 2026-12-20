@@ -1,0 +1,92 @@
+<?php
+
+namespace Modules\Auth\Forms;
+
+use Bza\Form\Enums\SuccessAction;
+use Bza\Form\Support\Field;
+use Bza\Form\Support\Form;
+use Bza\Form\Support\Submission;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Modules\Auth\Enums\MemberReportReasonEnum;
+use Modules\Auth\Models\User;
+
+/**
+ * « Signaler » un membre, depuis sa page ou son panneau, dans un panneau à la hauteur de son contenu (décision
+ * 2026-12-20-signaler-un-membre) : `?record={membre}` ; son nom en tête, un motif, un message, tous deux obligatoires ; envoyé à
+ * `POST /api/v1/members/{member}/report`. Pas soi-même : 404.
+ */
+final class MemberReportForm extends Form
+{
+    /** Le message, obligatoire (« message obligatoire ») : 1000 caractères au plus. */
+    public const MESSAGE_MAX = 1000;
+
+    private ?User $member = null;
+
+    public static function name(): string
+    {
+        return 'member.report';
+    }
+
+    public function canBeViewedBy(?Authenticatable $user): bool
+    {
+        return $user instanceof User;
+    }
+
+    public function forRecord(string $key): static
+    {
+        abort_unless(ctype_digit($key), 404);
+        $member = User::query()->find((int) $key) ?? abort(404);
+        abort_if($this->user !== null && $member->is($this->user), 404);
+        $this->member = $member;
+
+        return $this;
+    }
+
+    public function fields(): array
+    {
+        return [
+            Field::radio('reason')
+                ->label(__('auth::report.reason'))
+                ->options(MemberReportReasonEnum::options())
+                ->required(),
+            Field::textarea('message')
+                ->label(__('auth::report.message'))
+                ->help(__('auth::report.message_help'))
+                ->maxLength(self::MESSAGE_MAX)
+                ->required(),
+        ];
+    }
+
+    public function navigationTitle(): string
+    {
+        return (string) __('auth::report.title');
+    }
+
+    /** Le nom du membre signalé. */
+    public function title(): ?string
+    {
+        return $this->member === null ? null : (string) $this->member->display_name;
+    }
+
+    public function description(): ?string
+    {
+        return (string) __('auth::report.description');
+    }
+
+    public function fitsContent(): bool
+    {
+        return true;
+    }
+
+    public function submitLabel(): string
+    {
+        return (string) __('auth::report.submit');
+    }
+
+    public function submission(): ?Submission
+    {
+        return $this->member === null
+            ? null
+            : Submission::toRoute('api.v1.members.report', SuccessAction::CLOSE, (string) __('auth::report.sent'), parameters: ['member' => $this->member->getKey()]);
+    }
+}
