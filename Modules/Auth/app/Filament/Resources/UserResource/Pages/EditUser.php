@@ -5,11 +5,13 @@ namespace Modules\Auth\Filament\Resources\UserResource\Pages;
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\IdentityDocumentService;
+use Modules\Auth\Services\SuspensionService;
 
 class EditUser extends EditRecord
 {
@@ -22,8 +24,56 @@ class EditUser extends EditRecord
         return [
             $this->validateIdentityAction(),
             $this->revokeIdentityAction(),
+            $this->suspendAction(),
+            $this->reactivateAction(),
             DeleteAction::make(),
         ];
+    }
+
+    /**
+     * « Suspendre » (contrat 2026-12-20-suspension-et-suite-des-signalements) : un motif obligatoire, interne ; plus de
+     * connexion, ses annonces et sa page masquées aux autres. Pas son propre compte.
+     */
+    private function suspendAction(): Action
+    {
+        return Action::make('suspend')
+            ->label(__('auth::user.suspend'))
+            ->icon('heroicon-o-no-symbol')
+            ->color('danger')
+            ->visible(fn (User $record): bool => ! $record->isSuspended() && ! $record->is(auth()->user()))
+            ->authorize(fn (User $record): bool => (bool) auth()->user()?->can('update', $record))
+            ->modalDescription(__('auth::user.suspend_confirm'))
+            ->schema([
+                Textarea::make('reason')
+                    ->label(__('auth::user.suspension_reason'))
+                    ->helperText(__('auth::user.suspension_reason_help'))
+                    ->required()
+                    ->maxLength(1000),
+            ])
+            ->action(function (User $record, array $data): void {
+                $by = auth()->user();
+                app(SuspensionService::class)->suspend($record, (string) $data['reason'], $by instanceof User ? $by : null);
+                $this->refreshFormData(['suspended_at']);
+                Notification::make()->success()->title(__('auth::user.suspend_done'))->send();
+            });
+    }
+
+    /** « Réactiver » : tout revient comme avant. */
+    private function reactivateAction(): Action
+    {
+        return Action::make('reactivate')
+            ->label(__('auth::user.reactivate'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('success')
+            ->visible(fn (User $record): bool => $record->isSuspended())
+            ->authorize(fn (User $record): bool => (bool) auth()->user()?->can('update', $record))
+            ->requiresConfirmation()
+            ->modalDescription(__('auth::user.reactivate_confirm'))
+            ->action(function (User $record): void {
+                app(SuspensionService::class)->reactivate($record);
+                $this->refreshFormData(['suspended_at']);
+                Notification::make()->success()->title(__('auth::user.reactivate_done'))->send();
+            });
     }
 
     /**

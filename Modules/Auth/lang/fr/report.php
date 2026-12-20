@@ -27,4 +27,20 @@ return [
     'handled' => 'Traité',
     'handle' => 'Marquer traité',
     'handled_at' => 'Traité le',
+    // La suite donnée (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'action' => 'Mesure prise',
+    'note' => 'Note interne',
+    'note_help' => 'Facultative : ce qui a été vérifié, décidé.',
+    'note_suspension_help' => 'Facultative : elle sert aussi de motif à la suspension du compte.',
+    'handled_done' => 'Signalement traité.',
+    'suspension_from_report' => 'Signalement : :reason',
+    'others' => 'Autres signalements de ce membre',
+    'others_count' => '{0} Aucun|{1} :count autre signalement|[2,*] :count autres signalements',
+    'actions' => [
+        'none' => 'Aucune',
+        'warning' => 'Avertissement',
+        'content_removed' => 'Contenu retiré',
+        'suspended' => 'Compte suspendu',
+        'deleted' => 'Compte supprimé',
+    ],
 ];

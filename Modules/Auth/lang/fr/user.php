@@ -46,4 +46,18 @@ return [
         'general' => 'Informations',
         'access' => 'Accès',
     ],
+    // Suspendre un compte (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'suspended' => 'Votre compte est suspendu. Contactez-nous pour en savoir plus.',
+    'suspended_badge' => 'Suspendu',
+    'suspend' => 'Suspendre',
+    'reactivate' => 'Réactiver',
+    'suspension_reason' => 'Motif de la suspension',
+    'suspension_reason_help' => 'Interne : le membre ne le voit pas.',
+    'suspended_at' => 'Suspendu le',
+    'suspended_by' => 'Par',
+    'suspend_done' => 'Compte suspendu.',
+    'reactivate_done' => 'Compte réactivé.',
+    'suspend_confirm' => 'Il ne pourra plus se connecter ; ses annonces et sa page seront masquées aux autres. Ses réservations, conversations et partenaires restent tels quels.',
+    'reactivate_confirm' => 'Il pourra de nouveau se connecter ; ses annonces et sa page seront de nouveau visibles.',
+    'suspension' => 'Suspension',
 ];

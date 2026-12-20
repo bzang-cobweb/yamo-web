@@ -567,7 +567,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
      */
     public function scopeVisibleToOthers(Builder $query): void
     {
-        $query->viewableByOthers()->inDisplayPeriod();
+        // Pas celles d'un compte suspendu, comme hors période : sa fiche s'ouvre, sans se réserver (contrat
+        // 2026-12-20-suspension-et-suite-des-signalements).
+        $query->viewableByOthers()->inDisplayPeriod()
+            ->whereHas('user', fn (Builder $owner) => $owner->notSuspended());
     }
 
     /** Publiée : sa période d'affichage est posée si elle manque ou est finie (décision 2026-12-03-periode-a-la-publication). */
@@ -844,6 +847,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public function isVisibleToOthers(): bool
     {
         if (! $this->isViewableByOthers()) {
+            return false;
+        }
+        // Son auteur suspendu : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        if ($this->user?->isSuspended() === true) {
             return false;
         }
 

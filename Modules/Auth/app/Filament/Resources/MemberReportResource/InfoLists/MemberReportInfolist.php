@@ -5,6 +5,7 @@ namespace Modules\Auth\Filament\Resources\MemberReportResource\InfoLists;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\MemberReport;
 
@@ -53,6 +54,22 @@ abstract class MemberReportInfolist
                             ->dateTime()
                             ->placeholder('—')
                             ->hint(fn (MemberReport $record): ?string => $record->handler?->display_name),
+                        // La mesure prise et la note interne, une fois traité (contrat
+                        // 2026-12-20-suspension-et-suite-des-signalements).
+                        TextEntry::make('action')
+                            ->label(__('auth::report.action'))
+                            ->state(fn (MemberReport $record): ?string => $record->action?->label())
+                            ->placeholder('—'),
+                        TextEntry::make('note')
+                            ->label(__('auth::report.note'))
+                            ->placeholder('—'),
+                        // Ses autres signalements, vers la liste filtrée sur ce membre.
+                        TextEntry::make('others')
+                            ->label(__('auth::report.others'))
+                            ->state(fn (MemberReport $record): string => trans_choice('auth::report.others_count', $count = $record->othersAboutSameMember(), ['count' => $count]))
+                            ->url(fn (MemberReport $record): ?string => $record->othersAboutSameMember() === 0 ? null : MemberReportResource::getUrl('index', ['filters' => ['reported_id' => ['value' => (string) $record->reported_id], 'handled' => ['value' => '']]]))
+                            ->color(fn (MemberReport $record): ?string => $record->othersAboutSameMember() === 0 ? null : 'primary')
+                            ->columnSpanFull(),
                     ]),
             ]);
     }

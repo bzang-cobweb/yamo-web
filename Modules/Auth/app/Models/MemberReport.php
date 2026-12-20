@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 
 /**
@@ -17,17 +18,21 @@ use Modules\Auth\Enums\MemberReportReasonEnum;
  * @property int $reported_id
  * @property MemberReportReasonEnum $reason
  * @property string|null $message
+ * @property MemberReportActionEnum|null $action la mesure prise
+ * @property string|null $note note interne de l'équipe
  * @property Carbon|null $handled_at
  * @property int|null $handled_by
  */
 class MemberReport extends Model
 {
-    protected $fillable = ['reporter_id', 'reported_id', 'reason', 'message', 'handled_at', 'handled_by'];
+    protected $fillable = ['reporter_id', 'reported_id', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
 
     protected function casts(): array
     {
         return [
             'reason' => MemberReportReasonEnum::class,
+            // La mesure prise, une fois traité (contrat 2026-12-20-suspension-et-suite-des-signalements).
+            'action' => MemberReportActionEnum::class,
             'handled_at' => 'datetime',
         ];
     }
@@ -48,6 +53,12 @@ class MemberReport extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    /** Les autres signalements du même membre. */
+    public function othersAboutSameMember(): int
+    {
+        return self::query()->where('reported_id', $this->reported_id)->whereKeyNot($this->getKey())->count();
     }
 
     /**

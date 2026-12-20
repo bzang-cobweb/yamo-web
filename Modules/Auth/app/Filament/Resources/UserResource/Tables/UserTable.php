@@ -40,7 +40,9 @@ abstract class UserTable
                 TextColumn::make('name')
                     ->label(__('auth::user.name'))
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    // « Suspendu » sous son pseudonyme (contrat 2026-12-20-suspension-et-suite-des-signalements).
+                    ->description(fn (User $record): ?string => $record->isSuspended() ? (string) __('auth::user.suspended_badge') : null),
                 TextColumn::make('first_name')
                     ->label(__('auth::user.first_name'))
                     ->sortable()
@@ -87,6 +89,10 @@ abstract class UserTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                // Les comptes suspendus, ou non (contrat 2026-12-20-suspension-et-suite-des-signalements).
+                TernaryFilter::make('suspended_at')
+                    ->label(__('auth::user.suspended_badge'))
+                    ->nullable(),
                 TernaryFilter::make('identified_at')
                     ->label(__('auth::identity.admin.identified'))
                     ->nullable(),

@@ -45,6 +45,7 @@ abstract class UserForm
                     ->tabs([
                         static::getGeneralTab(),
                         static::getIdentityTab(),
+                        static::getSuspensionTab(),
                         static::getAccessTab(),
                     ]),
             ]);
@@ -158,6 +159,27 @@ abstract class UserForm
                     ->uuid,
             )
             ->columnSpanFull();
+    }
+
+    /**
+     * Sa suspension, quand il l'est (contrat 2026-12-20-suspension-et-suite-des-signalements) : depuis quand, par qui, et
+     * le motif interne ; « Suspendre » et « Réactiver » sont en haut de la page.
+     */
+    public static function getSuspensionTab(): Tab
+    {
+        return Tab::make(__('auth::user.suspension'))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && $record?->isSuspended() === true)
+            ->schema([
+                TextEntry::make('suspended_at')
+                    ->label(__('auth::user.suspended_at'))
+                    ->dateTime('d.m.Y H:i'),
+                TextEntry::make('suspender.display_name')
+                    ->label(__('auth::user.suspended_by'))
+                    ->placeholder('—'),
+                TextEntry::make('suspension_reason')
+                    ->label(__('auth::user.suspension_reason'))
+                    ->columnSpanFull(),
+            ]);
     }
 
     /**

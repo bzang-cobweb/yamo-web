@@ -46,4 +46,18 @@ return [
         'general' => 'Details',
         'access' => 'Zugriff',
     ],
+    // Suspendre un compte (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'suspended' => 'Ihr Konto ist gesperrt. Kontaktieren Sie uns für weitere Informationen.',
+    'suspended_badge' => 'Gesperrt',
+    'suspend' => 'Sperren',
+    'reactivate' => 'Reaktivieren',
+    'suspension_reason' => 'Grund der Sperrung',
+    'suspension_reason_help' => 'Intern: das Mitglied sieht ihn nicht.',
+    'suspended_at' => 'Gesperrt am',
+    'suspended_by' => 'Von',
+    'suspend_done' => 'Konto gesperrt.',
+    'reactivate_done' => 'Konto reaktiviert.',
+    'suspend_confirm' => 'Es kann sich nicht mehr anmelden; seine Anzeigen und seine Seite werden für andere ausgeblendet. Seine Buchungen, Unterhaltungen und Partner bleiben unverändert.',
+    'reactivate_confirm' => 'Es kann sich wieder anmelden; seine Anzeigen und seine Seite sind wieder sichtbar.',
+    'suspension' => 'Sperrung',
 ];

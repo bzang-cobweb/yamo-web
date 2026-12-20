@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\SuspensionService;
 use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
 use Tests\TestCase;
@@ -233,5 +234,32 @@ class AuthApiTest extends TestCase
 
         $this->withToken($token)->getJson('/api/user')->assertNotFound();
         $this->assertNotNull($user);
+    }
+
+    public function test_a_suspended_account_loses_its_sessions_and_cannot_sign_in_until_reactivated(): void
+    {
+        // Contrat 2026-12-20-suspension-et-suite-des-signalements.
+        $user = $this->user(['locale' => 'fr']);
+        $token = $this->signIn()->assertOk()->json('token');
+        $service = app(SuspensionService::class);
+
+        $service->suspend($user, 'Fraude avérée.', null);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
+        // Le mot de passe : refusé, sans code envoyé.
+        $this->withHeader('Accept-Language', 'fr')->login()->assertUnprocessable()
+            ->assertJsonValidationErrors(['password' => 'Votre compte est suspendu. Contactez-nous pour en savoir plus.']);
+
+        // Suspendu après l'envoi du code : la session ne s'ouvre pas non plus.
+        $service->reactivate($user);
+        $challenge = $this->login()->assertAccepted()->json('challenge');
+        $service->suspend($user->fresh(), 'Encore.', null);
+        $this->withHeader('Accept-Language', 'fr')->postJson('/api/v1/auth/codes/verify', ['challenge' => $challenge, 'code' => $this->emailCode($user->email), 'device_name' => 'app'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['code']);
+
+        // Réactivé : il se connecte de nouveau.
+        $service->reactivate($user->fresh());
+        $this->assertFalse($user->fresh()->isSuspended());
+        $this->login()->assertAccepted();
     }
 }

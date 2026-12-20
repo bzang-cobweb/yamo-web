@@ -302,4 +302,33 @@ class UserResourceTest extends AuthFilamentTestCase
             ->filterTable('trashed', true)
             ->assertActionHidden(TestAction::make('restore')->table($deleted));
     }
+
+    public function test_an_account_is_suspended_with_a_reason_then_reactivated(): void
+    {
+        // Contrat 2026-12-20-suspension-et-suite-des-signalements.
+        $admin = $this->actingAsUserWith(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
+        $user = User::factory()->create();
+        $user->createToken('app');
+
+        // Le motif est obligatoire.
+        Livewire::test(EditUser::class, ['record' => $user->getKey()])
+            ->callAction('suspend', data: ['reason' => ''])
+            ->assertHasFormErrors(['reason' => 'required']);
+        Livewire::test(EditUser::class, ['record' => $user->getKey()])
+            ->assertActionHidden('reactivate')
+            ->callAction('suspend', data: ['reason' => 'Arnaque signalée deux fois.'])
+            ->assertHasNoFormErrors();
+        $user = $user->fresh();
+        $this->assertSame(['Arnaque signalée deux fois.', $admin->getKey(), 0], [$user->suspension_reason, $user->suspended_by, $user->tokens()->count()]);
+        $this->assertTrue($user->isSuspended());
+        // Dans la liste : le filtre « Suspendu ».
+        Livewire::test(ListUsers::class)->filterTable('suspended_at', true)->assertCanSeeTableRecords([$user])->assertCanNotSeeTableRecords([$admin]);
+
+        Livewire::test(EditUser::class, ['record' => $user->getKey()])
+            ->assertActionHidden('suspend')
+            ->callAction('reactivate');
+        $this->assertFalse($user->fresh()->isSuspended());
+        // Pas son propre compte.
+        Livewire::test(EditUser::class, ['record' => $admin->getKey()])->assertActionHidden('suspend');
+    }
 }

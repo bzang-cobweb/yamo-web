@@ -10,6 +10,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -79,6 +80,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'identity_document_type' => IdentityDocumentType::class,
             'notification_settings' => 'array',
             'privacy_settings' => 'array',
+            // Suspendu par l'équipe (contrat 2026-12-20-suspension-et-suite-des-signalements).
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -354,5 +357,30 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(RoleEnum::SUPER_ADMIN);
+    }
+
+    /**
+     * Suspendu par l'équipe (contrat 2026-12-20-suspension-et-suite-des-signalements) : plus de connexion, ses annonces
+     * et sa page masquées aux autres, jusqu'à sa réactivation.
+     */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Pas suspendus.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeNotSuspended(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('suspended_at'));
+    }
+
+    /** @return BelongsTo<User, $this> qui l'a suspendu */
+    public function suspender(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'suspended_by');
     }
 }

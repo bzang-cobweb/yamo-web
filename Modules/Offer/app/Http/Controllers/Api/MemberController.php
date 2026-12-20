@@ -26,6 +26,8 @@ class MemberController
     public function show(Request $request, User $member): JsonResponse
     {
         $viewer = $request->user();
+        // Suspendu : sa page ne s'ouvre plus pour les autres (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        abort_if($member->isSuspended() && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
 
         // Caché à ce compte (sa « Visibilité du profil ») : le minimum plutôt qu'une erreur (décision

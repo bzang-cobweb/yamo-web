@@ -26,4 +26,20 @@ return [
     'handled' => 'Handled',
     'handle' => 'Mark as handled',
     'handled_at' => 'Handled on',
+    // La suite donnée (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'action' => 'Action taken',
+    'note' => 'Internal note',
+    'note_help' => 'Optional: what was checked, decided.',
+    'note_suspension_help' => 'Optional: it is also the reason for the account suspension.',
+    'handled_done' => 'Report handled.',
+    'suspension_from_report' => 'Report: :reason',
+    'others' => "This member's other reports",
+    'others_count' => '{0} None|{1} :count other report|[2,*] :count other reports',
+    'actions' => [
+        'none' => 'None',
+        'warning' => 'Warning',
+        'content_removed' => 'Content removed',
+        'suspended' => 'Account suspended',
+        'deleted' => 'Account deleted',
+    ],
 ];

@@ -4,11 +4,13 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\SuspensionService;
 use Modules\Auth\Services\UserAddressService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\Offer;
 use Tests\TestCase;
 
 /**
@@ -95,5 +97,27 @@ class MemberApiTest extends TestCase
         $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'fraud', 'message' => '  Paiement hors de l\'app.  '])->assertNoContent();
         $this->assertDatabaseHas('member_reports', ['reporter_id' => $viewer->getKey(), 'reported_id' => $member->getKey(), 'reason' => 'fraud', 'message' => "Paiement hors de l'app.", 'handled_at' => null]);
         $this->actingAs($member, 'sanctum')->postJson("/api/v1/members/{$member->getKey()}/report", ['reason' => 'other', 'message' => 'Moi.'])->assertNotFound();
+    }
+
+    public function test_a_suspended_member_has_his_page_closed_and_his_offers_hidden_until_reactivated(): void
+    {
+        // Contrat 2026-12-20-suspension-et-suite-des-signalements.
+        $member = User::factory()->create(['locale' => 'fr']);
+        $viewer = User::factory()->create(['locale' => 'fr']);
+        $offer = Offer::factory()->for($member, 'user')->create(['status' => 'published']);
+        $browse = fn (): array => array_column($this->actingAs($viewer, 'sanctum')->withHeaders(['X-Country' => 'CM'])->getJson('/api/v1/lists/offer.browse')->assertOk()->json('data.items'), 'id');
+        $this->assertContains((string) $offer->getKey(), $browse());
+
+        app(SuspensionService::class)->suspend($member, 'Fraude.', null);
+        // Sa page : introuvable pour les autres ; ses annonces : plus dans les listes, sa fiche ne se réserve plus.
+        $this->actingAs($viewer, 'sanctum')->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/members/{$member->getKey()}")->assertNotFound();
+        $this->assertNotContains((string) $offer->getKey(), $browse());
+        $this->assertFalse($offer->fresh()->isVisibleToOthers());
+        $this->assertTrue($offer->fresh()->isViewableByOthers());
+
+        // Réactivé : tout revient.
+        app(SuspensionService::class)->reactivate($member->fresh());
+        $this->actingAs($viewer, 'sanctum')->withHeaders(['X-Country' => 'CM'])->getJson("/api/v1/members/{$member->getKey()}")->assertOk();
+        $this->assertContains((string) $offer->getKey(), $browse());
     }
 }

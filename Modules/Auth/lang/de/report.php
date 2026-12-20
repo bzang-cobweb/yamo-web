@@ -26,4 +26,20 @@ return [
     'handled' => 'Bearbeitet',
     'handle' => 'Als bearbeitet markieren',
     'handled_at' => 'Bearbeitet am',
+    // La suite donnée (contrat 2026-12-20-suspension-et-suite-des-signalements).
+    'action' => 'Ergriffene Maßnahme',
+    'note' => 'Interne Notiz',
+    'note_help' => 'Optional: was geprüft, entschieden wurde.',
+    'note_suspension_help' => 'Optional: sie dient auch als Grund der Kontosperrung.',
+    'handled_done' => 'Meldung bearbeitet.',
+    'suspension_from_report' => 'Meldung: :reason',
+    'others' => 'Weitere Meldungen zu diesem Mitglied',
+    'others_count' => '{0} Keine|{1} :count weitere Meldung|[2,*] :count weitere Meldungen',
+    'actions' => [
+        'none' => 'Keine',
+        'warning' => 'Verwarnung',
+        'content_removed' => 'Inhalt entfernt',
+        'suspended' => 'Konto gesperrt',
+        'deleted' => 'Konto gelöscht',
+    ],
 ];

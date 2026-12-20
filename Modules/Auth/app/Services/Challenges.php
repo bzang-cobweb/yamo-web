@@ -69,6 +69,12 @@ final class Challenges
      */
     public static function token(User $user, string $deviceName): string
     {
+        // Suspendu par l'équipe : pas de session, quelle que soit la voie (contrat
+        // 2026-12-20-suspension-et-suite-des-signalements).
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages(['code' => __('auth::user.suspended')]);
+        }
+
         return $user->createToken($deviceName)->plainTextToken;
     }
 

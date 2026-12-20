@@ -77,6 +77,10 @@ final class LoginService
         if ($user === null || $user->password === null || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['password' => __('auth::form.login.failed')]);
         }
+        // Suspendu : refusé dès le mot de passe, sans envoyer de code (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages(['password' => __('auth::user.suspended')]);
+        }
 
         // Le mot de passe prouve le compte : le code de connexion part, même vers le numéro d'un compte inactif, que
         // `start()` traiterait comme recyclé (le titulaire pourrait sinon ne jamais récupérer son compte).

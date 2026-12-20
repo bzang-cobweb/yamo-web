@@ -3,11 +3,13 @@
 namespace Modules\Auth\Filament\Resources\MemberReportResource\Tables;
 
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Models\MemberReport;
+use Modules\Auth\Models\User;
 
 /**
  * Les signalements, les plus récents d'abord, ceux à traiter par défaut (décision 2026-12-20-signaler-un-membre) : quand,
@@ -31,6 +33,11 @@ abstract class MemberReportTable
                 TextColumn::make('reason')
                     ->label(__('auth::report.reason'))
                     ->state(fn (MemberReport $record): string => $record->reason->label()),
+                // La mesure prise, une fois traité (contrat 2026-12-20-suspension-et-suite-des-signalements).
+                TextColumn::make('action')
+                    ->label(__('auth::report.action'))
+                    ->state(fn (MemberReport $record): ?string => $record->action?->label())
+                    ->placeholder('—'),
                 TextColumn::make('status')
                     ->label(__('auth::report.status'))
                     ->badge()
@@ -38,6 +45,11 @@ abstract class MemberReportTable
                     ->color(fn (MemberReport $record): string => $record->handled_at === null ? 'warning' : 'success'),
             ])
             ->filters([
+                // Les signalements d'un membre (ses autres signalements, depuis un détail).
+                SelectFilter::make('reported_id')
+                    ->label(__('auth::report.reported'))
+                    ->options(fn (): array => User::query()->whereIn('id', MemberReport::query()->select('reported_id'))->get()->mapWithKeys(fn (User $user): array => [(string) $user->getKey() => (string) $user->display_name])->all())
+                    ->searchable(),
                 TernaryFilter::make('handled')
                     ->label(__('auth::report.status'))
                     ->trueLabel((string) __('auth::report.handled'))
