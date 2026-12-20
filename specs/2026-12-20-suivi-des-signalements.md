@@ -71,13 +71,13 @@ formulaire de signalement ne propose pas de bloquer ; le blocage d'un membre n'e
   ni bouton, où suivre le signalement) : l'app ne sait pas remplacer un formulaire servi par un fil.
 - **Le statut** (« En cours », « Traité ») en pastille en tête du fil et au bout de sa carte dans « Messages », comme
   pour les autres fils (« mettre le statut dans le fil messages comme pour les autres »).
-- **La carte dans « Messages »** : « Signalement · <statut> », le membre, « <motif> · <date du signalement> » (« plutot :
-  signalement . statut / membre / motif . date »).
+- **La carte dans « Messages »** : « Signalement · <statut> », puis « <membre> · <motif> », sans date (« dans la carte
+  motif . nom du membre et enlever la date »).
 - **« Concerne » de « Messages »** propose « Signalements » (après Annonces et Partenaires) ; choisi, son statut
   (« En cours », « Traité ») s'affiche directement : un « Concerne » d'un seul sujet n'a pas de puces de sujet
   (`ConversationListing`, règle générale).
-- **La page du fil** a pour titre « Signalement · <motif> » et pour sous-titre le membre signalé (« fil messages : titre :
-  signalement . motif, sous-titre : nom membre signalé ») ; pas de menu « Info » (il n'aurait rien à montrer).
+- **La page du fil** a pour titre « Signalement » et pour sous-titre « <membre signalé> · <motif> » (« titre :
+  signalement, sous-titre : motif . nom membre ») ; pas de menu « Info » (il n'aurait rien à montrer).
 - **Après l'envoi du signalement**, la page et le panneau du membre se rechargent dans l'app (`onDone` du panneau) :
   « Voir mon signalement » sans relancer (correction demandée : « il faut recharger la page de profil »).
 - **« Mes signalements »** se place dans « Confidentialité », après « Recevoir une copie de mes données » ; sa ligne

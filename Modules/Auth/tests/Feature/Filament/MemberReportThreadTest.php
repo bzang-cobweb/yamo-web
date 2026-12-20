@@ -60,9 +60,9 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         // Son fil : son auteur et l'équipe, jamais le membre signalé ; le signalement en première ligne.
         $this->assertEqualsCanonicalizing([$author->getKey(), $team->getKey()], $conversation->participants()->pluck('users.id')->all());
         $page = $this->api($author)->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
-        $this->assertSame(['Signalement · Fraude ou arnaque', $reported->display_name, "Paiement hors de l'app.", 'Écrire'], [$page['title'], $page['type_label'], $page['history'][0]['message'], $page['link_label']]);
+        $this->assertSame(['Signalement', $reported->display_name.' · Fraude ou arnaque', "Paiement hors de l'app.", 'Écrire'], [$page['title'], $page['type_label'], $page['history'][0]['message'], $page['link_label']]);
         // Sa carte de « Messages » : le motif, le membre, la date et le statut.
-        $this->assertSame("Signalement · En cours\n".$reported->display_name."\nFraude ou arnaque · ".$report->created_at->translatedFormat('j M Y'), $report->conversationCard(MemberReport::TOPIC, $author)['context']);
+        $this->assertSame("Signalement · En cours\n".$reported->display_name.' · Fraude ou arnaque', $report->conversationCard(MemberReport::TOPIC, $author)['context']);
         // Son statut en tête, comme dans les autres fils.
         $this->assertSame(['En cours', 'warning'], [$page['tag']['label'], $page['tag']['tone']]);
         $this->api($reported)->getJson('/api/v1/conversations/'.$conversation->uuid)->assertNotFound();
@@ -86,7 +86,8 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         $report = MemberReport::query()->create(['reporter_id' => $author->getKey(), 'reported_id' => $reported->getKey(), 'reason' => MemberReportReasonEnum::BEHAVIOR, 'message' => 'Insultes.']);
 
         // L'auteur ajoute un fait ; un autre compte ne le peut pas.
-        $this->api($author)->getJson('/api/v1/forms/member.report.message?record='.$report->getKey())->assertOk();
+        $write = $this->api($author)->getJson('/api/v1/forms/member.report.message?record='.$report->getKey())->assertOk()->json('data');
+        $this->assertSame(["Écrire à l'équipe", null], [$write['title'], $write['subtitle']]);
         $this->api($reported)->getJson('/api/v1/forms/member.report.message?record='.$report->getKey())->assertNotFound();
         $this->api($reported)->postJson("/api/v1/member-reports/{$report->getKey()}/messages", ['message' => 'Faux.'])->assertNotFound();
         $this->api($author)->postJson("/api/v1/member-reports/{$report->getKey()}/messages", ['message' => 'Il recommence.'])->assertNoContent();

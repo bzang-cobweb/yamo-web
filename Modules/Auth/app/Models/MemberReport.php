@@ -164,31 +164,30 @@ class MemberReport extends Model implements Conversable
         return $topic === self::TOPIC;
     }
 
-    /** « Signalement · <motif> », et « Écrire » à l'équipe pour son auteur. */
+    /** « Signalement », et « Écrire » à l'équipe pour son auteur. */
     public function conversationPage(string $topic, User $reader): array
     {
         $author = (int) $reader->getKey() === (int) $this->reporter_id;
 
         return [
-            // « Signalement · <motif> » ; le membre signalé en sous-titre (`AddMemberReportToConversation`).
-            'title' => (string) __('auth::report.thread.reported', ['reason' => $this->reason->label()]),
+            // « Signalement » ; « <membre> · <motif> » en sous-titre (`AddMemberReportToConversation`).
+            'title' => (string) __('auth::report.thread.title'),
             'link' => $author ? AppScreen::form(MemberReportMessageForm::name(), $this->getKey()) : null,
             'link_label' => $author ? (string) __('auth::report.thread.write') : null,
         ];
     }
 
-    /** Sa carte de « Messages » : « Signalement · <statut> », le membre, « <motif> · <date> ». */
+    /** Sa carte de « Messages » : « Signalement · <statut> », puis « <membre> · <motif> ». */
     public function conversationCard(string $topic, User $reader): array
     {
         $name = (string) ($this->reported?->display_name ?? '');
 
-        // « Signalement · <statut> », le membre, puis « <motif> · <date> ».
+        // « Signalement · <statut> », puis « <membre> · <motif> ».
         return [
-            'context' => implode("\n", array_filter([
+            'context' => implode("\n", [
                 (string) __('auth::report.thread.title').' · '.$this->statusTag()['label'],
-                $name,
-                $this->reason->label().' · '.$this->created_at?->translatedFormat('j M Y'),
-            ])),
+                implode(' · ', array_filter([$name, $this->reason->label()])),
+            ]),
             'name' => $name,
             'photo' => null,
             'kind' => (string) __('auth::report.thread.title'),

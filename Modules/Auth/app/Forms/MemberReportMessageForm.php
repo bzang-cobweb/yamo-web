@@ -54,10 +54,10 @@ final class MemberReportMessageForm extends Form
         return (string) __('auth::report.thread.write_title');
     }
 
-    /** Le membre signalé, sous le titre. */
+    /** Pas le nom du membre signalé (« enlever […] le nom du membre signalé »). */
     public function subtitle(): ?string
     {
-        return $this->report?->reported === null ? null : (string) $this->report->reported->display_name;
+        return null;
     }
 
     public function fitsContent(): bool
