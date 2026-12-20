@@ -14,8 +14,11 @@ use Modules\Offer\Models\Offer;
  */
 class OfferCounterService
 {
-    /** Où l'app signale les cartes vues : un carrousel d'une région, le bloc « À la une », la recherche. */
-    public const SEEN_ZONES = ['region', 'featured', 'search'];
+    /**
+     * Où l'app signale les cartes vues : un carrousel d'une région, la recherche. Pas le bloc « À la une », compté au choix
+     * de ses cartes (décision 2026-12-20-vues-a-la-une-au-tirage).
+     */
+    public const SEEN_ZONES = ['region', 'search'];
 
     /** Au plus ce nombre de cartes par signalement. */
     public const SEEN_MAX = 50;
@@ -43,7 +46,6 @@ class OfferCounterService
 
         $promotedZone = match ($zone) {
             'region' => Offer::BOOSTED_ZONE,
-            'featured' => Offer::FEATURED_ZONE,
             default => null,
         };
         $ids = $this->countViews($offers, $viewer);
@@ -132,9 +134,10 @@ class OfferCounterService
 
         $offer->increment('clicks_count');
         OfferStatistics::record([(int) $offer->getKey()], 'clicks');
-        // Ouverte depuis une zone de mise en avant de l'accueil, toujours mise en avant : une ouverture de plus là (décision
-        // 2026-12-20-statistiques-zones-mises-en-avant).
-        if ($this->stillPromotedIn($offer, $zone)) {
+        // Ouverte depuis une zone de l'accueil (son lien le dit) : un clic de cette zone, abonnement ou non (« même s'il n'y
+        // a pas d'abonnement les vues et les clics à l'accueil doivent aller dans les bonnes colonnes », décision
+        // 2026-12-20-zones-sans-abonnement).
+        if (in_array($zone, [Offer::FEATURED_ZONE, Offer::BOOSTED_ZONE], true)) {
             OfferStatistics::record([(int) $offer->getKey()], $zone.'_clicks');
         }
         // Ouverte depuis le carrousel de sa région, en vedette là ou non : un clic de ce carrousel (décision

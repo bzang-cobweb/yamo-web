@@ -264,10 +264,6 @@ class OfferBrowseListing extends Listing
         $this->photoConversion = 'home';
         $count ??= Setting::homeFeatured();
         $offers = $this->base()->featured()->inRandomOrder()->limit($count)->get();
-        // Celles à la une : leurs apparitions et ouvertures dans ce bloc, comptées à part (décision
-        // 2026-12-20-statistiques-zones-mises-en-avant).
-        $promoted = $offers->modelKeys();
-
         $missing = $count - $offers->count();
         if ($missing > 0) {
             $offers = $offers->concat($this->base()
@@ -280,8 +276,14 @@ class OfferBrowseListing extends Listing
                 ->get());
         }
 
-        // Les vues se comptent quand l'app voit les cartes apparaître (décision 2026-12-20-vues-reelles).
-        return $offers->map(fn (Offer $offer): array => $this->zoneItem($offer, in_array($offer->getKey(), $promoted, true) ? Offer::FEATURED_ZONE : null))->values()->all();
+        // Le premier bloc de l'accueil, toutes ses cartes affichées : chacune compte une vue dès qu'elle est choisie, côté
+        // serveur ; celles à la une, aussi dans ce bloc (« bloc a la une vues doit compter coté serveur une fois que les 4
+        // annonces sont sélectionnées », décision 2026-12-20-vues-a-la-une-au-tirage).
+        // Toutes dans ce bloc, à la une par leur abonnement ou en complément : leurs vues et leurs clics là, dans les
+        // colonnes « À la une » (décision 2026-12-20-zones-sans-abonnement).
+        app(OfferCounterService::class)->countViews($offers, $this->user, Offer::FEATURED_ZONE);
+
+        return $offers->map(fn (Offer $offer): array => $this->zoneItem($offer, Offer::FEATURED_ZONE))->values()->all();
     }
 
     /**

@@ -110,18 +110,18 @@ class OfferCountersApiTest extends AuthFilamentTestCase
         $other = $this->offer();
         $draft = $this->offer(['status' => 'draft']);
 
-        // La recherche et l'accueil servent où signaler leurs cartes vues, sans compter de vue (décision
-        // 2026-12-20-vues-reelles).
+        // La recherche et les carrousels servent où signaler leurs cartes vues, sans compter de vue (décision
+        // 2026-12-20-vues-reelles) ; le bloc « À la une », lui, compte une vue à chacune de ses cartes dès qu'il les choisit
+        // (décision 2026-12-20-vues-a-la-une-au-tirage) : les deux offres y sont.
         $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'search'], $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.seen'));
         $home = $this->api(null, 'GET', '/api/v1/home')->assertOk()->json('data');
-        $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'featured'], $home['featured_seen']);
+        $this->assertArrayNotHasKey('featured_seen', $home);
         $this->assertSame(['endpoint' => '/v1/offers/views', 'zone' => 'region'], $home['carousels'][0]['seen']);
-        $this->assertSame([0, 0], $this->counters($other));
+        $this->assertSame([1, 0], $this->counters($other));
 
-        // Vues dans la recherche, un carrousel et « À la une » : une vue à chaque fois ; un brouillon, rien.
+        // Vues dans la recherche et un carrousel : une vue à chaque fois ; un brouillon, rien.
         $this->seen(null, 'search', $mine, $other, $draft)->assertNoContent();
         $this->seen(null, 'region', $mine, $other)->assertNoContent();
-        $this->seen(null, 'featured', $mine, $other)->assertNoContent();
         $this->assertSame([3, 0], $this->counters($other));
         $this->assertSame([3, 0], $this->counters($mine));
         $this->assertSame([0, 0], $this->counters($draft));
@@ -131,8 +131,9 @@ class OfferCountersApiTest extends AuthFilamentTestCase
         $this->assertSame([3, 0], $this->counters($mine));
         $this->assertSame([4, 0], $this->counters($other));
 
-        // Une zone inconnue, plus de 50 cartes d'un coup : refusé.
+        // Une zone inconnue (« À la une » comprise), plus de 50 cartes d'un coup : refusé.
         $this->seen(null, 'ailleurs', $other)->assertUnprocessable();
+        $this->seen(null, 'featured', $other)->assertUnprocessable();
         $this->postJson('/api/v1/offers/views', ['zone' => 'search', 'ids' => range(1, 51)])->assertUnprocessable();
     }
 

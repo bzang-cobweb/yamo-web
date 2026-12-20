@@ -575,8 +575,8 @@ final class OfferSpaceMenu
 
     /**
      * Ses apparitions et ouvertures dans les zones de mise en avant de l'accueil (le bloc « À la une », la tête du
-     * carrousel de sa région), sur 30 jours : celle de `$type`, ou chacune où elle a un abonnement (décision
-     * 2026-12-20-statistiques-zones-mises-en-avant).
+     * carrousel de sa région), sur 30 jours : celle de `$type`, ou chacune où elle a un abonnement ou des chiffres (décisions
+     * 2026-12-20-statistiques-zones-mises-en-avant et 2026-12-20-zones-sans-abonnement).
      *
      * @return list<array<string, mixed>>
      */
@@ -589,11 +589,13 @@ final class OfferSpaceMenu
             if ($type !== null && $type !== $promotion) {
                 continue;
             }
-            if ($type === null && $pack === null) {
-                continue;
-            }
             $views = $stats->last($offer, $zone.'_views', 30);
             $clicks = $stats->last($offer, $zone.'_clicks', 30);
+            // Dans « Statistiques » : avec un abonnement, ou des vues et clics là sans abonnement (le bloc « À la une »
+            // complété, décision 2026-12-20-zones-sans-abonnement).
+            if ($type === null && $pack === null && $views + $clicks === 0) {
+                continue;
+            }
             $value = trans_choice('offer::offer.stats.appearances', $views, ['count' => $views]).' · '.trans_choice('offer::offer.stats.openings', $clicks, ['count' => $clicks]);
             $icon = $zone === Offer::FEATURED_ZONE ? ['ios' => 'star.circle', 'android' => 'workspace_premium'] : ['ios' => 'arrow.up.circle', 'android' => 'trending_up'];
             $rows[] = $this->row($zone.'_stats', (string) __('offer::offer.stats.zone_'.$zone), $value, $icon);

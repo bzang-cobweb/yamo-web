@@ -93,11 +93,11 @@ class OfferStatisticsTest extends TestCase
         $offer = Offer::factory()->for($owner, 'user')->featuredUntil(today()->addWeek())->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
         $home = fn () => $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk()->json('data');
 
-        // Deux fois vue dans « À la une » (décision 2026-12-20-vues-reelles) ; la carte dit sa zone.
+        // Deux accueils : deux fois choisie dans « À la une », deux vues comptées par le serveur (décision
+        // 2026-12-20-vues-a-la-une-au-tirage) ; la carte dit sa zone.
+        $home();
         $featured = collect($home()['featured'])->firstWhere('id', (string) $offer->getKey());
         $this->assertSame('/offers/'.$offer->getKey().'?from=featured', $featured['link']);
-        $this->postJson('/api/v1/offers/views', ['zone' => 'featured', 'ids' => [$offer->getKey()]])->assertNoContent();
-        $this->postJson('/api/v1/offers/views', ['zone' => 'featured', 'ids' => [$offer->getKey()]])->assertNoContent();
         // Vue dans un carrousel de région, sans y être en vedette : pas une vue de cette zone-là.
         $this->postJson('/api/v1/offers/views', ['zone' => 'region', 'ids' => [$offer->getKey()]])->assertNoContent();
         // Une ouverture depuis là, une autre d'ailleurs : une seule pour la zone.
@@ -140,7 +140,9 @@ class OfferStatisticsTest extends TestCase
         // Tirées dans le carrousel de leur région à l'accueil : une apparition, vue ou non (décision
         // 2026-12-20-apparitions-et-vues) ; pas une vue.
         $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk();
-        $this->assertSame([1, 2, 1], [(int) $row($plain)->region_appearances, (int) $row($plain)->views, (int) $row($plain)->region_views]);
+        // Le bloc « À la une », complété par les autres annonces, la choisit aussi : une vue comptée au choix (décision
+        // 2026-12-20-vues-a-la-une-au-tirage), pas une vue du carrousel.
+        $this->assertSame([1, 3, 1], [(int) $row($plain)->region_appearances, (int) $row($plain)->views, (int) $row($plain)->region_views]);
 
         // Ouvertes depuis le carrousel de leur région, en vedette ou non ; ouverte d'ailleurs, rien pour ce carrousel
         // (décision 2026-12-20-clics-carrousel-region).
@@ -156,6 +158,26 @@ class OfferStatisticsTest extends TestCase
         $stats = collect($this->withToken($plain->user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
             ->getJson("/api/v1/auth/me/menu/offer.{$plain->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
         $this->assertSame(['Carrousel de sa région sur 30 jours', '1 apparition · 1 vue · 1 clic'], [$stats['region_stats']['label'], $stats['region_stats']['description']]);
-        $this->assertSame([1, 2], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
+        $this->assertSame([2, 3], [(int) $boosted->fresh()->views_count, (int) $plain->fresh()->views_count]);
+    }
+
+    public function test_an_offer_without_subscription_in_the_featured_block_counts_there(): void
+    {
+        // « même s'il n'y a pas d'abonnement les vues et les clics à l'accueil doivent aller dans les bonnes colonnes »
+        // (décision 2026-12-20-zones-sans-abonnement) : choisie en complément du bloc « À la une ».
+        $owner = $this->member();
+        $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'long_term']]);
+
+        $featured = collect($this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/home')->assertOk()->json('data.featured'))->firstWhere('id', (string) $offer->getKey());
+        $this->assertSame('/offers/'.$offer->getKey().'?from=featured', $featured['link']);
+        $this->postJson('/api/v1/offers/'.$offer->getKey().'/click', ['from' => 'featured'])->assertNoContent();
+
+        $row = DB::table(OfferStatistics::TABLE)->where('offer_id', $offer->getKey())->first();
+        $this->assertSame([1, 1, 1, 1], [(int) $row->views, (int) $row->featured_views, (int) $row->clicks, (int) $row->featured_clicks]);
+        // Dans « Statistiques », sans abonnement : la ligne du bloc.
+        $stats = collect($this->withToken($owner->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])
+            ->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}.stats")->assertOk()->json('data'))->keyBy('key');
+        $this->assertSame('1 vue · 1 clic', $stats['featured_stats']['description']);
+        $this->assertArrayNotHasKey('boosted_stats', $stats);
     }
 }
