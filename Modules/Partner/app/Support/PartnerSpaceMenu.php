@@ -5,6 +5,7 @@ namespace Modules\Partner\Support;
 use App\Support\MediaUrl;
 use Bza\Form\Support\AppScreen;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerDeleteForm;
@@ -357,11 +358,24 @@ final class PartnerSpaceMenu
 
         // Comme « Historique » : son nom sous le titre, à la hauteur de ses lignes.
         return ['title' => __('partner::mobile.partners.statistics'), 'subtitle' => self::panelSubtitle($partner), 'fit_content' => true, 'data' => [
-            $this->row('views', __('partner::mobile.partners.views'), (string) $views, null, ['ios' => 'eye', 'android' => 'visibility']),
-            $this->row('clicks', __('partner::mobile.partners.clicks'), (string) $clicks, null, ['ios' => 'hand.tap', 'android' => 'touch_app']),
+            // Le total, puis les 30 derniers jours (décision 2026-12-20-statistiques-partenaires-par-jour).
+            $this->row('views', __('partner::mobile.partners.views'), $this->recent($partner, 'views', $views), null, ['ios' => 'eye', 'android' => 'visibility']),
+            $this->row('clicks', __('partner::mobile.partners.clicks'), $this->recent($partner, 'clicks', $clicks), null, ['ios' => 'hand.tap', 'android' => 'touch_app']),
             // Le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
             $this->homeRow($partner),
         ]];
+    }
+
+    /** « 63 au total · 20 sur 30 jours » : pas de 7 jours (« je ne veux pas la statistique sur 7 jours »). */
+    private function recent(Partner $partner, string $column, int $total): string
+    {
+        $stats = app(PartnerStatistics::class);
+        $locale = app()->getLocale();
+
+        return (string) __('partner::mobile.partners.recent', [
+            'total' => Number::format($total, locale: $locale),
+            'month' => Number::format($stats->last($partner, $column, 30), locale: $locale),
+        ]);
     }
 
     /**

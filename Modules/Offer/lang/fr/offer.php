@@ -270,7 +270,7 @@ return [
         'zone_boosted' => 'En vedette dans la région sur 30 jours',
         'appearances' => '{0} Aucune apparition|{1} :count apparition|[2,*] :count apparitions',
         'openings' => '{0} aucune ouverture|{1} :count ouverture|[2,*] :count ouvertures',
-        'recent' => ':total au total · :week sur 7 jours · :month sur 30 jours',
+        'recent' => ':total au total · :month sur 30 jours',
         'conversion' => 'Réservations sur 30 jours',
         'bookings' => '{0} Aucune|{1} 1 réservation|[2,*] :count réservations',
         'rate' => ':percent % des ouvertures de la fiche',

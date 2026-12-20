@@ -75,8 +75,8 @@ class OfferStatisticsTest extends TestCase
         $month = today()->locale('fr')->isoFormat('MMMM');
         $days = today()->daysInMonth;
         $clean = fn (string $value): string => str_replace(["\u{a0}", "\u{202f}"], ' ', $value);
-        $this->assertSame('8 au total · 3 sur 7 jours · 8 sur 30 jours', $stats['views']['description']);
-        $this->assertSame('4 au total · 2 sur 7 jours · 4 sur 30 jours', $stats['clicks']['description']);
+        $this->assertSame('8 au total · 8 sur 30 jours', $stats['views']['description']);
+        $this->assertSame('4 au total · 4 sur 30 jours', $stats['clicks']['description']);
         $this->assertSame('2 réservations · 50 % des ouvertures de la fiche', $stats['conversion']['description']);
         $this->assertSame(["Occupation en {$month}", round(300 / $days).' % (3 jours sur '.$days.')'], [$stats['occupancy']['label'], $stats['occupancy']['description']]);
         $this->assertSame(["Revenus de {$month}", '30 000 FCFA'], [$stats['revenue']['label'], $clean($stats['revenue']['description'])]);

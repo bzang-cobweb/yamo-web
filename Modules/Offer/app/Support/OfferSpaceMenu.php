@@ -375,10 +375,10 @@ final class OfferSpaceMenu
     {
         $stats = app(OfferStatistics::class);
         $locale = app()->getLocale();
-        // Le total, puis les 7 et 30 derniers jours (décision 2026-12-11-statistiques-offre).
+        // Le total, puis les 30 derniers jours, sans les 7 (« je ne veux pas la statistique sur 7 jours », « oui, partout »,
+        // décision 2026-12-20-statistiques-30-jours ; avant, décision 2026-12-11-statistiques-offre).
         $recent = fn (string $column, int $total): string => (string) __('offer::offer.stats.recent', [
             'total' => Number::format($total, locale: $locale),
-            'week' => Number::format($stats->last($offer, $column, 7), locale: $locale),
             'month' => Number::format($stats->last($offer, $column, 30), locale: $locale),
         ]);
         $rows = [

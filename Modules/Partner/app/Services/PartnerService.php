@@ -71,6 +71,8 @@ class PartnerService
         }
 
         Partner::query()->whereKey($ids)->increment('views_count');
+        // Et jour par jour, pour les 30 derniers jours (décision 2026-12-20-statistiques-partenaires-par-jour).
+        PartnerStatistics::record($ids, 'views');
         if ($home) {
             PartnerStatistics::record($ids, 'home_views');
         }
@@ -115,6 +117,7 @@ class PartnerService
         }
 
         $partner->increment('clicks_count');
+        PartnerStatistics::record([(int) $partner->getKey()], 'clicks');
         // Ouvert depuis le carrousel de l'accueil : une ouverture de plus là (décision
         // 2026-12-20-statistiques-carrousel-partenaires).
         if ($fromHome) {

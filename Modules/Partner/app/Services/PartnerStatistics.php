@@ -13,8 +13,11 @@ final class PartnerStatistics
 {
     public const TABLE = 'partner_daily_stats';
 
-    /** Les colonnes comptées jour par jour. */
-    public const COLUMNS = ['home_views', 'home_clicks'];
+    /**
+     * Les colonnes comptées jour par jour : toutes ses vues et tous ses clics (comme une annonce, décision
+     * 2026-12-20-statistiques-partenaires-par-jour), et ceux du carrousel de l'accueil.
+     */
+    public const COLUMNS = ['views', 'clicks', 'home_views', 'home_clicks'];
 
     /**
      * Un de plus aujourd'hui pour chaque partenaire, dans la colonne `$column` (une de `COLUMNS`).

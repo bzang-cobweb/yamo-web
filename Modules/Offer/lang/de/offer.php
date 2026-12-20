@@ -270,7 +270,7 @@ return [
         'zone_boosted' => 'In der Region hervorgehoben in 30 Tagen',
         'appearances' => '{0} Keine Einblendung|{1} :count Einblendung|[2,*] :count Einblendungen',
         'openings' => '{0} kein Öffnen|{1} :count Öffnen|[2,*] :count Öffnungen',
-        'recent' => ':total insgesamt · :week in 7 Tagen · :month in 30 Tagen',
+        'recent' => ':total insgesamt · :month in 30 Tagen',
         'conversion' => 'Buchungen in 30 Tagen',
         'bookings' => '{0} Keine|{1} 1 Buchung|[2,*] :count Buchungen',
         'rate' => ':percent % der Seitenaufrufe',

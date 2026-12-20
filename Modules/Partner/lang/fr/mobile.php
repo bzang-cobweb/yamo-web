@@ -17,6 +17,8 @@ return [
         // Le panneau « Statistiques » de la fiche : vues et clics (décision 2026-11-27-fiche-statistiques).
         'statistics' => 'Statistiques',
         // Le carrousel de l'accueil, sur 30 jours (décision 2026-12-20-statistiques-carrousel-partenaires).
+        // Le total, puis les 30 derniers jours, pas 7 (« je ne veux pas la statistique sur 7 jours ») (décision 2026-12-20-statistiques-partenaires-par-jour).
+        'recent' => ':total au total · :month sur 30 jours',
         'home_stats' => "Carrousel de l'accueil sur 30 jours",
         'appearances' => '{0} Aucune apparition|{1} :count apparition|[2,*] :count apparitions',
         'openings' => '{0} aucune ouverture|{1} :count ouverture|[2,*] :count ouvertures',

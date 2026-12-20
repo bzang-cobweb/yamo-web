@@ -176,7 +176,7 @@ class OfferSpaceApiTest extends TestCase
         // Sous « Statistiques », le titre de l'offre.
         $this->assertSame(['Statistiques', $offer->getTranslation('title', 'fr')], [$statsPage['title'], $statsPage['subtitle']]);
         $stats = collect($statsPage['data'])->keyBy('key');
-        $this->assertSame(['12 au total · 0 sur 7 jours · 0 sur 30 jours', '3 au total · 0 sur 7 jours · 0 sur 30 jours', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
+        $this->assertSame(['12 au total · 0 sur 30 jours', '3 au total · 0 sur 30 jours', '0', 'Aucun avis'], [$stats['views']['description'], $stats['clicks']['description'], $stats['saves']['description'], $stats['rating']['description']]);
         $this->assertTrue($stats['views']['info']);
         // Une note : la moyenne et le nombre d'avis ; une offre qui ne montre pas ses avis (brouillon) : pas de note.
         $offer->forceFill(['reviews_avg_rating' => 4.5, 'reviews_count' => 3])->save();
