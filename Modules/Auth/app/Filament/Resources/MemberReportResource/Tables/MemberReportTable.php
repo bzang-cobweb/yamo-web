@@ -7,6 +7,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
@@ -48,8 +49,16 @@ abstract class MemberReportTable
                 // Les signalements d'un membre (ses autres signalements, depuis un détail).
                 SelectFilter::make('reported_id')
                     ->label(__('auth::report.reported'))
-                    ->options(fn (): array => User::query()->whereIn('id', MemberReport::query()->select('reported_id'))->get()->mapWithKeys(fn (User $user): array => [(string) $user->getKey() => (string) $user->display_name])->all())
+                    ->options(fn (): array => self::members('reported_id'))
                     ->searchable(),
+                // Les signalements envoyés par un membre.
+                SelectFilter::make('reporter_id')
+                    ->label(__('auth::report.reporter'))
+                    ->options(fn (): array => self::members('reporter_id'))
+                    ->searchable(),
+                SelectFilter::make('reason')
+                    ->label(__('auth::report.reason'))
+                    ->options(fn (): array => MemberReportReasonEnum::options()),
                 TernaryFilter::make('handled')
                     ->label(__('auth::report.status'))
                     ->trueLabel((string) __('auth::report.handled'))
@@ -65,5 +74,18 @@ abstract class MemberReportTable
             ->recordUrl(fn (MemberReport $record): string => MemberReportResource::getUrl('view', ['record' => $record]))
             // La suppression de plusieurs à la fois (« ajouter la suppression »).
             ->toolbarActions(MemberReportResource::getBulkActions());
+    }
+
+    /**
+     * Les membres présents dans une colonne des signalements, par nom.
+     *
+     * @return array<string, string>
+     */
+    private static function members(string $column): array
+    {
+        return User::query()->whereIn('id', MemberReport::query()->select($column))->get()
+            ->mapWithKeys(fn (User $user): array => [(string) $user->getKey() => (string) $user->display_name])
+            ->sort()
+            ->all();
     }
 }

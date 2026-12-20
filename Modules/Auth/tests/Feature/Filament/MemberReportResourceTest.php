@@ -120,4 +120,30 @@ class MemberReportResourceTest extends AuthFilamentTestCase
             ->assertCanSeeTableRecords([$report, $other])
             ->assertTableColumnStateSet('action', 'Compte suspendu', $report);
     }
+
+    public function test_the_list_filters_by_who_reported(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_USERS);
+        $report = $this->report();
+        $sameReporter = MemberReport::query()->create(['reporter_id' => $report->reporter_id, 'reported_id' => User::factory()->create()->getKey(), 'reason' => MemberReportReasonEnum::BEHAVIOR, 'message' => 'Insultes.']);
+        $other = $this->report();
+
+        Livewire::test(ListMemberReports::class)
+            ->assertTableFilterExists('reporter_id')
+            ->filterTable('reporter_id', (string) $report->reporter_id)
+            ->assertCanSeeTableRecords([$report, $sameReporter])
+            ->assertCanNotSeeTableRecords([$other]);
+    }
+
+    public function test_the_list_filters_by_reason(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_USERS);
+        $fraud = $this->report();
+        $behavior = MemberReport::query()->create(['reporter_id' => User::factory()->create()->getKey(), 'reported_id' => User::factory()->create()->getKey(), 'reason' => MemberReportReasonEnum::BEHAVIOR, 'message' => 'Insultes.']);
+
+        Livewire::test(ListMemberReports::class)
+            ->filterTable('reason', MemberReportReasonEnum::FRAUD->value)
+            ->assertCanSeeTableRecords([$fraud])
+            ->assertCanNotSeeTableRecords([$behavior]);
+    }
 }
