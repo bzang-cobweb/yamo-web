@@ -277,10 +277,11 @@ class MyPartnerApiTest extends TestCase
         $this->asUser($user)->postJson('/api/v1/partners', ['website' => 'pas un lien'])->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'description', 'website'])->assertJsonMissingValidationErrors(['logo']);
         $this->asUser($user)->postJson('/api/v1/partners', ['name' => 'Sans logo', 'description' => 'Facultatif.'])->assertNoContent();
-        // Le nom et le slogan : 50 caractères au plus (décision 2026-11-24-partenaire-nom-slogan-50).
-        $this->asUser($user)->postJson('/api/v1/partners', ['name' => str_repeat('n', 51), 'slogan' => str_repeat('s', 51), 'description' => 'Texte.'])
+        // Le nom : 30 caractères au plus (décision 2026-12-20-nom-partenaire-30) ; le slogan : 50 (décision
+        // 2026-11-24-partenaire-nom-slogan-50).
+        $this->asUser($user)->postJson('/api/v1/partners', ['name' => str_repeat('n', 31), 'slogan' => str_repeat('s', 51), 'description' => 'Texte.'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'slogan']);
-        $this->asUser($user)->postJson('/api/v1/partners', ['name' => str_repeat('n', 50), 'slogan' => str_repeat('s', 50), 'description' => 'Texte.'])->assertNoContent();
+        $this->asUser($user)->postJson('/api/v1/partners', ['name' => str_repeat('n', 30), 'slogan' => str_repeat('s', 50), 'description' => 'Texte.'])->assertNoContent();
     }
 
     public function test_the_note_tells_the_review_when_adding_and_the_state_when_editing(): void

@@ -62,9 +62,10 @@ class PartnerResourceTest extends AuthFilamentTestCase
             ->fillForm(['name' => ['en' => 'Only English'], 'country_id' => $country->getKey()])
             ->call('create')
             ->assertHasFormErrors(['name.fr' => 'required', 'description.fr' => 'required']);
-        // Le nom et le slogan : 50 caractères au plus, comme dans l'app (décision 2026-11-24-partenaire-nom-slogan-50).
+        // Le nom : 30 caractères au plus, le slogan : 50, comme dans l'app (décisions 2026-12-20-nom-partenaire-30 et
+        // 2026-11-24-partenaire-nom-slogan-50).
         Livewire::test(CreatePartner::class)
-            ->fillForm(['name' => ['fr' => str_repeat('n', 51)], 'slogan' => ['fr' => str_repeat('s', 51)], 'description' => ['fr' => 'Texte.'], 'country_id' => $country->getKey()])
+            ->fillForm(['name' => ['fr' => str_repeat('n', 31)], 'slogan' => ['fr' => str_repeat('s', 51)], 'description' => ['fr' => 'Texte.'], 'country_id' => $country->getKey()])
             ->call('create')
             ->assertHasFormErrors(['name.fr' => 'max', 'slogan.fr' => 'max']);
 

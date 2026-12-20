@@ -101,9 +101,9 @@ class PartnerSpaceApiTest extends TestCase
         $partner->update(['status' => $pending]);
         $this->assertSame([$partner->statusTag()], $this->asUser($admin)->getJson($menu)->json('header.tags'));
         $partner->update(['status' => PartnerStatusEnum::PUBLISHED]);
-        // Sans logo : sa place, l'icône d'image manquante ; plus de lien dessous, le logo se change dans « Informations »
-        // (décision 2026-12-05-sans-lien-sous-logo).
-        $this->assertSame([null, true], [$page['header']['image'], $page['header']['image_placeholder']]);
+        // Sans logo : ni cadre ni icône (décision 2026-12-20-page-partenaire-sans-cadre-logo) ; plus de lien dessous, le
+        // logo se change dans « Informations » (décision 2026-12-05-sans-lien-sous-logo).
+        $this->assertSame([null, false], [$page['header']['image'], $page['header']['image_placeholder']]);
         $this->assertArrayNotHasKey('link', $page['header']);
         // Un administrateur a « Informations » ; pas encore de fil : pas de « Validation ».
         $information = collect($page['data'])->firstWhere('key', 'information');

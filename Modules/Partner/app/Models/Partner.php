@@ -88,10 +88,11 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
     public const LOGO = 'logo';
 
     /**
-     * Le nom et le slogan, saisis dans l'app comme au back-office : 50 caractères au plus (décision
-     * 2026-11-24-partenaire-nom-slogan-50) ; la base en garde davantage.
+     * Le nom, saisi dans l'app comme au back-office : 30 caractères au plus (« limiter à 30 caractères max le nom du
+     * partenaire », décision 2026-12-20-nom-partenaire-30) ; le slogan, 50 (décision 2026-11-24-partenaire-nom-slogan-50).
+     * La base en garde davantage.
      */
-    public const NAME_MAX_LENGTH = 50;
+    public const NAME_MAX_LENGTH = 30;
 
     public const SLOGAN_MAX_LENGTH = 50;
 
