@@ -22,6 +22,7 @@ use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferModerationService;
+use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Tests\TestCase;
@@ -88,11 +89,15 @@ class OfferMeasureApiTest extends TestCase
         $field = collect($this->api($host, 'GET', '/forms/offer.offer?record='.$other->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'status');
         $this->assertSame(['draft', 'published', 'archived'], array_column($field['options'], 'value'));
 
-        // « Mes annonces » : la pastille, la carte vers le fil ; le filtre le montre puisqu'il en a une.
+        // « Mes annonces » : la pastille ; la carte ouvre sa page, comme toute annonce, où il la modifie ; le filtre le
+        // montre puisqu'il en a une.
         $list = $this->api($host, 'GET', '/lists/offer.mine')->assertOk()->json('data');
         $card = collect($list['items'])->firstWhere('id', (string) $offer->getKey());
-        $this->assertSame(["Désactivée par l'équipe", '/conversations/'.$measure->conversationFor()->uuid], [$card['tag']['label'], $card['link']]);
+        $this->assertSame(["Désactivée par l'équipe", OfferSpaceMenu::link($offer)], [$card['tag']['label'], $card['link']]);
         $this->assertContains('deactivated', array_column(collect($list['filters'])->firstWhere('name', 'status')['options'], 'value'));
+        // Le fil est dans « Messages » de sa page (sans sujet à lui dans le filtre, qui vaut pour tous les membres).
+        $filter = ['offer' => (string) $offer->getKey(), 'about' => 'offers'];
+        $this->assertContains($measure->conversationFor()->uuid, array_column($this->api($host, 'GET', '/lists/offer.space.messages?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'id'));
 
         // Son fil : « Annonce désactivée », l'annonce et le motif, la règle, le message ; il peut répondre.
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');

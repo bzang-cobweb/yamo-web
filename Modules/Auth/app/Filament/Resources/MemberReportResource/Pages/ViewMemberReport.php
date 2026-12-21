@@ -146,7 +146,7 @@ class ViewMemberReport extends ViewRecord
         $measure = fn (MemberReport $record): ?MemberMeasure => app(MemberMeasureService::class)->forReport($record);
         $action = Action::make('measureMessages')
             ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::measure.thread.list'), self::measurePending($measure($record))))
-            ->icon('heroicon-o-chat-bubble-left-ellipsis')
+            ->icon('heroicon-o-chat-bubble-left-right')
             ->color(fn (MemberReport $record): string => self::measurePending($measure($record)) > 0 ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => ($measure($record)?->acceptsMessages(MemberMeasure::TOPIC) ?? false) && (Auth::user()?->can('update', $record) ?? false))
             ->modalHeading(fn (MemberReport $record): string => __('auth::measure.thread.list').' · '.($record->reported?->display_name ?? ''))

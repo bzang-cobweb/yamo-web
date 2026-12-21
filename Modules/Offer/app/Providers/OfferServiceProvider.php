@@ -9,6 +9,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
@@ -243,7 +244,9 @@ class OfferServiceProvider extends ModuleServiceProvider
             // en avant (contrat 2026-12-18-mise-en-avant-par-packs) ; pas ceux des packs de partenaires (décision
             // 2026-12-16-pack-partenaire).
             fn ($query) => $query->where(fn ($about) => $about->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class)])
-                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->whereIn('type', ['offer', ...Offer::PROMOTION_TYPES])))),
+                ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->whereIn('type', ['offer', ...Offer::PROMOTION_TYPES])))
+                // Le fil d'une annonce désactivée par l'équipe (contrat 2026-12-21-mesures-d-un-signalement).
+                ->orWhere(fn ($measure) => $measure->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->whereNotNull('offer_id')))),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),

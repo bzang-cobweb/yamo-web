@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\MemberBlock;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -741,7 +742,12 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             // 2026-12-12-sujets-des-messages).
             ->orWhere(fn (Builder $subscription) => $subscription->where('conversations.topic', Conversation::TOPIC_SUBSCRIPTION)
                 ->where('conversations.subject_type', Conversation::typeOf(self::class))
-                ->where('conversations.subject_id', $offerId)));
+                ->where('conversations.subject_id', $offerId))
+            // Le fil de sa désactivation par l'équipe : dans « Messages » de sa page, comme les autres (contrat
+            // 2026-12-21-mesures-d-un-signalement, « fais la 1 comme toutes les autres annonces »).
+            ->orWhere(fn (Builder $measures) => $measures->where('conversations.topic', MemberMeasure::TOPIC)
+                ->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))
+                ->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->where('offer_id', $offerId))));
     }
 
     /**
@@ -757,7 +763,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
                 ->whereIn('conversations.subject_id', Booking::query()->select('id')->whereIn('offer_id', $offers)))
             ->orWhere(fn (Builder $messages) => $messages->where('conversations.topic', Conversation::TOPIC_QUESTION)
                 ->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))
-                ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->whereIn('offer_id', $offers))));
+                ->whereIn('conversations.subject_id', OfferQuestion::query()->select('id')->whereIn('offer_id', $offers)))
+            ->orWhere(fn (Builder $measures) => $measures->where('conversations.topic', MemberMeasure::TOPIC)
+                ->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))
+                ->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->whereIn('offer_id', $offers))));
     }
 
     /** Le nombre de messages non lus de `$user` dans les conversations de l'offre, d'un sujet ou de tous (décisions 2026-12-12-messages-d-une-offre-liste-messages et 2026-12-12-message-non-lu). */

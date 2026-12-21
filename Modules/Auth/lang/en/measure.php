@@ -20,7 +20,7 @@ return [
         'behavior' => 'On Stay, every member is treated with respect: no insults, threats, harassment or discrimination.',
         'fraud' => 'On Stay, nobody ever asks for a payment, deposit or document beyond what was agreed, or to leave the app to get around its rules.',
         'inappropriate' => 'Photos, texts and messages posted on Stay must remain decent and respectful, with no shocking, violent or illegal content.',
-        'false_info' => 'A listing must be truthful: price, address, features and photos must match the property offered.',
+        'false_info' => 'A listing must be truthful: price, address, features and photos must match what is offered.',
         'other' => 'Every member agrees to follow the Stay terms of use.',
     ],
     'issued' => [
@@ -61,7 +61,7 @@ return [
         'placeholder' => 'An explanation, a correction…',
         'send' => 'Send',
         'sent' => 'Message sent to the team.',
-        'list' => 'Messages to the member',
+        'list' => 'Reported member',
         'reply_help' => 'Sent to the reported member, signed “Stay”. Never say who reported them.',
     ],
     'notify' => [

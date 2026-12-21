@@ -21,7 +21,7 @@ return [
         'behavior' => "Sur Stay, chaque membre est traité avec respect : pas d'insultes, de menaces, de harcèlement ni de discrimination.",
         'fraud' => "Sur Stay, on ne demande jamais de paiement, d'acompte ou de document en dehors de ce qui est convenu, ni de quitter l'app pour échapper à ses règles.",
         'inappropriate' => 'Les photos, textes et messages publiés sur Stay doivent rester décents et respectueux, sans contenu choquant, violent ou illégal.',
-        'false_info' => 'Une annonce doit dire vrai : prix, adresse, caractéristiques et photos doivent correspondre au logement proposé.',
+        'false_info' => 'Une annonce doit dire vrai : prix, adresse, caractéristiques et photos doivent correspondre à ce qui est proposé.',
         'other' => "Chaque membre s'engage à respecter les règles d'utilisation de Stay.",
     ],
     // La première ligne de chaque fil.
@@ -66,7 +66,7 @@ return [
         'send' => 'Envoyer',
         'sent' => "Message envoyé à l'équipe.",
         // Le back-office.
-        'list' => 'Messages au membre',
+        'list' => 'Membre signalé',
         'reply_help' => 'Envoyée au membre signalé, signée « Stay ». Ne dites jamais qui l\'a signalé.',
     ],
     'notify' => [

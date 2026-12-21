@@ -20,7 +20,7 @@ return [
         'behavior' => 'Auf Stay wird jedes Mitglied respektvoll behandelt: keine Beleidigungen, Drohungen, Belästigung oder Diskriminierung.',
         'fraud' => 'Auf Stay wird nie eine Zahlung, Anzahlung oder ein Dokument über das Vereinbarte hinaus verlangt, noch die App verlassen, um ihre Regeln zu umgehen.',
         'inappropriate' => 'Fotos, Texte und Nachrichten auf Stay müssen anständig und respektvoll bleiben, ohne schockierende, gewalttätige oder illegale Inhalte.',
-        'false_info' => 'Ein Inserat muss wahr sein: Preis, Adresse, Merkmale und Fotos müssen der angebotenen Unterkunft entsprechen.',
+        'false_info' => 'Ein Inserat muss wahr sein: Preis, Adresse, Merkmale und Fotos müssen dem Angebot entsprechen.',
         'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
     ],
     'issued' => [
@@ -61,7 +61,7 @@ return [
         'placeholder' => 'Eine Erklärung, eine Korrektur…',
         'send' => 'Senden',
         'sent' => 'Nachricht an das Team gesendet.',
-        'list' => 'Nachrichten an das Mitglied',
+        'list' => 'Gemeldetes Mitglied',
         'reply_help' => 'An das gemeldete Mitglied gesendet, unterzeichnet mit „Stay“. Sagen Sie nie, wer es gemeldet hat.',
     ],
     'notify' => [

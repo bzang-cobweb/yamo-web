@@ -135,7 +135,7 @@ signalé.
 | Comportement inapproprié | Sur Stay, chaque membre est traité avec respect : pas d'insultes, de menaces, de harcèlement ni de discrimination. |
 | Fraude ou arnaque | Sur Stay, on ne demande jamais de paiement, d'acompte ou de document en dehors de ce qui est convenu, ni de quitter l'app pour échapper à ses règles. |
 | Contenu inapproprié | Les photos, textes et messages publiés sur Stay doivent rester décents et respectueux, sans contenu choquant, violent ou illégal. |
-| Informations fausses | Une annonce doit dire vrai : prix, adresse, caractéristiques et photos doivent correspondre au logement proposé. |
+| Informations fausses | Une annonce doit dire vrai : prix, adresse, caractéristiques et photos doivent correspondre à ce qui est proposé. |
 | Autre | Chaque membre s'engage à respecter les règles d'utilisation de Stay. |
 
 ### Avertissement
@@ -267,7 +267,7 @@ motif ni rappel de règle (« pour manquement à nos règles ») : le motif inte
 - **L'adresse pour contester** : `AUTH_CONTACT_EMAIL`, à défaut l'adresse d'envoi des e-mails (aucun réglage n'existait).
 - **Alertes** : avertissement, annonce désactivée et leur fin selon « Activité du compte » ; une réponse de l'équipe
   selon « Messages » ; suspension et fermeture obligatoires ; la restauration d'un compte n'envoie rien hors de son fil.
-- Les liens « Messages au membre » au back-office : un second bouton sur la page du signalement, seulement pour un
+- Les liens « Membre signalé » au back-office : un second bouton sur la page du signalement, seulement pour un
   avertissement ou une annonce désactivée.
 
 ## Ce qui a été fait
@@ -276,10 +276,10 @@ motif ni rappel de règle (« pour manquement à nos règles ») : le motif inte
   `users.closed_at`/`closed_by` et `blocked_identifiers`.
 - Statut `deactivated` (« Désactivée par l'équipe ») : jamais parmi les choix du membre (formulaire, en lecture seule
   pour une annonce désactivée ; filtre de « Mes annonces » s'il en a une) ; publier, dépublier, dupliquer, prolonger et
-  prendre un pack refusés ; retirée de ses packs ; carte vers le fil ; au back-office, le statut ni choisi ni modifiable,
+  prendre un pack refusés ; retirée de ses packs ; carte vers sa page, le fil dans ses « Messages » ; au back-office, le statut ni choisi ni modifiable,
   « Réactiver » sur sa fiche.
 - « Marquer traité » : les mesures selon ce qui est signalé, le message au membre prérempli, la confirmation de la
-  suppression ; avertissement, annonce désactivée, suspension et fermeture agissent ; « Messages au membre ».
+  suppression ; avertissement, annonce désactivée, suspension et fermeture agissent ; « Membre signalé ».
 - Fils, pastilles, cartes, textes (fr, en, de) et alertes du contrat ; « Annulée par l'équipe » dans le fil d'une
   réservation ; onglet « Mesures » sur la fiche d'un membre ; documentation `docs/blocage-et-suspension.md`.
 - Preuves : `MemberMeasureTest` (4), `ClosedAndSuspendedIdentifiersApiTest` (2), `OfferMeasureApiTest` (2),
