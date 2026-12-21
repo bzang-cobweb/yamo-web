@@ -23,4 +23,6 @@ return [
     'summary_stays' => '{0} Keine Aufenthalte|{1} :count Aufenthalt|[2,*] :count Aufenthalte',
     'summary_identified' => 'Identifiziert',
     'summary_since' => 'Mitglied seit :date',
+    // Dans le panneau d'un membre, vers sa page (« ajoute le lien voir le profil dans le panneau »).
+    'view_profile' => 'Profil ansehen',
 ];

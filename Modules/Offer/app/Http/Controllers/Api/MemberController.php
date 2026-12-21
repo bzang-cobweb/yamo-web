@@ -65,10 +65,13 @@ class MemberController
             ['label' => (string) __($hasBlocked ? 'auth::block.unblock' : 'auth::block.block'), 'form' => MemberBlockForm::name(), 'record' => (string) $member->getKey(), 'opens_in' => AppScreen::SHEET],
         ])) : [];
         if ($request->boolean('panel')) {
-            // Ni « Signaler » ni « Bloquer » dans son panneau : sur sa page seulement (« enlever les liens signaler et bloquer
-            // dans le panneau membre »).
+            // Ni « Signaler » ni « Bloquer » dans son panneau (« enlever les liens signaler et bloquer dans le panneau membre ») :
+            // « Voir le profil » ouvre sa page, où ils sont (« ajoute le lien voir le profil dans le panneau »), pour un autre
+            // compte connecté qui peut la voir.
             $profile['report'] = null;
-            $profile['links'] = [];
+            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey())
+                ? [['label' => (string) __('offer::member.view_profile'), 'link' => '/members/'.$member->getKey(), 'opens_in' => AppScreen::PAGE]]
+                : [];
         }
         if ($request->boolean('panel') && ! $blocked) {
             $profile['description'] = null;

@@ -80,7 +80,9 @@ class MemberApiTest extends TestCase
         // et bloquer dans le panneau membre »), ni sur son propre profil.
         $report = $get($viewer)['report'];
         $this->assertSame(['Signaler', 'sheet'], [$report['label'], $report['opens_in']]);
-        $this->assertSame([null, []], [$get($viewer, '?panel=1')['report'], $get($viewer, '?panel=1')['links']]);
+        // Dans son panneau, « Voir le profil » ouvre sa page, où sont « Signaler » et « Bloquer ».
+        $panel = $get($viewer, '?panel=1');
+        $this->assertSame([null, [['label' => 'Voir le profil', 'link' => '/members/'.$member->getKey(), 'opens_in' => 'page']]], [$panel['report'], $panel['links']]);
         $this->assertNull($get($member)['report']);
 
         // Son formulaire : son nom en tête, quatre motifs (pas de « faux profil »), un message obligatoire.
