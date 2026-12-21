@@ -226,6 +226,8 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             'show_address' => 'boolean',
             'show_taken_dates' => 'boolean',
             'published_at' => 'datetime',
+            // « Désactivée par l'équipe » (contrat 2026-12-21-mesures-d-un-signalement).
+            'deactivated_at' => 'datetime',
             // Enregistrés et tenus à jour par ses avis (décision 2026-11-25-accueil-a-grande-echelle).
             'reviews_avg_rating' => 'decimal:2',
             'reviews_count' => 'integer',
@@ -711,7 +713,14 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     {
         // Une mise en avant, comme son pack de publication : repassée en brouillon, elle garde son pack, qui ne la montre
         // que publiée (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
-        return $this->status !== OfferStatusEnum::ARCHIVED;
+        // Désactivée par l'équipe : hors des packs et des annonces éligibles (contrat 2026-12-21-mesures-d-un-signalement).
+        return $this->status !== OfferStatusEnum::ARCHIVED && $this->status !== OfferStatusEnum::DEACTIVATED;
+    }
+
+    /** « Désactivée par l'équipe » : seule l'équipe change ce statut (contrat 2026-12-21-mesures-d-un-signalement). */
+    public function isDeactivated(): bool
+    {
+        return $this->status === OfferStatusEnum::DEACTIVATED;
     }
 
     /**

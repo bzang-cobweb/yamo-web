@@ -24,7 +24,7 @@ class MemberReportController
         abort_if($member->is($reporter), 404);
         /** @var array{reason: string, message: string} $data */
         $data = $request->validated();
-        if (MemberReport::query()->where('reporter_id', $reporter->getKey())->where('reported_id', $member->getKey())->exists()) {
+        if (MemberReport::query()->where('reporter_id', $reporter->getKey())->where('reported_id', $member->getKey())->whereNull('offer_id')->exists()) {
             throw ValidationException::withMessages(['reason' => __('auth::report.already')]);
         }
 

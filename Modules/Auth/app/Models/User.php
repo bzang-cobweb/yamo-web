@@ -28,6 +28,7 @@ use Modules\Auth\Enums\IdentityDocumentType;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Notifications\Channels\SmsChannel;
+use Modules\Auth\Services\AccountClosureService;
 use Modules\Auth\Services\AvatarService;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Support\AuthChannels;
@@ -61,6 +62,13 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     protected static function booted(): void
     {
         static::deleting(fn (User $user) => $user->tokens()->delete());
+        // Restauré par l'équipe après une fermeture : il retrouve ses identifiants, et son fil le dit (contrat
+        // 2026-12-21-mesures-d-un-signalement).
+        static::restored(function (User $user): void {
+            if ($user->isClosed()) {
+                app(AccountClosureService::class)->restored($user);
+            }
+        });
     }
 
     /**
@@ -85,6 +93,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'privacy_settings' => 'array',
             // Suspendu par l'équipe (contrat 2026-12-20-suspension-et-suite-des-signalements).
             'suspended_at' => 'datetime',
+            // Fermé par l'équipe (contrat 2026-12-21-mesures-d-un-signalement).
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -369,6 +379,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /**
+     * Fermé par l'équipe (contrat 2026-12-21-mesures-d-un-signalement) : supprimé, il ne se récupère pas seul et ne se
+     * réinscrit pas ; l'équipe peut le restaurer pendant le délai de grâce.
+     */
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
     }
 
     /**

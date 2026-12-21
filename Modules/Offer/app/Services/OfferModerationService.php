@@ -1,0 +1,81 @@
+<?php
+
+namespace Modules\Offer\Services;
+
+use Illuminate\Support\Facades\DB;
+use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Models\MemberReport;
+use Modules\Auth\Models\User;
+use Modules\Offer\Enums\OfferStatusEnum;
+use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\Offer;
+
+/**
+ * Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement) :
+ * « Désactivée par l'équipe », un statut que seule l'équipe pose et lève, hors de tout pack ; la fermeture d'un compte,
+ * qui désactive ses annonces et annule ses réservations à venir.
+ */
+final class OfferModerationService implements MemberModeration
+{
+    public function __construct(private readonly BookingService $bookings) {}
+
+    /** Désactivée par l'équipe : hors des listes, de ses packs et des annonces éligibles ; son annonceur ne la change plus. */
+    public function deactivate(Offer $offer, ?User $by, ?int $reportId = null): void
+    {
+        DB::transaction(function () use ($offer, $by, $reportId): void {
+            $offer->leaveAllPacks();
+            $offer->forceFill([
+                'status' => OfferStatusEnum::DEACTIVATED,
+                'deactivated_at' => now(),
+                'deactivated_by' => $by?->getKey(),
+                'deactivated_report_id' => $reportId,
+            ])->save();
+        });
+    }
+
+    /** Réactivée par l'équipe : de nouveau publiée, sans revenir dans un pack (son annonceur l'y remet s'il le veut). */
+    public function reactivate(Offer $offer): void
+    {
+        $offer->forceFill(['status' => OfferStatusEnum::PUBLISHED, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivated_report_id' => null])->save();
+    }
+
+    public function canDeactivateReportedOffer(MemberReport $report): bool
+    {
+        $offer = $this->reportedOffer($report);
+
+        return $offer !== null && ! $offer->isDeactivated();
+    }
+
+    public function deactivateReportedOffer(MemberReport $report, ?User $by): void
+    {
+        $offer = $this->reportedOffer($report);
+        if ($offer !== null && ! $offer->isDeactivated()) {
+            $this->deactivate($offer, $by, (int) $report->getKey());
+        }
+    }
+
+    public function closeAccount(User $member, ?User $by): void
+    {
+        DB::transaction(function () use ($member, $by): void {
+            Offer::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('user_id', $member->getKey())
+                ->where('status', '!=', OfferStatusEnum::DEACTIVATED->value)
+                ->each(fn (Offer $offer) => $this->deactivate($offer, $by));
+            // Ses réservations à venir, client ou annonceur : en attente ou acceptées, pas encore commencées.
+            Booking::query()->open()->whereDate('check_in', '>', today())
+                ->where(fn ($mine) => $mine->where('user_id', $member->getKey())
+                    ->orWhereIn('offer_id', Offer::query()->withoutGlobalScopes()->withTrashed()->select('id')->where('user_id', $member->getKey())))
+                ->with(['offer' => fn ($offer) => $offer->withoutGlobalScopes()->withTrashed(), 'offer.user', 'user'])
+                ->each(fn (Booking $booking) => $this->bookings->cancelByTeam($booking, $member));
+        });
+    }
+
+    public function deactivatedOffersCount(User $member): int
+    {
+        return Offer::query()->withoutGlobalScopes()->withTrashed()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::DEACTIVATED->value)->count();
+    }
+
+    private function reportedOffer(MemberReport $report): ?Offer
+    {
+        return $report->offer_id === null ? null : Offer::query()->withoutGlobalScopes()->whereNull('deleted_at')->find($report->offer_id);
+    }
+}

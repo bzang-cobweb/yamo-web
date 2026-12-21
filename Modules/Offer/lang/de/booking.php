@@ -431,8 +431,14 @@ return [
         ],
     ],
     // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
+    // Annulée par l'équipe, le compte d'un des deux étant fermé (contrat 2026-12-21-mesures-d-un-signalement).
+    'team_cancelled' => [
+        'subject' => 'Buchung vom Stay-Team storniert',
+        'text' => 'Diese Buchung wurde vom Stay-Team storniert: Das Konto von :name wurde geschlossen. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+    ],
     'conversation_step' => [
         'reminder' => 'Morgen ist es so weit',
+        'team_cancelled' => 'Vom Team storniert',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

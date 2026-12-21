@@ -7,6 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\VerificationPurpose;
+use Modules\Auth\Models\BlockedIdentifier;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\VerificationCode;
 use Modules\Auth\Support\Masks;
@@ -64,6 +65,18 @@ final class Challenges
         return $verified;
     }
 
+    /** « Cet identifiant ne peut pas être utilisé. » et où écrire. */
+    public static function blockedMessage(): string
+    {
+        return (string) __('auth::measure.identifier_blocked', ['contact' => MemberMeasureService::contact()]);
+    }
+
+    /** « Ce compte a été fermé par l'équipe. » et où écrire. */
+    public static function closedMessage(): string
+    {
+        return (string) __('auth::measure.closed_login', ['contact' => MemberMeasureService::contact()]);
+    }
+
     /**
      * Jeton Sanctum de l'appareil, rendu une fois le défi réussi.
      */
@@ -73,6 +86,10 @@ final class Challenges
         // 2026-12-20-suspension-et-suite-des-signalements).
         if ($user->isSuspended()) {
             throw ValidationException::withMessages(['code' => __('auth::user.suspended')]);
+        }
+        // Fermé par l'équipe : jamais (contrat 2026-12-21-mesures-d-un-signalement).
+        if ($user->isClosed()) {
+            throw ValidationException::withMessages(['code' => self::closedMessage()]);
         }
 
         return $user->createToken($deviceName)->plainTextToken;
@@ -92,6 +109,11 @@ final class Challenges
     {
         if ($value === null) {
             return;
+        }
+        // L'identifiant d'un compte suspendu ou fermé par l'équipe ne sert à aucun autre (contrat
+        // 2026-12-21-mesures-d-un-signalement).
+        if (BlockedIdentifier::isBlocked($column, $value, $ignoreUserId)) {
+            throw ValidationException::withMessages(['code' => self::blockedMessage()]);
         }
 
         $taken = match (true) {

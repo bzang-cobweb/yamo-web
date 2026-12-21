@@ -14,7 +14,7 @@ use Modules\Auth\Models\User;
 
 /**
  * Les signalements, les plus récents d'abord, ceux à traiter par défaut (décision 2026-12-20-signaler-un-membre) : quand,
- * quel membre, par qui, le motif, le statut ; la ligne ouvre son détail.
+ * quel membre (et quelle annonce, contrat 2026-12-21-signaler-une-annonce), par qui, le motif, le statut ; la ligne ouvre son détail.
  */
 abstract class MemberReportTable
 {
@@ -22,6 +22,7 @@ abstract class MemberReportTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['reported', 'reporter', 'offer']))
             ->columns([
                 TextColumn::make('created_at')
                     ->label(__('auth::report.created_at'))
@@ -29,6 +30,12 @@ abstract class MemberReportTable
                     ->sortable(),
                 TextColumn::make('reported.display_name')
                     ->label(__('auth::report.reported')),
+                // L'annonce signalée, pour un signalement d'annonce (contrat 2026-12-21-signaler-une-annonce).
+                TextColumn::make('offer_title')
+                    ->label(__('auth::report.offer'))
+                    ->state(fn (MemberReport $record): ?string => $record->offerTitle())
+                    ->placeholder('—')
+                    ->limit(40),
                 TextColumn::make('reporter.display_name')
                     ->label(__('auth::report.reporter')),
                 TextColumn::make('reason')
@@ -56,6 +63,11 @@ abstract class MemberReportTable
                     ->label(__('auth::report.reporter'))
                     ->options(fn (): array => self::members('reporter_id'))
                     ->searchable(),
+                // Les signalements d'une annonce.
+                SelectFilter::make('offer_id')
+                    ->label(__('auth::report.offer'))
+                    ->options(fn (): array => self::offers())
+                    ->searchable(),
                 SelectFilter::make('reason')
                     ->label(__('auth::report.reason'))
                     ->options(fn (): array => MemberReportReasonEnum::options()),
@@ -74,6 +86,20 @@ abstract class MemberReportTable
             ->recordUrl(fn (MemberReport $record): string => MemberReportResource::getUrl('view', ['record' => $record]))
             // La suppression de plusieurs à la fois (« ajouter la suppression »).
             ->toolbarActions(MemberReportResource::getBulkActions());
+    }
+
+    /**
+     * Les annonces signalées, par titre.
+     *
+     * @return array<string, string>
+     */
+    private static function offers(): array
+    {
+        return MemberReport::query()->whereNotNull('offer_id')->with('offer')->get()
+            ->mapWithKeys(fn (MemberReport $report): array => [(string) $report->offer_id => (string) $report->offerTitle()])
+            ->filter()
+            ->sort()
+            ->all();
     }
 
     /**

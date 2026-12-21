@@ -9,6 +9,7 @@ use Modules\Auth\Http\Controllers\Api\IdentityController;
 use Modules\Auth\Http\Controllers\Api\LoginController;
 use Modules\Auth\Http\Controllers\Api\LogoutController;
 use Modules\Auth\Http\Controllers\Api\MemberBlockController;
+use Modules\Auth\Http\Controllers\Api\MemberMeasureController;
 use Modules\Auth\Http\Controllers\Api\MemberReportController;
 use Modules\Auth\Http\Controllers\Api\NotificationSettingsController;
 use Modules\Auth\Http\Controllers\Api\PasswordController;
@@ -120,6 +121,8 @@ Route::prefix('v1/auth')->name('v1.auth.')->group(function () {
 Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/members/{member}/report', [MemberReportController::class, 'store'])->whereNumber('member')->name('v1.members.report');
 // Écrire à l'équipe dans le fil de son signalement (contrat 2026-12-20-suivi-des-signalements).
 Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/member-reports/{report}/messages', [MemberReportController::class, 'message'])->whereNumber('report')->name('v1.member-reports.messages.store');
+// Écrire à l'équipe dans le fil d'une mesure (contrat 2026-12-21-mesures-d-un-signalement).
+Route::middleware(['auth:sanctum', 'throttle:10,1'])->post('v1/member-measures/{measure}/messages', [MemberMeasureController::class, 'message'])->whereNumber('measure')->can('message', 'measure')->name('v1.member-measures.messages.store');
 // Bloquer et débloquer un membre, depuis sa page ou « Membres bloqués » (contrat 2026-12-20-bloquer-un-membre).
 Route::middleware(['auth:sanctum', 'throttle:30,1'])->group(function (): void {
     Route::post('v1/members/{member}/block', [MemberBlockController::class, 'store'])->whereNumber('member')->can('block', 'member')->name('v1.members.block');

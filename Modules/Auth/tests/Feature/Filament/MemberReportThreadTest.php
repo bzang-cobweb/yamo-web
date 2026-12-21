@@ -60,7 +60,7 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         // Son fil : son auteur et l'équipe, jamais le membre signalé ; le signalement en première ligne.
         $this->assertEqualsCanonicalizing([$author->getKey(), $team->getKey()], $conversation->participants()->pluck('users.id')->all());
         $page = $this->api($author)->getJson('/api/v1/conversations/'.$conversation->uuid)->assertOk()->json('data');
-        $this->assertSame(['Signalement', $reported->display_name.' · Fraude ou arnaque', "Paiement hors de l'app.", 'Écrire'], [$page['title'], $page['type_label'], $page['history'][0]['message'], $page['link_label']]);
+        $this->assertSame(['Signalement · Fraude ou arnaque', (string) $reported->display_name, "Paiement hors de l'app.", 'Écrire'], [$page['title'], $page['type_label'], $page['history'][0]['message'], $page['link_label']]);
         // Sa carte de « Messages » : le motif, le membre, la date et le statut.
         $this->assertSame("Signalement · En cours\n".$reported->display_name.' · Fraude ou arnaque', $report->conversationCard(MemberReport::TOPIC, $author)['context']);
         // Son statut en tête, comme dans les autres fils.

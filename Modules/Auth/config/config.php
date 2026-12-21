@@ -36,6 +36,10 @@ return [
         'grace_days' => (int) env('AUTH_ACCOUNT_DELETION_GRACE_DAYS', 30),
     ],
 
+    // L'adresse où un membre écrit à l'équipe pour contester une suspension ou une fermeture (contrat
+    // 2026-12-21-mesures-d-un-signalement) ; à défaut, l'adresse d'envoi des e-mails.
+    'contact_email' => env('AUTH_CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+
     // La photo de profil, envoyée depuis l'app ou le back-office (décision 2026-11-24-avatar-photos-offre-conversions).
     'avatar' => [
         // Les types de fichier acceptés, séparés par des virgules.

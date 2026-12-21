@@ -8,7 +8,7 @@ Deux mesures, à ne pas confondre :
 |---|---|---|
 | Qui décide | un membre, pour lui-même | l'équipe, au back-office |
 | Entre qui | deux membres : celui qui bloque et celui qui est bloqué | un compte, vis-à-vis de tout le monde |
-| Prévenu | personne, ni le membre bloqué ni l'équipe | personne ; le compte suspendu ne peut simplement plus se connecter |
+| Prévenu | personne, ni le membre bloqué ni l'équipe | le compte suspendu, par e-mail (SMS à défaut), et dans un fil lu à son retour |
 | Annulé par | « Débloquer », par celui qui a bloqué | « Réactiver », par l'équipe |
 
 Un **signalement** est un troisième geste, distinct des deux : il prévient l'équipe, qui décide d'une suite (voir
@@ -60,7 +60,7 @@ L'équipe n'a rien à faire. Pour information :
 
 - **Depuis la fiche du membre** (Utilisateurs › le membre) : « Suspendre », en haut de la page, avec un **motif
   obligatoire**, interne à l'équipe. On ne peut pas suspendre son propre compte.
-- **Depuis un signalement** : « Marquer traité » avec la mesure **« Compte suspendu »** suspend aussi le membre ; la note
+- **Depuis un signalement** : « Traiter » avec la mesure **« Compte suspendu »** suspend aussi le membre ; la note
   interne sert de motif, à défaut le motif du signalement.
 - **Réactiver** : « Réactiver », en haut de la fiche d'un compte suspendu. Tout revient comme avant.
 
@@ -73,15 +73,36 @@ Il faut la permission de modifier les comptes ; le super administrateur peut tou
 | Connexion | ses sessions se ferment aussitôt (l'app revient à la connexion) ; il ne peut plus se connecter | — |
 | Sa page de membre | — | ne s'ouvre plus : « Ce profil n'est plus disponible. » |
 | Ses annonces | — | retirées des listes et de « Récemment consultés » ; leur page dit « Plus disponible » à la place de « Réserver » ; en favori, marquées « Plus disponible » |
-| Être prévenu | aucun message de l'équipe | — |
+| Être prévenu | par e-mail (SMS sans e-mail vérifié), quelles que soient ses préférences, sans le motif interne ; un fil « Compte suspendu » qu'il lit à son retour | — |
+| Son e-mail et son numéro | ne servent à aucune autre inscription tant qu'il est suspendu | — |
 
 Rien n'est supprimé : ses annonces, ses réservations, ses conversations et ses partenaires restent en place, et
-reviennent à la réactivation. Sur sa fiche, l'onglet « Suspension » dit depuis quand, par qui et pourquoi ; la liste des
+reviennent à la réactivation ; son fil le dit (« Compte réactivé »). Sur sa fiche, l'onglet « Suspension » dit depuis quand, par qui et pourquoi ; la liste des
 comptes a un filtre « Suspendu ».
 
 ## La suite d'un signalement
 
+On signale un membre depuis le bas de sa page (« Signaler »), ou une annonce depuis le bas de sa fiche (« Signaler
+l'annonce » : fraude ou arnaque, informations fausses, contenu inapproprié, autre) ; une seule fois chacun. Une annonce
+signalée l'est au nom de son annonceur : au back-office, le signalement montre l'annonce (colonne et filtre « Annonce »,
+lien vers sa page) ; l'annonceur n'est pas prévenu et l'annonce reste en ligne tant que l'équipe n'agit pas.
+
 Le membre qui signale suit son signalement dans un fil « Signalement » avec l'équipe (dans Messages et dans **Profil ›
-Confidentialité › Signalements**). L'équipe y répond depuis la page du signalement, puis le marque traité avec la mesure
-prise : aucune, un avertissement, un contenu retiré, le compte suspendu, le compte supprimé. Le membre qui a signalé
-apprend que son signalement a été traité, jamais quelle mesure a été prise. Le membre signalé n'en sait rien.
+Confidentialité › Signalements**). L'équipe y répond depuis la page du signalement, puis « Traiter » avec une
+mesure. Le membre qui a signalé apprend que son signalement a été traité, jamais quelle mesure a été prise.
+
+Le membre signalé n'apprend jamais qui l'a signalé ni le texte du signalement. Chaque mesure lui ouvre un fil, signé
+« Stay », qui dit la règle enfreinte :
+
+| Mesure | Pour | Ce qui se passe | Prévenu |
+|---|---|---|---|
+| Aucune | membre, annonce | rien | — |
+| Avertissement | membre, annonce | un fil « Avertissement » : la règle enfreinte, puis le message de l'équipe (prérempli, modifiable) ; il peut répondre, l'équipe lui répond depuis le signalement (« Messages au membre ») | e-mail ou SMS selon ses préférences |
+| Annonce désactivée | annonce signalée | l'annonce passe au statut « Désactivée par l'équipe » : hors des listes, des packs et des annonces éligibles ; l'annonceur ne la publie plus, ne la duplique plus, ne la met plus dans un pack ; il peut la modifier ; sa carte de « Mes annonces » mène au fil ; seule l'équipe la réactive (« Réactiver » sur sa fiche, elle repasse publiée, hors pack) | e-mail ou SMS selon ses préférences ; à la réactivation aussi |
+| Compte suspendu | membre, annonce | voir « Suspendre un compte » | e-mail obligatoire |
+| Compte supprimé | membre, annonce | après confirmation : le compte est fermé (plus de connexion, pas de récupération par lui-même), ses annonces désactivées, ses réservations à venir annulées (« Annulée par l'équipe » dans leur fil, l'autre membre prévenu), son e-mail et son numéro bloqués pour une réinscription, même après la purge ; l'équipe peut le restaurer pendant 30 jours (« Restaurer » sur sa fiche) | e-mail obligatoire : la règle enfreinte et comment contester |
+
+« Contenu retiré » n'est plus proposé ; un ancien traitement garde ce libellé. Supprimer un compte depuis sa fiche au
+back-office le ferme de la même façon, sans motif. La fiche d'un membre a un onglet « Mesures » : ses avertissements, ses
+annonces désactivées, sa fermeture. L'adresse donnée pour contester se règle par `AUTH_CONTACT_EMAIL` (à défaut, l'adresse
+d'envoi des e-mails).

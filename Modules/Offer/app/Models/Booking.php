@@ -729,7 +729,7 @@ class Booking extends Model implements Conversable
         }
         // L'étape qui n'est pas un statut : le rappel (décision 2026-12-09-contrat-sans-notifications) ; les avis n'en
         // ont plus (contrat 2026-12-09-avis-sans-conversation).
-        if ($step->event === 'reminder') {
+        if ($step->event === 'reminder' || $step->event === 'team_cancelled') {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);

@@ -35,6 +35,15 @@ abstract class MemberReportInfolist
                             ->label(__('auth::report.reporter'))
                             ->url(fn (MemberReport $record): ?string => $user($record->reporter_id))
                             ->color('primary'),
+                        // L'annonce signalée, vers sa page (contrat 2026-12-21-signaler-une-annonce) ; son annonceur est le
+                        // membre signalé.
+                        TextEntry::make('offer_title')
+                            ->label(__('auth::report.offer'))
+                            ->state(fn (MemberReport $record): ?string => $record->offerTitle())
+                            ->url(fn (MemberReport $record): ?string => $record->offerAdminUrl())
+                            ->color('primary')
+                            ->columnSpanFull()
+                            ->visible(fn (MemberReport $record): bool => $record->isAboutOffer()),
                         TextEntry::make('created_at')
                             ->label(__('auth::report.created_at'))
                             ->dateTime(),

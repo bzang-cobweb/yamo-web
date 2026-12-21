@@ -12,7 +12,7 @@ use Modules\Auth\Models\User;
 
 /**
  * « Signalements », sous « Confidentialité » (contrat 2026-12-20-suivi-des-signalements) : les signalements du compte,
- * les plus récents d'abord ; le membre, le motif et la date, « En cours » ou « Traité » ; chacun ouvre son fil.
+ * les plus récents d'abord ; le membre (ou l'annonce, contrat 2026-12-21-signaler-une-annonce), le motif et la date, « En cours » ou « Traité » ; chacun ouvre son fil.
  */
 class MemberReportListing extends Listing
 {
@@ -29,7 +29,7 @@ class MemberReportListing extends Listing
     /** @return Builder<MemberReport> */
     public function query(): Builder
     {
-        $query = MemberReport::query()->with('reported')->orderByDesc('created_at')->orderByDesc('id');
+        $query = MemberReport::query()->with(['reported', 'offer'])->orderByDesc('created_at')->orderByDesc('id');
 
         return $this->user instanceof User ? $query->where('reporter_id', $this->user->getKey()) : $query->whereRaw('1 = 0');
     }
@@ -43,11 +43,11 @@ class MemberReportListing extends Listing
 
         return ListItem::make(
             $record->getKey(),
-            (string) ($record->reported?->display_name ?? __('auth::report.mine.gone')),
+            $record->subjectName() ?: (string) __($record->isAboutOffer() ? 'auth::report.mine.offer_gone' : 'auth::report.mine.gone'),
             $record->reason->label().' · '.$record->created_at?->translatedFormat('j M Y'),
         )
-            // Sa photo, sinon l'icône d'utilisateur, comme « Membres bloqués ».
-            ->avatar(MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
+            // Sa photo, sinon l'icône d'utilisateur, comme « Membres bloqués » ; l'icône seule pour une annonce.
+            ->avatar($record->isAboutOffer() ? null : MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
             ->tag($tag['label'], $tag['tone'])
             ->unreadCount($unread)
             ->link($conversation->appLink());

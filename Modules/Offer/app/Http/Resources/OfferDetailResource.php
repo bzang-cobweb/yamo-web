@@ -18,6 +18,7 @@ use Modules\Offer\Domains\Domain;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferMessageForm;
+use Modules\Offer\Forms\OfferReportForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
@@ -154,7 +155,27 @@ class OfferDetailResource extends JsonResource
             'delete' => null,
             /** Cœur de favori d'un membre connecté : plein si `active` ; PUT/DELETE sur `endpoint` ; `null` pour un visiteur, sa propre offre ou une offre non publiée. */
             'favorite' => $this->favorite($offer, $request),
+            /**
+             * Les liens discrets en bas de la fiche, comme en bas de la page d'un membre (contrat
+             * 2026-12-21-signaler-une-annonce) : « Signaler l'annonce » (formulaire en panneau), ou « Voir mon
+             * signalement » une fois signalée ; aucun pour un visiteur, son annonceur ou une annonce hors ligne.
+             */
+            'links' => $this->links($offer, $request->user('sanctum')),
         ];
+    }
+
+    /** @return list<array<string, string>> */
+    private function links(Offer $offer, mixed $viewer): array
+    {
+        if (! $viewer instanceof User || ! $viewer->can('report', $offer)) {
+            return [];
+        }
+
+        $report = OfferReportForm::reportOf($viewer, $offer);
+
+        return [$report !== null
+            ? ['label' => (string) __('auth::report.see'), 'link' => $report->threadLink(), 'opens_in' => AppScreen::PAGE]
+            : ['label' => (string) __('offer::report.link'), 'form' => OfferReportForm::name(), 'record' => (string) $offer->getKey(), 'opens_in' => AppScreen::SHEET]];
     }
 
     /**

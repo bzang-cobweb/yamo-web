@@ -1,0 +1,88 @@
+<?php
+
+// Maßnahmen gegen ein Mitglied und ihre Verläufe (Vertrag 2026-12-21-mesures-d-un-signalement).
+return [
+    'kinds' => [
+        'warning' => 'Verwarnung',
+        'offer_deactivated' => 'Inserat deaktiviert',
+        'suspended' => 'Konto gesperrt',
+        'closed' => 'Konto geschlossen',
+    ],
+    'status' => [
+        'offer_deactivated' => 'Deaktiviert',
+        'offer_deactivated_ended' => 'Reaktiviert',
+        'suspended' => 'Gesperrt',
+        'suspended_ended' => 'Reaktiviert',
+        'closed' => 'Geschlossen',
+        'closed_ended' => 'Wiederhergestellt',
+    ],
+    'rules' => [
+        'behavior' => 'Auf Stay wird jedes Mitglied respektvoll behandelt: keine Beleidigungen, Drohungen, Belästigung oder Diskriminierung.',
+        'fraud' => 'Auf Stay wird nie eine Zahlung, Anzahlung oder ein Dokument über das Vereinbarte hinaus verlangt, noch die App verlassen, um ihre Regeln zu umgehen.',
+        'inappropriate' => 'Fotos, Texte und Nachrichten auf Stay müssen anständig und respektvoll bleiben, ohne schockierende, gewalttätige oder illegale Inhalte.',
+        'false_info' => 'Ein Inserat muss wahr sein: Preis, Adresse, Merkmale und Fotos müssen der angebotenen Unterkunft entsprechen.',
+        'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
+    ],
+    'issued' => [
+        'warning' => "Ihr Konto wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
+        'offer_deactivated' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        'suspended' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'suspended_without_report' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt.\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'closed' => "Nach Prüfung einer Meldung hat das Stay-Team Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
+        'closed_without_report' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen.\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
+    ],
+    'default_message' => [
+        'warning' => 'Bitte halten Sie sich künftig an diese Regeln. Sie können hier antworten, wenn Sie sich erklären möchten.',
+        'offer_deactivated' => 'Korrigieren Sie Ihr Inserat und schreiben Sie uns dann hier: Wir prüfen es.',
+    ],
+    'ended' => [
+        'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
+        'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.'],
+        'closed' => ['label' => 'Konto vom Team wiederhergestellt', 'text' => 'Ihr Konto wurde vom Stay-Team wiederhergestellt.'],
+    ],
+    'suspended' => [
+        'subject' => 'Ihr Stay-Konto ist gesperrt',
+        'alert' => 'Ihr Stay-Konto ist gesperrt, während das Team einen Verstoß gegen unsere Regeln prüft. Bei Fragen schreiben Sie uns an :contact.',
+    ],
+    'closed' => [
+        'subject' => 'Ihr Stay-Konto wurde geschlossen',
+    ],
+    'subjects' => [
+        'warning' => 'Verwarnung vom Stay-Team',
+        'offer_deactivated' => 'Ihr Inserat „:title“ wurde deaktiviert',
+        'suspended' => 'Ihr Stay-Konto ist gesperrt',
+        'closed' => 'Ihr Stay-Konto wurde geschlossen',
+    ],
+    'thread' => [
+        'team_message' => 'Nachricht vom Team',
+        'message' => 'Nachricht',
+        'write' => 'Schreiben',
+        'write_title' => 'An das Team schreiben',
+        'placeholder' => 'Eine Erklärung, eine Korrektur…',
+        'send' => 'Senden',
+        'sent' => 'Nachricht an das Team gesendet.',
+        'list' => 'Nachrichten an das Mitglied',
+        'reply_help' => 'An das gemeldete Mitglied gesendet, unterzeichnet mit „Stay“. Sagen Sie nie, wer es gemeldet hat.',
+    ],
+    'notify' => [
+        'greeting' => 'Hallo :name,',
+        'see_messages' => 'Die Details finden Sie in der App unter Nachrichten.',
+        'open_app' => 'Sie finden sie in der App unter Nachrichten.',
+        'salutation' => 'Ihr :app-Team',
+        'sms' => ':app — :subject: :text',
+    ],
+    // La fiche d'un membre au back-office.
+    'admin' => [
+        'tab' => 'Maßnahmen',
+        'warnings' => 'Verwarnungen',
+        'closed_at' => 'Vom Team geschlossen am',
+    ],
+    'member_message' => 'Nachricht an das Mitglied',
+    'member_message_help' => 'Nach der Erinnerung an die verletzte Regel an das gemeldete Mitglied gesendet, unterzeichnet mit „Stay“.',
+    'confirm_deletion' => 'Das Konto wird geschlossen und seine bevorstehenden Buchungen storniert.',
+    'deactivated_offers' => 'Vom Team deaktivierte Inserate',
+    'reactivate' => 'Reaktivieren',
+    'reactivated' => 'Inserat reaktiviert.',
+    'identifier_blocked' => 'Diese Kennung kann nicht verwendet werden. Bei Fragen schreiben Sie uns an :contact.',
+    'closed_login' => 'Dieses Konto wurde vom Team geschlossen. Bei Fragen schreiben Sie uns an :contact.',
+];

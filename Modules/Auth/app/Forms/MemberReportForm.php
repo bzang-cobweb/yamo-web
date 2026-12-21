@@ -45,7 +45,7 @@ final class MemberReportForm extends Form
         // Une page restée à « Signaler » (pas rechargée) rouvre le formulaire : déjà signalé, il le dit au lieu de proposer
         // un second signalement, que le serveur refuserait (contrat 2026-12-20-suivi-des-signalements).
         $this->alreadyReported = $this->user !== null && MemberReport::query()
-            ->where('reporter_id', $this->user->getAuthIdentifier())->where('reported_id', $member->getKey())->exists();
+            ->where('reporter_id', $this->user->getAuthIdentifier())->where('reported_id', $member->getKey())->whereNull('offer_id')->exists();
 
         return $this;
     }
@@ -59,7 +59,7 @@ final class MemberReportForm extends Form
         return [
             Field::radio('reason')
                 ->label(__('auth::report.reason'))
-                ->options(MemberReportReasonEnum::options())
+                ->options(MemberReportReasonEnum::memberOptions())
                 ->required(),
             Field::textarea('message')
                 ->label(__('auth::report.message'))

@@ -4,6 +4,7 @@ namespace Modules\Auth\Models;
 
 use App\Models\Setting;
 use Bza\Form\Support\AppScreen;
+use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,8 @@ use Modules\Conversation\Models\ConversationMessage;
  * @property int $id
  * @property int $reporter_id
  * @property int $reported_id
+ * @property int|null $offer_id l'annonce signalée (contrat 2026-12-21-signaler-une-annonce) ; son annonceur est le membre
+ *                              signalé. La relation `offer` est déclarée par le module Offer (`resolveRelationUsing`).
  * @property MemberReportReasonEnum $reason
  * @property string|null $message
  * @property MemberReportActionEnum|null $action la mesure prise
@@ -50,7 +53,7 @@ class MemberReport extends Model implements Conversable
 
     public const EVENT_HANDLED = 'handled';
 
-    protected $fillable = ['reporter_id', 'reported_id', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
+    protected $fillable = ['reporter_id', 'reported_id', 'offer_id', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
 
     protected function casts(): array
     {
@@ -72,6 +75,45 @@ class MemberReport extends Model implements Conversable
     public function reported(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_id');
+    }
+
+    /** Un signalement d'annonce, pas de membre. */
+    public function isAboutOffer(): bool
+    {
+        return $this->offer_id !== null;
+    }
+
+    /**
+     * Ce qui est signalé, tel que son auteur le lit : le titre de l'annonce, sinon le nom du membre ; vide s'il a
+     * disparu.
+     */
+    public function subjectName(): string
+    {
+        if ($this->isAboutOffer()) {
+            $offer = $this->getRelationValue('offer');
+
+            return $offer === null ? '' : (string) $offer->getTranslation('title', app()->getLocale());
+        }
+
+        return (string) ($this->reported?->display_name ?? '');
+    }
+
+    /** Le titre de l'annonce signalée, ou `null` (signalement de membre, ou annonce supprimée). */
+    public function offerTitle(): ?string
+    {
+        return $this->isAboutOffer() ? ($this->subjectName() ?: null) : null;
+    }
+
+    /** La page de l'annonce signalée au back-office, si l'équipe peut l'ouvrir ; sinon `null`. */
+    public function offerAdminUrl(): ?string
+    {
+        $offer = $this->isAboutOffer() ? $this->getRelationValue('offer') : null;
+        $resource = $offer === null ? null : Filament::getModelResource($offer);
+        if ($resource === null || ! $resource::canEdit($offer)) {
+            return null;
+        }
+
+        return $resource::getUrl('edit', ['record' => $offer]);
     }
 
     /** @return BelongsTo<User, $this> qui l'a traité */
@@ -170,19 +212,19 @@ class MemberReport extends Model implements Conversable
         $author = (int) $reader->getKey() === (int) $this->reporter_id;
 
         return [
-            // « Signalement » ; « <membre> · <motif> » en sous-titre (`AddMemberReportToConversation`).
-            'title' => (string) __('auth::report.thread.title'),
+            // « Signalement · <motif> » ; le membre ou l'annonce en sous-titre (`AddMemberReportToConversation`).
+            'title' => (string) __('auth::report.thread.title').' · '.$this->reason->label(),
             'link' => $author ? AppScreen::form(MemberReportMessageForm::name(), $this->getKey()) : null,
             'link_label' => $author ? (string) __('auth::report.thread.write') : null,
         ];
     }
 
-    /** Sa carte de « Messages » : « Signalement · <statut> », puis « <membre> · <motif> ». */
+    /** Sa carte de « Messages » : « Signalement · <statut> », puis « <membre ou annonce> · <motif> ». */
     public function conversationCard(string $topic, User $reader): array
     {
-        $name = (string) ($this->reported?->display_name ?? '');
+        $name = $this->subjectName();
 
-        // « Signalement · <statut> », puis « <membre> · <motif> ».
+        // « Signalement · <statut> », puis « <membre ou annonce> · <motif> ».
         return [
             'context' => implode("\n", [
                 (string) __('auth::report.thread.title').' · '.$this->statusTag()['label'],

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
+use Modules\Auth\Models\BlockedIdentifier;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\VerificationCode;
 use Modules\Auth\Support\Identifiers;
@@ -51,6 +52,11 @@ final class LoginService
         if ($user !== null && $channel === VerificationChannel::SMS && PhoneOwnership::isInactive($user)) {
             $user = null;
         }
+        // Une inscription avec l'identifiant d'un compte suspendu ou fermé par l'équipe : refusée avant tout code (contrat
+        // 2026-12-21-mesures-d-un-signalement).
+        if (($user === null || $user->isClosed()) && BlockedIdentifier::isBlocked($channel === VerificationChannel::SMS ? 'phone' : 'email', $destination, $user?->isClosed() ? null : $user?->getKey())) {
+            throw ValidationException::withMessages([$channel === VerificationChannel::SMS ? 'phone' : 'email' => Challenges::blockedMessage()]);
+        }
 
         $challenge = $user !== null
             ? $this->codeService->start(VerificationPurpose::LOGIN, $user, [$channel->value => $destination], ['via' => $via])
@@ -80,6 +86,10 @@ final class LoginService
         // Suspendu : refusé dès le mot de passe, sans envoyer de code (contrat 2026-12-20-suspension-et-suite-des-signalements).
         if ($user->isSuspended()) {
             throw ValidationException::withMessages(['password' => __('auth::user.suspended')]);
+        }
+        // Fermé par l'équipe : refusé de même, sans proposer de le récupérer (contrat 2026-12-21-mesures-d-un-signalement).
+        if ($user->isClosed()) {
+            throw ValidationException::withMessages(['password' => Challenges::closedMessage()]);
         }
 
         // Le mot de passe prouve le compte : le code de connexion part, même vers le numéro d'un compte inactif, que
@@ -112,6 +122,13 @@ final class LoginService
         }
 
         $user = $verified->user;
+
+        // Fermé par l'équipe : il ne le récupère pas lui-même (contrat 2026-12-21-mesures-d-un-signalement).
+        if ($user->isClosed()) {
+            $this->codeService->close($verified->challenge);
+
+            throw ValidationException::withMessages(['code' => Challenges::closedMessage()]);
+        }
 
         if ($user->trashed()) {
             return [

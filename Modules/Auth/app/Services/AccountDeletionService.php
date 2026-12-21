@@ -125,7 +125,8 @@ class AccountDeletionService
             ->where('verified_at', '>', now()->subMinutes($this->codeService->minutes()))
             ->first();
 
-        if ($verified === null || ! $verified->user?->trashed()) {
+        // Fermé par l'équipe : seule l'équipe le restaure (contrat 2026-12-21-mesures-d-un-signalement).
+        if ($verified === null || ! $verified->user?->trashed() || $verified->user->isClosed()) {
             throw ValidationException::withMessages(['code' => __('auth::verification.errors.unknown')]);
         }
 

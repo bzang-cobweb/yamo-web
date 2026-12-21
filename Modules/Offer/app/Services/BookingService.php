@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
+use Modules\Auth\Notifications\MemberNotice;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
@@ -293,6 +294,24 @@ class BookingService
             $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message === '' ? null : $message])->save();
             $this->step($booking, $booking->user, 'cancelled', $message === '' ? null : $message);
             BookingCancelled::dispatch($booking);
+
+            return $booking;
+        });
+    }
+
+    /**
+     * Annulée par l'équipe, le compte de `$closed` (le client ou l'annonceur) étant fermé (contrat
+     * 2026-12-21-mesures-d-un-signalement) : l'étape « Annulée par l'équipe », signée Stay, et l'autre membre prévenu
+     * selon ses préférences. Pas de paiement en ligne : rien à rembourser.
+     */
+    public function cancelByTeam(Booking $booking, User $closed): Booking
+    {
+        return DB::transaction(function () use ($booking, $closed): Booking {
+            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
+            $other = (int) $booking->user_id === (int) $closed->getKey() ? $booking->offer?->user : $booking->user;
+            $text = (string) __('offer::booking.team_cancelled.text', ['name' => (string) $closed->display_name], $other?->preferredLocale());
+            $this->step($booking, null, 'team_cancelled', $text, null, $other === null ? [] : [$other]);
+            $other?->notify(new MemberNotice((string) __('offer::booking.team_cancelled.subject', [], $other->preferredLocale()), $text));
 
             return $booking;
         });

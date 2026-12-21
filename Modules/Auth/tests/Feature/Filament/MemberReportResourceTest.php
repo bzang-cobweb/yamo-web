@@ -12,6 +12,8 @@ use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Offer\Filament\Resources\OfferResource;
+use Modules\Offer\Models\Offer;
 
 /**
  * Les signalements de membres dans le back-office (décision 2026-12-20-signaler-un-membre) : ceux à traiter par défaut,
@@ -145,5 +147,28 @@ class MemberReportResourceTest extends AuthFilamentTestCase
             ->filterTable('reason', MemberReportReasonEnum::FRAUD->value)
             ->assertCanSeeTableRecords([$fraud])
             ->assertCanNotSeeTableRecords([$behavior]);
+    }
+
+    public function test_an_offer_report_shows_its_offer_in_the_list_the_filter_and_the_detail(): void
+    {
+        // Contrat 2026-12-21-signaler-une-annonce : colonne, filtre et détail « Annonce », vers sa page.
+        $this->actingAsSuperAdmin();
+        $memberReport = $this->report();
+        $offer = Offer::factory()->create(['user_id' => $memberReport->reported_id, 'title' => ['fr' => 'Studio à Bonapriso']]);
+        $offerReport = MemberReport::query()->create(['reporter_id' => User::factory()->create()->getKey(), 'reported_id' => $offer->user_id, 'offer_id' => $offer->getKey(), 'reason' => MemberReportReasonEnum::FALSE_INFO, 'message' => 'Fausses photos.']);
+
+        Livewire::test(ListMemberReports::class)
+            ->assertTableColumnStateSet('offer_title', 'Studio à Bonapriso', $offerReport)
+            ->assertTableColumnStateSet('offer_title', null, $memberReport)
+            ->filterTable('offer_id', (string) $offer->getKey())
+            ->assertCanSeeTableRecords([$offerReport])
+            ->assertCanNotSeeTableRecords([$memberReport]);
+
+        Livewire::test(ViewMemberReport::class, ['record' => $offerReport->getKey()])
+            ->assertSee('Studio à Bonapriso')
+            ->assertSee('Informations fausses')
+            ->assertSee(OfferResource::getUrl('edit', ['record' => $offer]), escape: false);
+        $this->assertSame(OfferResource::getUrl('edit', ['record' => $offer]), $offerReport->offerAdminUrl());
+        $this->assertNull($memberReport->offerAdminUrl());
     }
 }

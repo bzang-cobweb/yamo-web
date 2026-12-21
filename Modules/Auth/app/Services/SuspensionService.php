@@ -2,27 +2,39 @@
 
 namespace Modules\Auth\Services;
 
+use Illuminate\Support\Facades\DB;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
 /**
  * Suspendre et réactiver un compte depuis le back-office (contrat 2026-12-20-suspension-et-suite-des-signalements) :
  * suspendu, ses sessions se ferment (ses jetons partent) et il ne peut plus se connecter (`Challenges::token`) ; ses
- * annonces et sa page sont masquées aux autres. Rien n'est supprimé : réactivé, tout revient.
+ * annonces et sa page sont masquées aux autres ; son e-mail et son numéro ne servent à aucun autre compte
+ * (`BlockedIdentifier`). Il est prévenu, et son fil le dit (contrat 2026-12-21-mesures-d-un-signalement). Rien n'est
+ * supprimé : réactivé, tout revient.
  */
 final class SuspensionService
 {
-    public function suspend(User $user, string $reason, ?User $by): User
-    {
-        $user->forceFill(['suspended_at' => now(), 'suspension_reason' => trim($reason), 'suspended_by' => $by?->getKey()])->save();
-        $user->tokens()->delete();
+    public function __construct(private readonly MemberMeasureService $measures) {}
 
-        return $user;
+    public function suspend(User $user, string $reason, ?User $by, ?MemberReport $report = null): User
+    {
+        return DB::transaction(function () use ($user, $reason, $by, $report): User {
+            $user->forceFill(['suspended_at' => now(), 'suspension_reason' => trim($reason), 'suspended_by' => $by?->getKey()])->save();
+            $user->tokens()->delete();
+            $this->measures->suspended($user, $report, $by);
+
+            return $user;
+        });
     }
 
     public function reactivate(User $user): User
     {
-        $user->forceFill(['suspended_at' => null, 'suspension_reason' => null, 'suspended_by' => null])->save();
+        return DB::transaction(function () use ($user): User {
+            $user->forceFill(['suspended_at' => null, 'suspension_reason' => null, 'suspended_by' => null])->save();
+            $this->measures->reactivated($user);
 
-        return $user;
+            return $user;
+        });
     }
 }

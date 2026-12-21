@@ -24,6 +24,7 @@ use Modules\Auth\Forms\IdentityForm;
 use Modules\Auth\Forms\LegalForm;
 use Modules\Auth\Forms\LoginForm;
 use Modules\Auth\Forms\MemberBlockForm;
+use Modules\Auth\Forms\MemberMeasureMessageForm;
 use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Forms\MemberReportMessageForm;
 use Modules\Auth\Forms\NotificationSettingsForm;
@@ -46,12 +47,14 @@ use Modules\Auth\Lists\BlockedMemberListing;
 use Modules\Auth\Lists\MemberReportListing;
 use Modules\Auth\Lists\UserAddressListing;
 use Modules\Auth\Lists\UserPhoneListing;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Auth\Models\UserAddress;
 use Modules\Auth\Models\UserPhone;
+use Modules\Auth\Policies\MemberMeasurePolicy;
 use Modules\Auth\Policies\MemberReportPolicy;
 use Modules\Auth\Policies\PermissionPolicy;
 use Modules\Auth\Policies\RolePolicy;
@@ -89,6 +92,7 @@ class AuthServiceProvider extends ModuleServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         // Les signalements de membres, dans le back-office (décision 2026-12-20-signaler-un-membre).
         Gate::policy(MemberReport::class, MemberReportPolicy::class);
+        Gate::policy(MemberMeasure::class, MemberMeasurePolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Permission::class, PermissionPolicy::class);
         Gate::policy(UserAddress::class, UserAddressPolicy::class);
@@ -104,6 +108,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $registry->register(MemberReportForm::class);
         // Écrire à l'équipe dans le fil de son signalement (contrat 2026-12-20-suivi-des-signalements).
         $registry->register(MemberReportMessageForm::class);
+        // Écrire à l'équipe dans le fil d'une mesure (contrat 2026-12-21-mesures-d-un-signalement).
+        $registry->register(MemberMeasureMessageForm::class);
         // « Bloquer » / « Débloquer » un membre (contrat 2026-12-20-bloquer-un-membre).
         $registry->register(MemberBlockForm::class);
         $registry->register(RegisterStartForm::class);
@@ -142,6 +148,8 @@ class AuthServiceProvider extends ModuleServiceProvider
         $this->app->make(ListingRegistry::class)->register(BlockedMemberListing::class);
         // Le fil d'un signalement, sous son type court (décision 2026-12-16-types-des-conversations).
         Conversation::subjectType('member_report', MemberReport::class);
+        // Le fil d'une mesure prise sur un membre (contrat 2026-12-21-mesures-d-un-signalement).
+        Conversation::subjectType('member_measure', MemberMeasure::class);
         // « Signalements » dans « Concerne » de « Messages », après les annonces et les partenaires, et son statut
         // (« mettre le type signalement dans concerne et ses statuts quand il est sélectionné »).
         $this->app->booted(fn () => self::reportsInMessages());

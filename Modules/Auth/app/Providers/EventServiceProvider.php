@@ -3,6 +3,7 @@
 namespace Modules\Auth\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Auth\Listeners\AddMemberMeasureToConversation;
 use Modules\Auth\Listeners\AddMemberReportToConversation;
 use Modules\Conversation\Events\ConversationSerializing;
 
@@ -15,7 +16,7 @@ class EventServiceProvider extends ServiceProvider
      */
     protected $listen = [
         // La page du fil d'un signalement (contrat 2026-12-20-suivi-des-signalements).
-        ConversationSerializing::class => [AddMemberReportToConversation::class],
+        ConversationSerializing::class => [AddMemberReportToConversation::class, AddMemberMeasureToConversation::class],
     ];
 
     /**

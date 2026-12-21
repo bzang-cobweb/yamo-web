@@ -43,10 +43,12 @@ return [
     'photos' => 'Photos',
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
     'attributes' => 'Caractéristiques',
+    'deactivated_help' => "L'équipe Stay a désactivé cette annonce : seule l'équipe peut la remettre en ligne. Le détail est dans Messages.",
     'statuses' => [
         'draft' => 'Brouillon',
         'published' => 'Publiée',
         'archived' => 'Archivée',
+        'deactivated' => "Désactivée par l'équipe",
     ],
     'one_per_account' => 'Votre compte a déjà une annonce.',
     'category_resource' => [

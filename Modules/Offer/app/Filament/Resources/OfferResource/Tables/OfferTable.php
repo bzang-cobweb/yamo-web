@@ -50,6 +50,7 @@ abstract class OfferTable
                         OfferStatusEnum::PUBLISHED => 'success',
                         OfferStatusEnum::DRAFT => 'gray',
                         OfferStatusEnum::ARCHIVED => 'warning',
+                        OfferStatusEnum::DEACTIVATED => 'danger',
                     })
                     ->sortable(),
                 TextColumn::make('price')

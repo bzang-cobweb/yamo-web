@@ -17,4 +17,4 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
 ## Membres et modération
 
 - [Bloquer un membre, suspendre un compte](blocage-et-suspension.md) — que se passe-t-il quand un membre en bloque un
-  autre, quand l'équipe suspend un compte depuis le back-office, et quelle suite est donnée à un signalement ?
+  autre, quand l'équipe suspend un compte depuis le back-office, et quelle suite est donnée à un signalement (avertissement, annonce désactivée, compte suspendu ou fermé) ?

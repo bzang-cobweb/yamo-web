@@ -249,9 +249,11 @@ class OfferForm extends Form
                 ->default($offer?->phone === null
                     ? ['country' => CurrentCountry::get()?->code, 'number' => null]
                     : ['country' => (new PhoneNumber($offer->phone))->getCountry(), 'number' => PhoneNumbers::national($offer->phone)]),
-            Field::select('status')
+            $this->status($offer, Field::select('status')
                 ->label(__('offer::offer.status'))
-                ->options(OfferStatusEnum::options())
+                // Jamais « Désactivée par l'équipe » parmi les choix ; désactivée, le statut est en lecture seule (contrat
+                // 2026-12-21-mesures-d-un-signalement).
+                ->options($offer?->isDeactivated() === true ? [OfferStatusEnum::DEACTIVATED->value => OfferStatusEnum::DEACTIVATED->label()] : OfferStatusEnum::memberOptions())
                 ->default(($offer?->status ?? OfferStatusEnum::DRAFT)->value)
                 ->required()
                 // Pas de changement de statut tant qu'il a une demande en cours (décision
@@ -261,7 +263,7 @@ class OfferForm extends Form
                     if ($offer !== null && $value !== $offer->status->value && $value !== OfferStatusEnum::PUBLISHED->value && $offer->hasOpenBookings()) {
                         $fail(__('offer::offer.status_locked'));
                     }
-                }]),
+                }])),
             // Les cases d'une catégorie : les ids enregistrés qui existent encore (décision 2026-11-25-categories-slug-traduit).
             ...array_map(fn (Field $field): Field => $this->fixedIfPublished($field->default(array_key_exists($field->name, $domain->flagGroups())
                 ? $domain->checkedFlags($offer, $field->name)
@@ -349,6 +351,12 @@ class OfferForm extends Form
      * une seule valeur permise (une vente), en lecture seule et ce qui est envoyé est ignoré ; plusieurs (une location),
      * seules elles sont proposées et acceptées. Une offre jamais publiée le garde libre.
      */
+    /** Désactivée par l'équipe : le statut en lecture seule, et pourquoi. */
+    private function status(?Offer $offer, Field $field): Field
+    {
+        return $offer?->isDeactivated() === true ? $field->readonly()->help(__('offer::offer.deactivated_help')) : $field;
+    }
+
     private function fixedIfPublished(Field $field): Field
     {
         $allowed = $this->valuesOncePublished()[$field->name] ?? null;

@@ -12,6 +12,7 @@ use Modules\Offer\Http\Controllers\Api\OfferCalendarController;
 use Modules\Offer\Http\Controllers\Api\OfferController;
 use Modules\Offer\Http\Controllers\Api\OfferFavoriteController;
 use Modules\Offer\Http\Controllers\Api\OfferMessageController;
+use Modules\Offer\Http\Controllers\Api\OfferReportController;
 use Modules\Offer\Http\Controllers\Api\OfferReviewController;
 use Modules\Offer\Http\Controllers\Api\WishlistController;
 use Modules\Offer\Http\Middleware\RequireOfferDomain;
@@ -27,6 +28,8 @@ Route::middleware(RequireOfferDomain::class)->get('v1/offers/{offer}', [OfferCon
 // Les cartes apparues à l'écran, signalées par lots (décision 2026-12-20-vues-reelles).
 Route::middleware([RequireOfferDomain::class, 'throttle:120,1'])->post('v1/offers/views', [OfferController::class, 'views'])->name('v1.offers.views');
 Route::middleware([RequireOfferDomain::class, 'throttle:30,1'])->post('v1/offers/{offer}/click', [OfferController::class, 'click'])->whereNumber('offer')->name('v1.offers.click');
+// « Signaler l'annonce », depuis le bas de sa fiche (contrat 2026-12-21-signaler-une-annonce).
+Route::middleware([RequireOfferDomain::class, 'auth:sanctum', 'throttle:10,1'])->post('v1/offers/{offer}/report', [OfferReportController::class, 'store'])->whereNumber('offer')->can('report', 'offer')->name('v1.offers.report');
 // Tous ses avis, par pages, ouverts sans connexion comme la fiche (décision 2026-11-19-nuit-tous-les-avis).
 Route::middleware([RequireOfferDomain::class, 'throttle:60,1'])->get('v1/offers/{offer}/reviews', [OfferReviewController::class, 'index'])->name('v1.offers.reviews.index');
 

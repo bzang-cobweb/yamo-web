@@ -34,7 +34,7 @@ class OfferPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['review', 'favorite', 'book', 'message'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['review', 'favorite', 'book', 'message', 'report'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -69,6 +69,19 @@ class OfferPolicy
         }
 
         return $offer->isViewableByOthers() ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
+     * Signaler une annonce (contrat 2026-12-21-signaler-une-annonce) : une annonce visible des autres, qui n'est pas la
+     * sienne ; sinon 404 (pas de lien sur sa propre annonce, ni sur une annonce hors ligne).
+     */
+    public function report(User $user, Offer $offer): Response
+    {
+        if (! $offer->isVisibleToOthers() || (int) $offer->user_id === (int) $user->getKey()) {
+            return Response::denyAsNotFound();
+        }
+
+        return Response::allow();
     }
 
     /**
@@ -226,10 +239,13 @@ class OfferPolicy
         return $this->owns($user, $offer);
     }
 
-    /** Dupliquer son offre : la sienne, et le droit d'en ajouter une (décision 2026-12-11-dupliquer-une-offre). */
+    /**
+     * Dupliquer son offre : la sienne, et le droit d'en ajouter une (décision 2026-12-11-dupliquer-une-offre) ; jamais
+     * une annonce désactivée par l'équipe (contrat 2026-12-21-mesures-d-un-signalement).
+     */
     public function duplicate(User $user, Offer $offer): bool
     {
-        return $this->owns($user, $offer) && $this->create($user);
+        return ! $offer->isDeactivated() && $this->owns($user, $offer) && $this->create($user);
     }
 
     /** Publier son brouillon, depuis le menu de « Mes logements » (décision 2026-11-23-publier-depublier-menu). */

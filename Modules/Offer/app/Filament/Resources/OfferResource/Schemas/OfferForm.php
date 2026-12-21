@@ -235,9 +235,14 @@ abstract class OfferForm
                         Tab::make(__('offer::offer.access'))
                             ->columns(2)
                             ->schema([
+                                // « Désactivée par l'équipe » se pose depuis un signalement et se lève par « Réactiver » : pas dans
+                                // ce choix, et désactivée, le statut ne s'y change pas (contrat
+                                // 2026-12-21-mesures-d-un-signalement).
                                 Select::make('status')
                                     ->label(__('offer::offer.status'))
-                                    ->options(OfferStatusEnum::options())
+                                    ->options(fn (?Offer $record): array => $record?->isDeactivated() === true ? OfferStatusEnum::options() : OfferStatusEnum::memberOptions())
+                                    ->disabled(fn (?Offer $record): bool => $record?->isDeactivated() === true)
+                                    ->dehydrated(fn (?Offer $record): bool => $record?->isDeactivated() !== true)
                                     ->default(OfferStatusEnum::DRAFT->value)
                                     ->required(),
                                 // Juste après le statut : « Disponible dès le » (décision 2026-11-25-disponible-apres-statut).

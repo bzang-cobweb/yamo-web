@@ -43,10 +43,12 @@ return [
     'photos' => 'Fotos',
     'photos_help' => 'Das erste ist das Hauptfoto. JPEG, PNG oder WebP, mindestens :pixels px breit.',
     'attributes' => 'Merkmale',
+    'deactivated_help' => 'Das Stay-Team hat dieses Inserat deaktiviert: Nur das Team kann es wieder online stellen. Die Details stehen unter Nachrichten.',
     'statuses' => [
         'draft' => 'Entwurf',
         'published' => 'Veröffentlicht',
         'archived' => 'Archiviert',
+        'deactivated' => 'Vom Team deaktiviert',
     ],
     'one_per_account' => 'Ihr Konto hat bereits ein Angebot.',
     'category_resource' => [

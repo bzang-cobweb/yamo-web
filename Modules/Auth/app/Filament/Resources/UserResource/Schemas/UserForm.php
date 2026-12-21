@@ -19,9 +19,11 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Forms\PersonalInfoForm;
 use Modules\Auth\Models\MemberBlock;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\AvatarService;
 use Modules\Auth\Services\IdentityDocumentService;
@@ -48,6 +50,7 @@ abstract class UserForm
                         static::getIdentityTab(),
                         static::getSuspensionTab(),
                         static::getBlocksTab(),
+                        static::getMeasuresTab(),
                         static::getAccessTab(),
                     ]),
             ]);
@@ -202,6 +205,31 @@ abstract class UserForm
                 TextEntry::make('blocked_by')
                     ->label(__('auth::block.admin_blocked_by'))
                     ->state(fn (?User $record): string => $members($count('blocked_id', $record))),
+            ]);
+    }
+
+    /**
+     * Les mesures prises sur lui, quand il y en a (contrat 2026-12-21-mesures-d-un-signalement) : ses avertissements, ses
+     * annonces désactivées par l'équipe (pour repérer une récidive), sa fermeture.
+     */
+    public static function getMeasuresTab(): Tab
+    {
+        $warnings = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::WARNING)->count();
+        $deactivated = fn (?User $record): int => $record === null || ! app()->bound(MemberModeration::class) ? 0 : app(MemberModeration::class)->deactivatedOffersCount($record);
+
+        return Tab::make(__('auth::measure.admin.tab'))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) > 0 || $record?->isClosed() === true))
+            ->schema([
+                TextEntry::make('measure_warnings')
+                    ->label(__('auth::measure.admin.warnings'))
+                    ->state(fn (?User $record): int => $warnings($record)),
+                TextEntry::make('measure_deactivated_offers')
+                    ->label(__('auth::measure.deactivated_offers'))
+                    ->state(fn (?User $record): int => $deactivated($record)),
+                TextEntry::make('closed_at')
+                    ->label(__('auth::measure.admin.closed_at'))
+                    ->dateTime('d.m.Y H:i')
+                    ->placeholder('—'),
             ]);
     }
 

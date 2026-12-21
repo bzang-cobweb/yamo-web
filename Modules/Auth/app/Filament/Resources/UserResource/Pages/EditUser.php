@@ -10,6 +10,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\AccountClosureService;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Services\SuspensionService;
 
@@ -26,7 +27,16 @@ class EditUser extends EditRecord
             $this->revokeIdentityAction(),
             $this->suspendAction(),
             $this->reactivateAction(),
-            DeleteAction::make(),
+            // Supprimer depuis la fiche, c'est fermer le compte comme depuis un signalement, sans motif (contrat
+            // 2026-12-21-mesures-d-un-signalement) : réservations à venir annulées, annonces désactivées, e-mail.
+            DeleteAction::make()
+                ->modalDescription(__('auth::measure.confirm_deletion'))
+                ->using(function (User $record): bool {
+                    $by = auth()->user();
+                    app(AccountClosureService::class)->close($record, $by instanceof User ? $by : null);
+
+                    return true;
+                }),
         ];
     }
 

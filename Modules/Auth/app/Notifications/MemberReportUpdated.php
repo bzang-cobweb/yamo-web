@@ -53,6 +53,6 @@ final class MemberReportUpdated extends Notification implements ShouldQueue
     /** « Votre signalement de <membre> ». */
     private function subject(): string
     {
-        return (string) __('auth::report.notify.subject', ['name' => (string) ($this->report->reported?->display_name ?? '')]);
+        return (string) __('auth::report.notify.subject', ['name' => $this->report->subjectName()]);
     }
 }

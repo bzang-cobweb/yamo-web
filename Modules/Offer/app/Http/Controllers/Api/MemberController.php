@@ -93,7 +93,7 @@ class MemberController
      */
     private static function report(User $viewer, User $member): array
     {
-        $report = MemberReport::query()->where('reporter_id', $viewer->getKey())->where('reported_id', $member->getKey())->latest('id')->first();
+        $report = MemberReport::query()->where('reporter_id', $viewer->getKey())->where('reported_id', $member->getKey())->whereNull('offer_id')->latest('id')->first();
         if ($report !== null) {
             return ['label' => (string) __('auth::report.see'), 'link' => $report->threadLink(), 'opens_in' => AppScreen::PAGE];
         }

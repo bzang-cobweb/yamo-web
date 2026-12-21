@@ -6,7 +6,10 @@ use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
@@ -34,6 +37,7 @@ use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferDeleteForm;
 use Modules\Offer\Forms\OfferForm;
 use Modules\Offer\Forms\OfferMessageForm;
+use Modules\Offer\Forms\OfferReportForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\PackRemoveOfferForm;
 use Modules\Offer\Forms\ReviewShowForm;
@@ -71,6 +75,7 @@ use Modules\Offer\Policies\OfferCategoryPolicy;
 use Modules\Offer\Policies\OfferPolicy;
 use Modules\Offer\Policies\OfferReviewPolicy;
 use Modules\Offer\Policies\WishlistPolicy;
+use Modules\Offer\Services\OfferModerationService;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\MemberVisibility;
@@ -129,6 +134,11 @@ class OfferServiceProvider extends ModuleServiceProvider
         $domains->active();
 
         Gate::policy(Offer::class, OfferPolicy::class);
+        // L'annonce d'un signalement (contrat 2026-12-21-signaler-une-annonce) : déclarée ici, le module Auth ne connaît
+        // pas les annonces.
+        // Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement).
+        $this->app->bind(MemberModeration::class, OfferModerationService::class);
+        MemberReport::resolveRelationUsing('offer', fn (MemberReport $report): BelongsTo => $report->belongsTo(Offer::class, 'offer_id'));
         Gate::policy(OfferCategory::class, OfferCategoryPolicy::class);
         Gate::policy(OfferReview::class, OfferReviewPolicy::class);
         Gate::policy(Booking::class, BookingPolicy::class);
@@ -161,6 +171,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(ReviewShowForm::class);
         // Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur).
         $this->app->make(FormRegistry::class)->register(OfferMessageForm::class);
+        // « Signaler l'annonce » (contrat 2026-12-21-signaler-une-annonce).
+        $this->app->make(FormRegistry::class)->register(OfferReportForm::class);
         // Les prix par période d'une offre meublée (décision 2026-12-11-prix-par-periode).
         $this->app->make(ListingRegistry::class)->register(OfferListing::class);
         // La vitrine de l'accueil, ouverte sans connexion (décision 2026-11-18-accueil-offres-du-pays).

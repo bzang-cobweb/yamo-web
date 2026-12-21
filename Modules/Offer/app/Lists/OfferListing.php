@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Forms\IdentityForm;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Location\Support\CurrentCountry;
@@ -186,7 +187,8 @@ class OfferListing extends Listing
             // En puces, plusieurs à la fois (décision 2026-11-27-statuts-en-puces).
             Field::chips('status')
                 ->label(__('offer::booking.profile.offer_status'))
-                ->options(OfferStatusEnum::options()),
+                // « Désactivée par l'équipe » seulement s'il en a une (contrat 2026-12-21-mesures-d-un-signalement).
+                ->options($this->mine()->where('status', OfferStatusEnum::DEACTIVATED)->exists() ? OfferStatusEnum::options() : OfferStatusEnum::memberOptions()),
             // Les logements qui ont au moins une demande dans ce statut : en attente, acceptée, refusée, annulée, expirée
             // (décision 2026-11-22-logements-filtre-statut-demande).
             Field::chips('booking_status')
@@ -367,6 +369,14 @@ class OfferListing extends Listing
             // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir la page publique », « Publier » ou
             // « Dépublier », « Supprimer ». La carte n'a plus de menu.
             ->link(OfferSpaceMenu::link($record));
+        // Désactivée par l'équipe : la carte mène au fil de la mesure, pour comprendre ou contester (contrat
+        // 2026-12-21-mesures-d-un-signalement).
+        $measure = $record->isDeactivated()
+            ? MemberMeasure::query()->where('offer_id', $record->getKey())->where('kind', MemberMeasure::OFFER_DEACTIVATED)->latest('id')->first()
+            : null;
+        if ($measure !== null) {
+            $item->link($measure->conversationFor()->appLink());
+        }
         // La ligne de la note, des vues et des favoris ; pas dans « Offres du pack » (« enlever aussi la ligne des favoris,
         // vues, ... »).
         if ($stats) {

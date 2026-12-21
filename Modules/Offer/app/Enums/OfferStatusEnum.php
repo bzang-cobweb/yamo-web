@@ -3,13 +3,15 @@
 namespace Modules\Offer\Enums;
 
 /**
- * Cycle de vie d'une offre : brouillon, publiée (visible), archivée.
+ * Cycle de vie d'une offre : brouillon, publiée (visible), archivée ; « Désactivée par l'équipe », posé et levé par
+ * l'équipe seule (contrat 2026-12-21-mesures-d-un-signalement).
  */
 enum OfferStatusEnum: string
 {
     case DRAFT = 'draft';
     case PUBLISHED = 'published';
     case ARCHIVED = 'archived';
+    case DEACTIVATED = 'deactivated';
 
     public function label(): string
     {
@@ -26,6 +28,7 @@ enum OfferStatusEnum: string
             self::PUBLISHED => 'success',
             self::DRAFT => 'warning',
             self::ARCHIVED => 'neutral',
+            self::DEACTIVATED => 'danger',
         };
     }
 
@@ -34,6 +37,25 @@ enum OfferStatusEnum: string
      */
     public static function options(): array
     {
-        return collect(self::cases())->mapWithKeys(fn (self $status): array => [$status->value => $status->label()])->all();
+        return self::labelled(self::cases());
+    }
+
+    /**
+     * Les statuts qu'un membre choisit : jamais « Désactivée par l'équipe ».
+     *
+     * @return array<string, string>
+     */
+    public static function memberOptions(): array
+    {
+        return self::labelled([self::DRAFT, self::PUBLISHED, self::ARCHIVED]);
+    }
+
+    /**
+     * @param  list<self>  $statuses
+     * @return array<string, string>
+     */
+    private static function labelled(array $statuses): array
+    {
+        return collect($statuses)->mapWithKeys(fn (self $status): array => [$status->value => $status->label()])->all();
     }
 }
