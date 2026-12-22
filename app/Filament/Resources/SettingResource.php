@@ -77,6 +77,15 @@ class SettingResource extends AbstractResource
                                     ->maxValue(365)
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::EXTEND_DAYS_DEFAULT),
+                                // « Bientôt terminé », à part de « Prolonger » (contrat 2026-12-22-rappels-de-fin-de-pack).
+                                TextInput::make('pack_ending_days')
+                                    ->label(__('settings.pack_ending_days'))
+                                    ->helperText(__('settings.help.pack_ending_days'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::PACK_ENDING_DAYS_DEFAULT),
                             ]),
                         // Les abonnements : les instructions de paiement, par pays seulement (décisions
                         // 2026-12-04-instructions-par-pays et 2026-12-04-sans-instructions-par-defaut) ; leurs prix sont ceux

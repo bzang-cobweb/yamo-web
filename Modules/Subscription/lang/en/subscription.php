@@ -88,6 +88,49 @@ return [
             'body_pack' => 'The payment for “:title” (reference :reference) was not validated: :reason',
         ],
     ],
+    // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
+    'reminder' => [
+        // Sur la carte de « Messages » : « Abonnement · Rappel ».
+        'card' => 'Reminder',
+        'action' => 'Remind',
+        'action_today' => 'Already reminded today',
+        'action_heading' => 'Send a reminder?',
+        'action_to' => 'To :name, by email and SMS according to their settings, and in the pack conversation:',
+        'action_never' => 'No reminder sent for this pack yet.',
+        'action_last' => 'Last reminder: :date.',
+        'action_send' => 'Send',
+        'action_sent' => 'Reminder sent.',
+        'action_nothing' => 'Nothing left to remind for this pack.',
+        'button' => 'View',
+        'sent' => ':count pack reminder(s) sent.',
+        'extend' => 'You can extend it from the app.',
+        'extend_promotion' => 'You can extend it from the app.',
+        'renewal' => 'The payment for the extension is not confirmed yet: :amount, with the reference :reference in the payment note. If you have already paid, please ignore this message.',
+        'ending' => [
+            'title' => 'Ending soon',
+            'pack' => '“:title” ends on :date.',
+            'partner' => 'The subscription of “:title” ends on :date.',
+            'promotion' => 'The “:kind” promotion of “:title” ends on :date.',
+            'effect_offers' => '{1} Its offer will no longer be displayed.|[2,*] Its :count offers will no longer be displayed.',
+            'effect_partner' => 'The partner will no longer be displayed.',
+            'effect_kept' => [
+                'offer_featured' => 'The offer will stay displayed, but will no longer be featured.',
+                'offer_boosted' => 'The offer will stay displayed, but will no longer be featured in the region.',
+                'partner_featured' => 'The partner will stay displayed, but will no longer be featured.',
+            ],
+        ],
+        'last_day' => [
+            'title' => 'Ends today',
+            'pack' => '“:title” ends today, :date.',
+            'partner' => 'The subscription of “:title” ends today, :date.',
+            'promotion' => 'The “:kind” promotion of “:title” ends today, :date.',
+        ],
+        'payment' => [
+            'title' => 'Payment pending',
+            'body' => 'The payment for “:title” is not confirmed yet: :amount, with the reference :reference in the payment note. Everything starts as soon as it is received. If you have already paid, please ignore this message.',
+            'body_promotion' => 'The payment for the “:kind” promotion of “:title” is not confirmed yet: :amount, with the reference :reference in the payment note. Everything starts as soon as it is received. If you have already paid, please ignore this message.',
+        ],
+    ],
     // « Prolonger » sur la carte d'une offre ou d'un partenaire, et son message.
     // La page de l'abonnement d'une offre ou d'un partenaire (décision 2026-12-04-page-abonnement).
     'history' => [

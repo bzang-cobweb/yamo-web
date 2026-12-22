@@ -9,7 +9,7 @@ return [
     'messages' => 'Messages',
     'messages_help' => 'Les messages des membres au sujet de vos annonces et de vos réservations, et ceux adressés à vos partenaires.',
     'reminders' => 'Rappels',
-    'reminders_help' => 'Les rappels avant un séjour, un avis à laisser.',
+    'reminders_help' => "Les rappels avant un séjour, un avis à laisser, la fin d'un pack ou un paiement en attente.",
     'offers' => 'Annonces',
     'offers_help' => 'Les promotions et les annonces de nos partenaires.',
     'news' => 'Nouveautés',

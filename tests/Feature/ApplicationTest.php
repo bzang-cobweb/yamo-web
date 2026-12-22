@@ -129,12 +129,12 @@ class ApplicationTest extends AuthFilamentTestCase
             ->assertDontSee("Durée d'affichage d'une annonce")
             ->assertDontSee("Durée d'affichage d'un partenaire")
             ->assertSee("« Prolonger » d'une annonce")
-            ->fillForm(['offer_extend_days' => 10, 'partner_extend_days' => 3])
+            ->fillForm(['offer_extend_days' => 10, 'partner_extend_days' => 3, 'pack_ending_days' => 5])
             ->call('save')
             ->assertHasNoFormErrors();
 
         // « Prolonger », combien de jours avant la fin, par type (décision 2026-12-04-delai-prolonger-par-type).
-        $this->assertSame([10, 3], [Setting::offerExtendDays(), Setting::partnerExtendDays()]);
+        $this->assertSame([10, 3, 5], [Setting::offerExtendDays(), Setting::partnerExtendDays(), Setting::packEndingDays()]);
         // Pas servi à l'app.
         $this->getJson('/api/v1/app')->assertJsonMissingPath('data.offer_extend_days');
     }

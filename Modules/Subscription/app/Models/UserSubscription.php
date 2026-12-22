@@ -38,6 +38,7 @@ use Modules\Subscription\Enums\SubscriptionStatusEnum;
  * @property int|null $processed_by
  * @property Carbon|null $processed_at
  * @property string|null $refusal_reason
+ * @property Carbon|null $payment_reminded_at
  */
 #[Fillable(['user_id', 'subscription_id', 'subscription_pack_id', 'months', 'reference', 'status', 'amount', 'currency', 'payment_method', 'payment_reference', 'starts_at', 'expires_at', 'processed_by', 'processed_at', 'refusal_reason'])]
 class UserSubscription extends Model
@@ -62,6 +63,7 @@ class UserSubscription extends Model
             'starts_at' => 'date',
             'expires_at' => 'date',
             'processed_at' => 'datetime',
+            'payment_reminded_at' => 'datetime',
         ];
     }
 

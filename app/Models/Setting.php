@@ -27,7 +27,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -45,6 +45,7 @@ class Setting extends Model
             'country_payment_instructions' => 'array',
             'subscription_notify_user_id' => 'integer',
             'partner_extend_days' => 'integer',
+            'pack_ending_days' => 'integer',
             'partner_invitation_days' => 'integer',
             'minimum_age' => 'integer',
             'default_role_id' => 'integer',
@@ -93,6 +94,15 @@ class Setting extends Model
     public static function partnerExtendDays(): int
     {
         return max(0, (int) (self::query()->oldest('id')->value('partner_extend_days') ?? self::EXTEND_DAYS_DEFAULT));
+    }
+
+    /** « Bientôt terminé », sans réglage : 3 jours avant la fin (contrat 2026-12-22-rappels-de-fin-de-pack). */
+    public const PACK_ENDING_DAYS_DEFAULT = 3;
+
+    /** Combien de jours avant la fin d'un pack « Bientôt terminé » part. */
+    public static function packEndingDays(): int
+    {
+        return max(0, (int) (self::query()->oldest('id')->value('pack_ending_days') ?? self::PACK_ENDING_DAYS_DEFAULT));
     }
 
     /**

@@ -88,6 +88,49 @@ return [
             'body_pack' => 'Le paiement de « :title » (référence :reference) n\'a pas été validé : :reason',
         ],
     ],
+    // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
+    'reminder' => [
+        // Sur la carte de « Messages » : « Abonnement · Rappel ».
+        'card' => 'Rappel',
+        'action' => 'Rappeler',
+        'action_today' => "Déjà rappelé aujourd'hui",
+        'action_heading' => 'Envoyer un rappel ?',
+        'action_to' => 'À :name, par e-mail et SMS selon ses réglages, et dans la conversation du pack :',
+        'action_never' => 'Aucun rappel envoyé pour ce pack.',
+        'action_last' => 'Dernier rappel : :date.',
+        'action_send' => 'Envoyer',
+        'action_sent' => 'Rappel envoyé.',
+        'action_nothing' => 'Plus rien à rappeler pour ce pack.',
+        'button' => 'Voir',
+        'sent' => ':count rappel(s) de pack envoyé(s).',
+        'extend' => "Vous pouvez le prolonger depuis l'application.",
+        'extend_promotion' => "Vous pouvez la prolonger depuis l'application.",
+        'renewal' => "Le paiement de la prolongation n'est pas encore confirmé : :amount, avec la référence :reference en motif. Si vous avez déjà payé, ne tenez pas compte de ce message.",
+        'ending' => [
+            'title' => 'Bientôt terminé',
+            'pack' => '« :title » se termine le :date.',
+            'partner' => "L'abonnement de « :title » se termine le :date.",
+            'promotion' => 'La mise en avant « :kind » de « :title » se termine le :date.',
+            'effect_offers' => '{1} Son annonce ne sera plus affichée.|[2,*] Ses :count annonces ne seront plus affichées.',
+            'effect_partner' => 'Le partenaire ne sera plus affiché.',
+            'effect_kept' => [
+                'offer_featured' => "L'annonce restera affichée, mais ne sera plus à la une.",
+                'offer_boosted' => "L'annonce restera affichée, mais ne sera plus en vedette dans la région.",
+                'partner_featured' => 'Le partenaire restera affiché, mais ne sera plus en vedette.',
+            ],
+        ],
+        'last_day' => [
+            'title' => "Se termine aujourd'hui",
+            'pack' => "« :title » se termine aujourd'hui, le :date.",
+            'partner' => "L'abonnement de « :title » se termine aujourd'hui, le :date.",
+            'promotion' => "La mise en avant « :kind » de « :title » se termine aujourd'hui, le :date.",
+        ],
+        'payment' => [
+            'title' => 'Paiement en attente',
+            'body' => "Le paiement de « :title » n'est pas encore confirmé : :amount, avec la référence :reference en motif. Tout démarre dès sa réception. Si vous avez déjà payé, ne tenez pas compte de ce message.",
+            'body_promotion' => "Le paiement de la mise en avant « :kind » de « :title » n'est pas encore confirmé : :amount, avec la référence :reference en motif. Tout démarre dès sa réception. Si vous avez déjà payé, ne tenez pas compte de ce message.",
+        ],
+    ],
     // « Prolonger » sur la carte d'une annonce ou d'un partenaire, et son message.
     // La page de l'abonnement d'une annonce ou d'un partenaire (décision 2026-12-04-page-abonnement).
     'history' => [

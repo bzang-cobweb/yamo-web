@@ -9,7 +9,7 @@ return [
     'messages' => 'Nachrichten',
     'messages_help' => 'Nachrichten von Mitgliedern zu Ihren Angeboten und Buchungen sowie an Ihre Partner.',
     'reminders' => 'Erinnerungen',
-    'reminders_help' => 'Erinnerungen vor einem Aufenthalt, eine abzugebende Bewertung.',
+    'reminders_help' => 'Erinnerungen vor einem Aufenthalt, eine abzugebende Bewertung, das Ende eines Pakets oder eine ausstehende Zahlung.',
     'offers' => 'Angebote',
     'offers_help' => 'Aktionen und Angebote unserer Partner.',
     'news' => 'Neuigkeiten',

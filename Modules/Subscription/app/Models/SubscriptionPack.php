@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -24,6 +25,7 @@ use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Notifications\PackReminder;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
@@ -42,6 +44,8 @@ use Modules\Subscription\Support\SubscribableTypes;
  * @property int $max_items
  * @property Carbon|null $starts_at
  * @property Carbon|null $expires_at
+ * @property Carbon|null $ending_reminded_for
+ * @property Carbon|null $last_day_reminded_for
  */
 #[Fillable(['type', 'user_id', 'country_id', 'name', 'subscription_id', 'max_items', 'starts_at', 'expires_at'])]
 class SubscriptionPack extends Model implements Conversable, Subscribable
@@ -58,6 +62,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
             'max_items' => 'integer',
             'starts_at' => 'date',
             'expires_at' => 'date',
+            'ending_reminded_for' => 'date',
+            'last_day_reminded_for' => 'date',
         ];
     }
 
@@ -174,8 +180,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if ($suspended === null || $this->starts_at === null || $this->expires_at === null || $this->expires_at->lt($suspended)) {
             return null;
         }
-        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
-        if ($model !== null && is_subclass_of($model, OwnsPack::class)) {
+        if ($this->isOwned()) {
             return null;
         }
 
@@ -185,6 +190,14 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function isPaused(): bool
     {
         return $this->pausedSince() !== null;
+    }
+
+    /** D'un type qui se possède lui-même (un partenaire), pas des annonces : mise en avant comprise. */
+    public function isOwned(): bool
+    {
+        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
+
+        return $model !== null && is_subclass_of($model, OwnsPack::class);
     }
 
     /** « En pause » ; sinon `null`. */
@@ -696,8 +709,18 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function conversationCard(string $topic, User $reader): array
     {
+        // Un rappel en dernière ligne : « Abonnement · Rappel » d'abord (« carte rappel Abonnement . rappel ») ; un message ou
+        // une étape venus après, la carte habituelle.
+        $label = (string) __('subscription::subscription.label');
+        $last = $this->conversation($topic)?->messages()->reorder()->latest('created_at')->latest('id')->first();
+        $reminder = $last instanceof ConversationMessage && $last->isEvent() && in_array($last->event, PackReminder::EVENTS, true)
+            ? $label.' · '.__('subscription::subscription.reminder.card')
+            : null;
         if (($owner = $this->owner()) !== null) {
-            return $owner->conversationCard($topic, $reader);
+            $card = $owner->conversationCard($topic, $reader);
+
+            // Sous le nom du partenaire, « Abonnement » n'est pas redit : « 1 mois · Validé ».
+            return $reminder === null || ! isset($card['line']) ? $card : [...$card, 'line' => $reminder."\n".Str::after((string) $card['line'], $label.' · ')];
         }
         // Un abonnement de mise en avant : « Abonnement » seul, sa sorte dessous (« En vedette dans la région · 1 mois ·
         // … », décision 2026-12-18-mise-en-avant-fil-titre).
@@ -705,7 +728,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         $step = $this->conversation($topic)?->messages()->reorder()->where('type', ConversationMessage::TYPE_EVENT)->latest('created_at')->latest('id')->first();
         $kind = $step instanceof ConversationMessage ? $this->subscriptionStepLabel($step) : (string) __('subscription::subscription.label');
 
-        return ['context' => implode("\n", array_filter([$name, $this->subscriptionCardLine()])), 'name' => $name, 'photo' => null, 'kind' => $kind];
+        return ['context' => implode("\n", array_filter([$reminder, $reminder !== null && $name === $label ? null : $name, $this->subscriptionCardLine()])), 'name' => $name, 'photo' => null, 'kind' => $kind];
     }
 
     /** Le pack d'un partenaire : comme dans le fil du partenaire (son panneau de membre). */

@@ -9,7 +9,7 @@ return [
     'messages' => 'Messages',
     'messages_help' => 'Messages from members about your offers and your bookings, and those sent to your partners.',
     'reminders' => 'Reminders',
-    'reminders_help' => 'Reminders before a stay, a review to leave.',
+    'reminders_help' => 'Reminders before a stay, a review to leave, the end of a pack or a pending payment.',
     'offers' => 'Offers',
     'offers_help' => 'Promotions and offers from our partners.',
     'news' => 'News',

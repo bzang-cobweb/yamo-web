@@ -7,6 +7,7 @@ use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Contracts\SuspendedTime;
 use Modules\Conversation\Models\Conversation;
+use Modules\Subscription\Console\RemindPacksCommand;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
 use Modules\Subscription\Forms\PackChooseForm;
@@ -55,6 +56,9 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    /** @var string[] */
+    protected array $commands = [RemindPacksCommand::class];
 
     public function register(): void
     {

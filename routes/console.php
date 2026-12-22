@@ -11,6 +11,7 @@ use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
+use Modules\Subscription\Console\RemindPacksCommand;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -42,6 +43,10 @@ Schedule::command(InviteReviewsCommand::class)->dailyAt('10:00');
 // Chaque matin, le rappel de la veille d'un séjour ou d'une visite accepté, au membre et à l'hôte
 // (décision 2026-12-02-rappel-la-veille).
 Schedule::command(RemindBookingsCommand::class)->dailyAt('10:00');
+
+// Chaque matin, les packs bientôt terminés ou à leur dernier jour, et la relance d'un premier achat impayé (contrat
+// 2026-12-22-rappels-de-fin-de-pack).
+Schedule::command(RemindPacksCommand::class)->dailyAt('10:00');
 
 // La note des offres dont un avis vient d'être publié par le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire).
 Schedule::command(RefreshReviewSummariesCommand::class)->dailyAt('00:15');
