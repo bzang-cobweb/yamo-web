@@ -31,7 +31,7 @@ return [
         'amount' => 'Betrag',
         'payment_method' => 'Zahlungsmittel',
         'payment_reference' => 'Transaktionsreferenz',
-        'validation_message' => 'Nachricht an den Eigentümer',
+        'validation_message' => 'Nachricht an den Anbieter',
         'period' => 'Erhaltener Zeitraum',
         'processed_by' => 'Bearbeitet von',
         'processed_at' => 'Bearbeitet am',
@@ -50,15 +50,15 @@ return [
     'choose' => 'Wählen Sie ein Abonnement.',
     'actions' => [
         'validate' => 'Zahlung bestätigen',
-        'validate_confirm' => 'Ist die Zahlung eingegangen? Die Anzeige wird verlängert und der Eigentümer benachrichtigt.',
+        'validate_confirm' => 'Ist die Zahlung eingegangen? Die Anzeige wird verlängert und der Anbieter benachrichtigt.',
         'validated' => 'Zahlung bestätigt, Anzeige verlängert.',
         'refuse' => 'Ablehnen',
-        'refused' => 'Abonnement abgelehnt, der Eigentümer wurde benachrichtigt.',
+        'refused' => 'Abonnement abgelehnt, der Anbieter wurde benachrichtigt.',
     ],
     'help' => [
         'payment_reference' => 'Die Nummer der Mobile-Money-Transaktion oder Überweisung, um sie später wiederzufinden.',
-        'validation_message' => 'Optional. Wird dem Eigentümer im Verlauf unter « Abonnement bestätigt » gesendet. Die Transaktionsreferenz bleibt intern.',
-        'refusal_reason' => 'Wird dem Eigentümer gesendet: zum Beispiel « Keine Zahlung mit dieser Referenz erhalten ».',
+        'validation_message' => 'Optional. Wird dem Anbieter im Verlauf unter « Abonnement bestätigt » gesendet. Die Transaktionsreferenz bleibt intern.',
+        'refusal_reason' => 'Wird dem Anbieter gesendet: zum Beispiel « Keine Zahlung mit dieser Referenz erhalten ».',
     ],
     'notify' => [
         'greeting' => 'Hallo :name,',

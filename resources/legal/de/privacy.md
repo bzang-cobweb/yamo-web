@@ -97,7 +97,7 @@ Angebote und Neuigkeiten: nur, wenn Sie sie aktiviert haben.
 
 ## 4. Was andere Mitglieder sehen
 
-- **Ihr öffentliches Profil**: Sie entscheiden, wer es sehen kann (alle, verifizierte Mitglieder, Eigentümer, Ihre Kontakte oder Eigentümer und Ihre Kontakte). Ihr Profilfoto wird angezeigt, es sei denn, Sie verbergen es.
+- **Ihr öffentliches Profil**: Sie entscheiden, wer es sehen kann (alle, verifizierte Mitglieder, Anbieter, Ihre Kontakte oder Anbieter und Ihre Kontakte). Ihr Profilfoto wird angezeigt, es sei denn, Sie verbergen es.
 - **Ihr Status als verifiziertes Mitglied**: Er wird angezeigt. Die Fotos Ihres Ausweisdokuments werden anderen Mitgliedern nie angezeigt.
 - **Ihre Inserate**: Sie sind für andere nur sichtbar, wenn Sie ein verifiziertes Mitglied sind. Die Adresse der Unterkunft wird nach Ihrer Wahl angezeigt (immer, erst nach einer angenommenen Anfrage oder nie); vorher sind nur die Stadt und das Viertel sichtbar. Sie entscheiden auch, ob die belegten Tage angezeigt werden.
 - **Ihre Kontaktdaten** (Telefon, E-Mail): Sie werden dem anderen Mitglied erst angezeigt, wenn die Anfrage angenommen wurde.

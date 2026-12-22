@@ -103,7 +103,7 @@ class ReviewShowForm extends Form
     }
 
     /**
-     * Ce que c'est, dans la barre : « Votre avis » (décision 2026-12-10-avis-photo-et-regle), « Avis du propriétaire » ou
+     * Ce que c'est, dans la barre : « Votre avis » (décision 2026-12-10-avis-photo-et-regle), « Avis de l'annonceur » ou
      * « Avis du membre » (décision 2026-12-10-avis-lecture-carte), comme le bloc de la page de la réservation.
      */
     public function navigationTitle(): ?string

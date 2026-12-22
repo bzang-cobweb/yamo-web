@@ -82,7 +82,7 @@ Une annonce peut contenir des photos, une description, un prix, une adresse, des
 
 ### Adresse et calendrier
 
-Le propriétaire de l'annonce choisit si l'adresse du logement est montrée :
+L'annonceur choisit si l'adresse du logement est montrée :
 
 - toujours ;
 - seulement après une demande acceptée ;
@@ -90,7 +90,7 @@ Le propriétaire de l'annonce choisit si l'adresse du logement est montrée :
 
 Tant que l'adresse n'est pas montrée, seuls la ville et le quartier sont visibles.
 
-Le propriétaire choisit aussi de montrer ou non les dates où le logement est occupé.
+L'annonceur choisit aussi de montrer ou non les dates où le logement est occupé.
 
 ### Vos engagements en tant qu'annonceur
 
@@ -117,7 +117,7 @@ Vos avis doivent être sincères et porter sur votre propre expérience. Ils ne 
 
 ## 10. Votre profil public
 
-Vous choisissez qui peut voir votre profil : tout le monde, les membres identifiés, les propriétaires, vos contacts, ou les propriétaires et vos contacts.
+Vous choisissez qui peut voir votre profil : tout le monde, les membres identifiés, les annonceurs, vos contacts, ou les annonceurs et vos contacts.
 
 Votre photo de profil est montrée, sauf si vous choisissez de la cacher.
 
@@ -126,6 +126,8 @@ Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés a
 ## 11. Publications payantes
 
 :app peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
+
+Une publication payante continue de courir pendant la suspension de votre compte et n'est pas remboursée, sauf si la loi applicable en dispose autrement. Si la suspension était une erreur, :app vous rend les jours perdus.
 
 ## 12. Règles de conduite
 
@@ -150,6 +152,8 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 - supprimer votre compte.
 
 :app peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
+
+Si votre compte est suspendu, vos réservations pas commencées sont annulées ; un séjour déjà commencé continue.
 
 ## 14. Vos contenus
 

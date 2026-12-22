@@ -94,7 +94,7 @@ return [
         'any_title' => 'Book',
         'type' => 'I am asking for',
         'types' => ['stay' => 'A stay', 'visit' => 'A visit'],
-        'sent_any' => 'Booking sent. The owner will reply; find it in « My bookings ».',
+        'sent_any' => 'Booking sent. The advertiser will reply; find it in « My bookings ».',
         'submit_any' => 'Send the booking',
         'check_in' => 'Arrival date',
         'check_out' => 'Departure date',
@@ -111,7 +111,7 @@ return [
         'submit_stay' => 'Send booking',
         'submit_visit' => 'Send booking',
         'sent_stay' => 'Stay booking sent. Find it, with its total, under “My bookings”.',
-        'sent_visit' => 'Visit booking sent. The owner will reply.',
+        'sent_visit' => 'Visit booking sent. The advertiser will reply.',
         'pending_exists' => 'You already have a pending booking for this offer.',
         'own_overlap' => 'You already have a booking for this offer on these dates.',
         'edit_title' => 'Edit the :request',
@@ -147,7 +147,7 @@ return [
         // Le titre du panneau (décision 2026-12-10-annuler-visite-titre).
         'panel' => ['stay' => 'Cancel the stay', 'visit' => 'Cancel the visit'],
         'label' => 'Cancel the :request',
-        'confirm' => 'Cancel this booking? The owner will be told.',
+        'confirm' => 'Cancel this booking? The advertiser will be told.',
         'done' => ':Request cancelled.',
         // Depuis la page de la demande (décision 2026-11-21-annuler-depuis-le-detail).
         'button' => 'Cancel',
@@ -209,8 +209,8 @@ return [
         // A request that expired unanswered, to the member and the host (decision 2026-12-12-avertir-expiration).
         'expired' => [
             'subject' => 'Your :request for “:offer” has expired',
-            'body' => 'The host did not answer your :request for “:offer” (:period) in time: it has expired. You can make another one.',
-            'sms' => ':app: your :request for “:offer” has expired, the host did not answer in time.',
+            'body' => 'The advertiser did not answer your :request for “:offer” (:period) in time: it has expired. You can make another one.',
+            'sms' => ':app: your :request for “:offer” has expired, the advertiser did not answer in time.',
             'subject_host' => 'The :request from :guest has expired',
             'body_host' => 'You did not answer the :request from :guest for “:offer” (:period) in time: it has expired.',
             'sms_host' => ':app: the :request from :guest for “:offer” expired without your answer.',
@@ -487,7 +487,7 @@ return [
         'add_to_calendar' => 'Add to calendar',
         'receipt' => 'Receipt',
         'member_review' => "Guest's review",
-        'host_review' => "Owner's review",
+        'host_review' => "Advertiser's review",
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Already given: it will show once you have given yours.',
     ],

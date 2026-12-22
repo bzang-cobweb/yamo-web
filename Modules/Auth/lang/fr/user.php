@@ -61,5 +61,7 @@ return [
     'suspend_cancelled' => '{1} Sa réservation pas commencée sera annulée.|[2,*] Ses :count réservations pas commencées seront annulées.',
     'suspend_kept' => '{1} Une réservation déjà commencée est gardée.|[2,*] :count réservations déjà commencées sont gardées.',
     'reactivate_confirm' => 'Il pourra de nouveau se connecter ; ses annonces et sa page seront de nouveau visibles.',
+    'reactivate_packs' => 'Rendre les jours de suspension à ses packs',
+    'reactivate_packs_help' => '{1} 1 pack sera prolongé de :days.|[2,*] :count packs seront prolongés de :days.',
     'suspension' => 'Suspension',
 ];

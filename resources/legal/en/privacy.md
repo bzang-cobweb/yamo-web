@@ -97,7 +97,7 @@ Offers and news: only if you have turned them on.
 
 ## 4. What other members see
 
-- **Your public profile**: you choose who can see it (everyone, verified members, owners, your contacts, or owners and your contacts). Your profile photo is shown, unless you hide it.
+- **Your public profile**: you choose who can see it (everyone, verified members, advertisers, your contacts, or advertisers and your contacts). Your profile photo is shown, unless you hide it.
 - **Your verified member status**: it is displayed. Your identity document photos are never shown to other members.
 - **Your listings**: they are only visible to others if you are a verified member. The address of the housing is shown according to your choice (always, only after an accepted request, or never); before that, only the city and the neighbourhood are visible. You also choose whether or not to show the occupied dates.
 - **Your contact details** (phone, email): they are only shown to the other member once the request has been accepted.

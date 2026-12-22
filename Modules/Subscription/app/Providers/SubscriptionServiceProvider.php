@@ -5,6 +5,7 @@ namespace Modules\Subscription\Providers;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Contracts\SuspendedTime;
 use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
@@ -25,6 +26,7 @@ use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Policies\SubscriptionPackPolicy;
 use Modules\Subscription\Policies\SubscriptionPolicy;
 use Modules\Subscription\Policies\UserSubscriptionPolicy;
+use Modules\Subscription\Services\SuspendedPackTime;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -60,6 +62,8 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
 
         // Les types qui se prolongent, déclarés par leurs modules.
         $this->app->singleton(SubscribableTypes::class);
+        // Les jours de suspension rendus aux packs d'un compte réactivé (contrat 2026-12-22-suspension-et-packs).
+        $this->app->bind(SuspendedTime::class, SuspendedPackTime::class);
     }
 
     public function boot(): void

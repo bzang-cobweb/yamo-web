@@ -145,6 +145,11 @@ class OfferMeasureApiTest extends TestCase
 
         app(SuspensionService::class)->suspend($host, 'Motif interne', null);
 
+        // Il lit ce qu'elles deviennent, dans son fil et son alerte, SMS compris (contrat 2026-12-22-suspension-et-packs).
+        $note = "Vos réservations pas commencées sont annulées. Un séjour déjà commencé continue : l'autre membre a votre téléphone.";
+        $this->assertStringEndsWith("\n\n".$note, (string) MemberMeasure::query()->sole()->conversationFor()->messages()->first()->body);
+        Notification::assertSentTo($host, MemberNotice::class, fn (MemberNotice $notice): bool => str_ends_with($notice->text, $note) && str_ends_with($notice->toSms($host), $note));
+
         $status = fn (Booking $booking): BookingStatusEnum => $booking->fresh()->status;
         $this->assertSame([BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED], [$status($pending), $status($upcoming), $status($asGuest)]);
         $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::ACCEPTED], [$status($today), $status($past)]);

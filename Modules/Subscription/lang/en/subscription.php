@@ -31,7 +31,7 @@ return [
         'amount' => 'Amount',
         'payment_method' => 'Payment method',
         'payment_reference' => 'Transaction reference',
-        'validation_message' => 'Message to the owner',
+        'validation_message' => 'Message to the advertiser',
         'period' => 'Period obtained',
         'processed_by' => 'Processed by',
         'processed_at' => 'Processed on',
@@ -50,15 +50,15 @@ return [
     'choose' => 'Choose a subscription.',
     'actions' => [
         'validate' => 'Validate payment',
-        'validate_confirm' => 'Has the payment been received? The display will be extended and the owner notified.',
+        'validate_confirm' => 'Has the payment been received? The display will be extended and the advertiser notified.',
         'validated' => 'Payment validated, display extended.',
         'refuse' => 'Refuse',
-        'refused' => 'Subscription refused, the owner has been notified.',
+        'refused' => 'Subscription refused, the advertiser has been notified.',
     ],
     'help' => [
         'payment_reference' => 'The Mobile Money or bank transfer transaction number, to find it later.',
-        'validation_message' => 'Optional. Sent to the owner in the thread, under « Subscription validated ». The transaction reference stays internal.',
-        'refusal_reason' => 'Sent to the owner: for example « No payment received with this reference ».',
+        'validation_message' => 'Optional. Sent to the advertiser in the thread, under « Subscription validated ». The transaction reference stays internal.',
+        'refusal_reason' => 'Sent to the advertiser: for example « No payment received with this reference ».',
     ],
     'notify' => [
         'greeting' => 'Hello :name,',

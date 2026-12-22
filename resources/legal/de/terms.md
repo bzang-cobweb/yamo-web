@@ -82,7 +82,7 @@ Ein Inserat kann Fotos, eine Beschreibung, einen Preis, eine Adresse, Kontaktdat
 
 ### Adresse und Kalender
 
-Der Eigentümer des Inserats entscheidet, ob die Adresse der Unterkunft angezeigt wird:
+Der Anbieter entscheidet, ob die Adresse der Unterkunft angezeigt wird:
 
 - immer;
 - erst nach einer angenommenen Anfrage;
@@ -90,7 +90,7 @@ Der Eigentümer des Inserats entscheidet, ob die Adresse der Unterkunft angezeig
 
 Solange die Adresse nicht angezeigt wird, sind nur die Stadt und das Viertel sichtbar.
 
-Der Eigentümer entscheidet auch, ob die Tage angezeigt werden, an denen die Unterkunft belegt ist.
+Der Anbieter entscheidet auch, ob die Tage angezeigt werden, an denen die Unterkunft belegt ist.
 
 ### Ihre Pflichten als Inserent
 
@@ -117,7 +117,7 @@ Ihre Bewertungen müssen ehrlich sein und Ihre eigene Erfahrung betreffen. Sie d
 
 ## 10. Ihr öffentliches Profil
 
-Sie entscheiden, wer Ihr Profil sehen kann: alle, verifizierte Mitglieder, Eigentümer, Ihre Kontakte oder Eigentümer und Ihre Kontakte.
+Sie entscheiden, wer Ihr Profil sehen kann: alle, verifizierte Mitglieder, Anbieter, Ihre Kontakte oder Anbieter und Ihre Kontakte.
 
 Ihr Profilfoto wird angezeigt, es sei denn, Sie entscheiden sich, es zu verbergen.
 
@@ -126,6 +126,8 @@ Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt
 ## 11. Kostenpflichtige Veröffentlichungen
 
 :app kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
+
+Eine kostenpflichtige Veröffentlichung läuft während der Sperrung Ihres Kontos weiter und wird nicht erstattet, sofern das anwendbare Recht nichts anderes vorsieht. War die Sperrung ein Irrtum, schreibt :app Ihnen die verlorenen Tage gut.
 
 ## 12. Verhaltensregeln
 
@@ -150,6 +152,8 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 - Ihr Konto löschen.
 
 :app kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
+
+Wird Ihr Konto gesperrt, werden Ihre noch nicht begonnenen Buchungen storniert; ein bereits begonnener Aufenthalt läuft weiter.
 
 ## 14. Ihre Inhalte
 

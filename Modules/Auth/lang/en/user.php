@@ -61,5 +61,7 @@ return [
     'suspend_cancelled' => '{1} Their booking that has not started will be cancelled.|[2,*] Their :count bookings that have not started will be cancelled.',
     'suspend_kept' => '{1} One booking already under way is kept.|[2,*] :count bookings already under way are kept.',
     'reactivate_confirm' => 'They will be able to sign in again; their listings and page will be visible again.',
+    'reactivate_packs' => 'Give the suspension days back to their packs',
+    'reactivate_packs_help' => '{1} 1 pack will be extended by :days.|[2,*] :count packs will be extended by :days.',
     'suspension' => 'Suspension',
 ];

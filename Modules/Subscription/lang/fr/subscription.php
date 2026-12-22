@@ -31,7 +31,7 @@ return [
         'amount' => 'Montant',
         'payment_method' => 'Moyen de paiement',
         'payment_reference' => 'Référence de la transaction',
-        'validation_message' => 'Message au propriétaire',
+        'validation_message' => 'Message à l\'annonceur',
         'period' => 'Période obtenue',
         'processed_by' => 'Traité par',
         'processed_at' => 'Traité le',
@@ -50,15 +50,15 @@ return [
     'choose' => 'Choisissez un abonnement.',
     'actions' => [
         'validate' => 'Valider le paiement',
-        'validate_confirm' => 'Le paiement a-t-il bien été reçu ? L\'affichage sera prolongé et le propriétaire prévenu.',
+        'validate_confirm' => 'Le paiement a-t-il bien été reçu ? L\'affichage sera prolongé et l\'annonceur prévenu.',
         'validated' => 'Paiement validé, affichage prolongé.',
         'refuse' => 'Refuser',
-        'refused' => 'Abonnement refusé, le propriétaire est prévenu.',
+        'refused' => 'Abonnement refusé, l\'annonceur est prévenu.',
     ],
     'help' => [
         'payment_reference' => 'Le numéro de la transaction Mobile Money ou du virement, pour la retrouver plus tard.',
-        'validation_message' => 'Facultatif. Envoyé au propriétaire dans le fil, sous « Abonnement validé ». La référence de la transaction, elle, reste interne.',
-        'refusal_reason' => 'Envoyé au propriétaire : par exemple « Aucun paiement reçu avec cette référence ».',
+        'validation_message' => 'Facultatif. Envoyé à l\'annonceur dans le fil, sous « Abonnement validé ». La référence de la transaction, elle, reste interne.',
+        'refusal_reason' => 'Envoyé à l\'annonceur : par exemple « Aucun paiement reçu avec cette référence ».',
     ],
     'notify' => [
         'greeting' => 'Bonjour :name,',

@@ -82,7 +82,7 @@ A listing may contain photos, a description, a price, an address, contact detail
 
 ### Address and calendar
 
-The owner of the listing chooses whether the address of the housing is shown:
+The advertiser chooses whether the address of the housing is shown:
 
 - always;
 - only after an accepted request;
@@ -90,7 +90,7 @@ The owner of the listing chooses whether the address of the housing is shown:
 
 As long as the address is not shown, only the city and the neighbourhood are visible.
 
-The owner also chooses whether or not to show the dates when the housing is occupied.
+The advertiser also chooses whether or not to show the dates when the housing is occupied.
 
 ### Your commitments as an advertiser
 
@@ -117,7 +117,7 @@ Your reviews must be honest and relate to your own experience. They must not con
 
 ## 10. Your public profile
 
-You choose who can see your profile: everyone, verified members, owners, your contacts, or owners and your contacts.
+You choose who can see your profile: everyone, verified members, advertisers, your contacts, or advertisers and your contacts.
 
 Your profile photo is shown, unless you choose to hide it.
 
@@ -126,6 +126,8 @@ Your home address and your emergency contact are never shown to other members.
 ## 11. Paid listings
 
 :app may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
+
+A paid listing keeps running while your account is suspended and is not refunded, unless the applicable law provides otherwise. If the suspension was a mistake, :app gives you back the lost days.
 
 ## 12. Rules of conduct
 
@@ -150,6 +152,8 @@ If you do not comply with these terms or with the law, :app may:
 - delete your account.
 
 :app may also act in this way to protect other members or to comply with a legal obligation.
+
+If your account is suspended, your bookings that have not started are cancelled; a stay already under way continues.
 
 ## 14. Your content
 

@@ -64,25 +64,41 @@ final class MemberMeasureService
             ->each(fn (MemberMeasure $measure) => $this->end($measure));
     }
 
-    /** Compte suspendu : son fil (lu à son retour) et l'alerte obligatoire, sans le motif interne. */
-    public function suspended(User $member, ?MemberReport $report, ?User $by, ?MemberReportReasonEnum $reason = null): MemberMeasure
+    /**
+     * Compte suspendu : son fil (lu à son retour) et l'alerte obligatoire, sans le motif interne. `$note` : ce que
+     * deviennent ses réservations, à la fin des deux (contrat 2026-12-22-suspension-et-packs).
+     */
+    public function suspended(User $member, ?MemberReport $report, ?User $by, ?MemberReportReasonEnum $reason = null, string $note = ''): MemberMeasure
     {
-        $measure = $this->issue($member, MemberMeasure::SUSPENDED, $reason ?? $report?->reason, $report, $by, alert: false);
+        $measure = $this->issue($member, MemberMeasure::SUSPENDED, $reason ?? $report?->reason, $report, $by, alert: false, note: $note);
         $locale = $member->preferredLocale();
         $member->notify(new MemberNotice(
             (string) __('auth::measure.suspended.subject', [], $locale),
-            (string) __('auth::measure.suspended.alert', ['contact' => self::contact()], $locale),
+            trim(__('auth::measure.suspended.alert', ['contact' => self::contact()], $locale).' '.$note),
             forced: true,
+            // Assez pour la phrase sur ses réservations, à la fin.
+            smsLimit: 400,
         ));
 
         return $measure;
     }
 
-    /** Compte réactivé : la fin de sa suspension dans son fil, et une alerte selon ses préférences. */
-    public function reactivated(User $member): void
+    /**
+     * Compte réactivé : la fin de sa suspension dans son fil, et une alerte selon ses préférences ; les jours rendus à ses
+     * packs (`SuspendedTime::restore`) y sont dits.
+     *
+     * @param  array{packs: int, days: int, same: bool}|null  $restored
+     */
+    public function reactivated(User $member, ?array $restored = null): void
     {
+        $locale = $member->preferredLocale();
+        $text = ($restored['packs'] ?? 0) === 0 ? null : (string) __('auth::measure.ended.suspended.text_packs', [
+            'packs' => trans_choice('auth::measure.ended.suspended.packs', $restored['packs'], [
+                'days' => trans_choice($restored['same'] ? 'auth::measure.days' : 'auth::measure.days_most', $restored['days'], ['count' => $restored['days']], $locale),
+            ], $locale),
+        ], $locale);
         MemberMeasure::query()->where('user_id', $member->getKey())->where('kind', MemberMeasure::SUSPENDED)->whereNull('ended_at')
-            ->each(fn (MemberMeasure $measure) => $this->end($measure));
+            ->each(fn (MemberMeasure $measure) => $this->end($measure, text: $text));
     }
 
     /** Compte fermé : la ligne « Compte fermé », au texte de l'e-mail, gardée pour une restauration. */
@@ -136,11 +152,11 @@ final class MemberMeasureService
         return (string) config('auth.contact_email');
     }
 
-    private function issue(?User $member, string $kind, ?MemberReportReasonEnum $reason, ?MemberReport $report, ?User $by, bool $alert = true, ?int $offerId = null): MemberMeasure
+    private function issue(?User $member, string $kind, ?MemberReportReasonEnum $reason, ?MemberReport $report, ?User $by, bool $alert = true, ?int $offerId = null, string $note = ''): MemberMeasure
     {
         abort_if($member === null, 404);
 
-        return DB::transaction(function () use ($member, $kind, $reason, $report, $by, $alert, $offerId): MemberMeasure {
+        return DB::transaction(function () use ($member, $kind, $reason, $report, $by, $alert, $offerId, $note): MemberMeasure {
             $measure = MemberMeasure::query()->create([
                 'user_id' => $member->getKey(),
                 'kind' => $kind,
@@ -150,7 +166,7 @@ final class MemberMeasureService
                 'created_by' => $by?->getKey(),
             ]);
             $locale = $member->preferredLocale();
-            $text = $this->issuedText($kind, $reason, $report !== null, $measure->offerTitle(), $locale);
+            $text = trim($this->issuedText($kind, $reason, $report !== null, $measure->offerTitle(), $locale)."\n\n".$note);
             $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ISSUED, $text, null, [$member]);
             if ($alert) {
                 $member->notify(new MemberNotice($this->subject($measure, $locale), (string) __('auth::measure.notify.see_messages', [], $locale)));
@@ -160,12 +176,13 @@ final class MemberMeasureService
         });
     }
 
-    private function end(MemberMeasure $measure, bool $alert = true): void
+    /** `$text` : à la place de son texte habituel. */
+    private function end(MemberMeasure $measure, bool $alert = true, ?string $text = null): void
     {
         $measure->forceFill(['ended_at' => now()])->save();
         $member = $measure->user;
         $locale = $member?->preferredLocale();
-        $text = (string) __('auth::measure.ended.'.$measure->kind.'.text', ['title' => (string) $measure->offerTitle()], $locale);
+        $text ??= (string) __('auth::measure.ended.'.$measure->kind.'.text', ['title' => (string) $measure->offerTitle()], $locale);
         $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ENDED, $text, null, $member === null ? [] : [$member]);
         if ($alert && $member !== null && ! $member->trashed()) {
             $member->notify(new MemberNotice((string) __('auth::measure.ended.'.$measure->kind.'.label', [], $locale), $text));

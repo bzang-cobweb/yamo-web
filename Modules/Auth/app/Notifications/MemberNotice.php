@@ -28,6 +28,8 @@ final class MemberNotice extends Notification implements ShouldQueue
         public readonly string $text,
         public readonly string $group = NotificationSettings::ACCOUNT_ACTIVITY,
         public readonly bool $forced = false,
+        /** Au-delà, le texte d'un SMS est coupé. */
+        public readonly int $smsLimit = 140,
     ) {
         $this->afterCommit();
     }
@@ -67,6 +69,6 @@ final class MemberNotice extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return (string) __('auth::measure.notify.sms', ['app' => (string) config('app.name'), 'subject' => $this->subject, 'text' => Str::limit(str_replace("\n", ' ', $this->text), 140)]);
+        return (string) __('auth::measure.notify.sms', ['app' => (string) config('app.name'), 'subject' => $this->subject, 'text' => Str::limit(str_replace("\n", ' ', $this->text), $this->smsLimit)]);
     }
 }

@@ -94,7 +94,7 @@ return [
         'any_title' => 'Buchen',
         'type' => 'Ich frage an',
         'types' => ['stay' => 'Einen Aufenthalt', 'visit' => 'Eine Besichtigung'],
-        'sent_any' => 'Buchung gesendet. Der Eigentümer antwortet Ihnen; Sie finden sie unter « Meine Buchungen ».',
+        'sent_any' => 'Buchung gesendet. Der Anbieter antwortet Ihnen; Sie finden sie unter « Meine Buchungen ».',
         'submit_any' => 'Buchung senden',
         'check_in' => 'Anreisedatum',
         'check_out' => 'Abreisedatum',
@@ -111,7 +111,7 @@ return [
         'submit_stay' => 'Buchung senden',
         'submit_visit' => 'Buchung senden',
         'sent_stay' => 'Aufenthaltsbuchung gesendet. Sie finden sie mit dem Gesamtbetrag unter „Meine Buchungen“.',
-        'sent_visit' => 'Besichtigungsbuchung gesendet. Der Eigentümer antwortet Ihnen.',
+        'sent_visit' => 'Besichtigungsbuchung gesendet. Der Anbieter antwortet Ihnen.',
         'pending_exists' => 'Sie haben für dieses Angebot bereits eine ausstehende Buchung.',
         'own_overlap' => 'Sie haben für dieses Angebot bereits eine Buchung an diesen Daten.',
         'edit_title' => ':Request ändern',
@@ -147,7 +147,7 @@ return [
         // Le titre du panneau (décision 2026-12-10-annuler-visite-titre).
         'panel' => ['stay' => 'Aufenthalt stornieren', 'visit' => 'Besichtigung stornieren'],
         'label' => ':Request stornieren',
-        'confirm' => 'Diese Buchung stornieren? Der Eigentümer wird benachrichtigt.',
+        'confirm' => 'Diese Buchung stornieren? Der Anbieter wird benachrichtigt.',
         'done' => ':Request storniert.',
         // Depuis la page de la demande (décision 2026-11-21-annuler-depuis-le-detail).
         'button' => 'Stornieren',
@@ -209,8 +209,8 @@ return [
         // Eine unbeantwortet abgelaufene Anfrage, an das Mitglied und den Gastgeber (Entscheidung 2026-12-12-avertir-expiration).
         'expired' => [
             'subject' => 'Ihre :request für „:offer“ ist abgelaufen',
-            'body' => 'Der Gastgeber hat Ihre :request für „:offer“ (:period) nicht rechtzeitig beantwortet: Sie ist abgelaufen. Sie können eine neue stellen.',
-            'sms' => ':app: Ihre :request für „:offer“ ist abgelaufen, der Gastgeber hat nicht rechtzeitig geantwortet.',
+            'body' => 'Der Anbieter hat Ihre :request für „:offer“ (:period) nicht rechtzeitig beantwortet: Sie ist abgelaufen. Sie können eine neue stellen.',
+            'sms' => ':app: Ihre :request für „:offer“ ist abgelaufen, der Anbieter hat nicht rechtzeitig geantwortet.',
             'subject_host' => 'Die :request von :guest ist abgelaufen',
             'body_host' => 'Sie haben die :request von :guest für „:offer“ (:period) nicht rechtzeitig beantwortet: Sie ist abgelaufen.',
             'sms_host' => ':app: Die :request von :guest für „:offer“ ist ohne Ihre Antwort abgelaufen.',
@@ -487,7 +487,7 @@ return [
         'add_to_calendar' => 'Zum Kalender hinzufügen',
         'receipt' => 'Beleg',
         'member_review' => 'Bewertung des Gastes',
-        'host_review' => 'Bewertung des Eigentümers',
+        'host_review' => 'Bewertung des Anbieters',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Bereits abgegeben: sie erscheint, sobald Sie Ihre abgegeben haben.',
     ],

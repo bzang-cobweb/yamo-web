@@ -458,7 +458,7 @@ final class BookingSpaceMenu
     /**
      * L'avis de l'autre partie, à lire (décision 2026-12-08-avis-de-l-autre-partie) : chez le propriétaire, « Avis du
      * membre » (son avis sur l'offre) ; tant qu'il manque, « Inviter à donner un avis » s'il peut l'être. Chez le membre,
-     * « Avis du propriétaire » (sa note de voyageur), seulement donné.
+     * « Avis de l'annonceur » (sa note de voyageur), seulement donné.
      *
      * @return list<array<string, mixed>>
      */

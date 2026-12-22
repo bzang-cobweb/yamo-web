@@ -4,6 +4,7 @@ namespace Modules\Auth\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Contracts\SuspendedTime;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
@@ -14,7 +15,8 @@ use Modules\Auth\Models\User;
  * annonces et sa page sont masquées aux autres ; son e-mail et son numéro ne servent à aucun autre compte
  * (`BlockedIdentifier`). Il est prévenu, et son fil le dit (contrat 2026-12-21-mesures-d-un-signalement). Ses
  * réservations pas commencées sont annulées, et l'autre membre prévenu (contrat 2026-12-22-suspension-et-reservations).
- * Rien n'est supprimé : réactivé, le reste revient.
+ * Ses packs courent toujours ; l'équipe peut lui en rendre les jours à la réactivation (contrat
+ * 2026-12-22-suspension-et-packs). Rien n'est supprimé : réactivé, le reste revient.
  */
 final class SuspensionService
 {
@@ -26,7 +28,7 @@ final class SuspensionService
         return DB::transaction(function () use ($user, $reason, $by, $report, $rule): User {
             $user->forceFill(['suspended_at' => now(), 'suspension_reason' => trim($reason), 'suspended_by' => $by?->getKey()])->save();
             $user->tokens()->delete();
-            $this->measures->suspended($user, $report, $by, $rule);
+            $this->measures->suspended($user, $report, $by, $rule, self::memberNote($user));
             if (app()->bound(MemberModeration::class)) {
                 app(MemberModeration::class)->suspendAccount($user);
             }
@@ -49,11 +51,43 @@ final class SuspensionService
         ]));
     }
 
-    public function reactivate(User $user): User
+    /** Ce que deviennent ses réservations, dit au membre suspendu, dans sa langue ; aucune : rien. */
+    private static function memberNote(User $user): string
     {
-        return DB::transaction(function () use ($user): User {
+        if (! app()->bound(MemberModeration::class)) {
+            return '';
+        }
+        $effects = app(MemberModeration::class)->suspensionEffects($user);
+        $locale = $user->preferredLocale();
+
+        return implode(' ', array_filter([
+            $effects['cancelled'] === 0 ? null : (string) __('auth::measure.suspended.cancelled', [], $locale),
+            $effects['kept'] === 0 ? null : (string) __('auth::measure.suspended.kept', [], $locale),
+        ]));
+    }
+
+    /** « 2 packs seront prolongés de 20 jours. » ; `null` : aucun jour à rendre à la réactivation. */
+    public static function lostTime(User $user): ?string
+    {
+        if (! app()->bound(SuspendedTime::class)) {
+            return null;
+        }
+        ['packs' => $packs, 'days' => $days, 'same' => $same] = app(SuspendedTime::class)->lost($user);
+
+        return $packs === 0 ? null : trans_choice('auth::user.reactivate_packs_help', $packs, [
+            'count' => $packs,
+            'days' => trans_choice($same ? 'auth::measure.days' : 'auth::measure.days_most', $days, ['count' => $days]),
+        ]);
+    }
+
+    /** `$restoreTime` : rendre à ses packs les jours de suspension, au choix de l'équipe. */
+    public function reactivate(User $user, bool $restoreTime = false): User
+    {
+        return DB::transaction(function () use ($user, $restoreTime): User {
+            // Avant d'effacer la date de suspension, qui donne les jours.
+            $restored = $restoreTime && app()->bound(SuspendedTime::class) ? app(SuspendedTime::class)->restore($user) : null;
             $user->forceFill(['suspended_at' => null, 'suspension_reason' => null, 'suspended_by' => null])->save();
-            $this->measures->reactivated($user);
+            $this->measures->reactivated($user, $restored);
             if (app()->bound(MemberModeration::class)) {
                 app(MemberModeration::class)->reactivateAccount($user);
             }

@@ -63,7 +63,10 @@ L'équipe n'a rien à faire. Pour information :
   obligatoire**, interne à l'équipe. On ne peut pas suspendre son propre compte.
 - **Depuis un signalement** : « Traiter » avec la mesure **« Compte suspendu »** suspend aussi le membre ; la note
   interne sert de motif, à défaut le motif du signalement.
-- **Réactiver** : « Réactiver », en haut de la fiche d'un compte suspendu. Tout revient comme avant.
+- **Réactiver** : « Réactiver », en haut de la fiche d'un compte suspendu. Son profil et ses annonces
+  sont de nouveau visibles ; ses réservations annulées ne reviennent pas. S'il a perdu des jours de pack, une case
+  « Rendre les jours de suspension à ses packs », décochée, dit ce qui sera rendu (« 2 packs seront prolongés de 20
+  jours. ») : voir [Ses packs](#ses-packs).
 
 Il faut la permission de modifier les comptes ; le super administrateur peut toujours.
 
@@ -74,13 +77,29 @@ Il faut la permission de modifier les comptes ; le super administrateur peut tou
 | Connexion | ses sessions se ferment aussitôt (l'app revient à la connexion) ; il ne peut plus se connecter | — |
 | Sa page de membre | — | ne s'ouvre plus : « Ce profil n'est plus disponible. » |
 | Ses annonces | — | retirées des listes et de « Récemment consultés » ; leur page dit « Plus disponible » à la place de « Réserver » ; en favori, marquées « Plus disponible » |
-| Être prévenu | par e-mail (SMS sans e-mail vérifié), quelles que soient ses préférences, sans le motif interne ; un fil « Compte suspendu » qu'il lit à son retour | — |
+| Être prévenu | par e-mail (SMS sans e-mail vérifié), quelles que soient ses préférences, sans le motif interne ; un fil « Compte suspendu » qu'il lit à son retour ; les deux disent ce que deviennent ses réservations, s'il en a | — |
 | Ses réservations | celles pas commencées sont annulées ; un séjour commencé continue | prévenus, sans qu'on leur parle de suspension : voir [Les réservations d'un compte suspendu](reservations-compte-suspendu.md) |
 | Son e-mail et son numéro | ne servent à aucune autre inscription tant qu'il est suspendu | — |
 
 Rien n'est supprimé : ses annonces, ses conversations et ses partenaires restent en place, et reviennent à la
 réactivation, pas ses réservations annulées ; son fil le dit (« Compte réactivé »). Sur sa fiche, l'onglet « Suspension » dit depuis quand, par qui et pourquoi ; la liste des
 comptes a un filtre « Suspendu ».
+
+### Ses packs
+
+Ses packs continuent de courir pendant la suspension, sans remboursement. À « Réactiver », l'équipe peut lui rendre les
+jours perdus, par exemple si la suspension était une erreur ; le membre le lit dans son fil et son alerte (« Vos packs sont
+prolongés de 20 jours. »).
+
+| Pack | Case cochée |
+|---|---|
+| Actif au début de la suspension | prolongé des jours de suspension ; terminé entre-temps, il retrouve les jours qui lui restaient |
+| Commencé pendant la suspension | prolongé des jours écoulés depuis son début |
+| Terminé avant, ou en attente de paiement | rien |
+| Abonnement d'un partenaire | rien : le partenaire est resté visible |
+
+Quand ses packs n'ont pas perdu le même nombre de jours, le texte dit « de 20 jours au plus ». L'historique des achats
+garde les périodes payées. Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide au cas par cas.
 
 ## La suite d'un signalement
 

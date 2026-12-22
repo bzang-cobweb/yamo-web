@@ -31,7 +31,7 @@ return [
         'created_at' => 'Date',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
-    'other_given' => 'The host has already left their review: you will read it once yours is sent.',
+    'other_given' => 'The advertiser has already left their review: you will read it once yours is sent.',
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
         'title' => 'Reviews',
@@ -54,8 +54,8 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} You can edit it for :count day, as long as the host has not left theirs.|[2,*] You can edit it for :count days, as long as the host has not left theirs.',
-        'until' => 'Editable until :date, as long as the host has not left theirs.',
+        'create' => '{1} You can edit it for :count day, as long as the advertiser has not left theirs.|[2,*] You can edit it for :count days, as long as the advertiser has not left theirs.',
+        'until' => 'Editable until :date, as long as the advertiser has not left theirs.',
         'owner' => 'Once sent, it can no longer be edited: both reviews are locked.',
     ],
 ];

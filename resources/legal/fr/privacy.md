@@ -97,7 +97,7 @@ Offres et nouveautés : uniquement si vous les avez activées.
 
 ## 4. Ce que voient les autres membres
 
-- **Votre profil public** : vous choisissez qui peut le voir (tout le monde, les membres identifiés, les propriétaires, vos contacts, ou les propriétaires et vos contacts). Votre photo de profil est montrée, sauf si vous la cachez.
+- **Votre profil public** : vous choisissez qui peut le voir (tout le monde, les membres identifiés, les annonceurs, vos contacts, ou les annonceurs et vos contacts). Votre photo de profil est montrée, sauf si vous la cachez.
 - **Votre statut de membre identifié** : il est affiché. Vos photos de pièce d'identité ne sont jamais montrées aux autres membres.
 - **Vos annonces** : elles ne sont visibles des autres que si vous êtes un membre identifié. L'adresse du logement est montrée selon votre choix (toujours, seulement après une demande acceptée, ou jamais) ; avant cela, seuls la ville et le quartier sont visibles. Vous choisissez aussi de montrer ou non les dates occupées.
 - **Vos coordonnées** (téléphone, e-mail) : elles ne sont montrées à l'autre membre qu'une fois la demande acceptée.

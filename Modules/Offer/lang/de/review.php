@@ -31,7 +31,7 @@ return [
         'created_at' => 'Datum',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
-    'other_given' => 'Der Gastgeber hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
+    'other_given' => 'Der Anbieter hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
         'title' => 'Bewertungen',
@@ -54,8 +54,8 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} Sie können sie :count Tag lang bearbeiten, solange der Gastgeber seine nicht abgegeben hat.|[2,*] Sie können sie :count Tage lang bearbeiten, solange der Gastgeber seine nicht abgegeben hat.',
-        'until' => 'Bearbeitbar bis :date, solange der Gastgeber seine nicht abgegeben hat.',
+        'create' => '{1} Sie können sie :count Tag lang bearbeiten, solange der Anbieter seine nicht abgegeben hat.|[2,*] Sie können sie :count Tage lang bearbeiten, solange der Anbieter seine nicht abgegeben hat.',
+        'until' => 'Bearbeitbar bis :date, solange der Anbieter seine nicht abgegeben hat.',
         'owner' => 'Einmal gesendet, ist sie nicht mehr änderbar: Beide Bewertungen sind festgeschrieben.',
     ],
 ];

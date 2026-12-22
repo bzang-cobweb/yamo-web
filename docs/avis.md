@@ -47,7 +47,7 @@ jamais ne peut donc pas retenir indéfiniment les avis sur son offre.
 | | Avis du client sur le logement | Note de l'annonceur sur le client |
 |---|---|---|
 | Devient public | quand l'annonceur a noté le client, ou à la fin du délai | quand le client a donné son avis, ou à la fin du délai |
-| Où il se lit | la fiche de l'offre, quand elle est publiée et n'est pas une vente (nombre, moyenne, derniers avis), la liste de ses avis, la note de l'offre sur les cartes et pour le tri, la note comme propriétaire sur la page de l'annonceur | la note comme voyageur sur la page du client, et dans le résumé du client que l'annonceur lit en répondant à une demande |
+| Où il se lit | la fiche de l'offre, quand elle est publiée et n'est pas une vente (nombre, moyenne, derniers avis), la liste de ses avis, la note de l'offre sur les cartes et pour le tri, la note comme annonceur sur la page de l'annonceur | la note comme voyageur sur la page du client, et dans le résumé du client que l'annonceur lit en répondant à une demande |
 | Avant | seul son auteur le lit | seul son auteur la lit |
 
 ## Retrouver ses avis

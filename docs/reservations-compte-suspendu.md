@@ -50,6 +50,12 @@ messages ne parle de suspension ni de signalement.
 Sur la page d'une réservation annulée par l'équipe, le client a « Voir d'autres annonces », qui ouvre la recherche dans la
 même région.
 
+## Ce que lit le membre suspendu
+
+À la fin de son e-mail (SMS à défaut) et de son fil « Compte suspendu », selon ses réservations : « Vos réservations pas
+commencées sont annulées. », « Un séjour déjà commencé continue : l'autre membre a votre téléphone. » Sans réservation,
+rien de plus.
+
 ## À la réactivation
 
 - Les réservations annulées ne reviennent pas.

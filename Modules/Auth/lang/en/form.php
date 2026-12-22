@@ -69,7 +69,7 @@ return [
     ],
     // « Prénom d'usage » (décision 2026-11-29-prenom-d-usage-sous-titre).
     'preferred_name' => [
-        'subtitle' => 'This is how your name will appear to hosts and guests.',
+        'subtitle' => 'This is how your name will appear to advertisers and guests.',
     ],
     'phone' => [
         'add' => 'Add a phone number',

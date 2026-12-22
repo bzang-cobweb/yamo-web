@@ -43,12 +43,15 @@ return [
     // La fin d'une mesure.
     'ended' => [
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'text' => 'Votre annonce « :title » est de nouveau en ligne.'],
-        'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.'],
+        'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', 'text_packs' => 'Votre compte est de nouveau actif. :packs Merci de respecter les règles de Stay.', 'packs' => '{1} Votre pack est prolongé de :days.|[2,*] Vos packs sont prolongés de :days.'],
         'closed' => ['label' => "Compte restauré par l'équipe", 'text' => "Votre compte a été restauré par l'équipe Stay."],
     ],
     'suspended' => [
         'subject' => 'Votre compte Stay est suspendu',
         'alert' => "Votre compte Stay est suspendu pendant que l'équipe examine un manquement à nos règles. Pour toute question, écrivez-nous à :contact.",
+        // Ce que deviennent ses réservations (contrat 2026-12-22-suspension-et-packs).
+        'cancelled' => 'Vos réservations pas commencées sont annulées.',
+        'kept' => 'Un séjour déjà commencé continue : l\'autre membre a votre téléphone.',
     ],
     'closed' => [
         'subject' => 'Votre compte Stay a été fermé',
@@ -99,4 +102,6 @@ return [
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',
     'closed_login' => "Ce compte a été fermé par l'équipe. Pour toute question, écrivez-nous à :contact.",
+    'days' => '{1} 1 jour|[2,*] :count jours',
+    'days_most' => '{1} 1 jour au plus|[2,*] :count jours au plus',
 ];

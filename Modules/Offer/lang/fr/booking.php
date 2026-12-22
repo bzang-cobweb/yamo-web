@@ -94,7 +94,7 @@ return [
         'any_title' => 'Réserver',
         'type' => 'Je réserve',
         'types' => ['stay' => 'Un séjour', 'visit' => 'Une visite'],
-        'sent_any' => 'Réservation envoyée. Le propriétaire vous répondra ; retrouvez-la dans « Mes réservations ».',
+        'sent_any' => 'Réservation envoyée. L\'annonceur vous répondra ; retrouvez-la dans « Mes réservations ».',
         'submit_any' => 'Envoyer la réservation',
         'check_in' => "Date d'arrivée",
         'check_out' => 'Date de départ',
@@ -111,7 +111,7 @@ return [
         'submit_stay' => 'Envoyer la réservation',
         'submit_visit' => 'Envoyer la réservation',
         'sent_stay' => 'Réservation de séjour envoyée. Retrouvez-la, avec son total, dans « Mes réservations ».',
-        'sent_visit' => 'Réservation de visite envoyée. Le propriétaire vous répondra.',
+        'sent_visit' => 'Réservation de visite envoyée. L\'annonceur vous répondra.',
         'pending_exists' => 'Vous avez déjà une réservation en attente pour cette annonce.',
         'own_overlap' => 'Vous avez déjà une réservation pour cette annonce sur ces dates.',
         'edit_title' => 'Modifier la :request',
@@ -147,7 +147,7 @@ return [
         // Le titre du panneau (décision 2026-12-10-annuler-visite-titre).
         'panel' => ['stay' => 'Annuler le séjour', 'visit' => 'Annuler la visite'],
         'label' => 'Annuler la :request',
-        'confirm' => 'Annuler cette réservation ? Le propriétaire sera prévenu.',
+        'confirm' => 'Annuler cette réservation ? L\'annonceur sera prévenu.',
         'done' => ':Request annulée.',
         // Depuis la page de la demande (décision 2026-11-21-annuler-depuis-le-detail).
         'button' => 'Annuler',
@@ -209,8 +209,8 @@ return [
         // Une demande expirée sans réponse, au membre et à l'hôte (décision 2026-12-12-avertir-expiration).
         'expired' => [
             'subject' => 'Votre :request pour « :offer » a expiré',
-            'body' => 'L\'hôte n\'a pas répondu à temps à votre :request pour « :offer » (:period) : elle a expiré. Vous pouvez en faire une autre.',
-            'sms' => ':app : votre :request pour « :offer » a expiré, l\'hôte n\'a pas répondu à temps.',
+            'body' => 'L\'annonceur n\'a pas répondu à temps à votre :request pour « :offer » (:period) : elle a expiré. Vous pouvez en faire une autre.',
+            'sms' => ':app : votre :request pour « :offer » a expiré, l\'annonceur n\'a pas répondu à temps.',
             'subject_host' => 'La :request de :guest a expiré',
             'body_host' => 'Vous n\'avez pas répondu à temps à la :request de :guest pour « :offer » (:period) : elle a expiré.',
             'sms_host' => ':app : la :request de :guest pour « :offer » a expiré sans votre réponse.',
@@ -487,7 +487,7 @@ return [
         'add_to_calendar' => 'Ajouter au calendrier',
         'receipt' => 'Reçu',
         'member_review' => 'Avis du client',
-        'host_review' => 'Avis du propriétaire',
+        'host_review' => "Avis de l'annonceur",
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => "Déjà donné : il s'affichera quand vous aurez donné le vôtre.",
     ],

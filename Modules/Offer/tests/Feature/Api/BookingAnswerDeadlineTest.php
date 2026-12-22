@@ -123,7 +123,7 @@ class BookingAnswerDeadlineTest extends TestCase
         $this->artisan('booking:expire')->assertSuccessful();
         Notification::assertSentToTimes($guest, BookingExpired::class, 1);
         app()->setLocale('fr');
-        $this->assertStringStartsWith("L'hôte n'a pas répondu à temps à votre réservation de séjour pour « ", (new BookingExpired($booking))->toMail($guest)->introLines[0]);
+        $this->assertStringStartsWith("L'annonceur n'a pas répondu à temps à votre réservation de séjour pour « ", (new BookingExpired($booking))->toMail($guest)->introLines[0]);
         $this->assertStringStartsWith('Vous n\'avez pas répondu à temps à la réservation de séjour de ', (new BookingExpired($booking, host: true))->toMail($owner)->introLines[0]);
     }
 

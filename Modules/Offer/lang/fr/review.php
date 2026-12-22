@@ -31,7 +31,7 @@ return [
         'created_at' => 'Date',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
-    'other_given' => 'Le propriétaire a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',
+    'other_given' => 'L\'annonceur a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',
     // « Mes avis » : à donner, donnés, reçus (contrat 2026-12-10-mes-avis).
     'mine' => [
         'title' => 'Avis',
@@ -54,8 +54,8 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} Vous pourrez le modifier pendant :count jour, tant que le propriétaire n\'a pas donné le sien.|[2,*] Vous pourrez le modifier pendant :count jours, tant que le propriétaire n\'a pas donné le sien.',
-        'until' => 'Modifiable jusqu\'au :date, tant que le propriétaire n\'a pas donné le sien.',
+        'create' => '{1} Vous pourrez le modifier pendant :count jour, tant que l\'annonceur n\'a pas donné le sien.|[2,*] Vous pourrez le modifier pendant :count jours, tant que l\'annonceur n\'a pas donné le sien.',
+        'until' => 'Modifiable jusqu\'au :date, tant que l\'annonceur n\'a pas donné le sien.',
         'owner' => 'Une fois envoyé, il ne se modifie plus : les deux avis sont figés.',
     ],
 ];
