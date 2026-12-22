@@ -121,7 +121,8 @@ Pendant la suspension, la date de fin enregistrée reste donc l'ancienne : dans 
 s'affiche avec « En pause » dessous. Si la suspension est définitive, il n'y a rien à faire : les packs restent arrêtés.
 Suspendre un compte déjà suspendu garde la première date.
 
-L'historique des achats garde les périodes payées. Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide
+L'historique des achats garde les périodes payées. Au back-office, le dernier abonnement du pack montre dessous sa
+nouvelle fin : « Prolongé jusqu'au 20 avr. 2027 ». Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide
 au cas par cas.
 
 ## La suite d'un signalement

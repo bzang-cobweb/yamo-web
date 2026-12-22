@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
@@ -88,6 +89,15 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function subscriptions(): HasMany
     {
         return $this->hasMany(UserSubscription::class);
+    }
+
+    /** Son abonnement validé qui va le plus loin : sa fin est celle du pack, sauf jours rendus. @return HasOne<UserSubscription, $this> */
+    public function latestPeriod(): HasOne
+    {
+        return $this->hasOne(UserSubscription::class)->ofMany(
+            ['expires_at' => 'max', 'id' => 'max'],
+            fn (Builder $query) => $query->where('status', SubscriptionStatusEnum::VALIDATED->value),
+        );
     }
 
     /** Ses membres : les cibles de son type qui y sont. @return HasMany<Model, $this> */

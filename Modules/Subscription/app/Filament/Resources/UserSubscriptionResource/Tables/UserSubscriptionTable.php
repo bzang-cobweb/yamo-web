@@ -38,7 +38,7 @@ abstract class UserSubscriptionTable
 
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withMembersCount(), 'pack.user']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withMembersCount(), 'pack.user', 'pack.latestPeriod']))
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('subscription::subscription.fields.reference'))
@@ -78,7 +78,9 @@ abstract class UserSubscriptionTable
                     ->color(fn (SubscriptionStatusEnum $state): string => $state->color()),
                 TextColumn::make('expires_at')
                     ->label(__('subscription::subscription.fields.period'))
-                    ->state(fn (UserSubscription $record): ?string => $record->starts_at === null || $record->expires_at === null ? null : $record->starts_at->isoFormat('ll').' → '.$record->expires_at->isoFormat('ll'))
+                    ->state(fn (UserSubscription $record): ?string => $record->periodLabel($locale))
+                    // Ses jours de suspension rendus.
+                    ->description(fn (UserSubscription $record): ?string => $record->extendedUntilLabel($locale))
                     ->placeholder('—'),
                 TextColumn::make('payment_reference')
                     ->label(__('subscription::subscription.fields.payment_reference'))

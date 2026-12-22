@@ -127,6 +127,36 @@ class UserSubscription extends Model
         return $this->pack;
     }
 
+    /** La période payée, « 27 nov. 2026 → 27 déc. 2026 » ; pas encore validé, `null`. */
+    public function periodLabel(?string $locale = null): ?string
+    {
+        if ($this->starts_at === null || $this->expires_at === null) {
+            return null;
+        }
+        $locale ??= app()->getLocale();
+
+        return $this->starts_at->copy()->locale($locale)->isoFormat('ll').' → '.$this->expires_at->copy()->locale($locale)->isoFormat('ll');
+    }
+
+    /**
+     * « Prolongé jusqu'au 16 janv. 2027 » : son pack finit après la période payée, ses jours de suspension rendus
+     * (décision 2026-12-22-fin-prolongee-au-back-office). Seulement sur le dernier abonnement du pack : la fin des
+     * précédents est dépassée par les achats suivants, pas par une suspension.
+     */
+    public function extendedUntilLabel(?string $locale = null): ?string
+    {
+        $end = $this->pack?->expires_at;
+        if ($end === null || $this->expires_at === null || $end->lte($this->expires_at)) {
+            return null;
+        }
+        if ($this->pack->latestPeriod?->is($this) !== true) {
+            return null;
+        }
+        $locale ??= app()->getLocale();
+
+        return (string) __('subscription::subscription.pack.extended_until', ['date' => $end->copy()->locale($locale)->isoFormat('ll')], $locale);
+    }
+
     /** Son montant lisible, comme le prix d'une offre (« 5 000 FCFA ») ; gratuit, « Gratuit ». */
     public function formattedAmount(?string $locale = null): string
     {

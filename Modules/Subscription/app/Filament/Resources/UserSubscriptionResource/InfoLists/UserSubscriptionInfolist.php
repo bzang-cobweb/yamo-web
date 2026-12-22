@@ -89,7 +89,9 @@ abstract class UserSubscriptionInfolist
                             ->formatStateUsing(fn (int $state): string => trans_choice('subscription::subscription.months', $state, ['count' => $state])),
                         TextEntry::make('period')
                             ->label(__('subscription::subscription.fields.period'))
-                            ->state(fn (UserSubscription $record): ?string => $record->starts_at === null || $record->expires_at === null ? null : $record->starts_at->isoFormat('ll').' → '.$record->expires_at->isoFormat('ll'))
+                            ->state(fn (UserSubscription $record): ?string => $record->periodLabel($locale))
+                            // Ses jours de suspension rendus.
+                            ->helperText(fn (UserSubscription $record): ?string => $record->extendedUntilLabel($locale))
                             ->placeholder('—'),
                     ]),
                 // Son traitement par l'équipe.

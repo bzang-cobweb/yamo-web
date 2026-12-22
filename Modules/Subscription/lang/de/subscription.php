@@ -198,6 +198,7 @@ return [
         'occupied' => '{1} :used/:count Angebot|[2,*] :used/:count Angebote',
         'until' => 'Bis :date',
         'ended_on' => 'Beendet am :date',
+        'extended_until' => 'Verlängert bis :date',
         'paused' => 'Pausiert',
         'running' => 'Läuft',
         'per_month' => ':price / Monat',

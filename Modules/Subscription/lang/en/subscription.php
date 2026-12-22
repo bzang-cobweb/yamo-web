@@ -198,6 +198,7 @@ return [
         'occupied' => '{1} :used/:count listing|[2,*] :used/:count listings',
         'until' => 'Until :date',
         'ended_on' => 'Ended on :date',
+        'extended_until' => 'Extended until :date',
         'paused' => 'Paused',
         'running' => 'Running',
         'per_month' => ':price / month',

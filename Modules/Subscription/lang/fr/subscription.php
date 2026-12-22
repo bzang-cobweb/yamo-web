@@ -202,6 +202,7 @@ return [
         'occupied' => '{1} :used/:count annonce|[2,*] :used/:count annonces',
         'until' => "Jusqu'au :date",
         'ended_on' => 'Terminé le :date',
+        'extended_until' => "Prolongé jusqu'au :date",
         'paused' => 'En pause',
         'running' => 'En cours',
         'per_month' => ':price / mois',

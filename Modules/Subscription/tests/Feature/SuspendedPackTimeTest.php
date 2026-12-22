@@ -155,4 +155,31 @@ class SuspendedPackTimeTest extends AuthFilamentTestCase
         $this->assertSame(11, $this->ends($pack));
         Livewire::test(ViewUserSubscription::class, ['record' => $purchase->getKey()])->assertDontSee('En pause');
     }
+
+    public function test_the_back_office_shows_the_new_end_on_the_last_purchase_only(): void
+    {
+        $pack = $this->pack(-40, 10);
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->country->getKey()]);
+        $purchase = fn (array $values): UserSubscription => UserSubscription::factory()->for($pack, 'pack')->create(['subscription_id' => $plan->getKey(), 'status' => SubscriptionStatusEnum::VALIDATED, 'starts_at' => today()->subDays(40), ...$values]);
+        $first = $purchase(['expires_at' => today()->subDays(20)]);
+        $last = $purchase(['expires_at' => today()->addDays(10)]);
+        $awaiting = $purchase(['status' => SubscriptionStatusEnum::PENDING, 'starts_at' => null, 'expires_at' => null]);
+        $label = fn (UserSubscription $record): ?string => $record->fresh()->extendedUntilLabel('fr');
+        // Le premier achat est dépassé par le suivant, pas par une suspension.
+        $this->assertSame([null, null, null], array_map($label, [$first, $last, $awaiting]));
+
+        $this->suspendedFor(20);
+        $this->assertNull($label($last));
+        app(SuspensionService::class)->reactivate($this->member);
+        $text = "Prolongé jusqu'au ".today()->addDays(30)->locale('fr')->isoFormat('ll');
+        $this->assertSame([null, $text, null], array_map($label, [$first, $last, $awaiting]));
+
+        Auth::shouldUse('web');
+        $this->actingAsSuperAdmin();
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)
+            ->assertTableColumnHasDescription('expires_at', $text, $last)
+            ->assertTableColumnDoesNotHaveDescription('expires_at', $text, $first);
+        Livewire::test(ViewUserSubscription::class, ['record' => $last->getKey()])->assertSee($text);
+        Livewire::test(ViewUserSubscription::class, ['record' => $first->getKey()])->assertDontSee('Prolongé jusqu');
+    }
 }
