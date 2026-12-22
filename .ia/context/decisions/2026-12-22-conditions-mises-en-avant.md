@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-22-conditions-packs-sans-reserve.md
+
 # `2026-12-22` — Conditions : les mises en avant et l'abonnement d'un partenaire, à la section 11
 
 - **Type** : décision

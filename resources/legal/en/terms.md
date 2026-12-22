@@ -145,7 +145,7 @@ Places on the home screen are limited. When there are more promotions than place
 
 :app does not guarantee any number of views, clicks, requests or bookings.
 
-### What ends it early
+### If your listing is no longer published or is deleted
 
 A listing that is moved back to draft, archived, or deactivated by :app because it does not comply with these terms keeps its place in its pack and its promotion. They have no effect while the listing is not published, and their period keeps running. You can remove the listing from the pack to give its place to another one.
 
@@ -153,9 +153,9 @@ A promotion cannot be moved to another listing or another partner.
 
 A deleted listing leaves its pack, where its place becomes free, and loses its promotion.
 
-The days during which a listing is not published, and the remaining days of a lost promotion, are not refunded, unless the law requires it.
+The days during which a listing is not published, and the remaining days of a lost promotion, are not refunded.
 
-Section 13 explains what happens to your packs if your account is suspended or deleted.
+Section 13 explains what happens to your packs if your account is suspended or deleted by :app, and section 17 if you delete it yourself.
 
 ## 12. Rules of conduct
 
@@ -191,7 +191,7 @@ If you do not comply with these terms or with the law, :app may:
 ### If your account is deleted by :app
 
 - Your listings are removed and your upcoming bookings are cancelled.
-- Your packs are not paused: they keep running, and the remaining days are not refunded, unless the law requires it.
+- Your packs are not paused: they keep running, and the remaining days are not refunded.
 - You cannot recover your account yourself, or create another one with the same email or phone number.
 
 ### Contesting a decision
@@ -225,6 +225,8 @@ How we process your personal data is described in our privacy policy, which you 
 You can delete your account at any time from the app. Your account is first deactivated. You can recover it for 30 days. After this period, it is permanently deleted.
 
 You can only recover your account this way if you deleted it yourself. If it was deleted by :app, see section 13.
+
+Your packs are not paused during these 30 days: they keep running. If you recover your account, you get back the days that remain. Days that have passed or been lost are not refunded.
 
 ## 18. Changes to these terms
 

@@ -140,9 +140,9 @@ nouvelle fin : « Prolongé jusqu'au 20 avr. 2027 ».
 
 - **Le membre lui-même** : il ne peut pas mettre son pack en pause. Une annonce louée se retire du pack et laisse sa place à
   une autre.
-- **Un compte supprimé** (et non suspendu) : ses packs courent toujours. Restauré, il ne retrouve que les jours qui restent,
-  et remet lui-même ses annonces dans ses packs une fois réactivées par l'équipe. Rien n'est remboursé automatiquement :
-  l'équipe décide au cas par cas.
+- **Un compte supprimé** (et non suspendu) : ses packs courent toujours. Restauré, il ne retrouve que les jours qui restent.
+  Ses annonces ont gardé leur place dans ses packs : elles s'affichent de nouveau dès que l'équipe les réactive.
+  Rien n'est remboursé automatiquement : l'équipe décide au cas par cas.
 
 ## La suite d'un signalement
 

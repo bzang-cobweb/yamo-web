@@ -145,7 +145,7 @@ Les places sur l'écran d'accueil sont limitées. Quand il y a plus de mises en 
 
 :app ne garantit aucun nombre de vues, de clics, de demandes ou de réservations.
 
-### Ce qui y met fin avant son terme
+### Si votre annonce n'est plus publiée ou est supprimée
 
 Une annonce repassée en brouillon, archivée, ou désactivée par :app parce qu'elle ne respecte pas ces conditions, garde sa place dans son pack et sa mise en avant. Elles sont sans effet tant que l'annonce n'est pas publiée, et leur durée continue de courir. Vous pouvez retirer l'annonce du pack pour donner sa place à une autre.
 
@@ -153,9 +153,9 @@ Une mise en avant ne peut pas être passée à une autre annonce ou à un autre 
 
 Une annonce supprimée quitte son pack, où sa place redevient libre, et perd sa mise en avant.
 
-Les jours pendant lesquels une annonce n'est pas publiée, et les jours restants d'une mise en avant perdue, ne sont pas remboursés, sauf si la loi l'exige.
+Les jours pendant lesquels une annonce n'est pas publiée, et les jours restants d'une mise en avant perdue, ne sont pas remboursés.
 
-Ce que deviennent vos packs si votre compte est suspendu ou supprimé est expliqué à la section 13.
+Ce que deviennent vos packs est expliqué à la section 13 si votre compte est suspendu ou supprimé par :app, et à la section 17 si vous le supprimez vous-même.
 
 ## 12. Règles de conduite
 
@@ -191,7 +191,7 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 ### Si votre compte est supprimé par :app
 
 - Vos annonces sont retirées et vos réservations à venir sont annulées.
-- Vos packs ne sont pas mis en pause : ils continuent de courir, et les jours restants ne sont pas remboursés, sauf si la loi l'exige.
+- Vos packs ne sont pas mis en pause : ils continuent de courir, et les jours restants ne sont pas remboursés.
 - Vous ne pouvez ni récupérer votre compte vous-même, ni en créer un autre avec le même e-mail ou le même numéro.
 
 ### Contester
@@ -225,6 +225,8 @@ La façon dont nous traitons vos données personnelles est décrite dans notre p
 Vous pouvez supprimer votre compte à tout moment depuis l'application. Votre compte est d'abord désactivé. Vous pouvez le récupérer pendant 30 jours. Après ce délai, il est supprimé définitivement.
 
 Cette récupération ne vaut que si vous avez supprimé votre compte vous-même. S'il a été supprimé par :app, voir la section 13.
+
+Vos packs ne sont pas mis en pause pendant ces 30 jours : ils continuent de courir. Si vous récupérez votre compte, vous retrouvez les jours qui restent. Les jours passés ou perdus ne sont pas remboursés.
 
 ## 18. Modification de ces conditions
 

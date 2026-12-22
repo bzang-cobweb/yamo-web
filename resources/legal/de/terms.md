@@ -145,7 +145,7 @@ Die Plätze auf dem Startbildschirm sind begrenzt. Gibt es mehr Hervorhebungen a
 
 :app garantiert keine bestimmte Anzahl von Ansichten, Klicks, Anfragen oder Buchungen.
 
-### Was sie vorzeitig beendet
+### Wenn Ihr Inserat nicht mehr veröffentlicht ist oder gelöscht wird
 
 Ein Inserat, das wieder zum Entwurf wird, archiviert oder von :app deaktiviert wird, weil es gegen diese Bedingungen verstößt, behält seinen Platz im Paket und seine Hervorhebung. Sie haben keine Wirkung, solange das Inserat nicht veröffentlicht ist, und ihre Laufzeit läuft weiter. Sie können das Inserat aus dem Paket entfernen, um seinen Platz einem anderen zu geben.
 
@@ -153,9 +153,9 @@ Eine Hervorhebung kann nicht auf ein anderes Inserat oder einen anderen Partner 
 
 Ein gelöschtes Inserat verlässt sein Paket, in dem sein Platz frei wird, und verliert seine Hervorhebung.
 
-Die Tage, an denen ein Inserat nicht veröffentlicht ist, und die verbleibenden Tage einer verlorenen Hervorhebung werden nicht erstattet, es sei denn, das Gesetz verlangt es.
+Die Tage, an denen ein Inserat nicht veröffentlicht ist, und die verbleibenden Tage einer verlorenen Hervorhebung werden nicht erstattet.
 
-Was mit Ihren Paketen geschieht, wenn Ihr Konto gesperrt oder gelöscht wird, steht in Abschnitt 13.
+Was mit Ihren Paketen geschieht, steht in Abschnitt 13, wenn Ihr Konto von :app gesperrt oder gelöscht wird, und in Abschnitt 17, wenn Sie es selbst löschen.
 
 ## 12. Verhaltensregeln
 
@@ -191,7 +191,7 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 ### Wenn Ihr Konto von :app gelöscht wird
 
 - Ihre Inserate werden entfernt und Ihre bevorstehenden Buchungen storniert.
-- Ihre Pakete werden nicht pausiert: Sie laufen weiter, und die verbleibenden Tage werden nicht erstattet, es sei denn, das Gesetz verlangt es.
+- Ihre Pakete werden nicht pausiert: Sie laufen weiter, und die verbleibenden Tage werden nicht erstattet.
 - Sie können Ihr Konto nicht selbst wiederherstellen und kein anderes mit derselben E-Mail-Adresse oder Telefonnummer erstellen.
 
 ### Eine Entscheidung anfechten
@@ -225,6 +225,8 @@ Wie wir Ihre personenbezogenen Daten verarbeiten, ist in unserer Datenschutzerkl
 Sie können Ihr Konto jederzeit in der App löschen. Ihr Konto wird zunächst deaktiviert. Sie können es 30 Tage lang wiederherstellen. Nach dieser Frist wird es endgültig gelöscht.
 
 Das gilt nur, wenn Sie Ihr Konto selbst gelöscht haben. Wurde es von :app gelöscht, siehe Abschnitt 13.
+
+Ihre Pakete werden während dieser 30 Tage nicht pausiert: Sie laufen weiter. Wenn Sie Ihr Konto wiederherstellen, erhalten Sie die verbleibenden Tage zurück. Vergangene oder verlorene Tage werden nicht erstattet.
 
 ## 18. Änderung dieser Bedingungen
 
