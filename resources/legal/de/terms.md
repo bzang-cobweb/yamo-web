@@ -127,7 +127,7 @@ Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt
 
 :app kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
 
-Eine kostenpflichtige Veröffentlichung wird während der Sperrung Ihres Kontos pausiert. Wird Ihr Konto reaktiviert, läuft sie mit den verbleibenden Tagen weiter.
+Eine kostenpflichtige Veröffentlichung wird als Paket gekauft: eine Anzahl Inserate für eine bestimmte Dauer. Was mit Ihren Paketen geschieht, wenn Ihr Konto gesperrt oder gelöscht wird, steht in Abschnitt 13.
 
 ## 12. Verhaltensregeln
 
@@ -153,7 +153,22 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 
 :app kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
 
-Wird Ihr Konto gesperrt, werden Ihre noch nicht begonnenen Buchungen storniert; ein bereits begonnener Aufenthalt läuft weiter.
+### Wenn Ihr Konto gesperrt wird
+
+- Sie können sich nicht mehr anmelden und kein anderes Konto erstellen.
+- Ihr Profil und Ihre Inserate sind nicht mehr sichtbar.
+- Ihre noch nicht begonnenen Buchungen werden storniert. Ein bereits begonnener Aufenthalt läuft weiter, und das andere Mitglied behält Ihre Telefonnummer.
+- Ihre Pakete werden pausiert. Wird Ihr Konto reaktiviert, laufen sie mit den verbleibenden Tagen weiter. Das Abonnement eines Partners wird nicht pausiert.
+
+### Wenn Ihr Konto von :app gelöscht wird
+
+- Ihre Inserate werden entfernt und Ihre bevorstehenden Buchungen storniert.
+- Ihre Pakete werden nicht pausiert: Sie laufen weiter, und die verbleibenden Tage werden nicht erstattet, es sei denn, das Gesetz verlangt es.
+- Sie können Ihr Konto nicht selbst wiederherstellen und kein anderes mit derselben E-Mail-Adresse oder Telefonnummer erstellen.
+
+### Eine Entscheidung anfechten
+
+Wenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns an [ZU ERGÄNZEN: Kontakt-E-Mail]. Tun Sie dies bei einer Löschung innerhalb von 30 Tagen: Danach kann Ihr Konto nicht mehr wiederhergestellt werden.
 
 ## 14. Ihre Inhalte
 
@@ -180,6 +195,8 @@ Wie wir Ihre personenbezogenen Daten verarbeiten, ist in unserer Datenschutzerkl
 ## 17. Ihr Konto löschen
 
 Sie können Ihr Konto jederzeit in der App löschen. Ihr Konto wird zunächst deaktiviert. Sie können es 30 Tage lang wiederherstellen. Nach dieser Frist wird es endgültig gelöscht.
+
+Das gilt nur, wenn Sie Ihr Konto selbst gelöscht haben. Wurde es von :app gelöscht, siehe Abschnitt 13.
 
 ## 18. Änderung dieser Bedingungen
 

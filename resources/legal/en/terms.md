@@ -127,7 +127,7 @@ Your home address and your emergency contact are never shown to other members.
 
 :app may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
 
-A paid listing is paused while your account is suspended. If your account is reactivated, it resumes with the days it had left.
+Paid listings are bought as a pack: a number of listings, for a period. Section 13 explains what happens to your packs if your account is suspended or deleted.
 
 ## 12. Rules of conduct
 
@@ -153,7 +153,22 @@ If you do not comply with these terms or with the law, :app may:
 
 :app may also act in this way to protect other members or to comply with a legal obligation.
 
-If your account is suspended, your bookings that have not started are cancelled; a stay already under way continues.
+### If your account is suspended
+
+- You can no longer sign in or create another account.
+- Your profile and your listings are no longer visible.
+- Your bookings that have not started are cancelled. A stay already under way continues, and the other member keeps your phone number.
+- Your packs are paused. If your account is reactivated, they resume with the days they had left. A partner's subscription is not paused.
+
+### If your account is deleted by :app
+
+- Your listings are removed and your upcoming bookings are cancelled.
+- Your packs are not paused: they keep running, and the remaining days are not refunded, unless the law requires it.
+- You cannot recover your account yourself, or create another one with the same email or phone number.
+
+### Contesting a decision
+
+If you think this is a mistake, write to us at [TO BE COMPLETED: contact email]. If your account was deleted, do so within 30 days: after this period, your account can no longer be restored.
 
 ## 14. Your content
 
@@ -180,6 +195,8 @@ How we process your personal data is described in our privacy policy, which you 
 ## 17. Deleting your account
 
 You can delete your account at any time from the app. Your account is first deactivated. You can recover it for 30 days. After this period, it is permanently deleted.
+
+You can only recover your account this way if you deleted it yourself. If it was deleted by :app, see section 13.
 
 ## 18. Changes to these terms
 

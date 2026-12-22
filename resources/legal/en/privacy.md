@@ -130,6 +130,7 @@ In that case, we put appropriate safeguards in place so that your data remains p
 - **Verification codes**: they are deleted as soon as they have been used.
 - **Identity document photos**: validated photos are kept even if you replace them, so that we can prove the verification, until your account is permanently deleted.
 - **After a request to delete your account**: your account is deactivated. You can recover it for 30 days. After that, it is permanently deleted, together with your photos and identity documents.
+- **Account deleted by :app**: we keep a fingerprint of your email and phone number, from which they cannot be read, to prevent a new registration. It is kept even after your account is permanently deleted, and erased if your account is restored.
 - **Legal obligations**: certain data may be kept longer if the law requires it: [TO BE COMPLETED: any legal retention periods].
 
 ## 8. Security

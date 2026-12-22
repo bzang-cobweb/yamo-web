@@ -127,7 +127,7 @@ Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés a
 
 :app peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
 
-Une publication payante est mise en pause pendant la suspension de votre compte. Si votre compte est réactivé, elle reprend avec les jours qui lui restaient.
+Une publication payante s'achète sous forme de pack : un nombre d'annonces, pour une durée. Ce que deviennent vos packs si votre compte est suspendu ou supprimé est expliqué à la section 13.
 
 ## 12. Règles de conduite
 
@@ -153,7 +153,22 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 
 :app peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
 
-Si votre compte est suspendu, vos réservations pas commencées sont annulées ; un séjour déjà commencé continue.
+### Si votre compte est suspendu
+
+- Vous ne pouvez plus vous connecter ni créer un autre compte.
+- Votre profil et vos annonces ne sont plus visibles.
+- Vos réservations pas commencées sont annulées. Un séjour déjà commencé continue, et l'autre membre garde votre téléphone.
+- Vos packs sont mis en pause. Si votre compte est réactivé, ils reprennent avec les jours qui leur restaient. L'abonnement d'un partenaire n'est pas mis en pause.
+
+### Si votre compte est supprimé par :app
+
+- Vos annonces sont retirées et vos réservations à venir sont annulées.
+- Vos packs ne sont pas mis en pause : ils continuent de courir, et les jours restants ne sont pas remboursés, sauf si la loi l'exige.
+- Vous ne pouvez ni récupérer votre compte vous-même, ni en créer un autre avec le même e-mail ou le même numéro.
+
+### Contester
+
+Si vous pensez qu'il s'agit d'une erreur, écrivez-nous à l'adresse [À COMPLÉTER : e-mail de contact]. En cas de suppression, faites-le dans les 30 jours : après ce délai, votre compte ne peut plus être restauré.
 
 ## 14. Vos contenus
 
@@ -180,6 +195,8 @@ La façon dont nous traitons vos données personnelles est décrite dans notre p
 ## 17. Supprimer votre compte
 
 Vous pouvez supprimer votre compte à tout moment depuis l'application. Votre compte est d'abord désactivé. Vous pouvez le récupérer pendant 30 jours. Après ce délai, il est supprimé définitivement.
+
+Cette récupération ne vaut que si vous avez supprimé votre compte vous-même. S'il a été supprimé par :app, voir la section 13.
 
 ## 18. Modification de ces conditions
 

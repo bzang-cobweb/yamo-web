@@ -130,6 +130,7 @@ Dans ce cas, nous prenons des garanties adaptées pour que vos données restent 
 - **Codes de vérification** : ils sont effacés dès qu'ils ont été utilisés.
 - **Photos de pièce d'identité** : les photos validées sont conservées même si vous les remplacez, pour pouvoir justifier de la vérification, jusqu'à la suppression définitive de votre compte.
 - **Après une demande de suppression du compte** : votre compte est désactivé. Vous pouvez le récupérer pendant 30 jours. Ensuite, il est supprimé définitivement, avec vos photos et vos pièces d'identité.
+- **Compte supprimé par :app** : nous gardons une empreinte de votre e-mail et de votre numéro, qui ne permet pas de les lire, pour empêcher une nouvelle inscription. Elle est gardée même après la suppression définitive de votre compte, et effacée si votre compte est restauré.
 - **Obligations légales** : certaines données peuvent être conservées plus longtemps si la loi l'exige : [À COMPLÉTER : durées légales éventuelles].
 
 ## 8. Sécurité

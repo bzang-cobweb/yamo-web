@@ -130,6 +130,7 @@ In diesem Fall treffen wir geeignete Garantien, damit Ihre Daten gemäß den gel
 - **Bestätigungscodes**: Sie werden gelöscht, sobald sie verwendet wurden.
 - **Fotos der Ausweisdokumente**: Bestätigte Fotos werden auch dann aufbewahrt, wenn Sie sie ersetzen, um die Überprüfung nachweisen zu können, bis zur endgültigen Löschung Ihres Kontos.
 - **Nach einem Antrag auf Löschung des Kontos**: Ihr Konto wird deaktiviert. Sie können es 30 Tage lang wiederherstellen. Danach wird es endgültig gelöscht, zusammen mit Ihren Fotos und Ausweisdokumenten.
+- **Von :app gelöschtes Konto**: Wir bewahren einen digitalen Fingerabdruck Ihrer E-Mail-Adresse und Telefonnummer auf, aus dem sie nicht lesbar sind, um eine neue Registrierung zu verhindern. Er bleibt auch nach der endgültigen Löschung Ihres Kontos bestehen und wird gelöscht, wenn Ihr Konto wiederhergestellt wird.
 - **Gesetzliche Pflichten**: Bestimmte Daten können länger aufbewahrt werden, wenn das Gesetz es verlangt: [ZU ERGÄNZEN: allfällige gesetzliche Aufbewahrungsfristen].
 
 ## 8. Sicherheit
