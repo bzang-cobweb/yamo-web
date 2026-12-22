@@ -8,6 +8,7 @@ use Modules\Auth\Support\Masks;
 use Modules\Notification\Support\StatusBox;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Resources\BookingResource;
+use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Support\BookingCache;
@@ -97,8 +98,8 @@ class BookingThreadDetailsService
             $revealed = $booking->isAccepted();
             $contact = $mine
                 // Le téléphone seul, plus l'e-mail (« supprimer l'email de l'annonce », décision 2026-12-19-telephone-sans-email).
-                ? $this->contactLines(null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, null)
-                : $this->contactLines('member', $booking->user, $revealed ? $booking->user?->phone : null, null);
+                ? $this->contactLines(null, null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, null)
+                : $this->contactLines('member', $booking->user, self::memberLink($booking), $revealed ? $booking->user?->phone : null, null);
             if (! $revealed) {
                 $contact[] = ['key' => 'contact', 'label' => __('offer::booking.lines.contact'), 'value' => __('offer::booking.contact_after_acceptance')];
             }
@@ -164,20 +165,34 @@ class BookingThreadDetailsService
     }
 
     /**
+     * La page du client ; suspendu, `null`, sauf pendant un séjour : son panneau, avec cette réservation qui l'ouvre
+     * (décision 2026-12-22-membre-suspendu-sans-lien-profil).
+     */
+    private static function memberLink(Booking $booking): ?string
+    {
+        $guest = $booking->user;
+        if ($guest === null || ! $booking->opensMember($guest)) {
+            return null;
+        }
+
+        return '/members/'.$guest->getKey().($guest->isSuspended() ? '?booking='.$booking->getKey() : '');
+    }
+
+    /**
      * Le nom (avec le lien de sa page, si `$role` est donné), le téléphone et l'e-mail ; une ligne sans valeur
      * est omise. Le téléphone et l'e-mail sont affichés masqués, leur lien (`tel:`, `mailto:`) garde la vraie valeur
      * pour appeler ou écrire (décision 2026-11-27-email-telephone-masques).
      *
      * @return list<array{key: string, label: string, value: string, link?: string}>
      */
-    private function contactLines(?string $role, ?User $person, ?string $phone, ?string $email): array
+    private function contactLines(?string $role, ?User $person, ?string $link, ?string $phone, ?string $email): array
     {
         $line = fn (string $key, ?string $value, ?string $link = null): ?array => $value === null || $value === ''
             ? null
             : ['key' => $key, 'label' => __('offer::booking.lines.'.$key), 'value' => $value, ...($link === null ? [] : ['link' => $link])];
 
         return array_values(array_filter([
-            $role === null || $person === null ? null : $line($role, (string) $person->display_name, '/members/'.$person->getKey()),
+            $role === null || $person === null ? null : $line($role, (string) $person->display_name, $link),
             $phone === null || $phone === '' ? null : $line('phone', Masks::phone($phone), 'tel:'.$phone),
             // Écrire sur WhatsApp au même numéro (décision 2026-12-02-whatsapp-itineraire).
             $phone === null || $phone === '' || preg_replace('/\D/', '', $phone) === '' ? null : $line('whatsapp', __('offer::booking.lines.whatsapp_write'), 'https://wa.me/'.preg_replace('/\D/', '', $phone)),

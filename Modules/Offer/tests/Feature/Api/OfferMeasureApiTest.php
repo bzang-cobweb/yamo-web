@@ -178,8 +178,29 @@ class OfferMeasureApiTest extends TestCase
         $this->assertNotEmpty(array_filter($panel['facts'], fn (array $fact): bool => str_starts_with((string) ($fact['link'] ?? ''), 'tel:')));
         $this->assertSame([], $panel['links']);
 
+        // Plus aucun lien vers son profil : la fiche de son annonce, les pages de ses réservations et leurs fils ; le séjour en
+        // cours garde son panneau, pour le téléphone (décision 2026-12-22-membre-suspendu-sans-lien-profil).
+        $block = function (User $reader, Booking $booking, string $key): array {
+            $page = $this->api($reader, 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data');
+
+            return (array) collect($page['data'] ?? $page)->firstWhere('key', $key);
+        };
+        $profile = '/members/'.$host->getKey();
+        $this->assertStringNotContainsString($profile.'"', json_encode($this->api($guest, 'GET', '/offers/'.$offer->getKey())->assertOk()->json(), JSON_UNESCAPED_SLASHES));
+        foreach ([$upcoming, $past] as $booking) {
+            $this->assertSame(['paul.etoa', null], [$block($guest, $booking, 'group-host')['description'], $block($guest, $booking, 'group-host')['link'] ?? null]);
+        }
+        $this->assertSame([$profile.'?booking='.$today->getKey(), 'sheet'], [$block($guest, $today, 'group-host')['link'], $block($guest, $today, 'group-host')['opens_in']]);
+        $this->assertNull($block($otherHost, $asGuest, 'group-contact')['link'] ?? null);
+        foreach ([[$guest, $upcoming], [$guest, $today], [$otherHost, $asGuest]] as [$reader, $booking]) {
+            $thread = $this->api($reader, 'GET', '/conversations/'.$booking->conversations()->first()->uuid)->assertOk()->json();
+            $this->assertStringNotContainsString($profile, json_encode($thread, JSON_UNESCAPED_SLASHES));
+        }
+
         // Réactivé : le client du séjour en cours l'apprend ; les annulées ne reviennent pas.
         app(SuspensionService::class)->reactivate($host->fresh());
+        $this->assertSame($profile.'?booking='.$upcoming->getKey(), $block($guest, $upcoming, 'group-host')['link']);
+        $this->assertStringContainsString($profile.'"', json_encode($this->api($guest, 'GET', '/offers/'.$offer->getKey())->assertOk()->json(), JSON_UNESCAPED_SLASHES));
         $this->assertStringStartsWith("paul.etoa est de nouveau joignable dans l'app.", $last($today));
         $this->assertSame(BookingStatusEnum::CANCELLED, $status($upcoming));
         Notification::assertSentToTimes($guest, MemberNotice::class, 4);

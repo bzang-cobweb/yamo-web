@@ -643,6 +643,21 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
+    /** Acceptée et pas terminée : les deux parties gardent leurs coordonnées, même si l'une est suspendue. */
+    public function isOngoingStay(): bool
+    {
+        return $this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted();
+    }
+
+    /**
+     * Le panneau de `$person` (son téléphone) s'ouvre depuis elle : suspendu, seulement acceptée et pas terminée (décision
+     * 2026-12-22-membre-suspendu-sans-lien-profil).
+     */
+    public function opensMember(User $person): bool
+    {
+        return ! $person->isSuspended() || $this->isOngoingStay();
+    }
+
     /**
      * Annulée par l'équipe : un des deux comptes est suspendu ou fermé (contrat 2026-12-22-suspension-et-reservations).
      */

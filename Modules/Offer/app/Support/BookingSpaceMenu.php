@@ -345,7 +345,7 @@ final class BookingSpaceMenu
             }
             // Le client, avec cette réservation : son panneau en tire son rôle (sa seule note comme client) et, acceptée, son
             // téléphone (décisions 2026-12-19-panneau-membre-note-du-role et 2026-12-19-telephone-de-cette-reservation).
-            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink.(str_starts_with($memberLink, '/members/') ? '?booking='.$booking->getKey() : '') : null;
+            $link = $group === 'contact' && $memberLink !== null && str_starts_with($memberLink, '/') ? $memberLink.(str_starts_with($memberLink, '/members/') && ! str_contains($memberLink, '?') ? '?booking='.$booking->getKey() : '') : null;
             // Le client : sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
             $opens = $link === null ? ['info' => true] : ['link' => $link, ...(str_starts_with($link, '/members/') ? ['opens_in' => 'sheet'] : [])];
             // Les dates de sa demande en attente : le bloc ouvre « Modifier » dans un panneau (décision
@@ -413,7 +413,8 @@ final class BookingSpaceMenu
         if ($host === null) {
             return [];
         }
-        $visible = Gate::forUser($user)->allows('viewMember', $host);
+        // Suspendu : son nom seul, sauf pendant un séjour, pour son téléphone (décision 2026-12-22-membre-suspendu-sans-lien-profil).
+        $visible = Gate::forUser($user)->allows('viewMember', $host) && $booking->opensMember($host);
 
         // Sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
         return [['key' => 'group-host', 'label' => (string) __('offer::booking.space.host'), 'description' => (string) $host->display_name, ...($visible ? ['link' => '/members/'.$host->getKey().'?booking='.$booking->getKey(), 'opens_in' => 'sheet'] : ['info' => true])]];

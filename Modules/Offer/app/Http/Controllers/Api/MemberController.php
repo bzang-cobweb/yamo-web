@@ -12,7 +12,6 @@ use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
-use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
@@ -35,7 +34,7 @@ class MemberController
         // Sauf depuis une réservation acceptée entre eux encore en cours, pour son téléphone (contrat
         // 2026-12-22-suspension-et-reservations) : un séjour commencé continue.
         $booking = self::booking($request, $viewer, $member);
-        $staying = $booking?->status === BookingStatusEnum::ACCEPTED && ! $booking->isCompleted();
+        $staying = $booking?->isOngoingStay() === true;
         abort_if($member->isSuspended() && ! $staying && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
         // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux encore en cours (en

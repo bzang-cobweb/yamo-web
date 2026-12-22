@@ -27,17 +27,22 @@ final class ActorData
             'initials' => (string) $user->initials,
             'photo' => MediaUrl::onRequestHost($user->publicAvatarUrl('list')),
             'online' => (bool) $user->is_online,
-            'link' => $viewer === null ? '/members/'.$user->getKey() : self::link($user, $viewer),
+            'link' => self::link($user, $viewer),
         ];
     }
 
     /**
      * Le lien vers la page de `$member`, si `$viewer` a le droit de la voir (la garde `viewMember`, décision
-     * 2026-12-07-visibilite-du-profil) ; sinon vide : le nom s'affiche sans lien.
+     * 2026-12-07-visibilite-du-profil) ; sinon vide : le nom s'affiche sans lien. Suspendu, vide aussi : sa page ne s'ouvre
+     * plus (décision 2026-12-22-membre-suspendu-sans-lien-profil).
      */
-    public static function link(User $member, User $viewer): string
+    public static function link(User $member, ?User $viewer): string
     {
-        return Gate::forUser($viewer)->allows('viewMember', $member) ? '/members/'.$member->getKey() : '';
+        if ($member->isSuspended()) {
+            return '';
+        }
+
+        return $viewer === null || Gate::forUser($viewer)->allows('viewMember', $member) ? '/members/'.$member->getKey() : '';
     }
 
     /**
