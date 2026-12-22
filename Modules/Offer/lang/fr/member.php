@@ -19,8 +19,8 @@ return [
     'offers' => 'Annonces',
     'offers_empty' => 'Aucun bien publié.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
-    'summary_rating' => 'Note client :rating',
-    'summary_host_rating' => 'Note annonceur :rating',
+    'summary_rating' => 'Note :rating',
+    'summary_no_rating' => 'Pas encore de note',
     'summary_identified' => 'Identifié',
     'summary_since' => 'Membre depuis :date',
     // Dans le panneau d'un membre, vers sa page (« ajoute le lien voir le profil dans le panneau »).

@@ -113,10 +113,12 @@ class MemberBlockApiTest extends TestCase
         $this->assertFalse($question->fresh()->acceptsMessages('question'));
         // Leur réservation continue : son panneau, ouvert depuis elle, s'ouvre encore.
         $this->api($guest, 'GET', "/members/{$host->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk();
-        // L'hôte, qui a bloqué, ouvre le client depuis la réservation : le panneau normal, sans lien en bas ; sur sa page,
-        // « Débloquer ».
+        // L'hôte, qui a bloqué, ouvre le client depuis la réservation : le panneau normal, sans « Voir le profil »
+        // (« enlever le lien voir profil si on a bloqué le membre ») ; sur sa page, « Débloquer ».
         $panel = $this->api($host, 'GET', "/members/{$guest->getKey()}?panel=1&booking={$booking->getKey()}")->assertOk()->json('data');
-        $this->assertSame([['Voir le profil'], null], [array_column($panel['links'], 'label'), $panel['report']]);
+        $this->assertSame([[], null], [$panel['links'], $panel['report']]);
+        // Pareil hors réservation (« Annonceur », « Client » depuis une annonce).
+        $this->assertSame([], $this->api($host, 'GET', "/members/{$guest->getKey()}?panel=1")->assertOk()->json('data.links'));
         $this->assertSame(['Débloquer'], array_column($this->api($host, 'GET', "/members/{$guest->getKey()}")->assertOk()->json('data.links'), 'label'));
 
         // En cours et acceptée : son téléphone, pour se joindre.

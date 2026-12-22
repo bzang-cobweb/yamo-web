@@ -9,6 +9,8 @@
 - **« Accepter » et « Refuser »** : la ligne du client (note, identifié, membre depuis ; plus le nombre de séjours) est centrée sous son nom ; puis, à
   gauche, les dates, les voyageurs et le total (« les infos du membre doivent juste être sous la ligne du nom du membre
   avec le même alignement »).
+- **Sa note** : toujours dite pour un client, « Note 4,8 (1) », « Note 5 (1) » ou « Pas encore de note » (« comme j'ai enlevé le
+  nombre de séjours, mettre la note du client qui réserve »).
 - **Avis** : la même ligne sous le nom, quand une personne est en tête (« faire pareil pour les formulaires sur les avis en
   mettant les infos du membre après le nom ») ; un annonceur y a sa note d'annonceur, pas celle de client.
 - **Motif** : ces lignes se parcourent pour décider, et tombent au même endroit que les champs dessous.

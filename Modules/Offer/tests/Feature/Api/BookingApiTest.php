@@ -458,7 +458,7 @@ class BookingApiTest extends TestCase
         $this->assertNotEmpty($accepting['navigation_subtitle']);
         $this->assertStringNotContainsString((string) $accepting['navigation_subtitle'], (string) $accepting['subtitle']);
         // La photo, le nom et la ligne du client sont centrés ; le reste, en sous-titre, à gauche (demande du 2026-12-22).
-        $this->assertSame(['Membre depuis '.$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), 'start'], [$accepting['avatar']['subtitle'], $accepting['title_align']]);
+        $this->assertSame(['Pas encore de note · Membre depuis '.$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), 'start'], [$accepting['avatar']['subtitle'], $accepting['title_align']]);
         $refusing = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data');
         $this->assertSame([$accepting['avatar'], $accepting['subtitle'], 'start'], [$refusing['avatar'], $refusing['subtitle'], $refusing['title_align']]);
         // Sous les dates, les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).

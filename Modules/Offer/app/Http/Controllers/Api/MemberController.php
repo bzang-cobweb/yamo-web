@@ -71,9 +71,10 @@ class MemberController
         if ($request->boolean('panel')) {
             // Ni « Signaler » ni « Bloquer » dans son panneau (« enlever les liens signaler et bloquer dans le panneau membre ») :
             // « Voir le profil » ouvre sa page, où ils sont (« ajoute le lien voir le profil dans le panneau »), pour un autre
-            // compte connecté qui peut la voir.
+            // compte connecté qui peut la voir ; rien entre deux membres en blocage, dans un sens ou dans l'autre (« enlever le
+            // lien voir profil si on a bloqué le membre »).
             $profile['report'] = null;
-            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! $member->isSuspended() && ! MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey())
+            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! $member->isSuspended() && ! MemberBlock::between((int) $viewer->getKey(), (int) $member->getKey())
                 ? [['label' => (string) __('offer::member.view_profile'), 'link' => '/members/'.$member->getKey(), 'opens_in' => AppScreen::PAGE]]
                 : [];
         }

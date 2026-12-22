@@ -31,6 +31,7 @@ Le blocage vaut **dans les deux sens** : l'un a bloqué l'autre, et ni l'un ni l
 | | Celui qui bloque | Celui qui est bloqué |
 |---|---|---|
 | La page de l'autre | le minimum (photo, nom, « Depuis », « Identifié »), « Vous avez bloqué ce membre. » et « Débloquer » | ne s'ouvre plus : « Ce profil n'est plus disponible. », comme un compte suspendu |
+| Le panneau de l'autre (« Client », « Annonceur ») | sans « Voir le profil » | pareil |
 | Les annonces de l'autre | retirées des listes (accueil, recherche, carrousels) ; leur page dit « Plus disponible » à la place de « Réserver » | pareil |
 | Une annonce de l'autre en favori | reste, marquée « Plus disponible » | pareil |
 | Nouvelle demande de réservation | impossible | impossible |
@@ -41,7 +42,7 @@ Le blocage vaut **dans les deux sens** : l'un a bloqué l'autre, et ni l'un ni l
 
 - **Les réservations déjà faites continuent**, quel que soit leur état, avec leur fil de messages : un séjour en cours
   doit pouvoir se dérouler. Ouvert depuis une de leurs réservations **encore en cours** (en attente, ou acceptée et pas
-  terminée), le panneau de l'autre reste normal, téléphone compris ; terminée, refusée, annulée ou expirée, le blocage
+  terminée), le panneau de l'autre reste normal, téléphone compris, mais sans « Voir le profil » ; terminée, refusée, annulée ou expirée, le blocage
   s'applique aussi depuis elle.
 - Les avis déjà laissés restent.
 - Deux membres qui administrent le même partenaire continuent à se voir dans son espace et son fil.

@@ -169,7 +169,8 @@ class MemberProfile
     /**
      * L'autre partie de `$booking` en une ligne, sous son nom, pour lui répondre ou pour un avis (décisions
      * 2026-12-10-repondre-profil-client et 2026-12-22-entete-a-gauche) : la note de son rôle s'il en a, « Identifié » s'il
-     * l'est, depuis quand il est membre — « Note client 4,3 (1) · Identifié · Membre depuis nov. 2026 ». Pas le nombre de
+     * l'est, depuis quand il est membre — « Note 4,3 (1) · Identifié · Membre depuis nov. 2026 » ;
+     * un client sans note : « Pas encore de note ». Pas le nombre de
      * ses séjours : il est dans son panneau.
      */
     public function summary(User $member, string $locale, ?Booking $booking = null): string
@@ -178,7 +179,13 @@ class MemberProfile
         $rating = $advertiser ? self::hostRating($member) : self::guestRating($member);
 
         return implode(' · ', array_filter([
-            (int) ($rating->total ?? 0) > 0 ? __($advertiser ? 'offer::member.summary_host_rating' : 'offer::member.summary_rating', ['rating' => self::rating((float) $rating->average, (int) $rating->total, $locale)], $locale) : null,
+            match (true) {
+                // « Note 5 (1) » : ni le rôle, ni une décimale nulle (demande du 2026-12-22).
+                (int) ($rating->total ?? 0) > 0 => __('offer::member.summary_rating', ['rating' => preg_replace('/[.,]0(?= \()/', '', self::rating((float) $rating->average, (int) $rating->total, $locale))], $locale),
+                // Un client sans note : on le dit, pour décider (demande du 2026-12-22).
+                ! $advertiser => __('offer::member.summary_no_rating', [], $locale),
+                default => null,
+            },
             $member->isIdentified() ? __('offer::member.summary_identified', [], $locale) : null,
             $member->created_at === null ? null : __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale),
         ]));
