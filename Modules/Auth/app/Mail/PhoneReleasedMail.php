@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Mail;
 
+use App\Support\SharedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -28,6 +29,10 @@ class PhoneReleasedMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'auth::mail.phone-released');
+        return SharedMail::content(
+            (string) __('auth::phone.released.intro', ['phone' => $this->maskedPhone, 'app' => config('app.name')]),
+            (string) __('auth::phone.released.why'),
+            (string) __('auth::phone.released.again'),
+        );
     }
 }

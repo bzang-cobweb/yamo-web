@@ -2,10 +2,12 @@
 
 namespace Modules\Auth\Mail;
 
+use App\Support\SharedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\HtmlString;
 
 /**
  * E-mail du code de vérification, dans la langue de la requête. Envoyé tout de
@@ -24,6 +26,12 @@ class VerificationCodeMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'auth::mail.verification-code');
+        return SharedMail::content(
+            (string) __('auth::verification.mail.intro', ['app' => config('app.name')]),
+            // Le code en grand ; en texte brut, le code seul.
+            new HtmlString('<strong style="font-size: 28px; letter-spacing: 4px;">'.e($this->code).'</strong>'),
+            (string) __('auth::verification.mail.expires', ['minutes' => $this->minutes]),
+            (string) __('auth::verification.mail.ignore'),
+        );
     }
 }

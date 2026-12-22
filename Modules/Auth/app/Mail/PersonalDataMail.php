@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Mail;
 
+use App\Support\SharedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -28,7 +29,10 @@ class PersonalDataMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'auth::mail.personal-data');
+        return SharedMail::content(
+            (string) __('auth::privacy.data.mail.intro', ['app' => config('app.name')]),
+            (string) __('auth::privacy.data.mail.ignore'),
+        );
     }
 
     /**

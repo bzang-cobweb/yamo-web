@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Mail;
 
+use App\Support\SharedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -27,6 +28,9 @@ class EmailChangedMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'auth::mail.email-changed');
+        return SharedMail::content(
+            (string) __('auth::email.changed.intro', ['email' => $this->maskedEmail, 'app' => config('app.name')]),
+            (string) __('auth::email.changed.not_you'),
+        );
     }
 }
