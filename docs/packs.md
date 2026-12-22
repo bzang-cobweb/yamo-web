@@ -64,10 +64,14 @@ Chaque achat est un **abonnement** ; le pack, lui, reste le même d'un renouvell
 les derniers jours (7 par défaut, réglés dans « Application ») et une fois le pack terminé. Prolonger un pack en cours
 allonge sa fin, aucun jour n'est perdu ; prolonger un pack terminé en recommence un le jour de la validation.
 
+Un pack n'a qu'**un paiement en attente à la fois** : tant qu'il n'est pas traité, « Prolonger » n'est plus proposé. Le membre
+peut quand même acheter un autre pack.
+
 ### Les rappels
 
-Chaque matin à 10 h, un message part à celui qui gère le pack, par e-mail et SMS selon son réglage « Rappels », et s'ajoute à
-la conversation du pack :
+Chaque matin à 10 h, un message part à **une seule personne** par pack : celle qui a pris le dernier abonnement, sinon une autre
+qui le gère. Il part par e-mail et SMS selon son réglage « Rappels », et s'écrit toujours dans le fil du pack, même si elle a
+coupé les deux :
 
 | Message | Quand |
 |---|---|
@@ -75,14 +79,17 @@ la conversation du pack :
 | **Se termine aujourd'hui** | le dernier jour du pack |
 | **Paiement en attente** | 3 jours après la demande d'un premier pack resté impayé : le montant et la référence |
 
-Pour une mise en avant, le texte dit laquelle (« À la une », « En vedette dans la région »…) : une annonce peut en avoir deux.
+- **Une fois chacun.** Un pack prolongé reçoit de nouveau les deux premiers pour sa nouvelle fin. Rien ne part après la fin.
+- **Prolongation impayée** : les deux premiers donnent le montant et la référence, au lieu de proposer de prolonger.
+- **Ce que dit le texte** : le nombre d'annonces du pack, sans leur liste ; pour une mise en avant, laquelle (« À la une »,
+  « En vedette dans la région »…), car une annonce peut en avoir deux.
+- **Aucun rappel** pour un compte suspendu, une mise en avant dont l'annonce a été archivée, supprimée ou désactivée, ou un
+  partenaire qui n'est pas publié.
+
 Dans « Messages », la carte commence par « Abonnement · Rappel » tant que le rappel est le dernier message.
 
-Chacun part une fois. Un pack prolongé reçoit de nouveau les deux premiers pour sa nouvelle fin ; si sa prolongation attend
-le paiement, ils donnent le montant et la référence. Rien ne part pour un compte suspendu, ni pour une mise en avant dont
-l'annonce a été archivée, supprimée ou désactivée.
-
-Une demande impayée n'est jamais annulée d'office : l'équipe la valide ou la refuse, ou le membre la supprime.
+Une demande impayée n'est jamais annulée d'office : l'équipe la valide ou la refuse. Le membre peut supprimer lui-même un
+premier pack impayé, pas la prolongation d'un pack en cours.
 
 ### Ce qui arrive à l'annonce
 
@@ -128,10 +135,10 @@ attente, refusé, terminé, en pause), par type, par pays, par membre, ou sur le
 - ses annonces, dans un onglet (une ligne ouvre l'annonce), ou un lien vers son partenaire ;
 - tous ses abonnements : en ouvrir un pour valider ou refuser son paiement. Depuis un abonnement, « Voir le pack » ramène ici.
 
-**« Rappeler »**, sur la fiche d'un pack ou d'un abonnement en attente, envoie le rappel tout de suite : un paiement attendu,
-un pack dans ses derniers jours. Le bouton montre d'abord à qui, le texte et la date du dernier rappel. Un
-rappel par jour et par pack au plus, celui du matin compris : le bouton est ensuite grisé jusqu'au lendemain. Le message du
-matin ne part plus pour la même fin ou le même achat.
+**« Rappeler »**, sur la fiche d'un pack ou d'un abonnement en attente, envoie le rappel tout de suite. Il est proposé quand un
+paiement est attendu, même pour un pack terminé, ou dans les derniers jours d'un pack. Le bouton montre d'abord à qui, le
+texte et la date du dernier rappel. **Un rappel par jour et par pack au plus**, celui du matin compris : le bouton est ensuite
+grisé jusqu'au lendemain. Le message du matin ne part plus pour la même fin ou le même achat.
 
 La fiche se consulte seulement : c'est son détenteur qui achète, renomme ou supprime un pack, dans l'app. Un pack en cours
 ne se supprime pas.
@@ -147,7 +154,7 @@ message le fait repartir.
 
 ### Qui peut quoi
 
-| Droit | Voir les packs | Répondre aux messages |
+| Droit | Voir les packs | Répondre aux messages, rappeler |
 |---|---|---|
 | Voir les abonnements | oui | non |
 | Voir et modifier les abonnements | oui | oui |
