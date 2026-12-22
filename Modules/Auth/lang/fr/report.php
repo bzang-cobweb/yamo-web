@@ -79,6 +79,7 @@ return [
         'sent' => "Message envoyé à l'équipe.",
         // Le back-office.
         'list' => 'Messages',
+        'reporter' => 'Membre signaleur',
         'reply' => 'Répondre',
         'reply_field' => 'Votre réponse',
         'reply_help' => "Envoyée à l'auteur du signalement, signée « Stay ». Ne dites pas la mesure prise.",

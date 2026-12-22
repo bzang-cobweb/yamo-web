@@ -77,6 +77,7 @@ return [
         'send' => 'Senden',
         'sent' => 'Nachricht an das Team gesendet.',
         'list' => 'Nachrichten',
+        'reporter' => 'Meldendes Mitglied',
         'reply' => 'Antworten',
         'reply_field' => 'Ihre Antwort',
         'reply_help' => 'An die meldende Person gesendet, unterzeichnet mit „Stay“. Nennen Sie nicht die ergriffene Maßnahme.',

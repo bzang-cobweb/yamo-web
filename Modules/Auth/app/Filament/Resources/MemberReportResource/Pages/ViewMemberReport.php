@@ -105,11 +105,11 @@ class ViewMemberReport extends ViewRecord
     private function messagesAction(): Action
     {
         $action = Action::make('messages')
-            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::report.thread.list'), self::unread($record)))
+            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::report.thread.reporter'), self::unread($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
             ->color(fn (MemberReport $record): string => self::unread($record) > 0 ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => Auth::user()?->can('update', $record) ?? false)
-            ->modalHeading(fn (MemberReport $record): string => __('auth::report.thread.list').' · '.($record->reporter?->display_name ?? ''))
+            ->modalHeading(fn (MemberReport $record): string => __('auth::report.thread.reporter').' · '.($record->reporter?->display_name ?? ''))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
             ->action(function (MemberReport $record, array $data): void {
                 $by = Auth::user();

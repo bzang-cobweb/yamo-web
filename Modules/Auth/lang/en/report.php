@@ -77,6 +77,7 @@ return [
         'send' => 'Send',
         'sent' => 'Message sent to the team.',
         'list' => 'Messages',
+        'reporter' => 'Reporting member',
         'reply' => 'Reply',
         'reply_field' => 'Your reply',
         'reply_help' => 'Sent to the reporter, signed “Stay”. Do not disclose the action taken.',
