@@ -123,11 +123,33 @@ Votre photo de profil est montrée, sauf si vous choisissez de la cacher.
 
 Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés aux autres membres.
 
-## 11. Publications payantes
+## 11. Publications et mises en avant payantes
 
-:app peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
+:app peut rendre payants l'affichage d'une annonce ou d'un partenaire, et leur mise en avant. Si c'est le cas, le prix, la durée et les conditions vous sont indiqués dans l'application avant tout paiement.
 
-Une publication payante s'achète sous forme de pack : un nombre d'annonces, pour une durée. Ce que deviennent vos packs si votre compte est suspendu ou supprimé est expliqué à la section 13.
+### Ce que vous achetez
+
+- **Un pack d'annonces** : l'affichage d'un nombre d'annonces, pour une durée.
+- **L'abonnement d'un partenaire** : l'affichage d'un partenaire, pour une durée.
+- **Une mise en avant** : « À la une » ou « En vedette dans la région » pour une annonce, « En vedette » pour un partenaire. Elle s'achète en plus, pour une seule annonce ou un seul partenaire, et n'a d'effet que tant que cette annonce ou ce partenaire est affiché.
+
+### Paiement et durée
+
+- Le paiement se fait en dehors de l'application, avec la référence que nous vous donnons.
+- La durée commence le jour où nous validons votre paiement. Si nous ne pouvons pas le valider, nous vous en donnons la raison.
+- Rien n'est renouvelé automatiquement. Si vous prolongez avant la fin, la durée achetée s'ajoute à celle qui reste.
+
+### Ce qu'une mise en avant ne garantit pas
+
+Les places sur l'écran d'accueil sont limitées. Quand il y a plus de mises en avant que de places, elles sont tirées au hasard à chaque affichage : la vôtre n'apparaît donc pas à chaque fois.
+
+:app ne garantit aucun nombre de vues, de clics, de demandes ou de réservations.
+
+### Ce qui y met fin avant son terme
+
+Une annonce archivée, supprimée, ou désactivée par :app parce qu'elle ne respecte pas ces conditions, quitte son pack et perd sa mise en avant. Sa place dans le pack redevient libre pour une autre annonce. Les jours restants de la mise en avant ne sont pas remboursés, sauf si la loi l'exige.
+
+Ce que deviennent vos packs si votre compte est suspendu ou supprimé est expliqué à la section 13.
 
 ## 12. Règles de conduite
 

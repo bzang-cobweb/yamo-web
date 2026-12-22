@@ -123,11 +123,33 @@ Your profile photo is shown, unless you choose to hide it.
 
 Your home address and your emergency contact are never shown to other members.
 
-## 11. Paid listings
+## 11. Paid display and promotion
 
-:app may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
+:app may charge for displaying a listing or a partner, and for promoting them. If so, the price, the duration and the conditions are shown to you in the app before any payment.
 
-Paid listings are bought as a pack: a number of listings, for a period. Section 13 explains what happens to your packs if your account is suspended or deleted.
+### What you buy
+
+- **A listing pack**: the display of a number of listings, for a period.
+- **A partner's subscription**: the display of one partner, for a period.
+- **A promotion**: "Featured" or "Featured in the region" for a listing, "Featured" for a partner. It is bought in addition, for a single listing or a single partner, and only has an effect while that listing or partner is displayed.
+
+### Payment and duration
+
+- Payment is made outside the app, with the reference we give you.
+- The period starts on the day we validate your payment. If we cannot validate it, we tell you why.
+- Nothing is renewed automatically. If you extend before the end, the period you buy is added to the time left.
+
+### What a promotion does not guarantee
+
+Places on the home screen are limited. When there are more promotions than places, they are drawn at random each time the screen is displayed, so yours does not appear every time.
+
+:app does not guarantee any number of views, clicks, requests or bookings.
+
+### What ends it early
+
+A listing that is archived, deleted, or deactivated by :app because it does not comply with these terms leaves its pack and loses its promotion. Its place in the pack becomes free for another listing. The remaining days of the promotion are not refunded, unless the law requires it.
+
+Section 13 explains what happens to your packs if your account is suspended or deleted.
 
 ## 12. Rules of conduct
 

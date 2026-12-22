@@ -123,11 +123,33 @@ Ihr Profilfoto wird angezeigt, es sei denn, Sie entscheiden sich, es zu verberge
 
 Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt.
 
-## 11. Kostenpflichtige Veröffentlichungen
+## 11. Kostenpflichtige Anzeige und Hervorhebung
 
-:app kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
+:app kann die Anzeige eines Inserats oder eines Partners sowie deren Hervorhebung kostenpflichtig machen. In diesem Fall werden Ihnen der Preis, die Dauer und die Bedingungen vor jeder Zahlung in der App angezeigt.
 
-Eine kostenpflichtige Veröffentlichung wird als Paket gekauft: eine Anzahl Inserate für eine bestimmte Dauer. Was mit Ihren Paketen geschieht, wenn Ihr Konto gesperrt oder gelöscht wird, steht in Abschnitt 13.
+### Was Sie kaufen
+
+- **Ein Inserate-Paket**: die Anzeige einer Anzahl Inserate für eine bestimmte Dauer.
+- **Das Abonnement eines Partners**: die Anzeige eines Partners für eine bestimmte Dauer.
+- **Eine Hervorhebung**: „Hervorgehoben“ oder „In der Region hervorgehoben“ für ein Inserat, „Hervorgehoben“ für einen Partner. Sie wird zusätzlich gekauft, für ein einziges Inserat oder einen einzigen Partner, und wirkt nur, solange dieses Inserat oder dieser Partner angezeigt wird.
+
+### Zahlung und Dauer
+
+- Die Zahlung erfolgt außerhalb der App, mit der Referenz, die wir Ihnen geben.
+- Die Dauer beginnt an dem Tag, an dem wir Ihre Zahlung bestätigen. Können wir sie nicht bestätigen, nennen wir Ihnen den Grund.
+- Nichts wird automatisch verlängert. Verlängern Sie vor dem Ende, wird die gekaufte Dauer an die verbleibende Zeit angehängt.
+
+### Was eine Hervorhebung nicht garantiert
+
+Die Plätze auf dem Startbildschirm sind begrenzt. Gibt es mehr Hervorhebungen als Plätze, werden sie bei jeder Anzeige zufällig ausgewählt: Ihre erscheint daher nicht jedes Mal.
+
+:app garantiert keine bestimmte Anzahl von Ansichten, Klicks, Anfragen oder Buchungen.
+
+### Was sie vorzeitig beendet
+
+Ein Inserat, das archiviert, gelöscht oder von :app deaktiviert wird, weil es gegen diese Bedingungen verstößt, verlässt sein Paket und verliert seine Hervorhebung. Sein Platz im Paket wird für ein anderes Inserat frei. Die verbleibenden Tage der Hervorhebung werden nicht erstattet, es sei denn, das Gesetz verlangt es.
+
+Was mit Ihren Paketen geschieht, wenn Ihr Konto gesperrt oder gelöscht wird, steht in Abschnitt 13.
 
 ## 12. Verhaltensregeln
 
