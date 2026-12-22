@@ -26,17 +26,17 @@ return [
     ],
     // La première ligne de chaque fil.
     'issued' => [
+        // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
+        'warning_direct' => "L'équipe Stay a constaté un manquement à nos règles sur votre compte : « :reason ».\n\n:rule\n\nSi cela se reproduit, votre compte pourra être suspendu ou fermé.",
+        'offer_deactivated_direct' => "L'équipe Stay a constaté que votre annonce « :title » ne respecte pas nos règles : « :reason ».\n\n:rule\n\nElle est désactivée : elle n'est plus visible ni réservable. Vous pouvez la modifier ; seule l'équipe peut la remettre en ligne. Répondez ici une fois corrigée, ou pour vous expliquer.",
+        'suspended_direct' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles : « :reason ».\n\n:rule\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
+        'closed_direct' => "L'équipe Stay a fermé votre compte pour manquement à nos règles : « :reason ».\n\n:rule\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
         'warning' => "Votre compte a été signalé à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nSi cela se reproduit, votre compte pourra être suspendu ou fermé.",
         'offer_deactivated' => "Votre annonce « :title » a été signalée à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nElle est désactivée : elle n'est plus visible ni réservable. Vous pouvez la modifier ; seule l'équipe peut la remettre en ligne. Répondez ici une fois corrigée, ou pour vous expliquer.",
         'suspended' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles : « :reason ».\n\n:rule\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
         'suspended_without_report' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles.\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
         'closed' => "Après examen d'un signalement, l'équipe Stay a fermé votre compte pour manquement à nos règles : « :reason ».\n\n:rule\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
         'closed_without_report' => "L'équipe Stay a fermé votre compte pour manquement à nos règles.\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
-    ],
-    // Le message de l'équipe, prérempli au back-office.
-    'default_message' => [
-        'warning' => 'Merci de respecter ces règles à l\'avenir. Vous pouvez nous répondre ici si vous souhaitez vous expliquer.',
-        'offer_deactivated' => 'Corrigez votre annonce, puis écrivez-nous ici : nous la vérifierons.',
     ],
     // La fin d'une mesure.
     'ended' => [
@@ -79,12 +79,17 @@ return [
     // « Marquer traité ».
     // La fiche d'un membre au back-office.
     'admin' => [
+        'rule' => 'Règle enfreinte',
+        'rule_help' => 'Rappelée au membre dans son fil.',
+        'rule_optional_help' => 'Facultative : rappelée au membre dans son fil ; sans elle, « pour manquement à nos règles ».',
+        'warn' => 'Avertir',
+        'warned' => 'Avertissement envoyé.',
+        'deactivate' => 'Désactiver',
+        'deactivated' => 'Annonce désactivée.',
         'tab' => 'Mesures',
         'warnings' => 'Avertissements',
         'closed_at' => 'Fermé par l\'équipe le',
     ],
-    'member_message' => 'Message au membre',
-    'member_message_help' => 'Envoyé au membre signalé après le rappel de la règle enfreinte, signé « Stay ».',
     'confirm_deletion' => 'Le compte sera fermé et ses réservations à venir annulées.',
     'deactivated_offers' => 'Annonces désactivées par l\'équipe',
     'reactivate' => 'Réactiver',

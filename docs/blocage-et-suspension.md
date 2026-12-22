@@ -97,10 +97,16 @@ Le membre signalé n'apprend jamais qui l'a signalé ni le texte du signalement.
 | Mesure | Pour | Ce qui se passe | Prévenu |
 |---|---|---|---|
 | Aucune | membre, annonce | rien | — |
-| Avertissement | membre, annonce | un fil « Avertissement » : la règle enfreinte, puis le message de l'équipe (prérempli, modifiable) ; il peut répondre, l'équipe lui répond depuis le signalement (« Membre signalé ») | e-mail ou SMS selon ses préférences |
+| Avertissement | membre, annonce | un fil « Avertissement » : un message automatique, avec la règle enfreinte (pas de texte de l'équipe à l'envoi) ; il peut répondre, l'équipe lui répond depuis le signalement (« Membre signalé ») | e-mail ou SMS selon ses préférences |
 | Annonce désactivée | annonce signalée | l'annonce passe au statut « Désactivée par l'équipe » : hors des listes, des packs et des annonces éligibles ; l'annonceur ne la publie plus, ne la duplique plus, ne la met plus dans un pack ; sa carte de « Mes annonces » ouvre sa page, où il la modifie et retrouve le fil dans « Messages » ; seule l'équipe la réactive (« Réactiver » sur sa fiche, elle repasse publiée, hors pack) | e-mail ou SMS selon ses préférences ; à la réactivation aussi |
 | Compte suspendu | membre, annonce | voir « Suspendre un compte » | e-mail obligatoire |
 | Compte supprimé | membre, annonce | après confirmation : le compte est fermé (plus de connexion, pas de récupération par lui-même), ses annonces désactivées, ses réservations à venir annulées (« Annulée par l'équipe » dans leur fil, l'autre membre prévenu), son e-mail et son numéro bloqués pour une réinscription, même après la purge ; l'équipe peut le restaurer pendant 30 jours (« Restaurer » sur sa fiche) | e-mail obligatoire : la règle enfreinte et comment contester |
+
+**Sans signalement**, l'équipe prend les mêmes mesures d'elle-même, avec les mêmes effets et les mêmes messages : sur la
+fiche d'un compte, « Avertir » (la règle enfreinte, obligatoire), « Suspendre » et « Supprimer » (la règle, facultative,
+rappelée au membre ; le motif interne reste caché) ; sur la fiche d'une annonce, « Désactiver » (la règle, obligatoire)
+puis « Réactiver ». Un bouton « Messages » sur ces fiches lit le fil du membre et lui répond, signé « Stay ». Le message
+automatique dit alors « L'équipe Stay a constaté un manquement à nos règles » au lieu de « Votre compte a été signalé ».
 
 « Contenu retiré » n'est plus proposé ; un ancien traitement garde ce libellé. Supprimer un compte depuis sa fiche au
 back-office le ferme de la même façon, sans motif. La fiche d'un membre a un onglet « Mesures » : ses avertissements, ses

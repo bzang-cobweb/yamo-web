@@ -10,6 +10,7 @@ use Livewire\Livewire;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
+use Modules\Auth\Filament\Resources\UserResource\Pages\EditUser;
 use Modules\Auth\Models\BlockedIdentifier;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\MemberReport;
@@ -69,7 +70,7 @@ class MemberMeasureTest extends AuthFilamentTestCase
         // Le bouton qui ouvre le panneau et celui qui l'envoie : « Traiter ».
         $this->assertSame('Traiter', Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])->instance()->getAction('handle')->getModalSubmitActionLabel());
         Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])
-            ->callAction('handle', data: ['action' => 'warning', 'member_message' => 'Merci de respecter ces règles.'])
+            ->callAction('handle', data: ['action' => 'warning'])
             ->assertHasNoActionErrors();
 
         $measure = MemberMeasure::query()->sole();
@@ -77,12 +78,12 @@ class MemberMeasureTest extends AuthFilamentTestCase
         $member = $report->reported;
         Notification::assertSentTo($member, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === "Avertissement de l'équipe Stay" && ! $notice->forced);
 
-        // Son fil : « Avertissement », le motif, la règle, puis le message de l'équipe ; il peut répondre.
+        // Son fil : « Avertissement », le motif, la règle ; le seul message automatique ; il peut répondre.
         $thread = $measure->conversationFor();
         $page = $this->api($member)->getJson('/api/v1/conversations/'.$thread->uuid)->assertOk()->json('data');
         $this->assertSame(['Avertissement', 'Fraude ou arnaque', 'Avertissement', 'Écrire'], [$page['title'], $page['type_label'], $page['tag']['label'], $page['link_label']]);
         $this->assertStringContainsString("on ne demande jamais de paiement, d'acompte", $page['history'][0]['message']);
-        $this->assertSame('Merci de respecter ces règles.', $page['history'][1]['message']);
+        $this->assertCount(1, $page['history']);
         $this->assertSame("Avertissement · Stay\nFraude ou arnaque", $measure->conversationCard(MemberMeasure::TOPIC, $member)['context']);
 
         // L'auteur du signalement ne voit pas ce fil ; il a son « Signalement traité ».
@@ -96,7 +97,7 @@ class MemberMeasureTest extends AuthFilamentTestCase
             ->assertActionVisible('measureMessages')
             ->callAction('measureMessages', data: ['reply' => 'Merci, nous en prenons note.']);
         $history = $this->api($member)->getJson('/api/v1/conversations/'.$thread->uuid)->assertOk()->json('data.history');
-        $this->assertSame(["C'est un malentendu.", 'Merci, nous en prenons note.'], [$history[2]['message'], $history[3]['message']]);
+        $this->assertSame(["C'est un malentendu.", 'Merci, nous en prenons note.'], [$history[1]['message'], $history[2]['message']]);
     }
 
     public function test_a_suspension_warns_the_member_even_without_preferences_and_blocks_his_identifiers(): void
@@ -159,5 +160,45 @@ class MemberMeasureTest extends AuthFilamentTestCase
         $this->assertFalse(BlockedIdentifier::isBlocked('email', 'paul@example.test'));
         $measure = MemberMeasure::query()->where('kind', MemberMeasure::CLOSED)->sole();
         $this->assertSame("Compte restauré par l'équipe", $measure->conversationStepLabel($measure->conversationFor()->messages()->reorder()->latest('id')->first()));
+    }
+
+    public function test_the_team_warns_and_suspends_from_the_account_page_without_a_report(): void
+    {
+        // Contrat 2026-12-21-mesures-sans-signalement.
+        Notification::fake();
+        Setting::current()->update(['partner_notify_user_id' => User::factory()->create(['locale' => 'fr'])->getKey()]);
+        $member = User::factory()->create(['locale' => 'fr']);
+        $this->backOffice();
+
+        // « Avertir » : la règle est obligatoire.
+        Livewire::test(EditUser::class, ['record' => $member->getKey()])
+            ->callAction('warn', data: ['rule' => null])
+            ->assertHasActionErrors(['rule']);
+        Livewire::test(EditUser::class, ['record' => $member->getKey()])
+            ->callAction('warn', data: ['rule' => 'behavior'])
+            ->assertHasNoActionErrors();
+        $measure = MemberMeasure::query()->sole();
+        $this->assertSame([MemberMeasure::WARNING, 'behavior', null], [$measure->kind, $measure->reason, $measure->report_id]);
+        $first = $measure->conversationFor()->messages()->first()->body;
+        $this->assertStringStartsWith("L'équipe Stay a constaté un manquement à nos règles sur votre compte : « Comportement inapproprié ».", $first);
+        $this->assertStringNotContainsString('signalé', $first);
+        Notification::assertSentTo($member, MemberNotice::class);
+
+        // Il répond ; l'équipe lui répond depuis sa fiche.
+        $this->api($member)->postJson("/api/v1/member-measures/{$measure->getKey()}/messages", ['message' => 'Désolé.'])->assertNoContent();
+        $this->backOffice();
+        Livewire::test(EditUser::class, ['record' => $member->getKey()])
+            ->assertActionVisible('measureMessages')
+            ->callAction('measureMessages', data: ['reply' => 'Merci.']);
+        $this->assertSame('Merci.', $measure->conversationFor()->messages()->reorder()->latest('created_at')->latest('id')->first()->body);
+
+        // « Suspendre » avec une règle : le fil la rappelle ; le motif interne n'y est pas.
+        Livewire::test(EditUser::class, ['record' => $member->getKey()])
+            ->callAction('suspend', data: ['reason' => 'Note interne', 'rule' => 'fraud'])
+            ->assertHasNoActionErrors();
+        $suspension = MemberMeasure::query()->where('kind', MemberMeasure::SUSPENDED)->sole();
+        $text = $suspension->conversationFor()->messages()->first()->body;
+        $this->assertStringContainsString('« Fraude ou arnaque »', $text);
+        $this->assertStringNotContainsString('Note interne', $text);
     }
 }

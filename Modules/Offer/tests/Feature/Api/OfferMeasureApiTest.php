@@ -66,7 +66,7 @@ class OfferMeasureApiTest extends TestCase
         $report = MemberReport::query()->create(['reporter_id' => $guest->getKey(), 'reported_id' => $host->getKey(), 'offer_id' => $offer->getKey(), 'reason' => MemberReportReasonEnum::FALSE_INFO, 'message' => 'Fausses photos.']);
 
         $this->assertTrue(app(MemberModeration::class)->canDeactivateReportedOffer($report));
-        $measure = app(MemberMeasureService::class)->deactivateOffer($report, 'Corrigez votre annonce, puis écrivez-nous ici : nous la vérifierons.', null);
+        $measure = app(MemberMeasureService::class)->deactivateReportedOffer($report, null);
 
         // Le statut, hors de son pack ; plus éligible ; plus ouvrable par les autres.
         $offer->refresh();

@@ -24,16 +24,17 @@ return [
         'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
     ],
     'issued' => [
+        // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
+        'warning_direct' => "Das Stay-Team hat bei Ihrem Konto einen Verstoß gegen unsere Regeln festgestellt: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
+        'offer_deactivated_direct' => "Das Stay-Team hat festgestellt, dass Ihr Inserat „:title“ gegen unsere Regeln verstößt: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        'suspended_direct' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'closed_direct' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'warning' => "Ihr Konto wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
         'offer_deactivated' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
         'suspended' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'suspended_without_report' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt.\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'closed' => "Nach Prüfung einer Meldung hat das Stay-Team Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'closed_without_report' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen.\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
-    ],
-    'default_message' => [
-        'warning' => 'Bitte halten Sie sich künftig an diese Regeln. Sie können hier antworten, wenn Sie sich erklären möchten.',
-        'offer_deactivated' => 'Korrigieren Sie Ihr Inserat und schreiben Sie uns dann hier: Wir prüfen es.',
     ],
     'ended' => [
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
@@ -73,12 +74,17 @@ return [
     ],
     // La fiche d'un membre au back-office.
     'admin' => [
+        'rule' => 'Verletzte Regel',
+        'rule_help' => 'Wird dem Mitglied in seinem Verlauf in Erinnerung gerufen.',
+        'rule_optional_help' => 'Optional: wird dem Mitglied in seinem Verlauf in Erinnerung gerufen; ohne sie „wegen eines Verstoßes gegen unsere Regeln“.',
+        'warn' => 'Verwarnen',
+        'warned' => 'Verwarnung gesendet.',
+        'deactivate' => 'Deaktivieren',
+        'deactivated' => 'Inserat deaktiviert.',
         'tab' => 'Maßnahmen',
         'warnings' => 'Verwarnungen',
         'closed_at' => 'Vom Team geschlossen am',
     ],
-    'member_message' => 'Nachricht an das Mitglied',
-    'member_message_help' => 'Nach der Erinnerung an die verletzte Regel an das gemeldete Mitglied gesendet, unterzeichnet mit „Stay“.',
     'confirm_deletion' => 'Das Konto wird geschlossen und seine bevorstehenden Buchungen storniert.',
     'deactivated_offers' => 'Vom Team deaktivierte Inserate',
     'reactivate' => 'Reaktivieren',

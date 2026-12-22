@@ -3,6 +3,7 @@
 namespace Modules\Auth\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
@@ -17,12 +18,13 @@ final class SuspensionService
 {
     public function __construct(private readonly MemberMeasureService $measures) {}
 
-    public function suspend(User $user, string $reason, ?User $by, ?MemberReport $report = null): User
+    /** `$rule` : la règle enfreinte montrée au membre (sans signalement, facultative) ; `$reason` reste interne. */
+    public function suspend(User $user, string $reason, ?User $by, ?MemberReport $report = null, ?MemberReportReasonEnum $rule = null): User
     {
-        return DB::transaction(function () use ($user, $reason, $by, $report): User {
+        return DB::transaction(function () use ($user, $reason, $by, $report, $rule): User {
             $user->forceFill(['suspended_at' => now(), 'suspension_reason' => trim($reason), 'suspended_by' => $by?->getKey()])->save();
             $user->tokens()->delete();
-            $this->measures->suspended($user, $report, $by);
+            $this->measures->suspended($user, $report, $by, $rule);
 
             return $user;
         });

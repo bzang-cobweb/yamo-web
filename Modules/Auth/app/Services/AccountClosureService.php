@@ -4,6 +4,7 @@ namespace Modules\Auth\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\BlockedIdentifier;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
@@ -23,13 +24,14 @@ final class AccountClosureService
         private readonly MemberMeasureService $measures,
     ) {}
 
-    public function close(User $member, ?User $by, ?MemberReport $report = null): void
+    /** `$rule` : la règle enfreinte rappelée au membre, sans signalement (facultative). */
+    public function close(User $member, ?User $by, ?MemberReport $report = null, ?MemberReportReasonEnum $rule = null): void
     {
         $locale = $member->preferredLocale();
-        $text = $this->measures->closedText($member, $report);
+        $text = $this->measures->closedText($member, $report, $rule);
 
-        DB::transaction(function () use ($member, $by, $report): void {
-            $this->measures->closed($member, $report, $by);
+        DB::transaction(function () use ($member, $by, $report, $rule): void {
+            $this->measures->closed($member, $report, $by, $rule);
             if (app()->bound(MemberModeration::class)) {
                 app(MemberModeration::class)->closeAccount($member, $by);
             }

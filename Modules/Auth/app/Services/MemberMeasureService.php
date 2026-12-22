@@ -4,6 +4,7 @@ namespace Modules\Auth\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
@@ -12,8 +13,9 @@ use Modules\Auth\Support\NotificationSettings;
 use Modules\Conversation\Services\MessageService;
 
 /**
- * Les mesures prises sur un membre et leurs fils (contrat 2026-12-21-mesures-d-un-signalement) : chacune ouvre son fil,
- * signé « Stay », avec la règle enfreinte ; l'avertissement et l'annonce désactivée y ajoutent le message de l'équipe et
+ * Les mesures prises sur un membre et leurs fils (contrats 2026-12-21-mesures-d-un-signalement et
+ * 2026-12-21-mesures-sans-signalement) : chacune ouvre son fil, signé « Stay », avec un message automatique qui dit la
+ * règle enfreinte, qu'elle vienne d'un signalement ou de l'équipe d'elle-même ; l'avertissement et l'annonce désactivée
  * acceptent les réponses ; la suspension et la fermeture préviennent le membre même sans ses préférences, puisqu'il ne
  * peut plus ouvrir l'app. Le motif interne de l'équipe n'est jamais montré.
  */
@@ -21,26 +23,26 @@ final class MemberMeasureService
 {
     public function __construct(private readonly MessageService $messages) {}
 
-    /** Le message prérempli de l'équipe, pour un avertissement ou une annonce désactivée. */
-    public static function defaultMessage(string $kind, ?string $locale = null): string
+    /** « Avertissement » : son fil et la règle enfreinte ; une alerte selon ses préférences. */
+    public function warn(User $member, MemberReportReasonEnum $reason, ?User $by, ?MemberReport $report = null): MemberMeasure
     {
-        return (string) __('auth::measure.default_message.'.$kind, [], $locale);
+        return $this->issue($member, MemberMeasure::WARNING, $reason, $report, $by);
     }
 
-    /** « Avertissement » : son fil, la règle enfreinte et le message de l'équipe ; une alerte selon ses préférences. */
-    public function warn(MemberReport $report, string $message, ?User $by): MemberMeasure
+    /** « Annonce désactivée » depuis un signalement : l'annonce signalée désactivée, puis son fil. */
+    public function deactivateReportedOffer(MemberReport $report, ?User $by): MemberMeasure
     {
-        return $this->issue($report->reported, MemberMeasure::WARNING, $report, $by, $message);
-    }
-
-    /** « Annonce désactivée » : l'annonce signalée désactivée, puis comme un avertissement, l'annonce nommée. */
-    public function deactivateOffer(MemberReport $report, string $message, ?User $by): MemberMeasure
-    {
-        return DB::transaction(function () use ($report, $message, $by): MemberMeasure {
+        return DB::transaction(function () use ($report, $by): MemberMeasure {
             app(MemberModeration::class)->deactivateReportedOffer($report, $by);
 
-            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report, $by, $message);
+            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, offerId: $report->offer_id);
         });
+    }
+
+    /** Le fil d'une annonce que l'équipe vient de désactiver d'elle-même (module Offer). */
+    public function offerDeactivated(User $owner, int $offerId, MemberReportReasonEnum $reason, ?User $by): MemberMeasure
+    {
+        return $this->issue($owner, MemberMeasure::OFFER_DEACTIVATED, $reason, null, $by, offerId: $offerId);
     }
 
     /** L'annonce réactivée par l'équipe : la fin de sa mesure dans le même fil, et une alerte selon ses préférences. */
@@ -51,9 +53,9 @@ final class MemberMeasureService
     }
 
     /** Compte suspendu : son fil (lu à son retour) et l'alerte obligatoire, sans le motif interne. */
-    public function suspended(User $member, ?MemberReport $report, ?User $by): MemberMeasure
+    public function suspended(User $member, ?MemberReport $report, ?User $by, ?MemberReportReasonEnum $reason = null): MemberMeasure
     {
-        $measure = $this->issue($member, MemberMeasure::SUSPENDED, $report, $by, alert: false);
+        $measure = $this->issue($member, MemberMeasure::SUSPENDED, $reason ?? $report?->reason, $report, $by, alert: false);
         $locale = $member->preferredLocale();
         $member->notify(new MemberNotice(
             (string) __('auth::measure.suspended.subject', [], $locale),
@@ -72,15 +74,15 @@ final class MemberMeasureService
     }
 
     /** Compte fermé : la ligne « Compte fermé », au texte de l'e-mail, gardée pour une restauration. */
-    public function closed(User $member, ?MemberReport $report, ?User $by): MemberMeasure
+    public function closed(User $member, ?MemberReport $report, ?User $by, ?MemberReportReasonEnum $reason = null): MemberMeasure
     {
-        return $this->issue($member, MemberMeasure::CLOSED, $report, $by, alert: false);
+        return $this->issue($member, MemberMeasure::CLOSED, $reason ?? $report?->reason, $report, $by, alert: false);
     }
 
     /** Le texte de la fermeture, pour la ligne de son fil et l'e-mail. */
-    public function closedText(User $member, ?MemberReport $report): string
+    public function closedText(User $member, ?MemberReport $report, ?MemberReportReasonEnum $reason = null): string
     {
-        return $this->issuedText(MemberMeasure::CLOSED, $report, $member->preferredLocale());
+        return $this->issuedText(MemberMeasure::CLOSED, $reason ?? $report?->reason, $report !== null, null, $member->preferredLocale());
     }
 
     /** Compte restauré par l'équipe : la fin de sa fermeture dans son fil. */
@@ -90,7 +92,7 @@ final class MemberMeasureService
             ->each(fn (MemberMeasure $measure) => $this->end($measure, alert: false));
     }
 
-    /** Une réponse de l'équipe, signée « Stay », depuis la page du signalement ; une alerte selon « Messages ». */
+    /** Une réponse de l'équipe, signée « Stay », au back-office ; une alerte selon « Messages ». */
     public function reply(MemberMeasure $measure, ?User $by, string $text): void
     {
         $member = $measure->user;
@@ -117,26 +119,22 @@ final class MemberMeasureService
         return (string) config('auth.contact_email');
     }
 
-    private function issue(?User $member, string $kind, ?MemberReport $report, ?User $by, ?string $message = null, bool $alert = true): MemberMeasure
+    private function issue(?User $member, string $kind, ?MemberReportReasonEnum $reason, ?MemberReport $report, ?User $by, bool $alert = true, ?int $offerId = null): MemberMeasure
     {
         abort_if($member === null, 404);
 
-        return DB::transaction(function () use ($member, $kind, $report, $by, $message, $alert): MemberMeasure {
+        return DB::transaction(function () use ($member, $kind, $reason, $report, $by, $alert, $offerId): MemberMeasure {
             $measure = MemberMeasure::query()->create([
                 'user_id' => $member->getKey(),
                 'kind' => $kind,
                 'report_id' => $report?->getKey(),
-                'offer_id' => $kind === MemberMeasure::OFFER_DEACTIVATED ? $report?->offer_id : null,
-                'reason' => $report?->reason->value,
+                'offer_id' => $offerId,
+                'reason' => $reason?->value,
                 'created_by' => $by?->getKey(),
             ]);
             $locale = $member->preferredLocale();
-            $conversation = $measure->conversationFor();
-            $this->messages->record($conversation, null, MemberMeasure::EVENT_ISSUED, $this->issuedText($kind, $report, $locale), null, [$member]);
-            $message = trim((string) $message);
-            if ($message !== '') {
-                $this->messages->record($conversation, null, MemberMeasure::EVENT_TEAM_MESSAGE, $message, ['by' => $by?->getKey()], [$member]);
-            }
+            $text = $this->issuedText($kind, $reason, $report !== null, $measure->offerTitle(), $locale);
+            $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ISSUED, $text, null, [$member]);
             if ($alert) {
                 $member->notify(new MemberNotice($this->subject($measure, $locale), (string) __('auth::measure.notify.see_messages', [], $locale)));
             }
@@ -157,18 +155,25 @@ final class MemberMeasureService
         }
     }
 
-    /** La première ligne : ce qui est fait, la règle enfreinte (avec un signalement), la suite. */
-    private function issuedText(string $kind, ?MemberReport $report, ?string $locale): string
+    /**
+     * Le message automatique : ce qui est fait, la règle enfreinte, la suite. Trois tournures : après un signalement
+     * (`<kind>`), de l'équipe d'elle-même avec une règle (`<kind>_direct`), sans règle (`<kind>_without_report`).
+     */
+    private function issuedText(string $kind, ?MemberReportReasonEnum $reason, bool $fromReport, ?string $offerTitle, ?string $locale): string
     {
-        $reason = $report?->reason;
+        $variant = match (true) {
+            $reason === null => '_without_report',
+            $fromReport => '',
+            default => '_direct',
+        };
         $replace = [
             'reason' => $reason?->label($locale) ?? '',
             'rule' => $reason === null ? '' : (string) __('auth::measure.rules.'.$reason->value, [], $locale),
-            'title' => (string) ($report?->offerTitle() ?? ''),
+            'title' => (string) $offerTitle,
             'contact' => self::contact(),
         ];
 
-        return trim((string) __('auth::measure.issued.'.$kind.($reason === null ? '_without_report' : ''), $replace, $locale));
+        return trim((string) __('auth::measure.issued.'.$kind.$variant, $replace, $locale));
     }
 
     private function subject(MemberMeasure $measure, ?string $locale): string

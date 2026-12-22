@@ -50,15 +50,15 @@ de l'auteur du signalement.
 
 ### 1. Avertissement
 
-- Le formulaire « Marquer traité » montre, pour cette mesure, un champ **« Message au membre »**, obligatoire, prérempli
-  d'un texte type modifiable.
-- Envoyé, le membre signalé reçoit dans son fil : **le rappel de la règle enfreinte** (le motif, et une phrase qui
-  rappelle la règle de Stay correspondante), puis **le message de l'équipe**. Il est prévenu **par e-mail et SMS selon
-  ses préférences**.
+- Pas de message à saisir au back-office (« enlever le champ message au membre […] garder uniquement le message
+  automatique », 2026-12-21).
+- Envoyé, le membre signalé reçoit dans son fil **le message automatique** : la mesure, **le rappel de la règle
+  enfreinte** (le motif, et une phrase qui rappelle la règle de Stay correspondante) et la suite. Il est prévenu **par
+  e-mail et SMS selon ses préférences**.
 
 ### 2. Annonce désactivée (signalement d'une annonce seulement)
 
-- Tout ce que fait « Avertissement » (champ « Message au membre », rappel de la règle, fil, e-mail et SMS), plus :
+- Tout ce que fait « Avertissement » (message automatique, rappel de la règle, fil, e-mail et SMS), plus :
 - **L'annonce signalée est désactivée**, sans rien cocher : c'est celle du signalement. Le fil du membre la nomme.
 - **« Désactivée par l'équipe » est un statut**, à côté de brouillon, publiée et archivée (`deactivated`) ; seule
   l'équipe le pose et le lève. On garde aussi quand, par qui et pour quel signalement.
@@ -145,10 +145,8 @@ signalé.
 - **Lignes du fil** :
   1. Stay, « Avertissement · <motif> » : « Votre compte a été signalé à l'équipe Stay, qui a constaté un manquement à
      nos règles : **<motif>**. <rappel de la règle> Si cela se reproduit, votre compte pourra être suspendu ou fermé. »
-  2. Stay, « Message de l'équipe » : le message saisi au back-office, prérempli : « Merci de respecter ces règles à
-     l'avenir. Vous pouvez nous répondre ici si vous souhaitez vous expliquer. »
-  3. Le membre (« Écrire ») et l'équipe (panneau « Messages » du signalement) échangent ensuite : « Message ».
-- **Alertes** : à l'envoi, une seule alerte pour les lignes 1 et 2 (« Avertissement de l'équipe Stay », « Retrouvez le
+  2. Le membre (« Écrire ») et l'équipe (panneau « Messages » du signalement) échangent ensuite : « Message ».
+- **Alertes** : à l'envoi, une alerte (« Avertissement de l'équipe Stay », « Retrouvez le
   détail dans l'app, onglet Messages. »), selon « Activité du compte » ; chaque réponse de l'équipe, selon « Messages » ;
   chaque message du membre, au compteur du bouton « Messages » du signalement, au back-office.
 
@@ -162,9 +160,8 @@ signalé.
      constaté un manquement à nos règles : **<motif>**. <rappel de la règle> Elle est désactivée : elle n'est plus
      visible ni réservable. Vous pouvez la modifier ; seule l'équipe peut la remettre en ligne. Répondez ici une fois
      corrigée, ou pour vous expliquer. »
-  2. Stay, « Message de l'équipe » : prérempli « Corrigez votre annonce, puis écrivez-nous ici : nous la vérifierons. »
-  3. Les échanges, comme pour un avertissement.
-  4. Stay, « Annonce réactivée » : « Votre annonce « <titre> » est de nouveau en ligne. »
+  2. Les échanges, comme pour un avertissement.
+  3. Stay, « Annonce réactivée » : « Votre annonce « <titre> » est de nouveau en ligne. »
 - **Dans « Mes annonces »** : la pastille « Désactivée par l'équipe » ; la carte mène à ce fil.
 - **Alertes** : à l'envoi, « Votre annonce « <titre> » a été désactivée », « Retrouvez le détail dans l'app, onglet
   Messages. » (« Activité du compte ») ; à la réactivation, la ligne 4 (« Activité du compte ») ; les réponses, comme
@@ -223,7 +220,7 @@ motif ni rappel de règle (« pour manquement à nos règles ») : le motif inte
 
 ## Critères de succès
 
-- « Avertissement » : le membre signalé reçoit un fil à lui, avec la règle enfreinte et le message de l'équipe, et une
+- « Avertissement » : le membre signalé reçoit un fil à lui, avec le message automatique et la règle enfreinte, et une
   alerte selon ses préférences ; il peut répondre ; il ne sait pas qui l'a signalé.
 - « Annonce désactivée » : proposée pour une annonce signalée seulement ; l'annonce passe au statut « Désactivée par
   l'équipe », n'est plus visible des autres ni réservable ; l'annonceur ne peut ni changer ce statut, ni la dupliquer,
@@ -278,7 +275,7 @@ motif ni rappel de règle (« pour manquement à nos règles ») : le motif inte
   pour une annonce désactivée ; filtre de « Mes annonces » s'il en a une) ; publier, dépublier, dupliquer, prolonger et
   prendre un pack refusés ; retirée de ses packs ; carte vers sa page, le fil dans ses « Messages » ; au back-office, le statut ni choisi ni modifiable,
   « Réactiver » sur sa fiche.
-- « Marquer traité » : les mesures selon ce qui est signalé, le message au membre prérempli, la confirmation de la
+- « Marquer traité » : les mesures selon ce qui est signalé, la confirmation de la
   suppression ; avertissement, annonce désactivée, suspension et fermeture agissent ; « Membre signalé ».
 - Fils, pastilles, cartes, textes (fr, en, de) et alertes du contrat ; « Annulée par l'équipe » dans le fil d'une
   réservation ; onglet « Mesures » sur la fiche d'un membre ; documentation `docs/blocage-et-suspension.md`.

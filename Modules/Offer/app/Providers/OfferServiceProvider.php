@@ -140,6 +140,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement).
         $this->app->bind(MemberModeration::class, OfferModerationService::class);
         MemberReport::resolveRelationUsing('offer', fn (MemberReport $report): BelongsTo => $report->belongsTo(Offer::class, 'offer_id'));
+        MemberMeasure::resolveRelationUsing('offer', fn (MemberMeasure $measure): BelongsTo => $measure->belongsTo(Offer::class, 'offer_id')->withoutGlobalScopes()->withTrashed());
         Gate::policy(OfferCategory::class, OfferCategoryPolicy::class);
         Gate::policy(OfferReview::class, OfferReviewPolicy::class);
         Gate::policy(Booking::class, BookingPolicy::class);

@@ -76,10 +76,14 @@ class MemberMeasure extends Model implements Conversable
         return $this->reason === null ? null : MemberReportReasonEnum::tryFrom($this->reason);
     }
 
-    /** Le titre de l'annonce désactivée, tel qu'enregistré avec la mesure. */
+    /**
+     * Le titre de l'annonce désactivée ; la relation `offer` est déclarée par le module Offer (`resolveRelationUsing`), le
+     * module Auth ne connaissant pas les annonces.
+     */
     public function offerTitle(): ?string
     {
-        $title = $this->report?->offerTitle();
+        $offer = $this->offer_id === null ? null : $this->getRelationValue('offer');
+        $title = $offer === null ? null : (string) $offer->getTranslation('title', app()->getLocale());
 
         return $title ?: null;
     }

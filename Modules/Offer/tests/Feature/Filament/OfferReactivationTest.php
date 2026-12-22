@@ -37,7 +37,7 @@ class OfferReactivationTest extends AuthFilamentTestCase
         ]);
         $report = MemberReport::query()->create(['reporter_id' => User::factory()->create()->getKey(), 'reported_id' => $offer->user_id, 'offer_id' => $offer->getKey(), 'reason' => MemberReportReasonEnum::FRAUD, 'message' => 'Arnaque.']);
         $this->actingAsSuperAdmin();
-        $measure = app(MemberMeasureService::class)->deactivateOffer($report, 'Corrigez votre annonce.', null);
+        $measure = app(MemberMeasureService::class)->deactivateReportedOffer($report, null);
 
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
             ->assertFormFieldIsDisabled('status')
@@ -49,5 +49,30 @@ class OfferReactivationTest extends AuthFilamentTestCase
         $this->assertSame('Annonce réactivée', $measure->conversationStepLabel($measure->conversationFor()->messages()->reorder()->latest('created_at')->first()));
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])->assertActionHidden('reactivate');
         $this->assertSame(1, MemberMeasure::query()->count());
+    }
+
+    public function test_the_team_deactivates_an_offer_without_a_report(): void
+    {
+        // Contrat 2026-12-21-mesures-sans-signalement.
+        $offer = Offer::factory()->at(Address::factory()->create())->create([
+            'status' => 'published', 'title' => ['fr' => 'Studio'], 'price' => '1000',
+            'details' => ['property_type' => 'studio', 'rental_type' => 'long_term', 'bedrooms' => 0],
+        ]);
+        $offer->user->forceFill(['locale' => 'fr'])->save();
+        $this->actingAsSuperAdmin();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->assertActionHidden('measureMessages')
+            ->callAction('deactivate', data: ['rule' => 'false_info'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(OfferStatusEnum::DEACTIVATED, $offer->fresh()->status);
+        $measure = MemberMeasure::query()->sole();
+        $this->assertSame([MemberMeasure::OFFER_DEACTIVATED, (int) $offer->getKey(), null], [$measure->kind, (int) $measure->offer_id, $measure->report_id]);
+        $this->assertStringStartsWith("L'équipe Stay a constaté que votre annonce « Studio » ne respecte pas nos règles : « Informations fausses ».", $measure->conversationFor()->messages()->first()->body);
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->assertActionHidden('deactivate')
+            ->assertActionVisible('measureMessages')
+            ->assertActionVisible('reactivate');
     }
 }

@@ -24,16 +24,17 @@ return [
         'other' => 'Every member agrees to follow the Stay terms of use.',
     ],
     'issued' => [
+        // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
+        'warning_direct' => "The Stay team found a breach of our rules on your account: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
+        'offer_deactivated_direct' => "The Stay team found that your listing “:title” breaks our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
+        'suspended_direct' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
+        'closed_direct' => "The Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'warning' => "Your account was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
         'offer_deactivated' => "Your listing “:title” was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
         'suspended' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
         'suspended_without_report' => "Your account was suspended by the Stay team for breaching our rules.\n\nWhile suspended, your profile and listings are no longer visible.",
         'closed' => "After reviewing a report, the Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'closed_without_report' => "The Stay team closed your account for breaching our rules.\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
-    ],
-    'default_message' => [
-        'warning' => 'Please follow these rules from now on. You can reply here if you wish to explain yourself.',
-        'offer_deactivated' => 'Fix your listing, then write to us here: we will check it.',
     ],
     'ended' => [
         'offer_deactivated' => ['label' => 'Listing reactivated', 'text' => 'Your listing “:title” is online again.'],
@@ -73,12 +74,17 @@ return [
     ],
     // La fiche d'un membre au back-office.
     'admin' => [
+        'rule' => 'Broken rule',
+        'rule_help' => 'Reminded to the member in their thread.',
+        'rule_optional_help' => 'Optional: reminded to the member in their thread; without it, “for breaching our rules”.',
+        'warn' => 'Warn',
+        'warned' => 'Warning sent.',
+        'deactivate' => 'Deactivate',
+        'deactivated' => 'Listing deactivated.',
         'tab' => 'Measures',
         'warnings' => 'Warnings',
         'closed_at' => 'Closed by the team on',
     ],
-    'member_message' => 'Message to the member',
-    'member_message_help' => 'Sent to the reported member after the reminder of the broken rule, signed “Stay”.',
     'confirm_deletion' => 'The account will be closed and its upcoming bookings cancelled.',
     'deactivated_offers' => 'Listings deactivated by the team',
     'reactivate' => 'Reactivate',
