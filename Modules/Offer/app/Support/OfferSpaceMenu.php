@@ -289,7 +289,7 @@ final class OfferSpaceMenu
                 $gate->allows('publish', $offer) ? [
                     'key' => 'publish',
                     'label' => __('offer::offer.list.publish'),
-                    ...Submission::toRoute('api.v1.offers.publish', SuccessAction::RELOAD, __('offer::offer.list.published'), parameters: ['offer' => $offer->getKey()])->toArray(),
+                    ...Submission::toRoute('api.v1.offers.publish', SuccessAction::RELOAD, __('offer::offer.list.published').' '.__('offer::offer.no_payment_before_arrival'), parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
                 ! $gate->allows('publish', $offer) && $gate->allows('unpublish', $offer) ? [
                     'key' => 'unpublish',

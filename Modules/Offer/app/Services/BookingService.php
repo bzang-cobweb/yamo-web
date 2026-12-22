@@ -318,6 +318,63 @@ class BookingService
     }
 
     /**
+     * Annulée par l'équipe, le compte de `$suspended` étant suspendu (contrat 2026-12-22-suspension-et-reservations) :
+     * l'autre membre est prévenu, sans un mot sur la suspension ; acceptée, le client lit de ne rien verser.
+     */
+    public function cancelForSuspension(Booking $booking, User $suspended): Booking
+    {
+        return DB::transaction(function () use ($booking, $suspended): Booking {
+            $accepted = $booking->status === BookingStatusEnum::ACCEPTED;
+            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
+            $toGuest = ! $this->isGuest($booking, $suspended);
+            $this->tell($booking, $suspended, 'team_cancelled', 'team_cancelled.subject', 'team_unavailable.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
+
+            return $booking;
+        });
+    }
+
+    /** Un séjour commencé, l'autre membre étant suspendu : il continue, avec ses coordonnées sur la page de la réservation. */
+    public function tellUnreachable(Booking $booking, User $suspended): void
+    {
+        $this->tell($booking, $suspended, self::UNREACHABLE, 'team_unreachable.subject', 'team_unreachable.'.($this->isGuest($booking, $suspended) ? 'host' : 'guest'));
+    }
+
+    /** Le compte réactivé, son séjour encore en cours : seulement à qui a appris qu'il n'était plus joignable. */
+    public function tellReachable(Booking $booking, User $member): void
+    {
+        $last = $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [self::UNREACHABLE, self::REACHABLE])->reorder()->latest('id')->value('event');
+        if ($last === self::UNREACHABLE) {
+            $this->tell($booking, $member, self::REACHABLE, 'team_unreachable.subject', 'team_reachable');
+        }
+    }
+
+    /** Les étapes de l'équipe sur un séjour commencé dont un membre est suspendu, puis réactivé. */
+    public const UNREACHABLE = 'team_unreachable';
+
+    public const REACHABLE = 'team_reachable';
+
+    private function isGuest(Booking $booking, User $member): bool
+    {
+        return (int) $booking->user_id === (int) $member->getKey();
+    }
+
+    /** Une étape signée Stay à l'autre membre que `$about`, dans sa langue, et une alerte selon ses préférences. */
+    private function tell(Booking $booking, User $about, string $event, string $subject, string $text): void
+    {
+        $other = $this->isGuest($booking, $about) ? $booking->offer?->user : $booking->user;
+        $locale = $other?->preferredLocale();
+        $replace = [
+            'app' => (string) config('app.name'),
+            'name' => (string) $about->display_name,
+            'offer' => (string) $booking->offer?->getTranslation('title', $locale ?? app()->getLocale()),
+            'request' => (string) __('offer::booking.notify.request_lower.'.$booking->type->value, [], $locale),
+        ];
+        $body = (string) __('offer::booking.'.$text, $replace, $locale);
+        $this->step($booking, null, $event, $body, null, $other === null ? [] : [$other]);
+        $other?->notify(new MemberNotice((string) __('offer::booking.'.$subject, $replace, $locale), $body));
+    }
+
+    /**
      * Une étape de la demande, une seule fois, dans sa conversation (créée au besoin) : `requested`, `updated`,
      * `accepted`, `refused`, `cancelled` (chantier 2026-12-08-conversations, amendement A).
      *

@@ -11,6 +11,7 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Services\MemberProfile;
 
 /**
  * L'en-tête et la règle des panneaux de son avis (« Donner / Laisser / Modifier votre avis », « Votre avis »), où qu'ils
@@ -38,22 +39,22 @@ final class ReviewPanel
     }
 
     /**
-     * Une personne en tête : sa photo ronde (selon sa confidentialité), son nom, puis le séjour — l'auteur de l'avis de
-     * l'autre partie, ou le voyageur que l'hôte note (décision 2026-12-10-avis-hote-voyageur). Le titre de l'offre est
+     * Une personne en tête, centrée : sa photo ronde (selon sa confidentialité), son nom et sa ligne (sa note, s'il est
+     * identifié, depuis quand) ; le séjour est le sous-titre du formulaire, à gauche (décision
+     * 2026-12-22-entete-a-gauche). Le client à qui l'on répond, l'auteur de l'avis de l'autre partie, ou le voyageur que
+     * l'hôte note ou invite (décision 2026-12-10-avis-hote-voyageur). Le titre de l'offre est
      * sous la barre (`navigationSubtitle`, décision 2026-12-18-avis-titre-annonce-sous-la-barre).
      *
-     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string}
+     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string|null}
      */
-    public static function personAvatar(Booking $booking, User $person, bool $withTitle = false): array
+    public static function personAvatar(Booking $booking, User $person): array
     {
         return [
             'name' => (string) $person->display_name,
             'initials' => '',
             'photo' => MediaUrl::onRequestHost($person->publicAvatarUrl('list')),
             'online' => (bool) $person->is_online,
-            // L'hôte qui note le voyageur : le titre de l'offre avant les dates (décision
-            // 2026-12-18-avis-hote-titre-avant-dates).
-            'subtitle' => $withTitle ? implode("\n", array_filter([trim(self::title($booking)), self::lines($booking)])) : self::lines($booking),
+            'subtitle' => app(MemberProfile::class)->summary($person, app()->getLocale(), $booking) ?: null,
         ];
     }
 
@@ -75,6 +76,12 @@ final class ReviewPanel
     public static function lines(Booking $booking): string
     {
         return self::stay($booking);
+    }
+
+    /** Sous le client d'une demande à accepter ou refuser, à gauche : les dates, puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total). */
+    public static function answerLines(Booking $booking): string
+    {
+        return implode("\n", array_filter([self::lines($booking), $booking->answerSummary(app()->getLocale())]));
     }
 
     /**

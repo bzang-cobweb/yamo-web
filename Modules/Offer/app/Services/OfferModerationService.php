@@ -2,10 +2,12 @@
 
 namespace Modules\Offer\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -17,6 +19,9 @@ use Modules\Offer\Models\Offer;
  */
 final class OfferModerationService implements MemberModeration
 {
+    /** Les deux membres d'une réservation, l'annonce même retirée. */
+    private const WITH_PARTIES = ['offer', 'offer.user', 'user'];
+
     public function __construct(private readonly BookingService $bookings) {}
 
     /** Désactivée par l'équipe : hors des listes, de ses packs et des annonces éligibles ; son annonceur ne la change plus. */
@@ -61,12 +66,53 @@ final class OfferModerationService implements MemberModeration
                 ->where('status', '!=', OfferStatusEnum::DEACTIVATED->value)
                 ->each(fn (Offer $offer) => $this->deactivate($offer, $by));
             // Ses réservations à venir, client ou annonceur : en attente ou acceptées, pas encore commencées.
-            Booking::query()->open()->whereDate('check_in', '>', today())
-                ->where(fn ($mine) => $mine->where('user_id', $member->getKey())
-                    ->orWhereIn('offer_id', Offer::query()->withoutGlobalScopes()->withTrashed()->select('id')->where('user_id', $member->getKey())))
-                ->with(['offer' => fn ($offer) => $offer->withoutGlobalScopes()->withTrashed(), 'offer.user', 'user'])
+            $this->openBookings($member)->whereDate('check_in', '>', today())
+                ->with(self::WITH_PARTIES)->get()
                 ->each(fn (Booking $booking) => $this->bookings->cancelByTeam($booking, $member));
         });
+    }
+
+    public function suspendAccount(User $member): void
+    {
+        DB::transaction(function () use ($member): void {
+            $this->notStarted($this->openBookings($member))->with(self::WITH_PARTIES)->get()
+                ->each(fn (Booking $booking) => $this->bookings->cancelForSuspension($booking, $member));
+            $this->started($this->openBookings($member))->with(self::WITH_PARTIES)->get()
+                ->each(fn (Booking $booking) => $this->bookings->tellUnreachable($booking, $member));
+        });
+    }
+
+    public function reactivateAccount(User $member): void
+    {
+        DB::transaction(fn () => $this->started($this->openBookings($member))->with(self::WITH_PARTIES)->get()
+            ->each(fn (Booking $booking) => $this->bookings->tellReachable($booking, $member)));
+    }
+
+    public function suspensionEffects(User $member): array
+    {
+        return [
+            'cancelled' => $this->notStarted($this->openBookings($member))->count(),
+            'kept' => $this->started($this->openBookings($member))->count(),
+        ];
+    }
+
+    /** Ses réservations encore en cours, client ou annonceur. */
+    private function openBookings(User $member): Builder
+    {
+        return Booking::query()->open()->where(fn (Builder $mine) => $mine->where('user_id', $member->getKey())
+            ->orWhereIn('offer_id', Offer::query()->withoutGlobalScopes()->withTrashed()->select('id')->where('user_id', $member->getKey())));
+    }
+
+    /** En attente, ou acceptées et pas commencées ; celle qui commence aujourd'hui compte comme commencée. */
+    private function notStarted(Builder $bookings): Builder
+    {
+        return $bookings->where(fn (Builder $either) => $either->where('status', BookingStatusEnum::PENDING)->orWhereDate('check_in', '>', today()));
+    }
+
+    /** Acceptées et commencées, pas terminées. */
+    private function started(Builder $bookings): Builder
+    {
+        return $bookings->where('status', BookingStatusEnum::ACCEPTED)->whereDate('check_in', '<=', today());
     }
 
     public function deactivatedOffersCount(User $member): int

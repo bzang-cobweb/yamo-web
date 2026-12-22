@@ -125,11 +125,12 @@ class BookingAvailabilityTest extends TestCase
         // Le formulaire d'acceptation avertit, sous le titre, des demandes qui seront refusées, chacune nommée (décisions
         // 2026-11-22-accepter-avec-message et 2026-12-08-conflits-en-cases).
         $notice = fn (Booking $booking): ?string => $this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.notice');
-        $this->assertNull($notice($chosen));
+        // La consigne de paiement seule, en note (contrat 2026-12-22-suspension-et-reservations).
+        $this->assertSame(__('offer::booking.payment.host', ['app' => config('app.name')]), $notice($chosen));
         // En cases cochées, grisées (décision 2026-12-08-conflits-en-cases).
         $boxes = collect($this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$chosen->getKey())->json('data.fields'))->firstWhere('name', 'conflicts');
         $this->assertSame([(string) $overlapping->getKey()], $boxes['default']);
-        $this->assertNull($notice($after));
+        $this->assertSame(__('offer::booking.payment.host', ['app' => config('app.name')]), $notice($after));
 
         // Accepter avec un message : gardé, en corps de l'étape de la conversation et joint à l'alerte du membre (décision
         // 2026-12-09-contrat-sans-notifications).
@@ -275,17 +276,20 @@ class BookingAvailabilityTest extends TestCase
 
         // L'avertissement sous le titre, et la case, décochée.
         $data = $form($chosen);
-        // L'avertissement en note de la case, plus en note du formulaire (décision 2026-11-22-accepter-visites-note-case).
-        $this->assertNull($data['notice']);
+        // L'avertissement en note de la case, plus en note du formulaire (décision 2026-11-22-accepter-visites-note-case) :
+        // elle dit la consigne de paiement (contrat 2026-12-22-suspension-et-reservations).
+        $this->assertSame("Ne demandez aucun paiement avant l'arrivée. Tout paiement entre membres est à vos risques et n'engage pas ".config('app.name').'.', $data['notice']);
         // Barre du haut : « Accepter la demande » ; titre : le membre et la date ; sous-titre : le logement ; pas de
         // description ; centrés (décision 2026-11-22-formulaire-titre-navigation).
         // Le membre dans la barre ; la demande en titre, les dates dessous (décision 2026-12-07-panneau-membre-titre-type).
         // « Accepter la visite / le séjour » dans la barre, le client en tête (décision 2026-12-10-accepter-visite-titre).
         // Puis « Visite » ou « Séjour » (décision 2026-12-17-accepter-refuser-titre-type-offre).
         $this->assertSame($chosen->type->value === 'visit' ? 'Visite' : 'Séjour', $data['navigation_title']);
-        $this->assertSame([(string) $chosen->user->display_name, null, null, 'Accepter '.($chosen->type->value === 'visit' ? 'la visite' : 'le séjour')], [$data['avatar']['name'], $data['title'], $data['subtitle'], $data['submit']['label']]);
+        $this->assertSame([(string) $chosen->user->display_name, null, 'Accepter '.($chosen->type->value === 'visit' ? 'la visite' : 'le séjour')], [$data['avatar']['name'], $data['title'], $data['submit']['label']]);
+        $this->assertStringContainsString($chosen->period('fr'), (string) $data['subtitle']);
         $this->assertNull($data['description']);
-        $this->assertSame('center', $data['title_align']);
+        // La note à gauche, comme les champs (demande du 2026-12-22).
+        $this->assertSame('start', $data['title_align']);
         // Les autres visites du jour, comme les conflits : une liste, toutes sélectionnées, les sélectionnées acceptées aussi
         // (décision 2026-12-08-visites-a-cocher).
         $box = collect($data['fields'])->firstWhere('name', 'other_visits');

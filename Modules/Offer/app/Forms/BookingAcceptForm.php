@@ -11,13 +11,12 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
-use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Services\OfferAvailability;
 use Modules\Offer\Support\ReviewPanel;
 
 /**
  * Accepter une demande, comme on la refuse (décision 2026-11-22-accepter-avec-message) : `?record=` est la demande.
- * Sous le titre, le membre et les dates, et l'avertissement si d'autres demandes en attente la chevauchent ; un
+ * Sous le titre, le membre et les dates, la consigne de paiement, et les demandes en attente qui la chevauchent ; un
  * message facultatif pour le membre ; la réponse part à `POST /api/v1/bookings/{booking}/answer` (« accepter » déjà
  * choisi).
  */
@@ -81,35 +80,26 @@ class BookingAcceptForm extends Form
         return $title === '' ? null : $title;
     }
 
-    /** Le client : sa photo, son nom, puis l'offre et les dates (décision 2026-12-10-accepter-visite-titre). */
+    /** Le client, centré : sa photo, son nom et sa ligne ; le reste dessous, à gauche (décision 2026-12-22-entete-a-gauche). */
     public function avatar(): ?array
     {
-        if ($this->booking?->user === null) {
-            return null;
-        }
-        $avatar = ReviewPanel::personAvatar($this->booking, $this->booking->user);
-        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total), et le client en une ligne : sa
-        // note, ses séjours, s'il est identifié, depuis quand (décision 2026-12-10-repondre-profil-client).
-        $locale = app()->getLocale();
-        // Le titre de l'offre est sous le titre de la barre : ici, le séjour seul.
-        $lines = array_filter([ReviewPanel::lines($this->booking), $this->booking->answerSummary($locale), app(MemberProfile::class)->summary($this->booking->user, $locale)]);
-
-        return [...$avatar, 'subtitle' => implode("\n", $lines)];
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
     }
 
+    /** Le séjour ou la visite, les voyageurs et le total, à gauche. */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::answerLines($this->booking);
     }
 
     /**
-     * Plus de note : les demandes qui seront refusées sont une liste de cases (décision
-     * 2026-12-08-conflits-en-cases) ; les autres visites du jour, en note de leur case (décision
-     * 2026-11-22-accepter-visites-note-case).
+     * La consigne de paiement, comme au client qui réserve : ne rien demander avant l'arrivée, et aucun paiement entre
+     * membres n'engage l'app (contrat 2026-12-22-suspension-et-reservations). Les demandes
+     * qui seront refusées et les autres visites du jour sont des cases (décision 2026-12-08-conflits-en-cases).
      */
     public function notice(): ?string
     {
-        return null;
+        return $this->booking === null ? null : (string) __('offer::booking.payment.host', ['app' => (string) config('app.name')]);
     }
 
     /**
@@ -163,10 +153,10 @@ class BookingAcceptForm extends Form
             ->default($others->map(fn (Booking $other): string => (string) $other->getKey())->values()->all());
     }
 
-    /** Le titre, le sous-titre et la description centrés (décision 2026-11-22-formulaire-logement-en-sous-titre). */
+    /** Le séjour et la consigne de paiement à gauche, comme les champs (demande du 2026-12-22). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

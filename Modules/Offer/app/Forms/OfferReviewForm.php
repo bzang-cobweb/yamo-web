@@ -111,9 +111,10 @@ class OfferReviewForm extends Form
         return ReviewPanel::navigationSubtitle($this->booking);
     }
 
+    /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** Le séjour, sous la photo de l'offre (décision 2026-12-10-avis-photo-et-regle). */

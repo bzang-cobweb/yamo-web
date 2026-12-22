@@ -436,7 +436,24 @@ return [
         'subject' => 'Booking cancelled by the Stay team',
         'text' => "This booking was cancelled by the Stay team: :name's account has been closed. We are sorry for the inconvenience.",
     ],
+    // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
+    'team_unavailable' => [
+        'guest' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience.',
+        'guest_accepted' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+        'host' => ':name\'s :request for “:offer” was cancelled by the :app team: the guest is no longer available. Your dates are free again.',
+    ],
+    'team_unreachable' => [
+        'subject' => 'About your booking “:offer”',
+        'guest' => ':name can no longer be reached in the app. Your booking “:offer” is not cancelled. Their phone number is on the booking page.',
+        'host' => ':name can no longer be reached in the app. Their booking for “:offer” is not cancelled. Their phone number is on the booking page.',
+    ],
+    'team_reachable' => ':name can be reached in the app again. The booking “:offer” continues as normal.',
+    'other_offers' => 'See other listings: :region',
+    // La consigne de paiement, au client.
+    'payment' => ['label' => 'Payment', 'guest' => 'Do not pay anything before you are there in person.', 'form' => 'Do not pay anything before you are there in person. Any payment between members is at your own risk and does not bind :app.', 'host' => 'Do not ask for any payment before arrival. Any payment between members is at your own risk and does not bind :app.'],
     'conversation_step' => [
+        'team_unreachable' => 'Message from the team',
+        'team_reachable' => 'Message from the team',
         'reminder' => 'It’s tomorrow',
         'team_cancelled' => 'Cancelled by the team',
     ],

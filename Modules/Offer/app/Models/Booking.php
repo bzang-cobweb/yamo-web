@@ -25,6 +25,7 @@ use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Notifications\BookingNotification;
+use Modules\Offer\Services\BookingService;
 
 /**
  * Une demande d'un membre sur une offre (décision 2026-11-19-contrat-reservations) :
@@ -642,6 +643,15 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
+    /**
+     * Annulée par l'équipe : un des deux comptes est suspendu ou fermé (contrat 2026-12-22-suspension-et-reservations).
+     */
+    public function isCancelledByTeam(): bool
+    {
+        return $this->status === BookingStatusEnum::CANCELLED
+            && (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->where('event', 'team_cancelled')->exists();
+    }
+
     /** Une demande se discute à deux (décision 2026-12-09-conversation-groupe). */
     public function conversationIsGroup(string $topic): bool
     {
@@ -729,7 +739,7 @@ class Booking extends Model implements Conversable
         }
         // L'étape qui n'est pas un statut : le rappel (décision 2026-12-09-contrat-sans-notifications) ; les avis n'en
         // ont plus (contrat 2026-12-09-avis-sans-conversation).
-        if ($step->event === 'reminder' || $step->event === 'team_cancelled') {
+        if (in_array($step->event, ['reminder', 'team_cancelled', BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);

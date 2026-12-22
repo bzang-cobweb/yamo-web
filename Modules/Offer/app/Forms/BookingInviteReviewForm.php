@@ -74,15 +74,16 @@ class BookingInviteReviewForm extends Form
         return ReviewPanel::navigationSubtitle($this->booking);
     }
 
+    /** Le séjour, à gauche sous le membre (décision 2026-12-22-entete-a-gauche). */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::lines($this->booking);
     }
 
-    /** Le titre et les dates centrés, comme les autres formulaires d'une demande. */
+    /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

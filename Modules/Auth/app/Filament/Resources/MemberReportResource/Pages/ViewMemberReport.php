@@ -52,7 +52,7 @@ class ViewMemberReport extends ViewRecord
                     Select::make('action')
                         ->label(__('auth::report.action'))
                         ->options(fn (MemberReport $record): array => MemberReportActionEnum::optionsFor($record->isAboutOffer(), MemberMeasureService::offerDeactivatable($record)))
-                        ->helperText(fn (Get $get, MemberReport $record): ?string => $get('action') === MemberReportActionEnum::SUSPENDED->value && MemberMeasureService::offerDeactivatable($record) ? (string) __('auth::report.suspension_offer_help') : null)
+                        ->helperText(fn (Get $get, MemberReport $record): ?string => $get('action') === MemberReportActionEnum::SUSPENDED->value ? self::suspensionHelp($record) : null)
                         ->required()
                         ->live(),
                     Checkbox::make('confirm_deletion')
@@ -145,6 +145,17 @@ class ViewMemberReport extends ViewRecord
             });
 
         return TeamMessages::configure($action, fn (MemberReport $record): string => MemberMeasureThread::history($measure($record)), fn (MemberReport $record): array => [$measure($record)?->conversationFor()], (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
+    }
+
+    /** Ce que fera la suspension : l'annonce signalée désactivée, ses réservations annulées ou gardées. */
+    private static function suspensionHelp(MemberReport $record): ?string
+    {
+        $help = trim(implode(' ', [
+            MemberMeasureService::offerDeactivatable($record) ? (string) __('auth::report.suspension_offer_help') : '',
+            $record->reported?->isSuspended() === true ? '' : SuspensionService::effects($record->reported),
+        ]));
+
+        return $help === '' ? null : $help;
     }
 
     /** Des messages de son auteur attendent une réponse. */

@@ -15,12 +15,14 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\MemberNotice;
 use Modules\Auth\Services\AccountClosureService;
 use Modules\Auth\Services\MemberMeasureService;
+use Modules\Auth\Services\SuspensionService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Services\OfferModerationService;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Subscription\Models\Subscription;
@@ -118,6 +120,93 @@ class OfferMeasureApiTest extends TestCase
         // Annonce supprimée : plus de menu.
         $offer->delete();
         $this->assertSame([], $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data.menu'));
+    }
+
+    public function test_suspending_an_account_cancels_what_has_not_started_and_tells_the_other_member(): void
+    {
+        // Contrat 2026-12-22-suspension-et-reservations.
+        Notification::fake();
+        $host = User::factory()->create(['locale' => 'fr', 'name' => 'paul.etoa', 'phone' => '+237699112233']);
+        $guest = User::factory()->create(['locale' => 'fr']);
+        $offer = Offer::factory()->for($host, 'user')->create(['status' => 'published', 'title' => ['fr' => 'Studio à Akwa']]);
+        $stay = fn (BookingStatusEnum $status, int $from, int $to): Booking => Booking::factory()->for($guest)->for($offer)->create(['status' => $status, 'check_in' => today()->addDays($from), 'check_out' => today()->addDays($to)]);
+        $pending = $stay(BookingStatusEnum::PENDING, 10, 12);
+        $upcoming = $stay(BookingStatusEnum::ACCEPTED, 5, 7);
+        $today = $stay(BookingStatusEnum::ACCEPTED, 0, 2);
+        $past = $stay(BookingStatusEnum::ACCEPTED, -9, -7);
+        // Lui-même client chez un autre : annulée aussi, ses dates rendues à l'annonceur.
+        $otherHost = User::factory()->create(['locale' => 'fr']);
+        $asGuest = Booking::factory()->for($host, 'user')->for(Offer::factory()->for($otherHost, 'user')->create(['status' => 'published', 'title' => ['fr' => 'Villa à Kribi']]))->visit()->create(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => today()->addDays(3)]);
+
+        // Annoncé au back-office avant de confirmer.
+        $this->assertSame(['cancelled' => 3, 'kept' => 1], app(MemberModeration::class)->suspensionEffects($host));
+        app()->setLocale('fr');
+        $this->assertSame('Ses 3 réservations pas commencées seront annulées. Une réservation déjà commencée est gardée.', SuspensionService::effects($host));
+
+        app(SuspensionService::class)->suspend($host, 'Motif interne', null);
+
+        $status = fn (Booking $booking): BookingStatusEnum => $booking->fresh()->status;
+        $this->assertSame([BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED], [$status($pending), $status($upcoming), $status($asGuest)]);
+        $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::ACCEPTED], [$status($today), $status($past)]);
+        $last = fn (Booking $booking): string => (string) $booking->conversations()->first()->messages()->reorder()->latest('id')->first()->body;
+        $sorry = "a été annulée par l'équipe ".config('app.name')." : l'annonceur n'est plus disponible. Nous sommes désolés pour ce contretemps.";
+        $this->assertSame("Votre réservation de séjour « Studio à Akwa » {$sorry}", $last($pending));
+        $this->assertSame("Votre réservation de séjour « Studio à Akwa » {$sorry} Ne versez rien. Les paiements se font entre membres : ".config('app.name').' ne peut pas les rembourser.', $last($upcoming));
+        $this->assertStringStartsWith('La réservation de visite de paul.etoa pour « Villa à Kribi » a été annulée', $last($asGuest));
+        $this->assertStringContainsString('Vos dates sont de nouveau libres.', $last($asGuest));
+        $this->assertStringStartsWith("paul.etoa n'est plus joignable dans l'app.", $last($today));
+        // Une alerte par réservation, jamais un mot sur la suspension ; rien pour un séjour terminé.
+        Notification::assertSentToTimes($guest, MemberNotice::class, 3);
+        Notification::assertSentToTimes($otherHost, MemberNotice::class, 1);
+        Notification::assertNotSentTo($guest, MemberNotice::class, fn (MemberNotice $notice): bool => str_contains(mb_strtolower($notice->subject.$notice->text), 'suspen') || str_contains($notice->text, 'signal'));
+
+        // Annulée par l'équipe : les annonces de la même région, pour le client.
+        $region = $offer->address?->region;
+        $page = $this->api($guest, 'GET', '/auth/me/menu/booking.'.$upcoming->getKey())->assertOk()->json('data');
+        $entry = collect($page['data'] ?? $page)->firstWhere('key', 'other-offers');
+        $region === null ? $this->assertNull($entry) : $this->assertSame(['offer.browse', ['region' => (string) $region->getKey()]], [$entry['list'], $entry['filter']]);
+
+        // Son téléphone reste joignable depuis le séjour en cours, pas autrement.
+        $this->api($guest, 'GET', '/members/'.$host->getKey())->assertNotFound();
+        $this->api($guest, 'GET', '/members/'.$host->getKey().'?booking='.$upcoming->getKey())->assertNotFound();
+        $panel = $this->api($guest, 'GET', '/members/'.$host->getKey().'?panel=1&booking='.$today->getKey())->assertOk()->json('data');
+        $this->assertNotEmpty(array_filter($panel['facts'], fn (array $fact): bool => str_starts_with((string) ($fact['link'] ?? ''), 'tel:')));
+        $this->assertSame([], $panel['links']);
+
+        // Réactivé : le client du séjour en cours l'apprend ; les annulées ne reviennent pas.
+        app(SuspensionService::class)->reactivate($host->fresh());
+        $this->assertStringStartsWith("paul.etoa est de nouveau joignable dans l'app.", $last($today));
+        $this->assertSame(BookingStatusEnum::CANCELLED, $status($upcoming));
+        Notification::assertSentToTimes($guest, MemberNotice::class, 4);
+    }
+
+    public function test_the_guest_is_told_not_to_pay_before_being_there(): void
+    {
+        $host = User::factory()->create(['locale' => 'fr']);
+        $guest = User::factory()->create(['locale' => 'fr']);
+        $offer = Offer::factory()->for($host, 'user')->create(['status' => 'published']);
+        $upcoming = Booking::factory()->for($guest)->for($offer)->create(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        $note = fn (User $user, Booking $booking): ?string => collect($this->api($user, 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data'))->firstWhere('key', 'payment')['description'] ?? null;
+
+        // Au client d'une réservation acceptée, pas à l'annonceur ; plus une fois commencée.
+        $this->assertSame("Ne versez rien avant d'être sur place.", $note($guest, $upcoming));
+        $this->assertNull($note($host, $upcoming));
+        $mail = (new BookingRequestAccepted($upcoming))->locale('fr');
+        app()->setLocale('fr');
+        $this->assertContains("Ne versez rien avant d'être sur place.", $mail->toMail($guest)->introLines);
+        $this->assertStringContainsString("Ne versez rien avant d'être sur place.", $mail->toSms($guest));
+        $upcoming->update(['check_in' => today()]);
+        $this->assertNull($note($guest, $upcoming));
+        // En note du formulaire, à l'envoi comme à la modification ; à part de la règle d'annulation.
+        $form = $this->api($guest, 'GET', '/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data');
+        $rule = "Ne versez rien avant d'être sur place. Tout paiement entre membres est à vos risques et n'engage pas ".config('app.name').'.';
+        $this->assertSame($rule, $form['notice']);
+        $pending = Booking::factory()->for($guest)->for($offer)->create(['status' => BookingStatusEnum::PENDING, 'check_in' => today()->addDays(20), 'check_out' => today()->addDays(22)]);
+        $this->assertSame($rule, $this->api($guest, 'GET', '/forms/offer.booking.edit?record='.$pending->getKey())->assertOk()->json('data.notice'));
+        $this->assertStringStartsWith("Vous pourrez l'annuler", $form['description']);
+        // Pas d'aide sous le statut de l'annonce (demande du 2026-12-22) : la consigne est au message de « Publier ».
+        $field = collect($this->api($host, 'GET', '/forms/offer.offer?record='.$offer->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'status');
+        $this->assertNull($field['help']);
     }
 
     public function test_closing_an_account_cancels_upcoming_bookings_and_deactivates_offers(): void

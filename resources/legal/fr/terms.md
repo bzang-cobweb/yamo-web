@@ -37,6 +37,16 @@ L'application est organisée en espaces par pays. :app peut aussi présenter des
 
 :app ne garantit pas la qualité, la sécurité ou la conformité des logements proposés, ni le comportement des membres.
 
+### Les paiements entre membres
+
+:app se limite à mettre les membres en contact. Aucun paiement entre membres ne passe par :app.
+
+Les membres conviennent entre eux du montant, du moyen et du moment du paiement, sous leur seule responsabilité. :app ne reçoit pas cet argent, ne le garde pas, ne le garantit pas et ne peut pas le rembourser, même si une réservation est annulée, si une annonce est retirée ou si un compte est suspendu ou supprimé.
+
+Ne versez rien avant d'être sur place, et ne demandez aucun paiement avant l'arrivée. Tout paiement entre membres, avant ou après l'arrivée, se fait à leurs risques : il n'engage que les membres concernés, jamais :app. Si on vous demande un paiement suspect, ne payez pas et signalez-le-nous.
+
+Les services que vous achetez à :app, comme la mise en avant d'une annonce, ne sont pas concernés : voir la section 11.
+
 ## 5. Votre compte
 
 ### Inscription et connexion
@@ -156,6 +166,8 @@ Chaque membre est responsable de ses annonces, de ses messages, de ses avis et d
 :app met en œuvre des moyens raisonnables pour que l'application fonctionne correctement. :app ne peut pas garantir qu'elle sera toujours disponible ou sans erreur. Des interruptions sont possibles, par exemple pour la maintenance.
 
 :app n'est pas responsable des litiges entre membres, ni des dommages liés à un logement ou à un accord conclu entre membres, sauf si la loi applicable en dispose autrement.
+
+:app n'est pas partie aux transactions financières entre membres et n'est pas responsable d'un paiement non reçu, non remboursé ou obtenu par tromperie, sauf si la loi applicable en dispose autrement.
 
 ## 16. Données personnelles
 

@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Tests\Feature\Api;
 
+use App\Support\LegalDocuments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Auth\Models\User;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
@@ -50,6 +51,13 @@ class LegalConsentTest extends TestCase
         $this->get('/legal/privacy?lang=en')->assertOk()->assertSee('Privacy Policy');
         $this->get('/legal/privacy?lang=de')->assertOk();
         $this->get('/legal/unknown')->assertNotFound();
+    }
+
+    public function test_the_terms_exclude_payments_between_members(): void
+    {
+        foreach (['fr' => 'Les paiements entre membres', 'en' => 'Payments between members', 'de' => 'Zahlungen zwischen Mitgliedern'] as $locale => $title) {
+            $this->assertStringContainsString($title, (string) LegalDocuments::html('terms', $locale));
+        }
     }
 
     public function test_the_documents_name_the_application_from_its_setting(): void

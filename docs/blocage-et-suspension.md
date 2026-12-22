@@ -74,10 +74,11 @@ Il faut la permission de modifier les comptes ; le super administrateur peut tou
 | Sa page de membre | — | ne s'ouvre plus : « Ce profil n'est plus disponible. » |
 | Ses annonces | — | retirées des listes et de « Récemment consultés » ; leur page dit « Plus disponible » à la place de « Réserver » ; en favori, marquées « Plus disponible » |
 | Être prévenu | par e-mail (SMS sans e-mail vérifié), quelles que soient ses préférences, sans le motif interne ; un fil « Compte suspendu » qu'il lit à son retour | — |
+| Ses réservations | celles pas commencées sont annulées ; un séjour commencé continue | prévenus, sans qu'on leur parle de suspension : voir [Les réservations d'un compte suspendu](reservations-compte-suspendu.md) |
 | Son e-mail et son numéro | ne servent à aucune autre inscription tant qu'il est suspendu | — |
 
-Rien n'est supprimé : ses annonces, ses réservations, ses conversations et ses partenaires restent en place, et
-reviennent à la réactivation ; son fil le dit (« Compte réactivé »). Sur sa fiche, l'onglet « Suspension » dit depuis quand, par qui et pourquoi ; la liste des
+Rien n'est supprimé : ses annonces, ses conversations et ses partenaires restent en place, et reviennent à la
+réactivation, pas ses réservations annulées ; son fil le dit (« Compte réactivé »). Sur sa fiche, l'onglet « Suspension » dit depuis quand, par qui et pourquoi ; la liste des
 comptes a un filtre « Suspendu ».
 
 ## La suite d'un signalement

@@ -20,7 +20,7 @@ return [
     'offers_empty' => 'No published property.',
     // Le client en une ligne, dans « Accepter » et « Refuser » (décision 2026-12-10-repondre-profil-client).
     'summary_rating' => 'Client rating :rating',
-    'summary_stays' => '{0} No stays|{1} :count stay|[2,*] :count stays',
+    'summary_host_rating' => 'Advertiser rating :rating',
     'summary_identified' => 'Identified',
     'summary_since' => 'Member since :date',
     // Dans le panneau d'un membre, vers sa page (« ajoute le lien voir le profil dans le panneau »).

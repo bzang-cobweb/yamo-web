@@ -10,6 +10,7 @@ use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
@@ -19,7 +20,9 @@ use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\ReviewShowForm;
+use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferCardTitle;
+use Modules\Offer\Lists\OfferRegions;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingThreadDetailsService;
 
@@ -110,7 +113,7 @@ final class BookingSpaceMenu
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
-            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
+            'data' => [...$this->otherOffers($booking, $mine), ...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -197,6 +200,35 @@ final class BookingSpaceMenu
             'link' => $link,
             'badge' => $unread === 0 ? null : $unread,
         ]];
+    }
+
+    /**
+     * Au client, tant que sa réservation acceptée n'est pas commencée : « Ne versez rien avant d'être sur place. »
+     * (contrat 2026-12-22-suspension-et-reservations).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function payment(Booking $booking, bool $mine): array
+    {
+        return $mine && $booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in?->isAfter(today())
+            ? [['key' => 'payment', 'label' => (string) __('offer::booking.payment.label'), 'description' => (string) __('offer::booking.payment.guest'), 'info' => true]]
+            : [];
+    }
+
+    /**
+     * Au client d'une réservation annulée par l'équipe : les annonces de la même région, dans la recherche (contrat
+     * 2026-12-22-suspension-et-reservations ; la recherche filtre par région, pas par ville).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function otherOffers(Booking $booking, bool $mine): array
+    {
+        $region = $booking->offer?->address?->region;
+        if (! $mine || $region === null || ! $booking->isCancelledByTeam()) {
+            return [];
+        }
+
+        return [['key' => 'other-offers', 'label' => (string) __('offer::booking.other_offers', ['region' => OfferRegions::name($region)]), 'list' => OfferBrowseListing::name(), 'filter' => ['region' => (string) $region->getKey()]]];
     }
 
     /**

@@ -188,6 +188,8 @@ abstract class BookingNotification extends Notification implements ShouldQueue
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line(__("offer::booking.notify.{$this->key()}.body", $replace))
             ->lineIf($note !== null, __('offer::booking.notify.message', ['message' => (string) $note]))
+            // Acceptée : « Ne versez rien avant d'être sur place. » (contrat 2026-12-22-suspension-et-reservations).
+            ->lineIf($this->step === BookingStepEnum::ACCEPTED, (string) __('offer::booking.payment.guest'))
             ->line(__('offer::booking.notify.open_app', ['section' => __('offer::booking.list.'.$this->section($notifiable))]))
             // Sa référence, comme sur son reçu (décision 2026-12-12-reference-page-et-mails).
             ->lineIf(BookingText::referenceLine($this->booking) !== null, (string) BookingText::referenceLine($this->booking))
@@ -196,7 +198,9 @@ abstract class BookingNotification extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return BookingText::withSmsReference(__("offer::booking.notify.{$this->key()}.sms", $this->replacements()), $this->booking);
+        $text = __("offer::booking.notify.{$this->key()}.sms", $this->replacements()).($this->step === BookingStepEnum::ACCEPTED ? ' '.__('offer::booking.payment.guest') : '');
+
+        return BookingText::withSmsReference($text, $this->booking);
     }
 
     /**

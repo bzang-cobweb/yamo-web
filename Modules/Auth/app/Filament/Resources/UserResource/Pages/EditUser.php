@@ -62,7 +62,7 @@ class EditUser extends EditRecord
             ->color('danger')
             ->visible(fn (User $record): bool => ! $record->isSuspended() && ! $record->is(auth()->user()))
             ->authorize(fn (User $record): bool => (bool) auth()->user()?->can('update', $record))
-            ->modalDescription(__('auth::user.suspend_confirm'))
+            ->modalDescription(fn (User $record): string => trim(__('auth::user.suspend_confirm').' '.SuspensionService::effects($record)))
             ->schema([
                 Textarea::make('reason')
                     ->label(__('auth::user.suspension_reason'))

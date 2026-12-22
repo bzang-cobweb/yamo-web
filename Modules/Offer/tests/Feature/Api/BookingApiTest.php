@@ -456,16 +456,18 @@ class BookingApiTest extends TestCase
         // « Séjour » dans la barre, le titre de l'offre dessous (décision 2026-12-17-accepter-refuser-titre-type-offre).
         $this->assertSame(['Séjour', (string) $booking->user->display_name], [$accepting['navigation_title'], $accepting['avatar']['name']]);
         $this->assertNotEmpty($accepting['navigation_subtitle']);
-        $this->assertStringNotContainsString((string) $accepting['navigation_subtitle'], (string) $accepting['avatar']['subtitle']);
+        $this->assertStringNotContainsString((string) $accepting['navigation_subtitle'], (string) $accepting['subtitle']);
+        // La photo, le nom et la ligne du client sont centrés ; le reste, en sous-titre, à gauche (demande du 2026-12-22).
+        $this->assertSame(['Membre depuis '.$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), 'start'], [$accepting['avatar']['subtitle'], $accepting['title_align']]);
+        $refusing = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data');
+        $this->assertSame([$accepting['avatar'], $accepting['subtitle'], 'start'], [$refusing['avatar'], $refusing['subtitle'], $refusing['title_align']]);
         // Sous les dates, les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
         $booking->forceFill(['guests' => 2, 'total' => 135000, 'currency' => 'XAF'])->save();
-        $summary = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.avatar.subtitle');
+        $summary = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.subtitle');
         // Le total de la page de la réservation, caution comprise.
         $pageTotal = collect((new BookingResource($booking->fresh()))->resolve(request())['lines'])->firstWhere('key', 'total')['value'] ?? null;
         $this->assertNotNull($pageTotal);
-        $this->assertStringContainsString("\n2 voyageurs · ".$pageTotal."\n", (string) $summary);
-        // Puis le client en une ligne : ses séjours, depuis quand il est membre (décision 2026-12-10-repondre-profil-client).
-        $this->assertStringEndsWith("\nAucun séjour · Membre depuis ".$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), (string) $summary);
+        $this->assertSame('Séjour '.$booking->period('fr')."\n2 voyageurs · ".$pageTotal, $summary);
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 

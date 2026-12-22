@@ -20,6 +20,22 @@ interface MemberModeration
     /** « Compte supprimé » : ses annonces désactivées, ses réservations à venir annulées et l'autre membre prévenu. */
     public function closeAccount(User $member, ?User $by): void;
 
+    /**
+     * « Compte suspendu » (contrat 2026-12-22-suspension-et-reservations) : ses réservations en attente ou acceptées pas
+     * commencées annulées ; l'autre membre de chacune prévenu, comme celui d'un séjour commencé, qui continue.
+     */
+    public function suspendAccount(User $member): void;
+
+    /** « Compte réactivé » : l'autre membre de ses séjours encore en cours, prévenu à la suspension, l'apprend. */
+    public function reactivateAccount(User $member): void;
+
+    /**
+     * Ce que sa suspension fera à ses réservations, pour l'annoncer au back-office.
+     *
+     * @return array{cancelled: int, kept: int}
+     */
+    public function suspensionEffects(User $member): array;
+
     /** Le nombre de ses annonces désactivées par l'équipe, pour sa fiche au back-office. */
     public function deactivatedOffersCount(User $member): int;
 }

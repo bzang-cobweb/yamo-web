@@ -37,6 +37,16 @@ Die App ist nach Ländern in Bereiche gegliedert. :app kann auf dem Startbildsch
 
 :app garantiert weder die Qualität, die Sicherheit oder die Rechtskonformität der angebotenen Unterkünfte noch das Verhalten der Mitglieder.
 
+### Zahlungen zwischen Mitgliedern
+
+:app bringt Mitglieder lediglich miteinander in Kontakt. Keine Zahlung zwischen Mitgliedern läuft über :app.
+
+Die Mitglieder vereinbaren Betrag, Zahlungsart und Zeitpunkt der Zahlung untereinander und in alleiniger Verantwortung. :app erhält, verwahrt und garantiert dieses Geld nicht und kann es nicht zurückerstatten, auch dann nicht, wenn eine Buchung storniert, ein Inserat entfernt oder ein Konto gesperrt oder gelöscht wird.
+
+Zahlen Sie nichts, bevor Sie vor Ort sind, und verlangen Sie keine Zahlung vor der Ankunft. Jede Zahlung zwischen Mitgliedern, vor oder nach der Ankunft, erfolgt auf deren eigenes Risiko: Sie bindet nur die betroffenen Mitglieder, niemals :app. Wenn eine verdächtige Zahlung von Ihnen verlangt wird, zahlen Sie nicht und melden Sie es uns.
+
+Leistungen, die Sie bei :app kaufen, etwa die Hervorhebung eines Inserats, sind davon nicht betroffen: siehe Abschnitt 11.
+
 ## 5. Ihr Konto
 
 ### Registrierung und Anmeldung
@@ -156,6 +166,8 @@ Jedes Mitglied ist für seine Inserate, Nachrichten, Bewertungen und die Vereinb
 :app setzt angemessene Mittel ein, damit die App richtig funktioniert. :app kann nicht garantieren, dass sie immer verfügbar oder fehlerfrei ist. Unterbrechungen sind möglich, zum Beispiel für Wartungsarbeiten.
 
 :app haftet nicht für Streitigkeiten zwischen Mitgliedern und nicht für Schäden im Zusammenhang mit einer Unterkunft oder einer Vereinbarung zwischen Mitgliedern, es sei denn, das anwendbare Recht bestimmt etwas anderes.
+
+:app ist nicht Partei der finanziellen Transaktionen zwischen Mitgliedern und haftet nicht für eine Zahlung, die nicht eingegangen ist, nicht zurückerstattet oder durch Täuschung erlangt wurde, es sei denn, das anwendbare Recht bestimmt etwas anderes.
 
 ## 16. Personenbezogene Daten
 

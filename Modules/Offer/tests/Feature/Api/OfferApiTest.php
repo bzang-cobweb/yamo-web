@@ -1011,7 +1011,7 @@ class OfferApiTest extends TestCase
             $this->assertEmpty(array_intersect(['Publier', 'Dépublier'], $labels($offer)));
         }
         $publish = collect($menus[(string) $draft->getKey()])->firstWhere('label', 'Publier');
-        $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", 'Annonce publiée.'], [$publish['method'], $publish['endpoint'], $publish['success']['message']]);
+        $this->assertSame(['POST', "/v1/offers/{$draft->getKey()}/publish", "Annonce publiée. Ne demandez aucun paiement avant l'arrivée."], [$publish['method'], $publish['endpoint'], $publish['success']['message']]);
 
         // Les envois.
         $this->asUser($user)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertNoContent();

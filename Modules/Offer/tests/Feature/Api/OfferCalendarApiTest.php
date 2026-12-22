@@ -357,7 +357,7 @@ class OfferCalendarApiTest extends TestCase
         // Des cases cochées, grisées : une par demande (le membre, son type et ses dates) ; plus de note (décision
         // 2026-12-08-conflits-en-cases).
         $form = $this->asUser($offer->user)->getJson('/api/v1/forms/offer.booking.accept?record='.$chosen->getKey())->assertOk()->json('data');
-        $this->assertNull($form['notice']);
+        $this->assertSame(__('offer::booking.payment.host', ['app' => config('app.name')]), $form['notice']);
         $box = collect($form['fields'])->firstWhere('name', 'conflicts');
         $this->assertSame(['checkbox_group', '1 réservation de séjour en conflit sur ces dates', 'Les réservations sélectionnées seront refusées.', false, [(string) $other->getKey()]], [$box['type'], $box['label'], $box['help'], (bool) ($box['readonly'] ?? false), $box['default']]);
         // L'aide en rouge (décision 2026-12-08-aide-en-rouge).

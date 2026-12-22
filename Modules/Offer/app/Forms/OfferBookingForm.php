@@ -444,6 +444,15 @@ class OfferBookingForm extends Form
     }
 
     /**
+     * La consigne de paiement, en note sous le titre : ne rien verser avant d'être sur place, et aucun paiement entre
+     * membres n'engage l'app (contrat 2026-12-22-suspension-et-reservations).
+     */
+    public function notice(): ?string
+    {
+        return $this->offer === null ? null : (string) __('offer::booking.payment.form', ['app' => (string) config('app.name')]);
+    }
+
+    /**
      * La règle d'annulation, en note grise sous l'en-tête, à l'envoi comme à la modification (décision
      * 2026-12-10-reservation-regle-annulation) : jusqu'au délai de l'offre (sa règle d'annulation, sinon celui du
      * back-office : décision 2026-12-11-regle-d-annulation-par-offre) avant le jour de l'arrivée ou de la visite

@@ -135,18 +135,24 @@ class ReviewShowForm extends Form
         return '';
     }
 
+    /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /**
-     * Le séjour : sous la photo de l'offre pour le sien (décision 2026-12-10-avis-photo-et-regle) ; sous l'auteur et l'offre
-     * pour celui de l'autre (décision 2026-12-10-avis-lecture-carte).
+     * Le séjour, à gauche sous l'en-tête (décision 2026-12-22-entete-a-gauche) ; l'hôte qui relit sa note : le titre de
+     * l'offre avant les dates (décision 2026-12-18-avis-hote-titre-avant-dates).
      */
     public function subtitle(): ?string
     {
-        return $this->author === null && $this->booking !== null && ! $this->ownerReads() ? ReviewPanel::lines($this->booking) : null;
+        if ($this->booking === null) {
+            return null;
+        }
+        $title = $this->ownerReads() ? trim(ReviewPanel::title($this->booking)) : '';
+
+        return implode("\n", array_filter([$title, ReviewPanel::lines($this->booking)]));
     }
 
     public function avatar(): ?array
@@ -158,7 +164,7 @@ class ReviewShowForm extends Form
         // côté voyageur : la photo de l'offre.
         $person = $this->author ?? ($this->ownerReads() ? $this->booking->user : null);
 
-        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person, withTitle: $this->ownerReads());
+        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person);
     }
 
     /** L'hôte lit son propre avis, sur le voyageur. */

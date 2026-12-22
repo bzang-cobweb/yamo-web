@@ -57,7 +57,9 @@ return [
     'suspended_by' => 'By',
     'suspend_done' => 'Account suspended.',
     'reactivate_done' => 'Account reactivated.',
-    'suspend_confirm' => 'They will no longer be able to sign in; their listings and page will be hidden from others. Their bookings, conversations and partners stay as they are.',
+    'suspend_confirm' => 'They will no longer be able to sign in; their listings and page will be hidden from others. Their conversations and partners stay as they are.',
+    'suspend_cancelled' => '{1} Their booking that has not started will be cancelled.|[2,*] Their :count bookings that have not started will be cancelled.',
+    'suspend_kept' => '{1} One booking already under way is kept.|[2,*] :count bookings already under way are kept.',
     'reactivate_confirm' => 'They will be able to sign in again; their listings and page will be visible again.',
     'suspension' => 'Suspension',
 ];

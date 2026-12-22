@@ -37,6 +37,16 @@ The app is organised into spaces by country. :app may also feature partner compa
 
 :app does not guarantee the quality, safety or compliance of the housing offered, nor the behaviour of members.
 
+### Payments between members
+
+:app only puts members in contact with each other. No payment between members goes through :app.
+
+Members agree between themselves on the amount, method and timing of payment, under their sole responsibility. :app does not receive, hold or guarantee this money and cannot refund it, even if a booking is cancelled, a listing is removed, or an account is suspended or deleted.
+
+Do not pay anything before you are there in person, and do not ask for any payment before arrival. Any payment between members, before or after arrival, is made at their own risk: it binds only the members concerned, never :app. If you are asked for a suspicious payment, do not pay and report it to us.
+
+Services you buy from :app, such as promoting a listing, are not covered by this section: see section 11.
+
 ## 5. Your account
 
 ### Sign-up and login
@@ -156,6 +166,8 @@ Each member is responsible for their listings, messages, reviews and the agreeme
 :app uses reasonable means to make the app work properly. :app cannot guarantee that it will always be available or free of errors. Interruptions are possible, for example for maintenance.
 
 :app is not liable for disputes between members, nor for damage related to a housing or to an agreement made between members, unless the applicable law provides otherwise.
+
+:app is not a party to financial transactions between members and is not liable for a payment that is not received, not refunded or obtained by deception, unless the applicable law provides otherwise.
 
 ## 16. Personal data
 

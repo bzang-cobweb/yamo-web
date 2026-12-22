@@ -12,6 +12,7 @@ use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
+use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
@@ -31,9 +32,12 @@ class MemberController
     {
         $viewer = $request->user();
         // Suspendu : sa page ne s'ouvre plus pour les autres (contrat 2026-12-20-suspension-et-suite-des-signalements).
-        abort_if($member->isSuspended() && ! ($viewer instanceof User && $viewer->is($member)), 404);
-        $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
+        // Sauf depuis une réservation acceptée entre eux encore en cours, pour son téléphone (contrat
+        // 2026-12-22-suspension-et-reservations) : un séjour commencé continue.
         $booking = self::booking($request, $viewer, $member);
+        $staying = $booking?->status === BookingStatusEnum::ACCEPTED && ! $booking->isCompleted();
+        abort_if($member->isSuspended() && ! $staying && ! ($viewer instanceof User && $viewer->is($member)), 404);
+        $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
         // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux encore en cours (en
         // attente, ou acceptée et pas terminée : son fil est ouvert), qui continue ; terminée, refusée, annulée ou expirée, le
         // blocage s'applique (« dans une réservation terminée ou refusée on affiche toujours le membre bloqué »). Bloqué par
@@ -69,7 +73,7 @@ class MemberController
             // « Voir le profil » ouvre sa page, où ils sont (« ajoute le lien voir le profil dans le panneau »), pour un autre
             // compte connecté qui peut la voir.
             $profile['report'] = null;
-            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey())
+            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! $member->isSuspended() && ! MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey())
                 ? [['label' => (string) __('offer::member.view_profile'), 'link' => '/members/'.$member->getKey(), 'opens_in' => AppScreen::PAGE]]
                 : [];
         }

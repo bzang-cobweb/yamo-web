@@ -94,9 +94,10 @@ class BookingReviewGuestForm extends Form
         return $this->booking === null ? null : ReviewPanel::rule($this->rating, owner: true);
     }
 
+    /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** L'action, « Laisser / Modifier votre avis », dans la barre du panneau (décision 2026-12-10-avis-photo-et-regle). */
@@ -111,10 +112,10 @@ class BookingReviewGuestForm extends Form
         return ReviewPanel::navigationSubtitle($this->booking);
     }
 
-    /** Le séjour, sous le titre de l'offre (décision 2026-12-10-avis-photo-et-regle). */
+    /** Le séjour, à gauche sous le voyageur (décision 2026-12-22-entete-a-gauche). */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::lines($this->booking);
     }
 
     /**

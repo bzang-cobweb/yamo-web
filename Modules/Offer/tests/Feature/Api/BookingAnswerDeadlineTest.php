@@ -217,7 +217,7 @@ class BookingAnswerDeadlineTest extends TestCase
 
     public function test_the_client_summary_gives_the_rating_and_identified(): void
     {
-        // Décision 2026-12-10-repondre-profil-client : la note comme voyageur, les séjours, « Identifié », l'ancienneté.
+        // Décision 2026-12-10-repondre-profil-client : la note comme voyageur, « Identifié », l'ancienneté.
         $guest = $this->member();
         $guest->forceFill(['identified_at' => now()])->save();
         $stay = $this->request($guest);
@@ -227,6 +227,6 @@ class BookingAnswerDeadlineTest extends TestCase
         OfferReview::query()->create(['booking_id' => $stay->getKey(), 'user_id' => $guest->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
 
         $summary = app(MemberProfile::class)->summary($guest->refresh(), 'fr');
-        $this->assertSame('Note client 4,5 (1) · 1 séjour · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);
+        $this->assertSame('Note client 4,5 (1) · Identifié · Membre depuis '.$guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), $summary);
     }
 }

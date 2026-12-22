@@ -57,7 +57,9 @@ return [
     'suspended_by' => 'Par',
     'suspend_done' => 'Compte suspendu.',
     'reactivate_done' => 'Compte réactivé.',
-    'suspend_confirm' => 'Il ne pourra plus se connecter ; ses annonces et sa page seront masquées aux autres. Ses réservations, conversations et partenaires restent tels quels.',
+    'suspend_confirm' => 'Il ne pourra plus se connecter ; ses annonces et sa page seront masquées aux autres. Ses conversations et partenaires restent tels quels.',
+    'suspend_cancelled' => '{1} Sa réservation pas commencée sera annulée.|[2,*] Ses :count réservations pas commencées seront annulées.',
+    'suspend_kept' => '{1} Une réservation déjà commencée est gardée.|[2,*] :count réservations déjà commencées sont gardées.',
     'reactivate_confirm' => 'Il pourra de nouveau se connecter ; ses annonces et sa page seront de nouveau visibles.',
     'suspension' => 'Suspension',
 ];

@@ -44,6 +44,8 @@ return [
     'photos_help' => 'The first one is the main photo. JPEG, PNG or WebP, at least :pixels px wide.',
     'attributes' => 'Features',
     'deactivated_help' => 'The Stay team deactivated this listing: only the team can put it back online. The details are in Messages.',
+    // La consigne à qui publie (contrat 2026-12-22-suspension-et-reservations).
+    'no_payment_before_arrival' => 'Do not ask for any payment before arrival.',
     'statuses' => [
         'draft' => 'Draft',
         'published' => 'Published',

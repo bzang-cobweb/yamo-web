@@ -436,7 +436,24 @@ return [
         'subject' => "Réservation annulée par l'équipe Stay",
         'text' => "Cette réservation a été annulée par l'équipe Stay : le compte de :name a été fermé. Nous sommes désolés pour ce contretemps.",
     ],
+    // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
+    'team_unavailable' => [
+        'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
+        'guest_accepted' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'host' => 'La :request de :name pour « :offer » a été annulée par l\'équipe :app : le client n\'est plus disponible. Vos dates sont de nouveau libres.',
+    ],
+    'team_unreachable' => [
+        'subject' => 'À propos de votre réservation « :offer »',
+        'guest' => ':name n\'est plus joignable dans l\'app. Votre réservation « :offer » n\'est pas annulée. Son téléphone est sur la page de la réservation, sous « Annonceur ».',
+        'host' => ':name n\'est plus joignable dans l\'app. Sa réservation pour « :offer » n\'est pas annulée. Son téléphone est sur la page de la réservation, sous « Client ».',
+    ],
+    'team_reachable' => ':name est de nouveau joignable dans l\'app. La réservation « :offer » continue normalement.',
+    'other_offers' => 'Voir d\'autres annonces : :region',
+    // La consigne de paiement, au client.
+    'payment' => ['label' => 'Paiement', 'guest' => 'Ne versez rien avant d\'être sur place.', 'form' => 'Ne versez rien avant d\'être sur place. Tout paiement entre membres est à vos risques et n\'engage pas :app.', 'host' => 'Ne demandez aucun paiement avant l\'arrivée. Tout paiement entre membres est à vos risques et n\'engage pas :app.'],
     'conversation_step' => [
+        'team_unreachable' => 'Message de l\'équipe',
+        'team_reachable' => 'Message de l\'équipe',
         'reminder' => 'C’est demain',
         'team_cancelled' => "Annulée par l'équipe",
     ],

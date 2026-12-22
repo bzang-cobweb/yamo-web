@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
-use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Support\ReviewPanel;
 
 /**
@@ -76,31 +75,22 @@ class BookingRefuseForm extends Form
         return $title === '' ? null : $title;
     }
 
-    /** Le client : sa photo, son nom, puis l'offre et les dates (décision 2026-12-10-refuser-visite-titre). */
+    /** Le client, centré : sa photo, son nom et sa ligne ; le reste dessous, à gauche (décision 2026-12-22-entete-a-gauche). */
     public function avatar(): ?array
     {
-        if ($this->booking?->user === null) {
-            return null;
-        }
-        $avatar = ReviewPanel::personAvatar($this->booking, $this->booking->user);
-        // Puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total), et le client en une ligne : sa
-        // note, ses séjours, s'il est identifié, depuis quand (décision 2026-12-10-repondre-profil-client).
-        $locale = app()->getLocale();
-        // Le titre de l'offre est sous le titre de la barre : ici, le séjour seul.
-        $lines = array_filter([ReviewPanel::lines($this->booking), $this->booking->answerSummary($locale), app(MemberProfile::class)->summary($this->booking->user, $locale)]);
-
-        return [...$avatar, 'subtitle' => implode("\n", $lines)];
+        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
     }
 
+    /** Le séjour ou la visite, les voyageurs et le total, à gauche. */
     public function subtitle(): ?string
     {
-        return null;
+        return $this->booking === null ? null : ReviewPanel::answerLines($this->booking);
     }
 
-    /** Le titre, le sous-titre et la description centrés (décision 2026-11-22-formulaire-logement-en-sous-titre). */
+    /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */
     public function titleAlign(): string
     {
-        return 'center';
+        return 'start';
     }
 
     /** Dans un panneau, à la hauteur du formulaire (décision 2026-12-01-panneau-hauteur-servie). */

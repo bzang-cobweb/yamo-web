@@ -63,13 +63,13 @@ class MemberProfile
         $facts[] = ['label' => __('offer::member.stays', [], $locale), 'value' => (string) $this->stays($member)];
         // Ses deux notes, chacune s'il en a (décision 2026-12-07-noter-le-membre) : comme voyageur, celles des
         // propriétaires ; comme propriétaire, la moyenne des avis sur ses offres.
-        $guest = GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $guest = self::guestRating($member);
         // Ouvert avec un rôle (« Client », « Annonceur » d'une réservation) : la seule note de ce rôle (« afficher seulement
         // la note du rôle », décision 2026-12-19-panneau-membre-note-du-role).
         if ((int) ($guest->total ?? 0) > 0 && $role !== self::ROLE_ADVERTISER) {
             $facts[] = ['label' => __('offer::member.guest_rating', [], $locale), 'value' => self::rating((float) $guest->average, (int) $guest->total, $locale), ...$this->reviewsLink(MemberClientReviewListing::name(), $member)];
         }
-        $host = OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        $host = self::hostRating($member);
         if ((int) ($host->total ?? 0) > 0 && $role !== self::ROLE_CLIENT) {
             $facts[] = ['label' => __('offer::member.host_rating', [], $locale), 'value' => self::rating((float) $host->average, (int) $host->total, $locale), ...$this->reviewsLink(MemberAdvertiserReviewListing::name(), $member)];
         }
@@ -167,21 +167,33 @@ class MemberProfile
     }
 
     /**
-     * Le client en une ligne, pour lui répondre (décision 2026-12-10-repondre-profil-client) : sa note comme voyageur
-     * s'il en a, ses séjours, « Identifié » s'il l'est, depuis quand il est membre — « 4,3 (1) comme voyageur · 6 séjours
-     * · Identifié · Membre depuis nov. 2026 ».
+     * L'autre partie de `$booking` en une ligne, sous son nom, pour lui répondre ou pour un avis (décisions
+     * 2026-12-10-repondre-profil-client et 2026-12-22-entete-a-gauche) : la note de son rôle s'il en a, « Identifié » s'il
+     * l'est, depuis quand il est membre — « Note client 4,3 (1) · Identifié · Membre depuis nov. 2026 ». Pas le nombre de
+     * ses séjours : il est dans son panneau.
      */
-    public function summary(User $member, string $locale): string
+    public function summary(User $member, string $locale, ?Booking $booking = null): string
     {
-        $guest = GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
-        $stays = $this->stays($member);
+        $advertiser = self::roleIn($member, $booking) === self::ROLE_ADVERTISER;
+        $rating = $advertiser ? self::hostRating($member) : self::guestRating($member);
 
         return implode(' · ', array_filter([
-            (int) ($guest->total ?? 0) > 0 ? __('offer::member.summary_rating', ['rating' => self::rating((float) $guest->average, (int) $guest->total, $locale)], $locale) : null,
-            trans_choice('offer::member.summary_stays', $stays, ['count' => $stays], $locale),
+            (int) ($rating->total ?? 0) > 0 ? __($advertiser ? 'offer::member.summary_host_rating' : 'offer::member.summary_rating', ['rating' => self::rating((float) $rating->average, (int) $rating->total, $locale)], $locale) : null,
             $member->isIdentified() ? __('offer::member.summary_identified', [], $locale) : null,
             $member->created_at === null ? null : __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale),
         ]));
+    }
+
+    /** Sa moyenne et le nombre de ses notes comme client : celles, lisibles, des annonceurs. */
+    private static function guestRating(User $member): ?object
+    {
+        return GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+    }
+
+    /** Sa moyenne et le nombre de ses notes comme annonceur : les avis lisibles sur ses annonces. */
+    private static function hostRating(User $member): ?object
+    {
+        return OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
     }
 
     /** « 4,8 (12) » : la moyenne au dixième, avec la virgule sauf en anglais, et le nombre de notes. */

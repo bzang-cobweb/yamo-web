@@ -44,6 +44,8 @@ return [
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
     'attributes' => 'Caractéristiques',
     'deactivated_help' => "L'équipe Stay a désactivé cette annonce : seule l'équipe peut la remettre en ligne. Le détail est dans Messages.",
+    // La consigne à qui publie (contrat 2026-12-22-suspension-et-reservations).
+    'no_payment_before_arrival' => 'Ne demandez aucun paiement avant l\'arrivée.',
     'statuses' => [
         'draft' => 'Brouillon',
         'published' => 'Publiée',

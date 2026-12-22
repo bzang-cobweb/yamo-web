@@ -57,7 +57,9 @@ return [
     'suspended_by' => 'Von',
     'suspend_done' => 'Konto gesperrt.',
     'reactivate_done' => 'Konto reaktiviert.',
-    'suspend_confirm' => 'Es kann sich nicht mehr anmelden; seine Anzeigen und seine Seite werden für andere ausgeblendet. Seine Buchungen, Unterhaltungen und Partner bleiben unverändert.',
+    'suspend_confirm' => 'Es kann sich nicht mehr anmelden; seine Anzeigen und seine Seite werden für andere ausgeblendet. Seine Unterhaltungen und Partner bleiben unverändert.',
+    'suspend_cancelled' => '{1} Seine noch nicht begonnene Buchung wird storniert.|[2,*] Seine :count noch nicht begonnenen Buchungen werden storniert.',
+    'suspend_kept' => '{1} Eine bereits begonnene Buchung bleibt bestehen.|[2,*] :count bereits begonnene Buchungen bleiben bestehen.',
     'reactivate_confirm' => 'Es kann sich wieder anmelden; seine Anzeigen und seine Seite sind wieder sichtbar.',
     'suspension' => 'Sperrung',
 ];
