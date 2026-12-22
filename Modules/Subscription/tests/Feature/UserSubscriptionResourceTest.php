@@ -166,6 +166,9 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->callAction('messages', ['reply' => 'Voici la réponse.'])
             ->assertHasNoFormErrors();
         $this->assertFalse(SubscriptionMessages::isAwaitingReply($validated));
+        // « Messages » ouvert : le fil est lu pour le compte de l'équipe (décision 2026-12-22-lu-par-l-equipe).
+        $readers = $partner->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->participants()->wherePivot('role', 'team')->get();
+        $this->assertTrue($readers->every(fn ($reader): bool => $reader->pivot->last_read_at !== null && (int) $reader->pivot->unread_count === 0));
         $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
 
         Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])

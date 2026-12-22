@@ -17,6 +17,9 @@
   éligibles dans un pack. donc on la supprime aussi du pack si elle y est déjà ».
 - **Validation** : validé par l'humain le 2026-12-21 (« Valider le contrat »).
 
+- **Modifié** le 2026-12-22 (décision 2026-12-22-mesures-pour-une-annonce) : pour une annonce signalée, l'avertissement la
+  nomme, la suspension la désactive aussi, et « Compte supprimé » n'est plus proposé.
+
 ## Ce que j'ai compris
 
 Aujourd'hui, au back-office, « Marquer traité » enregistre la mesure et prévient l'auteur du signalement ; seule
@@ -153,7 +156,7 @@ signalé.
 ### Annonce désactivée
 
 - **Carte dans Messages** : « Annonce désactivée · Désactivée » (puis « Réactivée »), puis « <titre> · <motif> ».
-- **En tête du fil** : « Annonce désactivée », sous-titre « <titre> · <motif> », pastille rouge « Désactivée », puis
+- **En tête du fil** : « Annonce désactivée · <motif> », sous-titre « <titre> », pastille rouge « Désactivée », puis
   verte « Réactivée ».
 - **Lignes du fil** :
   1. Stay, « Annonce désactivée · <motif> » : « Votre annonce « <titre> » a été signalée à l'équipe Stay, qui a

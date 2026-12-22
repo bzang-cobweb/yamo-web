@@ -32,6 +32,8 @@ return [
         'suspended_direct' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles : « :reason ».\n\n:rule\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
         'closed_direct' => "L'équipe Stay a fermé votre compte pour manquement à nos règles : « :reason ».\n\n:rule\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
         'warning' => "Votre compte a été signalé à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nSi cela se reproduit, votre compte pourra être suspendu ou fermé.",
+        // Depuis le signalement d'une annonce : laquelle.
+        'warning_offer' => "Votre annonce « :title » a été signalée à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nElle reste en ligne : corrigez-la. Si cela se reproduit, elle pourra être désactivée. Répondez ici une fois corrigée, ou pour vous expliquer.",
         'offer_deactivated' => "Votre annonce « :title » a été signalée à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nElle est désactivée : elle n'est plus visible ni réservable. Vous pouvez la modifier ; seule l'équipe peut la remettre en ligne. Répondez ici une fois corrigée, ou pour vous expliquer.",
         'suspended' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles : « :reason ».\n\n:rule\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
         'suspended_without_report' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles.\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
@@ -53,6 +55,7 @@ return [
     ],
     'subjects' => [
         'warning' => "Avertissement de l'équipe Stay",
+        'warning_offer' => 'Avertissement sur votre annonce « :title »',
         'offer_deactivated' => 'Votre annonce « :title » a été désactivée',
         'suspended' => 'Votre compte Stay est suspendu',
         'closed' => 'Votre compte Stay a été fermé',

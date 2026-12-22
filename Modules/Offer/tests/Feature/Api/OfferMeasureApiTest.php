@@ -99,10 +99,12 @@ class OfferMeasureApiTest extends TestCase
         $filter = ['offer' => (string) $offer->getKey(), 'about' => 'offers'];
         $this->assertContains($measure->conversationFor()->uuid, array_column($this->api($host, 'GET', '/lists/offer.space.messages?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'id'));
 
-        // Son fil : « Annonce désactivée », l'annonce et le motif, la règle, le message ; il peut répondre.
+        // Son fil : « Annonce désactivée · <motif> », l'annonce dessous, la règle, le message ; il peut répondre.
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');
-        $this->assertSame(['Annonce désactivée', 'Studio à Bonapriso · Informations fausses', 'Désactivée', 'Écrire'], [$page['title'], $page['type_label'], $page['tag']['label'], $page['link_label']]);
+        $this->assertSame(['Annonce désactivée · Informations fausses', 'Studio à Bonapriso', 'Désactivée', 'Écrire'], [$page['title'], $page['type_label'], $page['tag']['label'], $page['link_label']]);
         $this->assertStringContainsString('Une annonce doit dire vrai', $page['history'][0]['message']);
+        // Menu ⋮ : « Voir l'annonce », sa page de « Mes annonces », comme sa carte.
+        $this->assertSame([["Voir l'annonce", OfferSpaceMenu::link($offer)]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
 
         // L'équipe la réactive : publiée, hors pack, et le fil le dit.
         app(OfferModerationService::class)->reactivate($offer);
@@ -112,6 +114,10 @@ class OfferMeasureApiTest extends TestCase
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');
         $this->assertSame(['Réactivée', 'Votre annonce « Studio à Bonapriso » est de nouveau en ligne.'], [$page['tag']['label'], end($page['history'])['message']]);
         $this->assertSame(1, MemberMeasure::query()->count());
+
+        // Annonce supprimée : plus de menu.
+        $offer->delete();
+        $this->assertSame([], $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data.menu'));
     }
 
     public function test_closing_an_account_cancels_upcoming_bookings_and_deactivates_offers(): void

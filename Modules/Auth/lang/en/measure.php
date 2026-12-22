@@ -30,6 +30,8 @@ return [
         'suspended_direct' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
         'closed_direct' => "The Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'warning' => "Your account was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
+        // Depuis le signalement d'une annonce : laquelle.
+        'warning_offer' => "Your listing “:title” was reported to the Stay team, who found a breach of our rules: “:reason”.\n\n:rule\n\nIt stays online: please correct it. If this happens again, it may be deactivated. Reply here once it is corrected, or to explain.",
         'offer_deactivated' => "Your listing “:title” was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
         'suspended' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
         'suspended_without_report' => "Your account was suspended by the Stay team for breaching our rules.\n\nWhile suspended, your profile and listings are no longer visible.",
@@ -50,6 +52,7 @@ return [
     ],
     'subjects' => [
         'warning' => 'Warning from the Stay team',
+        'warning_offer' => 'Warning about your listing “:title”',
         'offer_deactivated' => 'Your listing “:title” has been deactivated',
         'suspended' => 'Your Stay account is suspended',
         'closed' => 'Your Stay account has been closed',

@@ -118,6 +118,34 @@ class MemberReportThreadTest extends AuthFilamentTestCase
         $this->assertSame('warning', $report->action?->value);
     }
 
+    public function test_opening_the_messages_in_the_back_office_marks_them_read_for_the_member(): void
+    {
+        Notification::fake();
+        [$author, $reported, $team] = $this->members();
+        $report = MemberReport::query()->create(['reporter_id' => $author->getKey(), 'reported_id' => $reported->getKey(), 'reason' => MemberReportReasonEnum::BEHAVIOR, 'message' => 'Insultes.']);
+        $write = fn (string $text) => $this->api($author)->postJson("/api/v1/member-reports/{$report->getKey()}/messages", ['message' => $text])->assertNoContent();
+        $deliveries = fn (): array => array_column($this->api($author)->getJson('/api/v1/conversations/'.$report->conversationFor()->uuid)->assertOk()->json('data.history'), 'delivery');
+        $write('Il recommence.');
+        $this->assertSame(['sent', 'sent'], $deliveries());
+
+        // Voir la page du signalement ne suffit pas ; ouvrir « Messages », sans répondre, oui.
+        $this->backOffice(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
+        $page = Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()]);
+        $this->assertSame(['sent', 'sent'], $deliveries());
+        $this->backOffice(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
+        $page->mountAction('messages');
+        $this->assertSame(['read', 'read'], $deliveries());
+        $this->assertSame(0, $report->conversationFor()->participants()->whereKey($team->getKey())->sole()->pivot->unread_count);
+
+        // Un message venu après n'est pas lu, jusqu'au traitement du signalement.
+        $this->travel(1)->minutes();
+        $write('Encore lui.');
+        $this->assertSame(['read', 'read', 'sent'], $deliveries());
+        $this->backOffice(PermissionEnum::VIEW_USERS, PermissionEnum::UPDATE_USERS);
+        Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()])->callAction('handle', data: ['action' => 'warning', 'note' => 'Averti.']);
+        $this->assertSame(['read', 'read', 'read', null], $deliveries());
+    }
+
     public function test_my_reports_appear_under_privacy_once_there_is_one(): void
     {
         [$author, $reported] = $this->members();

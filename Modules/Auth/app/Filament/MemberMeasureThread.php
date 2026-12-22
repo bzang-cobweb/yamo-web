@@ -3,7 +3,16 @@
 namespace Modules\Auth\Filament;
 
 use App\Filament\TeamMessages;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberMeasure;
+use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberMeasureService;
+use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 
 /**
@@ -13,6 +22,46 @@ use Modules\Conversation\Models\ConversationMessage;
  */
 final class MemberMeasureThread
 {
+    /**
+     * « Membre signalé », sur la fiche d'un compte ou d'une annonce : ses fils (`$measures`, du plus ancien au plus récent),
+     * chacun sous son titre quand il y en a plusieurs ; la réponse, signée « Stay », va au plus récent.
+     *
+     * @param  Closure(mixed): Collection<int, MemberMeasure>  $measures
+     * @param  Closure(mixed): string  $memberName
+     */
+    public static function action(Closure $measures, Closure $memberName): Action
+    {
+        $pending = fn (mixed $record): int => (int) $measures($record)->sum(fn (MemberMeasure $measure): int => self::pending($measure));
+        $action = Action::make('measureMessages')
+            ->label(fn (mixed $record): string => TeamMessages::label((string) __('auth::report.thread.list'), $pending($record)))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->color(fn (mixed $record): string => $pending($record) > 0 ? 'warning' : 'gray')
+            ->visible(fn (mixed $record): bool => $measures($record)->isNotEmpty() && (Auth::user()?->can('update', $record) ?? false))
+            ->modalHeading(fn (mixed $record): string => __('auth::report.thread.list').' · '.$memberName($record))
+            ->modalSubmitActionLabel(__('auth::report.thread.reply'))
+            ->action(function (mixed $record, array $data) use ($measures): void {
+                $by = Auth::user();
+                $latest = $measures($record)->last();
+                if ($latest !== null) {
+                    app(MemberMeasureService::class)->reply($latest, $by instanceof User ? $by : null, (string) $data['reply']);
+                }
+                Notification::make()->success()->title(__('auth::report.thread.replied'))->send();
+            });
+
+        return TeamMessages::configure(
+            $action,
+            function (mixed $record) use ($measures): string {
+                $threads = $measures($record);
+
+                return $threads->map(fn (MemberMeasure $measure): string => self::history($measure, withHeading: $threads->count() > 1))->implode('');
+            },
+            fn (mixed $record): array => $measures($record)->map(fn (MemberMeasure $measure): Conversation => $measure->conversationFor())->all(),
+            (string) __('auth::report.thread.reply_field'),
+            (string) __('auth::measure.thread.reply_help'),
+            MemberReportForm::MESSAGE_MAX,
+        );
+    }
+
     /** Les messages du membre venus après la dernière ligne de l'équipe. */
     public static function pending(?MemberMeasure $measure): int
     {

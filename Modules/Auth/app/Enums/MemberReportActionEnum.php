@@ -23,13 +23,14 @@ enum MemberReportActionEnum: string
 
     /**
      * Les mesures proposées pour ce signalement : « Annonce désactivée » pour une annonce signalée qui peut l'être ;
-     * jamais « Contenu retiré ».
+     * « Compte supprimé » pour un membre seulement (il reste possible depuis la fiche du compte, décision
+     * 2026-12-22-mesures-pour-une-annonce) ; jamais « Contenu retiré ».
      *
      * @return array<string, string>
      */
-    public static function optionsFor(bool $offerDeactivatable): array
+    public static function optionsFor(bool $aboutOffer, bool $offerDeactivatable): array
     {
-        $actions = [self::NONE, self::WARNING, ...($offerDeactivatable ? [self::OFFER_DEACTIVATED] : []), self::SUSPENDED, self::DELETED];
+        $actions = [self::NONE, self::WARNING, ...($offerDeactivatable ? [self::OFFER_DEACTIVATED] : []), self::SUSPENDED, ...($aboutOffer ? [] : [self::DELETED])];
 
         return collect($actions)->mapWithKeys(fn (self $action): array => [$action->value => $action->label()])->all();
     }

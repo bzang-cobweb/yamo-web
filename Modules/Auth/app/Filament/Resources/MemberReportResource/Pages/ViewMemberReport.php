@@ -14,7 +14,6 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
 use Modules\Auth\Filament\Resources\MemberReportResource;
@@ -52,7 +51,8 @@ class ViewMemberReport extends ViewRecord
                 ->schema([
                     Select::make('action')
                         ->label(__('auth::report.action'))
-                        ->options(fn (MemberReport $record): array => MemberReportActionEnum::optionsFor(self::offerDeactivatable($record)))
+                        ->options(fn (MemberReport $record): array => MemberReportActionEnum::optionsFor($record->isAboutOffer(), MemberMeasureService::offerDeactivatable($record)))
+                        ->helperText(fn (Get $get, MemberReport $record): ?string => $get('action') === MemberReportActionEnum::SUSPENDED->value && MemberMeasureService::offerDeactivatable($record) ? (string) __('auth::report.suspension_offer_help') : null)
                         ->required()
                         ->live(),
                     Checkbox::make('confirm_deletion')
@@ -72,6 +72,11 @@ class ViewMemberReport extends ViewRecord
                     DB::transaction(function () use ($record, $by, $action, $note): void {
                         $record->forceFill(['action' => $action, 'note' => $note === '' ? null : $note, 'handled_at' => now(), 'handled_by' => $by?->getKey()])->save();
                         $member = $record->reported;
+                        // Suspendu pour une annonce : elle est désactivée aussi, et le reste quand le compte est réactivé (décision
+                        // 2026-12-22-mesures-pour-une-annonce).
+                        if ($action === MemberReportActionEnum::SUSPENDED && $member !== null && MemberMeasureService::offerDeactivatable($record)) {
+                            app(MemberMeasureService::class)->deactivateReportedOffer($record, $by, alert: $member->isSuspended());
+                        }
                         match ($action) {
                             MemberReportActionEnum::WARNING => $member === null ? null : app(MemberMeasureService::class)->warn($member, $record->reason, $by, $record),
                             MemberReportActionEnum::OFFER_DEACTIVATED => app(MemberMeasureService::class)->deactivateReportedOffer($record, $by),
@@ -113,13 +118,7 @@ class ViewMemberReport extends ViewRecord
             });
 
         // Dans un panneau à droite, la réponse en bas au-dessus de « Répondre » (`TeamMessages`).
-        return TeamMessages::configure($action, fn (MemberReport $record): string => self::history($record), (string) __('auth::report.thread.reply_field'), (string) __('auth::report.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
-    }
-
-    /** L'annonce signalée peut être désactivée. */
-    private static function offerDeactivatable(MemberReport $record): bool
-    {
-        return $record->isAboutOffer() && app()->bound(MemberModeration::class) && app(MemberModeration::class)->canDeactivateReportedOffer($record);
+        return TeamMessages::configure($action, fn (MemberReport $record): string => self::history($record), fn (MemberReport $record): array => [$record->conversationFor()], (string) __('auth::report.thread.reply_field'), (string) __('auth::report.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
     }
 
     /**
@@ -145,7 +144,7 @@ class ViewMemberReport extends ViewRecord
                 Notification::make()->success()->title(__('auth::report.thread.replied'))->send();
             });
 
-        return TeamMessages::configure($action, fn (MemberReport $record): string => MemberMeasureThread::history($measure($record)), (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
+        return TeamMessages::configure($action, fn (MemberReport $record): string => MemberMeasureThread::history($measure($record)), fn (MemberReport $record): array => [$measure($record)?->conversationFor()], (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
     }
 
     /** Des messages de son auteur attendent une réponse. */

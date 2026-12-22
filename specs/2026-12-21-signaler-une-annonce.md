@@ -73,7 +73,7 @@ attendu.
   annonces. Le lien du back-office vers l'annonce passe par la ressource Filament de son modèle, sans import.
 - **Garde `can:report`** (`OfferPolicy::report`) : annonce visible des autres et pas la sienne, sinon 404 ; le super
   administrateur n'y fait pas exception (comme pour les avis : signaler sa propre annonce n'a pas de sens).
-- Dans « Signalements », une annonce signalée a l'icône seule (pas la photo de l'annonceur) ; « Annonce supprimée » si
+- Dans « Signalements », une annonce signalée montre son titre et sa photo, son annonceur dessous (humain, 2026-12-22) ; « Annonce supprimée » si
   elle a disparu ; le texte vide devient « Vous n'avez encore rien signalé. ».
 - Signaler l'annonce et signaler son annonceur restent indépendants : le « déjà signalé » d'un membre ne compte que ses
   signalements de membre (`offer_id` vide).

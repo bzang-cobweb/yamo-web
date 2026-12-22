@@ -3,7 +3,6 @@
 namespace Modules\Auth\Filament\Resources\UserResource\Pages;
 
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
-use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
@@ -14,7 +13,6 @@ use Illuminate\Support\Collection;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
 use Modules\Auth\Filament\Resources\UserResource;
-use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\AccountClosureService;
@@ -119,26 +117,11 @@ class EditUser extends EditRecord
      */
     private function measureMessagesAction(): Action
     {
-        $measures = fn (User $record): Collection => MemberMeasure::query()->where('user_id', $record->getKey())
-            ->whereIn('kind', [MemberMeasure::WARNING, MemberMeasure::OFFER_DEACTIVATED])->oldest('id')->get();
-        $pending = fn (User $record): int => $measures($record)->sum(fn (MemberMeasure $measure): int => MemberMeasureThread::pending($measure));
-        $action = Action::make('measureMessages')
-            ->label(fn (User $record): string => TeamMessages::label((string) __('auth::report.thread.list'), $pending($record)))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (User $record): string => $pending($record) > 0 ? 'warning' : 'gray')
-            ->visible(fn (User $record): bool => $measures($record)->isNotEmpty() && (bool) auth()->user()?->can('update', $record))
-            ->modalHeading(fn (User $record): string => __('auth::report.thread.list').' · '.$record->display_name)
-            ->modalSubmitActionLabel(__('auth::report.thread.reply'))
-            ->action(function (User $record, array $data) use ($measures): void {
-                $by = auth()->user();
-                $latest = $measures($record)->last();
-                if ($latest !== null) {
-                    app(MemberMeasureService::class)->reply($latest, $by instanceof User ? $by : null, (string) $data['reply']);
-                }
-                Notification::make()->success()->title(__('auth::report.thread.replied'))->send();
-            });
-
-        return TeamMessages::configure($action, fn (User $record): string => $measures($record)->map(fn (MemberMeasure $measure): string => MemberMeasureThread::history($measure, withHeading: true))->implode(''), (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
+        return MemberMeasureThread::action(
+            fn (User $record): Collection => MemberMeasure::query()->where('user_id', $record->getKey())
+                ->whereIn('kind', [MemberMeasure::WARNING, MemberMeasure::OFFER_DEACTIVATED])->oldest('id')->get(),
+            fn (User $record): string => (string) $record->display_name,
+        );
     }
 
     /** « Réactiver » : tout revient comme avant. */

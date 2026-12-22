@@ -23,19 +23,31 @@ final class MemberMeasureService
 {
     public function __construct(private readonly MessageService $messages) {}
 
-    /** « Avertissement » : son fil et la règle enfreinte ; une alerte selon ses préférences. */
+    /**
+     * « Avertissement » : son fil et la règle enfreinte ; une alerte selon ses préférences. Depuis le signalement d'une
+     * annonce encore là, il dit laquelle (décision 2026-12-22-mesures-pour-une-annonce).
+     */
     public function warn(User $member, MemberReportReasonEnum $reason, ?User $by, ?MemberReport $report = null): MemberMeasure
     {
-        return $this->issue($member, MemberMeasure::WARNING, $reason, $report, $by);
+        return $this->issue($member, MemberMeasure::WARNING, $reason, $report, $by, offerId: $report !== null && self::offerDeactivatable($report) ? $report->offer_id : null);
     }
 
-    /** « Annonce désactivée » depuis un signalement : l'annonce signalée désactivée, puis son fil. */
-    public function deactivateReportedOffer(MemberReport $report, ?User $by): MemberMeasure
+    /** L'annonce signalée existe encore et n'est pas déjà désactivée (module Offer). */
+    public static function offerDeactivatable(MemberReport $report): bool
     {
-        return DB::transaction(function () use ($report, $by): MemberMeasure {
+        return $report->isAboutOffer() && app()->bound(MemberModeration::class) && app(MemberModeration::class)->canDeactivateReportedOffer($report);
+    }
+
+    /**
+     * « Annonce désactivée » depuis un signalement : l'annonce signalée désactivée, puis son fil ; sans alerte (`$alert`) avec
+     * une suspension, qui prévient déjà.
+     */
+    public function deactivateReportedOffer(MemberReport $report, ?User $by, bool $alert = true): MemberMeasure
+    {
+        return DB::transaction(function () use ($report, $by, $alert): MemberMeasure {
             app(MemberModeration::class)->deactivateReportedOffer($report, $by);
 
-            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, offerId: $report->offer_id);
+            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, $alert, $report->offer_id);
         });
     }
 
@@ -107,10 +119,15 @@ final class MemberMeasureService
         $this->messages->send($measure->conversationFor(), $author, trim($text), $team === null || $team->is($author) ? [] : [$team]);
     }
 
-    /** La mesure la plus récente prise sur ce signalement, à qui l'équipe répond depuis sa page. */
+    /**
+     * La mesure la plus récente prise sur ce signalement, à qui l'équipe répond depuis sa page : celle qui accepte les
+     * réponses d'abord (l'annonce désactivée avec un compte suspendu).
+     */
     public function forReport(MemberReport $report): ?MemberMeasure
     {
-        return MemberMeasure::query()->where('report_id', $report->getKey())->latest('id')->first();
+        $measures = MemberMeasure::query()->where('report_id', $report->getKey())->latest('id')->get();
+
+        return $measures->first(fn (MemberMeasure $measure): bool => $measure->acceptsMessages(MemberMeasure::TOPIC)) ?? $measures->first();
     }
 
     /** L'adresse où contester. */
@@ -157,12 +174,14 @@ final class MemberMeasureService
 
     /**
      * Le message automatique : ce qui est fait, la règle enfreinte, la suite. Trois tournures : après un signalement
-     * (`<kind>`), de l'équipe d'elle-même avec une règle (`<kind>_direct`), sans règle (`<kind>_without_report`).
+     * (`<kind>`), de l'équipe d'elle-même avec une règle (`<kind>_direct`), sans règle (`<kind>_without_report`) ;
+     * un avertissement sur une annonce la nomme (`warning_offer`).
      */
     private function issuedText(string $kind, ?MemberReportReasonEnum $reason, bool $fromReport, ?string $offerTitle, ?string $locale): string
     {
         $variant = match (true) {
             $reason === null => '_without_report',
+            $kind === MemberMeasure::WARNING && $offerTitle !== null => '_offer',
             $fromReport => '',
             default => '_direct',
         };
@@ -178,6 +197,9 @@ final class MemberMeasureService
 
     private function subject(MemberMeasure $measure, ?string $locale): string
     {
-        return (string) __('auth::measure.subjects.'.$measure->kind, ['title' => (string) $measure->offerTitle()], $locale);
+        $title = $measure->offerTitle();
+        $key = $measure->kind.($measure->kind === MemberMeasure::WARNING && $title !== null ? '_offer' : '');
+
+        return (string) __('auth::measure.subjects.'.$key, ['title' => (string) $title], $locale);
     }
 }

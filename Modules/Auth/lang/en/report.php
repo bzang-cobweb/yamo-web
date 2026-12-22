@@ -33,6 +33,7 @@ return [
     'note' => 'Internal note',
     'note_help' => 'Optional: what was checked, decided.',
     'note_suspension_help' => 'Optional: it is also the reason for the account suspension.',
+    'suspension_offer_help' => 'The reported listing is also deactivated, and stays so when the account is reactivated.',
     'handled_done' => 'Report handled.',
     'suspension_from_report' => 'Report: :reason',
     'others' => "This member's other reports",
@@ -94,6 +95,8 @@ return [
         'pending' => 'In progress',
         'handled' => 'Reviewed',
         'gone' => 'Deleted member',
+        // Sous le titre d'une annonce signalée, son annonceur.
+        'host' => 'Advertiser: :name',
         'offer_gone' => 'Deleted listing',
         'empty' => 'You have not reported anything yet.',
     ],

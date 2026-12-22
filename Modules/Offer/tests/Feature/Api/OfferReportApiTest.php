@@ -74,12 +74,18 @@ class OfferReportApiTest extends TestCase
         $thread = $report->conversationFor();
         $this->assertSame([['label' => 'Voir mon signalement', 'link' => '/conversations/'.$thread->uuid, 'opens_in' => 'page']], $this->api($guest, 'GET', "/offers/{$offer->getKey()}")->assertOk()->json('data.links'));
 
-        // Son fil et sa carte disent l'annonce ; « Signalements » aussi.
+        // Son fil et sa carte disent l'annonce ; dans « Signalements », l'annonce, puis son annonceur dessous.
         $page = $this->api($guest, 'GET', '/conversations/'.$thread->uuid)->assertOk()->json('data');
         $this->assertSame(['Signalement · Informations fausses', 'Studio à Bonapriso'], [$page['title'], $page['type_label']]);
+        // Menu ⋮ : « Voir l'annonce », sa fiche ; plus de menu quand il ne peut plus l'ouvrir.
+        $this->assertSame([["Voir l'annonce", "/offers/{$offer->getKey()}"]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
+        $offer->forceFill(['status' => 'deactivated'])->save();
+        $this->assertSame([], $this->api($guest, 'GET', '/conversations/'.$thread->uuid)->assertOk()->json('data.menu'));
+        $offer->forceFill(['status' => 'published'])->save();
         $this->assertSame("Signalement · En cours\nStudio à Bonapriso · Informations fausses", $report->fresh()->conversationCard(MemberReport::TOPIC, $guest)['context']);
         $items = $this->api($guest, 'GET', '/lists/auth.reports')->assertOk()->json('data.items');
         $this->assertSame(['Studio à Bonapriso'], array_column($items, 'title'));
+        $this->assertStringStartsWith("Annonceur : paul.etoa\nInformations fausses · ", $items[0]['subtitle']);
 
         // L'annonceur n'en sait rien : pas de fil ; son annonce reste en ligne.
         $this->api($host, 'GET', '/conversations/'.$thread->uuid)->assertNotFound();

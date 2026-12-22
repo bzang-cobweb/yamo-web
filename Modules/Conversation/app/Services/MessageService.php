@@ -75,6 +75,17 @@ final class MessageService
     }
 
     /**
+     * Lue au back-office, par n'importe quel membre de l'équipe : tout est lu pour le compte de l'équipe (rôle `team`), et
+     * les messages du membre passent à « lu » dans son fil (décision 2026-12-22-lu-par-l-equipe).
+     */
+    public function markReadByTeam(Conversation $conversation): void
+    {
+        $conversation->participants()->newPivotQuery()
+            ->where('role', 'team')
+            ->update(['last_read_at' => now(), 'unread_count' => 0]);
+    }
+
+    /**
      * @param  iterable<User>|null  $recipients
      * @return list<int>|null
      */

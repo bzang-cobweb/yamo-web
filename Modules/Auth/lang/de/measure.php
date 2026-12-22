@@ -30,6 +30,8 @@ return [
         'suspended_direct' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'closed_direct' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'warning' => "Ihr Konto wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
+        // Depuis le signalement d'une annonce : laquelle.
+        'warning_offer' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs bleibt online: Bitte korrigieren Sie es. Bei Wiederholung kann es deaktiviert werden. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
         'offer_deactivated' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
         'suspended' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'suspended_without_report' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt.\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
@@ -50,6 +52,7 @@ return [
     ],
     'subjects' => [
         'warning' => 'Verwarnung vom Stay-Team',
+        'warning_offer' => 'Verwarnung zu Ihrem Inserat „:title“',
         'offer_deactivated' => 'Ihr Inserat „:title“ wurde deaktiviert',
         'suspended' => 'Ihr Stay-Konto ist gesperrt',
         'closed' => 'Ihr Stay-Konto wurde geschlossen',

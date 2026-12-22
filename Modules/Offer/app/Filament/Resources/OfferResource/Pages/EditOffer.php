@@ -3,18 +3,17 @@
 namespace Modules\Offer\Filament\Resources\OfferResource\Pages;
 
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
-use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
-use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\MemberMeasureService;
@@ -83,29 +82,15 @@ class EditOffer extends EditRecord
     }
 
     /**
-     * « Messages » : le fil de sa désactivation la plus récente, et la réponse de l'équipe, signée « Stay » (contrat
+     * « Messages » : ses fils (désactivation, avertissements qui la nomment), et la réponse de l'équipe, signée « Stay » (contrat
      * 2026-12-21-mesures-sans-signalement).
      */
     private function measureMessagesAction(): Action
     {
-        $measure = fn (Offer $record): ?MemberMeasure => MemberMeasure::query()->where('offer_id', $record->getKey())->where('kind', MemberMeasure::OFFER_DEACTIVATED)->latest('id')->first();
-        $action = Action::make('measureMessages')
-            ->label(fn (Offer $record): string => TeamMessages::label((string) __('auth::report.thread.list'), MemberMeasureThread::pending($measure($record))))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (Offer $record): string => MemberMeasureThread::pending($measure($record)) > 0 ? 'warning' : 'gray')
-            ->visible(fn (Offer $record): bool => $measure($record) !== null && (Auth::user()?->can('update', $record) ?? false))
-            ->modalHeading(fn (Offer $record): string => __('auth::report.thread.list').' · '.($record->user?->display_name ?? ''))
-            ->modalSubmitActionLabel(__('auth::report.thread.reply'))
-            ->action(function (Offer $record, array $data) use ($measure): void {
-                $by = Auth::user();
-                $target = $measure($record);
-                if ($target !== null) {
-                    app(MemberMeasureService::class)->reply($target, $by instanceof User ? $by : null, (string) $data['reply']);
-                }
-                Notification::make()->success()->title(__('auth::report.thread.replied'))->send();
-            });
-
-        return TeamMessages::configure($action, fn (Offer $record): string => MemberMeasureThread::history($measure($record)), (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
+        return MemberMeasureThread::action(
+            fn (Offer $record): Collection => MemberMeasure::query()->where('offer_id', $record->getKey())->oldest('id')->get(),
+            fn (Offer $record): string => (string) ($record->user?->display_name ?? ''),
+        );
     }
 
     /**

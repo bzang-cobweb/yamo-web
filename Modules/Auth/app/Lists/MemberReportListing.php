@@ -7,12 +7,14 @@ use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
 /**
  * « Signalements », sous « Confidentialité » (contrat 2026-12-20-suivi-des-signalements) : les signalements du compte,
- * les plus récents d'abord ; le membre (ou l'annonce, contrat 2026-12-21-signaler-une-annonce), le motif et la date, « En cours » ou « Traité » ; chacun ouvre son fil.
+ * les plus récents d'abord ; le membre (ou l'annonce et son annonceur, contrat 2026-12-21-signaler-une-annonce), le
+ * motif et la date, « En cours » ou « Traité » ; chacun ouvre son fil.
  */
 class MemberReportListing extends Listing
 {
@@ -29,7 +31,7 @@ class MemberReportListing extends Listing
     /** @return Builder<MemberReport> */
     public function query(): Builder
     {
-        $query = MemberReport::query()->with(['reported', 'offer'])->orderByDesc('created_at')->orderByDesc('id');
+        $query = MemberReport::query()->with(['reported', 'offer.media'])->orderByDesc('created_at')->orderByDesc('id');
 
         return $this->user instanceof User ? $query->where('reporter_id', $this->user->getKey()) : $query->whereRaw('1 = 0');
     }
@@ -41,13 +43,19 @@ class MemberReportListing extends Listing
         $conversation = $record->conversationFor();
         $unread = $this->user instanceof User ? $record->conversationUnreadFor(MemberReport::TOPIC, $this->user) : 0;
 
-        return ListItem::make(
-            $record->getKey(),
-            $record->subjectName() ?: (string) __($record->isAboutOffer() ? 'auth::report.mine.offer_gone' : 'auth::report.mine.gone'),
-            $record->reason->label().' · '.$record->created_at?->translatedFormat('j M Y'),
-        )
-            // Sa photo, sinon l'icône d'utilisateur, comme « Membres bloqués » ; l'icône seule pour une annonce.
-            ->avatar($record->isAboutOffer() ? null : MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
+        $member = (string) ($record->reported?->display_name ?? '') ?: (string) __('auth::report.mine.gone');
+        $line = $record->reason->label().' · '.$record->created_at?->translatedFormat('j M Y');
+        // Une annonce : elle en titre, son annonceur dessous ; un membre : son nom (décision
+        // 2026-12-22-cartes-signalements-annonce-en-titre).
+        $offer = $record->isAboutOffer() ? ($record->offerTitle() ?? (string) __('auth::report.mine.offer_gone')) : null;
+
+        // La photo de l'annonce, sinon sa première lettre ; celle du membre, sinon l'icône d'utilisateur, comme « Membres
+        // bloqués » : à la même taille.
+        return ($offer === null
+            ? ListItem::make($record->getKey(), $member, $line)
+                ->avatar(MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
+            : ListItem::make($record->getKey(), $offer, __('auth::report.mine.host', ['name' => $member])."\n".$line)
+                ->avatar(MediaUrl::onRequestHost($record->offerPhotoUrl()), Str::upper(Str::substr($offer, 0, 1)), inline: true))
             ->tag($tag['label'], $tag['tone'])
             ->unreadCount($unread)
             ->link($conversation->appLink());

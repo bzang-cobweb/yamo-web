@@ -66,6 +66,8 @@ final class MemberReportThreadService
     {
         $conversation = $this->open($report);
         $this->messages->record($conversation, null, MemberReport::EVENT_HANDLED, null, null, $this->reporter($report));
+        // Traité, il est lu, même sans avoir ouvert « Messages » (décision 2026-12-22-lu-par-l-equipe).
+        $this->messages->markReadByTeam($conversation);
         $report->reporter?->notify(new MemberReportUpdated($report, (string) __('auth::report.thread.handled_text')));
     }
 

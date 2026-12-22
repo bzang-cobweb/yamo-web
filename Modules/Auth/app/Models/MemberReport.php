@@ -104,6 +104,12 @@ class MemberReport extends Model implements Conversable
         return $this->isAboutOffer() ? ($this->subjectName() ?: null) : null;
     }
 
+    /** La première photo de l'annonce signalée, en petit ; `null` sans photo, ou annonce supprimée. */
+    public function offerPhotoUrl(): ?string
+    {
+        return $this->isAboutOffer() ? $this->getRelationValue('offer')?->photoUrl('list') : null;
+    }
+
     /** La page de l'annonce signalée au back-office, si l'équipe peut l'ouvrir ; sinon `null`. */
     public function offerAdminUrl(): ?string
     {

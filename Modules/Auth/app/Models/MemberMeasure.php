@@ -77,7 +77,7 @@ class MemberMeasure extends Model implements Conversable
     }
 
     /**
-     * Le titre de l'annonce désactivée ; la relation `offer` est déclarée par le module Offer (`resolveRelationUsing`), le
+     * Le titre de l'annonce en cause ; la relation `offer` est déclarée par le module Offer (`resolveRelationUsing`), le
      * module Auth ne connaissant pas les annonces.
      */
     public function offerTitle(): ?string
@@ -94,10 +94,35 @@ class MemberMeasure extends Model implements Conversable
         return (string) __('auth::measure.kinds.'.$this->kind, [], $locale);
     }
 
-    /** Sous le titre : « <titre de l'annonce> · <motif> », ou le motif seul. */
+    /** Une annonce est en cause : désactivée, ou nommée par un avertissement. */
+    public function isAboutOffer(): bool
+    {
+        return $this->offer_id !== null;
+    }
+
+    /**
+     * Le titre de la page de son fil : « Annonce désactivée · <motif> » ou « Avertissement · <motif> », comme
+     * « Signalement · <motif> » (décision 2026-12-22-fil-annonce-desactivee-motif-au-titre) ; une mesure sans annonce, son nom seul.
+     */
+    public function pageTitle(): string
+    {
+        if (! $this->isAboutOffer()) {
+            return $this->kindLabel();
+        }
+
+        return implode(' · ', array_filter([$this->kindLabel(), $this->reasonEnum()?->label()]));
+    }
+
+    /** Sous le titre de la page de son fil : l'annonce seule quand le motif est au titre ; sinon le motif. */
+    public function pageSubtitle(): ?string
+    {
+        return $this->isAboutOffer() ? $this->offerTitle() : $this->subtitle();
+    }
+
+    /** Sur sa carte : « <titre de l'annonce> · <motif> », ou le motif seul. */
     public function subtitle(): ?string
     {
-        return implode(' · ', array_filter([$this->kind === self::OFFER_DEACTIVATED ? $this->offerTitle() : null, $this->reasonEnum()?->label()])) ?: null;
+        return implode(' · ', array_filter([$this->offerTitle(), $this->reasonEnum()?->label()])) ?: null;
     }
 
     /**
@@ -144,7 +169,7 @@ class MemberMeasure extends Model implements Conversable
         $member = (int) $reader->getKey() === (int) $this->user_id && $this->acceptsMessages($topic);
 
         return [
-            'title' => $this->kindLabel(),
+            'title' => $this->pageTitle(),
             'link' => $member ? AppScreen::form(MemberMeasureMessageForm::name(), $this->getKey()) : null,
             'link_label' => $member ? (string) __('auth::measure.thread.write') : null,
         ];

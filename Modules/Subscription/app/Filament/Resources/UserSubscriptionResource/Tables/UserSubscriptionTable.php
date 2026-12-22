@@ -281,6 +281,6 @@ abstract class UserSubscriptionTable
             });
 
         // Dans un panneau à droite, la réponse en bas au-dessus de « Répondre » (`TeamMessages`).
-        return TeamMessages::configure($action, fn (UserSubscription $record): string => self::history($record), (string) __('subscription::subscription.message.reply_field'), null, SubscriptionMessageForm::MAX_LENGTH);
+        return TeamMessages::configure($action, fn (UserSubscription $record): string => self::history($record), fn (UserSubscription $record): array => [SubscriptionMessages::of($record)->first()?->conversation], (string) __('subscription::subscription.message.reply_field'), null, SubscriptionMessageForm::MAX_LENGTH);
     }
 }

@@ -55,8 +55,10 @@ class MemberMeasureTest extends AuthFilamentTestCase
 
     public function test_a_member_report_no_longer_offers_content_removed(): void
     {
-        $this->assertSame(['none', 'warning', 'suspended', 'deleted'], array_keys(MemberReportActionEnum::optionsFor(false)));
-        $this->assertSame(['none', 'warning', 'offer_deactivated', 'suspended', 'deleted'], array_keys(MemberReportActionEnum::optionsFor(true)));
+        $this->assertSame(['none', 'warning', 'suspended', 'deleted'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: false, offerDeactivatable: false)));
+        // Pour une annonce : pas de suppression du compte ; déjà désactivée, elle ne l'est pas deux fois.
+        $this->assertSame(['none', 'warning', 'offer_deactivated', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: true, offerDeactivatable: true)));
+        $this->assertSame(['none', 'warning', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: true, offerDeactivatable: false)));
         // L'ancien traitement garde son libellé.
         $this->assertSame('Contenu retiré', MemberReportActionEnum::CONTENT_REMOVED->label());
     }
@@ -98,6 +100,8 @@ class MemberMeasureTest extends AuthFilamentTestCase
             ->callAction('measureMessages', data: ['reply' => 'Merci, nous en prenons note.']);
         $history = $this->api($member)->getJson('/api/v1/conversations/'.$thread->uuid)->assertOk()->json('data.history');
         $this->assertSame(["C'est un malentendu.", 'Merci, nous en prenons note.'], [$history[1]['message'], $history[2]['message']]);
+        // Lue par l'équipe en ouvrant « Messages » (décision 2026-12-22-lu-par-l-equipe).
+        $this->assertSame('read', $history[1]['delivery']);
     }
 
     public function test_a_suspension_warns_the_member_even_without_preferences_and_blocks_his_identifiers(): void

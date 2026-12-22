@@ -34,6 +34,7 @@ return [
     'note' => 'Note interne',
     'note_help' => 'Facultative : ce qui a été vérifié, décidé.',
     'note_suspension_help' => 'Facultative : elle sert aussi de motif à la suspension du compte.',
+    'suspension_offer_help' => "L'annonce signalée est aussi désactivée, et le reste quand le compte est réactivé.",
     'handled_done' => 'Signalement traité.',
     'suspension_from_report' => 'Signalement : :reason',
     'others' => 'Autres signalements de ce membre',
@@ -96,6 +97,8 @@ return [
         'pending' => 'En cours',
         'handled' => 'Traité',
         'gone' => 'Membre supprimé',
+        // Sous le titre d'une annonce signalée, son annonceur.
+        'host' => 'Annonceur : :name',
         'offer_gone' => 'Annonce supprimée',
         'empty' => "Vous n'avez encore rien signalé.",
     ],

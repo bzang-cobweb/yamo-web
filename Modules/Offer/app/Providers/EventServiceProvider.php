@@ -9,7 +9,9 @@ use Modules\Offer\Events\BookingCancelled;
 use Modules\Offer\Events\BookingRequested;
 use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Listeners\AddBookingToConversation;
+use Modules\Offer\Listeners\AddOfferToMeasureConversation;
 use Modules\Offer\Listeners\AddOfferToMessageConversation;
+use Modules\Offer\Listeners\AddOfferToReportConversation;
 use Modules\Offer\Listeners\AddOfferToSubscriptionConversation;
 use Modules\Offer\Listeners\NotifyGuestOfBookingAnswer;
 use Modules\Offer\Listeners\NotifyOwnerOfBookingCancellation;
@@ -30,7 +32,7 @@ class EventServiceProvider extends ServiceProvider
         BookingCancelled::class => [NotifyOwnerOfBookingCancellation::class],
         BookingUpdated::class => [NotifyOwnerOfBookingRequest::class],
         // La page d'une notification du fil d'une demande : la demande (décision 2026-11-20-notification-generique).
-        ConversationSerializing::class => [AddBookingToConversation::class, AddOfferToMessageConversation::class, AddOfferToSubscriptionConversation::class],
+        ConversationSerializing::class => [AddBookingToConversation::class, AddOfferToMessageConversation::class, AddOfferToMeasureConversation::class, AddOfferToReportConversation::class, AddOfferToSubscriptionConversation::class],
     ];
 
     /**

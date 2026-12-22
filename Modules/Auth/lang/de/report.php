@@ -33,6 +33,7 @@ return [
     'note' => 'Interne Notiz',
     'note_help' => 'Optional: was geprüft, entschieden wurde.',
     'note_suspension_help' => 'Optional: sie dient auch als Grund der Kontosperrung.',
+    'suspension_offer_help' => 'Das gemeldete Inserat wird ebenfalls deaktiviert und bleibt es, wenn das Konto reaktiviert wird.',
     'handled_done' => 'Meldung bearbeitet.',
     'suspension_from_report' => 'Meldung: :reason',
     'others' => 'Weitere Meldungen zu diesem Mitglied',
@@ -94,6 +95,8 @@ return [
         'pending' => 'In Bearbeitung',
         'handled' => 'Bearbeitet',
         'gone' => 'Gelöschtes Mitglied',
+        // Sous le titre d'une annonce signalée, son annonceur.
+        'host' => 'Anbieter: :name',
         'offer_gone' => 'Inserat gelöscht',
         'empty' => 'Sie haben noch nichts gemeldet.',
     ],

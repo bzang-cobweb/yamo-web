@@ -67,6 +67,7 @@ class PartnerResource extends AbstractResource
         return TeamMessages::configure(
             $action,
             fn (Partner $record): string => self::history($record, $thread($record)),
+            fn (Partner $record): array => [$thread($record)],
             (string) __('partner::partner.team_messages.reply_field'),
             (string) __('partner::partner.team_messages.reply_help'),
             PartnerMessageForm::MAX_LENGTH,
