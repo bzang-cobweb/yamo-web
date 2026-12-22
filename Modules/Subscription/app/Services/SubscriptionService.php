@@ -47,6 +47,11 @@ class SubscriptionService
     public function plansFor(Subscribable&Model $target): Collection
     {
         if ($target instanceof SubscriptionPack) {
+            // La mise en avant d'un partenaire : celles qui lui sont proposées, « une seule fois » par partenaire.
+            if (($holder = $target->holder()) instanceof Promotable && $target->isPromotion()) {
+                return $this->promotionPlansFor($holder, $target->type);
+            }
+
             return $this->plansForHolder((int) $target->user_id, $target->type, (int) $target->country_id)->where('max_items', $target->max_items)->values();
         }
         $type = $this->types->typeOf($target);
@@ -100,7 +105,7 @@ class SubscriptionService
             $planId = reset($planId);
         }
         $plan = is_numeric($planId) ? $this->promotionPlansFor($target, $type)->firstWhere('id', (int) $planId) : null;
-        if (! $plan instanceof Subscription || $target->packHolderId() === null) {
+        if (! $plan instanceof Subscription || ($target->packHolderId() === null && ! $target instanceof OwnsPack)) {
             throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
         }
 
@@ -496,8 +501,8 @@ class SubscriptionService
 
     /**
      * Le pack de `$target`, d'une place (décision 2026-12-16-pack-partenaire) : le sien, sinon créé, de son type et de son
-     * pays, détenu par `$user` ou, sans auteur (l'abonnement gratuit d'office), par son premier administrateur ; aucun
-     * compte pour le détenir, `null`.
+     * pays, sans détenteur (décision 2026-12-22-abonnement-au-partenaire) ; sans auteur (l'abonnement gratuit d'office) ni
+     * administrateur pour le gérer, `null`.
      */
     public function ownPackFor(OwnsPack&Model $target, Subscription $plan, ?User $user): ?SubscriptionPack
     {
@@ -507,14 +512,12 @@ class SubscriptionService
             if ($pack instanceof SubscriptionPack) {
                 return $pack;
             }
-            $holder = $user ?? $target->subscriptionOwners()->first();
             $type = $this->types->typeOf($target);
-            if (! $holder instanceof User || $type === null) {
+            if ($type === null || ($user === null && $target->subscriptionOwners()->isEmpty())) {
                 return null;
             }
             $pack = SubscriptionPack::query()->create([
                 'type' => $type,
-                'user_id' => $holder->getKey(),
                 'country_id' => (int) $target->getAttribute('country_id'),
                 'subscription_id' => $plan->getKey(),
                 'max_items' => 1,

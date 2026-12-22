@@ -116,20 +116,15 @@ abstract class UserSubscriptionTable
                     ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null)
                         ? $query
                         : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->where('type', (string) $data['value']))),
-                // Le membre qui détient le pack, parmi ceux qui en ont au moins un (« ajouter le filtre des membres »).
+                // Le membre qui gère le pack, le sien ou celui d'un partenaire qu'il administre (« ajouter le filtre des membres »).
                 SelectFilter::make('member')
                     ->label(__('subscription::subscription.fields.member'))
                     ->visible($withPack)
                     ->searchable()
-                    ->options(fn (): array => User::query()
-                        ->whereIn('id', SubscriptionPack::query()->select('user_id'))
-                        ->get()
-                        ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->getFilamentName()])
-                        ->sort()
-                        ->all())
-                    ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null)
+                    ->options(fn (): array => SubscriptionPack::managerOptions())
+                    ->query(fn (Builder $query, array $data): Builder => ($user = User::query()->find($data['value'] ?? null)) === null
                         ? $query
-                        : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->where('user_id', (int) $data['value']))),
+                        : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->managedBy($user))),
             ])
             // Une ligne ouvre sa fiche ; valider et refuser sont en tête de sa fiche (« enlever les liens voir, valider le
             // paiement, refuser ») ; ses messages, sur la fiche de son pack (« retirer messages sur les abonnements »).

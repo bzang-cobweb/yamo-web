@@ -323,11 +323,11 @@ class SubscriptionPackTest extends TestCase
         $twelve = Subscription::factory()->create(['type' => 'partner', 'country_id' => $this->cameroon->getKey(), 'months' => 12, 'price' => 90000]);
         $service = app(SubscriptionService::class);
 
-        // Son premier abonnement crée son pack, d'une place, de son type, détenu par celui qui le prend (décision
-        // 2026-12-16-pack-partenaire) ; la référence reste celle d'un partenaire.
+        // Son premier abonnement crée son pack, d'une place, de son type, à lui, sans détenteur (décision
+        // 2026-12-22-abonnement-au-partenaire) ; la référence reste celle d'un partenaire.
         $first = $service->request($partner, $three, $other);
         $pack = SubscriptionPack::query()->sole();
-        $this->assertSame(['partner', 1, (int) $other->getKey(), (int) $pack->getKey()], [$pack->type, $pack->max_items, (int) $pack->user_id, (int) $partner->fresh()->subscription_pack_id]);
+        $this->assertSame(['partner', 1, null, (int) $pack->getKey()], [$pack->type, $pack->max_items, $pack->user_id, (int) $partner->fresh()->subscription_pack_id]);
         $this->assertTrue($first->pack->is($pack));
         $this->assertStringContainsString('PASB', $first->reference);
         $this->assertTrue($first->is($partner->fresh()->pendingSubscription()));

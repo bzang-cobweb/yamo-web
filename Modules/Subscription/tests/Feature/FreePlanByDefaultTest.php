@@ -147,9 +147,9 @@ class FreePlanByDefaultTest extends TestCase
 
         app(PartnerService::class)->accept($partner);
 
-        // Par son pack d'une place, détenu par son administrateur (décision 2026-12-16-pack-partenaire).
+        // Par son pack d'une place, à lui, sans détenteur (décision 2026-12-22-abonnement-au-partenaire).
         $taken = $partner->fresh()->subscriptions()->sole();
-        $this->assertSame(['partner', 1, (int) $admin->getKey()], [$taken->pack->type, $taken->pack->max_items, (int) $taken->pack->user_id]);
+        $this->assertSame(['partner', 1, null], [$taken->pack->type, $taken->pack->max_items, $taken->pack->user_id]);
         $this->assertSame([SubscriptionStatusEnum::VALIDATED, $plan->getKey()], [$taken->status, $taken->subscription_id]);
         $this->assertSame(today()->addMonthsNoOverflow(6)->subDay()->toDateString(), $partner->fresh()->expires_at->toDateString());
     }

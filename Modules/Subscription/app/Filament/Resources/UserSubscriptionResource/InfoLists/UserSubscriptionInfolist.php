@@ -58,14 +58,14 @@ abstract class UserSubscriptionInfolist
                                 // Son compte est suspendu.
                                 $record->target() instanceof SubscriptionPack ? $record->target()->pausedLabel($locale) : null,
                             ]))),
-                        // Le membre qui détient le pack.
+                        // Le membre qui détient le pack ; celui d'un partenaire n'en a pas.
                         TextEntry::make('member')
                             ->label(__('subscription::subscription.fields.member'))
                             ->state(fn (UserSubscription $record): ?string => $record->target() instanceof SubscriptionPack ? $record->target()->user?->getFilamentName() : null)
                             // Vers sa fiche (« lien vers le membre »).
                             ->url(fn (UserSubscription $record): ?string => $record->target() instanceof SubscriptionPack ? self::userUrl($record->target()->user) : null)
                             ->color('primary')
-                            ->visible(fn (UserSubscription $record): bool => $record->target() instanceof SubscriptionPack),
+                            ->visible(fn (UserSubscription $record): bool => $record->target() instanceof SubscriptionPack && ! $record->target()->isOwned()),
                         // Ses offres : « 3/5 offres », puis une offre par ligne, chacune vers sa fiche (« une offre par ligne et lien
                         // sur chaque offre »).
                         TextEntry::make('pack_members')

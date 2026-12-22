@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
@@ -155,7 +156,7 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, self::MEMBERS_TABLE)->withPivot('is_admin')->withTimestamps();
+        return $this->belongsToMany(User::class, self::MEMBERS_TABLE)->using(PartnerMember::class)->withPivot('is_admin')->withTimestamps();
     }
 
     /**
@@ -391,6 +392,25 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
         return $this->users()->wherePivot('is_admin', true)->get()->toBase();
     }
 
+    /** Les comptes qui administrent au moins un partenaire. */
+    public static function subscriptionOwnerIds(): array
+    {
+        return DB::table(self::MEMBERS_TABLE)->where('is_admin', true)->distinct()->pluck('user_id')->map(fn (mixed $id): int => (int) $id)->values()->all();
+    }
+
+    /**
+     * Le compte `$userId`, parti, retiré ou plus administrateur, sort des fils auxquels il n'a plus droit : validation,
+     * abonnement, « En vedette » (décision 2026-12-22-abonnement-au-partenaire). Ses messages y restent.
+     */
+    public function closeThreadsTo(int $userId): void
+    {
+        foreach ([[$this, Conversation::TOPIC_VALIDATION], [$this->subscriptionPack()->first(), Conversation::TOPIC_SUBSCRIPTION], [$this->featuredPack()->first(), Conversation::TOPIC_SUBSCRIPTION]] as [$subject, $topic]) {
+            if ($subject !== null && ! isset($subject->conversationParticipants($topic)[$userId])) {
+                $subject->conversation($topic)?->participants()->detach($userId);
+            }
+        }
+    }
+
     /**
      * Ses deux conversations (chantier 2026-12-08-conversations) : `validation` (ses comptes, administrateurs ou non, et le
      * compte de l'équipe réglé pour les partenaires) ; `subscription` (ses administrateurs et le compte des abonnements).
@@ -607,12 +627,10 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
     // Sa mise en avant (`Promotable`, contrat 2026-12-20-partenaire-en-vedette) : son pack « En vedette », sur sa colonne ;
     // son abonnement à lui reste le sien (`OwnsPack`).
 
-    /** Le compte qui détient son pack « En vedette » : celui qui l'a pris, sinon son premier administrateur. */
+    /** Aucun compte : ses packs sont à lui, ses administrateurs les gèrent (décision 2026-12-22-abonnement-au-partenaire). */
     public function packHolderId(): ?int
     {
-        $holder = $this->featuredPack?->user_id ?? $this->subscriptionOwners()->first()?->getKey();
-
-        return $holder === null ? null : (int) $holder;
+        return null;
     }
 
     /** Toujours : il n'est mis en avant que s'il est affiché (`scopeVisible`). */

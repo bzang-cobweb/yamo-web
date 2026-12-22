@@ -15,7 +15,7 @@ use Modules\Subscription\Services\SubscriptionService;
 
 /**
  * Partenaires de démonstration, en développement seulement (décision 2026-12-17-partenaires-de-demo) : un par cas
- * d'affichage, au Cameroun, administrés par `$admins` (le premier détient leur pack), `$members` rattachés sans être
+ * d'affichage, au Cameroun, administrés par `$admins`, `$members` rattachés sans être
  * administrateurs :
  *
  * - « Peinture Akwa » : en validation ;

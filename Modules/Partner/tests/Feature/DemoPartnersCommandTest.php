@@ -66,8 +66,8 @@ class DemoPartnersCommandTest extends TestCase
         $this->assertSame(['Expire dans 3 jours', 'Paiement en attente'], $labels('Traiteur de Bonanjo'));
         $this->assertStringStartsWith('Expiré le ', $labels('Déménageurs du Wouri')[0]);
         $this->assertCount(1, $labels('Déménageurs du Wouri'));
-        // Leurs packs : un chacun, sauf ceux qui n'ont jamais été acceptés, détenus par l'administrateur.
-        $this->assertSame(5, SubscriptionPack::query()->where('type', 'partner')->where('user_id', $admin->getKey())->count());
+        // Leurs packs : un chacun, sauf ceux qui n'ont jamais été acceptés, à eux, sans détenteur.
+        $this->assertSame(5, SubscriptionPack::query()->where('type', 'partner')->whereNull('user_id')->count());
         $this->assertSame(2, UserSubscription::query()->where('status', 'pending')->count());
     }
 

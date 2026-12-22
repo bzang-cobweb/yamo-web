@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-22-abonnement-au-partenaire.md
+
 # `2026-12-17` — Quitter un partenaire, jamais le dernier administrateur
 
 - **Type** : décision

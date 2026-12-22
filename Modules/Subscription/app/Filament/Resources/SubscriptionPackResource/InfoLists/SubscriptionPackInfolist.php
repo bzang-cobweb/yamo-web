@@ -43,6 +43,8 @@ abstract class SubscriptionPackInfolist
                             ->state(fn (SubscriptionPack $record): ?string => $record->user?->getFilamentName())
                             ->url(fn (SubscriptionPack $record): ?string => UserSubscriptionInfolist::userUrl($record->user))
                             ->color('primary')
+                            // Celui d'un partenaire est à lui (décision 2026-12-22-abonnement-au-partenaire).
+                            ->hidden(fn (SubscriptionPack $record): bool => $record->isOwned())
                             ->placeholder('—'),
                         TextEntry::make('country')
                             ->label(__('subscription::subscription.plans.country'))

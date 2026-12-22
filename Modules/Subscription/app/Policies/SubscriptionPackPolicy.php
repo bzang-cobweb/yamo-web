@@ -7,11 +7,11 @@ use Illuminate\Auth\Access\Response;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
-use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\SubscriptionPack;
 
 /**
- * Un pack se gère et se prolonge par son détenteur seul (décision 2026-12-14-mes-packs) ; un autre compte : introuvable.
+ * Un pack se gère et se prolonge par son détenteur seul (décision 2026-12-14-mes-packs), celui d'un partenaire par ses
+ * administrateurs (décision 2026-12-22-abonnement-au-partenaire) ; un autre compte : introuvable.
  * Le pack d'un partenaire, par ses administrateurs, et il ne se supprime pas (décision 2026-12-16-pack-partenaire).
  * Au back-office (contrat 2026-12-22-page-packs-back-office), il se voit et se répond avec les permissions des abonnements.
  */
@@ -50,23 +50,12 @@ class SubscriptionPackPolicy
         return false;
     }
 
+    /** Son détenteur ; celui d'un partenaire, mise en avant comprise : ses administrateurs du moment, eux seuls. */
     public function manage(User $user, SubscriptionPack $pack): Response
     {
-        if ((int) $pack->user_id === (int) $user->getKey()) {
-            return Response::allow();
-        }
-        $owner = $pack->owner();
-        if ($owner !== null && $owner->subscriptionOwners()->contains(fn (User $admin): bool => (int) $admin->getKey() === (int) $user->getKey())) {
-            return Response::allow();
-        }
-        // Une mise en avant d'un partenaire : ses administrateurs, pas seulement celui qui l'a prise (contrat
-        // 2026-12-20-partenaire-en-vedette).
-        $target = $pack->promotedTarget();
-        if ($target instanceof Subscribable && $target->subscriptionOwners()->contains(fn (User $admin): bool => (int) $admin->getKey() === (int) $user->getKey())) {
-            return Response::allow();
-        }
-
-        return Response::denyAsNotFound();
+        return $pack->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 
     /**

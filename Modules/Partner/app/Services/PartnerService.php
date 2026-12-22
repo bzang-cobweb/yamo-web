@@ -263,7 +263,7 @@ class PartnerService
     /**
      * `$member` quitte le partenaire (décision 2026-12-17-quitter-le-partenaire) : il doit lui être rattaché (404 sinon) ; le
      * dernier administrateur ne part pas (erreur de validation sur `member`) : il en nomme un autre d'abord, ou supprime le
-     * partenaire. S'il détenait son pack, un autre administrateur le reprend. Il ne lit plus son fil ni ne le modifie.
+     * partenaire. Il ne lit plus ses fils ni ne le modifie (`PartnerMember`) ; ses packs restent au partenaire.
      */
     public function leave(Partner $partner, User $member): void
     {
@@ -273,10 +273,6 @@ class PartnerService
             $others = $partner->users()->wherePivot('is_admin', true)->whereKeyNot($member->getKey())->lockForUpdate()->pluck('users.id');
             if ($partner->hasAdmin($member->getKey()) && $others->isEmpty()) {
                 throw ValidationException::withMessages(['member' => __('partner::partner.member.leave_last_admin')]);
-            }
-            $pack = $partner->subscriptionPack;
-            if ($pack !== null && (int) $pack->user_id === (int) $member->getKey()) {
-                $pack->forceFill(['user_id' => $others->first()])->save();
             }
             $partner->users()->detach($member->getKey());
         });

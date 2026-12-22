@@ -3,7 +3,6 @@
 namespace Modules\Partner\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
 use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
@@ -45,7 +44,6 @@ class PartnerFactory extends Factory
         return $this->afterCreating(function (Partner $partner) use ($until): void {
             $pack = SubscriptionPack::query()->create([
                 'type' => Partner::FEATURED,
-                'user_id' => User::factory()->create()->getKey(),
                 'country_id' => $partner->country_id,
                 'max_items' => 1,
                 'starts_at' => now()->subMonth()->startOfDay(),

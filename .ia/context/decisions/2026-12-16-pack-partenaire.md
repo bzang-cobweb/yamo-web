@@ -1,3 +1,5 @@
+Remplacée en partie par : 2026-12-22-abonnement-au-partenaire.md
+
 # `2026-12-16` — Un partenaire s'abonne par un pack à lui, d'une place
 
 - **Type** : décision

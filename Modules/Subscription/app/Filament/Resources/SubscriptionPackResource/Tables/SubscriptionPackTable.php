@@ -101,12 +101,9 @@ abstract class SubscriptionPackTable
                 SelectFilter::make('user_id')
                     ->label(__('subscription::subscription.fields.member'))
                     ->searchable()
-                    ->options(fn (): array => User::query()
-                        ->whereIn('id', SubscriptionPack::query()->select('user_id'))
-                        ->get()
-                        ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->getFilamentName()])
-                        ->sort()
-                        ->all()),
+                    // Les siens, et ceux des partenaires qu'il administre (décision 2026-12-22-abonnement-au-partenaire).
+                    ->options(fn (): array => SubscriptionPack::managerOptions())
+                    ->query(fn (Builder $query, array $data): Builder => ($user = User::query()->find($data['value'] ?? null)) === null ? $query : $query->managedBy($user)),
             ])
             ->recordUrl(fn (SubscriptionPack $record): string => SubscriptionPackResource::getUrl('view', ['record' => $record]))
             ->recordActions([self::messagesAction()]);

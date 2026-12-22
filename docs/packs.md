@@ -22,6 +22,17 @@ Dans l'app, les mises en avant s'appellent « À la une », « En vedette dans l
 Une mise en avant ne remplace pas le pack qui affiche : une annonce à la une dont le pack « Annonce » est terminé n'apparaît
 nulle part.
 
+### À qui appartient un pack
+
+| Pack | À qui il est | Qui le gère | Si le compte est effacé |
+|---|---|---|---|
+| Annonce, à la une, en vedette dans la région | au membre | lui seul | effacé avec lui, ses achats aussi |
+| Partenaire, partenaire en vedette | au partenaire | tous ses administrateurs du moment | rien ne change ; l'achat reste, sans nom |
+
+Pour un partenaire, le membre qui a fait une demande reste noté sur cette demande, rien de plus. Retiré ou parti, il ne gère
+plus les packs et ne lit plus les fils du partenaire avec l'équipe ; ses messages y restent. Redevenu simple membre, il ne lit
+plus que le fil de validation. Sans aucun administrateur, un pack court jusqu'à sa fin, sans rappel.
+
 ## Où apparaît une mise en avant
 
 | Mise en avant | Sur l'accueil | Dans les listes |
@@ -136,11 +147,12 @@ l'accueil, sur les 30 derniers jours.
 | Abonnements membres | chaque achat et chaque renouvellement | les paiements en attente |
 
 **La liste des packs** se cherche par nom de pack, de partenaire ou de membre. Elle se filtre par état (en cours, paiement en
-attente, refusé, terminé, en pause), par type, par pays, par membre, ou sur les messages sans réponse.
+attente, refusé, terminé, en pause), par type, par pays, par membre (ses packs et ceux des partenaires qu'il administre), ou sur les messages sans
+réponse.
 
 **La fiche d'un pack** montre :
 
-- son détenteur, son pays, sa formule actuelle, sa période et son état ;
+- son détenteur (sauf pour un partenaire, à qui le pack appartient), son pays, sa formule actuelle, sa période et son état ;
 - ses annonces, dans un onglet (une ligne ouvre l'annonce), ou un lien vers son partenaire ;
 - tous ses abonnements : en ouvrir un pour valider ou refuser son paiement. Depuis un abonnement, « Voir le pack » ramène ici.
 

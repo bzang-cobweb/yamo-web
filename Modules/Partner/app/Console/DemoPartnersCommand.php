@@ -25,7 +25,7 @@ use function Laravel\Prompts\confirm;
 class DemoPartnersCommand extends Command
 {
     protected $signature = 'partner:demo
-        {--admin=* : Compte administrateur (numéro ou e-mail), le premier détient les packs}
+        {--admin=* : Compte administrateur (numéro ou e-mail)}
         {--member=* : Compte rattaché sans être administrateur (numéro ou e-mail)}
         {--force : Sans demander de confirmation}';
 

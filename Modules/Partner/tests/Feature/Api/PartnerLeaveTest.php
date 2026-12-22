@@ -43,7 +43,7 @@ class PartnerLeaveTest extends TestCase
         return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM']);
     }
 
-    /** @return array{Partner, User, User} le partenaire, son administrateur (qui détient son pack) et un simple membre */
+    /** @return array{Partner, User, User} le partenaire, son administrateur et un simple membre */
     private function partner(): array
     {
         $admin = $this->member();
@@ -51,9 +51,8 @@ class PartnerLeaveTest extends TestCase
         $partner = Partner::factory()->for($this->cameroon)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Chez Awa']]);
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
         $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
-        // Sa période d'affichage, portée par son pack : détenu par son administrateur.
+        // Sa période d'affichage, portée par son pack, qui est à lui.
         $partner->forceFill(['starts_at' => today()->subMonth(), 'expires_at' => today()->addMonths(3)])->save();
-        $partner->subscriptionPack->forceFill(['user_id' => $admin->getKey()])->save();
 
         return [$partner->refresh(), $admin, $helper];
     }
@@ -84,7 +83,7 @@ class PartnerLeaveTest extends TestCase
         $this->asUser($helper)->deleteJson('/api/v1/partners/'.$partner->getKey().'/membership')->assertNotFound();
     }
 
-    public function test_the_last_admin_cannot_leave_and_another_admin_takes_the_pack(): void
+    public function test_the_last_admin_cannot_leave_and_the_pack_stays_with_the_partner(): void
     {
         [$partner, $admin, $helper] = $this->partner();
 
@@ -95,11 +94,13 @@ class PartnerLeaveTest extends TestCase
         $this->assertStringStartsWith('Vous êtes son dernier administrateur', $form['description']);
         $this->assertTrue($form['submit']['hidden'] ?? false);
 
-        // Un autre administrateur : il part, et l'autre reprend son pack.
+        // Un autre administrateur : il part, et le pack reste au partenaire.
         $partner->users()->updateExistingPivot($helper->getKey(), ['is_admin' => true]);
         $this->asUser($admin)->deleteJson('/api/v1/partners/'.$partner->getKey().'/membership')->assertNoContent();
         $this->assertFalse($partner->isAdministeredBy($admin->getKey()));
-        $this->assertSame($helper->getKey(), (int) $partner->subscriptionPack()->value('user_id'));
+        $pack = $partner->fresh()->subscriptionPack;
+        $this->assertNull($pack->user_id);
+        $this->assertSame([true, false], [$helper->can('manage', $pack), $admin->can('manage', $pack)]);
     }
 
     public function test_a_stranger_cannot_leave(): void

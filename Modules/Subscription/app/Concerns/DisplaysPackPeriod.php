@@ -3,7 +3,6 @@
 namespace Modules\Subscription\Concerns;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Modules\Auth\Models\User;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -14,7 +13,7 @@ use Modules\Subscription\Support\SubscribableTypes;
  *
  * `starts_at` et `expires_at` restent des attributs, lus sur le pack (chargé d'office, `$with`). Les poser (le
  * back-office, une fabrique) écrit les dates du pack à l'enregistrement ; sans pack, il en reçoit un à lui, d'une
- * place, de son type et de son pays, détenu par son compte (une offre) ou son premier administrateur (un partenaire).
+ * place, de son type et de son pays, détenu par son compte (une offre) ou sans détenteur (un partenaire).
  */
 trait DisplaysPackPeriod
 {
@@ -89,12 +88,10 @@ trait DisplaysPackPeriod
         if ($type === null) {
             return null;
         }
-        $holder = $this instanceof OwnsPack
-            ? $this->subscriptionOwners()->first()?->getKey()
-            : $this->getAttribute('user_id');
         $pack = SubscriptionPack::query()->create([
             'type' => $type,
-            'user_id' => $holder instanceof User ? $holder->getKey() : $holder,
+            // Celui d'un partenaire est à lui, sans détenteur (décision 2026-12-22-abonnement-au-partenaire).
+            'user_id' => $this instanceof OwnsPack ? null : $this->getAttribute('user_id'),
             'country_id' => (int) $this->getAttribute('country_id'),
             'max_items' => 1,
         ]);

@@ -244,6 +244,57 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return (string) __(Lang::has($own, $locale) ? $own : 'subscription::subscription.promotion.'.$key, [], $locale);
     }
 
+    /**
+     * Le partenaire à qui il appartient, son abonnement comme sa mise en avant (décision
+     * 2026-12-22-abonnement-au-partenaire) ; un pack d'un membre, `null`.
+     */
+    public function holder(): (Model&OwnsPack)|null
+    {
+        $holder = $this->owner() ?? $this->promotedTarget();
+
+        return $holder instanceof OwnsPack ? $holder : null;
+    }
+
+    /**
+     * Ceux que gère le compte `$user` : les siens, et ceux des partenaires qu'il administre.
+     *
+     * @param  Builder<SubscriptionPack>  $query
+     */
+    public function scopeManagedBy(Builder $query, User $user): void
+    {
+        $query->where(function (Builder $managed) use ($user): void {
+            $managed->where('user_id', $user->getKey());
+            foreach (self::ownedTypes() as $type => $class) {
+                $column = app(SubscribableTypes::class)->column($type);
+                $managed->orWhere(fn (Builder $owned) => $owned->where('type', $type)
+                    ->whereIn('id', $class::query()->select($column)->whereKey($class::subscriptionKeysOf($user))->whereNotNull($column)));
+            }
+        });
+    }
+
+    /**
+     * Les comptes qui en gèrent au moins un : le filtre « Membre » du back-office.
+     *
+     * @return array<int, string> compte => nom
+     */
+    public static function managerOptions(): array
+    {
+        $owners = array_merge(...array_values(array_map(fn (string $class): array => $class::subscriptionOwnerIds(), array_unique(self::ownedTypes()))), ...[[]]);
+
+        return User::query()
+            ->where(fn (Builder $query) => $query->whereIn('id', self::query()->select('user_id')->whereNotNull('user_id'))->orWhereIn('id', $owners))
+            ->get()
+            ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->getFilamentName()])
+            ->sort()
+            ->all();
+    }
+
+    /** @return array<string, class-string<Model&OwnsPack>> les types dont le pack appartient à sa cible (un partenaire) */
+    private static function ownedTypes(): array
+    {
+        return array_filter(app(SubscribableTypes::class)->models(), fn (string $class): bool => is_subclass_of($class, OwnsPack::class));
+    }
+
     /** L'annonce d'un abonnement de mise en avant ; sinon `null`. */
     public function promotedTarget(): ?Model
     {
@@ -598,11 +649,11 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return null;
     }
 
-    /** Son détenteur. */
+    /** Qui le gère : les administrateurs de son partenaire ; sinon son détenteur. */
     public function subscriptionOwners(): Collection
     {
-        if (($owner = $this->owner()) !== null) {
-            return $owner->subscriptionOwners();
+        if (($holder = $this->holder()) !== null) {
+            return $holder->subscriptionOwners();
         }
 
         return collect([$this->user])->filter()->values();
@@ -669,11 +720,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
 
     public function conversationIsGroup(string $topic): bool
     {
-        if (($owner = $this->owner()) !== null) {
-            return $owner->conversationIsGroup($topic);
-        }
-
-        return false;
+        return $this->holder()?->conversationIsGroup($topic) ?? false;
     }
 
     public function acceptsMessages(string $topic): bool

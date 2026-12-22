@@ -12,7 +12,7 @@ use Modules\Subscription\Models\SubscriptionPack;
  */
 interface Promotable extends Subscribable
 {
-    /** Le compte qui détient ses packs. */
+    /** Le compte qui détient ses packs ; `null` : ils sont à elle (`OwnsPack`), un partenaire. */
     public function packHolderId(): ?int;
 
     /**
