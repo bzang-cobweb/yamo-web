@@ -98,6 +98,29 @@ le lit à la réactivation : « Vos packs reprennent là où ils s'étaient arr�
 | Terminé avant, ou en attente de paiement | rien | rien |
 | Abonnement ou mise en avant d'un partenaire | continue : le partenaire reste visible | rien |
 
+#### Comment la pause est calculée
+
+Un pack n'a pas de statut enregistré : « En cours », « Terminé » et « En pause » se déduisent, le dernier de la suspension du
+compte.
+
+1. **À la suspension**, seule la date de suspension du compte est notée. Les dates des packs ne changent pas.
+2. **Pendant la suspension**, un pack est en pause s'il n'était pas déjà terminé à cette date et n'est pas celui d'un
+   partenaire. Sa pause commence à la suspension, ou à son début s'il a été payé après.
+3. **À la réactivation**, la fin de chaque pack en pause est repoussée d'autant de jours que sa pause a duré.
+
+Exemple : un compte suspendu le 1er mars et réactivé le 21 mars, soit 20 jours.
+
+| Pack | Fin avant | Pause | Fin après | Jours restants le 21 mars |
+|---|---|---|---|---|
+| Actif | 31 mars | 20 jours | 20 avril | 30, comme le 1er mars |
+| Terminé entre-temps | 6 mars | 20 jours | 26 mars | 5, comme le 1er mars |
+| Payé le 18 mars | 17 avril | 3 jours | 20 avril | 30, sa durée entière |
+| Terminé avant | 25 février | aucune | 25 février | 0 |
+
+Pendant la suspension, la date de fin enregistrée reste donc l'ancienne : dans la liste des annonces du back-office, elle
+s'affiche avec « En pause » dessous. Si la suspension est définitive, il n'y a rien à faire : les packs restent arrêtés.
+Suspendre un compte déjà suspendu garde la première date.
+
 L'historique des achats garde les périodes payées. Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide
 au cas par cas.
 
