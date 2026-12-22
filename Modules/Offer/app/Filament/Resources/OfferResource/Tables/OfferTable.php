@@ -27,7 +27,7 @@ abstract class OfferTable
         return $table
             ->defaultSort('id', 'desc')
             // Propriétaire et chemin de la catégorie sans requête par ligne.
-            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'country', 'category.parent.parent']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'country', 'category.parent.parent', 'featuredPack.user', 'boostedPack.user']))
             ->columns([
                 TextColumn::make('title')
                     ->label(__('offer::offer.title_field'))
@@ -69,10 +69,12 @@ abstract class OfferTable
                 TextColumn::make('featuredPack.expires_at')
                     ->label(__('offer::offer.featured_until'))
                     ->date()
+                    ->description(fn (Offer $record): ?string => $record->featuredPack?->pausedLabel())
                     ->placeholder('—'),
                 TextColumn::make('boostedPack.expires_at')
                     ->label(__('offer::offer.boosted_until'))
                     ->date()
+                    ->description(fn (Offer $record): ?string => $record->boostedPack?->pausedLabel())
                     ->placeholder('—')
                     ->toggleable(),
                 // Décision 2026-11-25-compteurs-offres.

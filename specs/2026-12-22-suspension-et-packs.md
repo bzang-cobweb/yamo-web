@@ -1,56 +1,47 @@
 # Contrat — Les packs d'un compte suspendu, et lui dire ce que deviennent ses réservations
 
-- **Demande** : « que faire des packs ? », puis « oui, écris le contrat avec la phrase sur les réservations » (humain, chat
-  du 2026-12-22).
-- **Validation** : validé par l'humain le 2026-12-22 (« Valider le contrat »).
+- **Demande** : « que faire des packs ? », puis « oui, écris le contrat avec la phrase sur les réservations » ; revu : « est-ce
+  que le plus simple n'est pas d'arrêter un pack en cas de suspension ? on a les packs qui ont aussi commencé pendant la
+  suspension » (humain, chat du 2026-12-22).
+- **Validation** : première version validée le 2026-12-22 (« Valider le contrat ») ; cette version, avec la pause, le même jour
+  (« oui, mets à jour le contrat et construis-le »).
 - **Complète** `2026-12-22-suspension-et-reservations.md`, dont il remplace le point 4 (« Son alerte et son fil
   d'aujourd'hui, rien de plus »).
 
 ## Ce que j'ai compris
 
-### 1. Pendant la suspension, les packs courent
+### 1. Aucun pack ne court pendant une suspension
 
-Un pack a une date de fin ; la suspension ne l'arrête pas et ne donne droit à aucun remboursement. Cela vaut pour les packs
-d'annonces et de mise en avant du membre.
+Un pack s'arrête à la suspension et reprend à la réactivation, avec les jours qui lui restaient. C'est automatique :
+l'équipe n'a rien à choisir. Cela vaut pour les packs d'annonces et de mise en avant du membre.
 
-### 2. À la réactivation, l'équipe peut rendre les jours perdus
+| Pack | Pendant la suspension | À la réactivation |
+|---|---|---|
+| Actif | en pause | reprend avec ses jours restants |
+| Prolongé pendant (paiement validé) | en pause, allongé de la durée payée | reprend avec ses jours restants et la durée payée |
+| Acheté, ou repris après sa fin, pendant (paiement validé) | en pause dès le départ | commence ce jour-là, avec sa durée entière |
+| Terminé avant la suspension | rien | rien |
+| En attente de paiement | rien | rien |
+| Abonnement ou mise en avant d'un partenaire | continue : le partenaire reste visible | rien |
 
-« Réactiver » a une case **« Rendre les jours de suspension à ses packs »**, décochée, avec l'aide : « 2 packs seront
-prolongés de 20 jours. » Elle n'apparaît que s'il y a des jours à rendre.
-
-| Pack | Case cochée |
-|---|---|
-| Actif au début de la suspension, encore actif | sa fin est repoussée du nombre de jours de suspension |
-| Actif au début, terminé pendant | il redevient actif, pour les jours qui lui restaient |
-| Commencé pendant la suspension (paiement validé entre-temps) | prolongé des jours écoulés depuis son début |
-| Terminé avant la suspension | rien |
-| En attente de paiement | rien : il ne démarre qu'à la validation du paiement |
-| Abonnement d'un partenaire | rien : le partenaire reste visible, et ses autres administrateurs s'en servent |
-
-- **Jours comptés** : de la date de suspension à celle de la réactivation. Le même jour : aucun, pas de case.
 - **Les achats passés ne changent pas** : l'historique garde les périodes payées ; seule la fin du pack bouge.
-- **Le membre** le lit dans son fil « Compte réactivé », et dans l'alerte : « Votre compte est de nouveau actif. Vos packs
-  sont prolongés de 20 jours. Merci de respecter les règles de Stay. » Case décochée : le texte d'aujourd'hui.
+- **Au back-office**, un pack en pause est dit « En pause », au lieu d'une date de fin.
 
-### 3. Dire au membre suspendu ce que deviennent ses réservations
+### 2. Ce que lit le membre
 
-Ajouté à la fin du message de son fil « Compte suspendu » et de l'e-mail (ou du SMS), selon son cas :
+À la fin de son fil et de son e-mail (ou SMS), selon son cas :
 
-- des réservations annulées : « Vos réservations pas commencées sont annulées. » ;
-- un séjour en cours : « Un séjour déjà commencé continue : l'autre membre a votre téléphone. » ;
-- aucune des deux : rien de plus.
+- **suspendu** : « Vos réservations pas commencées sont annulées. », « Un séjour déjà commencé continue : l'autre membre a votre
+  téléphone. » Rien sur ses packs, puisque la suspension peut être définitive (humain, 2026-12-22) ;
+- **réactivé** : « Vos packs reprennent là où ils s'étaient arrêtés. » ;
+- **paiement validé pendant la suspension** : « Paiement reçu pour « Pack 5 offres ». », sans date de fin ni un mot de plus.
 
-Le fil ne se lit qu'au retour ; l'e-mail est donc ce qui le prévient à temps.
+### 3. Dans les conditions d'utilisation
 
-### 4. Dans les conditions d'utilisation
-
-- **Section 11, « Publications payantes »** : « Une publication payante continue de courir pendant la suspension de votre
-  compte et n'est pas remboursée, sauf si la loi applicable en dispose autrement. Si la suspension était une erreur, :app
-  vous rend les jours perdus. »
+- **Section 11, « Publications payantes »** : « Une publication payante est mise en pause pendant la suspension de votre compte.
+  Si votre compte est réactivé, elle reprend avec les jours qui lui restaient. »
 - **Section 13, « Suspension et suppression »** : « Si votre compte est suspendu, vos réservations pas commencées sont
   annulées ; un séjour déjà commencé continue. »
-
-À faire relire par un juriste, avec le reste.
 
 ## Ce qui ne change pas
 
@@ -58,45 +49,39 @@ Le fil ne se lit qu'au retour ; l'e-mail est donc ce qui le prévient à temps.
 - Annonce désactivée seule : elle sort de son pack, comme aujourd'hui, et le pack continue.
 - Aucune nouvelle version de l'app.
 
-## Découpage prévu
-
-1. Rendre les jours : fourni à Auth par le module Subscription, par un contrat comme `MemberModeration` (Auth ne connaît pas
-   les packs) ; la case de « Réactiver » et son aide ; la ligne du fil et l'alerte.
-2. La phrase sur les réservations, dans le fil et l'alerte de suspension.
-3. Conditions d'utilisation, textes en français, anglais et allemand.
-4. Tests, essai sur la base locale MariaDB, documentation (`docs/blocage-et-suspension.md`,
-   `docs/reservations-compte-suspendu.md`), dont « Tout revient comme avant », qui n'est plus vrai.
-
 ## Critères de succès
 
-- Suspendu 20 jours puis réactivé, case cochée : un pack qui finissait dans 5 jours au début de la suspension finit dans 5
-  jours à partir de la réactivation, et ses annonces sont de nouveau en ligne.
-- Case décochée : aucune date ne change.
-- L'abonnement d'un partenaire et un pack en attente de paiement ne bougent jamais.
-- Un membre suspendu avec une réservation à venir et un séjour en cours reçoit les deux phrases ; sans réservation, aucune.
-- L'autre membre ne reçoit toujours aucun mot sur la suspension.
+- Un pack à qui il restait 5 jours en a 5 à la réactivation, quelle que soit la durée de la suspension.
+- Un pack payé pendant la suspension garde toute sa durée.
+- L'abonnement d'un partenaire, un pack terminé avant et un pack en attente de paiement ne bougent jamais.
+- Suspendre deux fois un compte déjà suspendu ne fait perdre aucun jour.
+- Un membre suspendu lit seulement les phrases qui le concernent.
 
-## Points confirmés à la validation
+## Ce que cette version remplace
 
-1. La case est **décochée** par défaut : l'équipe rend les jours seulement quand elle le décide.
-2. L'abonnement d'un partenaire n'est jamais prolongé, même si le membre suspendu en est le seul administrateur.
+La case « Rendre les jours de suspension à ses packs », décochée, à « Réactiver » : les jours étaient perdus sauf choix de
+l'équipe. Conséquence acceptée : un fraudeur réactivé retrouve aussi ses jours payés ; pour un cas grave, l'équipe supprime
+le compte.
 
 ## Ce que j'ai décidé seul
 
-- **Packs qui n'ont pas perdu le même nombre de jours** (l'un a commencé pendant la suspension) : « de 20 jours au plus ».
-- **Le SMS de la suspension** n'est plus coupé à 140 caractères mais à 400 : la phrase sur les réservations est à la fin.
-- **La mise en avant d'un partenaire** ne bouge pas non plus, comme son abonnement : il est resté visible.
+- **Pack prolongé pendant la suspension alors que sa date de fin était passée** : il s'allonge, au lieu de repartir à zéro et
+  de perdre ses jours restants.
+- **Suspendre un compte déjà suspendu** garde la première date : ses packs sont en pause depuis.
+- **L'alerte d'un paiement validé pendant la suspension** dit seulement que le paiement est reçu : sa date de fin serait fausse.
+- **La confirmation de « Réactiver »** ajoute : « Ses packs reprendront là où ils s'étaient arrêtés. »
+- **Le SMS de la suspension** est coupé à 400 caractères au lieu de 140 : ces phrases sont à la fin.
 
 ## Ce qui a été fait
 
-`SuspendedTime` (Auth), fourni par `SuspendedPackTime` (Subscription) ; case de « Réactiver » ; textes du fil et de l'alerte
-à la suspension et à la réactivation ; conditions, sections 11 et 13 ; fr, en, de ; `docs/blocage-et-suspension.md` et
-`docs/reservations-compte-suspendu.md`. Tests `SuspendedPackTimeTest`, `OfferMeasureApiTest`. Essayé sur la base locale
-MariaDB, dans une transaction annulée.
+`SubscriptionPack::pausedSince`, `SuspendedPackTime` (contrat `SuspendedTime` d'Auth) ; textes du fil et des alertes ; « En pause »
+dans les abonnements et les annonces du back-office ; conditions, sections 11 et 13 ; fr, en, de ;
+`docs/blocage-et-suspension.md`, `docs/reservations-compte-suspendu.md`. Tests `SuspendedPackTimeTest`,
+`OfferMeasureApiTest`. Essayé sur la base locale MariaDB, dans une transaction annulée.
 
 ## Ce que je n'ai pas vérifié
 
-- La case au back-office et les textes à l'écran.
+- Le rendu au back-office et dans l'app.
 
 ## Ce qui reste en suspens
 

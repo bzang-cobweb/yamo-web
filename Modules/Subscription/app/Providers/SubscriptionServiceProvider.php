@@ -62,7 +62,7 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
 
         // Les types qui se prolongent, déclarés par leurs modules.
         $this->app->singleton(SubscribableTypes::class);
-        // Les jours de suspension rendus aux packs d'un compte réactivé (contrat 2026-12-22-suspension-et-packs).
+        // Les packs d'un compte suspendu, en pause, reprennent à sa réactivation (contrat 2026-12-22-suspension-et-packs).
         $this->app->bind(SuspendedTime::class, SuspendedPackTime::class);
     }
 

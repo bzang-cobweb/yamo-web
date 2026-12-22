@@ -2,7 +2,6 @@
 
 namespace Modules\Subscription\Tests\Feature;
 
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
@@ -14,11 +13,16 @@ use Modules\Auth\Notifications\MemberNotice;
 use Modules\Auth\Services\SuspensionService;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Location\Models\Country;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListUserSubscriptions;
+use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ViewUserSubscription;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Services\SubscriptionService;
 
-/** Les packs d'un compte suspendu courent ; l'équipe peut en rendre les jours (contrat 2026-12-22-suspension-et-packs). */
+/** Les packs d'un compte suspendu sont en pause, et reprennent à la réactivation (contrat 2026-12-22-suspension-et-packs). */
 class SuspendedPackTimeTest extends AuthFilamentTestCase
 {
     use RefreshDatabase;
@@ -65,65 +69,90 @@ class SuspendedPackTimeTest extends AuthFilamentTestCase
         return (string) MemberMeasure::query()->sole()->conversationFor()->messages()->reorder()->latest('id')->first()->body;
     }
 
-    public function test_the_lost_days_are_given_back_to_the_packs_that_ran(): void
+    private function firstLine(): string
+    {
+        return (string) MemberMeasure::query()->sole()->conversationFor()->messages()->reorder()->oldest('id')->first()->body;
+    }
+
+    public function test_the_packs_are_paused_and_resume_with_the_days_they_had_left(): void
     {
         $running = $this->pack(-40, 10);
         $endedMeanwhile = $this->pack(-50, -15, 'offer_boosted');
-        $endedBefore = $this->pack(-60, -21);
         $lastDay = $this->pack(-60, -20);
+        $boughtMeanwhile = $this->pack(-3, 27);
+        $endedBefore = $this->pack(-60, -21);
         $partner = $this->pack(-40, 10, 'partner');
         $awaiting = $this->pack(null, null);
         $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->country->getKey()]);
         $purchase = UserSubscription::factory()->for($running, 'pack')->create(['subscription_id' => $plan->getKey(), 'starts_at' => today()->subDays(40), 'expires_at' => today()->addDays(10)]);
         $this->suspendedFor(20);
 
-        $this->assertSame('3 packs seront prolongés de 20 jours.', SuspensionService::lostTime($this->member));
-        app(SuspensionService::class)->reactivate($this->member, restoreTime: true);
+        $this->assertSame([true, true, true, true, false, false, false], array_map(fn (SubscriptionPack $pack): bool => $pack->fresh()->isPaused(), [$running, $endedMeanwhile, $lastDay, $boughtMeanwhile, $endedBefore, $partner, $awaiting]));
+        $this->assertSame('En pause', $running->fresh()->subscriptionDisplayTag('fr')['label']);
+        app(SuspensionService::class)->reactivate($this->member);
 
-        // Il restait 5 jours à celui qui a fini entre-temps, son dernier jour au suivant.
-        $this->assertSame([30, 5, -21, 0, 10, null], array_map($this->ends(...), [$running, $endedMeanwhile, $endedBefore, $lastDay, $partner, $awaiting]));
+        // 30, 5 et 0 jours restaient à la suspension ; acheté pendant, sa durée entière.
+        $this->assertSame([30, 5, 0, 30, -21, 10, null], array_map($this->ends(...), [$running, $endedMeanwhile, $lastDay, $boughtMeanwhile, $endedBefore, $partner, $awaiting]));
         $this->assertTrue($endedMeanwhile->fresh()->isRunning());
+        $this->assertFalse($running->fresh()->isPaused());
         $this->assertTrue($purchase->fresh()->expires_at->isSameDay(today()->addDays(10)));
-        $text = 'Votre compte est de nouveau actif. Vos packs sont prolongés de 20 jours. Merci de respecter les règles de Stay.';
+        $text = "Votre compte est de nouveau actif. Vos packs reprennent là où ils s'étaient arrêtés. Merci de respecter les règles de Stay.";
         $this->assertSame($text, $this->lastLine());
         Notification::assertSentTo($this->member, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->text === $text);
-        $this->assertFalse($this->member->fresh()->isSuspended());
     }
 
-    public function test_a_pack_started_during_the_suspension_gets_its_own_days(): void
+    public function test_a_pack_extended_during_the_suspension_keeps_the_days_it_had_left(): void
     {
-        $started = $this->pack(-3, 27);
+        // Il lui restait 5 jours ; fini d'après ses dates, il s'allonge quand même.
+        $pack = $this->pack(-50, -15);
         $this->suspendedFor(20);
-        $this->assertSame('1 pack sera prolongé de 3 jours.', SuspensionService::lostTime($this->member));
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->country->getKey()]);
+        $purchase = UserSubscription::factory()->for($pack, 'pack')->create(['subscription_id' => $plan->getKey(), 'months' => 1]);
+        $end = $pack->fresh()->expires_at->addMonthsNoOverflow(1);
 
-        $running = $this->pack(-40, 1);
-        $this->assertSame('2 packs seront prolongés de 20 jours au plus.', SuspensionService::lostTime($this->member));
-        app(SuspensionService::class)->reactivate($this->member, restoreTime: true);
+        app(SubscriptionService::class)->validate($purchase, null);
+        $this->assertTrue($pack->fresh()->expires_at->isSameDay($end));
+        $body = implode(' ', (new SubscriptionNotification($purchase->fresh(), SubscriptionNotification::VALIDATED))->toMail($this->member)->introLines);
+        $this->assertStringEndsWith('Paiement reçu pour « '.$pack->displayLabel('fr').' ».', $body);
 
-        $this->assertSame([30, 21], [$this->ends($started), $this->ends($running)]);
-        $this->assertStringContainsString('Vos packs sont prolongés de 20 jours au plus.', $this->lastLine());
+        app(SuspensionService::class)->reactivate($this->member);
+        $this->assertTrue($pack->fresh()->expires_at->isSameDay($end->copy()->addDays(20)));
     }
 
-    public function test_the_team_decides_with_a_box_unchecked_by_default(): void
+    public function test_the_suspension_does_not_mention_the_packs_and_a_second_one_loses_nothing(): void
     {
         $pack = $this->pack(-40, 10);
+        $this->suspendedFor(20);
+        // Elle peut être définitive.
+        $this->assertDoesNotMatchRegularExpression('/pack|pause/i', $this->firstLine());
+        Notification::assertSentTo($this->member, MemberNotice::class, fn (MemberNotice $notice): bool => preg_match('/pack|pause/i', $notice->text) === 0);
+
+        app(SuspensionService::class)->suspend($this->member, 'Encore', null);
+        app(SuspensionService::class)->reactivate($this->member);
+        $this->assertSame(30, $this->ends($pack));
+    }
+
+    public function test_without_a_pack_nothing_is_said(): void
+    {
+        $this->pack(-60, -21);
+        $this->suspendedFor(20);
+        app(SuspensionService::class)->reactivate($this->member);
+        $this->assertSame('Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', $this->lastLine());
+    }
+
+    public function test_the_back_office_says_paused_and_reactivates_without_a_choice(): void
+    {
+        $pack = $this->pack(-40, 10);
+        $plan = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->country->getKey()]);
+        $purchase = UserSubscription::factory()->for($pack, 'pack')->create(['subscription_id' => $plan->getKey(), 'status' => SubscriptionStatusEnum::VALIDATED]);
         $this->suspendedFor(1);
         Auth::shouldUse('web');
-        Filament::setServingStatus();
         $this->actingAsSuperAdmin();
-        $page = fn () => Livewire::test(EditUser::class, ['record' => $this->member->getKey()]);
 
-        $page()->mountAction('reactivate')->assertMountedActionModalSee(['Rendre les jours de suspension à ses packs', '1 pack sera prolongé de 1 jour.']);
-        $page()->callAction('reactivate')->assertHasNoActionErrors();
-        $this->assertSame(10, $this->ends($pack));
-        $this->assertSame('Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', $this->lastLine());
-
-        $this->member->refresh()->forceFill(['suspended_at' => today()->subDay()])->save();
-        $page()->callAction('reactivate', data: ['restore_time' => true])->assertHasNoActionErrors();
+        Livewire::test(ListUserSubscriptions::class)->filterTable('status', null)->assertSee('En pause');
+        Livewire::test(ViewUserSubscription::class, ['record' => $purchase->getKey()])->assertSee('En pause');
+        Livewire::test(EditUser::class, ['record' => $this->member->getKey()])->callAction('reactivate')->assertHasNoActionErrors();
         $this->assertSame(11, $this->ends($pack));
-
-        // Suspendu le jour même : rien à rendre, pas de case.
-        $this->member->refresh()->forceFill(['suspended_at' => now()])->save();
-        $page()->mountAction('reactivate')->assertMountedActionModalDontSee('Rendre les jours de suspension à ses packs');
+        Livewire::test(ViewUserSubscription::class, ['record' => $purchase->getKey()])->assertDontSee('En pause');
     }
 }

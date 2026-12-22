@@ -76,7 +76,7 @@ final class MemberMeasureService
             (string) __('auth::measure.suspended.subject', [], $locale),
             trim(__('auth::measure.suspended.alert', ['contact' => self::contact()], $locale).' '.$note),
             forced: true,
-            // Assez pour la phrase sur ses réservations, à la fin.
+            // Assez pour les phrases sur ses réservations, à la fin.
             smsLimit: 400,
         ));
 
@@ -84,18 +84,14 @@ final class MemberMeasureService
     }
 
     /**
-     * Compte réactivé : la fin de sa suspension dans son fil, et une alerte selon ses préférences ; les jours rendus à ses
-     * packs (`SuspendedTime::restore`) y sont dits.
-     *
-     * @param  array{packs: int, days: int, same: bool}|null  $restored
+     * Compte réactivé : la fin de sa suspension dans son fil, et une alerte selon ses préférences ; `$packs` : combien de ses
+     * packs reprennent.
      */
-    public function reactivated(User $member, ?array $restored = null): void
+    public function reactivated(User $member, int $packs = 0): void
     {
         $locale = $member->preferredLocale();
-        $text = ($restored['packs'] ?? 0) === 0 ? null : (string) __('auth::measure.ended.suspended.text_packs', [
-            'packs' => trans_choice('auth::measure.ended.suspended.packs', $restored['packs'], [
-                'days' => trans_choice($restored['same'] ? 'auth::measure.days' : 'auth::measure.days_most', $restored['days'], ['count' => $restored['days']], $locale),
-            ], $locale),
+        $text = $packs === 0 ? null : (string) __('auth::measure.ended.suspended.text_packs', [
+            'packs' => trans_choice('auth::measure.ended.suspended.packs', $packs, [], $locale),
         ], $locale);
         MemberMeasure::query()->where('user_id', $member->getKey())->where('kind', MemberMeasure::SUSPENDED)->whereNull('ended_at')
             ->each(fn (MemberMeasure $measure) => $this->end($measure, text: $text));

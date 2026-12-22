@@ -43,7 +43,7 @@ return [
     // La fin d'une mesure.
     'ended' => [
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'text' => 'Votre annonce « :title » est de nouveau en ligne.'],
-        'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', 'text_packs' => 'Votre compte est de nouveau actif. :packs Merci de respecter les règles de Stay.', 'packs' => '{1} Votre pack est prolongé de :days.|[2,*] Vos packs sont prolongés de :days.'],
+        'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', 'text_packs' => 'Votre compte est de nouveau actif. :packs Merci de respecter les règles de Stay.', 'packs' => '{1} Votre pack reprend là où il s\'était arrêté.|[2,*] Vos packs reprennent là où ils s\'étaient arrêtés.'],
         'closed' => ['label' => "Compte restauré par l'équipe", 'text' => "Votre compte a été restauré par l'équipe Stay."],
     ],
     'suspended' => [
@@ -102,6 +102,4 @@ return [
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',
     'closed_login' => "Ce compte a été fermé par l'équipe. Pour toute question, écrivez-nous à :contact.",
-    'days' => '{1} 1 jour|[2,*] :count jours',
-    'days_most' => '{1} 1 jour au plus|[2,*] :count jours au plus',
 ];

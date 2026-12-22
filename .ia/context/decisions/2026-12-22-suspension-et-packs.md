@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-22-packs-en-pause.md
+
 # `2026-12-22` — Compte suspendu : ses packs courent ; l'équipe peut rendre les jours à la réactivation
 
 - **Type** : décision

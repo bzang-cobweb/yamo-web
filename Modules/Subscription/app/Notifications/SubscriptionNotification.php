@@ -123,6 +123,8 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         // Un pack : ses mots (« Pour activer « Pack 5 offres » … », contrat 2026-12-14-acheter-un-pack).
         $key = 'subscription::subscription.notify.'.$this->event.'.body';
         $key = match (true) {
+            // Validé pendant la suspension du compte : le paiement seul, sans date de fin ni un mot du pack (contrat 2026-12-22-suspension-et-packs).
+            $target instanceof SubscriptionPack && Lang::has($key.'_paused') && $target->isPaused() => $key.'_paused',
             // Une mise en avant : ses mots, « abonnement » et non « pack ».
             $promoted !== null && Lang::has($key.'_promotion') => $key.'_promotion',
             $target instanceof SubscriptionPack && Lang::has($key.'_pack') => $key.'_pack',

@@ -127,7 +127,7 @@ Votre adresse de résidence et votre contact d'urgence ne sont jamais montrés a
 
 :app peut rendre payante la publication d'une annonce, sous la forme d'un paiement de visibilité. Si c'est le cas, le prix et les conditions vous sont indiqués dans l'application avant tout paiement.
 
-Une publication payante continue de courir pendant la suspension de votre compte et n'est pas remboursée, sauf si la loi applicable en dispose autrement. Si la suspension était une erreur, :app vous rend les jours perdus.
+Une publication payante est mise en pause pendant la suspension de votre compte. Si votre compte est réactivé, elle reprend avec les jours qui lui restaient.
 
 ## 12. Règles de conduite
 

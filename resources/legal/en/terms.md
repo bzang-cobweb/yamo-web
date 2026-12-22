@@ -127,7 +127,7 @@ Your home address and your emergency contact are never shown to other members.
 
 :app may charge for publishing a listing, in the form of a visibility payment. If so, the price and conditions are shown to you in the app before any payment.
 
-A paid listing keeps running while your account is suspended and is not refunded, unless the applicable law provides otherwise. If the suspension was a mistake, :app gives you back the lost days.
+A paid listing is paused while your account is suspended. If your account is reactivated, it resumes with the days it had left.
 
 ## 12. Rules of conduct
 

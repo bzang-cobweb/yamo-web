@@ -40,7 +40,7 @@ return [
     ],
     'ended' => [
         'offer_deactivated' => ['label' => 'Listing reactivated', 'text' => 'Your listing “:title” is online again.'],
-        'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack is extended by :days.|[2,*] Your packs are extended by :days.'],
+        'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack resumes where it stopped.|[2,*] Your packs resume where they stopped.'],
         'closed' => ['label' => 'Account restored by the team', 'text' => 'Your account was restored by the Stay team.'],
     ],
     'suspended' => [
@@ -97,6 +97,4 @@ return [
     'reactivated' => 'Listing reactivated.',
     'identifier_blocked' => 'This identifier cannot be used. For any question, write to us at :contact.',
     'closed_login' => 'This account was closed by the team. For any question, write to us at :contact.',
-    'days' => '{1} 1 day|[2,*] :count days',
-    'days_most' => '{1} up to 1 day|[2,*] up to :count days',
 ];

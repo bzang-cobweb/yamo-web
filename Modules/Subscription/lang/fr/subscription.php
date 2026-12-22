@@ -78,6 +78,7 @@ return [
         'validated' => [
             'title' => 'Abonnement validé',
             'body' => 'Paiement reçu : « :title » est affiché jusqu\'au :date.',
+            'body_paused' => 'Paiement reçu pour « :title ».',
             'body_pack' => 'Paiement reçu : « :title » court jusqu\'au :date.',
             'body_promotion' => "Paiement reçu : la mise en avant de « :title » court jusqu'au :date.",
         ],
@@ -201,6 +202,7 @@ return [
         'occupied' => '{1} :used/:count annonce|[2,*] :used/:count annonces',
         'until' => "Jusqu'au :date",
         'ended_on' => 'Terminé le :date',
+        'paused' => 'En pause',
         'running' => 'En cours',
         'per_month' => ':price / mois',
         'count' => '{0} Aucun pack|{1} :count pack|[2,*] :count packs',

@@ -60,8 +60,6 @@ return [
     'suspend_confirm' => 'They will no longer be able to sign in; their listings and page will be hidden from others. Their conversations and partners stay as they are.',
     'suspend_cancelled' => '{1} Their booking that has not started will be cancelled.|[2,*] Their :count bookings that have not started will be cancelled.',
     'suspend_kept' => '{1} One booking already under way is kept.|[2,*] :count bookings already under way are kept.',
-    'reactivate_confirm' => 'They will be able to sign in again; their listings and page will be visible again.',
-    'reactivate_packs' => 'Give the suspension days back to their packs',
-    'reactivate_packs_help' => '{1} 1 pack will be extended by :days.|[2,*] :count packs will be extended by :days.',
+    'reactivate_confirm' => 'They will be able to sign in again; their listings and page will be visible again. Their packs will resume where they stopped.',
     'suspension' => 'Suspension',
 ];

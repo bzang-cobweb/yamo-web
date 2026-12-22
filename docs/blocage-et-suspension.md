@@ -64,9 +64,8 @@ L'équipe n'a rien à faire. Pour information :
 - **Depuis un signalement** : « Traiter » avec la mesure **« Compte suspendu »** suspend aussi le membre ; la note
   interne sert de motif, à défaut le motif du signalement.
 - **Réactiver** : « Réactiver », en haut de la fiche d'un compte suspendu. Son profil et ses annonces
-  sont de nouveau visibles ; ses réservations annulées ne reviennent pas. S'il a perdu des jours de pack, une case
-  « Rendre les jours de suspension à ses packs », décochée, dit ce qui sera rendu (« 2 packs seront prolongés de 20
-  jours. ») : voir [Ses packs](#ses-packs).
+  sont de nouveau visibles ; ses réservations annulées ne reviennent pas. Ses packs reprennent :
+  voir [Ses packs](#ses-packs).
 
 Il faut la permission de modifier les comptes ; le super administrateur peut toujours.
 
@@ -87,19 +86,20 @@ comptes a un filtre « Suspendu ».
 
 ### Ses packs
 
-Ses packs continuent de courir pendant la suspension, sans remboursement. À « Réactiver », l'équipe peut lui rendre les
-jours perdus, par exemple si la suspension était une erreur ; le membre le lit dans son fil et son alerte (« Vos packs sont
-prolongés de 20 jours. »).
+Aucun pack ne court pendant une suspension : il s'arrête, et reprend à la réactivation avec les jours qui lui restaient.
+L'équipe n'a rien à choisir. Aucun message de suspension n'en parle au membre, puisqu'elle peut être définitive ; il
+le lit à la réactivation : « Vos packs reprennent là où ils s'étaient arrêtés. » Au back-office, un pack arrêté est dit « En pause ».
 
-| Pack | Case cochée |
-|---|---|
-| Actif au début de la suspension | prolongé des jours de suspension ; terminé entre-temps, il retrouve les jours qui lui restaient |
-| Commencé pendant la suspension | prolongé des jours écoulés depuis son début |
-| Terminé avant, ou en attente de paiement | rien |
-| Abonnement d'un partenaire | rien : le partenaire est resté visible |
+| Pack | Pendant la suspension | À la réactivation |
+|---|---|---|
+| Actif | en pause | reprend avec ses jours restants |
+| Prolongé pendant | en pause, allongé de la durée payée | reprend avec ses jours restants et la durée payée |
+| Acheté pendant | en pause dès le départ | commence ce jour-là, avec sa durée entière |
+| Terminé avant, ou en attente de paiement | rien | rien |
+| Abonnement ou mise en avant d'un partenaire | continue : le partenaire reste visible | rien |
 
-Quand ses packs n'ont pas perdu le même nombre de jours, le texte dit « de 20 jours au plus ». L'historique des achats
-garde les périodes payées. Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide au cas par cas.
+L'historique des achats garde les périodes payées. Un compte supprimé n'est pas remboursé automatiquement : l'équipe décide
+au cas par cas.
 
 ## La suite d'un signalement
 

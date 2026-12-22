@@ -52,6 +52,8 @@ abstract class UserSubscriptionInfolist
                                 // Un pack d'offres, sa taille ; celui d'un partenaire, rien de plus ; une mise en avant non plus : son type
                                 // le dit déjà (« Abonnement En vedette dans la région », pas deux fois).
                                 $record->target() instanceof SubscriptionPack && $record->target()->owner() === null && ! $record->target()->isPromotion() ? $record->target()->titleLabel($locale) : null,
+                                // Son compte est suspendu.
+                                $record->target() instanceof SubscriptionPack ? $record->target()->pausedLabel($locale) : null,
                             ]))),
                         // Le membre qui détient le pack.
                         TextEntry::make('member')

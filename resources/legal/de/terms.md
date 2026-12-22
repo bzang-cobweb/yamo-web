@@ -127,7 +127,7 @@ Ihre Wohnadresse und Ihr Notfallkontakt werden anderen Mitgliedern nie angezeigt
 
 :app kann die Veröffentlichung eines Inserats kostenpflichtig machen, in Form einer Zahlung für Sichtbarkeit. In diesem Fall werden Ihnen der Preis und die Bedingungen vor jeder Zahlung in der App angezeigt.
 
-Eine kostenpflichtige Veröffentlichung läuft während der Sperrung Ihres Kontos weiter und wird nicht erstattet, sofern das anwendbare Recht nichts anderes vorsieht. War die Sperrung ein Irrtum, schreibt :app Ihnen die verlorenen Tage gut.
+Eine kostenpflichtige Veröffentlichung wird während der Sperrung Ihres Kontos pausiert. Wird Ihr Konto reaktiviert, läuft sie mit den verbleibenden Tagen weiter.
 
 ## 12. Verhaltensregeln
 

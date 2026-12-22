@@ -40,7 +40,7 @@ return [
     ],
     'ended' => [
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
-        'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket wird um :days verlängert.|[2,*] Ihre Pakete werden um :days verlängert.'],
+        'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket läuft dort weiter, wo es angehalten wurde.|[2,*] Ihre Pakete laufen dort weiter, wo sie angehalten wurden.'],
         'closed' => ['label' => 'Konto vom Team wiederhergestellt', 'text' => 'Ihr Konto wurde vom Stay-Team wiederhergestellt.'],
     ],
     'suspended' => [
@@ -97,6 +97,4 @@ return [
     'reactivated' => 'Inserat reaktiviert.',
     'identifier_blocked' => 'Diese Kennung kann nicht verwendet werden. Bei Fragen schreiben Sie uns an :contact.',
     'closed_login' => 'Dieses Konto wurde vom Team geschlossen. Bei Fragen schreiben Sie uns an :contact.',
-    'days' => '{1} 1 Tag|[2,*] :count Tage',
-    'days_most' => '{1} höchstens 1 Tag|[2,*] höchstens :count Tage',
 ];

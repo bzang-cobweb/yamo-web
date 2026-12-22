@@ -78,6 +78,7 @@ return [
         'validated' => [
             'title' => 'Abonnement bestätigt',
             'body' => 'Zahlung erhalten: « :title » wird bis zum :date angezeigt.',
+            'body_paused' => 'Zahlung für „:title“ erhalten.',
             'body_pack' => 'Zahlung erhalten: „:title“ läuft bis :date.',
             'body_promotion' => 'Zahlung erhalten: „:title“ ist bis zum :date hervorgehoben.',
         ],
@@ -197,6 +198,7 @@ return [
         'occupied' => '{1} :used/:count Angebot|[2,*] :used/:count Angebote',
         'until' => 'Bis :date',
         'ended_on' => 'Beendet am :date',
+        'paused' => 'Pausiert',
         'running' => 'Läuft',
         'per_month' => ':price / Monat',
         'count' => '{0} Kein Paket|{1} :count Paket|[2,*] :count Pakete',

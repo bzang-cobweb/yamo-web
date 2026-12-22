@@ -60,8 +60,6 @@ return [
     'suspend_confirm' => 'Es kann sich nicht mehr anmelden; seine Anzeigen und seine Seite werden für andere ausgeblendet. Seine Unterhaltungen und Partner bleiben unverändert.',
     'suspend_cancelled' => '{1} Seine noch nicht begonnene Buchung wird storniert.|[2,*] Seine :count noch nicht begonnenen Buchungen werden storniert.',
     'suspend_kept' => '{1} Eine bereits begonnene Buchung bleibt bestehen.|[2,*] :count bereits begonnene Buchungen bleiben bestehen.',
-    'reactivate_confirm' => 'Es kann sich wieder anmelden; seine Anzeigen und seine Seite sind wieder sichtbar.',
-    'reactivate_packs' => 'Die Sperrtage den Paketen gutschreiben',
-    'reactivate_packs_help' => '{1} 1 Paket wird um :days verlängert.|[2,*] :count Pakete werden um :days verlängert.',
+    'reactivate_confirm' => 'Es kann sich wieder anmelden; seine Anzeigen und seine Seite sind wieder sichtbar. Seine Pakete laufen dort weiter, wo sie angehalten wurden.',
     'suspension' => 'Sperrung',
 ];

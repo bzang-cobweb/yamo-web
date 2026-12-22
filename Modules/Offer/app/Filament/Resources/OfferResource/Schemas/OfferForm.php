@@ -95,7 +95,7 @@ abstract class OfferForm
             return null;
         }
 
-        return implode(' · ', array_filter([$pack->displayLabel(), $pack->periodLabel() ?? (string) __('subscription::subscription.pack.awaiting_payment')]));
+        return implode(' · ', array_filter([$pack->displayLabel(), $pack->pausedLabel() ?? $pack->periodLabel() ?? (string) __('subscription::subscription.pack.awaiting_payment')]));
     }
 
     private static function price(Domain $domain): array

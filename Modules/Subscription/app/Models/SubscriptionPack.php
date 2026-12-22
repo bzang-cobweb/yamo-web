@@ -155,6 +155,35 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     }
 
     /**
+     * Depuis quand il est en pause (contrat 2026-12-22-suspension-et-packs) : son compte suspendu, alors qu'il courait ;
+     * validé pendant la suspension, depuis son début. L'abonnement d'un partenaire, resté visible, ne s'arrête pas.
+     */
+    public function pausedSince(): ?Carbon
+    {
+        $suspended = $this->user?->suspended_at?->copy()->startOfDay();
+        if ($suspended === null || $this->starts_at === null || $this->expires_at === null || $this->expires_at->lt($suspended)) {
+            return null;
+        }
+        $model = app(SubscribableTypes::class)->models()[$this->type] ?? null;
+        if ($model !== null && is_subclass_of($model, OwnsPack::class)) {
+            return null;
+        }
+
+        return $suspended->max($this->starts_at);
+    }
+
+    public function isPaused(): bool
+    {
+        return $this->pausedSince() !== null;
+    }
+
+    /** « En pause » ; sinon `null`. */
+    public function pausedLabel(?string $locale = null): ?string
+    {
+        return $this->isPaused() ? (string) __('subscription::subscription.pack.paused', [], $locale) : null;
+    }
+
+    /**
      * Sa cible à elle, quand le pack en a une (décision 2026-12-16-pack-partenaire) : le partenaire dont c'est le pack ;
      * un pack d'offres, `null`. Ce qu'il montre et qui le gère viennent alors d'elle.
      */
@@ -296,12 +325,12 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
 
     /**
      * Le prolonge de `$months` mois, comme une offre (`HasDisplayPeriod::extendDisplay`) : une période qui court
-     * s'allonge, son début gardé ; finie ou sans dates, une nouvelle commence aujourd'hui. Ses membres recopient ses dates.
+     * s'allonge, son début gardé, comme une période en pause ; finie ou sans dates, une nouvelle commence aujourd'hui. Ses membres recopient ses dates.
      */
     public function extend(int $months): void
     {
         $months = max(1, $months);
-        if ($this->starts_at !== null && $this->isRunning()) {
+        if ($this->starts_at !== null && ($this->isRunning() || $this->isPaused())) {
             $this->expires_at = $this->expires_at->copy()->addMonthsNoOverflow($months);
         } else {
             $this->starts_at = today();
@@ -478,7 +507,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         $months = max(1, $months);
 
-        return $this->starts_at !== null && $this->isRunning()
+        return $this->starts_at !== null && ($this->isRunning() || $this->isPaused())
             ? $this->expires_at->copy()->addMonthsNoOverflow($months)
             : today()->addMonthsNoOverflow($months)->subDay();
     }
@@ -513,11 +542,14 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->subscriptionDisplayTag($locale)['label'];
     }
 
-    /** En cours : « Jusqu'au … », en vert ; sinon sa pastille. */
+    /** En cours : « Jusqu'au … », en vert ; en pause, « En pause » ; sinon sa pastille. */
     public function subscriptionDisplayTag(string $locale): array
     {
         if (($owner = $this->owner()) !== null) {
             return $owner->subscriptionDisplayTag($locale);
+        }
+        if (($paused = $this->pausedLabel($locale)) !== null) {
+            return ['label' => $paused, 'tone' => 'warning'];
         }
         $tag = $this->statusTag($locale);
 

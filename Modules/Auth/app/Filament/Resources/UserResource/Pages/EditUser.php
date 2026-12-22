@@ -5,7 +5,6 @@ namespace Modules\Auth\Filament\Resources\UserResource\Pages;
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -136,16 +135,8 @@ class EditUser extends EditRecord
             ->authorize(fn (User $record): bool => (bool) auth()->user()?->can('update', $record))
             ->requiresConfirmation()
             ->modalDescription(__('auth::user.reactivate_confirm'))
-            // Ses packs ont couru pendant la suspension : l'équipe peut lui en rendre les jours (contrat
-            // 2026-12-22-suspension-et-packs) ; rien à rendre, pas de case.
-            ->schema([
-                Checkbox::make('restore_time')
-                    ->label(__('auth::user.reactivate_packs'))
-                    ->helperText(fn (User $record): ?string => SuspensionService::lostTime($record))
-                    ->visible(fn (User $record): bool => SuspensionService::lostTime($record) !== null),
-            ])
-            ->action(function (User $record, array $data): void {
-                app(SuspensionService::class)->reactivate($record, (bool) ($data['restore_time'] ?? false));
+            ->action(function (User $record): void {
+                app(SuspensionService::class)->reactivate($record);
                 $this->refreshFormData(['suspended_at']);
                 Notification::make()->success()->title(__('auth::user.reactivate_done'))->send();
             });

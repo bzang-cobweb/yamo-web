@@ -78,6 +78,7 @@ return [
         'validated' => [
             'title' => 'Subscription validated',
             'body' => 'Payment received: « :title » is displayed until :date.',
+            'body_paused' => 'Payment received for “:title”.',
             'body_pack' => 'Payment received: “:title” runs until :date.',
             'body_promotion' => 'Payment received: “:title” is promoted until :date.',
         ],
@@ -197,6 +198,7 @@ return [
         'occupied' => '{1} :used/:count listing|[2,*] :used/:count listings',
         'until' => 'Until :date',
         'ended_on' => 'Ended on :date',
+        'paused' => 'Paused',
         'running' => 'Running',
         'per_month' => ':price / month',
         'count' => '{0} No pack|{1} :count pack|[2,*] :count packs',

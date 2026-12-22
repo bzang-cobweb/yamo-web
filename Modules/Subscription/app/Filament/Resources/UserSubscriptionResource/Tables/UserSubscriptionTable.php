@@ -38,7 +38,7 @@ abstract class UserSubscriptionTable
 
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withMembersCount()]))
+            ->modifyQueryUsing(fn ($query) => $query->with(['user', 'processor', 'pack' => fn ($pack) => $pack->withMembersCount(), 'pack.user']))
             ->columns([
                 TextColumn::make('reference')
                     ->label(__('subscription::subscription.fields.reference'))
@@ -58,6 +58,8 @@ abstract class UserSubscriptionTable
                 TextColumn::make('pack')
                     ->label(__('subscription::subscription.pack.members'))
                     ->state(fn (UserSubscription $record): ?string => $record->pack?->occupiedLabel($locale, (int) $record->pack->members_count))
+                    // Son compte est suspendu.
+                    ->description(fn (UserSubscription $record): ?string => $record->pack?->pausedLabel($locale))
                     ->placeholder('—'),
                 TextColumn::make('user.name')
                     ->label(__('subscription::subscription.fields.user'))
