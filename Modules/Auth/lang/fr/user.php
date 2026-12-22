@@ -18,6 +18,12 @@ return [
     'description' => 'Description',
     'deleted_at' => 'Supprimé le',
     'deleted_filter' => 'Comptes supprimés',
+    // Vider un compte supprimé, au back-office (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'empty' => 'Vider le compte',
+    'empty_confirm' => 'Ses données personnelles et ses photos seront effacées tout de suite, sans attendre la fin du délai. Le compte ne pourra plus être restauré. Son nom d\'utilisateur (:name), ses réservations, ses avis, ses messages, ses packs et ses achats restent.',
+    'empty_held' => 'Un séjour est en cours jusqu\'au :date : l\'autre membre a besoin de son téléphone. Le compte pourra être vidé le lendemain.',
+    'empty_done' => 'Compte vidé.',
+    'empty_refused' => 'Le compte n\'a pas été vidé : il a été restauré, déjà vidé, ou un séjour est en cours.',
     'birth_date' => 'Date de naissance',
     'country' => 'Pays',
     'region' => 'Région',

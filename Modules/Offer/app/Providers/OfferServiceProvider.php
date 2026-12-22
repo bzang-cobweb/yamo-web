@@ -8,6 +8,7 @@ use Bza\Form\Support\ListingRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Contracts\EmptiesAccount;
 use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\MemberReport;
@@ -77,6 +78,7 @@ use Modules\Offer\Policies\OfferCategoryPolicy;
 use Modules\Offer\Policies\OfferPolicy;
 use Modules\Offer\Policies\OfferReviewPolicy;
 use Modules\Offer\Policies\WishlistPolicy;
+use Modules\Offer\Services\OfferAccountEmptier;
 use Modules\Offer\Services\OfferModerationService;
 use Modules\Offer\Support\BookingCache;
 use Modules\Offer\Support\BookingSpaceMenu;
@@ -130,6 +132,9 @@ class OfferServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Ce que ce module efface d'un compte qu'on vide (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        $this->app->tag(OfferAccountEmptier::class, EmptiesAccount::TAG);
 
         $domains = $this->app->make(DomainRegistry::class);
         $domains->register(RentalDomain::class);

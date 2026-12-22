@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Contracts;
 
+use Carbon\CarbonInterface;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
@@ -20,7 +21,17 @@ interface MemberModeration
     /** Désactivée, l'annonce occupe-t-elle encore une place d'un pack en cours ou à payer ? Pour le dire à son annonceur. */
     public function keepsPackPlace(int $offerId): bool;
 
-    /** « Compte supprimé » : ses annonces désactivées, ses réservations à venir annulées et l'autre membre prévenu. */
+    /**
+     * Le compte supprimé, par lui-même ou par l'équipe (contrat 2026-12-22-compte-vide-au-lieu-d-efface) : ses réservations en
+     * attente ou acceptées pas commencées annulées ; l'autre membre de chacune prévenu, comme celui d'un séjour commencé, qui
+     * continue.
+     */
+    public function cancelForDeletion(User $member): void;
+
+    /** Le dernier jour de son dernier séjour accepté pas terminé, client ou annonceur ; `null` sans séjour. */
+    public function lastStayDay(User $member): ?CarbonInterface;
+
+    /** « Compte supprimé » par l'équipe : ses annonces désactivées. */
     public function closeAccount(User $member, ?User $by): void;
 
     /**
@@ -29,11 +40,11 @@ interface MemberModeration
      */
     public function suspendAccount(User $member): void;
 
-    /** « Compte réactivé » : l'autre membre de ses séjours encore en cours, prévenu à la suspension, l'apprend. */
+    /** Compte réactivé ou récupéré : l'autre membre de ses séjours encore en cours, prévenu qu'il n'était plus joignable, l'apprend. */
     public function reactivateAccount(User $member): void;
 
     /**
-     * Ce que sa suspension fera à ses réservations, pour l'annoncer au back-office.
+     * Ce que sa suspension ou sa suppression fera à ses réservations, pour l'annoncer avant.
      *
      * @return array{cancelled: int, kept: int}
      */

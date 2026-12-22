@@ -18,6 +18,12 @@ return [
     'description' => 'Beschreibung',
     'deleted_at' => 'Gelöscht am',
     'deleted_filter' => 'Gelöschte Konten',
+    // Vider un compte supprimé, au back-office (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'empty' => 'Konto leeren',
+    'empty_confirm' => 'Die persönlichen Daten und Fotos werden sofort gelöscht, ohne das Ende der Frist abzuwarten. Das Konto kann nicht mehr wiederhergestellt werden. Benutzername (:name), Buchungen, Bewertungen, Nachrichten, Pakete und Käufe bleiben erhalten.',
+    'empty_held' => 'Ein Aufenthalt läuft noch bis zum :date: Das andere Mitglied braucht die Telefonnummer. Das Konto kann am Tag danach geleert werden.',
+    'empty_done' => 'Konto geleert.',
+    'empty_refused' => 'Das Konto wurde nicht geleert: Es wurde wiederhergestellt, ist bereits leer oder ein Aufenthalt läuft noch.',
     'birth_date' => 'Geburtsdatum',
     'country' => 'Land',
     'region' => 'Region',

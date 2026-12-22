@@ -190,7 +190,7 @@ If you do not comply with these terms or with the law, :app may:
 
 ### If your account is deleted by :app
 
-- Your listings are removed and your upcoming bookings are cancelled.
+- Your listings are removed and your bookings that have not started are cancelled. A stay that has started continues.
 - Your packs are not paused: they keep running, and the remaining days are not refunded.
 - You cannot recover your account yourself, or create another one with the same email or phone number.
 
@@ -222,7 +222,11 @@ How we process your personal data is described in our privacy policy, which you 
 
 ## 17. Deleting your account
 
-You can delete your account at any time from the app. Your account is first deactivated. You can recover it for 30 days. After this period, it is permanently deleted.
+You can delete your account at any time from the app. Your account is first deactivated. You can recover it for 30 days. After this period, your personal data is permanently deleted and the account can no longer be recovered.
+
+As soon as you ask, your bookings that have not started are cancelled and the other member is told. They stay cancelled if you recover your account. A stay that has started continues: the other member keeps your phone number until it ends, and your data is only deleted afterwards.
+
+Your username, messages, reviews, bookings and purchases remain: they also concern other members or our accounting. Nobody else can take your username. Details are in the privacy policy, section 7.
 
 You can only recover your account this way if you deleted it yourself. If it was deleted by :app, see section 13.
 

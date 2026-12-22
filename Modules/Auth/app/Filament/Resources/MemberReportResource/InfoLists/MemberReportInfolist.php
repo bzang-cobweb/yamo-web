@@ -9,6 +9,7 @@ use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
+use Modules\Auth\Models\User;
 
 /**
  * Le détail d'un signalement (« ouvrir une page de détail avec liens sur les 2 membres », décision
@@ -19,7 +20,8 @@ abstract class MemberReportInfolist
 {
     public static function configure(Schema $schema): Schema
     {
-        $user = fn (?int $id): ?string => $id === null ? null : UserResource::getUrl('edit', ['record' => $id]);
+        // Supprimé, son nom sans lien : sa fiche ne s'ouvre pas.
+        $user = fn (?User $member): ?string => $member === null || $member->trashed() ? null : UserResource::getUrl('edit', ['record' => $member]);
 
         return $schema
             ->columns(1)
@@ -29,11 +31,11 @@ abstract class MemberReportInfolist
                     ->schema([
                         TextEntry::make('reported.display_name')
                             ->label(__('auth::report.reported'))
-                            ->url(fn (MemberReport $record): ?string => $user($record->reported_id))
+                            ->url(fn (MemberReport $record): ?string => $user($record->reported))
                             ->color('primary'),
                         TextEntry::make('reporter.display_name')
                             ->label(__('auth::report.reporter'))
-                            ->url(fn (MemberReport $record): ?string => $user($record->reporter_id))
+                            ->url(fn (MemberReport $record): ?string => $user($record->reporter))
                             ->color('primary'),
                         // L'annonce signalée, vers sa page (contrat 2026-12-21-signaler-une-annonce) ; son annonceur est le
                         // membre signalé.

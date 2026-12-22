@@ -134,9 +134,9 @@ final class LoginService
             return [
                 'next' => 'restore',
                 'challenge' => $verified->challenge,
-                'deletion_date' => AccountDeletionService::purgeDate($user)->toDateString(),
+                'deletion_date' => AccountDeletionService::emptyingDate($user)->toDateString(),
                 // La date formatée (« 12 avril 2027 », décision 2026-11-25-dates-formatees-serveur).
-                'deletion_date_text' => DisplayTime::day(AccountDeletionService::purgeDate($user)),
+                'deletion_date_text' => DisplayTime::day(AccountDeletionService::emptyingDate($user)),
             ];
         }
 

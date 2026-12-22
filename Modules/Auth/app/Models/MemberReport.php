@@ -68,13 +68,13 @@ class MemberReport extends Model implements Conversable
     /** @return BelongsTo<User, $this> qui signale */
     public function reporter(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'reporter_id');
+        return $this->belongsTo(User::class, 'reporter_id')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> le membre signalé */
     public function reported(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'reported_id');
+        return $this->belongsTo(User::class, 'reported_id')->withTrashed();
     }
 
     /** Un signalement d'annonce, pas de membre. */
@@ -125,7 +125,7 @@ class MemberReport extends Model implements Conversable
     /** @return BelongsTo<User, $this> qui l'a traité */
     public function handler(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'handled_by');
+        return $this->belongsTo(User::class, 'handled_by')->withTrashed();
     }
 
     /**

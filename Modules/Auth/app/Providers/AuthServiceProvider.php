@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Console\CreateUserCommand;
 use Modules\Auth\Console\OpenMemberReportThreadsCommand;
 use Modules\Auth\Console\PurgeDeletedAccountsCommand;
+use Modules\Auth\Contracts\EmptiesAccount;
 use Modules\Auth\Forms\CodeForm;
 use Modules\Auth\Forms\DeleteAccountForm;
 use Modules\Auth\Forms\EmailChangeForm;
@@ -61,6 +62,7 @@ use Modules\Auth\Policies\RolePolicy;
 use Modules\Auth\Policies\UserAddressPolicy;
 use Modules\Auth\Policies\UserPhonePolicy;
 use Modules\Auth\Policies\UserPolicy;
+use Modules\Auth\Services\AccountDataEmptier;
 use Modules\Auth\Sms\LogSmsSender;
 use Modules\Auth\Sms\SmsSender;
 use Modules\Auth\Support\ProfileMenuLinks;
@@ -88,6 +90,9 @@ class AuthServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Ce que ce module efface d'un compte qu'on vide (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        $this->app->tag(AccountDataEmptier::class, EmptiesAccount::TAG);
 
         Gate::policy(User::class, UserPolicy::class);
         // Les signalements de membres, dans le back-office (décision 2026-12-20-signaler-un-membre).
@@ -227,7 +232,7 @@ class AuthServiceProvider extends ModuleServiceProvider
      * Define module schedules.
      */
     /**
-     * Purge quotidienne des comptes supprimés dont le délai de restauration est passé.
+     * Chaque nuit, les comptes supprimés dont le délai de restauration est passé sont vidés.
      */
     protected function configureSchedules(Schedule $schedule): void
     {

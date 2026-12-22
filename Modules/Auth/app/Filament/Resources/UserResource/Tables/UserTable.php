@@ -81,7 +81,7 @@ abstract class UserTable
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                // Compte supprimé par son titulaire, restaurable jusqu'à sa purge.
+                // Compte supprimé par son titulaire, restaurable tant qu'il n'est pas vidé.
                 TextColumn::make('deleted_at')
                     ->label(__('auth::user.deleted_at'))
                     ->dateTime()

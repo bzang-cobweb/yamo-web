@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-22-compte-vide-au-lieu-d-efface.md
 Remplace : 2026-11-15-pas-de-suppression-de-son-compte.md
 
 # `2026-11-20` — Chacun peut supprimer son compte depuis l'app, sauf le dernier super administrateur

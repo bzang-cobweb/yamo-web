@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
@@ -71,11 +72,25 @@ final class OfferModerationService implements MemberModeration
             Offer::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('user_id', $member->getKey())
                 ->where('status', '!=', OfferStatusEnum::DEACTIVATED->value)
                 ->each(fn (Offer $offer) => $this->deactivate($offer, $by));
-            // Ses réservations à venir, client ou annonceur : en attente ou acceptées, pas encore commencées.
-            $this->openBookings($member)->whereDate('check_in', '>', today())
-                ->with(self::WITH_PARTIES)->get()
-                ->each(fn (Booking $booking) => $this->bookings->cancelByTeam($booking, $member));
         });
+    }
+
+    public function cancelForDeletion(User $member): void
+    {
+        DB::transaction(function () use ($member): void {
+            $this->notStarted($this->openBookings($member))->with(self::WITH_PARTIES)->get()
+                ->each(fn (Booking $booking) => $this->bookings->cancelForDeletion($booking, $member));
+            $this->started($this->openBookings($member))->with(self::WITH_PARTIES)->get()
+                ->each(fn (Booking $booking) => $this->bookings->tellUnreachable($booking, $member));
+        });
+    }
+
+    public function lastStayDay(User $member): ?CarbonInterface
+    {
+        return $this->openBookings($member)->where('status', BookingStatusEnum::ACCEPTED)->get()
+            ->map(fn (Booking $booking): CarbonInterface => $booking->lastDay())
+            ->sortBy(fn (CarbonInterface $day): int => $day->getTimestamp())
+            ->last();
     }
 
     public function suspendAccount(User $member): void

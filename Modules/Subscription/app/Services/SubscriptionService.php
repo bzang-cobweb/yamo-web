@@ -693,7 +693,7 @@ class SubscriptionService
 
         return app(MessageService::class)->record(
             $conversation,
-            User::query()->find($requested ? $subscription->user_id : $subscription->processed_by),
+            User::withTrashed()->find($requested ? $subscription->user_id : $subscription->processed_by),
             $event,
             $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
             ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],

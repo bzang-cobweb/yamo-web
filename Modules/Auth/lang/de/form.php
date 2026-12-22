@@ -123,13 +123,17 @@ return [
     ],
     'delete_account' => [
         'title' => 'Mein Konto löschen',
-        'warning' => 'Ihr Konto wird deaktiviert und Ihre Geräte werden abgemeldet. Es wird in :days Tagen endgültig gelöscht, mit Ihren Daten und Ihrem Foto; bis dahin melden Sie sich erneut an, um es wiederherzustellen. Sagen Sie uns, warum Sie gehen: Danach erhalten Sie einen Code zur Bestätigung.',
+        'warning' => 'Ihr Konto wird deaktiviert und Ihre Geräte werden abgemeldet. In :days Tagen werden Ihre persönlichen Daten und Ihre Fotos endgültig gelöscht; bis dahin melden Sie sich erneut an, um Ihr Konto wiederherzustellen. Ihr Benutzername bleibt bei Ihren Nachrichten, Bewertungen und Buchungen sichtbar.',
+        // Ce que deviennent ses réservations (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        'cancelled' => '{1} Ihre bevorstehende Buchung wird endgültig storniert und das andere Mitglied benachrichtigt.|[2,*] Ihre :count bevorstehenden Buchungen werden endgültig storniert und die anderen Mitglieder benachrichtigt.',
+        'kept' => '{1} Ihr laufender Aufenthalt geht weiter: Das andere Mitglied behält Ihre Telefonnummer bis zum Ende.|[2,*] Ihre :count laufenden Aufenthalte gehen weiter: Die anderen Mitglieder behalten Ihre Telefonnummer bis zum Ende.',
+        'why' => 'Sagen Sie uns, warum Sie gehen: Danach erhalten Sie einen Code zur Bestätigung.',
         'reason' => 'Warum gehen Sie?',
         'reason_help' => 'Ihre Antwort wird von unserem Team gelesen und hilft uns, :app zu verbessern.',
         'no_destination' => 'Fügen Sie eine E-Mail-Adresse oder eine Telefonnummer hinzu, um den Bestätigungscode zu erhalten.',
         'submit' => 'Mein Konto löschen',
         'last_super_admin' => 'Sie sind der letzte Super-Administrator: Ernennen Sie einen anderen, bevor Sie Ihr Konto löschen.',
-        'purged' => ':count Konto/Konten endgültig gelöscht.',
+        'emptied' => ':count Konto/Konten geleert.',
     ],
 
     // Âge minimum (décision 2026-11-19-age-minimum).

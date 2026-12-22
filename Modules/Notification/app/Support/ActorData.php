@@ -33,12 +33,12 @@ final class ActorData
 
     /**
      * Le lien vers la page de `$member`, si `$viewer` a le droit de la voir (la garde `viewMember`, décision
-     * 2026-12-07-visibilite-du-profil) ; sinon vide : le nom s'affiche sans lien. Suspendu, vide aussi : sa page ne s'ouvre
+     * 2026-12-07-visibilite-du-profil) ; sinon vide : le nom s'affiche sans lien. Suspendu ou supprimé, vide aussi : sa page ne s'ouvre
      * plus (décision 2026-12-22-membre-suspendu-sans-lien-profil).
      */
     public static function link(User $member, ?User $viewer): string
     {
-        if ($member->isSuspended()) {
+        if (! $member->hasPage()) {
             return '';
         }
 

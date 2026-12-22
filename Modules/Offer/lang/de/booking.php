@@ -436,6 +436,13 @@ return [
         'subject' => 'Buchung vom Stay-Team storniert',
         'text' => 'Diese Buchung wurde vom Stay-Team storniert: Das Konto von :name wurde geschlossen. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
     ],
+    // Un membre a supprimé son compte (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'account_deleted' => [
+        'subject' => 'Die Buchung „:offer“ ist storniert',
+        'guest' => 'Ihre :request „:offer“ ist storniert: :name hat das eigene Konto gelöscht. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+        'guest_accepted' => 'Ihre :request „:offer“ ist storniert: :name hat das eigene Konto gelöscht. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht erstatten.',
+        'host' => 'Die :request von :name für „:offer“ ist storniert: Dieses Mitglied hat das eigene Konto gelöscht. Ihre Termine sind wieder frei.',
+    ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
@@ -456,6 +463,7 @@ return [
         'team_reachable' => 'Nachricht vom Team',
         'reminder' => 'Morgen ist es so weit',
         'team_cancelled' => 'Vom Team storniert',
+        'account_deleted' => 'Storniert: Konto gelöscht',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

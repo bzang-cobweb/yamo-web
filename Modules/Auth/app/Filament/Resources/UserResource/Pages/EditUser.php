@@ -4,7 +4,6 @@ namespace Modules\Auth\Filament\Resources\UserResource\Pages;
 
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
 use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -15,7 +14,6 @@ use Modules\Auth\Filament\MemberMeasureThread;
 use Modules\Auth\Filament\Resources\UserResource;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
-use Modules\Auth\Services\AccountClosureService;
 use Modules\Auth\Services\IdentityDocumentService;
 use Modules\Auth\Services\MemberMeasureService;
 use Modules\Auth\Services\SuspensionService;
@@ -36,17 +34,7 @@ class EditUser extends EditRecord
             $this->measureMessagesAction(),
             $this->suspendAction(),
             $this->reactivateAction(),
-            // Supprimer depuis la fiche, c'est fermer le compte comme depuis un signalement, sans motif (contrat
-            // 2026-12-21-mesures-d-un-signalement) : réservations à venir annulées, annonces désactivées, e-mail.
-            DeleteAction::make()
-                ->modalDescription(__('auth::measure.confirm_deletion'))
-                ->schema([self::ruleField(required: false)])
-                ->using(function (User $record, array $data): bool {
-                    $by = auth()->user();
-                    app(AccountClosureService::class)->close($record, $by instanceof User ? $by : null, rule: MemberReportReasonEnum::tryFrom((string) ($data['rule'] ?? '')));
-
-                    return true;
-                }),
+            UserResource::deleteAction(),
         ];
     }
 

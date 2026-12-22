@@ -128,9 +128,16 @@ In that case, we put appropriate safeguards in place so that your data remains p
 
 - **Account data**: as long as your account exists.
 - **Verification codes**: they are deleted as soon as they have been used.
-- **Identity document photos**: validated photos are kept even if you replace them, so that we can prove the verification, until your account is permanently deleted.
-- **After a request to delete your account**: your account is deactivated. You can recover it for 30 days. After that, it is permanently deleted, together with your photos and identity documents.
-- **Account deleted by :app**: we keep a fingerprint of your email and phone number, from which they cannot be read, to prevent a new registration. It is kept even after your account is permanently deleted, and erased if your account is restored.
+- **Identity document photos**: validated photos are kept even if you replace them, so that we can prove the verification, until your data is permanently deleted.
+- **After a request to delete your account**: your account is deactivated. You can recover it for 30 days. After that, or at the end of your last current stay if it ends later, we permanently delete:
+  - your first and last name, gender, date of birth and description;
+  - your email, phone numbers, password and emergency contact;
+  - the recipient's name and the directions of your saved addresses;
+  - your profile photo and identity documents;
+  - your favourites, lists, blocked members and settings;
+  - the photos, description, phone number and email of your listings.
+- **What remains afterwards**: your username, messages, reviews, bookings, reports and purchases, with their payment reference, as well as the title, category, price and address of your listings. They also concern other members or our accounting. Your saved addresses, including your home address, also remain, without your name; they are never shown to other members. This is not full anonymity: your username is often made up of your first and last name, and a message may contain what you wrote in it.
+- **Account deleted by :app**: we keep a fingerprint of your email and phone number, from which they cannot be read, to prevent a new registration. The same fingerprint is kept if your account was suspended when you deleted it. It is kept even after your data is permanently deleted, and erased if your account is restored.
 - **Legal obligations**: certain data may be kept longer if the law requires it: [TO BE COMPLETED: any legal retention periods].
 
 ## 8. Security

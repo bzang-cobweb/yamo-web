@@ -80,6 +80,7 @@ class GuestReview extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

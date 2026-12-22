@@ -6,6 +6,8 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
+use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Models\User;
 
 /**
  * Supprimer son compte, depuis le profil de l'app mobile
@@ -39,11 +41,30 @@ class DeleteAccountForm extends Form
     }
 
     /**
-     * Ni titre ni sous-titre : la note porte l'avertissement entier (décision 2026-11-28-profil-pages).
+     * Ni titre ni sous-titre : la note porte l'avertissement entier (décision 2026-11-28-profil-pages), et ce que deviennent ses
+     * réservations, s'il en a (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
      */
     public function notice(): string
     {
-        return __('auth::form.delete_account.warning', ['days' => config('auth.account_deletion.grace_days')]);
+        return implode(' ', [
+            __('auth::form.delete_account.warning', ['days' => config('auth.account_deletion.grace_days')]),
+            ...$this->bookings(),
+            __('auth::form.delete_account.why'),
+        ]);
+    }
+
+    /** @return list<string> */
+    private function bookings(): array
+    {
+        if (! $this->user instanceof User || ! app()->bound(MemberModeration::class)) {
+            return [];
+        }
+        ['cancelled' => $cancelled, 'kept' => $kept] = app(MemberModeration::class)->suspensionEffects($this->user);
+
+        return array_values(array_filter([
+            $cancelled === 0 ? null : trans_choice('auth::form.delete_account.cancelled', $cancelled, ['count' => $cancelled]),
+            $kept === 0 ? null : trans_choice('auth::form.delete_account.kept', $kept, ['count' => $kept]),
+        ]));
     }
 
     /**

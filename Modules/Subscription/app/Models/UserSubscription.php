@@ -109,13 +109,14 @@ class UserSubscription extends Model
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */
     public function processor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'processed_by');
+        return $this->belongsTo(User::class, 'processed_by')->withTrashed();
     }
 
     public function isPending(): bool

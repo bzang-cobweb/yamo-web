@@ -5,6 +5,7 @@ namespace Modules\Auth\Services;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Enums\VerificationChannel;
 use Modules\Auth\Enums\VerificationPurpose;
@@ -15,8 +16,8 @@ use Modules\Auth\Models\VerificationCode;
 /**
  * Suppression d'un compte par son titulaire, confirmée par une raison et un code (décision
  * 2026-11-27-confidentialite) : récupérable pendant
- * `config('auth.account_deletion.grace_days')` jours, purgée ensuite
- * (décision 2026-11-20-suppression-de-son-compte).
+ * `config('auth.account_deletion.grace_days')` jours, puis vidée de ses données personnelles
+ * (`AccountEmptyingService`, contrat 2026-12-22-compte-vide-au-lieu-d-efface).
  */
 class AccountDeletionService
 {
@@ -64,8 +65,9 @@ class AccountDeletionService
     }
 
     /**
-     * Désactive le compte : il ne se connecte plus, ses jetons disparaissent
-     * (`User::booted`), ses données restent restaurables jusqu'à la purge.
+     * Le seul processus de suppression, par le membre comme par l'équipe (`AccountClosureService`) : il ne se connecte plus,
+     * ses jetons disparaissent (`User::booted`), ses réservations à venir sont annulées et l'autre membre prévenu ; ses
+     * données restent restaurables jusqu'à ce que le compte soit vidé.
      *
      * @param  string  $errorKey  le champ qui porte le refus
      *
@@ -80,6 +82,9 @@ class AccountDeletionService
                 ]);
             }
 
+            if (app()->bound(MemberModeration::class)) {
+                app(MemberModeration::class)->cancelForDeletion($user);
+            }
             $user->delete();
         });
     }
@@ -102,11 +107,14 @@ class AccountDeletionService
     }
 
     /**
-     * Date de la purge définitive d'un compte supprimé.
+     * Le jour où un compte supprimé sera vidé : à la fin du délai, ou au lendemain de son dernier séjour en cours.
      */
-    public static function purgeDate(User $user): CarbonInterface
+    public static function emptyingDate(User $user): CarbonInterface
     {
-        return $user->deleted_at->copy()->addDays((int) config('auth.account_deletion.grace_days'));
+        $date = $user->deleted_at->copy()->addDays((int) config('auth.account_deletion.grace_days'));
+        $held = AccountEmptyingService::heldUntil($user)?->copy()->addDay();
+
+        return $held !== null && $held->greaterThan($date) ? $held : $date;
     }
 
     /**
@@ -135,23 +143,6 @@ class AccountDeletionService
         $this->codeService->close($challenge);
 
         return ['user' => $user, 'token' => Challenges::token($user, $deviceName)];
-    }
-
-    /**
-     * Purge définitive des comptes supprimés depuis plus que le délai, avec
-     * leur photo. Renvoie le nombre de comptes purgés.
-     */
-    public function purgeExpired(): int
-    {
-        $limit = now()->subDays((int) config('auth.account_deletion.grace_days'));
-        $purged = 0;
-
-        User::onlyTrashed()->where('deleted_at', '<=', $limit)->each(function (User $user) use (&$purged): void {
-            $user->forceDelete();
-            $purged++;
-        });
-
-        return $purged;
     }
 
     private function isLastSuperAdmin(User $user): bool

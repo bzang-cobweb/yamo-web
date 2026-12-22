@@ -30,12 +30,12 @@ class MemberController
     public function show(Request $request, User $member): JsonResponse
     {
         $viewer = $request->user();
-        // Suspendu : sa page ne s'ouvre plus pour les autres (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        // Suspendu ou supprimé : sa page ne s'ouvre plus pour les autres (contrat 2026-12-20-suspension-et-suite-des-signalements).
         // Sauf depuis une réservation acceptée entre eux encore en cours, pour son téléphone (contrat
         // 2026-12-22-suspension-et-reservations) : un séjour commencé continue.
         $booking = self::booking($request, $viewer, $member);
         $staying = $booking?->isOngoingStay() === true;
-        abort_if($member->isSuspended() && ! $staying && ! ($viewer instanceof User && $viewer->is($member)), 404);
+        abort_if(! $member->hasPage() && ! $staying && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
         // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux encore en cours (en
         // attente, ou acceptée et pas terminée : son fil est ouvert), qui continue ; terminée, refusée, annulée ou expirée, le
@@ -73,7 +73,7 @@ class MemberController
             // compte connecté qui peut la voir ; rien entre deux membres en blocage, dans un sens ou dans l'autre (« enlever le
             // lien voir profil si on a bloqué le membre »).
             $profile['report'] = null;
-            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && ! $member->isSuspended() && ! MemberBlock::between((int) $viewer->getKey(), (int) $member->getKey())
+            $profile['links'] = $viewer instanceof User && ! $viewer->is($member) && $member->hasPage() && ! MemberBlock::between((int) $viewer->getKey(), (int) $member->getKey())
                 ? [['label' => (string) __('offer::member.view_profile'), 'link' => '/members/'.$member->getKey(), 'opens_in' => AppScreen::PAGE]]
                 : [];
         }

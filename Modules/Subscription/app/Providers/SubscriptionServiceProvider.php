@@ -5,6 +5,7 @@ namespace Modules\Subscription\Providers;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Contracts\EmptiesAccount;
 use Modules\Auth\Contracts\SuspendedTime;
 use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Console\RemindPacksCommand;
@@ -27,6 +28,7 @@ use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Policies\SubscriptionPackPolicy;
 use Modules\Subscription\Policies\SubscriptionPolicy;
 use Modules\Subscription\Policies\UserSubscriptionPolicy;
+use Modules\Subscription\Services\SubscriptionAccountEmptier;
 use Modules\Subscription\Services\SuspendedPackTime;
 use Modules\Subscription\Support\SubscribableTypes;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -73,6 +75,9 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Ce que ce module efface d'un compte qu'on vide (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        $this->app->tag(SubscriptionAccountEmptier::class, EmptiesAccount::TAG);
 
         Gate::policy(Subscription::class, SubscriptionPolicy::class);
         Gate::policy(UserSubscription::class, UserSubscriptionPolicy::class);

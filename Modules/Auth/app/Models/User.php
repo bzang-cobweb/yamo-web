@@ -22,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Database\Factories\UserFactory;
 use Modules\Auth\Enums\GenderEnum;
 use Modules\Auth\Enums\IdentityDocumentType;
@@ -57,7 +58,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     /**
      * Un compte supprimé, même de façon récupérable, emporte ses jetons d'API :
      * Sanctum ne les supprime pas lui-même (relation polymorphe, sans clé
-     * étrangère). Sa photo, elle, ne part qu'avec la purge définitive.
+     * étrangère). Sa photo, elle, ne part qu'une fois le compte vidé (`AccountEmptyingService`).
      */
     protected static function booted(): void
     {
@@ -68,7 +69,13 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             if ($user->isClosed()) {
                 app(AccountClosureService::class)->restored($user);
             }
+            // L'autre membre d'un séjour encore en cours apprend qu'il est de nouveau joignable.
+            if (! $user->isSuspended() && app()->bound(MemberModeration::class)) {
+                app(MemberModeration::class)->reactivateAccount($user);
+            }
         });
+        // Vidé, un compte ne revient plus (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        static::restoring(fn (User $user): ?bool => $user->isEmptied() ? false : null);
     }
 
     /**
@@ -95,6 +102,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
             'suspended_at' => 'datetime',
             // Fermé par l'équipe (contrat 2026-12-21-mesures-d-un-signalement).
             'closed_at' => 'datetime',
+            // Vidé de ses données personnelles (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+            'emptied_at' => 'datetime',
         ];
     }
 
@@ -181,16 +190,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
      */
     protected function isOnline(): Attribute
     {
-        return Attribute::get(fn (): bool => $this->last_seen_at !== null
+        return Attribute::get(fn (): bool => $this->last_seen_at !== null && ! $this->trashed()
             && $this->last_seen_at->gte(now()->subMinutes(self::ONLINE_MINUTES)));
     }
 
     /**
-     * « Prénom Nom », pour l'affichage.
+     * « Prénom Nom », pour l'affichage ; vidé, son nom d'utilisateur les remplace.
      */
     protected function fullName(): Attribute
     {
-        return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name));
+        return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name) ?: (string) $this->name);
     }
 
     /**
@@ -269,11 +278,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
 
     /**
      * La photo de profil montrée aux autres membres : seulement s'il l'a permis dans « Visibilité du profil »
-     * (décision 2026-11-29-identifies-et-photo-de-profil) ; `null` sinon, ou sans photo.
+     * (décision 2026-11-29-identifies-et-photo-de-profil) ; `null` sinon, sans photo, ou son compte supprimé.
      */
     public function publicAvatarUrl(?string $conversion = null): ?string
     {
-        return $this->privacySettings()[PrivacySettings::SHOW_PHOTO] ? $this->avatarUrl($conversion) : null;
+        return ! $this->trashed() && $this->privacySettings()[PrivacySettings::SHOW_PHOTO] ? $this->avatarUrl($conversion) : null;
     }
 
     public function getFilamentAvatarUrl(): ?string
@@ -320,6 +329,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
      */
     public function notificationChannels(string $group = NotificationSettings::ACCOUNT_ACTIVITY): array
     {
+        // Supprimé, il ne reçoit plus rien, même avant d'être vidé.
+        if ($this->trashed()) {
+            return [];
+        }
         $available = [
             NotificationSettings::EMAIL => AuthChannels::email() && $this->email !== null && $this->email_verified_at !== null ? 'mail' : null,
             NotificationSettings::SMS => AuthChannels::phone() && $this->phone !== null && $this->phone_verified_at !== null ? SmsChannel::class : null,
@@ -388,6 +401,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocale
     public function isClosed(): bool
     {
         return $this->closed_at !== null;
+    }
+
+    /** Vidé de ses données personnelles (contrat 2026-12-22-compte-vide-au-lieu-d-efface) : son nom d'utilisateur reste. */
+    public function isEmptied(): bool
+    {
+        return $this->emptied_at !== null;
+    }
+
+    /** Sa page s'ouvre aux autres et son nom y mène : ni suspendu, ni supprimé. */
+    public function hasPage(): bool
+    {
+        return ! $this->isSuspended() && ! $this->trashed();
     }
 
     /**

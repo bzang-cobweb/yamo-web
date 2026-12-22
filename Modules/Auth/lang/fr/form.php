@@ -123,13 +123,17 @@ return [
     ],
     'delete_account' => [
         'title' => 'Supprimer mon compte',
-        'warning' => "Votre compte sera désactivé et vos appareils déconnectés. Il sera supprimé définitivement, avec vos données et votre photo, dans :days jours ; d'ici là, reconnectez-vous pour le récupérer. Dites-nous pourquoi vous partez : un code vous sera ensuite envoyé pour confirmer.",
+        'warning' => "Votre compte sera désactivé et vos appareils déconnectés. Dans :days jours, vos données personnelles et vos photos seront supprimées définitivement ; d'ici là, reconnectez-vous pour récupérer votre compte. Votre nom d'utilisateur restera affiché sur vos messages, vos avis et vos réservations.",
+        // Ce que deviennent ses réservations (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        'cancelled' => "{1} Votre réservation à venir sera annulée pour de bon et l'autre membre sera prévenu.|[2,*] Vos :count réservations à venir seront annulées pour de bon et les autres membres seront prévenus.",
+        'kept' => "{1} Votre séjour en cours continue : l'autre membre garde votre téléphone jusqu'à la fin.|[2,*] Vos :count séjours en cours continuent : les autres membres gardent votre téléphone jusqu'à la fin.",
+        'why' => 'Dites-nous pourquoi vous partez : un code vous sera ensuite envoyé pour confirmer.',
         'reason' => 'Pourquoi partez-vous ?',
         'reason_help' => 'Votre réponse est lue par notre équipe et nous aide à améliorer :app.',
         'no_destination' => 'Ajoutez une adresse e-mail ou un numéro pour recevoir le code de confirmation.',
         'submit' => 'Supprimer mon compte',
         'last_super_admin' => 'Vous êtes le dernier super administrateur : nommez-en un autre avant de supprimer votre compte.',
-        'purged' => ':count compte(s) purgé(s).',
+        'emptied' => ':count compte(s) vidé(s).',
     ],
 
     // Âge minimum (décision 2026-11-19-age-minimum).

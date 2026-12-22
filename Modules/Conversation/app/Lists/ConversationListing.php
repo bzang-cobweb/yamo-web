@@ -348,7 +348,7 @@ class ConversationListing extends Listing
         // En tête, l'auteur du dernier message, le lecteur compris : sa photo (selon sa confidentialité), sinon ses initiales,
         // son nom et, dessous, la date ; une étape sans auteur (l'équipe, le système) est « Administrateur » ; dessous, ce
         // dont parle la conversation (décision 2026-12-09-cartes-messages-expediteur).
-        $author = $last?->user_id === null ? null : User::query()->find($last->user_id);
+        $author = $last?->user_id === null ? null : User::withTrashed()->find($last->user_id);
         // Pas d'initiales, groupe compris : une icône d'utilisateur (décisions 2026-12-09-icone-utilisateur et
         // 2026-12-14-fil-partenaire-icone).
         // Dans un groupe, « Prénom Nom » (décision 2026-12-14-fil-partenaire-prenom-nom).

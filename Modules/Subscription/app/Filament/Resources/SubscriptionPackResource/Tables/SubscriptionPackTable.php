@@ -103,7 +103,7 @@ abstract class SubscriptionPackTable
                     ->searchable()
                     // Les siens, et ceux des partenaires qu'il administre (décision 2026-12-22-abonnement-au-partenaire).
                     ->options(fn (): array => SubscriptionPack::managerOptions())
-                    ->query(fn (Builder $query, array $data): Builder => ($user = User::query()->find($data['value'] ?? null)) === null ? $query : $query->managedBy($user)),
+                    ->query(fn (Builder $query, array $data): Builder => ($user = User::withTrashed()->find($data['value'] ?? null)) === null ? $query : $query->managedBy($user)),
             ])
             ->recordUrl(fn (SubscriptionPack $record): string => SubscriptionPackResource::getUrl('view', ['record' => $record]))
             ->recordActions([self::messagesAction()]);

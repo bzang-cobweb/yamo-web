@@ -98,7 +98,7 @@ final class Challenges
     /**
      * Entre l'envoi et la validation du code, un autre compte a pu prendre la valeur :
      * on refuse proprement plutôt que de buter sur l'index unique. Un compte
-     * supprimé, en attente de purge, garde ses valeurs : il compte aussi. Un numéro
+     * supprimé, pas encore vidé, garde ses valeurs : il compte aussi. Un numéro
      * prouvé par code (`$proven`) est libre s'il n'est tenu que par un compte inactif
      * ou qui ne l'a pas vérifié (`PhoneOwnership::isTaken`) ; un numéro enregistré
      * sans preuve ne l'est que si personne ne le porte (`isHeld`).

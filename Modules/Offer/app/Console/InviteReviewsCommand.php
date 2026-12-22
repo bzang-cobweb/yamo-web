@@ -39,7 +39,8 @@ class InviteReviewsCommand extends Command
             ->with(['offer.user', 'user', 'guestReview', 'offerReview'])
             ->orderBy('id')
             ->each(function (Booking $booking) use (&$reviews, &$ratings): void {
-                if ($booking->user === null) {
+                // L'un des deux comptes supprimé : plus personne à inviter, ni à noter.
+                if ($booking->user === null || $booking->user->trashed() || $booking->offer->user?->trashed()) {
                     return;
                 }
 

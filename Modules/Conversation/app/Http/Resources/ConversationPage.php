@@ -38,7 +38,7 @@ final class ConversationPage
         foreach ([...$rows->pluck('user_id')->all(), ...$participants->modelKeys()] as $id) {
             $this->users[(int) $id] ??= null;
         }
-        User::query()->whereKey(array_keys($this->users))->get()->each(function (User $user): void {
+        User::withTrashed()->whereKey(array_keys($this->users))->get()->each(function (User $user): void {
             $this->users[(int) $user->getKey()] = $user;
         });
         $others = $participants->reject(fn (User $user): bool => $user->is($reader));

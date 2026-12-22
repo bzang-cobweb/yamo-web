@@ -150,7 +150,8 @@ abstract class UserSubscriptionInfolist
     /** La fiche de `$user` au back-office, quand on peut l'ouvrir. */
     public static function userUrl(?User $user): ?string
     {
-        return $user === null ? null : self::editUrl($user);
+        // Supprimé, sa fiche ne s'ouvre pas.
+        return $user === null || $user->trashed() ? null : self::editUrl($user);
     }
 
     /** La page d'édition de `$record` au back-office, par sa ressource Filament, quand elle existe et qu'on peut l'ouvrir. */

@@ -109,7 +109,7 @@ abstract class MemberReportTable
      */
     private static function members(string $column): array
     {
-        return User::query()->whereIn('id', MemberReport::query()->select($column))->get()
+        return User::withTrashed()->whereIn('id', MemberReport::query()->select($column))->get()
             ->mapWithKeys(fn (User $user): array => [(string) $user->getKey() => (string) $user->display_name])
             ->sort()
             ->all();

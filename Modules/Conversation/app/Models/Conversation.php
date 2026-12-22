@@ -110,7 +110,8 @@ class Conversation extends Model
     /** @return BelongsToMany<User, $this> */
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'conversation_participants')
+        // Un compte supprimé reste participant : son nom en tête du fil ; il ne reçoit plus rien (`User::notificationChannels`).
+        return $this->belongsToMany(User::class, 'conversation_participants')->withTrashed()
             ->withPivot(['role', 'last_read_at', 'unread_count'])
             ->withTimestamps();
     }

@@ -266,7 +266,8 @@ class Offer extends Model implements Conversable, HasMedia, Packable
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**
@@ -574,10 +575,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
      */
     public function scopeVisibleToOthers(Builder $query): void
     {
-        // Pas celles d'un compte suspendu, comme hors période : sa fiche s'ouvre, sans se réserver (contrat
+        // Pas celles d'un compte suspendu ou supprimé, comme hors période : sa fiche s'ouvre, sans se réserver (contrat
         // 2026-12-20-suspension-et-suite-des-signalements).
         $query->viewableByOthers()->inDisplayPeriod()
-            ->whereHas('user', fn (Builder $owner) => $owner->notSuspended());
+            ->whereHas('user', fn (Builder $owner) => $owner->notSuspended()->whereNull($owner->qualifyColumn('deleted_at')));
         // Ni celles d'un membre en blocage avec le lecteur, dans un sens ou l'autre (contrat 2026-12-20-bloquer-un-membre).
         $blocked = MemberBlock::idsBetweenViewer();
         if ($blocked !== []) {
@@ -875,8 +876,8 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         if (! $this->isViewableByOthers()) {
             return false;
         }
-        // Son auteur suspendu : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
-        if ($this->user?->isSuspended() === true) {
+        // Son auteur suspendu ou supprimé : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        if ($this->user?->hasPage() === false) {
             return false;
         }
         // Son auteur en blocage avec le lecteur : comme hors période, sa fiche dit « Plus disponible » (contrat

@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Auth\Database\Seeders\AuthDatabaseSeeder;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\AccountEmptyingService;
 use Modules\Auth\Support\Masks;
 use Modules\Auth\Tests\Concerns\CapturesVerificationCodes;
 use Modules\Auth\Tests\Concerns\SignsUpWithCode;
@@ -18,8 +19,8 @@ use Tests\TestCase;
 
 /**
  * Suppression de son compte depuis l'app (`DELETE /api/v1/auth/me`) :
- * une raison, puis un code (décision 2026-11-27-confidentialite), récupérable pendant le délai réglé, puis purgée
- * (décision 2026-11-20-suppression-de-son-compte).
+ * une raison, puis un code (décision 2026-11-27-confidentialite), récupérable pendant le délai réglé, puis vidé
+ * (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
  */
 class AccountDeletionApiTest extends TestCase
 {
@@ -186,14 +187,18 @@ class AccountDeletionApiTest extends TestCase
         $this->assertSoftDeleted($user);
     }
 
-    public function test_a_purged_account_cannot_be_recovered(): void
+    public function test_an_emptied_account_cannot_be_recovered_and_its_email_is_free_again(): void
     {
         $user = $this->user();
-        $user->forceDelete();
+        $email = $user->email;
+        $user->delete();
+        $this->assertTrue(app(AccountEmptyingService::class)->empty($user));
 
-        // Plus aucune trace : l'identifiant mène à l'inscription.
-        $challenge = $this->startWith(['email' => $user->email]);
-        $this->verifyCodeFor($challenge, ['email' => $user->email])->assertOk()->assertJsonPath('mode', 'register');
+        // L'identifiant mène à l'inscription ; le compte vidé ne se restaure plus.
+        $challenge = $this->startWith(['email' => $email]);
+        $this->verifyCodeFor($challenge, ['email' => $email])->assertOk()->assertJsonPath('mode', 'register');
+        $user->refresh()->restore();
+        $this->assertSoftDeleted($user);
     }
 
     public function test_a_guest_cannot_delete_an_account(): void
@@ -228,7 +233,7 @@ class AccountDeletionApiTest extends TestCase
         $this->assertSoftDeleted($admin);
     }
 
-    public function test_the_email_stays_reserved_until_the_purge(): void
+    public function test_the_email_stays_reserved_until_the_account_is_emptied(): void
     {
         Country::factory()->create(['code' => 'CH', 'dial_code' => '+41']);
         User::factory()->create(['email' => 'partie@example.com'])->delete();
@@ -240,7 +245,7 @@ class AccountDeletionApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
     }
 
-    public function test_the_username_phone_and_email_stay_reserved_until_the_purge(): void
+    public function test_the_username_phone_and_email_stay_reserved_until_the_account_is_emptied(): void
     {
         $country = Country::factory()->create(['code' => 'CH', 'dial_code' => '+41']);
         User::factory()->create(['name' => 'adamartin', 'email' => 'partie@example.com', 'phone' => '+41791234567', 'phone_country_id' => $country->getKey()])->delete();
@@ -256,7 +261,7 @@ class AccountDeletionApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
     }
 
-    public function test_the_purge_removes_only_accounts_past_the_configured_delay(): void
+    public function test_only_accounts_past_the_configured_delay_are_emptied(): void
     {
         config(['auth.account_deletion.grace_days' => 30]);
         $old = User::factory()->create();
@@ -268,12 +273,18 @@ class AccountDeletionApiTest extends TestCase
 
         $this->artisan('auth:purge-deleted-accounts')->assertSuccessful();
 
-        $this->assertModelMissing($old);
-        $this->assertSoftDeleted($recent);
+        // Vidé, jamais effacé : son nom d'utilisateur reste, personne ne peut le prendre.
+        $this->assertSoftDeleted($old);
+        $emptied = User::withTrashed()->find($old->getKey());
+        $this->assertTrue($emptied->isEmptied());
+        $this->assertSame([$old->name, '', '', null, null, null], [$emptied->name, $emptied->first_name, $emptied->last_name, $emptied->email, $emptied->phone, $emptied->password]);
+        $this->assertSame([$old->name, $old->name], [$emptied->full_name, $emptied->getFilamentName()]);
+        $this->assertFalse(User::withTrashed()->find($recent->getKey())->isEmptied());
+        $this->assertNotNull($recent->fresh()->email);
         $this->assertNotSoftDeleted($active);
     }
 
-    public function test_the_purge_deletes_the_photo_too(): void
+    public function test_emptying_deletes_the_photo_too(): void
     {
         Storage::fake('public');
         $user = $this->user();
@@ -289,7 +300,7 @@ class AccountDeletionApiTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
-    public function test_the_purge_is_scheduled_daily(): void
+    public function test_emptying_is_scheduled_daily(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('auth:purge-deleted-accounts')->assertSuccessful();
     }

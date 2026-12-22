@@ -56,7 +56,7 @@ final class PartnerChangeLines
      */
     private static function who(array $last): array
     {
-        $author = is_int($last['by'] ?? null) ? User::query()->find($last['by']) : null;
+        $author = is_int($last['by'] ?? null) ? User::withTrashed()->find($last['by']) : null;
         if (! $author instanceof User) {
             return [];
         }

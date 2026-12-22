@@ -18,6 +18,12 @@ return [
     'description' => 'Description',
     'deleted_at' => 'Deleted on',
     'deleted_filter' => 'Deleted accounts',
+    // Vider un compte supprimé, au back-office (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'empty' => 'Empty the account',
+    'empty_confirm' => 'Its personal data and photos will be erased right away, without waiting for the end of the period. The account can no longer be restored. Its username (:name), bookings, reviews, messages, packs and purchases remain.',
+    'empty_held' => 'A stay is under way until :date: the other member needs the phone number. The account can be emptied the next day.',
+    'empty_done' => 'Account emptied.',
+    'empty_refused' => 'The account was not emptied: it has been restored, is already empty, or a stay is under way.',
     'birth_date' => 'Date of birth',
     'country' => 'Country',
     'region' => 'Region',

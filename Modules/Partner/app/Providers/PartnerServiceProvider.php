@@ -7,6 +7,7 @@ use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Contracts\EmptiesAccount;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\ProfileMenuLinks;
 use Modules\Auth\Support\ProfileSubMenus;
@@ -37,6 +38,7 @@ use Modules\Partner\Lists\ReceivedInvitationsListing;
 use Modules\Partner\Models\Partner;
 use Modules\Partner\Models\PartnerInvitation;
 use Modules\Partner\Policies\PartnerPolicy;
+use Modules\Partner\Services\PartnerAccountEmptier;
 use Modules\Partner\Services\PartnerInvitationService;
 use Modules\Partner\Support\PartnerSpaceMenu;
 use Modules\Partner\Support\ReceivedInvitationsMenu;
@@ -52,6 +54,9 @@ class PartnerServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Ce que ce module efface d'un compte qu'on vide (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        $this->app->tag(PartnerAccountEmptier::class, EmptiesAccount::TAG);
 
         Gate::policy(Partner::class, PartnerPolicy::class);
 

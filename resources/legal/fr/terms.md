@@ -190,7 +190,7 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 
 ### Si votre compte est supprimé par :app
 
-- Vos annonces sont retirées et vos réservations à venir sont annulées.
+- Vos annonces sont retirées et vos réservations qui n'ont pas commencé sont annulées. Un séjour commencé continue.
 - Vos packs ne sont pas mis en pause : ils continuent de courir, et les jours restants ne sont pas remboursés.
 - Vous ne pouvez ni récupérer votre compte vous-même, ni en créer un autre avec le même e-mail ou le même numéro.
 
@@ -222,7 +222,11 @@ La façon dont nous traitons vos données personnelles est décrite dans notre p
 
 ## 17. Supprimer votre compte
 
-Vous pouvez supprimer votre compte à tout moment depuis l'application. Votre compte est d'abord désactivé. Vous pouvez le récupérer pendant 30 jours. Après ce délai, il est supprimé définitivement.
+Vous pouvez supprimer votre compte à tout moment depuis l'application. Votre compte est d'abord désactivé. Vous pouvez le récupérer pendant 30 jours. Après ce délai, vos données personnelles sont supprimées définitivement et le compte ne peut plus être récupéré.
+
+Dès votre demande, vos réservations qui n'ont pas commencé sont annulées et l'autre membre est prévenu. Elles restent annulées si vous récupérez votre compte. Un séjour commencé continue : l'autre membre garde votre téléphone jusqu'à la fin, et vos données ne sont supprimées qu'après.
+
+Votre nom d'utilisateur, vos messages, vos avis, vos réservations et vos achats restent : ils concernent aussi les autres membres ou notre comptabilité. Personne d'autre ne peut prendre votre nom d'utilisateur. Le détail est dans la politique de confidentialité, section 7.
 
 Cette récupération ne vaut que si vous avez supprimé votre compte vous-même. S'il a été supprimé par :app, voir la section 13.
 

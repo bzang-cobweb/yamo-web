@@ -5,6 +5,7 @@ namespace Modules\Auth\Tests\Feature\Filament;
 use Bza\Form\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Filament\Resources\UserResource\Pages\CreateUser;
@@ -290,6 +291,42 @@ class UserResourceTest extends AuthFilamentTestCase
             ->callAction(TestAction::make('restore')->table($deleted));
 
         $this->assertNotSoftDeleted($deleted);
+    }
+
+    public function test_a_deleted_account_is_emptied_from_the_list_then_leaves_it(): void
+    {
+        // Contrat 2026-12-22-compte-vide-au-lieu-d-efface : vidé, jamais effacé.
+        $this->actingAsSuperAdmin();
+        $active = User::factory()->create();
+        $deleted = User::factory()->create(['name' => 'paul.etoa']);
+        $deleted->delete();
+
+        Livewire::test(ListUsers::class)
+            ->assertActionHidden(TestAction::make('empty')->table($active))
+            ->filterTable('trashed', true)
+            ->assertActionDoesNotExist(TestAction::make('forceDelete')->table($deleted))
+            ->callAction(TestAction::make('empty')->table($deleted))
+            ->assertCanNotSeeTableRecords([$deleted]);
+
+        $deleted->refresh();
+        $this->assertSame([true, 'paul.etoa', null], [$deleted->isEmptied(), $deleted->name, $deleted->email]);
+        // Même le super administrateur ne le restaure plus.
+        $this->assertFalse(auth()->user()->can('restore', $deleted));
+    }
+
+    public function test_deleting_from_the_list_closes_the_account_like_its_page(): void
+    {
+        Notification::fake();
+        $this->actingAsSuperAdmin();
+        [$one, $two] = User::factory()->count(2)->create()->all();
+
+        Livewire::test(ListUsers::class)->callAction(TestAction::make('delete')->table($one));
+        Livewire::test(ListUsers::class)->selectTableRecords([$two->getKey()])->callAction(TestAction::make('delete')->table()->bulk());
+
+        foreach ([$one, $two] as $user) {
+            $this->assertSoftDeleted($user);
+            $this->assertTrue($user->fresh()->isClosed());
+        }
     }
 
     public function test_restore_is_hidden_without_delete_permission(): void

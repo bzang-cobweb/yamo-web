@@ -20,6 +20,8 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
 
 - [Bloquer un membre, suspendre un compte](blocage-et-suspension.md) — que se passe-t-il quand un membre en bloque un
   autre, quand l'équipe suspend un compte depuis le back-office, que deviennent ses packs, et quelle suite est donnée à un signalement (avertissement, annonce désactivée, compte suspendu ou fermé) ?
+- [Supprimer un compte](suppression-de-compte.md) — que se passe-t-il quand un membre ou l'équipe supprime un compte, que
+  voient les autres membres, et que reste-t-il après 30 jours ?
 
 ## Paiements
 

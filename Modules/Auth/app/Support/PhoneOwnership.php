@@ -17,7 +17,7 @@ use Modules\Auth\Models\UserPhone;
  *   ne peut plus réinitialiser son mot de passe par SMS ;
  * - son numéro revient au nouveau titulaire qui le prouve par un code SMS, et
  *   l'ancien titulaire en est prévenu par e-mail ;
- * - un compte en attente de suppression garde son numéro jusqu'à la purge.
+ * - un compte en attente de suppression garde son numéro jusqu'à ce qu'il soit vidé.
  * Les numéros supplémentaires (`user_phones`, décision 2026-11-27-plusieurs-numeros) suivent la même règle quand on
  * en ajoute un : tenu ailleurs, il est refusé ; tenu par un compte inactif, il lui est retiré une fois prouvé.
  * Seul un numéro prouvé par code tient (décision 2026-11-28-numero-non-verifie) : un numéro saisi sans être vérifié

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * La raison donnée par un membre en supprimant son compte (décision 2026-11-27-confidentialite), pour l'équipe.
- * Gardée après la purge du compte (`user_id` vide).
+ * Gardée une fois le compte vidé (`user_id` vide).
  *
  * @property int $id
  * @property int|null $user_id

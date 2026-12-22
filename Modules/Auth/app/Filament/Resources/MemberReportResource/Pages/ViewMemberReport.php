@@ -71,7 +71,8 @@ class ViewMemberReport extends ViewRecord
                     $note = trim((string) ($data['note'] ?? ''));
                     DB::transaction(function () use ($record, $by, $action, $note): void {
                         $record->forceFill(['action' => $action, 'note' => $note === '' ? null : $note, 'handled_at' => now(), 'handled_by' => $by?->getKey()])->save();
-                        $member = $record->reported;
+                        // Son compte déjà supprimé : plus de mesure à prendre.
+                        $member = $record->reported?->trashed() ? null : $record->reported;
                         // Suspendu pour une annonce : elle est désactivée aussi, et le reste quand le compte est réactivé (décision
                         // 2026-12-22-mesures-pour-une-annonce).
                         if ($action === MemberReportActionEnum::SUSPENDED && $member !== null && MemberMeasureService::offerDeactivatable($record)) {

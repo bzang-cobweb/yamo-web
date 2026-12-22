@@ -93,6 +93,8 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/wishl
 Route::middleware(['auth:sanctum', RequireOfferDomain::class, 'throttle:60,1'])
     ->get('v1/members/{member}', [MemberController::class, 'show'])
     ->whereNumber('member')
+    // Supprimé, son panneau s'ouvre encore depuis un séjour en cours, pour son téléphone ; sinon 404 (`MemberController`).
+    ->withTrashed()
     ->name('v1.members.show');
 
 // Répondre à une demande (le propriétaire), l'annuler (le membre) : décision 2026-11-19-contrat-reservations.

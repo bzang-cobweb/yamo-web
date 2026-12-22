@@ -473,9 +473,9 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
         if (! in_array($step->event, ['member_joined', 'member_declined'], true)) {
             return $step->body;
         }
-        $member = User::query()->find($step->data['member_id'] ?? $step->user_id);
+        $member = User::withTrashed()->find($step->data['member_id'] ?? $step->user_id);
         $inviterId = $step->data['inviter_id'] ?? null;
-        $inviter = $inviterId === null ? null : User::query()->find($inviterId);
+        $inviter = $inviterId === null ? null : User::withTrashed()->find($inviterId);
         $name = $member instanceof User ? (string) $member->full_name : '';
 
         return $step->event === 'member_joined'

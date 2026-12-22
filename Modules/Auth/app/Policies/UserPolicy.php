@@ -22,6 +22,11 @@ class UserPolicy
             return false;
         }
 
+        // Vidé, un compte ne se restaure plus et n'a plus rien à modifier (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        if (in_array($ability, ['restore', 'forceDelete', 'update', 'delete'], true) && ($arguments[0] ?? null) instanceof User && $arguments[0]->isEmptied()) {
+            return false;
+        }
+
         return $this->superAdminBefore($user, $ability);
     }
 
@@ -115,7 +120,7 @@ class UserPolicy
     }
 
     /**
-     * Restaurer un compte supprimé, pendant le délai avant sa purge.
+     * Restaurer un compte supprimé, tant qu'il n'est pas vidé.
      */
     public function restore(User $user, User $model): bool
     {
@@ -123,7 +128,7 @@ class UserPolicy
     }
 
     /**
-     * Purger un compte supprimé sans attendre la fin du délai.
+     * Vider un compte supprimé sans attendre la fin du délai.
      */
     public function forceDelete(User $user, User $model): bool
     {

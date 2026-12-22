@@ -187,10 +187,10 @@ final class PackReminderService
             : ! $target instanceof Promotable || $target->canHoldPackPlace($pack->type);
     }
 
-    /** Une seule personne : celle du dernier abonnement si elle le gère encore, sinon la première ; jamais un compte suspendu. */
+    /** Une seule personne : celle du dernier abonnement si elle le gère encore, sinon la première ; jamais un compte suspendu ou supprimé. */
     private function recipient(SubscriptionPack $pack): ?User
     {
-        $owners = $pack->subscriptionOwners()->reject(fn (User $owner): bool => $owner->isSuspended());
+        $owners = $pack->subscriptionOwners()->reject(fn (User $owner): bool => ! $owner->hasPage());
         $buyer = (int) $pack->subscriptions()->latest('id')->value('user_id');
 
         return $owners->first(fn (User $owner): bool => (int) $owner->getKey() === $buyer) ?? $owners->first();

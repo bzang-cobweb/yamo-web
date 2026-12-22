@@ -456,8 +456,8 @@ class OfferDetailResource extends JsonResource
         }
         // Pour tout membre connecté, lui compris (décision 2026-12-19-fiche-annonceur-sans-restriction) : caché, son
         // profil montre le minimum (décision 2026-12-19-profil-minimal).
-        // Suspendu : son nom sans lien, sa page ne s'ouvre plus (décision 2026-12-22-membre-suspendu-sans-lien-profil).
-        $profile = $reader instanceof User && ! $author->isSuspended() ? ['link' => '/members/'.$author->getKey()] : [];
+        // Suspendu ou supprimé : son nom sans lien, sa page ne s'ouvre plus (décision 2026-12-22-membre-suspendu-sans-lien-profil).
+        $profile = $reader instanceof User && $author->hasPage() ? ['link' => '/members/'.$author->getKey()] : [];
 
         return array_values(array_filter([
             filled($author->display_name) ? ['label' => __('offer::offer.publisher.name', [], $locale), 'value' => (string) $author->display_name, ...$profile] : null,

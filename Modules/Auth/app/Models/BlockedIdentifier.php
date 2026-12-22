@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Un identifiant (e-mail, numéro) qui ne peut plus servir à créer un compte (contrat
- * 2026-12-21-mesures-d-un-signalement) : celui d'un compte fermé par l'équipe, gardé en empreinte après la purge. Ceux
+ * 2026-12-21-mesures-d-un-signalement) : celui d'un compte fermé par l'équipe, ou suspendu quand il a été vidé, gardé en empreinte. Ceux
  * d'un compte suspendu le sont tant qu'il l'est, sans empreinte : il les porte encore.
  *
  * @property int $id

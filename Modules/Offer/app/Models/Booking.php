@@ -187,7 +187,8 @@ class Booking extends Model implements Conversable
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /** Les regroupements de statuts des filtres : à venir, en attente, passées. */
@@ -643,28 +644,29 @@ class Booking extends Model implements Conversable
         return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
     }
 
-    /** Acceptée et pas terminée : les deux parties gardent leurs coordonnées, même si l'une est suspendue. */
+    /** Acceptée et pas terminée : les deux parties gardent leurs coordonnées, même si l'une est suspendue ou supprimée. */
     public function isOngoingStay(): bool
     {
         return $this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted();
     }
 
     /**
-     * Le panneau de `$person` (son téléphone) s'ouvre depuis elle : suspendu, seulement acceptée et pas terminée (décision
+     * Le panneau de `$person` (son téléphone) s'ouvre depuis elle : suspendu ou supprimé, seulement acceptée et pas terminée (décision
      * 2026-12-22-membre-suspendu-sans-lien-profil).
      */
     public function opensMember(User $person): bool
     {
-        return ! $person->isSuspended() || $this->isOngoingStay();
+        return $person->hasPage() || $this->isOngoingStay();
     }
 
     /**
-     * Annulée par l'équipe : un des deux comptes est suspendu ou fermé (contrat 2026-12-22-suspension-et-reservations).
+     * Annulée parce qu'un des deux comptes est suspendu, fermé ou supprimé (contrats 2026-12-22-suspension-et-reservations et
+     * 2026-12-22-compte-vide-au-lieu-d-efface).
      */
-    public function isCancelledByTeam(): bool
+    public function isCancelledForAccount(): bool
     {
         return $this->status === BookingStatusEnum::CANCELLED
-            && (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->where('event', 'team_cancelled')->exists();
+            && (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
     }
 
     /** Une demande se discute à deux (décision 2026-12-09-conversation-groupe). */
@@ -754,7 +756,7 @@ class Booking extends Model implements Conversable
         }
         // L'étape qui n'est pas un statut : le rappel (décision 2026-12-09-contrat-sans-notifications) ; les avis n'en
         // ont plus (contrat 2026-12-09-avis-sans-conversation).
-        if (in_array($step->event, ['reminder', 'team_cancelled', BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
+        if (in_array($step->event, ['reminder', BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED, BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);

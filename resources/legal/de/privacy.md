@@ -128,9 +128,16 @@ In diesem Fall treffen wir geeignete Garantien, damit Ihre Daten gemäß den gel
 
 - **Kontodaten**: solange Ihr Konto besteht.
 - **Bestätigungscodes**: Sie werden gelöscht, sobald sie verwendet wurden.
-- **Fotos der Ausweisdokumente**: Bestätigte Fotos werden auch dann aufbewahrt, wenn Sie sie ersetzen, um die Überprüfung nachweisen zu können, bis zur endgültigen Löschung Ihres Kontos.
-- **Nach einem Antrag auf Löschung des Kontos**: Ihr Konto wird deaktiviert. Sie können es 30 Tage lang wiederherstellen. Danach wird es endgültig gelöscht, zusammen mit Ihren Fotos und Ausweisdokumenten.
-- **Von :app gelöschtes Konto**: Wir bewahren einen digitalen Fingerabdruck Ihrer E-Mail-Adresse und Telefonnummer auf, aus dem sie nicht lesbar sind, um eine neue Registrierung zu verhindern. Er bleibt auch nach der endgültigen Löschung Ihres Kontos bestehen und wird gelöscht, wenn Ihr Konto wiederhergestellt wird.
+- **Fotos der Ausweisdokumente**: Bestätigte Fotos werden auch dann aufbewahrt, wenn Sie sie ersetzen, um die Überprüfung nachweisen zu können, bis zur endgültigen Löschung Ihrer Daten.
+- **Nach einem Antrag auf Löschung des Kontos**: Ihr Konto wird deaktiviert. Sie können es 30 Tage lang wiederherstellen. Danach, oder am Ende Ihres letzten laufenden Aufenthalts, falls dieser später endet, löschen wir endgültig:
+  - Ihren Vor- und Nachnamen, Ihr Geschlecht, Ihr Geburtsdatum und Ihre Beschreibung;
+  - Ihre E-Mail-Adresse, Ihre Telefonnummern, Ihr Passwort und Ihren Notfallkontakt;
+  - den Namen des Empfängers und die Hinweise zu Ihren gespeicherten Adressen;
+  - Ihr Profilfoto und Ihre Ausweisdokumente;
+  - Ihre Favoriten, Listen, blockierten Mitglieder und Einstellungen;
+  - die Fotos, die Beschreibung, die Telefonnummer und die E-Mail-Adresse Ihrer Inserate.
+- **Was danach bleibt**: Ihr Benutzername, Ihre Nachrichten, Bewertungen, Buchungen, Meldungen und Käufe mit ihrer Zahlungsreferenz sowie Titel, Kategorie, Preis und Adresse Ihrer Inserate. Sie betreffen auch andere Mitglieder oder unsere Buchhaltung. Ihre gespeicherten Adressen, einschließlich Ihrer Wohnadresse, bleiben ebenfalls bestehen, ohne Ihren Namen; sie werden anderen Mitgliedern nie angezeigt. Das ist keine vollständige Anonymität: Ihr Benutzername besteht oft aus Ihrem Vor- und Nachnamen, und eine Nachricht kann enthalten, was Sie darin geschrieben haben.
+- **Von :app gelöschtes Konto**: Wir bewahren einen digitalen Fingerabdruck Ihrer E-Mail-Adresse und Telefonnummer auf, aus dem sie nicht lesbar sind, um eine neue Registrierung zu verhindern. Derselbe Fingerabdruck bleibt gespeichert, wenn Ihr Konto gesperrt war, als Sie es gelöscht haben. Er bleibt auch nach der endgültigen Löschung Ihrer Daten bestehen und wird gelöscht, wenn Ihr Konto wiederhergestellt wird.
 - **Gesetzliche Pflichten**: Bestimmte Daten können länger aufbewahrt werden, wenn das Gesetz es verlangt: [ZU ERGÄNZEN: allfällige gesetzliche Aufbewahrungsfristen].
 
 ## 8. Sicherheit

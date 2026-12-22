@@ -2,6 +2,8 @@
 
 // Abonnements (Entscheidung 2026-12-03-abonnements).
 return [
+    // Le motif d'une demande refusée parce que son compte est vidé.
+    'account_deleted' => 'Das Konto wurde gelöscht.',
     'navigation_group' => 'Zahlungen',
     'label' => 'Abonnement',
     // Sur sa carte de « Messages », en attente de paiement (décision 2026-12-10-carte-abonnement-comme-fil).

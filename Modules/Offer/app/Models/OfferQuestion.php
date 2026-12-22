@@ -37,7 +37,8 @@ class OfferQuestion extends Model implements Conversable
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /** Le visiteur et le propriétaire. */
@@ -83,6 +84,10 @@ class OfferQuestion extends Model implements Conversable
     public function acceptsMessages(string $topic): bool
     {
         if ($topic !== Conversation::TOPIC_QUESTION || $this->offer === null || $this->offer->trashed() || ! $this->offer->isViewableByOthers()) {
+            return false;
+        }
+        // Un des deux a supprimé son compte : plus personne à qui écrire.
+        if ($this->user?->trashed() || $this->offer->user?->trashed()) {
             return false;
         }
 

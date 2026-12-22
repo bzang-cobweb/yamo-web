@@ -68,7 +68,7 @@ class EditOffer extends EditRecord
                     $by = $by instanceof User ? $by : null;
                     DB::transaction(function () use ($record, $data, $by): void {
                         app(OfferModerationService::class)->deactivate($record, $by);
-                        if ($record->user !== null) {
+                        if ($record->user !== null && ! $record->user->trashed()) {
                             app(MemberMeasureService::class)->offerDeactivated($record->user, (int) $record->getKey(), MemberReportReasonEnum::from((string) $data['rule']), $by);
                         }
                     });

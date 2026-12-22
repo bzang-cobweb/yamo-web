@@ -122,7 +122,7 @@ abstract class UserSubscriptionTable
                     ->visible($withPack)
                     ->searchable()
                     ->options(fn (): array => SubscriptionPack::managerOptions())
-                    ->query(fn (Builder $query, array $data): Builder => ($user = User::query()->find($data['value'] ?? null)) === null
+                    ->query(fn (Builder $query, array $data): Builder => ($user = User::withTrashed()->find($data['value'] ?? null)) === null
                         ? $query
                         : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->managedBy($user))),
             ])

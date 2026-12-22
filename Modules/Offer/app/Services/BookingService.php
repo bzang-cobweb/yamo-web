@@ -300,18 +300,23 @@ class BookingService
     }
 
     /**
-     * Annulée par l'équipe, le compte de `$closed` (le client ou l'annonceur) étant fermé (contrat
-     * 2026-12-21-mesures-d-un-signalement) : l'étape « Annulée par l'équipe », signée Stay, et l'autre membre prévenu
-     * selon ses préférences. Pas de paiement en ligne : rien à rembourser.
+     * Annulée, le compte de `$deleted` (le client ou l'annonceur) étant supprimé (contrat
+     * 2026-12-22-compte-vide-au-lieu-d-efface) : une étape signée Stay, et l'autre membre prévenu selon ses préférences ; par
+     * l'équipe, elle le dit (« Annulée par l'équipe ») ; par lui-même, qu'il a supprimé son compte. Pas de paiement en ligne :
+     * rien à rembourser.
      */
-    public function cancelByTeam(Booking $booking, User $closed): Booking
+    public function cancelForDeletion(Booking $booking, User $deleted): Booking
     {
-        return DB::transaction(function () use ($booking, $closed): Booking {
+        return DB::transaction(function () use ($booking, $deleted): Booking {
+            $accepted = $booking->status === BookingStatusEnum::ACCEPTED;
             $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
-            $other = (int) $booking->user_id === (int) $closed->getKey() ? $booking->offer?->user : $booking->user;
-            $text = (string) __('offer::booking.team_cancelled.text', ['name' => (string) $closed->display_name], $other?->preferredLocale());
-            $this->step($booking, null, 'team_cancelled', $text, null, $other === null ? [] : [$other]);
-            $other?->notify(new MemberNotice((string) __('offer::booking.team_cancelled.subject', [], $other->preferredLocale()), $text));
+            if ($deleted->isClosed()) {
+                $this->tell($booking, $deleted, self::TEAM_CANCELLED, 'team_cancelled.subject', 'team_cancelled.text');
+
+                return $booking;
+            }
+            $toGuest = ! $this->isGuest($booking, $deleted);
+            $this->tell($booking, $deleted, self::ACCOUNT_DELETED, 'account_deleted.subject', 'account_deleted.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
 
             return $booking;
         });
@@ -327,28 +332,44 @@ class BookingService
             $accepted = $booking->status === BookingStatusEnum::ACCEPTED;
             $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
             $toGuest = ! $this->isGuest($booking, $suspended);
-            $this->tell($booking, $suspended, 'team_cancelled', 'team_cancelled.subject', 'team_unavailable.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
+            $this->tell($booking, $suspended, self::TEAM_CANCELLED, 'team_cancelled.subject', 'team_unavailable.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
 
             return $booking;
         });
     }
 
-    /** Un séjour commencé, l'autre membre étant suspendu : il continue, avec ses coordonnées sur la page de la réservation. */
+    /**
+     * Un séjour commencé, l'autre membre étant suspendu ou supprimé : il continue, avec ses coordonnées sur la page de la
+     * réservation. Déjà dit (suspendu, puis supprimé) : rien de plus.
+     */
     public function tellUnreachable(Booking $booking, User $suspended): void
     {
+        if ($this->lastReachability($booking) === self::UNREACHABLE) {
+            return;
+        }
         $this->tell($booking, $suspended, self::UNREACHABLE, 'team_unreachable.subject', 'team_unreachable.'.($this->isGuest($booking, $suspended) ? 'host' : 'guest'));
     }
 
-    /** Le compte réactivé, son séjour encore en cours : seulement à qui a appris qu'il n'était plus joignable. */
+    /** Le compte réactivé ou récupéré, son séjour encore en cours : seulement à qui a appris qu'il n'était plus joignable. */
     public function tellReachable(Booking $booking, User $member): void
     {
-        $last = $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [self::UNREACHABLE, self::REACHABLE])->reorder()->latest('id')->value('event');
-        if ($last === self::UNREACHABLE) {
+        if ($this->lastReachability($booking) === self::UNREACHABLE) {
             $this->tell($booking, $member, self::REACHABLE, 'team_unreachable.subject', 'team_reachable');
         }
     }
 
-    /** Les étapes de l'équipe sur un séjour commencé dont un membre est suspendu, puis réactivé. */
+    /** Joignable ou non : la dernière étape qui le dit dans son fil ; `null` si rien n'a été dit. */
+    private function lastReachability(Booking $booking): ?string
+    {
+        return $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [self::UNREACHABLE, self::REACHABLE])->reorder()->latest('id')->value('event');
+    }
+
+    /** Les étapes d'une réservation annulée parce que l'équipe suspend ou ferme un des deux comptes, ou qu'un membre supprime le sien. */
+    public const TEAM_CANCELLED = 'team_cancelled';
+
+    public const ACCOUNT_DELETED = 'account_deleted';
+
+    /** Les étapes de l'équipe sur un séjour commencé dont un membre est suspendu ou supprimé, puis de retour. */
     public const UNREACHABLE = 'team_unreachable';
 
     public const REACHABLE = 'team_reachable';

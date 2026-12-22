@@ -216,7 +216,7 @@ final class BookingSpaceMenu
     }
 
     /**
-     * Au client d'une réservation annulée par l'équipe : les annonces de la même région, dans la recherche (contrat
+     * Au client d'une réservation annulée parce que l'annonceur n'est plus là : les annonces de la même région, dans la recherche (contrat
      * 2026-12-22-suspension-et-reservations ; la recherche filtre par région, pas par ville).
      *
      * @return list<array<string, mixed>>
@@ -224,7 +224,7 @@ final class BookingSpaceMenu
     private function otherOffers(Booking $booking, bool $mine): array
     {
         $region = $booking->offer?->address?->region;
-        if (! $mine || $region === null || ! $booking->isCancelledByTeam()) {
+        if (! $mine || $region === null || ! $booking->isCancelledForAccount()) {
             return [];
         }
 
@@ -413,7 +413,7 @@ final class BookingSpaceMenu
         if ($host === null) {
             return [];
         }
-        // Suspendu : son nom seul, sauf pendant un séjour, pour son téléphone (décision 2026-12-22-membre-suspendu-sans-lien-profil).
+        // Suspendu ou supprimé : son nom seul, sauf pendant un séjour, pour son téléphone (décision 2026-12-22-membre-suspendu-sans-lien-profil).
         $visible = Gate::forUser($user)->allows('viewMember', $host) && $booking->opensMember($host);
 
         // Sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).

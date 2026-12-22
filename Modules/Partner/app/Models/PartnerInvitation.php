@@ -63,7 +63,7 @@ class PartnerInvitation extends Model
     /** L'administrateur qui a invité ; `null` si son compte a été supprimé. @return BelongsTo<User, $this> */
     public function inviter(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'invited_by');
+        return $this->belongsTo(User::class, 'invited_by')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */

@@ -436,6 +436,13 @@ return [
         'subject' => "Réservation annulée par l'équipe Stay",
         'text' => "Cette réservation a été annulée par l'équipe Stay : le compte de :name a été fermé. Nous sommes désolés pour ce contretemps.",
     ],
+    // Un membre a supprimé son compte (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'account_deleted' => [
+        'subject' => 'La réservation « :offer » est annulée',
+        'guest' => 'Votre :request « :offer » est annulée : :name a supprimé son compte. Nous sommes désolés pour ce contretemps.',
+        'guest_accepted' => 'Votre :request « :offer » est annulée : :name a supprimé son compte. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'host' => 'La :request de :name pour « :offer » est annulée : ce membre a supprimé son compte. Vos dates sont de nouveau libres.',
+    ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
@@ -456,6 +463,7 @@ return [
         'team_reachable' => 'Message de l\'équipe',
         'reminder' => 'C’est demain',
         'team_cancelled' => "Annulée par l'équipe",
+        'account_deleted' => 'Annulée : compte supprimé',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

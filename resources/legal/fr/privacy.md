@@ -128,9 +128,16 @@ Dans ce cas, nous prenons des garanties adaptées pour que vos données restent 
 
 - **Données du compte** : tant que votre compte existe.
 - **Codes de vérification** : ils sont effacés dès qu'ils ont été utilisés.
-- **Photos de pièce d'identité** : les photos validées sont conservées même si vous les remplacez, pour pouvoir justifier de la vérification, jusqu'à la suppression définitive de votre compte.
-- **Après une demande de suppression du compte** : votre compte est désactivé. Vous pouvez le récupérer pendant 30 jours. Ensuite, il est supprimé définitivement, avec vos photos et vos pièces d'identité.
-- **Compte supprimé par :app** : nous gardons une empreinte de votre e-mail et de votre numéro, qui ne permet pas de les lire, pour empêcher une nouvelle inscription. Elle est gardée même après la suppression définitive de votre compte, et effacée si votre compte est restauré.
+- **Photos de pièce d'identité** : les photos validées sont conservées même si vous les remplacez, pour pouvoir justifier de la vérification, jusqu'à la suppression définitive de vos données.
+- **Après une demande de suppression du compte** : votre compte est désactivé. Vous pouvez le récupérer pendant 30 jours. Ensuite, ou à la fin de votre dernier séjour en cours s'il finit plus tard, nous supprimons définitivement :
+  - votre nom, votre prénom, votre genre, votre date de naissance et votre description ;
+  - votre e-mail, vos numéros, votre mot de passe et votre contact d'urgence ;
+  - le nom du destinataire et les indications de vos adresses enregistrées ;
+  - votre photo de profil et vos pièces d'identité ;
+  - vos favoris, vos listes, vos membres bloqués et vos réglages ;
+  - les photos, la description, le téléphone et l'e-mail de vos annonces.
+- **Ce qui reste ensuite** : votre nom d'utilisateur, vos messages, vos avis, vos réservations, vos signalements et vos achats, avec leur référence de paiement, ainsi que le titre, la catégorie, le prix et l'adresse de vos annonces. Ils concernent aussi les autres membres ou notre comptabilité. Vos adresses enregistrées, dont votre adresse de résidence, restent aussi, sans votre nom ; elles ne sont jamais montrées aux autres membres. Ce n'est pas un anonymat complet : votre nom d'utilisateur est souvent formé de votre prénom et de votre nom, et un message peut contenir ce que vous y avez écrit.
+- **Compte supprimé par :app** : nous gardons une empreinte de votre e-mail et de votre numéro, qui ne permet pas de les lire, pour empêcher une nouvelle inscription. La même empreinte est gardée si votre compte était suspendu quand vous l'avez supprimé. Elle est gardée même après la suppression définitive de vos données, et effacée si votre compte est restauré.
 - **Obligations légales** : certaines données peuvent être conservées plus longtemps si la loi l'exige : [À COMPLÉTER : durées légales éventuelles].
 
 ## 8. Sécurité

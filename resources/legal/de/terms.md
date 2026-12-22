@@ -190,7 +190,7 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 
 ### Wenn Ihr Konto von :app gelöscht wird
 
-- Ihre Inserate werden entfernt und Ihre bevorstehenden Buchungen storniert.
+- Ihre Inserate werden entfernt und Ihre noch nicht begonnenen Buchungen storniert. Ein begonnener Aufenthalt geht weiter.
 - Ihre Pakete werden nicht pausiert: Sie laufen weiter, und die verbleibenden Tage werden nicht erstattet.
 - Sie können Ihr Konto nicht selbst wiederherstellen und kein anderes mit derselben E-Mail-Adresse oder Telefonnummer erstellen.
 
@@ -222,7 +222,11 @@ Wie wir Ihre personenbezogenen Daten verarbeiten, ist in unserer Datenschutzerkl
 
 ## 17. Ihr Konto löschen
 
-Sie können Ihr Konto jederzeit in der App löschen. Ihr Konto wird zunächst deaktiviert. Sie können es 30 Tage lang wiederherstellen. Nach dieser Frist wird es endgültig gelöscht.
+Sie können Ihr Konto jederzeit in der App löschen. Ihr Konto wird zunächst deaktiviert. Sie können es 30 Tage lang wiederherstellen. Nach dieser Frist werden Ihre persönlichen Daten endgültig gelöscht, und das Konto kann nicht mehr wiederhergestellt werden.
+
+Sobald Sie die Löschung verlangen, werden Ihre noch nicht begonnenen Buchungen storniert und das andere Mitglied benachrichtigt. Sie bleiben storniert, auch wenn Sie Ihr Konto wiederherstellen. Ein begonnener Aufenthalt geht weiter: Das andere Mitglied behält Ihre Telefonnummer bis zum Ende, und Ihre Daten werden erst danach gelöscht.
+
+Ihr Benutzername, Ihre Nachrichten, Bewertungen, Buchungen und Käufe bleiben bestehen: Sie betreffen auch andere Mitglieder oder unsere Buchhaltung. Niemand anderes kann Ihren Benutzernamen übernehmen. Einzelheiten stehen in der Datenschutzerklärung, Abschnitt 7.
 
 Das gilt nur, wenn Sie Ihr Konto selbst gelöscht haben. Wurde es von :app gelöscht, siehe Abschnitt 13.
 

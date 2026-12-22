@@ -11,7 +11,7 @@ use Modules\Auth\Services\AccountDeletionService;
 
 /**
  * Compte de l'utilisateur : le supprimer (formulaire `auth.profile.delete-account`),
- * puis le récupérer pendant le délai avant la purge.
+ * puis le récupérer tant qu'il n'est pas vidé.
  */
 class AccountController
 {

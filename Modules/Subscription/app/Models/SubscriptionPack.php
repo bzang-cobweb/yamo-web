@@ -70,7 +70,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Supprimé compris : son nom d'utilisateur reste (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /** @return BelongsTo<Country, $this> */
@@ -281,7 +282,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         $owners = array_merge(...array_values(array_map(fn (string $class): array => $class::subscriptionOwnerIds(), array_unique(self::ownedTypes()))), ...[[]]);
 
-        return User::query()
+        return User::withTrashed()
             ->where(fn (Builder $query) => $query->whereIn('id', self::query()->select('user_id')->whereNotNull('user_id'))->orWhereIn('id', $owners))
             ->get()
             ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->getFilamentName()])

@@ -96,10 +96,12 @@ class BookingThreadDetailsService
             // Le téléphone et l'e-mail seulement une fois la demande acceptée ; avant, une ligne le dit (décision
             // 2026-11-29-consentements). Le nom du membre, vers sa page, reste.
             $revealed = $booking->isAccepted();
+            // Son compte supprimé et le séjour fini : plus de téléphone (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+            $callable = $revealed && (($mine ? $host : $booking->user)?->trashed() !== true || $booking->isOngoingStay());
             $contact = $mine
                 // Le téléphone seul, plus l'e-mail (« supprimer l'email de l'annonce », décision 2026-12-19-telephone-sans-email).
-                ? $this->contactLines(null, null, null, $revealed ? ($offer?->phone ?? $host?->phone) : null, null)
-                : $this->contactLines('member', $booking->user, self::memberLink($booking), $revealed ? $booking->user?->phone : null, null);
+                ? $this->contactLines(null, null, null, $callable ? ($offer?->phone ?? $host?->phone) : null, null)
+                : $this->contactLines('member', $booking->user, self::memberLink($booking), $callable ? $booking->user?->phone : null, null);
             if (! $revealed) {
                 $contact[] = ['key' => 'contact', 'label' => __('offer::booking.lines.contact'), 'value' => __('offer::booking.contact_after_acceptance')];
             }
@@ -165,7 +167,7 @@ class BookingThreadDetailsService
     }
 
     /**
-     * La page du client ; suspendu, `null`, sauf pendant un séjour : son panneau, avec cette réservation qui l'ouvre
+     * La page du client ; suspendu ou supprimé, `null`, sauf pendant un séjour : son panneau, avec cette réservation qui l'ouvre
      * (décision 2026-12-22-membre-suspendu-sans-lien-profil).
      */
     private static function memberLink(Booking $booking): ?string
@@ -175,7 +177,7 @@ class BookingThreadDetailsService
             return null;
         }
 
-        return '/members/'.$guest->getKey().($guest->isSuspended() ? '?booking='.$booking->getKey() : '');
+        return '/members/'.$guest->getKey().(! $guest->hasPage() ? '?booking='.$booking->getKey() : '');
     }
 
     /**

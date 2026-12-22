@@ -436,6 +436,13 @@ return [
         'subject' => 'Booking cancelled by the Stay team',
         'text' => "This booking was cancelled by the Stay team: :name's account has been closed. We are sorry for the inconvenience.",
     ],
+    // Un membre a supprimé son compte (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+    'account_deleted' => [
+        'subject' => 'The booking “:offer” is cancelled',
+        'guest' => 'Your :request “:offer” is cancelled: :name has deleted their account. We are sorry for the inconvenience.',
+        'guest_accepted' => 'Your :request “:offer” is cancelled: :name has deleted their account. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+        'host' => ':name\'s :request for “:offer” is cancelled: this member has deleted their account. Your dates are free again.',
+    ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience.',
@@ -456,6 +463,7 @@ return [
         'team_reachable' => 'Message from the team',
         'reminder' => 'It’s tomorrow',
         'team_cancelled' => 'Cancelled by the team',
+        'account_deleted' => 'Cancelled: account deleted',
     ],
     // Une demande sans conversation, sur sa page (décision 2026-12-08-conversations-nettoyage).
     'summary' => [

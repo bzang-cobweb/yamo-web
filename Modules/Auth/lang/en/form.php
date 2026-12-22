@@ -123,13 +123,17 @@ return [
     ],
     'delete_account' => [
         'title' => 'Delete my account',
-        'warning' => 'Your account will be deactivated and your devices signed out. It will be permanently deleted, with your data and photo, in :days days; until then, sign in again to recover it. Tell us why you are leaving: a code will then be sent to you to confirm.',
+        'warning' => 'Your account will be deactivated and your devices signed out. In :days days, your personal data and photos will be permanently deleted; until then, sign in again to recover your account. Your username will remain on your messages, reviews and bookings.',
+        // Ce que deviennent ses réservations (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
+        'cancelled' => '{1} Your upcoming booking will be cancelled for good and the other member will be told.|[2,*] Your :count upcoming bookings will be cancelled for good and the other members will be told.',
+        'kept' => '{1} Your current stay continues: the other member keeps your phone number until it ends.|[2,*] Your :count current stays continue: the other members keep your phone number until they end.',
+        'why' => 'Tell us why you are leaving: a code will then be sent to you to confirm.',
         'reason' => 'Why are you leaving?',
         'reason_help' => 'Your answer is read by our team and helps us improve :app.',
         'no_destination' => 'Add an email address or a phone number to receive the confirmation code.',
         'submit' => 'Delete my account',
         'last_super_admin' => 'You are the last super administrator: appoint another one before deleting your account.',
-        'purged' => ':count account(s) purged.',
+        'emptied' => ':count account(s) emptied.',
     ],
 
     // Âge minimum (décision 2026-11-19-age-minimum).

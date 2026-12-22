@@ -63,8 +63,8 @@ rien de plus.
 
 ## À ne pas confondre
 
-- **Compte supprimé** par l'équipe : ses réservations à venir sont annulées aussi, avec un message qui dit que le compte a
-  été fermé.
+- **[Compte supprimé](suppression-de-compte.md)**, par l'équipe ou par le membre : les mêmes réservations sont annulées, avec un
+  message qui dit que le compte a été fermé ou supprimé ; un séjour commencé continue.
 - **Annonce désactivée** seule : ses réservations continuent, et l'annonceur peut toujours répondre.
 
 Voir aussi : [Bloquer un membre, suspendre un compte](blocage-et-suspension.md).

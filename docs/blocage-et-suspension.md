@@ -62,10 +62,10 @@ L'équipe n'a rien à faire. Pour information :
 | | Suspendre | Supprimer |
 |---|---|---|
 | Quand | un doute à lever, un manquement qui peut se corriger | un cas grave : fraude avérée, récidive |
-| Revenir en arrière | à tout moment (« Réactiver ») | pendant 30 jours (« Restaurer »), puis plus jamais |
+| Revenir en arrière | à tout moment (« Réactiver ») | pendant 30 jours (« Restaurer »), puis plus jamais : le compte est [vidé](suppression-de-compte.md) |
 | Ses annonces | masquées, reviennent toutes seules | désactivées ; l'équipe les réactive une par une après une restauration |
 | Ses packs | en pause, reprennent avec leurs jours restants | courent toujours : les jours passés sont perdus |
-| Ses réservations | celles pas commencées annulées, pour de bon | celles à venir annulées, pour de bon |
+| Ses réservations | celles pas commencées annulées, pour de bon | pareil |
 
 Dans le doute, suspendre : seules les réservations annulées ne reviennent pas.
 
@@ -164,7 +164,7 @@ Le membre signalé n'apprend jamais qui l'a signalé ni le texte du signalement.
 | Avertissement | membre, annonce | un fil « Avertissement » : un message automatique, avec la règle enfreinte (pas de texte de l'équipe à l'envoi) ; il peut répondre, l'équipe lui répond depuis le signalement (« Membre signalé »). Pour une annonce signalée, il dit laquelle ; elle reste en ligne | e-mail ou SMS selon ses préférences |
 | Annonce désactivée | annonce signalée | l'annonce passe au statut « Désactivée par l'équipe » : hors des listes ; elle garde sa place dans son pack et ses mises en avant, sans effet, mais n'entre plus dans un pack ; l'annonceur ne la publie plus, ne la duplique plus, ne la met plus dans un pack ; sa carte de « Mes annonces » ouvre sa page, où il la modifie et retrouve le fil dans « Messages » ; le menu ⋮ du fil a « Voir l'annonce », qui ouvre cette page ; seule l'équipe la réactive (« Réactiver » sur sa fiche, elle repasse publiée, dans les packs qu'elle a gardés) | e-mail ou SMS selon ses préférences ; à la réactivation aussi |
 | Compte suspendu | membre, annonce | voir « Suspendre un compte » ; pour une annonce signalée, elle est aussi désactivée, et le reste quand le compte est réactivé | e-mail obligatoire |
-| Compte supprimé | membre (pour une annonce, depuis la fiche du compte) | après confirmation : le compte est fermé (plus de connexion, pas de récupération par lui-même), ses annonces désactivées, ses réservations à venir annulées (« Annulée par l'équipe » dans leur fil, l'autre membre prévenu), son e-mail et son numéro bloqués pour une réinscription, même après la purge ; l'équipe peut le restaurer pendant 30 jours (« Restaurer » sur sa fiche) : ses annonces restent désactivées, dans ses packs, qui ont continué de courir | e-mail obligatoire : la règle enfreinte et comment contester |
+| Compte supprimé | membre (pour une annonce, depuis la fiche du compte) | après confirmation : le compte est fermé (plus de connexion, pas de récupération par lui-même), ses annonces désactivées, ses réservations pas commencées annulées (« Annulée par l'équipe » dans leur fil, l'autre membre prévenu), son e-mail et son numéro bloqués pour une réinscription, même une fois le compte vidé ; l'équipe peut le restaurer pendant 30 jours (« Restaurer » dans la liste des comptes supprimés) : ses annonces restent désactivées, dans ses packs, qui ont continué de courir | e-mail obligatoire : la règle enfreinte et comment contester |
 
 **Sans signalement**, l'équipe prend les mêmes mesures d'elle-même, avec les mêmes effets et les mêmes messages : sur la
 fiche d'un compte, « Avertir » (la règle enfreinte, obligatoire), « Suspendre » et « Supprimer » (la règle, facultative,
