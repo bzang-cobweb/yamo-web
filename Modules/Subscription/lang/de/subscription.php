@@ -42,8 +42,8 @@ return [
         'offer' => 'Angebot',
         'partner' => 'Partner',
         'pack' => 'Paket',
-        'offer_featured' => 'Hervorgehoben',
-        'offer_boosted' => 'In der Region hervorgehoben',
+        'offer_featured' => 'Hervorgehobenes Angebot',
+        'offer_boosted' => 'In der Region hervorgehobenes Angebot',
         'partner_featured' => 'Hervorgehobener Partner',
     ],
     'months' => '{1} :count Monat|[2,*] :count Monate',
@@ -119,14 +119,13 @@ return [
         'list' => 'Nachrichten',
         'none' => 'Keine Nachrichten.',
         'reply_field' => 'Ihre Antwort',
-        'awaiting' => 'Zu beantworten',
         'awaiting_filter' => 'Unbeantwortete Nachrichten',
         'replied' => 'Antwort gesendet.',
     ],
-    // Le compteur du menu « Abonnements » au back-office (décision 2026-12-04-messages-sans-reponse).
+    // Les compteurs du menu au back-office : « Abonnements » et « Packs ».
     'badge' => [
         'pending' => '{1} :count wartet auf Zahlung|[2,*] :count warten auf Zahlung',
-        'awaiting' => '{1} :count unbeantwortete Nachricht|[2,*] :count unbeantwortete Nachrichten',
+        'unread' => '{1} :count Paket mit ungelesenen Nachrichten|[2,*] :count Pakete mit ungelesenen Nachrichten',
     ],
     'extend' => 'Verlängern',
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
@@ -182,6 +181,15 @@ return [
     ],
     'user_plural' => 'Abonnements der Mitglieder',
     'pack' => [
+        // Sa page au back-office (contrat 2026-12-22-page-packs-back-office).
+        'admin' => [
+            'plural' => 'Pakete',
+            'places' => 'Plätze',
+            'state' => 'Zustand',
+            'plan' => 'Aktuelles Abonnement',
+            'contents' => 'Inhalt',
+            'open' => 'Paket ansehen',
+        ],
         'delete_title' => 'Paket löschen',
         'offers_link' => 'Angebote',
         // Le titre de la liste des offres d'un pack, le nom du pack dessous (décision 2026-12-15-pack-offres-titre-offres).

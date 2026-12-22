@@ -42,8 +42,8 @@ return [
         'offer' => 'Offer',
         'partner' => 'Partner',
         'pack' => 'Pack',
-        'offer_featured' => 'Featured',
-        'offer_boosted' => 'Featured in the region',
+        'offer_featured' => 'Featured offer',
+        'offer_boosted' => 'Offer featured in the region',
         'partner_featured' => 'Featured partner',
     ],
     'months' => '{1} :count month|[2,*] :count months',
@@ -119,14 +119,13 @@ return [
         'list' => 'Messages',
         'none' => 'No messages.',
         'reply_field' => 'Your reply',
-        'awaiting' => 'To answer',
         'awaiting_filter' => 'Unanswered messages',
         'replied' => 'Reply sent.',
     ],
-    // Le compteur du menu « Abonnements » au back-office (décision 2026-12-04-messages-sans-reponse).
+    // Les compteurs du menu au back-office : « Abonnements » et « Packs ».
     'badge' => [
         'pending' => '{1} :count awaiting payment|[2,*] :count awaiting payment',
-        'awaiting' => '{1} :count unanswered message|[2,*] :count unanswered messages',
+        'unread' => '{1} :count pack with unread messages|[2,*] :count packs with unread messages',
     ],
     'extend' => 'Extend',
     // L'étape de confirmation de l'abonnement d'un partenaire (décision 2026-12-16-abonnement-partenaire-confirmation).
@@ -182,6 +181,15 @@ return [
     ],
     'user_plural' => 'Member subscriptions',
     'pack' => [
+        // Sa page au back-office (contrat 2026-12-22-page-packs-back-office).
+        'admin' => [
+            'plural' => 'Packs',
+            'places' => 'Places',
+            'state' => 'State',
+            'plan' => 'Current plan',
+            'contents' => 'Contents',
+            'open' => 'View the pack',
+        ],
         'delete_title' => 'Delete the pack',
         'offers_link' => 'Listings',
         // Le titre de la liste des offres d'un pack, le nom du pack dessous (décision 2026-12-15-pack-offres-titre-offres).

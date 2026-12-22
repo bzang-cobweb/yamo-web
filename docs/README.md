@@ -20,3 +20,8 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
 
 - [Bloquer un membre, suspendre un compte](blocage-et-suspension.md) — que se passe-t-il quand un membre en bloque un
   autre, quand l'équipe suspend un compte depuis le back-office, que deviennent ses packs, et quelle suite est donnée à un signalement (avertissement, annonce désactivée, compte suspendu ou fermé) ?
+
+## Paiements
+
+- [Les packs et les mises en avant](packs.md) — à quoi sert un pack, où s'affiche une annonce à la une ou en vedette, que
+  comptent les vues et les clics, et comment l'équipe suit les packs et leurs messages au back-office ?

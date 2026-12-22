@@ -105,9 +105,9 @@ class ViewMemberReport extends ViewRecord
     private function messagesAction(): Action
     {
         $action = Action::make('messages')
-            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::report.thread.list'), self::pending($record)))
+            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::report.thread.list'), self::unread($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (MemberReport $record): string => self::awaitingReply($record) ? 'warning' : 'gray')
+            ->color(fn (MemberReport $record): string => self::unread($record) > 0 ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => Auth::user()?->can('update', $record) ?? false)
             ->modalHeading(fn (MemberReport $record): string => __('auth::report.thread.list').' · '.($record->reporter?->display_name ?? ''))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
@@ -129,9 +129,9 @@ class ViewMemberReport extends ViewRecord
     {
         $measure = fn (MemberReport $record): ?MemberMeasure => app(MemberMeasureService::class)->forReport($record);
         $action = Action::make('measureMessages')
-            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::measure.thread.list'), MemberMeasureThread::pending($measure($record))))
+            ->label(fn (MemberReport $record): string => TeamMessages::label((string) __('auth::measure.thread.list'), MemberMeasureThread::unread($measure($record))))
             ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (MemberReport $record): string => MemberMeasureThread::pending($measure($record)) > 0 ? 'warning' : 'gray')
+            ->color(fn (MemberReport $record): string => MemberMeasureThread::unread($measure($record)) > 0 ? 'warning' : 'gray')
             ->visible(fn (MemberReport $record): bool => ($measure($record)?->acceptsMessages(MemberMeasure::TOPIC) ?? false) && (Auth::user()?->can('update', $record) ?? false))
             ->modalHeading(fn (MemberReport $record): string => __('auth::measure.thread.list').' · '.($record->reported?->display_name ?? ''))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
@@ -158,19 +158,16 @@ class ViewMemberReport extends ViewRecord
         return $help === '' ? null : $help;
     }
 
-    /** Des messages de son auteur attendent une réponse. */
-    private static function awaitingReply(MemberReport $record): bool
+    /** Les messages de son auteur que l'équipe n'a pas lus. */
+    private static function unread(MemberReport $record): int
     {
-        return self::pending($record) > 0;
-    }
+        $conversation = $record->conversationFor();
 
-    /** Les messages de son auteur venus après la dernière réponse de l'équipe (ou son traitement). */
-    private static function pending(MemberReport $record): int
-    {
-        return TeamMessages::pending(
-            $record->conversationFor()->messages()->get(['id', 'type', 'user_id', 'created_at']),
+        return TeamMessages::unread(
+            $conversation->messages()->get(['id', 'type', 'user_id', 'created_at']),
             fn (ConversationMessage $line): bool => $line->user_id === null,
             fn (ConversationMessage $line): bool => ! $line->isEvent() && (int) $line->user_id === (int) $record->reporter_id,
+            TeamMessages::readAt($conversation),
         );
     }
 

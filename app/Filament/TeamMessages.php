@@ -2,11 +2,13 @@
 
 namespace App\Filament;
 
+use Carbon\CarbonInterface;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
+use Illuminate\Support\Carbon;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\MessageService;
 
@@ -35,36 +37,44 @@ final class TeamMessages
         .'</style>';
 
     /**
-     * « Messages (2) » : ses messages en attente d'une réponse de l'équipe, ceux venus après sa dernière intervention ;
-     * aucun : « Messages » (« le nombre de message en attente et non le nombre total de messages échangés »).
+     * « Messages (2) » : ses messages que l'équipe n'a pas lus ; aucun : « Messages » (décision
+     * 2026-12-22-messages-non-lus-par-l-equipe).
      */
-    public static function label(string $label, int $pending): string
+    public static function label(string $label, int $unread): string
     {
-        return $pending > 0 ? $label.' ('.$pending.')' : $label;
+        return $unread > 0 ? $label.' ('.$unread.')' : $label;
     }
 
     /**
-     * Ses messages en attente : `$lines` du plus ancien au plus récent ; on compte depuis la fin ceux qui `$waits`, jusqu'à la
-     * dernière ligne `$fromTeam`.
+     * Ses messages non lus par l'équipe : `$lines` du plus ancien au plus récent ; on compte depuis la fin ceux qui
+     * `$waits`, jusqu'à la dernière ligne `$fromTeam`, venus après `$readAt` (la dernière lecture de l'équipe, `readAt()`).
      *
      * @template T
      *
-     * @param  iterable<T>  $lines
+     * @param  iterable<T>  $lines  avec leur `created_at`
      * @param  Closure(T): bool  $fromTeam
      * @param  Closure(T): bool  $waits
      */
-    public static function pending(iterable $lines, Closure $fromTeam, Closure $waits): int
+    public static function unread(iterable $lines, Closure $fromTeam, Closure $waits, ?CarbonInterface $readAt): int
     {
-        $pending = 0;
+        $unread = 0;
         foreach ($lines as $line) {
             if ($fromTeam($line)) {
-                $pending = 0;
-            } elseif ($waits($line)) {
-                $pending++;
+                $unread = 0;
+            } elseif ($waits($line) && ($readAt === null || $line->created_at?->gt($readAt))) {
+                $unread++;
             }
         }
 
-        return $pending;
+        return $unread;
+    }
+
+    /** Quand l'équipe a lu `$conversation` pour la dernière fois, au back-office ou dans l'app ; jamais, `null`. */
+    public static function readAt(Conversation $conversation): ?CarbonInterface
+    {
+        $readAt = $conversation->participants()->newPivotQuery()->where('role', 'team')->max('last_read_at');
+
+        return $readAt === null ? null : Carbon::parse($readAt);
     }
 
     /**

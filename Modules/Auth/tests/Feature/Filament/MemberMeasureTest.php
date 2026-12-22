@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Enums\MemberReportReasonEnum;
+use Modules\Auth\Filament\MemberMeasureThread;
 use Modules\Auth\Filament\Resources\MemberReportResource\Pages\ViewMemberReport;
 use Modules\Auth\Filament\Resources\UserResource\Pages\EditUser;
 use Modules\Auth\Models\BlockedIdentifier;
@@ -102,6 +103,19 @@ class MemberMeasureTest extends AuthFilamentTestCase
         $this->assertSame(["C'est un malentendu.", 'Merci, nous en prenons note.'], [$history[1]['message'], $history[2]['message']]);
         // Lue par l'équipe en ouvrant « Messages » (décision 2026-12-22-lu-par-l-equipe).
         $this->assertSame('read', $history[1]['delivery']);
+
+        // « j'ai l'annonce id 47 qui a toujours 1 message » : son « merci » compte jusqu'à ce que l'équipe ouvre « Messages »,
+        // sans avoir à répondre (décision 2026-12-22-messages-non-lus-par-l-equipe) ; un nouveau message recompte.
+        $this->travel(1)->minutes();
+        $this->api($member)->postJson("/api/v1/member-measures/{$measure->getKey()}/messages", ['message' => "C'est noté, merci."])->assertNoContent();
+        $this->backOffice();
+        $page = Livewire::test(ViewMemberReport::class, ['record' => $report->getKey()]);
+        $this->assertSame(1, MemberMeasureThread::unread($measure));
+        $page->mountAction('measureMessages')->unmountAction();
+        $this->assertSame(0, MemberMeasureThread::unread($measure));
+        $this->travel(1)->minutes();
+        $this->api($member)->postJson("/api/v1/member-measures/{$measure->getKey()}/messages", ['message' => 'Encore une question.'])->assertNoContent();
+        $this->assertSame(1, MemberMeasureThread::unread($measure));
     }
 
     public function test_a_suspension_warns_the_member_even_without_preferences_and_blocks_his_identifiers(): void

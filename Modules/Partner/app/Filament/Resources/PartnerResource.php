@@ -49,9 +49,9 @@ class PartnerResource extends AbstractResource
     {
         $thread = fn (Partner $record): Conversation => app(PartnerNotifierService::class)->validationConversation($record);
         $action = Action::make('messages')
-            ->label(fn (Partner $record): string => TeamMessages::label((string) __('partner::partner.team_messages.list'), self::pending($thread($record))))
+            ->label(fn (Partner $record): string => TeamMessages::label((string) __('partner::partner.team_messages.list'), self::unread($thread($record))))
             ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (Partner $record): string => self::pending($thread($record)) > 0 ? 'warning' : 'gray')
+            ->color(fn (Partner $record): string => self::unread($thread($record)) > 0 ? 'warning' : 'gray')
             ->visible(fn (Partner $record): bool => (bool) auth()->user()?->can('update', $record))
             ->modalHeading(fn (Partner $record): string => __('partner::partner.team_messages.list').' · '.$record->getTranslation('name', app()->getLocale()))
             ->modalSubmitActionLabel(__('partner::partner.team_messages.reply'))
@@ -74,13 +74,14 @@ class PartnerResource extends AbstractResource
         );
     }
 
-    /** Les messages de ses membres venus après la dernière intervention de l'équipe (un message, une étape sans auteur). */
-    private static function pending(Conversation $conversation): int
+    /** Les messages de ses membres que l'équipe n'a pas lus, depuis sa dernière intervention (un message, une étape sans auteur). */
+    private static function unread(Conversation $conversation): int
     {
-        return TeamMessages::pending(
+        return TeamMessages::unread(
             $conversation->messages()->with('user')->get(),
             fn (ConversationMessage $line): bool => ! $line->user instanceof User || ActorData::isBackOffice($line->user),
             fn (ConversationMessage $line): bool => ! $line->isEvent(),
+            TeamMessages::readAt($conversation),
         );
     }
 

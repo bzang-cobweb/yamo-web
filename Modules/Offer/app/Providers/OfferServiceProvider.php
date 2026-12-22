@@ -25,6 +25,7 @@ use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Filament\PackOffersRelationManager;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingAnswerForm;
 use Modules\Offer\Forms\BookingCancelForm;
@@ -84,6 +85,7 @@ use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Offer\Support\PackSpaceMenu;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\SubscriptionPackResource;
 use Modules\Subscription\Forms\PackChooseForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
@@ -165,6 +167,8 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(SubscribableTypes::class)->register(Offer::BOOSTED, Offer::class, 'api.v1.offers.promote', 'offer', column: 'boosted_pack_id', parameters: ['type' => Offer::BOOSTED]);
         // Leurs types courts dans les conversations (décision 2026-12-16-types-des-conversations).
         Conversation::subjectType('booking', Booking::class);
+        // L'onglet « Annonces » de la fiche d'un pack au back-office (contrat 2026-12-22-page-packs-back-office).
+        SubscriptionPackResource::addContents(PackOffersRelationManager::class);
         Conversation::subjectType('offer_question', OfferQuestion::class);
         Conversation::subjectType('offer', Offer::class);
         // Son avis sur une offre, ouvert depuis la fiche (décision 2026-11-19-contrat-avis-offres).

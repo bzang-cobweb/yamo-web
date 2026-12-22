@@ -12,7 +12,6 @@ use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ListU
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Pages\ViewUserSubscription;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Tables\UserSubscriptionTable;
 use Modules\Subscription\Models\UserSubscription;
-use Modules\Subscription\Support\SubscriptionMessages;
 
 /**
  * Les abonnements (décision 2026-12-03-abonnements) : chaque « Prolonger » d'une offre ou d'un partenaire. L'équipe
@@ -44,28 +43,25 @@ class UserSubscriptionResource extends AbstractResource
         return __('subscription::subscription.user_plural');
     }
 
-    /**
-     * Le nombre d'abonnements à traiter : en attente de paiement, ou dont le dernier message vient du propriétaire
-     * (décision 2026-12-04-messages-sans-reponse), chacun compté une fois.
-     */
+    /** Le nombre d'abonnements en attente de paiement ; les messages se comptent sur « Packs ». */
     public static function getNavigationBadge(): ?string
     {
-        $pending = UserSubscription::query()->where('status', SubscriptionStatusEnum::PENDING)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
-        $count = count(array_unique([...$pending, ...SubscriptionMessages::awaitingReplyIds()]));
+        $pending = self::pendingCount();
 
-        return $count === 0 ? null : (string) $count;
+        return $pending === 0 ? null : (string) $pending;
     }
 
-    /** « 2 en attente de paiement, 1 message sans réponse ». */
+    /** « 2 en attente de paiement ». */
     public static function getNavigationBadgeTooltip(): ?string
     {
-        $pending = UserSubscription::query()->where('status', SubscriptionStatusEnum::PENDING)->count();
-        $awaiting = count(SubscriptionMessages::awaitingReplyIds());
+        $pending = self::pendingCount();
 
-        return implode(', ', array_filter([
-            $pending > 0 ? trans_choice('subscription::subscription.badge.pending', $pending, ['count' => $pending]) : null,
-            $awaiting > 0 ? trans_choice('subscription::subscription.badge.awaiting', $awaiting, ['count' => $awaiting]) : null,
-        ])) ?: null;
+        return $pending === 0 ? null : trans_choice('subscription::subscription.badge.pending', $pending, ['count' => $pending]);
+    }
+
+    private static function pendingCount(): int
+    {
+        return UserSubscription::query()->where('status', SubscriptionStatusEnum::PENDING)->count();
     }
 
     public static function getNavigationBadgeColor(): ?string

@@ -42,8 +42,8 @@ return [
         'offer' => 'Annonce',
         'partner' => 'Partenaire',
         'pack' => 'Pack',
-        'offer_featured' => 'À la une',
-        'offer_boosted' => 'En vedette dans la région',
+        'offer_featured' => 'Annonce à la une',
+        'offer_boosted' => 'Annonce en vedette dans la région',
         'partner_featured' => 'Partenaire en vedette',
     ],
     'months' => '{1} :count mois|[2,*] :count mois',
@@ -119,14 +119,13 @@ return [
         'list' => 'Messages',
         'none' => 'Aucun message.',
         'reply_field' => 'Votre réponse',
-        'awaiting' => 'À répondre',
         'awaiting_filter' => 'Messages sans réponse',
         'replied' => 'Réponse envoyée.',
     ],
-    // Le compteur du menu « Abonnements » au back-office (décision 2026-12-04-messages-sans-reponse).
+    // Les compteurs du menu au back-office : « Abonnements » et « Packs ».
     'badge' => [
         'pending' => '{1} :count en attente de paiement|[2,*] :count en attente de paiement',
-        'awaiting' => '{1} :count message sans réponse|[2,*] :count messages sans réponse',
+        'unread' => '{1} :count pack avec des messages non lus|[2,*] :count packs avec des messages non lus',
     ],
     'extend' => 'Prolonger',
     // La carte d'une annonce ou d'un partenaire, son abonnement en attente.
@@ -186,6 +185,15 @@ return [
     'user_plural' => 'Abonnements membres',
     // Les packs d'annonces (contrat 2026-12-14-abonnements-packs).
     'pack' => [
+        // Sa page au back-office (contrat 2026-12-22-page-packs-back-office).
+        'admin' => [
+            'plural' => 'Packs',
+            'places' => 'Places',
+            'state' => 'État',
+            'plan' => 'Formule actuelle',
+            'contents' => 'Contenu',
+            'open' => 'Voir le pack',
+        ],
         'delete_title' => 'Supprimer le pack',
         'offers_link' => 'Annonces',
         // Le titre de la liste des annonces d'un pack, le nom du pack dessous (décision 2026-12-15-pack-annonces-titre-annonces).

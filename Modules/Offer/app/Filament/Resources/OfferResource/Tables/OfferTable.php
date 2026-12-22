@@ -22,7 +22,8 @@ use Modules\Offer\Models\OfferCategory;
 
 abstract class OfferTable
 {
-    public static function configure(Table $table): Table
+    /** `$withPack` faux, sur la fiche d'un pack : sans l'annonceur ni le pays, ceux du pack, et sans actions. */
+    public static function configure(Table $table, bool $withPack = true): Table
     {
         return $table
             ->defaultSort('id', 'desc')
@@ -36,10 +37,12 @@ abstract class OfferTable
                     ->searchable(query: fn ($query, string $search) => $query->where(fn ($query) => ContainsSearch::orWhere($query, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $search))),
                 TextColumn::make('user.name')
                     ->label(__('offer::offer.owner'))
+                    ->visible($withPack)
                     ->state(fn (Offer $record): string => (string) $record->user?->getFilamentName())
                     ->searchable(['name', 'first_name', 'last_name']),
                 TextColumn::make('country.code')
                     ->label(__('offer::offer.country'))
+                    ->visible($withPack)
                     ->badge()
                     ->sortable(),
                 TextColumn::make('status')
@@ -95,12 +98,14 @@ abstract class OfferTable
                     ->options(OfferStatusEnum::options()),
                 SelectFilter::make('country_id')
                     ->label(__('offer::offer.country'))
+                    ->visible($withPack)
                     ->options(fn (): array => Country::options()),
                 SelectFilter::make('category_id')
                     ->label(__('offer::offer.category'))
                     ->options(fn (): array => OfferCategory::options(withoutRoots: app(DomainRegistry::class)->active()?->flagRoots() ?? [])),
                 SelectFilter::make('user_id')
                     ->label(__('offer::offer.owner'))
+                    ->visible($withPack)
                     ->relationship('user', 'name')
                     ->getOptionLabelFromRecordUsing(fn (User $user): string => $user->getFilamentName())
                     ->searchable(),
@@ -110,9 +115,9 @@ abstract class OfferTable
                         true: fn ($query) => $query->featured(),
                         false: fn ($query) => $query->notFeatured(),
                     ),
-                TrashedFilter::make(),
+                TrashedFilter::make()->visible($withPack),
             ])
-            ->recordActions([...OfferResource::getActions(), RestoreAction::make()])
-            ->toolbarActions([...OfferResource::getBulkActions(), RestoreBulkAction::make()]);
+            ->recordActions($withPack ? [...OfferResource::getActions(), RestoreAction::make()] : [])
+            ->toolbarActions($withPack ? [...OfferResource::getBulkActions(), RestoreBulkAction::make()] : []);
     }
 }

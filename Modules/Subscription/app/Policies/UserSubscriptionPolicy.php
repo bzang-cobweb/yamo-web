@@ -20,7 +20,7 @@ class UserSubscriptionPolicy
     /** Le super administrateur voit et traite tout ; il ne crée ni ne supprime. */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['create', 'delete', 'deleteAny', 'message', 'reply'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['create', 'delete', 'deleteAny', 'message'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -48,12 +48,6 @@ class UserSubscriptionPolicy
         $owners = $subscription->target()?->subscriptionOwners() ?? collect();
 
         return $owners->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey());
-    }
-
-    /** Lui répondre depuis le back-office : qui peut traiter les abonnements, à tout moment. */
-    public function reply(User $user, UserSubscription $subscription): bool
-    {
-        return Filament::isServing() && ($user->isSuperAdmin() || $user->hasPermissionTo(PermissionEnum::UPDATE_SUBSCRIPTIONS));
     }
 
     public function create(User $user): bool

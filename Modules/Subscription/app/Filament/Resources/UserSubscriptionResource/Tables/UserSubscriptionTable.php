@@ -2,29 +2,26 @@
 
 namespace Modules\Subscription\Filament\Resources\UserSubscriptionResource\Tables;
 
-use App\Filament\TeamMessages;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\SubscriptionPackResource;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscribableTypes;
-use Modules\Subscription\Support\SubscriptionMessages;
 
 /**
  * Les abonnements, le plus récent en tête, en attente d'abord à l'ouverture ; recherche par référence. Sur une ligne en
@@ -32,7 +29,8 @@ use Modules\Subscription\Support\SubscriptionMessages;
  */
 abstract class UserSubscriptionTable
 {
-    public static function configure(Table $table): Table
+    /** `$withPack` faux, sur la fiche de son pack : sans ce qui parle du pack, tous les statuts. */
+    public static function configure(Table $table, bool $withPack = true): Table
     {
         $locale = app()->getLocale();
 
@@ -47,16 +45,19 @@ abstract class UserSubscriptionTable
                     ->weight('bold'),
                 TextColumn::make('type')
                     ->label(__('subscription::subscription.fields.type'))
+                    ->visible($withPack)
                     ->state(fn (UserSubscription $record): string => self::typeLabel($record)),
                 // Son nom : celui du pack (sinon « Pack 5 offres »), du partenaire (« liste abonnements membre et détail afficher
                 // le nom »).
                 TextColumn::make('name')
                     ->label(__('subscription::subscription.fields.name'))
+                    ->visible($withPack)
                     ->state(fn (UserSubscription $record): string => self::targetName($record, $locale))
                     ->wrap(),
                 // Les places de son pack, « 3/5 offres », sans les titres de ses offres (« elle doit juste indiquer x / x offres »).
                 TextColumn::make('pack')
                     ->label(__('subscription::subscription.pack.members'))
+                    ->visible($withPack)
                     ->state(fn (UserSubscription $record): ?string => $record->pack?->occupiedLabel($locale, (int) $record->pack->members_count))
                     // Son compte est suspendu.
                     ->description(fn (UserSubscription $record): ?string => $record->pack?->pausedLabel($locale))
@@ -98,20 +99,16 @@ abstract class UserSubscriptionTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                // Les messages sans réponse, quel que soit le statut (décision 2026-12-04-messages-sans-reponse).
-                Filter::make('awaiting_reply')
-                    ->label(__('subscription::subscription.message.awaiting_filter'))
-                    ->toggle()
-                    ->query(fn (Builder $query): Builder => $query->whereKey(SubscriptionMessages::awaitingReplyIds() ?: [0])),
                 SelectFilter::make('status')
                     ->label(__('subscription::subscription.fields.status'))
                     ->options(collect(SubscriptionStatusEnum::cases())->mapWithKeys(fn (SubscriptionStatusEnum $status): array => [$status->value => $status->label()])->all())
-                    ->default(SubscriptionStatusEnum::PENDING->value),
+                    ->default($withPack ? SubscriptionStatusEnum::PENDING->value : null),
                 // Ce qui s'abonne (« Pack », « Partenaire »), parmi les types qui ont des abonnements (« rajouter le filtre par
                 // type »).
                 // Le type de son pack : « Pack » (des offres), « Partenaire » (décision 2026-12-16-achat-rattache-au-pack).
                 SelectFilter::make('type')
                     ->label(__('subscription::subscription.fields.type'))
+                    ->visible($withPack)
                     ->options(fn (): array => SubscriptionPack::query()->whereHas('subscriptions')->distinct()->pluck('type')
                         ->mapWithKeys(fn (string $type): array => [$type => self::packTypeName($type)])
                         ->sort()
@@ -122,6 +119,7 @@ abstract class UserSubscriptionTable
                 // Le membre qui détient le pack, parmi ceux qui en ont au moins un (« ajouter le filtre des membres »).
                 SelectFilter::make('member')
                     ->label(__('subscription::subscription.fields.member'))
+                    ->visible($withPack)
                     ->searchable()
                     ->options(fn (): array => User::query()
                         ->whereIn('id', SubscriptionPack::query()->select('user_id'))
@@ -134,20 +132,24 @@ abstract class UserSubscriptionTable
                         : $query->whereIn('subscription_pack_id', SubscriptionPack::query()->select('id')->where('user_id', (int) $data['value']))),
             ])
             // Une ligne ouvre sa fiche ; valider et refuser sont en tête de sa fiche (« enlever les liens voir, valider le
-            // paiement, refuser »), « Messages » reste aussi sur la ligne (« conserver lien messages »).
-            ->recordUrl(fn (UserSubscription $record): string => UserSubscriptionResource::getUrl('view', ['record' => $record]))
-            ->recordActions([self::messagesAction()]);
+            // paiement, refuser ») ; ses messages, sur la fiche de son pack (« retirer messages sur les abonnements »).
+            ->recordUrl(fn (UserSubscription $record): string => UserSubscriptionResource::getUrl('view', ['record' => $record]));
     }
 
     /**
-     * Ses messages, valider, refuser : en tête de sa fiche.
+     * « Voir le pack », valider, refuser : en tête de sa fiche.
      *
      * @return array<int, Action>
      */
     public static function actions(): array
     {
         return [
-            self::messagesAction(),
+            Action::make('pack')
+                ->label(__('subscription::subscription.pack.admin.open'))
+                ->icon('heroicon-o-archive-box')
+                ->color('gray')
+                ->visible(fn (UserSubscription $record): bool => self::packUrl($record) !== null)
+                ->url(fn (UserSubscription $record): ?string => self::packUrl($record)),
             Action::make('validate')
                 ->label(__('subscription::subscription.actions.validate'))
                 ->icon('heroicon-o-check')
@@ -206,25 +208,6 @@ abstract class UserSubscriptionTable
         ];
     }
 
-    /** L'historique de ses messages, en HTML échappé : « 4 déc. 2026 10:30 · Administrateur », puis le texte. */
-    public static function history(UserSubscription $record): string
-    {
-        $messages = SubscriptionMessages::of($record)->get();
-        if ($messages->isEmpty()) {
-            return e(__('subscription::subscription.message.none'));
-        }
-
-        return $messages->map(function (ConversationMessage $message): string {
-            $data = (array) $message->data;
-            $author = ($data['from_team'] ?? false) === true
-                ? (string) __('notification::notification.administrator')
-                : (string) (User::query()->find($message->user_id)?->full_name ?? '');
-            $when = $message->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
-
-            return '<p><strong>'.e(trim($when.' · '.$author, ' ·')).'</strong><br>'.nl2br(e((string) $message->body)).'</p>';
-        })->implode('');
-    }
-
     /** Le nom de ce qui s'abonne : un pack, son nom (sinon « Pack 5 offres ») ; un partenaire, le sien. */
     public static function targetName(UserSubscription $record, string $locale): string
     {
@@ -242,9 +225,9 @@ abstract class UserSubscriptionTable
     /** Un pack d'offres : « Pack » ; celui d'un partenaire : « Partenaire » (décision 2026-12-16-pack-partenaire). */
     public static function packTypeName(string $type): string
     {
-        // Une mise en avant : « Pack À la une », « Pack En vedette dans la région » (contrat 2026-12-18-mise-en-avant-par-packs).
+        // Une mise en avant : « Annonce à la une », « Annonce en vedette dans la région », « Partenaire en vedette » (humain, 2026-12-22).
         if (app(SubscribableTypes::class)->isPromotion($type)) {
-            return __('subscription::subscription.label').' '.__('subscription::subscription.types.'.$type);
+            return (string) __('subscription::subscription.types.'.$type);
         }
 
         return $type === 'offer' || $type === '' ? self::typeName(SubscriptionPack::class) : self::typeName((string) (app(SubscribableTypes::class)->models()[$type] ?? $type));
@@ -259,32 +242,9 @@ abstract class UserSubscriptionTable
         return __($key) === $key ? class_basename($class) : (string) __($key);
     }
 
-    /** Ses messages et la réponse de l'équipe : sur sa ligne et en tête de sa fiche. */
-    public static function messagesAction(): Action
+    /** La fiche de son pack, pour qui peut la voir. */
+    public static function packUrl(UserSubscription $record): ?string
     {
-        // Ses messages et la réponse de l'équipe (décision 2026-12-04-messages-abonnement) : l'historique, du plus ancien au
-        // plus récent, puis la réponse, envoyée au propriétaire dans le fil de l'abonnement.
-        $action = Action::make('messages')
-            ->label(fn (UserSubscription $record): string => TeamMessages::label((string) __('subscription::subscription.message.list'), SubscriptionMessages::pending($record)))
-            ->icon('heroicon-o-chat-bubble-left-right')
-            // Le dernier message vient du propriétaire : à répondre, en orange, avec une pastille (décision
-            // 2026-12-04-messages-sans-reponse).
-            ->color(fn (UserSubscription $record): string => SubscriptionMessages::isAwaitingReply($record) ? 'warning' : 'gray')
-            ->badge(fn (UserSubscription $record): ?string => SubscriptionMessages::isAwaitingReply($record) ? (string) __('subscription::subscription.message.awaiting') : null)
-            ->badgeColor('warning')
-            ->visible(fn (UserSubscription $record): bool => (bool) Auth::user()?->can('reply', $record))
-            ->modalHeading(fn (UserSubscription $record): string => __('subscription::subscription.message.list').' · '.$record->reference)
-            ->modalSubmitActionLabel(__('subscription::subscription.message.reply'))
-            ->action(function (UserSubscription $record, array $data): void {
-                $user = Auth::user();
-                if (! $user instanceof User) {
-                    return;
-                }
-                app(SubscriptionService::class)->message($record, $user, (string) $data['reply'], fromTeam: true);
-                Notification::make()->title(__('subscription::subscription.message.replied'))->success()->send();
-            });
-
-        // Dans un panneau à droite, la réponse en bas au-dessus de « Répondre » (`TeamMessages`).
-        return TeamMessages::configure($action, fn (UserSubscription $record): string => self::history($record), fn (UserSubscription $record): array => [SubscriptionMessages::of($record)->first()?->conversation], (string) __('subscription::subscription.message.reply_field'), null, SubscriptionMessageForm::MAX_LENGTH);
+        return $record->pack !== null && (bool) Auth::user()?->can('view', $record->pack) ? SubscriptionPackResource::getUrl('view', ['record' => $record->pack]) : null;
     }
 }

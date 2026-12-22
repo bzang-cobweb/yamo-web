@@ -7,7 +7,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource;
 use Modules\Subscription\Filament\Resources\UserSubscriptionResource\Tables\UserSubscriptionTable;
 
-/** La fiche d'un abonnement de membre ; en tête, ses messages, valider, refuser, comme sur sa ligne. */
+/** La fiche d'un abonnement de membre ; en tête, « Voir le pack », valider, refuser. */
 class ViewUserSubscription extends ViewRecord
 {
     use HasRecordTitleBreadcrumbs;

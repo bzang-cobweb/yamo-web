@@ -1,0 +1,129 @@
+# Les packs et les mises en avant
+
+**À quoi sert un pack, où s'affiche une annonce ou un partenaire mis en avant, et comment l'équipe suit tout cela au
+back-office ?**
+
+## Les cinq types de packs
+
+Une annonce ou un partenaire n'est affiché dans l'app que pendant la durée d'un **pack**. Une mise en avant est un pack de
+plus, qui s'ajoute au premier.
+
+| Type | Ce qu'il contient | Ce qu'il apporte |
+|---|---|---|
+| Annonce | une ou plusieurs annonces, selon la formule | elles sont affichées |
+| Annonce à la une | une seule annonce | elle passe en tête, dans tout le pays |
+| Annonce en vedette dans la région | une seule annonce | elle passe en tête, dans sa région |
+| Partenaire | un seul partenaire | il est affiché |
+| Partenaire en vedette | un seul partenaire | il passe en tête des partenaires |
+
+Dans l'app, les mises en avant s'appellent « À la une », « En vedette dans la région » et, pour un partenaire,
+« En vedette ». Une annonce peut avoir les deux siennes en même temps.
+
+Une mise en avant ne remplace pas le pack qui affiche : une annonce à la une dont le pack « Annonce » est terminé n'apparaît
+nulle part.
+
+## Où apparaît une mise en avant
+
+| Mise en avant | Sur l'accueil | Dans les listes |
+|---|---|---|
+| À la une | dans le bloc « À la une » | en tête de la recherche |
+| En vedette dans la région | en tête du carrousel de sa région | dans la recherche de sa région, juste après celles à la une |
+| Partenaire en vedette | en tête du carrousel de partenaires | en tête de la page « Partenaires » |
+
+### Quand il y a plus de mises en avant que de places
+
+Sur l'accueil, les places sont limitées. À chaque affichage, elles sont **tirées au hasard** entre les mises en avant : chacune
+a sa chance, aucune n'y est à chaque fois. Dans la recherche et la page « Partenaires », il n'y a pas de limite : elles y
+sont toutes, celle qui finit le plus tard en premier.
+
+### Quand il en reste
+
+| Sur l'accueil | Nombre de places | Qui complète |
+|---|---|---|
+| Bloc « À la une » | 2 à 4 (2 par défaut) | les annonces les mieux notées, puis les plus récentes |
+| Carrousel d'une région | 10 par défaut | d'autres annonces de la région, au hasard |
+| Carrousel de partenaires | 10 par défaut | d'autres partenaires, au hasard |
+
+L'équipe règle ces nombres au back-office, dans « Application ».
+
+## Acheter, prolonger, terminer
+
+1. **Le membre choisit une formule** dans l'app : depuis « Mes packs » pour ses annonces, depuis la page de l'annonce ou du
+   partenaire pour une mise en avant. L'annonce doit être publiée ; le partenaire doit être affiché, et seuls ses
+   administrateurs peuvent le mettre en vedette.
+2. **Gratuite**, la formule démarre aussitôt. **Payante**, elle est « En attente de paiement » : le membre reçoit une
+   référence et règle hors de l'app.
+3. **L'équipe valide ou refuse** le paiement au back-office, dans « Abonnements membres ». Le pack démarre le jour de la
+   validation, pas celui de la demande. Un refus donne son motif au membre.
+4. **À la fin**, l'annonce ou le partenaire retrouve sa place habituelle. Rien n'est supprimé.
+
+Le premier pack peut être offert : si l'équipe propose une formule gratuite dans le pays, un membre qui publie sa première
+annonce, ou un partenaire accepté, la reçoit sans rien demander. Une mise en avant n'est jamais donnée d'office.
+
+Chaque achat est un **abonnement** ; le pack, lui, reste le même d'un renouvellement à l'autre. « Prolonger » apparaît dans
+les derniers jours (7 par défaut, réglés dans « Application ») et une fois le pack terminé. Prolonger un pack en cours
+allonge sa fin, aucun jour n'est perdu ; prolonger un pack terminé en recommence un le jour de la validation.
+
+### Ce qui arrive à l'annonce
+
+| L'annonce est… | Son pack « Annonce » | Ses mises en avant |
+|---|---|---|
+| repassée en brouillon | garde sa place, sans être affichée | gardées, sans effet tant qu'elle n'est pas publiée |
+| archivée, supprimée ou désactivée par l'équipe | elle le quitte, sa place se libère | perdues |
+
+Quand un compte est suspendu, les packs de ses annonces s'arrêtent, mises en avant comprises, et reprennent à la
+réactivation ; ceux d'un partenaire continuent : voir [Bloquer un membre, suspendre un compte](blocage-et-suspension.md).
+
+## Apparitions, vues et clics
+
+Dans « Statistiques », sur la page de l'annonce ou du partenaire, le membre lit ces chiffres pour chaque emplacement de
+l'accueil, sur les 30 derniers jours.
+
+| Mot | Ce qui est compté |
+|---|---|
+| Apparition | la carte a été choisie pour un carrousel, même si personne n'a défilé jusqu'à elle |
+| Vue | la carte était vraiment à l'écran : au moins la moitié, pendant une seconde |
+| Clic | la carte a été ouverte |
+
+- **Le bloc « À la une » fait exception** : tout en haut de l'accueil, ses cartes sont visibles d'un coup. Chacune compte une
+  vue dès qu'elle est choisie ; on n'y compte pas d'apparitions.
+- **C'est la place qui compte, pas le pack** : une annonce qui complète le bloc « À la une » sans être payée y compte aussi
+  ses vues et ses clics.
+- **Ses propres visites ne comptent pas** : ni celles de l'annonceur, ni celles des comptes d'un partenaire.
+
+## Suivre un pack au back-office
+
+| Dans « Paiements » | Ce qu'on y trouve | Ce que compte le menu |
+|---|---|---|
+| Abonnements | les formules proposées à la vente | rien |
+| Packs | chaque pack une seule fois, avec son état | les packs qui ont des messages non lus |
+| Abonnements membres | chaque achat et chaque renouvellement | les paiements en attente |
+
+**La liste des packs** se cherche par nom de pack, de partenaire ou de membre. Elle se filtre par état (en cours, paiement en
+attente, refusé, terminé, en pause), par type, par membre, ou sur les messages sans réponse.
+
+**La fiche d'un pack** montre :
+
+- son détenteur, son pays, sa formule actuelle, sa période et son état ;
+- ses annonces, dans un onglet (une ligne ouvre l'annonce), ou un lien vers son partenaire ;
+- tous ses abonnements : en ouvrir un pour valider ou refuser son paiement. Depuis un abonnement, « Voir le pack » ramène ici.
+
+La fiche se consulte seulement : c'est son détenteur qui achète, renomme ou supprime un pack, dans l'app. Un pack en cours
+ne se supprime pas.
+
+### Les messages
+
+« Messages » ouvre toute la conversation du pack avec l'équipe ; chaque message porte la référence de l'abonnement dont il
+parle. La réponse, signée « Stay », est rattachée à l'abonnement le plus récent.
+
+Le nombre sur « Messages », ici comme sur un signalement, un compte, une annonce ou un partenaire, est celui des messages
+**que l'équipe n'a pas lus**. Ouvrir le panneau le remet à zéro pour toute l'équipe, même sans répondre ; un nouveau
+message le fait repartir.
+
+### Qui peut quoi
+
+| Droit | Voir les packs | Répondre aux messages |
+|---|---|---|
+| Voir les abonnements | oui | non |
+| Voir et modifier les abonnements | oui | oui |
+| Super administrateur | oui | oui |

@@ -2,7 +2,6 @@
 
 namespace Modules\Subscription\Tests\Feature;
 
-use App\Models\Setting;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -18,6 +17,7 @@ use Modules\Partner\Enums\PartnerStatusEnum;
 use Modules\Partner\Models\Partner;
 use Modules\Subscription\Enums\PaymentMethodEnum;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Filament\Resources\SubscriptionPackResource;
 use Modules\Subscription\Filament\Resources\SubscriptionResource;
 use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\CreateSubscription;
 use Modules\Subscription\Filament\Resources\SubscriptionResource\Pages\EditSubscription;
@@ -30,7 +30,6 @@ use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
-use Modules\Subscription\Support\SubscriptionMessages;
 
 /**
  * Les abonnements au back-office (décision 2026-12-03-abonnements) : les voir (`subscriptions.view`), valider ou refuser
@@ -86,7 +85,7 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
             ->assertCanSeeTableRecords([$subscription])
             ->assertCanNotSeeTableRecords([$done])
             ->assertTableActionDoesNotExist('validate')
-            ->assertActionExists(TestAction::make('messages')->table($subscription))
+            ->assertActionDoesNotExist(TestAction::make('messages')->table($subscription))
             // Son nom (« liste abonnements membre et détail afficher le nom »).
             ->assertTableColumnStateSet('name', $subscription->pack->owner()->getTranslation('name', 'fr'), $subscription);
         Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
@@ -135,56 +134,21 @@ class UserSubscriptionResourceTest extends AuthFilamentTestCase
         $this->assertSame([SubscriptionStatusEnum::REFUSED, 'Aucun paiement reçu.'], [$other->fresh()->status, $other->fresh()->refusal_reason]);
     }
 
-    public function test_the_team_reads_the_messages_and_replies_to_the_owner(): void
+    public function test_a_subscription_links_to_its_pack_and_has_no_messages(): void
     {
-        // Décision 2026-12-04-messages-abonnement.
+        // « retirer messages sur les abonnements et mettre un lien vers pack sur la fiche abonnement » (contrat
+        // 2026-12-22-page-packs-back-office).
         $this->actingAsUserWith(PermissionEnum::VIEW_SUBSCRIPTIONS, PermissionEnum::UPDATE_SUBSCRIPTIONS);
         $subscription = $this->pending();
-        /** @var Partner $partner */
-        $partner = $subscription->pack->owner();
-        $admin = $partner->users()->first();
-
-        // Le propriétaire écrit : à répondre, dans le compteur du menu et le filtre, même validé (décision
-        // 2026-12-04-messages-sans-reponse).
-        // Le compte du back-office des abonnements reçoit les messages des propriétaires (décision 2026-12-04-compte-des-abonnements).
-        Setting::current()->update(['subscription_notify_user_id' => auth()->id()]);
-        $validated = UserSubscription::factory()->for($partner->subscriptionPack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
-        $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
-        app(SubscriptionService::class)->message($validated, $admin, "J'ai une question.", fromTeam: false);
-        $this->assertTrue(SubscriptionMessages::isAwaitingReply($validated));
-        $this->assertFalse(SubscriptionMessages::isAwaitingReply($subscription));
-        $this->assertSame('2', UserSubscriptionResource::getNavigationBadge());
-        $this->assertSame('1 en attente de paiement, 1 message sans réponse', UserSubscriptionResource::getNavigationBadgeTooltip());
-        Livewire::test(ListUserSubscriptions::class)
-            ->removeTableFilter('status')
-            ->filterTable('awaiting_reply', true)
-            ->assertCanSeeTableRecords([$validated])
-            ->assertCanNotSeeTableRecords([$subscription]);
-        // La réponse de l'équipe : plus à répondre.
-        $this->travel(1)->minutes();
-        Livewire::test(ViewUserSubscription::class, ['record' => $validated->getKey()])
-            ->callAction('messages', ['reply' => 'Voici la réponse.'])
-            ->assertHasNoFormErrors();
-        $this->assertFalse(SubscriptionMessages::isAwaitingReply($validated));
-        // « Messages » ouvert : le fil est lu pour le compte de l'équipe (décision 2026-12-22-lu-par-l-equipe).
-        $readers = $partner->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->participants()->wherePivot('role', 'team')->get();
-        $this->assertTrue($readers->every(fn ($reader): bool => $reader->pivot->last_read_at !== null && (int) $reader->pivot->unread_count === 0));
-        $this->assertSame('1', UserSubscriptionResource::getNavigationBadge());
-
+        $url = SubscriptionPackResource::getUrl('view', ['record' => $subscription->pack]);
         Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
-            ->assertActionVisible('messages')
-            ->callAction('messages', ['reply' => ''])
-            ->assertHasFormErrors(['reply' => 'required']);
-        Livewire::test(ViewUserSubscription::class, ['record' => $subscription->getKey()])
-            ->callAction('messages', ['reply' => 'Paiement bien reçu.'])
-            ->assertHasNoFormErrors();
+            ->assertActionDoesNotExist('messages')
+            ->assertActionHasUrl('pack', $url);
 
-        // Une ligne dans la conversation d'abonnement du partenaire, de l'équipe ; une non lue chez son administrateur
-        // (chantier 2026-12-08-conversations).
-        $reply = $partner->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->where('type', 'message')->get()->last();
-        $this->assertSame(['Paiement bien reçu.', true, (int) $subscription->getKey()], [$reply->body, $reply->data['from_team'], $reply->data['subscription_id']]);
-        // Deux non lues : la validation de l'abonnement, puis la réponse.
-        $this->assertSame(2, $partner->subscriptionPack->conversationUnreadFor(Conversation::TOPIC_SUBSCRIPTION, $admin));
+        // Un message n'est pas un abonnement à traiter : le menu ne compte que les paiements en attente.
+        app(SubscriptionService::class)->message($subscription, $subscription->pack->owner()->users()->first(), "J'ai une question.", fromTeam: false);
+        UserSubscription::factory()->for($subscription->pack, 'pack')->create(['status' => SubscriptionStatusEnum::VALIDATED]);
+        $this->assertSame(['1', '1 en attente de paiement'], [UserSubscriptionResource::getNavigationBadge(), UserSubscriptionResource::getNavigationBadgeTooltip()]);
     }
 
     public function test_the_offered_subscriptions_are_set_in_the_back_office_with_their_months(): void

@@ -17,7 +17,7 @@ use Modules\Conversation\Models\ConversationMessage;
 
 /**
  * Le fil d'une mesure au back-office (contrats 2026-12-21-mesures-d-un-signalement et 2026-12-21-mesures-sans-signalement) :
- * ses messages en attente d'une réponse et son historique, lus depuis la page d'un signalement, d'un compte ou d'une
+ * ses messages non lus et son historique, lus depuis la page d'un signalement, d'un compte ou d'une
  * annonce.
  */
 final class MemberMeasureThread
@@ -31,11 +31,11 @@ final class MemberMeasureThread
      */
     public static function action(Closure $measures, Closure $memberName): Action
     {
-        $pending = fn (mixed $record): int => (int) $measures($record)->sum(fn (MemberMeasure $measure): int => self::pending($measure));
+        $unread = fn (mixed $record): int => (int) $measures($record)->sum(fn (MemberMeasure $measure): int => self::unread($measure));
         $action = Action::make('measureMessages')
-            ->label(fn (mixed $record): string => TeamMessages::label((string) __('auth::report.thread.list'), $pending($record)))
+            ->label(fn (mixed $record): string => TeamMessages::label((string) __('auth::report.thread.list'), $unread($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
-            ->color(fn (mixed $record): string => $pending($record) > 0 ? 'warning' : 'gray')
+            ->color(fn (mixed $record): string => $unread($record) > 0 ? 'warning' : 'gray')
             ->visible(fn (mixed $record): bool => $measures($record)->isNotEmpty() && (Auth::user()?->can('update', $record) ?? false))
             ->modalHeading(fn (mixed $record): string => __('auth::report.thread.list').' · '.$memberName($record))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
@@ -62,13 +62,19 @@ final class MemberMeasureThread
         );
     }
 
-    /** Les messages du membre venus après la dernière ligne de l'équipe. */
-    public static function pending(?MemberMeasure $measure): int
+    /** Les messages du membre que l'équipe n'a pas lus. */
+    public static function unread(?MemberMeasure $measure): int
     {
-        return $measure === null ? 0 : TeamMessages::pending(
-            $measure->conversationFor()->messages()->get(['id', 'type', 'user_id', 'created_at']),
+        if ($measure === null) {
+            return 0;
+        }
+        $conversation = $measure->conversationFor();
+
+        return TeamMessages::unread(
+            $conversation->messages()->get(['id', 'type', 'user_id', 'created_at']),
             fn (ConversationMessage $line): bool => $line->user_id === null,
             fn (ConversationMessage $line): bool => ! $line->isEvent() && (int) $line->user_id === (int) $measure->user_id,
+            TeamMessages::readAt($conversation),
         );
     }
 
