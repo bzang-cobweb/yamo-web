@@ -123,10 +123,10 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
     {
         // Décision 2026-11-19-pays-obligatoire-visible : un seul pays actif, la liste est
         // pré-remplie sans être désactivée, et son astérisque reste visible.
-        $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS, PermissionEnum::UPDATE_OFFERS);
-        $offer = $this->offer();
-        Country::query()->whereKeyNot($offer->country_id)->update(['active' => false]);
-        $html = (string) $this->get(OfferResource::getUrl('edit', ['record' => $offer]))->assertOk()->getContent();
+        $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS, PermissionEnum::CREATE_OFFERS);
+        // À la création : ensuite, le pays ne change plus (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+        Country::query()->whereKeyNot($this->offer()->country_id)->update(['active' => false]);
+        $html = (string) $this->get(OfferResource::getUrl('create'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/Pays\s*<sup class="fi-fo-field-label-required-mark">\*<\/sup>/', $html);
     }

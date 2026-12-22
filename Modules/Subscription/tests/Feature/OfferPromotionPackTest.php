@@ -213,9 +213,79 @@ class OfferPromotionPackTest extends TestCase
         $offer->update(['status' => 'draft']);
         $this->assertNotNull($offer->fresh()->boosted_pack_id);
         $this->assertNotContains((string) $offer->getKey(), array_column($this->api(null, 'GET', '/api/v1/home')->json('data.carousels.0.items'), 'id'));
-        // Archivée : elle les quitte tous.
-        $offer->update(['status' => 'archived']);
-        $this->assertSame([null, null], [$offer->fresh()->boosted_pack_id, $offer->fresh()->subscription_pack_id]);
+        // Archivée ou désactivée : de même ; republiée, elle reprend tout (décision
+        // 2026-12-22-statut-sans-effet-sur-les-packs).
+        $packs = [$offer->fresh()->boosted_pack_id, $offer->fresh()->subscription_pack_id];
+        foreach (['archived', 'deactivated'] as $status) {
+            $offer->fresh()->forceFill(['status' => $status])->save();
+            $this->assertSame($packs, [$offer->fresh()->boosted_pack_id, $offer->fresh()->subscription_pack_id]);
+            $this->assertNotContains((string) $offer->getKey(), array_column($this->api(null, 'GET', '/api/v1/home')->json('data.carousels.0.items'), 'id'));
+            // Sa page : sa mise en avant et sa fin, sans rien à prolonger ; son pack, d'où la retirer.
+            $links = $this->links($owner, $offer);
+            $this->assertStringStartsWith('Expire', $links['offer_boosted']['description']);
+            $this->assertSame('pack.'.$packs[1], $links['subscription']['menu']);
+            $this->assertNull($this->promotionPage($owner, $offer, Offer::BOOSTED)['footer']);
+            $this->api($owner, 'POST', '/api/v1/offers/'.$offer->getKey().'/promote/offer_boosted', ['subscription' => [(string) $free->getKey()]])->assertForbidden();
+        }
+        $offer->fresh()->forceFill(['status' => 'published'])->save();
+        $this->assertSame((string) $offer->getKey(), $this->api(null, 'GET', '/api/v1/home')->json('data.carousels.0.items.0.id'));
+        // Supprimée : elle les quitte tous.
+        $offer->fresh()->delete();
+        $gone = Offer::withTrashed()->find($offer->getKey());
+        $this->assertSame([null, null], [$gone->boosted_pack_id, $gone->subscription_pack_id]);
+    }
+
+    public function test_a_promotion_never_moves_to_another_offer(): void
+    {
+        Notification::fake();
+        $owner = $this->member();
+        [$offer, $other] = [$this->offer($owner), $this->offer($owner)];
+        $plan = $this->plan(Offer::FEATURED, 1, 0);
+
+        // Le formulaire le dit, à l'achat comme à la prolongation, dans les trois langues.
+        $only = 'Cet abonnement vaut uniquement pour cette annonce : il ne peut pas être passé à une autre.';
+        $form = fn (): string => (string) $this->api($owner, 'GET', '/api/v1/forms/subscription.extend?record=offer_featured.'.$offer->getKey())->assertOk()->json('data.description');
+        $this->assertStringContainsString($only, $form());
+        // Les formules sont juste dessous : plus de « Choisissez une formule avec … », reste de l'ancienne page.
+        $this->assertStringNotContainsString('Choisissez une formule', $form());
+        $this->api($owner, 'POST', '/api/v1/offers/'.$offer->getKey().'/promote/offer_featured', ['subscription' => [(string) $plan->getKey()]])->assertOk();
+        $pack = SubscriptionPack::query()->where('type', Offer::FEATURED)->sole();
+        $this->travelTo($pack->expires_at->copy()->subDay());
+        $this->assertStringContainsString($only, $form());
+        foreach (['en' => 'for this listing only', 'de' => 'nur für dieses Inserat'] as $locale => $text) {
+            foreach (Offer::PROMOTION_TYPES as $type) {
+                $this->assertStringContainsString($text, __("subscription::subscription.promotion.$type.details", [], $locale));
+                $this->assertStringContainsString($text, __("subscription::subscription.promotion.$type.intro", [], $locale));
+            }
+        }
+
+        // Par un appel direct : ni la retirer, ni en mettre une autre, ni choisir son pack, ni en prendre un seul.
+        $url = '/api/v1/subscription-packs/'.$pack->getKey().'/offers';
+        $this->api($owner, 'DELETE', $url.'/'.$offer->getKey())->assertUnprocessable();
+        $this->api($owner, 'POST', $url, ['offers' => [$other->getKey()]])->assertUnprocessable();
+        $this->api($owner, 'POST', '/api/v1/subscription-packs/take/offer_featured/'.$other->getKey(), ['plan' => [(string) $plan->getKey()], 'name' => 'X'])->assertUnprocessable();
+        $this->api($owner, 'POST', '/api/v1/subscription-packs', ['plan' => [(string) $plan->getKey()], 'name' => 'X'])->assertUnprocessable();
+        $this->assertSame([(int) $pack->getKey(), null], [(int) $offer->fresh()->featured_pack_id, $other->fresh()->featured_pack_id]);
+        // Vide après une suppression : toujours pas.
+        $offer->fresh()->delete();
+        $this->api($owner, 'POST', $url, ['offers' => [$other->getKey()]])->assertUnprocessable();
+        $this->assertSame(1, SubscriptionPack::query()->where('type', Offer::FEATURED)->count());
+    }
+
+    public function test_the_status_field_says_what_the_offer_keeps(): void
+    {
+        $owner = $this->member();
+        $offer = $this->offer($owner);
+        $help = fn (): ?string => collect($this->api($owner, 'GET', '/api/v1/forms/offer.offer?record='.$offer->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'status')['help'] ?? null;
+
+        $this->assertSame(__('offer::offer.status_keeps.pack', [], 'fr'), $help());
+        $free = $this->plan(Offer::BOOSTED, 1, 0);
+        $this->api($owner, 'POST', '/api/v1/offers/'.$offer->getKey().'/promote/offer_boosted', ['subscription' => [(string) $free->getKey()]])->assertOk();
+        $this->assertSame(__('offer::offer.status_keeps.both', [], 'fr'), $help());
+        $offer->fresh()->leavePack();
+        $this->assertSame(__('offer::offer.status_keeps.promotion', [], 'fr'), $help());
+        $offer->fresh()->leaveAllPacks();
+        $this->assertNull($help());
     }
 
     /**

@@ -198,6 +198,21 @@ class PackRemindersTest extends AuthFilamentTestCase
         $this->assertSame([], $this->morning());
     }
 
+    public function test_the_promotion_of_an_archived_or_deactivated_offer_is_not_reminded_until_it_returns(): void
+    {
+        // Elle garde sa mise en avant (décision 2026-12-22-statut-sans-effet-sur-les-packs), sans rappel.
+        $promotion = $this->pack(3, ['type' => 'offer_featured', 'max_items' => 1]);
+        $offer = $this->offerIn($promotion);
+        foreach (['archived', 'deactivated'] as $status) {
+            $offer->forceFill(['status' => $status])->save();
+            $this->assertSame((int) $promotion->getKey(), (int) $offer->fresh()->featured_pack_id);
+            $this->assertSame([], $this->morning());
+            $this->assertNull(app(PackReminderService::class)->manualEvent($promotion->fresh()));
+        }
+        $offer->forceFill(['status' => 'published'])->save();
+        $this->assertCount(1, $this->morning());
+    }
+
     public function test_a_partner_reminds_one_of_its_managers(): void
     {
         $pack = $this->pack(3, ['type' => 'partner', 'name' => null, 'max_items' => 1]);

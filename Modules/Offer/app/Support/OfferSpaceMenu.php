@@ -207,6 +207,8 @@ final class OfferSpaceMenu
             $target = match (true) {
                 $choose !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $choose, 'opens_in' => 'sheet'],
                 $take !== null => ['form' => PackTakeForm::name(), 'record' => $take, 'opens_in' => 'sheet'],
+                // Archivée ou désactivée, elle garde son pack sans pouvoir en changer : la page du pack, d'où la retirer.
+                $pack !== null => ['menu' => PackSpaceMenu::name($pack)],
                 default => ['list' => OfferSpacePricingListing::name(), 'filter' => ['offer' => (string) $offer->getKey()]],
             };
             $links[] = $this->entry('subscription', __('subscription::subscription.pack.page_title'), ['ios' => 'square.stack.3d.up', 'android' => 'layers'], $packLine, $target);

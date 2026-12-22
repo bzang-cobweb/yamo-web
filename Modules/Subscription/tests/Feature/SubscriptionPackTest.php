@@ -143,11 +143,13 @@ class SubscriptionPackTest extends TestCase
         $this->api($stranger->user, 'POST', "/api/v1/offers/{$stranger->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertUnprocessable();
 
         // Repassée en brouillon, une offre garde sa place et ses dates (décision 2026-12-14-brouillon-dans-un-pack) ;
-        // archivée, elle libère sa place et perd ses dates ; la quatrième la prend.
+        // archivée, de même (décision 2026-12-22-statut-sans-effet-sur-les-packs) ; retirée à la main, la quatrième la prend.
         $c->update(['status' => 'draft']);
         $this->assertSame([(int) $pack->getKey(), today()->toDateString(), $end], [(int) $c->fresh()->subscription_pack_id, ...$this->dates($c)]);
         $this->assertSame(0, $pack->fresh()->freePlaces());
         $c->fresh()->update(['status' => 'archived']);
+        $this->assertSame([(int) $pack->getKey(), 0], [(int) $c->fresh()->subscription_pack_id, $pack->fresh()->freePlaces()]);
+        $this->api($owner, 'DELETE', "/api/v1/subscription-packs/{$pack->getKey()}/offers/{$c->getKey()}")->assertNoContent();
         $this->assertSame([null, null, null], [$c->fresh()->subscription_pack_id, ...$this->dates($c)]);
         // Archivée, aucun pack ne lui est proposé.
         $this->api($owner, 'POST', "/api/v1/offers/{$c->getKey()}/extend", ['subscription' => 'pack.'.$pack->getKey()])->assertStatus(403);

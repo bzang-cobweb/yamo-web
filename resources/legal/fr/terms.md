@@ -147,7 +147,13 @@ Les places sur l'écran d'accueil sont limitées. Quand il y a plus de mises en 
 
 ### Ce qui y met fin avant son terme
 
-Une annonce archivée, supprimée, ou désactivée par :app parce qu'elle ne respecte pas ces conditions, quitte son pack et perd sa mise en avant. Sa place dans le pack redevient libre pour une autre annonce. Les jours restants de la mise en avant ne sont pas remboursés, sauf si la loi l'exige.
+Une annonce repassée en brouillon, archivée, ou désactivée par :app parce qu'elle ne respecte pas ces conditions, garde sa place dans son pack et sa mise en avant. Elles sont sans effet tant que l'annonce n'est pas publiée, et leur durée continue de courir. Vous pouvez retirer l'annonce du pack pour donner sa place à une autre.
+
+Une mise en avant ne peut pas être passée à une autre annonce ou à un autre partenaire.
+
+Une annonce supprimée quitte son pack, où sa place redevient libre, et perd sa mise en avant.
+
+Les jours pendant lesquels une annonce n'est pas publiée, et les jours restants d'une mise en avant perdue, ne sont pas remboursés, sauf si la loi l'exige.
 
 Ce que deviennent vos packs si votre compte est suspendu ou supprimé est expliqué à la section 13.
 

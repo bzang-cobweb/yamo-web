@@ -44,6 +44,12 @@ return [
     'photos_help' => 'Das erste ist das Hauptfoto. JPEG, PNG oder WebP, mindestens :pixels px breit.',
     'attributes' => 'Merkmale',
     'deactivated_help' => 'Das Stay-Team hat dieses Inserat deaktiviert: Nur das Team kann es wieder online stellen. Die Details stehen unter Nachrichten.',
+    // Sous « Statut », selon ce qu'elle a en cours (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'status_keeps' => [
+        'pack' => 'Als Entwurf oder archiviert behält das Inserat seinen Platz im Paket, dessen Laufzeit weiterläuft. Um den Platz freizugeben, entfernen Sie es aus dem Paket.',
+        'promotion' => 'Als Entwurf oder archiviert behält das Inserat seine Hervorhebung, deren Laufzeit weiterläuft.',
+        'both' => 'Als Entwurf oder archiviert behält das Inserat seinen Platz im Paket und seine Hervorhebung, deren Laufzeiten weiterlaufen. Um den Platz freizugeben, entfernen Sie es aus dem Paket.',
+    ],
     // La consigne à qui publie (contrat 2026-12-22-suspension-et-reservations).
     'no_payment_before_arrival' => 'Verlangen Sie keine Zahlung vor der Ankunft.',
     'statuses' => [

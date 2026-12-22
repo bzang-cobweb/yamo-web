@@ -83,7 +83,7 @@ coupé les deux :
 - **Prolongation impayée** : les deux premiers donnent le montant et la référence, au lieu de proposer de prolonger.
 - **Ce que dit le texte** : le nombre d'annonces du pack, sans leur liste ; pour une mise en avant, laquelle (« À la une »,
   « En vedette dans la région »…), car une annonce peut en avoir deux.
-- **Aucun rappel** pour un compte suspendu, une mise en avant dont l'annonce a été archivée, supprimée ou désactivée, ou un
+- **Aucun rappel** pour un compte suspendu, une mise en avant dont l'annonce est archivée, supprimée ou désactivée, ou un
   partenaire qui n'est pas publié.
 
 Dans « Messages », la carte commence par « Abonnement · Rappel » tant que le rappel est le dernier message.
@@ -95,8 +95,17 @@ premier pack impayé, pas la prolongation d'un pack en cours.
 
 | L'annonce est… | Son pack « Annonce » | Ses mises en avant |
 |---|---|---|
-| repassée en brouillon | garde sa place, sans être affichée | gardées, sans effet tant qu'elle n'est pas publiée |
-| archivée, supprimée ou désactivée par l'équipe | elle le quitte, sa place se libère | perdues |
+| en brouillon, archivée ou désactivée par l'équipe | garde sa place, sans être affichée | gardées, sans effet tant qu'elle n'est pas publiée |
+| retirée du pack par le membre | sa place se libère | gardées, sans effet tant qu'elle n'est pas affichée |
+| supprimée | sa place se libère | perdues |
+
+**Changer le statut d'une annonce ne touche donc jamais à ses packs.** Republiée, ou réactivée par l'équipe, elle reprend tout
+si ses packs courent encore ; leur durée, elle, n'a pas cessé de courir. Une annonce archivée ou désactivée ne peut pas entrer
+dans un pack, ni acheter ou prolonger une mise en avant.
+
+**Une mise en avant ne passe jamais à une autre annonce.** Le formulaire « Mettre à la une » ou « Mettre en vedette dans la
+région » le précise. Le propriétaire et le pays d'une annonce ne changent pas non plus une fois qu'elle est créée, même au
+back-office.
 
 Quand un compte est suspendu, les packs de ses annonces s'arrêtent, mises en avant comprises, et reprennent à la
 réactivation ; ceux d'un partenaire continuent : voir [Bloquer un membre, suspendre un compte](blocage-et-suspension.md).

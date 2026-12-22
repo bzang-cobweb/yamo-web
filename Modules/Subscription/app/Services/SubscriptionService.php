@@ -153,7 +153,8 @@ class SubscriptionService
         return DB::transaction(function () use ($holderId, $plan, $by, $name): UserSubscription {
             // Verrouillé par compte : deux achats « une seule fois » au même instant n'en font qu'un.
             User::query()->whereKey($holderId)->lockForUpdate()->first();
-            if (! $this->plansForHolder($holderId, (string) $plan->type, (int) $plan->country_id)->contains('id', $plan->getKey())) {
+            // Une mise en avant se prend depuis son annonce (`requestPromotion`), jamais seule : personne ne pourrait y entrer.
+            if ($this->types->isPromotion($plan->type) || ! $this->plansForHolder($holderId, (string) $plan->type, (int) $plan->country_id)->contains('id', $plan->getKey())) {
                 throw ValidationException::withMessages(['subscription' => __('subscription::subscription.choose')]);
             }
             $pack = SubscriptionPack::query()->create([
@@ -190,8 +191,8 @@ class SubscriptionService
      * Les packs ouverts du compte de `$target`, de son type et de son pays, pleins ou non, le plus ancien d'abord : en cours,
      * ou en attente de paiement comme dans « Mes packs » (« proposer aussi les packs en attente de paiement ») — elle y a sa
      * place et s'affiche dès sa validation (décision 2026-12-14-offres-avant-paiement) ; ni refusés ni terminés. Aucun si
-     * ce n'est pas une cible en packs. Leurs offres comptées (`members_count`). `$type` : ses packs de ce type (une mise en
-     * avant, contrat 2026-12-18-mise-en-avant-par-packs) ; par défaut, son pack de publication.
+     * ce n'est pas une cible en packs. Leurs offres comptées (`members_count`). Aucun pour un `$type` de mise en avant : elle
+     * reste à l'annonce pour qui elle a été prise (décision 2026-12-22-statut-sans-effet-sur-les-packs).
      *
      * @return \Illuminate\Support\Collection<int, SubscriptionPack>
      */
@@ -199,7 +200,7 @@ class SubscriptionService
     {
         $type ??= $this->types->typeOf($target);
         $countryId = (int) $target->getAttribute('country_id');
-        if (! $target instanceof Packable || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $countryId === 0 || $target->packHolderId() === null) {
+        if (! $target instanceof Packable || $this->types->isPromotion($type) || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $countryId === 0 || $target->packHolderId() === null) {
             return collect();
         }
 
@@ -218,7 +219,7 @@ class SubscriptionService
     public function plansToBuyFor(Subscribable&Model $target, ?string $type = null): Collection
     {
         $type ??= $this->types->typeOf($target);
-        if (! $target instanceof Packable || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $target->packHolderId() === null) {
+        if (! $target instanceof Packable || $this->types->isPromotion($type) || ! in_array($type, $this->types->packedTypesOf($target), true) || ! $target->canHoldPackPlace($type) || $type === null || $target->packHolderId() === null) {
             return new Collection;
         }
 
@@ -274,7 +275,8 @@ class SubscriptionService
     public function candidatesFor(SubscriptionPack $pack): \Illuminate\Support\Collection
     {
         $class = $this->types->models()[$pack->type] ?? null;
-        if ($class === null || (! $pack->isRunning() && ! $pack->awaitsPayment())) {
+        // Une mise en avant ne change pas d'annonce (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+        if ($class === null || $pack->isPromotion() || (! $pack->isRunning() && ! $pack->awaitsPayment())) {
             return collect();
         }
 
@@ -335,7 +337,8 @@ class SubscriptionService
         abort_unless((int) $pack->user_id === (int) $user->getKey(), 404);
         $members = $pack->members()->get()->keyBy(fn (Model $target): int => (int) $target->getKey());
         $chosen = collect($ids)->map(fn (mixed $id): int => (int) $id)->unique()->values();
-        if ($chosen->isEmpty() || $chosen->contains(fn (int $id): bool => ! $members->has($id))) {
+        // Une mise en avant garde son annonce (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+        if ($pack->isPromotion() || $chosen->isEmpty() || $chosen->contains(fn (int $id): bool => ! $members->has($id))) {
             throw ValidationException::withMessages(['offers' => __('subscription::subscription.pack.choose')]);
         }
         $chosen->each(fn (int $id) => $members[$id]->leavePack($pack->type));

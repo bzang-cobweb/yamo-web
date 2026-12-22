@@ -44,6 +44,12 @@ return [
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
     'attributes' => 'Caractéristiques',
     'deactivated_help' => "L'équipe Stay a désactivé cette annonce : seule l'équipe peut la remettre en ligne. Le détail est dans Messages.",
+    // Sous « Statut », selon ce qu'elle a en cours (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'status_keeps' => [
+        'pack' => "En brouillon ou archivée, l'annonce garde sa place dans son pack, dont la durée continue de courir. Pour libérer la place, retirez-la du pack.",
+        'promotion' => "En brouillon ou archivée, l'annonce garde sa mise en avant, dont la durée continue de courir.",
+        'both' => "En brouillon ou archivée, l'annonce garde sa place dans son pack et sa mise en avant, dont la durée continue de courir. Pour libérer la place, retirez-la du pack.",
+    ],
     // La consigne à qui publie (contrat 2026-12-22-suspension-et-reservations).
     'no_payment_before_arrival' => 'Ne demandez aucun paiement avant l\'arrivée.',
     'statuses' => [

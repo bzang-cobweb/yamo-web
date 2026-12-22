@@ -44,6 +44,12 @@ return [
     'photos_help' => 'The first one is the main photo. JPEG, PNG or WebP, at least :pixels px wide.',
     'attributes' => 'Features',
     'deactivated_help' => 'The Stay team deactivated this listing: only the team can put it back online. The details are in Messages.',
+    // Sous « Statut », selon ce qu'elle a en cours (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'status_keeps' => [
+        'pack' => 'As a draft or archived, the listing keeps its place in its pack, whose period keeps running. To free the place, remove it from the pack.',
+        'promotion' => 'As a draft or archived, the listing keeps its promotion, whose period keeps running.',
+        'both' => 'As a draft or archived, the listing keeps its place in its pack and its promotion, whose periods keep running. To free the place, remove it from the pack.',
+    ],
     // La consigne à qui publie (contrat 2026-12-22-suspension-et-reservations).
     'no_payment_before_arrival' => 'Do not ask for any payment before arrival.',
     'statuses' => [

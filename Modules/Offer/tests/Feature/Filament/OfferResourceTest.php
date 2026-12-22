@@ -226,6 +226,36 @@ class OfferResourceTest extends AuthFilamentTestCase
         $this->assertSame('en', $offer->locale);
     }
 
+    public function test_the_owner_and_the_country_never_change_once_the_offer_exists(): void
+    {
+        // Décision 2026-12-22-statut-sans-effet-sur-les-packs : pas même un super administrateur.
+        $offer = Offer::factory()->at(Address::factory()->create())->create([
+            'status' => 'published', 'title' => ['fr' => 'Studio'], 'price' => '1000',
+            'details' => ['property_type' => 'studio', 'rental_type' => 'long_term', 'bedrooms' => 0],
+        ]);
+        [$owner, $country] = [$offer->user_id, $offer->country_id];
+        $this->actingAsSuperAdmin();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->assertFormFieldIsDisabled('user_id')
+            ->assertFormFieldIsDisabled('country_id')
+            // Contourné : la valeur envoyée n'est pas enregistrée, le reste l'est.
+            ->set('data.user_id', User::factory()->create()->getKey())
+            ->set('data.title.fr', 'Studio refait')
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $offer->refresh();
+        $this->assertSame([$owner, $country, 'Studio refait'], [$offer->user_id, $offer->country_id, $offer->getTranslation('title', 'fr')]);
+
+        // Le pays de même (l'adresse n'y est pas : tout est refusé).
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->set('data.country_id', Country::factory()->create(['code' => 'SN'])->getKey())
+            ->call('save');
+        $this->assertSame($country, $offer->fresh()->country_id);
+        // À la création, l'équipe les choisit.
+        Livewire::test(CreateOffer::class)->assertFormFieldIsEnabled('user_id')->assertFormFieldIsEnabled('country_id');
+    }
+
     public function test_offers_are_filtered_by_country(): void
     {
         $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS);

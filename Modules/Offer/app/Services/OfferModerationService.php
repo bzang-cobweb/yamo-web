@@ -14,7 +14,7 @@ use Modules\Offer\Models\Offer;
 
 /**
  * Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement) :
- * « Désactivée par l'équipe », un statut que seule l'équipe pose et lève, hors de tout pack ; la fermeture d'un compte,
+ * « Désactivée par l'équipe », un statut que seule l'équipe pose et lève ; la fermeture d'un compte,
  * qui désactive ses annonces et annule ses réservations à venir.
  */
 final class OfferModerationService implements MemberModeration
@@ -24,11 +24,10 @@ final class OfferModerationService implements MemberModeration
 
     public function __construct(private readonly BookingService $bookings) {}
 
-    /** Désactivée par l'équipe : hors des listes, de ses packs et des annonces éligibles ; son annonceur ne la change plus. */
+    /** Désactivée par l'équipe : hors des listes ; elle garde ses packs, sans pouvoir entrer dans un autre ; son annonceur ne change plus son statut. */
     public function deactivate(Offer $offer, ?User $by, ?int $reportId = null): void
     {
         DB::transaction(function () use ($offer, $by, $reportId): void {
-            $offer->leaveAllPacks();
             $offer->forceFill([
                 'status' => OfferStatusEnum::DEACTIVATED,
                 'deactivated_at' => now(),
@@ -38,7 +37,7 @@ final class OfferModerationService implements MemberModeration
         });
     }
 
-    /** Réactivée par l'équipe : de nouveau publiée, sans revenir dans un pack (son annonceur l'y remet s'il le veut). */
+    /** Réactivée par l'équipe : de nouveau publiée, dans les packs qu'elle a gardés. */
     public function reactivate(Offer $offer): void
     {
         $offer->forceFill(['status' => OfferStatusEnum::PUBLISHED, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivated_report_id' => null])->save();
@@ -57,6 +56,13 @@ final class OfferModerationService implements MemberModeration
         if ($offer !== null && ! $offer->isDeactivated()) {
             $this->deactivate($offer, $by, (int) $report->getKey());
         }
+    }
+
+    public function keepsPackPlace(int $offerId): bool
+    {
+        $pack = Offer::query()->withoutGlobalScopes()->find($offerId)?->subscriptionPack;
+
+        return $pack !== null && ($pack->isRunning() || $pack->awaitsPayment());
     }
 
     public function closeAccount(User $member, ?User $by): void

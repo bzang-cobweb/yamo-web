@@ -712,9 +712,8 @@ class Offer extends Model implements Conversable, HasMedia, Packable
 
     public function canHoldPackPlace(?string $type = null): bool
     {
-        // Une mise en avant, comme son pack de publication : repassée en brouillon, elle garde son pack, qui ne la montre
-        // que publiée (décision 2026-12-18-mise-en-avant-comme-abonnement-partenaire).
-        // Désactivée par l'équipe : hors des packs et des annonces éligibles (contrat 2026-12-21-mesures-d-un-signalement).
+        // Entrer dans un pack : publiée ou en brouillon. Archivée ou désactivée par l'équipe, elle n'entre plus dans aucun,
+        // mais garde ceux où elle est (décision 2026-12-22-statut-sans-effet-sur-les-packs).
         return $this->status !== OfferStatusEnum::ARCHIVED && $this->status !== OfferStatusEnum::DEACTIVATED;
     }
 

@@ -14,8 +14,11 @@ interface MemberModeration
     /** L'annonce signalée peut être désactivée : elle existe encore et ne l'est pas déjà. */
     public function canDeactivateReportedOffer(MemberReport $report): bool;
 
-    /** « Annonce désactivée » : l'annonce signalée passe au statut « Désactivée par l'équipe » et quitte ses packs. */
+    /** « Annonce désactivée » : l'annonce signalée passe au statut « Désactivée par l'équipe » ; elle garde ses packs. */
     public function deactivateReportedOffer(MemberReport $report, ?User $by): void;
+
+    /** Désactivée, l'annonce occupe-t-elle encore une place d'un pack en cours ou à payer ? Pour le dire à son annonceur. */
+    public function keepsPackPlace(int $offerId): bool;
 
     /** « Compte supprimé » : ses annonces désactivées, ses réservations à venir annulées et l'autre membre prévenu. */
     public function closeAccount(User $member, ?User $by): void;

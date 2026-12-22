@@ -147,7 +147,13 @@ Die Plätze auf dem Startbildschirm sind begrenzt. Gibt es mehr Hervorhebungen a
 
 ### Was sie vorzeitig beendet
 
-Ein Inserat, das archiviert, gelöscht oder von :app deaktiviert wird, weil es gegen diese Bedingungen verstößt, verlässt sein Paket und verliert seine Hervorhebung. Sein Platz im Paket wird für ein anderes Inserat frei. Die verbleibenden Tage der Hervorhebung werden nicht erstattet, es sei denn, das Gesetz verlangt es.
+Ein Inserat, das wieder zum Entwurf wird, archiviert oder von :app deaktiviert wird, weil es gegen diese Bedingungen verstößt, behält seinen Platz im Paket und seine Hervorhebung. Sie haben keine Wirkung, solange das Inserat nicht veröffentlicht ist, und ihre Laufzeit läuft weiter. Sie können das Inserat aus dem Paket entfernen, um seinen Platz einem anderen zu geben.
+
+Eine Hervorhebung kann nicht auf ein anderes Inserat oder einen anderen Partner übertragen werden.
+
+Ein gelöschtes Inserat verlässt sein Paket, in dem sein Platz frei wird, und verliert seine Hervorhebung.
+
+Die Tage, an denen ein Inserat nicht veröffentlicht ist, und die verbleibenden Tage einer verlorenen Hervorhebung werden nicht erstattet, es sei denn, das Gesetz verlangt es.
 
 Was mit Ihren Paketen geschieht, wenn Ihr Konto gesperrt oder gelöscht wird, steht in Abschnitt 13.
 

@@ -147,7 +147,13 @@ Places on the home screen are limited. When there are more promotions than place
 
 ### What ends it early
 
-A listing that is archived, deleted, or deactivated by :app because it does not comply with these terms leaves its pack and loses its promotion. Its place in the pack becomes free for another listing. The remaining days of the promotion are not refunded, unless the law requires it.
+A listing that is moved back to draft, archived, or deactivated by :app because it does not comply with these terms keeps its place in its pack and its promotion. They have no effect while the listing is not published, and their period keeps running. You can remove the listing from the pack to give its place to another one.
+
+A promotion cannot be moved to another listing or another partner.
+
+A deleted listing leaves its pack, where its place becomes free, and loses its promotion.
+
+The days during which a listing is not published, and the remaining days of a lost promotion, are not refunded, unless the law requires it.
 
 Section 13 explains what happens to your packs if your account is suspended or deleted.
 

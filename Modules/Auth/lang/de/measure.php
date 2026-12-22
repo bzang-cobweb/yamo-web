@@ -38,6 +38,8 @@ return [
         'closed' => "Nach Prüfung einer Meldung hat das Stay-Team Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'closed_without_report' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen.\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
     ],
+    // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'pack_kept' => 'Es behält seinen Platz in Ihrem Paket; Sie können es daraus entfernen, um ein anderes Inserat hinzuzufügen.',
     'ended' => [
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
         'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket läuft dort weiter, wo es angehalten wurde.|[2,*] Ihre Pakete laufen dort weiter, wo sie angehalten wurden.'],

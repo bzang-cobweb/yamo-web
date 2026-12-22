@@ -10,13 +10,12 @@ use Modules\Subscription\Support\SubscribableTypes;
 /**
  * Sa place dans un pack (contrat 2026-12-14-abonnements-packs), pour une cible `Packable` : la colonne
  * `subscription_pack_id` ; ses dates sont celles du pack (`DisplaysPackPeriod`, décision
- * 2026-12-17-periode-lue-sur-le-pack). Repassée en brouillon, elle garde sa place, sans être affichée (décision
- * 2026-12-14-brouillon-dans-un-pack) ; archivée ou supprimée, ou passée à un autre compte ou un autre pays, elle quitte
- * son pack : sa place se libère, elle n'a plus de période.
+ * 2026-12-17-periode-lue-sur-le-pack). Quel que soit son statut, elle garde sa place, sans être affichée si elle n'est pas
+ * publiée (décision 2026-12-22-statut-sans-effet-sur-les-packs) ; supprimée, ou passée à un autre compte ou un autre pays,
+ * elle quitte son pack : sa place se libère, elle n'a plus de période.
  *
  * Une offre a aussi ses packs de mise en avant, un par type, chacun sur sa colonne (`featured_pack_id`,
- * `boosted_pack_id` ; contrat 2026-12-18-mise-en-avant-par-packs) : elle les quitte de même, et aussi dès qu'elle ne peut
- * plus y avoir de place (`canHoldPackPlace($type)`).
+ * `boosted_pack_id` ; contrat 2026-12-18-mise-en-avant-par-packs) : elle les garde et les quitte de même.
  */
 trait HasSubscriptionPack
 {
@@ -24,12 +23,9 @@ trait HasSubscriptionPack
     {
         static::saved(function (self $target): void {
             foreach (app(SubscribableTypes::class)->packedTypesOf($target) as $type) {
-                if ($target->wasChanged('status') && ! $target->canHoldPackPlace($type)) {
-                    $target->leavePack($type);
-
-                    continue;
-                }
-                // Passée à un autre compte ou un autre pays (au back-office) : plus dans un pack de l'ancien.
+                // Son statut n'y touche pas : archivée ou désactivée, elle garde ses packs, qui ne la montrent que publiée
+                // (décision 2026-12-22-statut-sans-effet-sur-les-packs). Passée à un autre compte ou un autre pays : plus dans
+                // un pack de l'ancien ; le back-office ne le permet plus, un filet de sécurité.
                 if ($target->wasChanged(['user_id', 'country_id']) && ! $target->fitsItsPack($type)) {
                     $target->leavePack($type);
                 }

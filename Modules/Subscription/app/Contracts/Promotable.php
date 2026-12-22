@@ -15,7 +15,10 @@ interface Promotable extends Subscribable
     /** Le compte qui détient ses packs. */
     public function packHolderId(): ?int;
 
-    /** Peut-elle avoir une place dans un pack du type `$type` (son pack de publication par défaut) ? */
+    /**
+     * Peut-elle entrer dans un pack du type `$type` (son pack de publication par défaut) ? Déjà dedans, elle y reste quoi qu'il
+     * en soit (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+     */
     public function canHoldPackPlace(?string $type = null): bool;
 
     /** L'identifiant de son pack du type `$type` (son pack de publication par défaut), ou `null`. */

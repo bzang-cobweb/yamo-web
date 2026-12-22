@@ -136,6 +136,10 @@ abstract class OfferForm
                                     ->relationship('user', 'name')
                                     ->getOptionLabelFromRecordUsing(fn (User $user): string => $user->getFilamentName())
                                     ->searchable(['name', 'first_name', 'last_name', 'email'])
+                                    // Choisi à la création, il ne change plus, pour personne : un champ désactivé n'est pas
+                                    // enregistré (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+                                    ->disabled(fn (?Offer $record): bool => $record !== null)
+                                    ->helperText(fn (?Offer $record): ?string => $record === null ? null : __('offer::offer.fixed_on_edit'))
                                     ->required(),
                                 // Après le propriétaire : la catégorie, puis le type et le type de location (décision
                                 // 2026-11-25-offre-categorie-cameras).
@@ -169,6 +173,9 @@ abstract class OfferForm
                                     ->live()
                                     ->options(fn (): array => Country::options())
                                     ->searchable()
+                                    // De même.
+                                    ->disabled(fn (?Offer $record): bool => $record !== null)
+                                    ->helperText(fn (?Offer $record): ?string => $record === null ? null : __('offer::offer.fixed_on_edit'))
                                     ->required()),
                                 // L'adresse et son indication, dans `offer_addresses` (décision
                                 // 2026-11-19-contrat-adresse-offre-table) : sans adresse choisie, la ligne

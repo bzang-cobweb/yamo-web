@@ -38,6 +38,8 @@ return [
         'closed' => "After reviewing a report, the Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'closed_without_report' => "The Stay team closed your account for breaching our rules.\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
     ],
+    // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'pack_kept' => 'It keeps its place in your pack; you can remove it from there to add another listing.',
     'ended' => [
         'offer_deactivated' => ['label' => 'Listing reactivated', 'text' => 'Your listing “:title” is online again.'],
         'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack resumes where it stopped.|[2,*] Your packs resume where they stopped.'],

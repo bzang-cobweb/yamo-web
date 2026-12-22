@@ -56,7 +56,7 @@ class OfferMeasureApiTest extends TestCase
         return $this->withToken($user->createToken('iPhone')->plainTextToken)->withHeaders(['X-Country' => 'CM', 'Accept-Language' => 'fr'])->json($method, '/api/v1'.$uri, $data);
     }
 
-    public function test_a_deactivated_offer_is_locked_out_of_packs_and_only_the_team_reactivates_it(): void
+    public function test_a_deactivated_offer_keeps_its_packs_and_only_the_team_reactivates_it(): void
     {
         Notification::fake();
         $host = User::factory()->create(['locale' => 'fr']);
@@ -70,9 +70,9 @@ class OfferMeasureApiTest extends TestCase
         $this->assertTrue(app(MemberModeration::class)->canDeactivateReportedOffer($report));
         $measure = app(MemberMeasureService::class)->deactivateReportedOffer($report, null);
 
-        // Le statut, hors de son pack ; plus éligible ; plus ouvrable par les autres.
+        // Le statut ; elle garde sa mise en avant, sans pouvoir entrer dans un pack ; plus ouvrable par les autres.
         $offer->refresh();
-        $this->assertSame([OfferStatusEnum::DEACTIVATED, null], [$offer->status, $offer->featured_pack_id]);
+        $this->assertSame([OfferStatusEnum::DEACTIVATED, $pack->getKey()], [$offer->status, $offer->featured_pack_id]);
         $this->assertFalse($offer->canHoldPackPlace(Offer::FEATURED));
         $this->assertFalse(app(MemberModeration::class)->canDeactivateReportedOffer($report));
         $this->api($guest, 'GET', "/offers/{$offer->getKey()}")->assertNotFound();
@@ -105,14 +105,16 @@ class OfferMeasureApiTest extends TestCase
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');
         $this->assertSame(['Annonce désactivée · Informations fausses', 'Studio à Bonapriso', 'Désactivée', 'Écrire'], [$page['title'], $page['type_label'], $page['tag']['label'], $page['link_label']]);
         $this->assertStringContainsString('Une annonce doit dire vrai', $page['history'][0]['message']);
+        // Elle est dans un pack en cours : il peut l'en retirer.
+        $this->assertStringEndsWith("Elle garde sa place dans votre pack ; vous pouvez l'en retirer pour y mettre une autre annonce.", $page['history'][0]['message']);
         // Menu ⋮ : « Voir l'annonce », sa page de « Mes annonces », comme sa carte.
         $this->assertSame([["Voir l'annonce", OfferSpaceMenu::link($offer)]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
 
-        // L'équipe la réactive : publiée, hors pack, et le fil le dit.
+        // L'équipe la réactive : publiée, toujours à la une, et le fil le dit.
         app(OfferModerationService::class)->reactivate($offer);
         app(MemberMeasureService::class)->offerReactivated((int) $offer->getKey());
         $offer->refresh();
-        $this->assertSame([OfferStatusEnum::PUBLISHED, null], [$offer->status, $offer->featured_pack_id]);
+        $this->assertSame([OfferStatusEnum::PUBLISHED, $pack->getKey(), true], [$offer->status, $offer->featured_pack_id, $offer->isFeatured()]);
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');
         $this->assertSame(['Réactivée', 'Votre annonce « Studio à Bonapriso » est de nouveau en ligne.'], [$page['tag']['label'], end($page['history'])['message']]);
         $this->assertSame(1, MemberMeasure::query()->count());
@@ -230,9 +232,10 @@ class OfferMeasureApiTest extends TestCase
         $pending = Booking::factory()->for($guest)->for($offer)->create(['status' => BookingStatusEnum::PENDING, 'check_in' => today()->addDays(20), 'check_out' => today()->addDays(22)]);
         $this->assertSame($rule, $this->api($guest, 'GET', '/forms/offer.booking.edit?record='.$pending->getKey())->assertOk()->json('data.notice'));
         $this->assertStringStartsWith("Vous pourrez l'annuler", $form['description']);
-        // Pas d'aide sous le statut de l'annonce (demande du 2026-12-22) : la consigne est au message de « Publier ».
+        // Sous le statut de l'annonce, pas de consigne de paiement (demande du 2026-12-22), elle est au message de « Publier » :
+        // seulement ce qu'elle garde (décision 2026-12-22-statut-sans-effet-sur-les-packs).
         $field = collect($this->api($host, 'GET', '/forms/offer.offer?record='.$offer->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'status');
-        $this->assertNull($field['help']);
+        $this->assertSame(__('offer::offer.status_keeps.pack', [], 'fr'), $field['help']);
     }
 
     public function test_closing_an_account_cancels_upcoming_bookings_and_deactivates_offers(): void

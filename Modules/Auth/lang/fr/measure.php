@@ -40,6 +40,8 @@ return [
         'closed' => "Après examen d'un signalement, l'équipe Stay a fermé votre compte pour manquement à nos règles : « :reason ».\n\n:rule\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
         'closed_without_report' => "L'équipe Stay a fermé votre compte pour manquement à nos règles.\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
     ],
+    // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+    'pack_kept' => "Elle garde sa place dans votre pack ; vous pouvez l'en retirer pour y mettre une autre annonce.",
     // La fin d'une mesure.
     'ended' => [
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'text' => 'Votre annonce « :title » est de nouveau en ligne.'],

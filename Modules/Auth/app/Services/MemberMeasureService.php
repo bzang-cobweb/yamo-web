@@ -47,14 +47,20 @@ final class MemberMeasureService
         return DB::transaction(function () use ($report, $by, $alert): MemberMeasure {
             app(MemberModeration::class)->deactivateReportedOffer($report, $by);
 
-            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, $alert, $report->offer_id);
+            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, $alert, $report->offer_id, $this->packNote($report->reported, (int) $report->offer_id));
         });
     }
 
     /** Le fil d'une annonce que l'équipe vient de désactiver d'elle-même (module Offer). */
     public function offerDeactivated(User $owner, int $offerId, MemberReportReasonEnum $reason, ?User $by): MemberMeasure
     {
-        return $this->issue($owner, MemberMeasure::OFFER_DEACTIVATED, $reason, null, $by, offerId: $offerId);
+        return $this->issue($owner, MemberMeasure::OFFER_DEACTIVATED, $reason, null, $by, offerId: $offerId, note: $this->packNote($owner, $offerId));
+    }
+
+    /** Une annonce désactivée qui occupe encore une place dans un pack : le dire, il peut l'en retirer (décision 2026-12-22-statut-sans-effet-sur-les-packs). */
+    private function packNote(?User $owner, int $offerId): string
+    {
+        return app(MemberModeration::class)->keepsPackPlace($offerId) ? (string) __('auth::measure.pack_kept', [], $owner?->preferredLocale()) : '';
     }
 
     /** L'annonce réactivée par l'équipe : la fin de sa mesure dans le même fil, et une alerte selon ses préférences. */

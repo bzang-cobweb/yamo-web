@@ -354,7 +354,27 @@ class OfferForm extends Form
     /** Désactivée par l'équipe : le statut en lecture seule, et pourquoi. */
     private function status(?Offer $offer, Field $field): Field
     {
-        return $offer?->isDeactivated() === true ? $field->readonly()->help(__('offer::offer.deactivated_help')) : $field;
+        if ($offer?->isDeactivated() === true) {
+            return $field->readonly()->help(__('offer::offer.deactivated_help'));
+        }
+        $keeps = $offer === null ? null : $this->keptWithStatus($offer);
+
+        return $keeps === null ? $field : $field->help(__('offer::offer.status_keeps.'.$keeps));
+    }
+
+    /** Ce qui court encore quand elle n'est plus publiée : son pack, une mise en avant, les deux ; sinon `null`. */
+    private function keptWithStatus(Offer $offer): ?string
+    {
+        $pack = $offer->subscriptionPack?->isRunning() === true;
+        $promotion = $offer->isFeatured() || $offer->isBoosted();
+        if ($pack && $promotion) {
+            return 'both';
+        }
+        if ($pack) {
+            return 'pack';
+        }
+
+        return $promotion ? 'promotion' : null;
     }
 
     private function fixedIfPublished(Field $field): Field
