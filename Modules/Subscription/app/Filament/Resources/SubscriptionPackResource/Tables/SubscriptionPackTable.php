@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
+use Modules\Location\Models\Country;
 use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource;
@@ -86,6 +87,15 @@ abstract class SubscriptionPackTable
                     ->label(__('subscription::subscription.fields.type'))
                     ->options(fn (): array => SubscriptionPack::query()->distinct()->pluck('type')
                         ->mapWithKeys(fn (string $type): array => [$type => self::typeName($type)])
+                        ->sort()
+                        ->all()),
+                // Les pays qui ont un pack, même désactivés depuis (« ajouter filtre pays dans packs »).
+                SelectFilter::make('country_id')
+                    ->label(__('subscription::subscription.plans.country'))
+                    ->options(fn (): array => Country::query()
+                        ->whereIn('id', SubscriptionPack::query()->select('country_id'))
+                        ->get()
+                        ->mapWithKeys(fn (Country $country): array => [$country->getKey() => $country->label()])
                         ->sort()
                         ->all()),
                 SelectFilter::make('user_id')

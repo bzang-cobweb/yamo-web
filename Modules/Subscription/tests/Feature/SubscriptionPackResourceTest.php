@@ -86,6 +86,8 @@ class SubscriptionPackResourceTest extends AuthFilamentTestCase
         // Le filtre dit ce que contient le pack, jamais « Pack ».
         $this->assertSame(['offer' => 'Annonce', 'partner' => 'Partenaire'], $list()->instance()->getTable()->getFilter('type')->getOptions());
         $list()->filterTable('type', 'partner')->assertCanSeeTableRecords([$partnerPack])->assertCountTableRecords(1);
+        // Par pays : chaque pack a ici le sien.
+        $list()->filterTable('country_id', $running->country_id)->assertCanSeeTableRecords(SubscriptionPack::query()->where('country_id', $running->country_id)->get())->assertCanNotSeeTableRecords(SubscriptionPack::query()->where('country_id', '!=', $running->country_id)->get());
         $list()->filterTable('user_id', $running->user_id)->assertCanSeeTableRecords([$running])->assertCountTableRecords(1);
         $list()->searchTable('maisons')->assertCanSeeTableRecords([$running])->assertCountTableRecords(1);
         $list()->searchTable('ménagement')->assertCanSeeTableRecords([$partnerPack])->assertCountTableRecords(1);

@@ -100,7 +100,7 @@ l'accueil, sur les 30 derniers jours.
 | Abonnements membres | chaque achat et chaque renouvellement | les paiements en attente |
 
 **La liste des packs** se cherche par nom de pack, de partenaire ou de membre. Elle se filtre par état (en cours, paiement en
-attente, refusé, terminé, en pause), par type, par membre, ou sur les messages sans réponse.
+attente, refusé, terminé, en pause), par type, par pays, par membre, ou sur les messages sans réponse.
 
 **La fiche d'un pack** montre :
 
