@@ -134,13 +134,23 @@ class MyPacksTest extends TestCase
         $this->assertSame(['name', 'payment', 'offers', 'messages'], array_values(array_intersect(['name', 'payment', 'offers', 'messages'], $links->keys()->all())));
         $this->assertSame(['subscription.pack.rename', (string) $pack->getKey(), 'sheet'], [$links['name']['form'], $links['name']['record'], $links['name']['opens_in']]);
         $this->assertSame(['subscription.pack.payment', 'sheet'], [$links['payment']['form'], $links['payment']['opens_in']]);
-        // Gratuit : « Gratuit » sans lien, rien à payer (« page pack pas de lien sur le bloc paiement si pack gratuit »).
+        // Gratuit : « Gratuit · 2 mois » sans lien, rien à payer (« page pack pas de lien sur le bloc paiement si pack gratuit »).
         $free = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 2, 'max_items' => 1, 'price' => 0]);
         $service = app(SubscriptionService::class);
         $service->validate($service->buyPack((int) $owner->getKey(), $free, $owner), null);
         $freePack = SubscriptionPack::query()->latest('id')->firstOrFail();
         $payment = collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$freePack->getKey())->json('data'))->firstWhere('key', 'payment');
-        $this->assertSame(['Gratuit', true, null], [$payment['description'], $payment['info'] ?? null, $payment['form'] ?? null]);
+        $this->assertSame(['Gratuit · 2 mois', true, null], [$payment['description'], $payment['info'] ?? null, $payment['form'] ?? null]);
+        // Sa carte dans « Mes packs » aussi.
+        $prices = array_column($this->api($owner, 'GET', '/api/v1/lists/subscription.packs.mine')->assertOk()->json('data.items'), 'highlight');
+        $this->assertContains('Gratuit · 2 mois', $prices);
+        // Prolongé par une formule payante : son paiement à faire s'ouvre, puis son prix.
+        $paid = Subscription::factory()->create(['type' => 'offer', 'country_id' => $this->cameroon->getKey(), 'months' => 1, 'max_items' => 1, 'price' => 3000]);
+        $renewal = $service->request($freePack->fresh(), $paid, $owner);
+        $row = fn (): array => collect($this->api($owner, 'GET', '/api/v1/auth/me/menu/pack.'.$freePack->getKey())->json('data'))->firstWhere('key', 'payment');
+        $this->assertSame(['Gratuit · 2 mois', 'subscription.pack.payment'], [$row()['description'], $row()['form'] ?? null]);
+        $service->validate($renewal, null);
+        $this->assertSame(['3 000 FCFA / mois', 'subscription.pack.payment'], [preg_replace('/\s/u', ' ', $row()['description']), $row()['form'] ?? null]);
         $this->assertSame(['offer.pack', ['pack' => (string) $pack->getKey()], '1/3 annonces'], [$links['offers']['list'], $links['offers']['filter'], $links['offers']['description']]);
         // Pas de bouton en bas : « Ajouter des offres » est sur « Offres » (« déplacer le bouton ajouter des offres dans
         // pack -> offres »).

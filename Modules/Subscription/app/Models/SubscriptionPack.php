@@ -516,12 +516,22 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->latest('processed_at')->latest('id')->first() ?? $this->purchase();
     }
 
-    /** Le prix par mois de sa formule actuelle : « 1 500 FCFA / mois », « Gratuit » ; sans achat connu, `null`. */
+    /**
+     * Le prix par mois de sa formule actuelle, sur sa carte et sa page : « 1 500 FCFA / mois », « Gratuit · 6 mois » (décision
+     * 2026-12-23-page-pack-gratuit-avec-sa-duree) ; sans achat connu, `null`.
+     */
     public function priceLabel(?string $locale = null): ?string
     {
         $purchase = $this->currentPurchase();
 
-        return $purchase === null ? null : self::monthlyPrice($purchase, $locale);
+        if ($purchase === null) {
+            return null;
+        }
+        $price = self::monthlyPrice($purchase, $locale);
+
+        return (int) $purchase->amount === 0
+            ? $price.' · '.trans_choice('subscription::subscription.months', $purchase->months, ['count' => $purchase->months], $locale)
+            : $price;
     }
 
     /**
