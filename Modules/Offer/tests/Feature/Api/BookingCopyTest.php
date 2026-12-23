@@ -158,17 +158,19 @@ class BookingCopyTest extends TestCase
             return count(DB::getQueryLog());
         };
         $reviews = fn () => app(ReviewsToGive::class)->asMember($this->guest);
+        $list = fn () => $this->api($this->guest, 'GET', '/lists/offer.my_reviews?filter[role]=client&filter[view]=pending')->assertOk();
         $table = fn () => BookingResource::getEloquentQuery()->with('user')->get()->each(fn (Booking $booking): string => $booking->offerTitle('fr'));
         $this->stay(BookingStatusEnum::ACCEPTED, -10);
         $this->stay(BookingStatusEnum::ACCEPTED, -20);
         // Un premier passage remplit les caches (droits, pays) : seules comptent les requêtes par réservation.
         $reviews();
         $table();
-        [$fewReviews, $fewRows] = [$count($reviews), $count($table)];
+        $list();
+        [$fewReviews, $fewRows, $fewCards] = [$count($reviews), $count($table), $count($list)];
         foreach (range(3, 8) as $n) {
             $this->stay(BookingStatusEnum::ACCEPTED, -10 * $n);
         }
-        $this->assertSame([$fewReviews, $fewRows], [$count($reviews), $count($table)]);
+        $this->assertSame([$fewReviews, $fewRows, $fewCards], [$count($reviews), $count($table), $count($list)]);
     }
 
     public function test_a_finished_stay_is_reviewed_whatever_became_of_the_offer(): void

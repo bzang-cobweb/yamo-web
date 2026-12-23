@@ -158,7 +158,7 @@ class OfferRemovalTest extends TestCase
         $this->offer->delete();
 
         $dates = ['check_in' => today()->addDays(12)->toDateString(), 'check_out' => today()->addDays(14)->toDateString(), 'guests' => 1];
-        foreach ([fn () => app(BookingService::class)->answer($loaded, true), fn () => app(BookingService::class)->answer($loaded, false, 'Non'), fn () => app(BookingService::class)->update($loaded, $dates)] as $late) {
+        foreach ([fn () => app(BookingService::class)->answer($loaded, true), fn () => app(BookingService::class)->answer($loaded, false, 'Non'), fn () => app(BookingService::class)->update($loaded, $dates), fn () => app(BookingService::class)->cancel($loaded)] as $late) {
             try {
                 $late();
                 $this->fail('La réservation est déjà refusée.');

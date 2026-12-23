@@ -329,6 +329,11 @@ class BookingService
         $message = trim((string) $message);
 
         return DB::transaction(function () use ($booking, $message): Booking {
+            // Relue verrouillée : refusée d'office entre-temps, l'annonce étant retirée, elle le reste.
+            $status = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
+            if (! in_array($status, [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED], true)) {
+                throw ValidationException::withMessages(['message' => __('offer::booking.not_cancellable')]);
+            }
             // Le message joint, pour le propriétaire (décision 2026-11-21-annuler-depuis-le-detail).
             $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message === '' ? null : $message])->save();
             $this->step($booking, $booking->user, 'cancelled', $message === '' ? null : $message);

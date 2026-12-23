@@ -112,6 +112,7 @@ class MyReviewsListing extends BookingListing
                 'offer' => fn ($offer) => $offer->with(['media', 'address', 'country', 'user'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier()),
                 'user',
                 'host',
+                'country',
                 'address',
                 'offerReview',
                 'guestReview',
