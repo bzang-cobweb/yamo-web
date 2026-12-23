@@ -418,7 +418,7 @@ return [
         'offer_featured' => [
             'label' => 'Featured',
             'title' => 'Featured subscription',
-            'intro' => 'Your listing appears in the “Featured” block of the home page and at the top of the search for its duration. This subscription is for this listing only: it cannot be moved to another one. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
+            'intro' => 'Your listing appears in the “Featured” block of the home page and at the top of the search for its duration. This subscription is for this listing only: it cannot be moved to another one. Your listing must be published and displayed (in a running pack) to be promoted. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
             // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
             // 2026-12-19-mise-en-avant-explication).
             'details' => "With this subscription, your listing is promoted for the whole period you choose:\n• it appears in the “Featured” block at the top of the home page, seen by every visitor in its country; the listings in this block are drawn at random from the featured ones each time it is shown: when there are more of them than places, yours is not there every time;\n• it comes first in search results, ahead of other listings.\nThis subscription is for this listing only: it cannot be moved to another one.\nYour listing must be published and displayed (in a running pack) to be promoted.\nA paid plan is paid outside the app with its reference, and the promotion starts as soon as the payment is received.",
@@ -428,7 +428,7 @@ return [
         'offer_boosted' => [
             'label' => 'Featured in the region',
             'title' => 'Featured in the region subscription',
-            'intro' => "Your listing comes first in its region's carousel on the home page and in search results in its region, after the “Featured” listings, for its duration. This subscription is for this listing only: it cannot be moved to another one. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.",
+            'intro' => "Your listing comes first in its region's carousel on the home page and in search results in its region, after the “Featured” listings, for its duration. This subscription is for this listing only: it cannot be moved to another one. Your listing must be published and displayed (in a running pack) to be promoted. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.",
             // Le bloc « Aucun abonnement pour l'instant » de sa page : à quoi sert l'abonnement, en détail (décision
             // 2026-12-19-mise-en-avant-explication).
             'details' => "With this subscription, your listing is promoted in its region for the whole period you choose:\n• it comes first in its region's carousel on the home page, the one visitors looking in that region see;\n• it comes first in search results in its region, right after the “Featured” listings;\n• it stays ahead of the region's other listings; featured listings are drawn at random among themselves each time it is shown: when there are more of them than places, yours is not there every time.\nThis subscription is for this listing only: it cannot be moved to another one.\nYour listing must be published and displayed (in a running pack) to be promoted.\nA paid plan is paid outside the app with its reference, and the promotion starts as soon as the payment is received.",
@@ -438,7 +438,7 @@ return [
         'partner_featured' => [
             'label' => 'Featured',
             'title' => 'Featured subscription',
-            'intro' => 'Your partner comes first in the home page partner carousel and on the “Partners” page for its duration. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
+            'intro' => 'Your partner comes first in the home page partner carousel and on the “Partners” page for its duration. It must be displayed (its subscription running) to be promoted. A paid plan is settled outside the app; the promotion starts or is extended as soon as the payment is received.',
             // What the subscription is for, in detail, above its plans (contract 2026-12-20-partenaire-en-vedette).
             'details' => "With this subscription, your partner is promoted for the whole period you choose:\n• it comes first in the home page partner carousel, seen by every visitor in its country; featured partners are drawn at random among themselves each time it is shown: when there are more of them than places, yours is not there every time;\n• it comes first on the “Partners” page.\nIt must be displayed (its subscription running) to be promoted.\nA paid plan is paid outside the app with its reference, and the promotion starts as soon as the payment is received.",
             'buy' => 'Feature',

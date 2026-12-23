@@ -252,6 +252,13 @@ class OfferPromotionPackTest extends TestCase
         $pack = SubscriptionPack::query()->where('type', Offer::FEATURED)->sole();
         $this->travelTo($pack->expires_at->copy()->subDay());
         $this->assertStringContainsString($only, $form());
+        // À la prolongation aussi : elle n'est mise en avant que publiée et dans un pack en cours ; un partenaire, affiché.
+        $this->assertStringContainsString('Votre annonce doit être publiée et affichée (dans un pack en cours)', $form());
+        foreach (['fr' => ['publiée et affichée', 'Il doit être affiché'], 'en' => ['published and displayed', 'It must be displayed'], 'de' => ['veröffentlicht und angezeigt', 'Er muss angezeigt sein']] as $locale => [$offerText, $partnerText]) {
+            foreach ([Offer::FEATURED => $offerText, Offer::BOOSTED => $offerText, 'partner_featured' => $partnerText] as $type => $text) {
+                $this->assertStringContainsString($text, __("subscription::subscription.promotion.$type.intro", [], $locale));
+            }
+        }
         foreach (['en' => 'for this listing only', 'de' => 'nur für dieses Inserat'] as $locale => $text) {
             foreach (Offer::PROMOTION_TYPES as $type) {
                 $this->assertStringContainsString($text, __("subscription::subscription.promotion.$type.details", [], $locale));
