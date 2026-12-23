@@ -31,7 +31,7 @@ nulle part.
 
 Pour un partenaire, le membre qui a fait une demande reste noté sur cette demande, rien de plus. Retiré ou parti, il ne gère
 plus les packs et ne lit plus les fils du partenaire avec l'équipe ; ses messages y restent. Redevenu simple membre, il
-lit encore, sans gérer. Sans aucun administrateur, un pack court jusqu'à sa fin, sans rappel.
+lit encore, sans gérer. Sans aucun administrateur, un pack court jusqu'à sa fin ; les simples membres reçoivent ses rappels.
 
 ### Ce que peut un simple membre d'un partenaire
 
@@ -46,8 +46,11 @@ Un partenaire a des **administrateurs**, qui décident, et de **simples membres*
 | En vedette, avec son paiement et son fil | pareil, une fois qu'un administrateur l'a prise | il prend, prolonge, annule, supprime aussi |
 | Historique, statistiques, page publique | il les voit | il les voit |
 
-Un simple membre n'est jamais averti d'un paiement ni d'un rappel : un seul administrateur l'est. Il lit le message en ouvrant le
-fil. Au back-office, « Membre » ou « Administrateur » suit le nom de celui qui écrit.
+**Tous ceux qui lisent un fil du partenaire (validation, abonnement, mise en vedette) sont avertis** de chaque ajout, simples
+membres compris, par e-mail et SMS selon les réglages de chacun : paiement demandé, validé ou refusé, prolongation annulée, rappel,
+jours ajoutés, changement de statut, modification, nouveau membre, réponse de l'équipe, message d'un autre membre. Seul celui qui
+agit ne l'est pas. L'équipe l'est aussi d'un message, d'une demande et d'une annulation ; ses comptes choisis dans les réglages
+doivent avoir un e-mail ou un téléphone vérifié pour recevoir quelque chose. Au back-office, « Membre » ou « Administrateur » suit le nom de celui qui écrit.
 
 ## Où apparaît une mise en avant
 
@@ -102,13 +105,13 @@ prolongation » de la page du pack, de la mise en avant ou de l'abonnement du pa
   le pack terminé, avec une nouvelle référence.
 - L'équipe retrouve la demande avec le statut « Annulé » ; elle ne peut plus la valider. Si le membre avait payé quand même, elle
   lui rend les jours avec « Ajouter des jours ».
-- Une étape « Prolongation annulée » s'écrit dans le fil du pack ; aucun e-mail ni SMS ne part.
+- Une étape « Prolongation annulée » s'écrit dans le fil du pack ; l'équipe en est avertie et, pour un partenaire, ses autres membres.
 
 ### Les rappels
 
-Chaque matin à 10 h, un message part à **une seule personne** par pack : celle qui a pris le dernier abonnement, sinon une autre
-qui le gère. Il part par e-mail et SMS selon son réglage « Rappels », et s'écrit toujours dans le fil du pack, même si elle a
-coupé les deux :
+Chaque matin à 10 h, un message part à **tous ceux qui lisent le fil** du pack : son détenteur, ou tous les membres du partenaire.
+Il part par e-mail et SMS selon le réglage « Rappels » de chacun, et s'écrit toujours dans le fil, même pour qui a coupé les
+deux. Seuls ceux qui gèrent le pack y lisent qu'ils peuvent le prolonger :
 
 | Message | Quand |
 |---|---|

@@ -33,10 +33,10 @@ class SubscriptionNotification extends Notification implements ShouldQueue
 
     public const REFUSED = 'refused';
 
-    /** Une étape de la conversation seulement : elle n'est jamais envoyée. */
+    /** Une prolongation impayée annulée par un membre : aux autres et à l'équipe. */
     public const CANCELLED = 'cancelled';
 
-    public function __construct(public readonly UserSubscription $subscription, public readonly string $event)
+    public function __construct(public readonly UserSubscription $subscription, public readonly string $event, public readonly bool $forTeam = false)
     {
         $this->afterCommit();
     }
@@ -118,6 +118,10 @@ class SubscriptionNotification extends Notification implements ShouldQueue
             'date' => $subscription->expires_at?->copy()->locale($locale)->isoFormat('LL') ?? '',
             'reason' => (string) $subscription->refusal_reason,
         ];
+        // Une demande, à l'équipe : le paiement à recevoir, et de qui (décision 2026-12-23-tout-lecteur-du-fil-averti).
+        if ($this->forTeam && $this->event === self::REQUESTED) {
+            return (string) __('subscription::subscription.notify.requested.body_team', [...$replace, 'name' => (string) $subscription->user?->full_name], $locale);
+        }
         // L'abonnement en tête, sa durée et son prix (décision 2026-12-04-notification-abonnement).
         $plan = (string) __('subscription::subscription.notify.plan', [
             'duration' => $replace['duration'],

@@ -179,11 +179,10 @@ class SubscriptionTest extends TestCase
         // 2026-12-18-fil-voir-le-partenaire et 2026-12-18-fil-paiement-comme-la-page).
         $this->assertSame(['partner_page', 'Voir le partenaire', '/pages/partner.'.$partner->getKey()], [$thread()[0]['key'], $thread()[0]['label'], $thread()[0]['link']]);
         $this->assertSame('/forms/subscription.pack.payment?record='.$partner->fresh()->subscription_pack_id, collect($thread())->firstWhere('key', 'info')['link']);
-        // Ses administrateurs sont prévenus ; pas un simple membre.
         Notification::assertSentToTimes($admin, SubscriptionNotification::class, 1);
-        Notification::assertNotSentTo($member, SubscriptionNotification::class);
-        // Un deuxième administrateur : pas d'alerte à lui, mais il lit la conversation ; le simple membre, non (décision
-        // 2026-12-04-fil-abonnement-partenaire-a-part).
+        // Tous ceux qui lisent le fil sont prévenus, un simple membre aussi (décision 2026-12-23-tout-lecteur-du-fil-averti).
+        Notification::assertSentToTimes($member, SubscriptionNotification::class, 1);
+        // Un deuxième administrateur, arrivé après la demande : pas d'alerte, mais il lit la conversation.
         $second = $this->member();
         $partner->users()->attach($second->getKey(), ['is_admin' => true]);
         Notification::assertNotSentTo($second, SubscriptionNotification::class);

@@ -61,7 +61,7 @@ final class PackReminderService
             default => null,
         };
 
-        return $event !== null && ! $pack->isPaused() && $this->concernsSomething($pack) && $this->recipient($pack) !== null ? $event : null;
+        return $event !== null && ! $pack->isPaused() && $this->concernsSomething($pack) && $pack->reachableReaders()->isNotEmpty() ? $event : null;
     }
 
     /** L'envoie ; il vaut celui du matin, qui ne repart pas pour la même fin ou le même achat. */
@@ -82,17 +82,18 @@ final class PackReminderService
         return $this->lastSentAt($pack)?->isToday() === true;
     }
 
-    /** Le texte tel que le membre le recevra, dans sa langue. */
+    /** Le texte du fil, tel que le reçoit celui qui gère le pack, dans sa langue. */
     public function preview(SubscriptionPack $pack): string
     {
         $event = $this->manualEvent($pack);
 
-        return $event === null ? '' : PackReminderText::body($pack, $event, $this->localeOf($this->recipient($pack)));
+        return $event === null ? '' : PackReminderText::body($pack, $event, $this->threadLocale($pack));
     }
 
-    public function recipientName(SubscriptionPack $pack): string
+    /** À qui il part : tous ceux qui lisent le fil. @return list<string> */
+    public function recipientNames(SubscriptionPack $pack): array
     {
-        return (string) $this->recipient($pack)?->getFilamentName();
+        return $pack->reachableReaders()->map(fn (User $reader): string => $reader->getFilamentName())->all();
     }
 
     /** Le dernier rappel envoyé, du matin ou de l'équipe. */
@@ -125,11 +126,11 @@ final class PackReminderService
 
     private function deliver(SubscriptionPack $pack, string $event): bool
     {
-        $recipient = $this->recipient($pack);
-        if ($recipient === null) {
+        $reachable = $pack->reachableReaders();
+        if ($reachable->isEmpty()) {
             return false;
         }
-        $text = PackReminderText::body($pack, $event, $this->localeOf($recipient));
+        $text = PackReminderText::body($pack, $event, $this->threadLocale($pack));
         if ($text === '') {
             return false;
         }
@@ -141,16 +142,22 @@ final class PackReminderService
             $event,
             $text,
             array_filter(['subscription_id' => $pack->subscriptions()->max('id')]),
-            [$recipient],
+            $pack->threadReaders(),
         );
-        $recipient->notify(new PackReminder($pack, $event, $text));
+        // À chacun dans sa langue ; « Vous pouvez le prolonger » seulement à qui le peut.
+        $managers = $pack->subscriptionOwners()->map(fn (User $owner): int => (int) $owner->getKey());
+        $reachable->each(fn (User $reader) => $reader->notify(new PackReminder(
+            $pack,
+            $event,
+            PackReminderText::body($pack, $event, $reader->preferredLocale() ?? (string) config('app.locale'), $managers->contains((int) $reader->getKey())),
+        )));
 
         return true;
     }
 
-    private function localeOf(?User $recipient): string
+    private function threadLocale(SubscriptionPack $pack): string
     {
-        return $recipient?->preferredLocale() ?? (string) config('app.locale');
+        return $pack->contact(suspended: true)?->preferredLocale() ?? (string) config('app.locale');
     }
 
     private function alreadySent(SubscriptionPack $pack, string $event): bool
@@ -185,10 +192,5 @@ final class PackReminderService
         return $target instanceof OwnsPack
             ? $target->isPublishedForDisplay()
             : ! $target instanceof Promotable || $target->canHoldPackPlace($pack->type);
-    }
-
-    private function recipient(SubscriptionPack $pack): ?User
-    {
-        return $pack->contact();
     }
 }

@@ -34,7 +34,7 @@ class MemberReportController
             'reason' => $data['reason'],
             'message' => trim((string) $data['message']),
         ]);
-        app(MemberReportThreadService::class)->open($report);
+        app(MemberReportThreadService::class)->start($report);
 
         return response()->noContent();
     }

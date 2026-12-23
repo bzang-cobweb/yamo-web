@@ -291,7 +291,7 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->assertSame($newcomer->getKey(), PartnerInvitation::query()->value('user_id'));
     }
 
-    public function test_the_admins_are_told_when_an_invitee_accepts(): void
+    public function test_every_member_is_told_when_an_invitee_accepts(): void
     {
         $inviter = $this->member();
         $otherAdmin = $this->member();
@@ -305,17 +305,16 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         Notification::fake();
         $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'accept'])->assertNoContent();
 
-        // Celui qui a invité seul, par ses canaux ; ni l'autre administrateur, ni le membre, ni l'invité (décision
-        // 2026-12-13-nouveau-membre-dans-le-fil).
+        // Tous ceux qui lisent le fil, sauf l'invité lui-même (décision 2026-12-23-tout-lecteur-du-fil-averti).
         Notification::assertSentTo($inviter, PartnerMemberJoined::class, fn (PartnerMemberJoined $joined): bool => $joined->toMail($inviter)->introLines === ['Awa Ngono a rejoint « Peinture Akwa » sur invitation de '.$inviter->full_name.'.']);
-        Notification::assertNotSentTo([$otherAdmin, $member, $invitee], PartnerMemberJoined::class);
-        // L'étape « Nouveau membre » dans la conversation de validation, de l'invité, non lue chez celui qui a invité seul
-        // (décision 2026-12-09-contrat-sans-notifications).
+        Notification::assertSentTo([$otherAdmin, $member], PartnerMemberJoined::class);
+        Notification::assertNotSentTo($invitee, PartnerMemberJoined::class);
+        // L'étape « Nouveau membre » dans la conversation de validation, de l'invité, non lue chez les autres.
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $joined = $conversation->messages()->where('event', 'member_joined')->sole();
         $this->assertSame((int) $invitee->getKey(), (int) $joined->user_id);
         $unread = fn (User $user): int => (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
-        $this->assertSame([1, 0, 0], [$unread($inviter), $unread($otherAdmin), $unread($member)]);
+        $this->assertSame([1, 1, 1], [$unread($inviter), $unread($otherAdmin), $unread($member)]);
         // Tous les membres lisent dans le fil « Nouveau membre » et sa phrase, le nouveau membre compris.
         foreach ([$member, $otherAdmin, $invitee] as $reader) {
             $row = collect($this->api($reader, 'GET', '/conversations/'.$conversation->uuid)->json('data.history'))->firstWhere('id', (string) $joined->getKey());
@@ -342,21 +341,22 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         Notification::fake();
         $this->api($invitee, 'POST', '/partner-invitations/'.$invitation->getKey().'/answer', ['answer' => 'decline'])->assertNoContent();
 
-        // Celui qui a invité seul ; pas d'« a rejoint ».
+        // Tous les membres ; pas d'« a rejoint ».
         Notification::assertSentTo($inviter, PartnerMemberDeclined::class, fn (PartnerMemberDeclined $declined): bool => $declined->toMail($inviter)->introLines === ['Awa Ngono a refusé de rejoindre « Peinture Akwa ».']
             && $declined->toSms($inviter) === config('app.name').' : Awa Ngono a refusé de rejoindre « Peinture Akwa ».');
-        Notification::assertNotSentTo([$otherAdmin, $member, $invitee], PartnerMemberDeclined::class);
+        Notification::assertSentTo([$otherAdmin, $member], PartnerMemberDeclined::class);
+        Notification::assertNotSentTo($invitee, PartnerMemberDeclined::class);
         Notification::assertNotSentTo($inviter, PartnerMemberJoined::class, fn ($notification): bool => ! $notification instanceof PartnerMemberDeclined);
-        // L'étape « Invitation refusée » dans le fil, de l'invité, non lue chez celui qui a invité seul.
+        // L'étape « Invitation refusée » dans le fil, de l'invité, non lue chez tous les membres.
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $declined = $conversation->messages()->where('event', 'member_declined')->sole();
         $this->assertSame((int) $invitee->getKey(), (int) $declined->user_id);
         $this->assertSame('Invitation refusée', $partner->conversationStepLabel($declined));
-        // Les membres lisent sa phrase dans le fil.
+        // Les membres lisent sa phrase dans le fil ; ouvert, il est lu.
         $row = collect($this->api($member, 'GET', '/conversations/'.$conversation->uuid)->json('data.history'))->firstWhere('id', (string) $declined->getKey());
         $this->assertSame('Awa Ngono a refusé de rejoindre « Peinture Akwa ».', $row['message']);
         $unread = fn (User $user): int => (int) $conversation->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
-        $this->assertSame([1, 0, 0], [$unread($inviter), $unread($otherAdmin), $unread($member)]);
+        $this->assertSame([1, 1, 0], [$unread($inviter), $unread($otherAdmin), $unread($member)]);
         $this->assertFalse($partner->isAdministeredBy($invitee->getKey()));
     }
 

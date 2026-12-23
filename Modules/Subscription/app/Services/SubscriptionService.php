@@ -494,7 +494,7 @@ class SubscriptionService
             if ($plan->price === 0) {
                 return $this->validate($subscription, null, notify: false);
             }
-            $this->notify($subscription, $target, SubscriptionNotification::REQUESTED);
+            $this->notify($subscription, SubscriptionNotification::REQUESTED);
 
             return $subscription;
         });
@@ -577,7 +577,7 @@ class SubscriptionService
             'processed_at' => now(),
         ]);
         if ($notify) {
-            $this->notify($subscription, $target, SubscriptionNotification::VALIDATED);
+            $this->notify($subscription, SubscriptionNotification::VALIDATED);
         }
 
         return $subscription;
@@ -608,7 +608,7 @@ class SubscriptionService
         ]);
         $target = $subscription->target();
         if ($target !== null) {
-            $this->notify($subscription, $target, SubscriptionNotification::REFUSED);
+            $this->notify($subscription, SubscriptionNotification::REFUSED);
         }
 
         return $subscription;
@@ -616,7 +616,7 @@ class SubscriptionService
 
     /**
      * Le membre annule sa prolongation, tant qu'elle est en attente (contrat 2026-12-23-annuler-une-prolongation-impayee) : son pack ne
-     * change pas ; une étape dans son fil, sans prévenir personne. Traitée entre-temps : rien ne change, et il le lit.
+     * change pas ; une étape dans son fil, qui avertit les autres. Traitée entre-temps : rien ne change, et il le lit.
      */
     public function cancelExtension(UserSubscription $subscription, User $user): void
     {
@@ -628,25 +628,32 @@ class SubscriptionService
                 throw ValidationException::withMessages(['subscription' => __('subscription::subscription.cancel_extension.processed')]);
             }
             $locked->update(['status' => SubscriptionStatusEnum::CANCELLED, 'processed_by' => $user->getKey(), 'processed_at' => now()]);
-            $this->recordStep($locked, SubscriptionNotification::CANCELLED, null);
+            $this->notify($locked, SubscriptionNotification::CANCELLED, $user);
         });
     }
 
     /**
-     * Un message au sujet d'un abonnement (décision 2026-12-04-messages-abonnement) : une seule notification, envoyée à
-     * l'autre partie. Du propriétaire : au compte du back-office des abonnements (page Application, décision
-     * 2026-12-04-compte-des-abonnements), à défaut au premier super administrateur. De l'équipe : à celui qui a pris l'abonnement s'il le gère encore, sinon au premier
-     * qui le gère ; le fil de groupe d'un partenaire le montre à tous ses comptes. Sans destinataire, rien n'est envoyé.
+     * Un message au sujet d'un abonnement (décision 2026-12-04-messages-abonnement) : à tous ceux qui lisent le fil, sauf son
+     * auteur (décision 2026-12-23-tout-lecteur-du-fil-averti). D'un membre, aussi au compte du back-office des abonnements (page Application,
+     * décision 2026-12-04-compte-des-abonnements), à défaut au premier super administrateur.
      */
     public function message(UserSubscription $subscription, User $sender, string $text, bool $fromTeam): void
     {
-        $recipient = $fromTeam ? $this->ownerRecipient($subscription) : self::team();
-        // Dans la conversation d'abonnement de sa cible, avec l'abonnement dont il parle et son côté (chantier
-        // 2026-12-08-conversations) ; le destinataire prévenu par e-mail ou SMS.
         $conversation = $this->conversation($subscription);
-        if ($conversation !== null) {
-            app(MessageService::class)->send($conversation, $sender, $text, $recipient === null ? [] : [$recipient], alert: ! $fromTeam || $recipient?->hasPage() === true, data: ['subscription_id' => (int) $subscription->getKey(), 'from_team' => $fromTeam]);
+        if ($conversation === null) {
+            return;
         }
+        $team = $fromTeam ? [] : array_filter([self::team()]);
+        // Dans la conversation d'abonnement de sa cible, avec l'abonnement dont il parle et son côté (chantier
+        // 2026-12-08-conversations) ; un compte suspendu, sans e-mail ni SMS.
+        app(MessageService::class)->send(
+            $conversation,
+            $sender,
+            $text,
+            $subscription->pack?->threadReaders()->concat($team) ?? $team,
+            data: ['subscription_id' => (int) $subscription->getKey(), 'from_team' => $fromTeam],
+            alerted: $subscription->pack?->reachableReaders()->concat($team) ?? $team,
+        );
     }
 
     /** Le compte du back-office qui reçoit les messages des propriétaires ; aussi participant de leur conversation. */
@@ -660,31 +667,27 @@ class SubscriptionService
             ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
     }
 
-    /**
-     * Le propriétaire qui reçoit les étapes et les réponses de l'équipe : l'acheteur s'il le gère encore, sinon un autre ; un
-     * compte ni suspendu ni supprimé d'abord. À défaut, un suspendu, qui ne le lira que dans son fil, à son retour.
-     */
-    private function ownerRecipient(UserSubscription $subscription): ?User
+    /** Le compte de l'équipe, averti de ce qu'un membre fait : une demande, une annulation ; pas de ce qu'elle décide. */
+    private static function toldTeam(string $event): ?User
     {
-        $owners = $subscription->target()?->subscriptionOwners() ?? collect();
-        $reachable = $owners->filter(fn (User $owner): bool => $owner->hasPage());
-        $owners = $reachable->isEmpty() ? $owners : $reachable;
-
-        return $owners->first(fn (User $owner): bool => (int) $owner->getKey() === (int) $subscription->user_id) ?? $owners->first();
+        return in_array($event, [SubscriptionNotification::REQUESTED, SubscriptionNotification::CANCELLED], true) ? self::team() : null;
     }
 
     /**
-     * Une seule notification par étape (décision 2026-12-04-fil-abonnement-partenaire-a-part) : à celui qui a pris
-     * l'abonnement s'il le gère encore, sinon au premier qui le gère ; son fil est un fil de groupe, que lisent tous
-     * ceux qui le gèrent. Un compte suspendu : dans son fil seulement, sans e-mail ni SMS.
+     * Une étape, dans le fil et par e-mail et SMS, à tous ceux qui le lisent (décision 2026-12-23-tout-lecteur-du-fil-averti) ; un compte suspendu : dans son fil seulement.
+     * `$except` : celui qui annule n'est pas averti ; celui qui demande l'est, pour savoir comment payer.
      */
-    private function notify(UserSubscription $subscription, Subscribable $target, string $event): void
+    private function notify(UserSubscription $subscription, string $event, ?User $except = null): void
     {
-        $recipient = $this->ownerRecipient($subscription);
-        $this->recordStep($subscription, $event, $recipient);
-        if ($recipient?->hasPage() === true) {
-            $recipient->notify(new SubscriptionNotification($subscription, $event));
+        $this->recordStep($subscription, $event, $subscription->pack?->threadReaders());
+        $readers = $subscription->pack?->reachableReaders()->reject(fn (User $reader): bool => $except !== null && $reader->is($except)) ?? collect();
+        $readers->each(fn (User $reader) => $reader->notify(new SubscriptionNotification($subscription, $event)));
+
+        $team = self::toldTeam($event);
+        if ($team === null || $team->is($except) || (int) $team->getKey() === (int) $subscription->user_id || $readers->contains(fn (User $reader): bool => $reader->is($team))) {
+            return;
         }
+        $team->notify(new SubscriptionNotification($subscription, $event, forTeam: true));
     }
 
     /**
@@ -704,15 +707,17 @@ class SubscriptionService
             $steps[SubscriptionNotification::CANCELLED] = $subscription->processed_at ?? $subscription->updated_at;
         }
         foreach ($steps as $event => $at) {
-            $this->recordStep($subscription, $event, $event === SubscriptionNotification::CANCELLED ? null : $this->ownerRecipient($subscription))?->forceFill(['created_at' => $at])->save();
+            $this->recordStep($subscription, $event, $subscription->pack?->threadReaders())?->forceFill(['created_at' => $at])->save();
         }
     }
 
     /**
      * L'étape, une fois, dans la conversation d'abonnement de la cible : demandée par celui qui l'a prise, validée ou
      * refusée par l'équipe, annulée par le membre ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
+     *
+     * @param  iterable<User>|null  $readers  ceux qui l'ont non lue ; une demande, l'équipe aussi
      */
-    private function recordStep(UserSubscription $subscription, string $event, ?User $recipient): ?ConversationMessage
+    private function recordStep(UserSubscription $subscription, string $event, ?iterable $readers): ?ConversationMessage
     {
         $conversation = $this->conversation($subscription);
         if ($conversation === null) {
@@ -726,7 +731,7 @@ class SubscriptionService
             $event,
             $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
             ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],
-            $requested ? array_filter([self::team()]) : array_filter([$recipient]),
+            [...($readers ?? []), ...array_filter([self::toldTeam($event)])],
         );
     }
 

@@ -5,6 +5,7 @@ namespace Modules\Partner\Tests\Feature;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -120,7 +121,10 @@ class StartPartnerThreadsTest extends TestCase
         $partner = Partner::factory()->for($this->cameroon)->create();
         $partner->users()->attach($admin->getKey(), ['is_admin' => true]);
         $partner->users()->attach($helper->getKey(), ['is_admin' => false]);
+        Notification::fake();
         app(PartnerNotifierService::class)->startThread($partner);
+        // Un fil ouvert au back-office avertit ses membres (décision 2026-12-23-tout-lecteur-du-fil-averti).
+        Notification::assertSentTo([$admin, $helper], $partner->status->notification());
         $card = function (User $reader): array {
             $this->app['auth']->forgetGuards();
 
@@ -128,10 +132,10 @@ class StartPartnerThreadsTest extends TestCase
                 ->getJson('/api/v1/lists/partner.mine')->assertOk()->json('data.items.0');
         };
 
-        // Reçue par l'administrateur, non lue : sa pastille ; l'autre compte n'a rien reçu, rien.
+        // Non lue chez tous ses membres : leur pastille.
         // Le nombre en pastille (décision 2026-12-16-mes-partenaires-non-lus-pastille-chiffre).
         $this->assertSame(1, $card($admin)['unread_count'] ?? 0);
-        $this->assertSame(0, $card($helper)['unread_count'] ?? 0);
+        $this->assertSame(1, $card($helper)['unread_count'] ?? 0);
         // Ouverte : lue.
         app(MessageService::class)->markRead($partner->conversation(Conversation::TOPIC_VALIDATION), $admin);
         $this->assertSame(0, $card($admin)['unread_count'] ?? 0);

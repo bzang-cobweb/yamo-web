@@ -35,7 +35,7 @@ return [
     'cancel_notice_hours' => 'Stornierungsfrist einer Buchung',
     'answer_hours' => 'Antwortfrist einer Buchung',
     'help' => [
-        'subscription_notify_user' => 'Dieses Backoffice-Konto erhält die Nachrichten der Anbieter zu ihren Abonnements. Leer: der erste Superadministrator.',
+        'subscription_notify_user' => 'Dieses Backoffice-Konto erhält Abonnementanfragen, Stornierungen und Nachrichten der Anbieter zu ihren Abonnements. Leer: der erste Super-Administrator.',
         'partner_notify_user' => 'Dieses Backoffice-Konto wird bei jedem Hinzufügen oder Ändern eines Partners in der App benachrichtigt. Leer: niemand.',
         'partner_invitation_days' => 'Wie viele Tage eine Einladung, einem Partner beizutreten, gültig bleibt; danach läuft sie ab. Eine erneute Einladung derselben Person startet sie für dieselbe Dauer neu. Leer: 14.',
         'home_count' => 'Bei jedem Aufruf der Startseite zufällig ausgewählt. Leer: 10.',

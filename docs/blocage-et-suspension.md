@@ -103,8 +103,8 @@ L'équipe n'a rien à choisir. Aucun message de suspension n'en parle au membre,
 le lit à la réactivation : « Vos packs reprennent là où ils s'étaient arrêtés. » Au back-office, un pack arrêté est dit « En pause ».
 
 Un paiement validé ou refusé pendant la suspension, ou une réponse de l'équipe, s'écrit seulement dans son fil, sans e-mail ni
-SMS. Pour un partenaire, un autre administrateur, s'il y en a un, reçoit ces messages à sa place.
-Les simples membres d'un partenaire les lisent dans le fil et peuvent y écrire, même si son seul administrateur est suspendu.
+SMS. Pour un partenaire, tous ses autres membres, simples membres compris, les reçoivent par e-mail et SMS.
+Ils les lisent aussi dans le fil et peuvent y écrire, même si son seul administrateur est suspendu.
 
 | Pack | Pendant la suspension | À la réactivation |
 |---|---|---|
@@ -154,7 +154,7 @@ nouvelle fin : « Prolongé jusqu'au 20 avr. 2027 ».
 On signale un membre depuis le bas de sa page (« Signaler »), ou une annonce depuis le bas de sa fiche (« Signaler
 l'annonce » : fraude ou arnaque, informations fausses, contenu inapproprié, autre) ; une seule fois chacun. Une annonce
 signalée l'est au nom de son annonceur : au back-office, le signalement montre l'annonce (colonne et filtre « Annonce »,
-lien vers sa page) ; l'annonceur n'est pas prévenu et l'annonce reste en ligne tant que l'équipe n'agit pas.
+lien vers sa page) ; l'équipe est prévenue, pas l'annonceur, et l'annonce reste en ligne tant que l'équipe n'agit pas.
 
 Le membre qui signale suit son signalement dans un fil « Signalement » avec l'équipe (dans Messages et dans **Profil ›
 Confidentialité › Signalements**). L'équipe y répond depuis la page du signalement, puis « Traiter » avec une

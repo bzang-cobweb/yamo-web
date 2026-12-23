@@ -77,6 +77,7 @@ return [
             'body' => 'To extend « :title » by :duration, pay :amount with the reference :reference in the payment note. The display will be extended as soon as the payment is received.',
             'body_pack' => 'To activate “:title” for :duration, pay :amount with the reference :reference. The pack starts as soon as the payment is received.',
             'body_promotion' => 'To promote “:title” for :duration, pay :amount with the reference :reference. The promotion will start or be extended as soon as the payment is received.',
+            'body_team' => 'Payment expected from :name for “:title”, :duration: :amount, reference :reference.',
         ],
         'validated' => [
             'title' => 'Subscription validated',
@@ -90,7 +91,10 @@ return [
             'body' => 'The payment for extending « :title » (reference :reference) was not validated: :reason',
             'body_pack' => 'The payment for “:title” (reference :reference) was not validated: :reason',
         ],
-        'cancelled' => ['title' => 'Extension cancelled'],
+        'cancelled' => [
+            'title' => 'Extension cancelled',
+            'body' => 'The unpaid extension of “:title” (reference :reference) was cancelled. Nothing is due.',
+        ],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -253,8 +257,8 @@ return [
         'reason_help' => 'For the team only: the member does not see it.',
         'paused' => 'paused: its remaining days will follow on reactivation',
         'to' => ':name will be told by email and SMS according to their settings, and in the pack conversation.',
-        'to_suspended' => ':name is suspended: the message will wait in the pack conversation, without email or SMS.',
-        'to_nobody' => 'Nobody will be told: no reachable member manages this pack.',
+        'to_suspended' => '{1} :name is suspended: the message will wait in the pack conversation, without email or SMS.|[2,*] :name are suspended: the message will wait in the pack conversation, without email or SMS.',
+        'to_nobody' => 'Nobody will be told: no account reads this pack conversation.',
         'done' => 'Days added.',
         'changed' => 'Nothing was added: this pack has changed in the meantime. Check its end date.',
         'date' => 'Date',

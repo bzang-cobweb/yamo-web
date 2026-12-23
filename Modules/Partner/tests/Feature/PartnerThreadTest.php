@@ -138,9 +138,10 @@ class PartnerThreadTest extends AuthFilamentTestCase
 
         // Une étape par action dans sa conversation de validation (décision 2026-12-09-contrat-sans-notifications) : chez le
         // compte du back-office, la dernière demande seule (la validation a lu les précédentes, décision
-        // 2026-12-05-validation-demande-lue) ; la réponse chez l'auteur de la dernière demande (l'autre compte).
+        // 2026-12-05-validation-demande-lue) ; chez l'autre
+        // compte, la réponse et la modification de l'auteur ; l'auteur a lu en écrivant.
         $this->assertSame(['submitted_created', 'submitted_updated', 'published', 'submitted_updated'], $this->events($partner));
-        $this->assertSame([1, 1, 0], [$this->unread($partner, $team), $this->unread($partner, $helper), $this->unread($partner, $author)]);
+        $this->assertSame([1, 2, 0], [$this->unread($partner, $team), $this->unread($partner, $helper), $this->unread($partner, $author)]);
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
 
         // Chaque compte du partenaire lit toute sa conversation, quel que soit le destinataire (décision

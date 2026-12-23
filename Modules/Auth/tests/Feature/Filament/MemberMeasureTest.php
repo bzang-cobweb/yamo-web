@@ -176,6 +176,7 @@ class MemberMeasureTest extends AuthFilamentTestCase
         $member->refresh();
         $this->assertFalse($member->isClosed());
         $this->assertFalse(BlockedIdentifier::isBlocked('email', 'paul@example.test'));
+        Notification::assertSentTo($member, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === "Compte restauré par l'équipe");
         $measure = MemberMeasure::query()->where('kind', MemberMeasure::CLOSED)->sole();
         $this->assertSame("Compte restauré par l'équipe", $measure->conversationStepLabel($measure->conversationFor()->messages()->reorder()->latest('id')->first()));
     }

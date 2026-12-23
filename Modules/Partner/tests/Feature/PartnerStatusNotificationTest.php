@@ -94,9 +94,9 @@ class PartnerStatusNotificationTest extends TestCase
         app(MessageService::class)->record(app(ConversationService::class)->for($partner, Conversation::TOPIC_VALIDATION), $author, 'submitted_updated');
     }
 
-    public function test_a_status_change_by_the_team_notifies_the_author_of_the_request(): void
+    public function test_a_status_change_by_the_team_notifies_every_member(): void
     {
-        // Décision 2026-11-24-notifications-fil-de-groupe : l'auteur de la dernière demande depuis l'app, lui seul.
+        // Tous ceux qui lisent le fil (décision 2026-12-23-tout-lecteur-du-fil-averti).
         [$partner, $admin, $helper] = $this->partner(PartnerStatusEnum::PENDING);
         $this->submittedBy($partner, $helper);
         $adminUnread = $this->unread($partner, $admin);
@@ -107,9 +107,9 @@ class PartnerStatusNotificationTest extends TestCase
         // « Accepté » (décision 2026-11-24-partenaires-validation-notifications), par ses canaux (décision
         // 2026-12-09-contrat-sans-notifications).
         Notification::assertSentTo($helper, PartnerPublished::class, fn (PartnerPublished $notification): bool => $notification->toSms($helper) === "Votre partenaire « Déménageurs du Wouri » a été accepté par l'équipe.");
-        // Dans sa conversation de validation, sans auteur (l'équipe), non lue chez l'auteur de la demande seul.
+        // Dans sa conversation de validation, sans auteur (l'équipe), non lue chez tous ses membres.
         $this->assertSame(['published', null], $this->steps($partner)[1]);
-        $this->assertSame([1, $adminUnread], [$this->unread($partner, $helper), $this->unread($partner, $admin)]);
+        $this->assertSame([1, $adminUnread + 1], [$this->unread($partner, $helper), $this->unread($partner, $admin)]);
         // Ses administrateurs : e-mail et SMS aussi, jamais dans une base (décision 2026-11-24-partenaire-admins-email-sms).
         Notification::assertSentTo($admin, PartnerPublished::class, fn ($notification, array $channels): bool => ! in_array('database', $channels, true));
     }

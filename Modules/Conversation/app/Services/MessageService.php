@@ -21,9 +21,10 @@ final class MessageService
      * @param  iterable<User>|null  $recipients  ceux qui ont une non lue et l'alerte : les destinataires d'aujourd'hui
      *                                           (amendement D) ; `null` : tous les autres participants
      * @param  bool  $alert  `false` : pas d'alerte (une démonstration, une reprise)
+     * @param  iterable<User>|null  $alerted  parmi eux, ceux qui ont aussi l'alerte ; `null` : tous
      * @param  array<string, mixed>|null  $data  des détails gardés avec le message (l'abonnement dont il parle)
      */
-    public function send(Conversation $conversation, User $author, string $body, ?iterable $recipients = null, bool $alert = true, ?array $data = null): ConversationMessage
+    public function send(Conversation $conversation, User $author, string $body, ?iterable $recipients = null, bool $alert = true, ?array $data = null, ?iterable $alerted = null): ConversationMessage
     {
         $body = trim($body);
         if ($body === '') {
@@ -39,8 +40,10 @@ final class MessageService
 
         // Après la transaction : jamais d'alerte pour un message annulé.
         if ($alert) {
+            $alertedIds = $this->ids($alerted);
             $conversation->participants()->whereKeyNot($author->getKey())
                 ->when($ids !== null, fn ($query) => $query->whereKey($ids))
+                ->when($alertedIds !== null, fn ($query) => $query->whereKey($alertedIds))
                 ->get()
                 ->each(fn (User $recipient) => $recipient->notify(new MessageReceived($message)));
         }

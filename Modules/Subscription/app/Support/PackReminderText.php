@@ -23,7 +23,8 @@ final class PackReminderText
         return (string) __(self::KEY.$event.'.title', [], $locale);
     }
 
-    public static function body(SubscriptionPack $pack, string $event, string $locale): string
+    /** `$manages` : il peut le prolonger ; un simple membre d'un partenaire, non. */
+    public static function body(SubscriptionPack $pack, string $event, string $locale, bool $manages = true): string
     {
         $pending = $pack->pendingSubscription();
         if ($event === PackReminder::PAYMENT) {
@@ -43,7 +44,7 @@ final class PackReminderText
             self::effect($pack, $event === PackReminder::LAST_DAY ? self::KEY.PackReminder::ENDING.'.' : $key, $locale),
             match (true) {
                 $pending !== null => (string) __(self::KEY.'renewal', self::payment($pending, $locale), $locale),
-                self::canExtend($pack) => (string) __(self::KEY.($pack->isPromotion() ? 'extend_promotion' : 'extend'), [], $locale),
+                $manages && self::canExtend($pack) => (string) __(self::KEY.($pack->isPromotion() ? 'extend_promotion' : 'extend'), [], $locale),
                 default => null,
             },
         ]));

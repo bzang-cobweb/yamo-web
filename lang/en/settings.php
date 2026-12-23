@@ -35,7 +35,7 @@ return [
     'cancel_notice_hours' => 'Booking cancellation notice',
     'answer_hours' => 'Booking answer deadline',
     'help' => [
-        'subscription_notify_user' => "This back-office account receives the advertisers' messages about their subscriptions. Empty: the first super administrator.",
+        'subscription_notify_user' => 'This back-office account receives subscription requests, cancellations and messages from hosts about their subscriptions. Empty: the first super administrator.',
         'partner_notify_user' => 'This back-office account is notified each time a partner is added or edited from the app. Empty: nobody.',
         'partner_invitation_days' => 'How many days an invitation to join a partner stays valid; after that, it expires. Inviting the same person again restarts it for the same length. Empty: 14.',
         'home_count' => 'Drawn at random each time the home is shown. Empty: 10.',

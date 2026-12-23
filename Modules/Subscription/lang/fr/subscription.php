@@ -77,6 +77,7 @@ return [
             'body' => 'Pour prolonger « :title » de :duration, payez :amount avec la référence :reference en motif. L\'affichage sera prolongé dès réception du paiement.',
             'body_pack' => 'Pour activer « :title » pendant :duration, payez :amount avec la référence :reference en motif. Le pack démarrera dès réception du paiement.',
             'body_promotion' => 'Pour mettre en avant « :title » pendant :duration, payez :amount avec la référence :reference en motif. La mise en avant démarrera ou se prolongera dès réception du paiement.',
+            'body_team' => 'Paiement à recevoir de :name pour « :title », :duration : :amount, référence :reference.',
         ],
         'validated' => [
             'title' => 'Abonnement validé',
@@ -90,7 +91,10 @@ return [
             'body' => 'Le paiement de la prolongation de « :title » (référence :reference) n\'a pas été validé : :reason',
             'body_pack' => 'Le paiement de « :title » (référence :reference) n\'a pas été validé : :reason',
         ],
-        'cancelled' => ['title' => 'Prolongation annulée'],
+        'cancelled' => [
+            'title' => 'Prolongation annulée',
+            'body' => "La prolongation impayée de « :title » (référence :reference) a été annulée. Il n'y a rien à payer.",
+        ],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -99,7 +103,7 @@ return [
         'action' => 'Rappeler',
         'action_today' => "Déjà rappelé aujourd'hui",
         'action_heading' => 'Envoyer un rappel ?',
-        'action_to' => 'À :name, par e-mail et SMS selon ses réglages, et dans la conversation du pack :',
+        'action_to' => '{0,1} À :name, par e-mail et SMS selon ses réglages, et dans la conversation du pack :|[2,*] À :name, par e-mail et SMS selon les réglages de chacun, et dans la conversation du pack :',
         'action_never' => 'Aucun rappel envoyé pour ce pack.',
         'action_last' => 'Dernier rappel : :date.',
         'action_send' => 'Envoyer',
@@ -255,9 +259,9 @@ return [
         'reason' => 'Motif',
         'reason_help' => "Pour l'équipe seulement : le membre ne le voit pas.",
         'paused' => 'en pause : ses jours restants suivront à la réactivation',
-        'to' => ':name sera prévenu par e-mail et SMS selon ses réglages, et dans la conversation du pack.',
-        'to_suspended' => ":name est suspendu : le message l'attendra dans la conversation du pack, sans e-mail ni SMS.",
-        'to_nobody' => 'Personne ne sera prévenu : aucun membre joignable ne gère ce pack.',
+        'to' => '{1} :name sera prévenu par e-mail et SMS selon ses réglages, et dans la conversation du pack.|[2,*] :name seront prévenus par e-mail et SMS selon les réglages de chacun, et dans la conversation du pack.',
+        'to_suspended' => "{1} :name est suspendu : le message l'attendra dans la conversation du pack, sans e-mail ni SMS.|[2,*] :name sont suspendus : le message les attendra dans la conversation du pack, sans e-mail ni SMS.",
+        'to_nobody' => 'Personne ne sera prévenu : aucun compte ne lit la conversation de ce pack.',
         'done' => 'Jours ajoutés.',
         'changed' => "Rien n'a été ajouté : ce pack a changé entre-temps. Vérifiez sa fin.",
         'date' => 'Date',

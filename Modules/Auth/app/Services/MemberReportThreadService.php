@@ -8,6 +8,7 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\MemberReportUpdated;
 use Modules\Auth\Support\NotificationSettings;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 
@@ -23,7 +24,19 @@ final class MemberReportThreadService
         private readonly MessageService $messages,
     ) {}
 
-    /** Son fil, créé au premier besoin avec le signalement en première ligne (sans alerte : l'équipe le voit au back-office). */
+    /** Un signalement vient d'être fait : son fil, et l'équipe avertie (décision 2026-12-23-tout-lecteur-du-fil-averti). */
+    public function start(MemberReport $report): void
+    {
+        $line = $this->open($report)->messages()->first();
+        $team = MemberReport::team();
+        if ($line === null || $team === null || $team->is($report->reporter)) {
+            return;
+        }
+
+        $team->notify(new MessageReceived($line));
+    }
+
+    /** Son fil, créé au premier besoin avec le signalement en première ligne ; sans alerte, celle-ci part de `start()`. */
     public function open(MemberReport $report): Conversation
     {
         return DB::transaction(function () use ($report): Conversation {

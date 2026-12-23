@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-tout-lecteur-du-fil-averti.md
 # `2026-11-27` — Un message de partenaire ne part pas par e-mail ni SMS aux autres membres
 
 Remplace en partie : 2026-11-27-partenaire-messages.md (les autres administrateurs prévenus par e-mail et SMS)

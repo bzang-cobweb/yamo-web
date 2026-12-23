@@ -63,24 +63,22 @@ final class PackDaysService
         });
     }
 
-    /** Dans la conversation du pack, puis par e-mail et SMS ; un compte suspendu ne le lit que dans son fil, à son retour. */
+    /** À tous ceux qui lisent le fil : dans la conversation du pack, puis par e-mail et SMS ; un compte suspendu ne le lit que dans son fil, à son retour. */
     private function tell(SubscriptionPack $pack, int $days, bool $restarted): void
     {
-        $contact = $pack->contact(suspended: true);
-        if ($contact === null) {
+        $readers = $pack->threadReaders();
+        if ($readers->isEmpty()) {
             return;
         }
-        $text = PackDaysText::body($pack, $days, $restarted, $contact->preferredLocale() ?? (string) config('app.locale'));
+        $text = fn (?User $reader): string => PackDaysText::body($pack, $days, $restarted, $reader?->preferredLocale() ?? (string) config('app.locale'));
         app(MessageService::class)->record(
             app(ConversationService::class)->for($pack, Conversation::TOPIC_SUBSCRIPTION),
             null,
             PackDaysAdded::EVENT,
-            $text,
+            $text($pack->contact(suspended: true)),
             array_filter(['subscription_id' => $pack->subscriptions()->max('id')]),
-            [$contact],
+            $readers,
         );
-        if ($contact->hasPage()) {
-            $contact->notify(new PackDaysAdded($pack, $text));
-        }
+        $pack->reachableReaders()->each(fn (User $reader) => $reader->notify(new PackDaysAdded($pack, $text($reader))));
     }
 }

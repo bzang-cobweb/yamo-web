@@ -14,6 +14,7 @@ use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Notifications\MemberReportUpdated;
 use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Notifications\MessageReceived;
 
 /**
  * Le suivi d'un signalement pour son auteur (contrat 2026-12-20-suivi-des-signalements) : son fil avec l'équipe, une
@@ -51,11 +52,15 @@ class MemberReportThreadTest extends AuthFilamentTestCase
     public function test_a_report_opens_its_thread_with_the_team_only_once_per_member(): void
     {
         [$author, $reported, $team] = $this->members();
+        Notification::fake();
 
         $this->api($author)->postJson("/api/v1/members/{$reported->getKey()}/report", ['reason' => 'fraud', 'message' => 'Paiement hors de l\'app.'])->assertNoContent();
         $report = MemberReport::query()->sole();
         $conversation = $report->conversation(MemberReport::TOPIC);
         $this->assertNotNull($conversation);
+        // L'équipe, qui lit le fil, est avertie ; pas l'auteur ni le membre signalé (décision 2026-12-23-tout-lecteur-du-fil-averti).
+        Notification::assertSentTo($team, MessageReceived::class);
+        Notification::assertCount(1);
 
         // Son fil : son auteur et l'équipe, jamais le membre signalé ; le signalement en première ligne.
         $this->assertEqualsCanonicalizing([$author->getKey(), $team->getKey()], $conversation->participants()->pluck('users.id')->all());

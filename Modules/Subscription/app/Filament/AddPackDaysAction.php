@@ -10,6 +10,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Modules\Auth\Models\User;
@@ -76,12 +77,15 @@ final class AddPackDaysAction
 
     private static function whoIsTold(SubscriptionPack $pack): string
     {
-        $contact = $pack->contact(suspended: true);
+        $readers = $pack->threadReaders();
+        $reachable = $pack->reachableReaders();
+        if ($readers->isEmpty()) {
+            return (string) __(self::KEY.'to_nobody');
+        }
+        $names = fn (Collection $users): string => $users->map(fn (User $user): string => $user->getFilamentName())->implode(', ');
 
-        return match (true) {
-            $contact === null => (string) __(self::KEY.'to_nobody'),
-            ! $contact->hasPage() => (string) __(self::KEY.'to_suspended', ['name' => $contact->getFilamentName()]),
-            default => (string) __(self::KEY.'to', ['name' => $contact->getFilamentName()]),
-        };
+        return $reachable->isEmpty()
+            ? trans_choice(self::KEY.'to_suspended', $readers->count(), ['name' => $names($readers)])
+            : trans_choice(self::KEY.'to', $reachable->count(), ['name' => $names($reachable)]);
     }
 }

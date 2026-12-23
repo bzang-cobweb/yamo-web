@@ -213,7 +213,7 @@ class PackRemindersTest extends AuthFilamentTestCase
         $this->assertCount(1, $this->morning());
     }
 
-    public function test_a_partner_reminds_one_of_its_managers(): void
+    public function test_a_partner_reminds_everyone_who_reads_its_thread(): void
     {
         $pack = $this->pack(3, ['type' => 'partner', 'name' => null, 'max_items' => 1]);
         $partner = Partner::factory()->create(['name' => ['fr' => 'Éclair'], 'country_id' => $this->country->getKey(), 'subscription_pack_id' => $pack->getKey()]);
@@ -225,7 +225,7 @@ class PackRemindersTest extends AuthFilamentTestCase
         $pack->refresh()->forceFill(['expires_at' => today()->addDays(3)])->save();
 
         $this->assertSame(["ending: L'abonnement de « Éclair » se termine le 25 décembre 2026. Le partenaire ne sera plus affiché."], $this->morning());
-        Notification::assertNotSentTo($other, PackReminder::class);
+        Notification::assertSentToTimes($other, PackReminder::class, 1);
     }
 
     public function test_the_messages_card_says_it_is_a_reminder_until_another_line_follows(): void

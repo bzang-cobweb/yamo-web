@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-tout-lecteur-du-fil-averti.md
 # `2026-12-13` — « Nouveau membre » : la phrase dans le fil pour tous, l'alerte à celui qui a invité seul
 
 Remplace (en partie) : 2026-12-05-invitation-acceptee-administrateurs.md (les autres administrateurs alertés) ;

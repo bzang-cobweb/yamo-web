@@ -24,6 +24,7 @@ use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\PackReminder;
+use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\PackReminderService;
 use Modules\Subscription\Services\SubscriptionService;
 use Spatie\Permission\Models\Role;
@@ -126,11 +127,12 @@ class CancelExtensionTest extends AuthFilamentTestCase
         $this->assertSame($before, [$pack->fresh()->getAttributes(), $pack->subscriptions()->where('status', SubscriptionStatusEnum::VALIDATED)->sole()->getAttributes()]);
         $this->assertSame((int) $pack->getKey(), (int) $offer->fresh()->subscription_pack_id);
         $this->assertNull($this->link($this->member, 'pack.'.$pack->getKey()));
-        // Une étape dans le fil, rien d'autre : ni e-mail, ni SMS, ni non lu.
+        // Une étape dans le fil ; l'équipe, qui le lit, est avertie, pas celui qui annule (décision 2026-12-23-tout-lecteur-du-fil-averti).
         $step = $conversation->messages()->reorder()->latest('id')->first();
         $this->assertSame(['cancelled', 'Prolongation annulée · 1 mois', (int) $this->member->getKey()], [$step->event, $pack->fresh()->conversationStepLabel($step), (int) $step->user_id]);
-        Notification::assertNothingSent();
-        $this->assertSame($waiting[$this->team->getKey()], $unread()[$this->team->getKey()]);
+        Notification::assertSentTo($this->team, SubscriptionNotification::class, fn (SubscriptionNotification $sent): bool => str_contains($sent->toSms($this->team), 'La prolongation impayée de « Pack 5 annonces » (référence '.$pending->reference.') a été annulée.'));
+        Notification::assertCount(1);
+        $this->assertSame($waiting[$this->team->getKey()] + 1, $unread()[$this->team->getKey()]);
         // Son fil et sa carte parlent de l'abonnement qui court.
         $this->assertStringEndsWith('· Validé', $pack->fresh()->subscriptionCardLine());
         $thread = (string) json_encode($this->api($this->member, 'GET', 'conversations/'.$conversation->uuid)->assertOk()->json('data'), JSON_UNESCAPED_UNICODE);
@@ -145,6 +147,15 @@ class CancelExtensionTest extends AuthFilamentTestCase
         app(SubscriptionService::class)->validate($pending, $this->team);
         $this->assertSame(SubscriptionStatusEnum::CANCELLED, $pending->fresh()->status);
         $this->assertSame($before[0]['expires_at'], $pack->fresh()->getAttributes()['expires_at']);
+    }
+
+    public function test_the_team_is_told_of_a_request_with_the_payment_to_expect(): void
+    {
+        $pending = $this->extended(3, $this->plan(), holder: $this->member);
+
+        Notification::assertSentTo($this->member, SubscriptionNotification::class, fn (SubscriptionNotification $sent): bool => ! $sent->forTeam);
+        Notification::assertSentTo($this->team, SubscriptionNotification::class, fn (SubscriptionNotification $sent): bool => str_starts_with($sent->toSms($this->team), 'Paiement à recevoir de '.$this->member->full_name.' pour « Pack 5 annonces »')
+            && str_contains($sent->toSms($this->team), $pending->reference));
     }
 
     public function test_only_a_pending_extension_is_cancelled(): void
@@ -209,7 +220,11 @@ class CancelExtensionTest extends AuthFilamentTestCase
             $this->assertSame((string) $pending->getKey(), $this->link($admin, 'partner.'.$partner->getKey().'.'.$page)['record'] ?? null, $type);
             $form = $this->api($admin, 'GET', 'forms/subscription.extension.cancel?record='.$pending->getKey())->assertOk()->json('data');
             $this->assertStringContainsString('Votre abonnement actuel ne change pas', $form['description']);
+            Notification::fake();
             $this->cancel($admin, $pending)->assertNoContent();
+            // Tous ceux qui lisent le fil, l'équipe comprise, sauf celui qui annule (décision 2026-12-23-tout-lecteur-du-fil-averti).
+            Notification::assertSentTo([$this->member, $plain, $this->team], SubscriptionNotification::class);
+            Notification::assertNotSentTo($admin, SubscriptionNotification::class);
             $this->assertNull($this->link($admin, 'partner.'.$partner->getKey().'.'.$page), $type);
         }
     }

@@ -1,4 +1,5 @@
 Remplacée en partie par : 2026-12-23-ce-que-peut-un-membre-d-un-partenaire.md
+Remplacée en partie par : 2026-12-23-tout-lecteur-du-fil-averti.md
 # `2026-12-04` — Les abonnements d'un partenaire dans leur propre fil, lu par ses administrateurs
 
 - **Type** : décision

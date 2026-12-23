@@ -10,6 +10,7 @@ use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\SuspensionService;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Notifications\MessageReceived;
@@ -22,7 +23,9 @@ use Modules\Subscription\Filament\Resources\SubscriptionPackResource\Pages\ViewS
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\PackReminder;
 use Modules\Subscription\Notifications\SubscriptionNotification;
+use Modules\Subscription\Services\PackReminderService;
 use Modules\Subscription\Services\SubscriptionService;
 use Spatie\Permission\Models\Role;
 
@@ -84,9 +87,10 @@ class PartnerMemberRightsTest extends AuthFilamentTestCase
 
         foreach (['subscription', 'featured'] as $page) {
             [$admin, $member] = [$this->page($this->admin, $page), $this->page($this->helper, $page)];
-            // Les mêmes lignes, moins l'action de l'administrateur.
+            // Les mêmes lignes, moins l'action de l'administrateur ; « Messages » compte les non lus de chacun.
+            $rows = fn (array $data): array => array_map(fn (array $row): array => $row['key'] === 'messages' ? [...$row, 'description' => null] : $row, $data);
             $this->assertContains('cancel_extension', array_column($admin['data'], 'key'), $page);
-            $this->assertSame(array_values(array_filter($admin['data'], fn (array $row): bool => $row['key'] !== 'cancel_extension')), $member['data'], $page);
+            $this->assertSame($rows(array_values(array_filter($admin['data'], fn (array $row): bool => $row['key'] !== 'cancel_extension'))), $rows($member['data']), $page);
             $this->assertSame([$admin['header'], null], [$member['header'], $member['footer']], $page);
             // « Paiement » : les mêmes valeurs.
             $payment = collect($member['data'])->firstWhere('key', 'payment');
@@ -162,8 +166,10 @@ class PartnerMemberRightsTest extends AuthFilamentTestCase
             $this->api($this->helper, 'POST', $uri, ['message' => 'Une question '.$index])->assertNoContent();
             $this->assertSame([(int) $this->helper->getKey()], $thread->messages()->where('body', 'Une question '.$index)->pluck('user_id')->map(fn ($key): int => (int) $key)->all());
         }
-        // Les fils d'abonnement et de mise en vedette préviennent l'équipe.
+        // Les fils d'abonnement et de mise en vedette préviennent l'équipe et l'autre membre, jamais l'auteur.
         Notification::assertSentToTimes($team, MessageReceived::class, 2);
+        Notification::assertSentToTimes($this->admin, MessageReceived::class, 3);
+        Notification::assertNotSentTo($this->helper, MessageReceived::class);
 
         Filament::setServingStatus();
         $this->app['auth']->forgetGuards();
@@ -175,15 +181,15 @@ class PartnerMemberRightsTest extends AuthFilamentTestCase
         Livewire::test(ViewSubscriptionPack::class, ['record' => $pack->getKey()])->mountAction('messages')
             ->assertMountedActionModalSee($this->helper->getFilamentName().' (Membre)')->assertMountedActionModalSee($this->admin->getFilamentName().' (Administrateur)');
 
-        // L'équipe répond : le membre le lit, un administrateur seul est averti.
+        // L'équipe répond : tous ceux qui lisent le fil sont avertis.
         Livewire::test(ViewSubscriptionPack::class, ['record' => $pack->getKey()])->callAction('messages', ['reply' => 'Voici la réponse.'])->assertHasNoFormErrors();
         $thread = $this->threads()[1];
         $this->assertContains('Voici la réponse.', array_column($this->api($this->helper, 'GET', 'conversations/'.$thread->uuid)->assertOk()->json('data.history'), 'message'));
-        Notification::assertSentTo($this->admin, MessageReceived::class);
-        Notification::assertNotSentTo($this->helper, MessageReceived::class);
+        Notification::assertSentToTimes($this->admin, MessageReceived::class, 4);
+        Notification::assertSentToTimes($this->helper, MessageReceived::class, 1);
     }
 
-    public function test_a_payment_tells_one_active_admin_only(): void
+    public function test_a_payment_and_a_reminder_tell_everyone_who_reads_the_thread(): void
     {
         $this->travelTo($this->partner->expires_at->copy()->subDay());
         $service = app(SubscriptionService::class);
@@ -193,9 +199,26 @@ class PartnerMemberRightsTest extends AuthFilamentTestCase
         $service->validate($pending, null);
 
         Notification::assertSentToTimes($this->admin, SubscriptionNotification::class, 1);
-        Notification::assertNotSentTo($this->helper, SubscriptionNotification::class);
-        $unread = $this->threads()[1]->participants()->newPivotQuery()->where('user_id', $this->helper->getKey())->value('unread_count');
-        $this->assertSame(0, (int) $unread);
+        Notification::assertSentToTimes($this->helper, SubscriptionNotification::class, 1);
+        // La demande et la validation.
+        $unread = fn (User $user): int => (int) $this->threads()[1]->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
+        $this->assertSame(2, $unread($this->helper));
+
+        // Un rappel : chacun le reçoit ; seul l'administrateur lit qu'il peut prolonger.
+        $this->travelTo($this->partner->fresh()->subscriptionPack->expires_at);
+        app(PackReminderService::class)->run();
+        $text = fn (User $user): string => Notification::sent($user, PackReminder::class)->sole()->text;
+        $this->assertStringEndsWith("Vous pouvez le prolonger depuis l'application.", $text($this->admin));
+        $this->assertStringNotContainsString('prolonger', $text($this->helper));
+
+        // L'administrateur suspendu : le membre est averti, lui le lira dans son fil.
+        app(SuspensionService::class)->suspend($this->admin->fresh(), 'Motif', null);
+        Notification::fake();
+        $before = $unread($this->admin);
+        $service->message($this->partner->fresh()->subscriptionPack->latestSubscription(), SubscriptionService::team(), 'Bonjour', fromTeam: true);
+        Notification::assertSentToTimes($this->helper, MessageReceived::class, 1);
+        Notification::assertNothingSentTo($this->admin);
+        $this->assertSame($before + 1, $unread($this->admin));
     }
 
     public function test_a_stranger_finds_nothing(): void

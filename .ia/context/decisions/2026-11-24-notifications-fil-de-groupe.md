@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-tout-lecteur-du-fil-averti.md
 # `2026-11-24` — Une notification par action ; le fil d'un partenaire lu par tous ses comptes
 
 Remplace :

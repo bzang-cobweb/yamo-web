@@ -35,7 +35,7 @@ return [
     'cancel_notice_hours' => "Délai d'annulation d'une réservation",
     'answer_hours' => 'Délai de réponse à une réservation',
     'help' => [
-        'subscription_notify_user' => 'Ce compte du back-office reçoit les messages des annonceurs au sujet de leurs abonnements. Vide : le premier super administrateur.',
+        'subscription_notify_user' => 'Ce compte du back-office reçoit les demandes d\'abonnement, les annulations et les messages des annonceurs au sujet de leurs abonnements. Vide : le premier super administrateur.',
         'partner_notify_user' => "Ce compte du back-office reçoit une notification à chaque ajout ou modification d'un partenaire depuis l'app. Vide : personne.",
         'partner_invitation_days' => 'Combien de jours une invitation à rejoindre un partenaire reste valable ; ensuite, elle expire. Réinviter la même personne la relance pour la même durée. Vide : 14.',
         'home_count' => "Tirés au hasard à chaque affichage de l'accueil. Vide : 10.",

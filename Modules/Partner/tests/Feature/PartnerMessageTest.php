@@ -2,6 +2,7 @@
 
 namespace Modules\Partner\Tests\Feature;
 
+use App\Models\Setting;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -16,8 +17,8 @@ use Modules\Location\Models\Country;
 use Modules\Partner\Models\Partner;
 
 /**
- * Écrire aux autres membres d'un partenaire, dans son fil (décision 2026-11-27-partenaire-messages) : une seule
- * notification dans l'onglet, à un membre qui n'est pas l'auteur ; le message se lit dans le fil ; « Écrire » à la
+ * Écrire aux autres membres d'un partenaire, dans son fil (décision 2026-11-27-partenaire-messages) : tous
+ * les autres membres en sont avertis (décision 2026-12-23-tout-lecteur-du-fil-averti) ; le message se lit dans le fil ; « Écrire » à la
  * place de « Mes partenaires » sur la page.
  */
 class PartnerMessageTest extends AuthFilamentTestCase
@@ -67,7 +68,7 @@ class PartnerMessageTest extends AuthFilamentTestCase
         return $partner;
     }
 
-    public function test_one_member_who_is_not_the_author_receives_it_and_everyone_reads_it_in_the_thread(): void
+    public function test_every_member_but_the_author_receives_it_and_reads_it_in_the_thread(): void
     {
         $author = $this->member();
         $other = $this->member();
@@ -83,12 +84,12 @@ class PartnerMessageTest extends AuthFilamentTestCase
 
         $this->api($author, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => '  On repeint jeudi ?  '])->assertNoContent();
 
-        // Dans sa conversation de validation, une seule ligne, de l'auteur ; une non lue chez
-        // le premier autre membre (administrateurs d'abord) seulement (chantier 2026-12-08-conversations).
+        // Dans sa conversation de validation, une seule ligne, de l'auteur ; non lue chez
+        // tous les autres membres.
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
         $sent = $conversation->messages()->sole();
         $this->assertSame([(int) $author->getKey(), 'On repeint jeudi ?'], [(int) $sent->user_id, $sent->body]);
-        $this->assertSame([1, 0], [$partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $other), $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $third)]);
+        $this->assertSame([1, 1], [$partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $other), $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $third)]);
 
         // Un autre membre le lit dans la conversation : « Partenaire message », le texte ; « Écrire ».
         $page = $this->api($third, 'GET', '/conversations/'.$conversation->uuid)->assertOk()->json('data');
@@ -100,21 +101,26 @@ class PartnerMessageTest extends AuthFilamentTestCase
         $this->assertSame([['partner_page', 'Voir le partenaire', '/pages/partner.'.$partner->getKey()]], array_map(fn (array $entry): array => [$entry['key'], $entry['label'], $entry['link']], $page['menu']));
     }
 
-    public function test_only_the_recipient_is_notified_other_members_get_no_email_or_sms(): void
+    public function test_every_other_member_and_the_team_are_notified_but_not_a_suspended_one(): void
     {
-        // Décision 2026-11-27-partenaire-message-sans-relais.
+        // Décision 2026-12-23-tout-lecteur-du-fil-averti.
         Notification::fake();
         $author = $this->member();
         $other = $this->member();
         $third = $this->member();
-        $partner = $this->partner([$author, $other, $third]);
+        $suspended = $this->member();
+        $suspended->forceFill(['suspended_at' => now()])->save();
+        $team = $this->member();
+        Setting::current()->update(['partner_notify_user_id' => $team->getKey()]);
+        $partner = $this->partner([$author, $other], [$third, $suspended]);
 
         $this->api($author, 'POST', '/partners/'.$partner->getKey().'/messages', ['message' => 'Bonjour'])->assertNoContent();
 
-        // L'alerte de la conversation, au destinataire seul (chantier 2026-12-08-conversations).
-        Notification::assertSentTo($other, MessageReceived::class);
-        Notification::assertNotSentTo([$author, $third], MessageReceived::class);
-        Notification::assertCount(1);
+        Notification::assertSentTo([$other, $third, $team], MessageReceived::class);
+        // Suspendu : dans son fil seulement, à lire à son retour.
+        Notification::assertNotSentTo([$author, $suspended], MessageReceived::class);
+        Notification::assertCount(3);
+        $this->assertSame([1, 1], [$partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $suspended), $partner->conversationUnreadFor(Conversation::TOPIC_VALIDATION, $team)]);
     }
 
     public function test_a_lone_member_may_write_the_message_stays_with_them_already_read(): void

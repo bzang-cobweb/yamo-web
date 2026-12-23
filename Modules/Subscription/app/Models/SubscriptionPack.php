@@ -26,6 +26,7 @@ use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Notifications\PackReminder;
+use Modules\Subscription\Services\SubscriptionService;
 use Modules\Subscription\Support\SubscribableTypes;
 
 /**
@@ -442,8 +443,35 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     }
 
     /**
-     * La personne à qui écrire à son sujet, une seule : celle du dernier abonnement si elle le gère encore, sinon la première ;
-     * jamais un compte supprimé, ni suspendu, sauf `$suspended` : à défaut d'une autre, elle le lira à son retour.
+     * Ceux que ses messages préviennent : tous ceux qui lisent son fil (décision 2026-12-23-tout-lecteur-du-fil-averti), sans le compte de
+     * l'équipe, simple membre d'un partenaire. Un suspendu ne le lit que dans son fil, à son retour (`reachableReaders`).
+     *
+     * @return Collection<int, User>
+     */
+    public function threadReaders(): Collection
+    {
+        $owners = $this->subscriptionOwners()->map(fn (User $owner): int => (int) $owner->getKey());
+        $team = SubscriptionService::team()?->getKey();
+
+        return $this->subscriptionReaders()
+            ->reject(fn (User $reader): bool => $reader->trashed())
+            ->reject(fn (User $reader): bool => (int) $reader->getKey() === (int) $team && ! $owners->contains((int) $reader->getKey()))
+            ->values();
+    }
+
+    /**
+     * Parmi eux, ceux qui reçoivent aussi un e-mail ou un SMS.
+     *
+     * @return Collection<int, User>
+     */
+    public function reachableReaders(): Collection
+    {
+        return $this->threadReaders()->filter(fn (User $reader): bool => $reader->hasPage())->values();
+    }
+
+    /**
+     * Celui qui le gère, un seul, dont la langue sert au texte gardé dans le fil : celui du dernier abonnement s'il le gère encore,
+     * sinon le premier ; jamais un compte supprimé, ni suspendu, sauf `$suspended` : à défaut d'un autre.
      */
     public function contact(bool $suspended = false): ?User
     {

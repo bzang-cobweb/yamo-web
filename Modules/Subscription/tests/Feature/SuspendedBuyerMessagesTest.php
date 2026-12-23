@@ -75,7 +75,8 @@ class SuspendedBuyerMessagesTest extends TestCase
             Notification::assertSentToTimes($active, SubscriptionNotification::class, 1);
             Notification::assertSentToTimes($active, MessageReceived::class, 1);
             Notification::assertNothingSentTo($this->buyer);
-            $this->assertSame(2, $this->unread($pending, $active));
+            // La demande de l'autre administrateur, la décision et le message.
+            $this->assertSame(3, $this->unread($pending, $active));
         }
     }
 

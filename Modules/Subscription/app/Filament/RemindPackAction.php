@@ -65,10 +65,11 @@ final class RemindPackAction
             return new HtmlString('');
         }
         $reminders = app(PackReminderService::class);
+        $names = $reminders->recipientNames($pack);
         $last = $reminders->lastSentAt($pack)?->copy()->locale(app()->getLocale())->isoFormat('lll');
 
         return new HtmlString(implode('<br><br>', array_map(e(...), [
-            (string) __('subscription::subscription.reminder.action_to', ['name' => $reminders->recipientName($pack)]),
+            trans_choice('subscription::subscription.reminder.action_to', count($names), ['name' => implode(', ', $names)]),
             $reminders->preview($pack),
             $last === null
                 ? (string) __('subscription::subscription.reminder.action_never')

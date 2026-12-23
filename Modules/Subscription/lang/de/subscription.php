@@ -77,6 +77,7 @@ return [
             'body' => 'Um « :title » um :duration zu verlängern, zahlen Sie :amount mit der Referenz :reference im Verwendungszweck. Die Anzeige wird nach Zahlungseingang verlängert.',
             'body_pack' => 'Um „:title“ für :duration zu aktivieren, zahlen Sie :amount mit der Referenz :reference. Das Paket beginnt, sobald die Zahlung eingegangen ist.',
             'body_promotion' => 'Um „:title“ für :duration hervorzuheben, zahlen Sie :amount mit der Referenz :reference als Verwendungszweck. Die Hervorhebung startet oder verlängert sich, sobald die Zahlung eingegangen ist.',
+            'body_team' => 'Zahlung erwartet von :name für „:title“, :duration: :amount, Referenz :reference.',
         ],
         'validated' => [
             'title' => 'Abonnement bestätigt',
@@ -90,7 +91,10 @@ return [
             'body' => 'Die Zahlung für die Verlängerung von « :title » (Referenz :reference) wurde nicht bestätigt: :reason',
             'body_pack' => 'Die Zahlung für „:title“ (Referenz :reference) wurde nicht bestätigt: :reason',
         ],
-        'cancelled' => ['title' => 'Verlängerung storniert'],
+        'cancelled' => [
+            'title' => 'Verlängerung storniert',
+            'body' => 'Die unbezahlte Verlängerung von „:title“ (Referenz :reference) wurde storniert. Es ist nichts zu zahlen.',
+        ],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -252,9 +256,9 @@ return [
         'reason' => 'Grund',
         'reason_help' => 'Nur für das Team: Das Mitglied sieht ihn nicht.',
         'paused' => 'pausiert: Die restlichen Tage folgen bei der Reaktivierung',
-        'to' => ':name wird je nach Einstellungen per E-Mail und SMS sowie in der Unterhaltung des Pakets benachrichtigt.',
-        'to_suspended' => ':name ist gesperrt: Die Nachricht wartet in der Unterhaltung des Pakets, ohne E-Mail oder SMS.',
-        'to_nobody' => 'Niemand wird benachrichtigt: Kein erreichbares Mitglied verwaltet dieses Paket.',
+        'to' => '{1} :name wird je nach Einstellungen per E-Mail und SMS sowie in der Unterhaltung des Pakets benachrichtigt.|[2,*] :name werden je nach Einstellungen per E-Mail und SMS sowie in der Unterhaltung des Pakets benachrichtigt.',
+        'to_suspended' => '{1} :name ist gesperrt: Die Nachricht wartet in der Unterhaltung des Pakets, ohne E-Mail oder SMS.|[2,*] :name sind gesperrt: Die Nachricht wartet in der Unterhaltung des Pakets, ohne E-Mail oder SMS.',
+        'to_nobody' => 'Niemand wird benachrichtigt: Kein Konto liest die Unterhaltung dieses Pakets.',
         'done' => 'Tage hinzugefügt.',
         'changed' => 'Nichts wurde hinzugefügt: Dieses Paket hat sich inzwischen geändert. Prüfen Sie sein Ende.',
         'date' => 'Datum',
