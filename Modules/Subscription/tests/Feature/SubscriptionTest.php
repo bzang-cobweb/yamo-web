@@ -147,7 +147,7 @@ class SubscriptionTest extends TestCase
         $this->assertSame(['Abonnement', $partner->getTranslation('name', 'fr'), [$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']]], [$detail['title'], $detail['subtitle'], $detail['header']['tags']]);
         // « Paiement » comme sur la page d'un pack, la même icône de billets : son prix, son panneau (sa formule, sa référence,
         // comment payer) ; plus de ligne « Abonnement » (décision 2026-12-17-paiement-abonnement-comme-pack).
-        $this->assertSame(['payment', 'messages'], array_column($detail['data'], 'key'));
+        $this->assertSame(['payment', 'messages', 'cancel_extension'], array_column($detail['data'], 'key'));
         $payment = $detail['data'][0];
         $this->assertSame(['subscription.pack.payment', (string) $partner->fresh()->subscription_pack_id, 'sheet', ['ios' => 'banknote', 'android' => 'payments']], [$payment['form'], $payment['record'], $payment['opens_in'], $payment['icon']]);
         $this->assertSame('12 mois · 90 000 FCFA', preg_replace('/\s/u', ' ', (string) $payment['description']));

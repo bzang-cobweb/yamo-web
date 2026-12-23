@@ -33,6 +33,9 @@ class SubscriptionNotification extends Notification implements ShouldQueue
 
     public const REFUSED = 'refused';
 
+    /** Une étape de la conversation seulement : elle n'est jamais envoyée. */
+    public const CANCELLED = 'cancelled';
+
     public function __construct(public readonly UserSubscription $subscription, public readonly string $event)
     {
         $this->afterCommit();

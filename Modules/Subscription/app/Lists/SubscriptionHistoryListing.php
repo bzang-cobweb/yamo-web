@@ -181,6 +181,7 @@ class SubscriptionHistoryListing extends Listing
                 'to' => DisplayTime::date($record->expires_at, 'll', $locale),
             ], $locale),
             SubscriptionStatusEnum::REFUSED => trim((string) $record->refusal_reason) === '' ? null : (string) $record->refusal_reason,
+            SubscriptionStatusEnum::CANCELLED => null,
         };
     }
 

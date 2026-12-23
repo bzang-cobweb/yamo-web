@@ -154,7 +154,7 @@ abstract class SubscriptionPackTable
             ->modalSubmitActionLabel(__('subscription::subscription.message.reply'))
             ->action(function (SubscriptionPack $record, array $data): void {
                 $user = Auth::user();
-                $latest = $record->subscriptions()->latest('id')->first();
+                $latest = $record->latestSubscription();
                 if (! $user instanceof User || $latest === null) {
                     return;
                 }

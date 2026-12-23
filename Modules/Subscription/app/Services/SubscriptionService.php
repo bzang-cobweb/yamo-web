@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\User;
@@ -614,6 +615,24 @@ class SubscriptionService
     }
 
     /**
+     * Le membre annule sa prolongation, tant qu'elle est en attente (contrat 2026-12-23-annuler-une-prolongation-impayee) : son pack ne
+     * change pas ; une étape dans son fil, sans prévenir personne. Traitée entre-temps : rien ne change, et il le lit.
+     */
+    public function cancelExtension(UserSubscription $subscription, User $user): void
+    {
+        DB::transaction(function () use ($subscription, $user): void {
+            // Relu verrouillé, comme une validation : l'une des deux seulement passe.
+            $locked = UserSubscription::query()->lockForUpdate()->findOrFail($subscription->getKey());
+            Gate::forUser($user)->authorize('manage', $locked->pack ?? abort(404));
+            if (Gate::forUser($user)->denies('cancel', $locked)) {
+                throw ValidationException::withMessages(['subscription' => __('subscription::subscription.cancel_extension.processed')]);
+            }
+            $locked->update(['status' => SubscriptionStatusEnum::CANCELLED, 'processed_by' => $user->getKey(), 'processed_at' => now()]);
+            $this->recordStep($locked, SubscriptionNotification::CANCELLED, null);
+        });
+    }
+
+    /**
      * Un message au sujet d'un abonnement (décision 2026-12-04-messages-abonnement) : une seule notification, envoyée à
      * l'autre partie. Du propriétaire : au compte du back-office des abonnements (page Application, décision
      * 2026-12-04-compte-des-abonnements), à défaut au premier super administrateur. De l'équipe : à celui qui a pris l'abonnement s'il le gère encore, sinon au premier
@@ -674,14 +693,17 @@ class SubscriptionService
         if ($subscription->status === SubscriptionStatusEnum::REFUSED) {
             $steps[SubscriptionNotification::REFUSED] = $subscription->processed_at ?? $subscription->updated_at;
         }
+        if ($subscription->status === SubscriptionStatusEnum::CANCELLED) {
+            $steps[SubscriptionNotification::CANCELLED] = $subscription->processed_at ?? $subscription->updated_at;
+        }
         foreach ($steps as $event => $at) {
-            $this->recordStep($subscription, $event, $this->ownerRecipient($subscription))?->forceFill(['created_at' => $at])->save();
+            $this->recordStep($subscription, $event, $event === SubscriptionNotification::CANCELLED ? null : $this->ownerRecipient($subscription))?->forceFill(['created_at' => $at])->save();
         }
     }
 
     /**
      * L'étape, une fois, dans la conversation d'abonnement de la cible : demandée par celui qui l'a prise, validée ou
-     * refusée par l'équipe ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
+     * refusée par l'équipe, annulée par le membre ; la raison d'un refus en mot (chantier 2026-12-08-conversations, amendement A).
      */
     private function recordStep(UserSubscription $subscription, string $event, ?User $recipient): ?ConversationMessage
     {

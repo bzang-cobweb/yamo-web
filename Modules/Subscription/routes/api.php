@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Subscription\Http\Controllers\Api\SubscriptionCancelController;
 use Modules\Subscription\Http\Controllers\Api\SubscriptionMessageController;
 use Modules\Subscription\Http\Controllers\Api\SubscriptionPackController;
 
@@ -11,6 +12,13 @@ Route::middleware(['auth:sanctum', 'throttle:20,1'])
     ->post('v1/subscriptions/{userSubscription}/messages', [SubscriptionMessageController::class, 'store'])
     ->whereNumber('userSubscription')
     ->name('v1.subscriptions.messages.store');
+
+// Annuler sa prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee) ; qui gère le pack, vérifié sous verrou
+// par `SubscriptionService::cancelExtension`.
+Route::middleware(['auth:sanctum', 'throttle:20,1'])
+    ->post('v1/subscriptions/{userSubscription}/cancel', [SubscriptionCancelController::class, 'store'])
+    ->whereNumber('userSubscription')
+    ->name('v1.subscriptions.cancel');
 
 // Ajouter des offres à un pack, ou en retirer une, depuis ses offres (décision 2026-12-14-mes-packs) ; son détenteur seul.
 Route::middleware(['auth:sanctum', 'throttle:30,1', 'can:manage,pack'])->group(function (): void {

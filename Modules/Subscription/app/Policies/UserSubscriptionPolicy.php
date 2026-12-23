@@ -3,6 +3,8 @@
 namespace Modules\Subscription\Policies;
 
 use Filament\Facades\Filament;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
@@ -20,7 +22,7 @@ class UserSubscriptionPolicy
     /** Le super administrateur voit et traite tout ; il ne crée ni ne supprime. */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['create', 'delete', 'deleteAny', 'message'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['create', 'delete', 'deleteAny', 'message', 'cancel'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -48,6 +50,21 @@ class UserSubscriptionPolicy
         $owners = $subscription->target()?->subscriptionOwners() ?? collect();
 
         return $owners->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey());
+    }
+
+    /**
+     * Annuler sa prolongation dans l'app (contrat 2026-12-23-annuler-une-prolongation-impayee) : qui gère le pack, en attente
+     * seulement. Un pack jamais validé se supprime.
+     */
+    public function cancel(User $user, UserSubscription $subscription): Response
+    {
+        $pack = $subscription->pack;
+        $manage = $pack === null ? Response::denyAsNotFound() : Gate::forUser($user)->inspect('manage', $pack);
+        if ($manage->denied()) {
+            return $manage;
+        }
+
+        return $subscription->isPending() && $pack->expires_at !== null ? $manage : Response::deny((string) __('subscription::subscription.cancel_extension.processed'));
     }
 
     public function create(User $user): bool

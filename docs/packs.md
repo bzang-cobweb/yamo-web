@@ -78,6 +78,16 @@ allonge sa fin, aucun jour n'est perdu ; prolonger un pack terminé en recommenc
 Un pack n'a qu'**un paiement en attente à la fois** : tant qu'il n'est pas traité, « Prolonger » n'est plus proposé. Le membre
 peut quand même acheter un autre pack.
 
+**Annuler une prolongation impayée** : le membre qui change d'avis ou de formule l'annule lui-même, par le lien rouge « Annuler la
+prolongation » de la page du pack, de la mise en avant ou de l'abonnement du partenaire (chacun de ses administrateurs).
+
+- Seule une demande **en attente** s'annule : validée, refusée ou déjà annulée, elle ne bouge plus.
+- Le pack ne change pas : ni sa fin, ni ses annonces, ni ses paiements. « Prolonger » revient dans les derniers jours, ou une fois
+  le pack terminé, avec une nouvelle référence.
+- L'équipe retrouve la demande avec le statut « Annulé » ; elle ne peut plus la valider. Si le membre avait payé quand même, elle
+  lui rend les jours avec « Ajouter des jours ».
+- Une étape « Prolongation annulée » s'écrit dans le fil du pack ; aucun e-mail ni SMS ne part.
+
 ### Les rappels
 
 Chaque matin à 10 h, un message part à **une seule personne** par pack : celle qui a pris le dernier abonnement, sinon une autre
@@ -100,7 +110,7 @@ coupé les deux :
 Dans « Messages », la carte commence par « Abonnement · Rappel » tant que le rappel est le dernier message.
 
 Une demande impayée n'est jamais annulée d'office : l'équipe la valide ou la refuse. Le membre peut supprimer lui-même un
-premier pack impayé, pas la prolongation d'un pack en cours.
+premier pack impayé, et annuler une prolongation impayée.
 
 ### Ce qui arrive à l'annonce
 

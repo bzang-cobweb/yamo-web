@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Lists\OfferPackListing;
+use Modules\Subscription\Forms\PackCancelExtensionForm;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackRenameForm;
@@ -74,6 +75,7 @@ final class PackSpaceMenu
             // packs » (décision 2026-12-14-supprimer-un-pack, « ajouter un lien supprimer dans page pack », « formulaires
             // s'ouvrent sur panel avec hauteur adaptée »).
             // Un simple lien rouge, sous les autres (« lien supprimer simple lien en rouge dans page pack »).
+            PackCancelExtensionForm::link($pack, $user),
             PackDeleteForm::link($pack, $user),
         ]));
 

@@ -11,6 +11,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Subscription\Console\RemindPacksCommand;
 use Modules\Subscription\Forms\PackAddForm;
 use Modules\Subscription\Forms\PackBuyForm;
+use Modules\Subscription\Forms\PackCancelExtensionForm;
 use Modules\Subscription\Forms\PackChooseForm;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
@@ -103,6 +104,7 @@ class SubscriptionServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(PackRenameForm::class);
         $this->app->make(FormRegistry::class)->register(PackPaymentForm::class);
         $this->app->make(FormRegistry::class)->register(PackDeleteForm::class);
+        $this->app->make(FormRegistry::class)->register(PackCancelExtensionForm::class);
         Gate::policy(SubscriptionPack::class, SubscriptionPackPolicy::class);
         // Le pack s'abonne, se prolonge depuis sa page ; il n'a pas ses formules (contrat 2026-12-14-acheter-un-pack).
         $this->app->make(SubscribableTypes::class)->register(SubscriptionPack::TYPE, SubscriptionPack::class, 'api.v1.subscription-packs.extend', 'pack', plans: false);

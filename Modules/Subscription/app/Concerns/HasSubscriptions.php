@@ -41,7 +41,7 @@ trait HasSubscriptions
      */
     public function subscriptionPage(): array
     {
-        $latest = $this->subscriptions()->latest('id')->first();
+        $latest = $this->latestSubscription();
         $thread = $latest === null ? 'subscription:'.$this->getKey() : (string) SubscriptionNotification::threadOf($latest);
 
         return [
@@ -53,13 +53,22 @@ trait HasSubscriptions
     }
 
     /**
+     * Son dernier abonnement, celui dont parlent son fil et sa carte : une demande annulée par le membre n'en est plus un
+     * (contrat 2026-12-23-annuler-une-prolongation-impayee).
+     */
+    public function latestSubscription(): ?UserSubscription
+    {
+        return $this->subscriptions()->where('status', '!=', SubscriptionStatusEnum::CANCELLED)->latest('id')->first();
+    }
+
+    /**
      * La ligne de sa carte dans « Messages », comme pour une demande (décision 2026-12-10-carte-abonnement-comme-fil) : le
      * sous-titre de son fil (« Abonnement · 3 mois », `subscriptionKindLine`), puis le statut de son dernier abonnement en texte (« · Validé »,
      * « · Refusé », « · Paiement en attente »).
      */
     public function subscriptionCardLine(): string
     {
-        $latest = $this->subscriptions()->latest('id')->first();
+        $latest = $this->latestSubscription();
         if ($latest === null) {
             return (string) __('subscription::subscription.label');
         }

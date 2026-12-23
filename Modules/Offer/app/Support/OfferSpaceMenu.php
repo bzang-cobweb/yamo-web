@@ -31,6 +31,7 @@ use Modules\Offer\Models\WishlistItem;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Offer\Services\OfferStatistics;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
+use Modules\Subscription\Forms\PackCancelExtensionForm;
 use Modules\Subscription\Forms\PackDeleteForm;
 use Modules\Subscription\Forms\PackPaymentForm;
 use Modules\Subscription\Forms\PackTakeForm;
@@ -564,6 +565,7 @@ final class OfferSpaceMenu
             // à l'accueil », décision 2026-12-20-statistiques-zones-mises-en-avant).
             ...$this->zoneRows($offer, $type),
             // « Supprimer », en lien rouge, quand il ne court pas (décision 2026-12-18-supprimer-abonnement-partout).
+            PackCancelExtensionForm::link($pack, $user),
             PackDeleteForm::link($pack, $user),
         ]));
 

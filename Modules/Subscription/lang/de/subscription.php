@@ -14,6 +14,7 @@ return [
         'pending' => 'Zahlung ausstehend',
         'validated' => 'Bestätigt',
         'refused' => 'Abgelehnt',
+        'cancelled' => 'Storniert',
     ],
     'methods' => [
         'orange_money' => 'Orange Money',
@@ -89,6 +90,7 @@ return [
             'body' => 'Die Zahlung für die Verlängerung von « :title » (Referenz :reference) wurde nicht bestätigt: :reason',
             'body_pack' => 'Die Zahlung für „:title“ (Referenz :reference) wurde nicht bestätigt: :reason',
         ],
+        'cancelled' => ['title' => 'Verlängerung storniert'],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -396,6 +398,14 @@ return [
         'title' => 'Abonnement löschen',
         'confirm' => 'Dieses Abonnement löschen? Die Anfrage, die Zahlungen und die Nachrichten mit dem Team werden gelöscht. Dies ist endgültig.',
         'done' => 'Abonnement gelöscht.',
+    ],
+    // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
+    'cancel_extension' => [
+        'title' => 'Verlängerung stornieren',
+        'confirm_pack' => 'Diese Verlängerung stornieren? Ihr Paket ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
+        'confirm' => 'Diese Verlängerung stornieren? Ihr aktuelles Abonnement ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
+        'done' => 'Verlängerung storniert.',
+        'processed' => 'Diese Anfrage wurde bereits bearbeitet: Sie kann nicht mehr storniert werden.',
     ],
     'promotion' => [
         'none' => 'Noch kein Abonnement',

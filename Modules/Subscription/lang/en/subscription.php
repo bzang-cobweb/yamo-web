@@ -14,6 +14,7 @@ return [
         'pending' => 'Awaiting payment',
         'validated' => 'Validated',
         'refused' => 'Refused',
+        'cancelled' => 'Cancelled',
     ],
     'methods' => [
         'orange_money' => 'Orange Money',
@@ -89,6 +90,7 @@ return [
             'body' => 'The payment for extending « :title » (reference :reference) was not validated: :reason',
             'body_pack' => 'The payment for “:title” (reference :reference) was not validated: :reason',
         ],
+        'cancelled' => ['title' => 'Extension cancelled'],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -396,6 +398,14 @@ return [
         'title' => 'Delete subscription',
         'confirm' => 'Delete this subscription? Its request, payments and messages with the team will be deleted. This cannot be undone.',
         'done' => 'Subscription deleted.',
+    ],
+    // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
+    'cancel_extension' => [
+        'title' => 'Cancel the extension',
+        'confirm_pack' => 'Cancel this extension? Your pack does not change. If you have already paid, do not cancel: write to us from “Messages”.',
+        'confirm' => 'Cancel this extension? Your current subscription does not change. If you have already paid, do not cancel: write to us from “Messages”.',
+        'done' => 'Extension cancelled.',
+        'processed' => 'This request has already been processed: it can no longer be cancelled.',
     ],
     'promotion' => [
         'none' => 'No subscription yet',

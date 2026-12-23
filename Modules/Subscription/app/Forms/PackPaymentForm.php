@@ -32,7 +32,7 @@ final class PackPaymentForm extends Form
         $pack = SubscriptionPack::query()->find((int) $key) ?? abort(404);
         Gate::forUser($this->user)->authorize('manage', $pack);
         $this->pack = $pack;
-        $this->subscription = $pack->pendingSubscription() ?? $pack->subscriptions()->latest('id')->first();
+        $this->subscription = $pack->pendingSubscription() ?? $pack->latestSubscription();
 
         return $this;
     }

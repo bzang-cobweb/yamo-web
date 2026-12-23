@@ -14,6 +14,7 @@ return [
         'pending' => 'En attente de paiement',
         'validated' => 'Validé',
         'refused' => 'Refusé',
+        'cancelled' => 'Annulé',
     ],
     'methods' => [
         'orange_money' => 'Orange Money',
@@ -89,6 +90,7 @@ return [
             'body' => 'Le paiement de la prolongation de « :title » (référence :reference) n\'a pas été validé : :reason',
             'body_pack' => 'Le paiement de « :title » (référence :reference) n\'a pas été validé : :reason',
         ],
+        'cancelled' => ['title' => 'Prolongation annulée'],
     ],
     // Les rappels d'un pack (contrat 2026-12-22-rappels-de-fin-de-pack) : bientôt terminé, terminé, premier achat impayé.
     'reminder' => [
@@ -402,6 +404,14 @@ return [
         'title' => 'Supprimer l\'abonnement',
         'confirm' => 'Supprimer cet abonnement ? Sa demande, ses paiements et ses messages avec l\'équipe seront supprimés. C\'est définitif.',
         'done' => 'Abonnement supprimé.',
+    ],
+    // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
+    'cancel_extension' => [
+        'title' => 'Annuler la prolongation',
+        'confirm_pack' => "Annuler cette prolongation ? Votre pack ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
+        'confirm' => "Annuler cette prolongation ? Votre abonnement actuel ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
+        'done' => 'Prolongation annulée.',
+        'processed' => 'Cette demande est déjà traitée : elle ne peut plus être annulée.',
     ],
     'promotion' => [
         'none' => "Aucun abonnement pour l'instant",
