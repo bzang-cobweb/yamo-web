@@ -25,7 +25,7 @@ use Modules\Offer\Models\Offer;
 class BookingResource extends JsonResource
 {
     /**
-     * @return array{id: string, offer_id: string, type: string, status: string, check_in: string, check_out: string|null, guests: int|null, offer: array{title: string|null, rental_type: string|null, property_type: string|null}, composed_title: string|null, lines: list<array{key: string, label: string, value: string}>}
+     * @return array{id: string, offer_id: string|null, type: string, status: string, check_in: string, check_out: string|null, guests: int|null, offer: array{title: string|null, rental_type: string|null, property_type: string|null}, composed_title: string|null, lines: list<array{key: string, label: string, value: string}>}
      */
     public function toArray(Request $request): array
     {
@@ -33,7 +33,7 @@ class BookingResource extends JsonResource
 
         return [
             'id' => (string) $booking->getKey(),
-            'offer_id' => (string) $booking->offer_id,
+            'offer_id' => $booking->offer_id === null ? null : (string) $booking->offer_id,
             /** `stay` (séjour) ou `visit` (visite). */
             'type' => $booking->type->value,
             /** `pending`, `accepted`, `refused`, `cancelled`. */
@@ -43,13 +43,13 @@ class BookingResource extends JsonResource
             'check_out' => $booking->check_out?->toDateString(),
             'guests' => $booking->guests,
             /** L'offre : son titre saisi, son type de location et son type de logement, rédigés (`null` s'ils manquent). */
-            'offer' => $this->offer($booking->offer),
+            'offer' => $this->offer($booking->listing()),
             /**
              * Le titre composé avec la ville (« Location meublée · Studio · Douala »), sous le nom du logement (décision
              * 2026-11-23-detail-titre-compose-avec-ville), par la règle commune des titres d'offre (`OfferCardTitle`,
              * décision 2026-11-24-titre-compose-regle-commune) ; `null` : aucun, ou il répète le titre.
              */
-            'composed_title' => $booking->offer === null ? null : OfferCardTitle::of($booking->offer, app()->getLocale())[1],
+            'composed_title' => OfferCardTitle::of($booking->listing(), app()->getLocale())[1],
             /**
              * Les lignes à afficher, dans l'ordre, libellé et valeur rédigés : personnes,
              * arrivée, départ (ou visite, seconde date), durée, prix, total. Une
@@ -68,7 +68,7 @@ class BookingResource extends JsonResource
         $days = $booking->days();
         $line = fn (string $key, mixed $value): ?array => $value === null || $value === '' ? null : ['key' => $key, 'label' => __('offer::booking.lines.'.$key), 'value' => (string) $value];
 
-        $offer = $booking->offer;
+        $offer = $booking->listing();
         $lines = [
             // D'abord l'arrivée et le départ (ou la
             // visite), puis l'adresse (décision 2026-11-22-detail-lignes-titre-dates-adresse).
@@ -78,7 +78,7 @@ class BookingResource extends JsonResource
             $this->availableFrom($booking, $locale),
             // L'adresse du logement (décisions 2026-11-21-detail-reservation-adresse et 2026-11-21-afficher-adresse) ;
             // retirée pour le demandeur si le propriétaire la masque.
-            $line('address', $offer?->fullAddress()),
+            $line('address', $offer->fullAddress()),
             // La durée, puis les personnes (décision 2026-12-08-duree-avant-personnes).
             $line('days', $days === null ? null : trans_choice('offer::booking.notify.days', $days, ['count' => $days])),
             $line('guests', $booking->guests),
@@ -88,7 +88,7 @@ class BookingResource extends JsonResource
             // Une visite d'une vente : le prix de vente ; d'une meublée : le prix par jour (décision 2026-12-06-contrat-vente).
             ...match (true) {
                 $booking->type !== BookingTypeEnum::VISIT => [$this->price($booking, $locale), ...$this->stay($booking, $locale)],
-                $offer !== null && (app(DomainRegistry::class)->require()->isSale($offer) || app(DomainRegistry::class)->require()->bookingTypes($offer) !== [BookingTypeEnum::VISIT]) => [$this->offerPrice($offer, $locale)],
+                app(DomainRegistry::class)->require()->isSale($offer) || app(DomainRegistry::class)->require()->bookingTypes($offer) !== [BookingTypeEnum::VISIT] => [$this->offerPrice($offer, $locale)],
                 default => $this->monthly($booking, $locale),
             },
         ];
@@ -140,8 +140,8 @@ class BookingResource extends JsonResource
      */
     private function price(Booking $booking, string $locale): ?array
     {
-        $offer = $booking->offer;
-        if ($offer === null || $offer->price === null) {
+        $offer = $booking->listing();
+        if ($offer->price === null) {
             return null;
         }
 
@@ -169,8 +169,8 @@ class BookingResource extends JsonResource
      */
     private function monthly(Booking $booking, string $locale): array
     {
-        $offer = $booking->offer;
-        if ($offer === null || $offer->price === null) {
+        $offer = $booking->listing();
+        if ($offer->price === null) {
             return [];
         }
 
@@ -207,7 +207,7 @@ class BookingResource extends JsonResource
      */
     private function stay(Booking $booking, string $locale): array
     {
-        $deposit = is_numeric($value = $booking->offer?->detail('deposit')) ? (float) $value : 0.0;
+        $deposit = is_numeric($value = $booking->listing()->detail('deposit')) ? (float) $value : 0.0;
         $money = fn (float $amount): string => Number::currency($amount, (string) $booking->currency, $locale);
 
         return [

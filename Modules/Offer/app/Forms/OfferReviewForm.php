@@ -41,7 +41,7 @@ class OfferReviewForm extends Form
     /** `?record=` est le séjour : son avis, un par séjour (décision 2026-12-07-avis-par-sejour). */
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer.user', 'offerReview', 'guestReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer', 'host', 'offerReview', 'guestReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('review', $booking);
 
         $this->booking = $booking;

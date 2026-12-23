@@ -110,7 +110,7 @@ class BookingController
         $comment = trim((string) ($data['comment'] ?? ''));
 
         $rating = $booking->guestReview()->updateOrCreate([], [
-            'user_id' => (int) $booking->offer->user_id,
+            'user_id' => (int) $booking->host_id,
             'rating' => round((float) $data['rating'], 1),
             'comment' => $comment === '' ? null : $comment,
         ]);
@@ -162,7 +162,7 @@ class BookingController
         $sender = $request->user();
         /** @var array{message: string} $data */
         $data = $request->validate(['message' => ['required', 'string', 'max:'.BookingMessageForm::MAX_LENGTH]]);
-        $recipient = (int) $booking->user_id === (int) $sender->getKey() ? $booking->offer?->user : $booking->user;
+        $recipient = (int) $booking->user_id === (int) $sender->getKey() ? $booking->host : $booking->user;
         abort_if($recipient === null, 404);
         // Dans sa conversation, une seule ligne ; l'autre partie prévenue par e-mail ou SMS, sans notification dans l'onglet
         // (chantier 2026-12-08-conversations).

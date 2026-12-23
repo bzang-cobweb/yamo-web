@@ -242,7 +242,9 @@ final class OfferSpaceMenu
 
         // « Supprimer » : un simple lien rouge, en bas, qui ouvre son formulaire dans un panneau, comme pour un pack (« lien
         // supprimer en rouge en bas faire la même chose pour supprimer une offre avec un formulaire ») ; plus dans le menu ⋮.
-        if ($gate->allows('delete', $offer)) {
+        // Toujours là : avec une réservation acceptée, le panneau dit pourquoi (contrat
+        // 2026-12-23-supprimer-ou-archiver-une-annonce).
+        if (! $offer->trashed()) {
             $links[] = ['key' => 'remove', 'label' => __('offer::offer.space.remove'), 'icon' => null, 'description' => null, 'form' => OfferDeleteForm::name(), 'record' => (string) $offer->getKey(), 'opens_in' => 'sheet', 'destructive' => true];
         }
 
@@ -281,9 +283,8 @@ final class OfferSpaceMenu
                 $extend !== null => ['label' => __('subscription::subscription.pack.choose_title'), 'form' => SubscriptionExtendForm::name(), 'record' => $extend],
                 default => ['label' => __('subscription::subscription.pack.buy'), 'link' => '/lists/'.OfferPricingListing::name()],
             },
-            // Le menu ⋮ : sa fiche comme la voient les visiteurs ; « Publier » un brouillon ou « Dépublier » sans demande en
-            // cours (décision 2026-11-23-publier-depublier-menu) ; « Supprimer », sans demande en cours, en rouge, après
-            // confirmation, puis retour à « Mes offres » : « Supprimer » est maintenant un lien rouge en bas de la page.
+            // Le menu ⋮ : sa fiche comme la voient les visiteurs ; « Publier » un brouillon ou « Dépublier » sans
+            // réservation acceptée (décision 2026-11-23-publier-depublier-menu) ; « Supprimer » est un lien rouge en bas de la page.
             'menu' => array_values(array_filter([
                 ['key' => 'public', 'label' => __('offer::offer.space.public'), 'link' => '/offers/'.$offer->getKey()],
                 // « Partager sur WhatsApp » : quand les autres peuvent ouvrir sa fiche ; son titre et le lien qui l'ouvre dans
@@ -297,6 +298,8 @@ final class OfferSpaceMenu
                 ! $gate->allows('publish', $offer) && $gate->allows('unpublish', $offer) ? [
                     'key' => 'unpublish',
                     'label' => __('offer::offer.list.unpublish'),
+                    // Avec des réservations en attente : elles seront refusées, à confirmer.
+                    ...(($notice = $offer->pendingRefusalNotice()) === null ? [] : ['confirm' => __('offer::offer.list.unpublish_confirm', ['notice' => $notice])]),
                     ...Submission::toRoute('api.v1.offers.unpublish', SuccessAction::RELOAD, __('offer::offer.list.unpublished'), parameters: ['offer' => $offer->getKey()])->toArray(),
                 ] : null,
                 // « Exporter le calendrier » : ses réservations et jours bloqués en `.ics` (décision 2026-12-11-exporter-le-calendrier).

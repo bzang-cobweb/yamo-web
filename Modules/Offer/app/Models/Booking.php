@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
@@ -18,8 +19,11 @@ use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
+use Modules\Location\Models\Address;
+use Modules\Location\Models\Country;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Database\Factories\BookingFactory;
+use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -32,7 +36,7 @@ use Modules\Offer\Services\BookingService;
  * un séjour (arrivée, départ, voyageurs) ou une visite (date souhaitée), avec un
  * message ; le propriétaire l'accepte ou la refuse, le membre peut l'annuler.
  *
- * @property int $offer_id
+ * @property int|null $offer_id `null` : l'annonce a été effacée ; la réservation garde sa copie
  * @property int $user_id
  * @property BookingTypeEnum $type
  * @property Carbon $check_in
@@ -52,7 +56,19 @@ use Modules\Offer\Services\BookingService;
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
  * @property Carbon|null $guest_review_invited_at l'invitation du propriétaire à noter le membre (décision 2026-12-07-invitations-avis-sejour)
- * @property-read Offer $offer
+ *                                                Sa copie de l'annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce), lue par `listing()` :
+ * @property int|null $host_id l'annonceur
+ * @property int|null $country_id
+ * @property int|null $address_id l'adresse partagée
+ * @property string|null $offer_title par langue, en JSON
+ * @property string|null $offer_locale sa langue d'origine
+ * @property string|null $offer_price
+ * @property array<string, mixed>|null $details les attributs du domaine, sous le même nom que sur l'annonce : les filtres du
+ *                                              domaine (`Domain::applyFilters()`) valent pour les deux tables
+ * @property-read Offer|null $offer
+ * @property-read User|null $host
+ * @property-read Country|null $country
+ * @property-read Address|null $address
  * @property-read User $user
  */
 #[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
@@ -132,6 +148,8 @@ class Booking extends Model implements Conversable
             'guest_review_invited_at' => 'datetime',
             'answer_reminded_at' => 'datetime',
             'show_address' => 'boolean',
+            'offer_price' => 'decimal:2',
+            'details' => 'array',
         ];
     }
 
@@ -156,7 +174,8 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * L'offre, même retirée depuis.
+     * L'offre, même retirée depuis ; `null` une fois effacée. Pour ce qui sert jusqu'à la fin du séjour (calendrier,
+     * téléphone, instructions d'arrivée) et pour ses photos ; le reste se lit dans la copie, `listing()`.
      *
      * @return BelongsTo<Offer, $this>
      */
@@ -166,16 +185,105 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Sa référence, à la création : « STAY-CMBK-7K3F9Q », le pays de l'offre (décision 2026-12-12-references).
+     * L'annonceur, supprimé compris, comme sur l'annonce.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function host(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'host_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<Country, $this> */
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    /** @return BelongsTo<Address, $this> */
+    public function address(): BelongsTo
+    {
+        return $this->belongsTo(Address::class);
+    }
+
+    /**
+     * L'annonce telle que la réservation l'a gardée : une `Offer` hors de la base, pour que les règles de titre, de prix et
+     * d'adresse servent telles quelles. Ni photos, ni téléphone, ni statut : ceux-là sont sur `offer`.
+     */
+    public function listing(): Offer
+    {
+        $listing = new Offer;
+        $listing->setRawAttributes([
+            'id' => $this->offer_id,
+            'user_id' => $this->host_id,
+            'country_id' => $this->country_id,
+            'locale' => $this->offer_locale,
+            'title' => $this->offer_title,
+            'price' => $this->offer_price,
+            'details' => $this->getAttributes()['details'] ?? null,
+        ]);
+
+        return $listing->setRelation('user', $this->host)->setRelation('country', $this->country)->setRelation('address', $this->address);
+    }
+
+    /** L'annonceur de cette réservation est `$user`. */
+    public function isHostedBy(?User $user): bool
+    {
+        return $user !== null && $this->host_id !== null && (int) $this->host_id === (int) $user->getKey();
+    }
+
+    /** Copie l'annonce à la demande : tout, sauf ce qui ne sert que jusqu'à la fin du séjour. */
+    private function copyOffer(Offer $offer): void
+    {
+        $this->fillFromOffer($offer);
+        $this->host_id = $offer->user_id;
+        $this->country_id = $offer->country_id;
+        // Un séjour : le prix figé à l'envoi ; une visite n'en a pas : celui de l'annonce ce jour-là.
+        $this->offer_price = ($this->type === BookingTypeEnum::STAY ? $this->unit_price : null) ?? $offer->price;
+    }
+
+    /**
+     * L'annonce a changé et la réservation est encore ouverte : elle la suit (titre, type, adresse, horaires), sauf les
+     * montants, qui restent ceux de la demande.
+     */
+    public function followOffer(Offer $offer): void
+    {
+        $agreed = Arr::only($this->details ?? [], self::priceDetails());
+        $this->fillFromOffer($offer);
+        $this->details = [...Arr::except($this->details ?? [], self::priceDetails()), ...$agreed];
+        $this->saveQuietly();
+    }
+
+    private function fillFromOffer(Offer $offer): void
+    {
+        $this->address_id = $offer->offerAddress()->value('address_id');
+        $this->offer_title = $offer->getAttributes()['title'] ?? null;
+        $this->offer_locale = $offer->locale;
+        $this->details = Arr::except($offer->details ?? [], app(DomainRegistry::class)->active()?->accessAttributes() ?? []);
+        $this->unsetRelation('address');
+    }
+
+    /** @return list<string> */
+    private static function priceDetails(): array
+    {
+        return app(DomainRegistry::class)->active()?->priceAttributes() ?? [];
+    }
+
+    /**
+     * À la création : sa copie de l'annonce, et sa référence, « STAY-CMBK-7K3F9Q », le pays de l'offre (décision
+     * 2026-12-12-references).
      */
     protected static function booted(): void
     {
         static::creating(function (self $booking): void {
+            $offer = Offer::query()->withTrashed()->with('country')->find($booking->offer_id);
+            if ($offer !== null) {
+                $booking->copyOffer($offer);
+            }
             if (($booking->reference ?? '') !== '') {
                 return;
             }
-            $country = Offer::query()->withTrashed()->with('country')->find($booking->offer_id)?->country?->code;
-            $booking->reference = Reference::make($country, Reference::BOOKING, fn (string $reference): bool => self::query()->where('reference', $reference)->exists());
+            $booking->reference = Reference::make($offer?->country?->code, Reference::BOOKING, fn (string $reference): bool => self::query()->where('reference', $reference)->exists());
         });
     }
 
@@ -296,8 +404,7 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Les demandes encore en cours : en attente d'une réponse, ou acceptées et pas terminées. Un logement qui en a ne
-     * change pas de statut et ne se retire pas (décision 2026-11-22-logement-verrouille-par-demandes).
+     * Les demandes encore en cours : en attente d'une réponse, ou acceptées et pas terminées. Leur copie suit l'annonce.
      *
      * @param  Builder<self>  $query
      */
@@ -305,8 +412,19 @@ class Booking extends Model implements Conversable
     {
         $query->where(fn (Builder $open) => $open
             ->where(fn (Builder $pending) => $pending->awaitingAnswer())
-            ->orWhere(fn (Builder $accepted) => $accepted->where('status', BookingStatusEnum::ACCEPTED)
-                ->whereRaw('date(case when check_out is not null and check_out > check_in then check_out else check_in end) >= ?', [today()->toDateString()])));
+            ->orWhere(fn (Builder $accepted) => $accepted->acceptedNotOver()));
+    }
+
+    /**
+     * Les réservations acceptées et pas terminées : elles seules empêchent de supprimer, d'archiver ou de remettre en
+     * brouillon leur annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAcceptedNotOver(Builder $query): void
+    {
+        $query->where('status', BookingStatusEnum::ACCEPTED)
+            ->whereRaw('date(case when check_out is not null and check_out > check_in then check_out else check_in end) >= ?', [today()->toDateString()]);
     }
 
     /**
@@ -481,8 +599,8 @@ class Booking extends Model implements Conversable
             return [$line('visit', $in)];
         }
 
-        $from = $this->offer?->detail('check_in_from');
-        $until = $this->offer?->detail('check_out_until');
+        $from = $this->details['check_in_from'] ?? null;
+        $until = $this->details['check_out_until'] ?? null;
         $lines = [$line('arrival', is_string($from) && $from !== '' ? __('offer::booking.dates.from', ['date' => $in, 'time' => $from], $locale) : $in)];
         if ($out !== null) {
             $lines[] = $line('departure', is_string($until) && $until !== '' ? __('offer::booking.dates.until', ['date' => $out, 'time' => $until], $locale) : $out);
@@ -594,8 +712,8 @@ class Booking extends Model implements Conversable
             return [];
         }
         $participants = [(int) $this->user_id => 'member'];
-        if ($this->offer?->user_id !== null) {
-            $participants[(int) $this->offer->user_id] = 'owner';
+        if ($this->host_id !== null) {
+            $participants[(int) $this->host_id] = 'owner';
         }
 
         return $participants;

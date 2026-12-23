@@ -72,10 +72,10 @@ final class BookingSpaceMenu
         if (! ctype_digit((string) $key) || ! in_array($page, [null, 'calendar'], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
-        $booking = Booking::query()->with(['offer.media', 'offer.user', 'offer.offerAddress', 'user', 'guestReview', 'offerReview'])->find((int) $key);
+        $booking = Booking::query()->with(['offer.media', 'offer.offerAddress', 'host', 'country', 'address', 'user', 'guestReview', 'offerReview'])->find((int) $key);
         $mine = $booking !== null && (int) $booking->user_id === (int) $user->getKey();
-        $owner = $booking !== null && (int) $booking->offer?->user_id === (int) $user->getKey();
-        if ($booking === null || $booking->offer === null || (! $mine && ! $owner)) {
+        $owner = $booking !== null && (int) $booking->host_id === (int) $user->getKey();
+        if ($booking === null || (! $mine && ! $owner)) {
             return null;
         }
 
@@ -83,7 +83,7 @@ final class BookingSpaceMenu
         if ($page === 'calendar') {
             return $this->calendar($booking, $mine, $owner, $locale);
         }
-        [$title] = OfferCardTitle::of($booking->offer, $locale);
+        [$title] = OfferCardTitle::of($booking->listing(), $locale);
         $full = $this->bookingThreadDetailsService->forThread((int) $booking->getKey(), [], $user);
         [$footer, $menu] = $this->actions($booking, $mine, $owner);
         // La discussion : une icône dans la barre du haut, ses non lues en pastille ; son fil supprimé, une ligne le dit
@@ -93,14 +93,14 @@ final class BookingSpaceMenu
         return [
             'title' => (string) __('offer::booking.notify.card_title.'.$booking->type->value),
             'header' => [
-                'image' => MediaUrl::onRequestHost($booking->offer->photoUrl('list')),
+                'image' => MediaUrl::onRequestHost($booking->offer?->photoUrl('list')),
                 'image_placeholder' => true,
                 // La photo comme dans les panneaux d'avis : un rectangle aux coins arrondis (décision 2026-12-10-avis-photo-et-regle).
                 'image_shape' => 'rounded',
                 // Les photos de l'offre, en carrousel et en galerie, comme sa fiche (décision
                 // 2026-12-18-reserves-app-espaces-et-galerie).
-                ...$booking->offer->headerPhotos(),
-                'title' => (string) $booking->offer->getTranslation('title', $locale) ?: $title,
+                ...($booking->offer?->headerPhotos() ?? ['photos' => [], 'gallery' => []]),
+                'title' => (string) $booking->listing()->getTranslation('title', $locale) ?: $title,
                 // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
                 'subtitle' => $booking->threadSubtitle($locale),
                 'subtitle_lines' => 1,
@@ -109,7 +109,8 @@ final class BookingSpaceMenu
                 // d'une réservation acceptée (décision 2026-12-10-compte-a-rebours).
                 ...(static fn (array $tags): array => ['image_tag' => $tags[0], 'tags' => array_slice($tags, 1)])($this->tags($booking, $locale)),
                 // Sous la photo, « Voir l'offre », vers sa fiche (décision 2026-12-08-page-demande-voir-l-offre).
-                'link' => ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => '/offers/'.$booking->offer_id],
+                // Seulement s'il peut l'ouvrir (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+                'link' => ($link = OfferInfoLine::link($booking->offer, $user)) === null ? null : ['key' => 'offer', 'label' => (string) __('offer::booking.space.view_offer', [], $locale), 'link' => $link],
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
@@ -212,7 +213,7 @@ final class BookingSpaceMenu
      */
     private function otherOffers(Booking $booking, bool $mine): array
     {
-        $region = $booking->offer?->address?->region;
+        $region = $booking->address?->region;
         if (! $mine || $region === null || ! $booking->isCancelledForAccount()) {
             return [];
         }
@@ -398,7 +399,7 @@ final class BookingSpaceMenu
      */
     private function host(Booking $booking, User $user): array
     {
-        $host = $booking->offer?->user;
+        $host = $booking->host;
         if ($host === null) {
             return [];
         }
@@ -485,7 +486,7 @@ final class BookingSpaceMenu
      */
     public function readsOtherReview(Booking $booking, User $user): bool
     {
-        return $this->readsOther($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+        return $this->readsOther($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->host_id === (int) $user->getKey());
     }
 
     /**
@@ -494,7 +495,7 @@ final class BookingSpaceMenu
      */
     public function reviewFormLink(Booking $booking, User $user): ?string
     {
-        $form = $this->reviewForm($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+        $form = $this->reviewForm($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->host_id === (int) $user->getKey());
 
         return $form === null ? null : AppScreen::form($form, $booking->getKey());
     }
@@ -534,7 +535,7 @@ final class BookingSpaceMenu
      */
     public function reviewButton(Booking $booking, User $user): ?array
     {
-        return $this->leaveReview($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->offer?->user_id === (int) $user->getKey());
+        return $this->leaveReview($booking, (int) $booking->user_id === (int) $user->getKey(), (int) $booking->host_id === (int) $user->getKey());
     }
 
     /**
@@ -586,7 +587,7 @@ final class BookingSpaceMenu
     public function buttons(Booking $booking, User $user): array
     {
         $mine = (int) $booking->user_id === (int) $user->getKey();
-        $owner = (int) $booking->offer?->user_id === (int) $user->getKey();
+        $owner = (int) $booking->host_id === (int) $user->getKey();
         [$footer] = $this->actions($booking, $mine, $owner);
         if ($footer === null) {
             return [];

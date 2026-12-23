@@ -14,11 +14,11 @@ use Modules\Offer\Models\Offer;
 final class OfferHeading
 {
     /**
-     * L'en-tête de `$offer` dans la langue `$locale` ; `null` sans offre ou sans titre saisi.
+     * L'en-tête de `$offer` dans la langue `$locale`, en lien vers `$link` ; `null` sans offre ou sans titre saisi.
      *
-     * @return array{title: string, subtitle: string|null, link: string}|null
+     * @return array{title: string, subtitle: string|null, link: string|null}|null
      */
-    public static function of(?Offer $offer, string $locale): ?array
+    public static function of(?Offer $offer, string $locale, ?string $link): ?array
     {
         if ($offer === null) {
             return null;
@@ -32,7 +32,7 @@ final class OfferHeading
         return [
             'title' => $title,
             'subtitle' => OfferCardTitle::of($offer, $locale)[1],
-            'link' => '/offers/'.$offer->getKey(),
+            'link' => $link,
         ];
     }
 }

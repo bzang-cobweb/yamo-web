@@ -106,7 +106,7 @@ class OfferSpaceApiTest extends TestCase
 
         $links = collect($page['data'])->keyBy('key');
         // « Pack » avant « Avis » (« page offre, inverser position liens pack et avis »).
-        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'subscription', 'reviews', 'statistics'], $links->keys()->all());
+        $this->assertSame(['information', 'calendar', 'bookings', 'messages', 'subscription', 'reviews', 'statistics', 'remove'], $links->keys()->all());
         // Ses notifications en deux liens, l'offre et le type fixés, ses non lues (décision
         // 2026-12-05-notifications-offre-trois-liens) ; l'abonnement par « Abonnement », comme un partenaire.
         // « Messages » : la liste « Messages », limitée à l'offre par un filtre caché, ni visible ni effaçable, qui fixe
@@ -191,7 +191,7 @@ class OfferSpaceApiTest extends TestCase
 
         // Le menu ⋮ : sa fiche, « Partager », « Dépublier » non (une demande en cours), « Exporter le calendrier », « Dupliquer », « Supprimer » non
         // (une demande en cours).
-        $this->assertSame(['public', 'share', 'calendar_export', 'duplicate'], array_column($page['menu'], 'key'));
+        $this->assertSame(['public', 'share', 'unpublish', 'calendar_export', 'duplicate'], array_column($page['menu'], 'key'));
     }
 
     public function test_without_pending_or_ongoing_bookings_the_next_one_is_shown(): void

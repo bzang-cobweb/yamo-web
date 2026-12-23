@@ -22,7 +22,7 @@ use Modules\Offer\Models\Offer;
 final class OfferModerationService implements MemberModeration
 {
     /** Les deux membres d'une réservation, l'annonce même retirée. */
-    private const WITH_PARTIES = ['offer', 'offer.user', 'user'];
+    private const WITH_PARTIES = ['offer', 'host', 'user'];
 
     public function __construct(private readonly BookingService $bookings) {}
 
@@ -123,7 +123,7 @@ final class OfferModerationService implements MemberModeration
     private function openBookings(User $member): Builder
     {
         return Booking::query()->open()->where(fn (Builder $mine) => $mine->where('user_id', $member->getKey())
-            ->orWhereIn('offer_id', Offer::query()->withoutGlobalScopes()->withTrashed()->select('id')->where('user_id', $member->getKey())));
+            ->orWhere('host_id', $member->getKey()));
     }
 
     /** En attente, ou acceptées et pas commencées ; celle qui commence aujourd'hui compte comme commencée. */

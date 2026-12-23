@@ -133,9 +133,8 @@ class ReceivedBookingListing extends Listing
     {
         return Booking::query()
             ->when($offer !== null, fn (Builder $query) => $query->where('offer_id', $offer?->getKey()))
-            ->whereHas('offer', fn (Builder $query) => $query->withTrashed()
-                ->where('user_id', $this->user?->getAuthIdentifier())
-                ->where('country_id', CurrentCountry::require()->getKey()));
+            ->where('host_id', $this->user?->getAuthIdentifier())
+            ->where('country_id', CurrentCountry::require()->getKey());
     }
 
     /**
@@ -249,15 +248,14 @@ class ReceivedBookingListing extends Listing
     public function query(): Builder
     {
         return Booking::query()
-            ->with(['offer.country', 'user', 'offerReview', 'guestReview'])
+            ->with(['offer', 'country', 'address', 'host', 'user', 'offerReview', 'guestReview'])
             ->addSelect(['bookings.*'])
             // Sa conversation : sa dernière activité, son dernier message, ses non lues, pour la carte (décisions
             // 2026-11-22-demandes-date-derniere-notification, 2026-11-22-demandes-dernier-message,
             // 2026-11-21-demandes-non-lues ; chantier 2026-12-08-conversations).
             ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
-            ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()
-                ->where('user_id', $this->user?->getAuthIdentifier())
-                ->where('country_id', CurrentCountry::require()->getKey()))
+            ->where('host_id', $this->user?->getAuthIdentifier())
+            ->where('country_id', CurrentCountry::require()->getKey())
             ->orderByDesc('id');
     }
 

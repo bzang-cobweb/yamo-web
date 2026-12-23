@@ -25,6 +25,8 @@ use Modules\Offer\Models\OfferInformation;
  */
 class OfferService
 {
+    public function __construct(private readonly BookingService $bookings) {}
+
     /**
      * @param  array<string, mixed>  $data  données validées
      */
@@ -53,7 +55,9 @@ class OfferService
      */
     public function update(Offer $offer, Domain $domain, array $data, ?string $locale = null): Offer
     {
-        $offer->fill($this->columns($domain, $data, $offer->country, $locale ?? $offer->user->preferredLocale(), $offer))->save();
+        $offer->fill($this->columns($domain, $data, $offer->country, $locale ?? $offer->user->preferredLocale(), $offer));
+        $this->withdrawIfUnpublished($offer);
+        $offer->save();
         $this->syncAddress($offer, $domain, $data, $offer->country, $locale ?? $offer->user->preferredLocale());
         $this->syncInformations($offer, $data, $locale ?? $offer->user->preferredLocale());
 
@@ -66,7 +70,22 @@ class OfferService
      */
     public function changeStatus(Offer $offer, OfferStatusEnum $status): void
     {
-        $offer->update(['status' => $status]);
+        DB::transaction(function () use ($offer, $status): void {
+            $offer->fill(['status' => $status]);
+            $this->withdrawIfUnpublished($offer);
+            $offer->save();
+        });
+    }
+
+    /**
+     * Archivée ou repassée en brouillon par son annonceur : ses réservations en attente sont refusées d'office (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce). Au back-office, l'équipe garde la main : rien n'est refusé.
+     */
+    private function withdrawIfUnpublished(Offer $offer): void
+    {
+        if ($offer->isDirty('status') && in_array($offer->status, [OfferStatusEnum::DRAFT, OfferStatusEnum::ARCHIVED], true)) {
+            $this->bookings->withdraw($offer);
+        }
     }
 
     /**

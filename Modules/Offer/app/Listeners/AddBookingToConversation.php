@@ -33,7 +33,7 @@ final class AddBookingToConversation
         $event->data = $this->bookingThreadDetailsService->forThread((int) $booking->getKey(), $event->data, $event->reader);
         // Son menu ⋮ : la page de la réservation, « Ma réservation » pour le membre, « Réservation » pour le propriétaire
         // (décisions 2026-12-09-avis-lien-reservation et 2026-12-12-menu-fil-reservation).
-        $owner = $event->reader !== null && (int) $booking->offer?->user_id === (int) $event->reader->getKey();
+        $owner = $event->reader !== null && (int) $booking->host_id === (int) $event->reader->getKey();
         $label = $owner ? __('offer::booking.detail.menu_owner') : __('offer::booking.detail.mine');
         $event->data['menu'] = [['key' => 'booking', 'label' => (string) $label, 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null]];
     }

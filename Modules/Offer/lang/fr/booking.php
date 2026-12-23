@@ -75,6 +75,7 @@ return [
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
     'accept_unavailable' => 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la réservation ne peut pas être acceptée.',
     'overlap_refusal' => 'Ces dates sont déjà prises.',
+    'offer_unavailable' => 'L\'annonce n\'est plus disponible.',
     // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
     'thread_type' => 'Réservation',
     'form' => [

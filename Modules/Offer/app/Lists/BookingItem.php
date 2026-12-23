@@ -24,7 +24,9 @@ final class BookingItem
      */
     public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false, bool $withStatus = true, bool $offerTitleFirst = false): ListItem
     {
-        $offer = $booking->offer;
+        // Sa copie de l'annonce ; la photo seule vient de l'annonce, si elle existe encore.
+        $offer = $booking->listing();
+        $photo = MediaUrl::onRequestHost($booking->offer?->photoUrl('list'));
         $built = app(DomainRegistry::class)->require()->itemTitle($offer) ?? (string) $offer->getTranslation('title', $locale);
         $subtitle = implode(' · ', array_filter([
             $withGuest ? (string) $booking->user->display_name : null,
@@ -35,7 +37,7 @@ final class BookingItem
 
         if (! $mine) {
             return ListItem::make($booking->getKey(), $built, $subtitle)
-                ->image(MediaUrl::onRequestHost($offer->photoUrl('list')))
+                ->image($photo)
                 // Le statut en pastille de couleur ; en gras, le total.
                 ->tag(...$booking->statusTag())
                 ->highlight($booking->formattedTotal($locale));
@@ -58,7 +60,7 @@ final class BookingItem
                 $booking->guests === null ? null : trans_choice('offer::booking.list.guests_count', $booking->guests, ['count' => $booking->guests], $locale),
                 $price,
             ])) ?: null)
-            ->image(MediaUrl::onRequestHost($offer->photoUrl('list')))
+            ->image($photo)
             // « Séjour du 17 déc. 2026 au 20 déc. 2026 », « Visite le 2 déc. 2026 » (décision 2026-12-02-reservations-type-et-dates).
             ->highlight($booking->type->label().' '.$booking->period($locale));
         // Son statut ; sans (« Avis à donner », tous terminés : le cœur des favoris à sa place, décision

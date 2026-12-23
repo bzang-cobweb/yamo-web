@@ -5,9 +5,12 @@ namespace Modules\Offer\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
+use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * « Supprimer l'offre » depuis sa page, dans un panneau à la hauteur de son contenu, comme pour un pack (« lien supprimer
@@ -28,7 +31,9 @@ final class OfferDeleteForm extends Form
     {
         abort_unless(ctype_digit($key), 404);
         $offer = Offer::query()->find((int) $key) ?? abort(404);
-        Gate::forUser($this->user)->authorize('delete', $offer);
+        // La sienne ; ce qui empêche de la supprimer est dit dans le panneau (contrat
+        // 2026-12-23-supprimer-ou-archiver-une-annonce).
+        Gate::forUser($this->user)->authorize('update', $offer);
         $this->offer = $offer;
 
         return $this;
@@ -67,11 +72,47 @@ final class OfferDeleteForm extends Form
 
     /**
      * Ses conséquences : elle disparaît de « Mes offres », des recherches et des favoris, sa place de pack se libère, et
-     * elle ne se récupère pas (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
+     * elle ne se récupère pas (« supprimer l'offre formulaire mettre une description qui explique les conséquences ») ; ses
+     * réservations en attente refusées, sa mise en avant perdue. Avec une réservation acceptée, seulement pourquoi c'est
+     * impossible, sans bouton.
      */
     public function description(): ?string
     {
-        return (string) __('offer::offer.space.remove_text');
+        if ($this->offer === null) {
+            return null;
+        }
+        if ($this->isLocked()) {
+            return (string) __('offer::offer.accepted_locked');
+        }
+
+        return implode("\n\n", array_filter([
+            (string) __('offer::offer.space.remove_text'),
+            $this->offer->pendingRefusalNotice(),
+            $this->promotionNotice(),
+            // Déjà archivée : rien à proposer de plus doux.
+            $this->offer->status === OfferStatusEnum::ARCHIVED ? null : (string) __('offer::offer.space.remove_archive'),
+        ]));
+    }
+
+    /** « Sa mise en avant, payée jusqu'au 17 janv. 2027, sera perdue. » : celle qui finit le plus tard. */
+    private function promotionNotice(): ?string
+    {
+        $end = collect([$this->offer?->featuredPack, $this->offer?->boostedPack])
+            ->filter(fn (?SubscriptionPack $pack): bool => $pack?->isRunning() === true)
+            ->map(fn (SubscriptionPack $pack): string => $pack->expires_at->toDateString())
+            ->max();
+
+        return $end === null ? null : (string) __('offer::offer.space.remove_promotion', ['date' => Carbon::parse($end)->locale(app()->getLocale())->isoFormat('ll')]);
+    }
+
+    private function isLocked(): bool
+    {
+        return $this->offer?->hasAcceptedBookings() === true;
+    }
+
+    public function hidesSubmit(): bool
+    {
+        return $this->isLocked();
     }
 
     public function fitsContent(): bool
@@ -86,6 +127,6 @@ final class OfferDeleteForm extends Form
 
     public function submission(): ?Submission
     {
-        return $this->offer === null ? null : Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, (string) __('offer::offer.space.removed'), true, ['offer' => $this->offer->getKey()]);
+        return $this->offer === null || $this->isLocked() ? null : Submission::toRoute('api.v1.offers.destroy', SuccessAction::BACK, (string) __('offer::offer.space.removed'), true, ['offer' => $this->offer->getKey()]);
     }
 }

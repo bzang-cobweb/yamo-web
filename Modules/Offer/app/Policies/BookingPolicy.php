@@ -98,18 +98,18 @@ class BookingPolicy
 
     /**
      * Donner ou modifier son avis sur le logement pour ce séjour (décision 2026-12-07-avis-par-sejour) : sa demande
-     * (sinon 404), le logement visible des autres (404) et pas à vendre (403), un séjour terminé (403), son avis encore
-     * modifiable s'il en a donné un (403).
+     * (sinon 404), l'annonceur ni suspendu, ni supprimé, ni en blocage avec lui (404), un séjour terminé (403), son avis
+     * encore modifiable s'il en a donné un (403). Ce que devient l'annonce n'y change rien : en brouillon, archivée, sans
+     * pack, supprimée ou effacée (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
      */
     public function review(User $user, Booking $booking): Response
     {
-        // Dans sa période d'affichage : hors période, ses avis se lisent, on n'en donne pas (décision
-        // 2026-12-03-offre-hors-periode-fiche).
-        if ((int) $booking->user_id !== (int) $user->getKey() || $booking->offer === null || ! $booking->offer->isVisibleToOthers()) {
+        $listing = $booking->listing();
+        if ((int) $booking->user_id !== (int) $user->getKey() || ! $listing->hasAvailableAuthor()) {
             return Response::denyAsNotFound();
         }
 
-        if (app(DomainRegistry::class)->require()->isSale($booking->offer)) {
+        if (app(DomainRegistry::class)->require()->isSale($listing)) {
             return Response::deny(__('offer::review.not_for_sale'));
         }
 
@@ -134,7 +134,7 @@ class BookingPolicy
      */
     public function reviewGuest(User $user, Booking $booking): Response
     {
-        if ((int) $booking->offer->user_id !== (int) $user->getKey()) {
+        if ((int) $booking->host_id !== (int) $user->getKey()) {
             return Response::denyAsNotFound();
         }
 
@@ -157,7 +157,7 @@ class BookingPolicy
      */
     public function inviteReview(User $user, Booking $booking): Response
     {
-        if ((int) $booking->offer->user_id !== (int) $user->getKey()) {
+        if ((int) $booking->host_id !== (int) $user->getKey()) {
             return Response::denyAsNotFound();
         }
 
@@ -169,7 +169,7 @@ class BookingPolicy
      */
     public function answer(User $user, Booking $booking): Response
     {
-        if ((int) $booking->offer->user_id !== (int) $user->getKey()) {
+        if ((int) $booking->host_id !== (int) $user->getKey()) {
             return Response::denyAsNotFound();
         }
 
@@ -182,7 +182,7 @@ class BookingPolicy
      */
     public function manageAddress(User $user, Booking $booking): Response
     {
-        return (int) $booking->offer->user_id === (int) $user->getKey() ? Response::allow() : Response::denyAsNotFound();
+        return (int) $booking->host_id === (int) $user->getKey() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**
@@ -191,7 +191,7 @@ class BookingPolicy
      */
     public function message(User $user, Booking $booking): Response
     {
-        $participant = (int) $booking->user_id === (int) $user->getKey() || (int) $booking->offer?->user_id === (int) $user->getKey();
+        $participant = (int) $booking->user_id === (int) $user->getKey() || (int) $booking->host_id === (int) $user->getKey();
         if (! $participant) {
             return Response::denyAsNotFound();
         }

@@ -21,15 +21,23 @@ final class OfferInfoLine
      */
     public static function of(?Offer $offer, mixed $reader): ?array
     {
-        if ($offer === null || $offer->trashed()) {
-            return null;
-        }
-        $title = (string) $offer->getTranslation('title', app()->getLocale());
-        if ($title === '' || ! Gate::forUser($reader instanceof User ? $reader : null)->allows('show', $offer)) {
+        $link = self::link($offer, $reader);
+        $title = (string) $offer?->getTranslation('title', app()->getLocale());
+        if ($link === null || $title === '') {
             return null;
         }
 
-        return ['key' => self::KEY, 'label' => (string) __('offer::offer.info_line'), 'value' => $title, 'link' => '/offers/'.$offer->getKey()];
+        return ['key' => self::KEY, 'label' => (string) __('offer::offer.info_line'), 'value' => $title, 'link' => $link];
+    }
+
+    /** Le lien vers sa fiche, si `$reader` peut l'ouvrir ; sinon `null`. */
+    public static function link(?Offer $offer, mixed $reader): ?string
+    {
+        if ($offer === null || $offer->trashed()) {
+            return null;
+        }
+
+        return Gate::forUser($reader instanceof User ? $reader : null)->allows('show', $offer) ? '/offers/'.$offer->getKey() : null;
     }
 
     /**

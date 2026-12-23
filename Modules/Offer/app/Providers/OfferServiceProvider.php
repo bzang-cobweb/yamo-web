@@ -20,6 +20,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
+use Modules\Offer\Console\PurgeDeletedOffersCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
@@ -127,7 +128,7 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class, RemindAnswersCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class, RemindAnswersCommand::class, PurgeDeletedOffersCommand::class];
 
     public function boot(): void
     {
@@ -240,7 +241,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         // 2026-12-09-recherche-messages).
         ConversationListing::searchUsing('offers', function ($query, string $term): void {
             $offers = Offer::query()->withTrashed()->select('offers.id')->where(fn ($title) => ContainsSearch::orWhere($title, ['offers.title'], $term));
-            $query->orWhere(fn ($booking) => $booking->where('conversations.subject_type', Conversation::typeOf(Booking::class))->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->whereIn('offer_id', $offers)))
+            $query->orWhere(fn ($booking) => $booking->where('conversations.subject_type', Conversation::typeOf(Booking::class))->whereIn('conversations.subject_id', Booking::query()->select('bookings.id')->where(fn ($title) => ContainsSearch::orWhere($title, ['bookings.offer_title'], $term))))
                 ->orWhere(fn ($exchange) => $exchange->where('conversations.subject_type', Conversation::typeOf(OfferQuestion::class))->whereIn('conversations.subject_id', OfferQuestion::query()->select('offer_questions.id')->whereIn('offer_id', $offers)))
                 ->orWhere(fn ($offer) => $offer->where('conversations.subject_type', Conversation::typeOf(Offer::class))->whereIn('conversations.subject_id', $offers));
         });
@@ -361,7 +362,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         );
         // « Demandes reçues » : toutes les demandes reçues sur ses offres, après « Mes logements », s'il en a reçu ; ses
         // demandes en attente en deuxième ligne (décision 2026-12-08-mon-espace-demandes-recues).
-        $received = fn (User $user) => Booking::query()->whereHas('offer', fn ($offer) => $offer->withTrashed()->where('user_id', $user->getKey()));
+        $received = fn (User $user) => Booking::query()->where('host_id', $user->getKey());
         $links->addList(
             'received_bookings',
             fn (): string => __('offer::booking.profile.received_link'),

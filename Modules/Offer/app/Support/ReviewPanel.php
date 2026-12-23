@@ -31,7 +31,7 @@ final class ReviewPanel
         return [
             'name' => '',
             'initials' => '',
-            'photo' => $booking->offer === null ? null : MediaUrl::onRequestHost($booking->offer->photoUrl('list')),
+            'photo' => MediaUrl::onRequestHost($booking->offer?->photoUrl('list')),
             'online' => false,
             // En rectangle aux coins arrondis, pas en rond (demande de l'humain du 2026-12-10).
             'shape' => 'rounded',
@@ -69,7 +69,7 @@ final class ReviewPanel
     /** Le titre saisi de l'offre, en titre (décision 2026-12-10-avis-titre-compose). */
     public static function title(Booking $booking): string
     {
-        return $booking->offer === null ? '' : OfferCardTitle::of($booking->offer, app()->getLocale())[0];
+        return OfferCardTitle::of($booking->listing(), app()->getLocale())[0];
     }
 
     /** Sous le titre : le séjour, sans le titre composé (décision 2026-12-10-avis-panneaux-sans-titre-compose). */
@@ -93,7 +93,7 @@ final class ReviewPanel
         if ($readOnly) {
             return (string) __('offer::review.show.mine');
         }
-        $owner = $user !== null && (int) $booking->offer?->user_id === (int) $user->getAuthIdentifier();
+        $owner = $user !== null && (int) $booking->host_id === (int) $user->getAuthIdentifier();
         $review = $owner ? $booking->guestReview : $booking->offerReview;
 
         return (string) __('offer::'.($owner ? 'guest_review' : 'review').'.'.($review === null ? 'create_title' : 'edit_title'));

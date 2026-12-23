@@ -24,7 +24,7 @@ final class OfferRequestItem
         // 2026-12-12-statut-en-pastille-hote).
         // Sans lui dans le calendrier d'une offre, qui la nomme déjà (« dans page detail calendrier cards enlever le titre de
         // l'offre »).
-        $offerTitle = $withOfferTitle ? (string) $booking->offer?->getTranslation('title', $locale) : null;
+        $offerTitle = $withOfferTitle ? (string) $booking->listing()->getTranslation('title', $locale) : null;
         // Le type et ses dates en gras, comme sur la carte de « Mes réservations » (« réservations reçues date en gras »,
         // décision 2026-12-19-cartes-recues-alignees).
         $item = ListItem::make($booking->getKey(), (string) ($actor['name'] ?? ''), $offerTitle === '' ? null : $offerTitle)

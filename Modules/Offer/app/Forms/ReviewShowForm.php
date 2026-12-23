@@ -58,11 +58,11 @@ class ReviewShowForm extends Form
     public function forRecord(string $key): static
     {
         [$bookingKey, $view] = array_pad(explode('.', $key, 2), 2, null);
-        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer.user', 'user', 'offerReview', 'guestReview'])->find((int) $bookingKey) : null;
+        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer', 'host', 'user', 'offerReview', 'guestReview'])->find((int) $bookingKey) : null;
         if ($booking === null || ! $this->user instanceof User || ! in_array($view, [self::GIVEN, self::RECEIVED], true)) {
             abort(404);
         }
-        $owner = (int) $booking->offer?->user_id === (int) $this->user->getKey();
+        $owner = (int) $booking->host_id === (int) $this->user->getKey();
         $member = (int) $booking->user_id === (int) $this->user->getKey();
         if (! $owner && ! $member) {
             abort(404);
@@ -76,7 +76,7 @@ class ReviewShowForm extends Form
         }
         $this->booking = $booking;
         $this->review = $review;
-        $this->author = $view === self::RECEIVED ? ($owner ? $booking->user : $booking->offer?->user) : null;
+        $this->author = $view === self::RECEIVED ? ($owner ? $booking->user : $booking->host) : null;
 
         return $this;
     }
@@ -117,7 +117,7 @@ class ReviewShowForm extends Form
         if ($mine) {
             return ReviewPanel::panelTitle($booking, $user, readOnly: true);
         }
-        $owner = $user !== null && (int) $booking->offer?->user_id === (int) $user->getAuthIdentifier();
+        $owner = $user !== null && (int) $booking->host_id === (int) $user->getAuthIdentifier();
 
         return (string) __($owner ? 'offer::booking.space.member_review' : 'offer::booking.space.host_review');
     }
@@ -170,7 +170,7 @@ class ReviewShowForm extends Form
     /** L'hôte lit son propre avis, sur le voyageur. */
     private function ownerReads(): bool
     {
-        return $this->author === null && (int) $this->booking?->offer?->user_id === (int) $this->user?->getAuthIdentifier();
+        return $this->author === null && (int) $this->booking?->host_id === (int) $this->user?->getAuthIdentifier();
     }
 
     public function fitsContent(): bool

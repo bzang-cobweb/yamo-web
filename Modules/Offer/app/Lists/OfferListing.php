@@ -280,8 +280,9 @@ class OfferListing extends Listing
             ->withReviewSummary()
             // Les demandes en attente, pour le compteur de la carte.
             // Sans les expirées (décision 2026-11-22-statuts-terminee-expiree).
-            // Une demande en cours bloque « Dépublier » (décision 2026-11-23-publier-depublier-menu), sans requête par carte.
-            ->withExists(['bookings as has_open_bookings' => fn (Builder $bookings) => $bookings->open()])
+            // Une réservation acceptée bloque « Dépublier » (contrat 2026-12-23-supprimer-ou-archiver-une-annonce), sans
+            // requête par carte.
+            ->withExists(['bookings as has_accepted_bookings' => fn (Builder $bookings) => $bookings->acceptedNotOver()])
             ->withCount(['bookings as pending_bookings_count' => fn (Builder $bookings) => $bookings->awaitingAnswer()])
             // Ses réservations en cours : acceptées, dont les dates couvrent aujourd'hui (décision 2026-12-12-en-attente-en-cours).
             ->withCount(['bookings as ongoing_bookings_count' => fn (Builder $bookings) => $bookings->ongoing()])

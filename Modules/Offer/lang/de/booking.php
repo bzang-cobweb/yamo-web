@@ -75,6 +75,7 @@ return [
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
     'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Buchung kann nicht angenommen werden.',
     'overlap_refusal' => 'Diese Daten sind bereits vergeben.',
+    'offer_unavailable' => 'Das Angebot ist nicht mehr verfügbar.',
     // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
     'thread_type' => 'Buchung',
     'form' => [

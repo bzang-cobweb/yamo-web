@@ -256,12 +256,12 @@ class OfferForm extends Form
                 ->options($offer?->isDeactivated() === true ? [OfferStatusEnum::DEACTIVATED->value => OfferStatusEnum::DEACTIVATED->label()] : OfferStatusEnum::memberOptions())
                 ->default(($offer?->status ?? OfferStatusEnum::DRAFT)->value)
                 ->required()
-                // Pas de changement de statut tant qu'il a une demande en cours (décision
-                // 2026-11-22-logement-verrouille-par-demandes).
+                // Pas tant qu'elle a une réservation acceptée, pas terminée (contrat
+                // 2026-12-23-supprimer-ou-archiver-une-annonce).
                 ->rules([function (string $attribute, mixed $value, Closure $fail) use ($offer): void {
                     // Revenir à « Publiée » reste toujours possible.
-                    if ($offer !== null && $value !== $offer->status->value && $value !== OfferStatusEnum::PUBLISHED->value && $offer->hasOpenBookings()) {
-                        $fail(__('offer::offer.status_locked'));
+                    if ($offer !== null && $value !== $offer->status->value && $value !== OfferStatusEnum::PUBLISHED->value && $offer->hasAcceptedBookings()) {
+                        $fail(__('offer::offer.accepted_locked'));
                     }
                 }])),
             // Les cases d'une catégorie : les ids enregistrés qui existent encore (décision 2026-11-25-categories-slug-traduit).
@@ -358,8 +358,14 @@ class OfferForm extends Form
             return $field->readonly()->help(__('offer::offer.deactivated_help'));
         }
         $keeps = $offer === null ? null : $this->keptWithStatus($offer);
+        $refused = $offer?->pendingRefusalNotice();
+        // Ce qui arrive en brouillon ou archivée : ce qui court encore, puis les réservations en attente, refusées.
+        $help = array_filter([
+            $keeps === null ? null : __('offer::offer.status_keeps.'.$keeps),
+            $refused === null ? null : __('offer::offer.status_refuses', ['notice' => $refused]),
+        ]);
 
-        return $keeps === null ? $field : $field->help(__('offer::offer.status_keeps.'.$keeps));
+        return $help === [] ? $field : $field->help(implode(' ', $help));
     }
 
     /** Ce qui court encore quand elle n'est plus publiée : son pack, une mise en avant, les deux ; sinon `null`. */

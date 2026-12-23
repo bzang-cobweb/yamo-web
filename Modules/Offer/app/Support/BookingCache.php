@@ -38,7 +38,7 @@ final class BookingCache
         }
 
         // Avec leur logement : le titre de la carte d'une demande en est tiré.
-        $found = Booking::query()->with(['offer.user', 'user'])->whereKey(array_values($missing))->get()->keyBy(fn (Booking $booking): int => (int) $booking->getKey());
+        $found = Booking::query()->with(['offer', 'host', 'country', 'address', 'user'])->whereKey(array_values($missing))->get()->keyBy(fn (Booking $booking): int => (int) $booking->getKey());
         foreach ($missing as $id) {
             $this->bookings[$id] = $found->get($id);
         }
@@ -51,7 +51,7 @@ final class BookingCache
     public function remember(Booking $booking): void
     {
         $this->fresh();
-        $this->bookings[(int) $booking->getKey()] = $booking->loadMissing(['offer.user', 'user']);
+        $this->bookings[(int) $booking->getKey()] = $booking->loadMissing(['offer', 'host', 'country', 'address', 'user']);
     }
 
     /** La demande, lue une seule fois ; `null` si elle n'existe plus. */

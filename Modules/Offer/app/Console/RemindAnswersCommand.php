@@ -25,10 +25,10 @@ class RemindAnswersCommand extends Command
             ->awaitingAnswer()
             ->where('created_at', '<=', now()->subHours(Setting::answerReminderHours()))
             ->whereNull('answer_reminded_at')
-            ->with(['offer.user', 'user'])
+            ->with(['offer', 'host', 'user'])
             ->orderBy('id')
             ->eachById(function (Booking $booking) use (&$count): void {
-                if ($booking->offer?->user === null) {
+                if ($booking->host === null) {
                     return;
                 }
 

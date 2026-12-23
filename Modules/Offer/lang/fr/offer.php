@@ -37,8 +37,15 @@ return [
     'address_help' => 'Choisie parmi les adresses de votre compte.',
     'status' => 'Statut',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Cette annonce a une réservation en attente ou acceptée : son statut ne peut pas changer avant qu\'elle soit réglée ou terminée.',
-    'delete_locked' => 'Cette annonce a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.',
+    'accepted_locked' => 'Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite.',
+    // Retirer une annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+    // L'effacement d'une annonce supprimée (même contrat).
+    'purge' => [
+        'done' => '{0} Aucune annonce effacée.|{1} 1 annonce effacée.|[2,*] :count annonces effacées.',
+        'notice' => 'Supprimée le :deleted. Effacée pour de bon à partir du :date, sans retour possible.',
+    ],
+    'pending_refused' => '{1} 1 réservation en attente sera refusée, et le client prévenu.|[2,*] :count réservations en attente seront refusées, et les clients prévenus.',
+    'status_refuses' => 'En brouillon ou archivée : :notice',
     'published_at' => 'Publiée le',
     'photos' => 'Photos',
     'photos_help' => 'La première est la photo principale. JPEG, PNG ou WebP, au moins :pixels px de large.',
@@ -119,6 +126,7 @@ return [
         'published' => 'Annonce publiée.',
         'unpublish' => 'Dépublier',
         'unpublished' => 'Annonce repassée en brouillon.',
+        'unpublish_confirm' => 'Repasser cette annonce en brouillon ? :notice',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => "En vedette jusqu'au",
@@ -309,6 +317,8 @@ return [
         'calendar_export' => 'Exporter le calendrier',
         // Les conséquences de la suppression (« supprimer l'annonce formulaire mettre une description qui explique les conséquences »).
         'remove_text' => 'Elle n\'apparaîtra plus dans « Mes annonces », les recherches ni les favoris : personne ne pourra plus la voir ni la réserver. Si elle est dans un pack, sa place se libère. Vous ne pourrez pas la récupérer.',
+        'remove_archive' => 'Pour la retirer seulement un temps, archivez-la plutôt.',
+        'remove_promotion' => 'Sa mise en avant, payée jusqu\'au :date, sera perdue.',
         'remove_title' => 'Supprimer l\'annonce',
         'remove' => 'Supprimer',
         'remove_confirm' => 'Supprimer cette annonce ?',

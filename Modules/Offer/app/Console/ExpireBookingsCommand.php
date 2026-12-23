@@ -25,13 +25,13 @@ class ExpireBookingsCommand extends Command
         Booking::query()
             ->where('status', BookingStatusEnum::PENDING)
             ->expired()
-            ->with(['offer.user', 'user'])
+            ->with(['offer', 'host', 'user'])
             ->orderBy('id')
             ->each(function (Booking $booking) use (&$count): void {
                 $booking->forceFill(['status' => BookingStatusEnum::EXPIRED])->save();
-                if ($booking->offer !== null && $booking->user !== null) {
+                if ($booking->user !== null) {
                     $booking->user->notify(new BookingExpired($booking));
-                    $booking->offer->user?->notify(new BookingExpired($booking, host: true));
+                    $booking->host?->notify(new BookingExpired($booking, host: true));
                 }
                 $count++;
             });

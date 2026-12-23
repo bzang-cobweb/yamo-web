@@ -24,7 +24,7 @@ final class AddOfferToMessageConversation
         }
         $offer = Offer::query()->withTrashed()->find((int) $exchange->offer_id);
 
-        $heading = OfferHeading::of($offer, app()->getLocale());
+        $heading = OfferHeading::of($offer, app()->getLocale(), '/offers/'.$offer?->getKey());
         if ($heading !== null) {
             $event->data['heading'] = $heading;
         }

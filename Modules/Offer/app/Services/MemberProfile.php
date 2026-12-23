@@ -13,7 +13,6 @@ use Modules\Offer\Lists\MemberClientReviewListing;
 use Modules\Offer\Lists\MemberOffersListing;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
-use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 
 /**
@@ -141,7 +140,7 @@ class MemberProfile
             return null;
         }
 
-        return (int) $booking->offer?->user_id === (int) $member->getKey() ? self::ROLE_ADVERTISER : self::ROLE_CLIENT;
+        return (int) $booking->host_id === (int) $member->getKey() ? self::ROLE_ADVERTISER : self::ROLE_CLIENT;
     }
 
     /**
@@ -200,7 +199,7 @@ class MemberProfile
     /** Sa moyenne et le nombre de ses notes comme annonceur : les avis lisibles sur ses annonces. */
     private static function hostRating(User $member): ?object
     {
-        return OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey())))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
+        return OfferReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('host_id', $member->getKey()))->toBase()->selectRaw('avg(rating) as average, count(*) as total')->first();
     }
 
     /** « 4,8 (12) » : la moyenne au dixième, avec la virgule sauf en anglais, et le nombre de notes. */

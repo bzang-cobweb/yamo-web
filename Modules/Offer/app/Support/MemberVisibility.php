@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Support;
 
-use Illuminate\Database\Eloquent\Builder;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\PrivacySettings;
 use Modules\Conversation\Models\Conversation;
@@ -50,7 +49,7 @@ final class MemberVisibility
     {
         $requested = Booking::query()
             ->where('user_id', $member->getKey())
-            ->whereHas('offer', fn (Builder $offer) => $offer->where('user_id', $viewer->getKey()))
+            ->where('host_id', $viewer->getKey())
             ->exists();
         if ($requested) {
             return true;
@@ -59,7 +58,7 @@ final class MemberVisibility
         $accepted = Booking::query()
             ->where('user_id', $viewer->getKey())
             ->whereIn('status', self::ACCEPTED)
-            ->whereHas('offer', fn (Builder $offer) => $offer->where('user_id', $member->getKey()))
+            ->where('host_id', $member->getKey())
             ->exists();
         if ($accepted) {
             return true;

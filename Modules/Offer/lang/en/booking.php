@@ -75,6 +75,7 @@ return [
     'unavailable' => 'These dates are not available: please choose other days.',
     'accept_unavailable' => 'These dates are already taken by an accepted stay or a blocked day: the booking cannot be accepted.',
     'overlap_refusal' => 'These dates are already taken.',
+    'offer_unavailable' => 'The listing is no longer available.',
     // Sous le titre de la page d'une notification de demande (décision 2026-12-08-notification-demande-sans-menu).
     'thread_type' => 'Booking',
     'form' => [

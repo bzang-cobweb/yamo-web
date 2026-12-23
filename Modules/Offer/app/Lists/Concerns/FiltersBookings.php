@@ -97,11 +97,11 @@ trait FiltersBookings
         BookingFilters::applyPeriod($query, $filters);
         BookingFilters::applyBookingType($query, $filters);
         if (($filters['region'] ?? []) !== [] && ($filters['region'] ?? '') !== '') {
-            $query->whereHas('offer', fn (Builder $offer) => OfferRegions::apply($offer->withTrashed(), $filters['region']));
+            OfferRegions::apply($query, $filters['region']);
         }
         $cities = array_values(array_filter(array_map('strval', (array) ($filters['city'] ?? [])), fn (string $city): bool => $city !== ''));
         if ($cities !== []) {
-            $query->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->whereHas('address', fn (Builder $address) => $address->whereIn('city', $cities)));
+            $query->whereHas('address', fn (Builder $address) => $address->whereIn('city', $cities));
         }
         if (isset($filters['offer']) && is_scalar($filters['offer'])) {
             $query->where('offer_id', (string) $filters['offer']);
@@ -109,7 +109,8 @@ trait FiltersBookings
         $names = array_map(fn (Field $field): string => $field->name, app(DomainRegistry::class)->require()->offerTypeFilters());
         $types = array_intersect_key($filters, array_flip($names));
         if ($types !== []) {
-            $query->whereHas('offer', fn (Builder $offer) => app(DomainRegistry::class)->require()->applyFilters($offer->withTrashed(), $types));
+            // Les détails copiés portent le même nom que ceux de l'annonce : les filtres du domaine s'appliquent tels quels.
+            app(DomainRegistry::class)->require()->applyFilters($query, $types);
         }
     }
 

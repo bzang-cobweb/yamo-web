@@ -111,13 +111,15 @@ class MyReviewsListing extends BookingListing
             ->with([
                 'offer' => fn ($offer) => $offer->with(['media', 'address', 'country', 'user'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier()),
                 'user',
+                'host',
+                'address',
                 'offerReview',
                 'guestReview',
             ])
             ->addSelect(['bookings.*'])
             ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
             ->where('type', BookingTypeEnum::STAY)
-            ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('country_id', CurrentCountry::require()->getKey()))
+            ->where('country_id', CurrentCountry::require()->getKey())
             ->orderByDesc('check_out')
             ->orderByDesc('id');
     }
@@ -127,7 +129,7 @@ class MyReviewsListing extends BookingListing
         $this->view = self::view($filters);
         $advertiser = self::advertiser($filters);
         $user = $this->user?->getAuthIdentifier();
-        $owned = fn (Builder $bookings) => $bookings->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('user_id', $user));
+        $owned = fn (Builder $bookings) => $bookings->where('host_id', $user);
 
         // « Avis » de la page d'une offre : ses séjours seulement, la même liste (décision 2026-12-11-avis-d-une-offre-comme-la-liste).
         $offer = $filters[self::OFFER] ?? null;
@@ -148,9 +150,7 @@ class MyReviewsListing extends BookingListing
 
     protected function search(Builder $query, string $term): void
     {
-        $query->orWhereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where(
-            fn (Builder $columns) => $this->orWhereContains($columns, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $term),
-        ));
+        $this->orWhereContains($query, array_map(fn (string $locale): string => "offer_title->{$locale}", Locales::values()), $term);
     }
 
     /** « 2 avis à donner » à donner ; « 3 avis » pour les siens ; « 1 avis sur vous » sur lui. */
@@ -185,7 +185,7 @@ class MyReviewsListing extends BookingListing
             // La carte d'une réservation, sans son statut (tous terminés) : à sa place, le cœur des favoris, comme sur les
             // cartes d'offres, les siennes comprises (décisions 2026-12-10-avis-a-donner-coeur et 2026-12-19-favoris-ses-propres-annonces).
             $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
-            $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
+            $owner = (int) $record->host_id === (int) $this->user?->getAuthIdentifier();
             // L'hôte note le voyageur : en tête, le voyageur, comme « Avis sur vous » ; dessous, le logement et le séjour
             // (décision 2026-12-10-avis-hote-voyageur).
             $item = $owner ? $this->guestCard($record, $locale) : BookingItem::make($record, $locale, mine: true, withStatus: false, offerTitleFirst: true);
@@ -198,16 +198,16 @@ class MyReviewsListing extends BookingListing
                 // 2026-12-18-avis-cartes-sous-titre-du-panneau).
                 : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link'], subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
             $offer = $record->offer;
-            if ($offer !== null && $this->user !== null) {
+            if ($offer !== null && ! $offer->trashed() && $this->user !== null) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
             }
 
             return $item;
         }
-        $owner = (int) $record->offer?->user_id === (int) $this->user?->getAuthIdentifier();
+        $owner = (int) $record->host_id === (int) $this->user?->getAuthIdentifier();
         $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
         // Le titre de l'offre, sans le titre composé (décision 2026-12-10-avis-cartes-sans-titre-compose).
-        $title = $record->offer === null ? '' : OfferCardTitle::of($record->offer, $locale)[0];
+        $title = OfferCardTitle::of($record->listing(), $locale)[0];
 
         if ($this->view === self::GIVEN) {
             $review = $owner ? $record->guestReview : $record->offerReview;
@@ -232,7 +232,7 @@ class MyReviewsListing extends BookingListing
             // Le cœur des favoris sur la photo, comme « Avis à donner », ses propres offres comprises (décisions
             // 2026-12-12-vos-avis-photo et 2026-12-19-favoris-ses-propres-annonces).
             $offer = $record->offer;
-            if ($offer !== null) {
+            if ($offer !== null && ! $offer->trashed()) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
             }
 
@@ -246,7 +246,7 @@ class MyReviewsListing extends BookingListing
 
         // Sur lui : ceux qu'il lit déjà (`constrain`).
         $review = $owner ? $record->offerReview : $record->guestReview;
-        $from = $owner ? $record->user : $record->offer?->user;
+        $from = $owner ? $record->user : $record->host;
         // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
         // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
         $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
@@ -290,7 +290,7 @@ class MyReviewsListing extends BookingListing
         $guest = $record->user;
         $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
         // Le titre composé dessous, sur les cartes à donner seulement (décision 2026-12-10-avis-cartes-sans-titre-compose).
-        [$title, $composed] = $record->offer === null ? ['', null] : OfferCardTitle::of($record->offer, $locale);
+        [$title, $composed] = OfferCardTitle::of($record->listing(), $locale);
 
         $name = (string) ($actor['name'] ?? '');
 

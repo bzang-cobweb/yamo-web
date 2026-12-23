@@ -116,9 +116,9 @@ class MemberController
         if (! $viewer instanceof User || ! is_string($id) || ! ctype_digit($id)) {
             return null;
         }
-        $booking = Booking::query()->with('offer')->find((int) $id);
+        $booking = Booking::query()->find((int) $id);
         $client = (int) $booking?->user_id;
-        $owner = (int) $booking?->offer?->user_id;
+        $owner = (int) $booking?->host_id;
         $parties = [$client, $owner];
         sort($parties);
         $asked = [(int) $viewer->getKey(), (int) $member->getKey()];

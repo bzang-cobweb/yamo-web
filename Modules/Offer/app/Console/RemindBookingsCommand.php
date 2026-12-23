@@ -25,10 +25,10 @@ class RemindBookingsCommand extends Command
             ->where('status', BookingStatusEnum::ACCEPTED)
             ->whereDate('check_in', today()->addDay()->toDateString())
             ->whereNull('reminded_at')
-            ->with(['offer.user', 'user'])
+            ->with(['offer', 'host', 'user'])
             ->orderBy('id')
             ->each(function (Booking $booking) use (&$count): void {
-                if ($booking->user === null || $booking->offer === null) {
+                if ($booking->user === null) {
                     return;
                 }
 

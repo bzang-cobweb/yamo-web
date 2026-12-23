@@ -33,6 +33,8 @@ abstract class OfferTable
                 TextColumn::make('title')
                     ->label(__('offer::offer.title_field'))
                     ->state(fn (Offer $record): string => (string) $record->getTranslation('title', app()->getLocale()))
+                    // Supprimée : quand elle sera effacée pour de bon.
+                    ->description(fn (Offer $record): ?string => $record->purgeNotice())
                     // Toutes langues confondues.
                     ->searchable(query: fn ($query, string $search) => $query->where(fn ($query) => ContainsSearch::orWhere($query, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $search))),
                 TextColumn::make('user.name')

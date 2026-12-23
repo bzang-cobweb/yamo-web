@@ -24,7 +24,7 @@ class BookingEditForm extends OfferBookingForm
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with('offer.user')->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer', 'host'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('edit', $booking);
         $this->editing = $booking;
         $this->offer = $booking->offer;

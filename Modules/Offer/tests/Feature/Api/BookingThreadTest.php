@@ -423,7 +423,8 @@ class BookingThreadTest extends TestCase
         }
 
         // L'adresse du logement, avant les dates (décision 2026-11-21-detail-reservation-adresse).
-        $this->offer->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
+        // Refusée, la réservation ne suit plus l'annonce : l'adresse est posée sur sa copie.
+        $booking->forceFill(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()])->save();
         $resource = (new BookingResource($booking->refresh()))->resolve(request());
         // La ville au bout du titre composé (décision 2026-11-23-detail-titre-compose-avec-ville).
         $this->assertSame('Location meublée · Studio · Douala', $resource['composed_title']);
@@ -518,7 +519,8 @@ class BookingThreadTest extends TestCase
 
     public function test_the_dates_of_a_stay_use_the_home_hours_and_a_visit_its_second_date(): void
     {
-        // Décision 2026-11-20-heures-arrivee-depart.
+        // Décision 2026-11-20-heures-arrivee-depart ; encore ouverte, elle suit les horaires de l'annonce.
+        $this->travelTo('2026-11-20');
         $stay = Booking::factory()->for($this->offer)->create(['check_in' => '2026-12-05', 'check_out' => '2026-12-07']);
         $this->assertSame([['key' => 'arrival', 'label' => 'Arrivée', 'value' => '5 déc. 2026'], ['key' => 'departure', 'label' => 'Départ', 'value' => '7 déc. 2026']], $stay->dateLines('fr'));
 
@@ -540,8 +542,9 @@ class BookingThreadTest extends TestCase
             'status' => 'published', 'price' => '250000',
             'details' => ['property_type' => 'apartment', 'rental_type' => 'long_term', 'bedrooms' => 2],
         ]);
-        $visit = Booking::factory()->for($flat)->create(['type' => 'visit', 'check_in' => '2026-11-28', 'check_out' => null, 'guests' => null]);
-        $lines = fn (): array => array_column((new BookingResource($visit->refresh()))->resolve(request())['lines'], 'value', 'label');
+        $request = fn (): Booking => Booking::factory()->for($flat)->create(['type' => 'visit', 'check_in' => '2026-11-28', 'check_out' => null, 'guests' => null]);
+        $visit = $request();
+        $lines = fn (?Booking $of = null): array => array_column((new BookingResource(($of ?? $visit)->refresh()))->resolve(request())['lines'], 'value', 'label');
         app()->setLocale('fr');
 
         // Rien de renseigné : ni charges, ni caution, ni avance ; un total à 0 ne s'affiche pas
@@ -554,20 +557,24 @@ class BookingThreadTest extends TestCase
         // Les mois dans le libellé, le loyer fois ces mois en valeur ; le total, leur somme, sans les
         // charges (décision 2026-11-20-caution-en-montant).
         $flat->update(['details' => [...$flat->details, 'charges' => 15000, 'deposit_months' => 2, 'advance_months' => 6]]);
+        // Les montants d'une demande déjà faite ne bougent pas (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+        $this->assertSame(['Visite', 'Loyer mensuel'], array_keys($lines()));
+        $later = $request();
         $this->assertSame([
             '2 mois de caution' => Number::currency(500000, 'XAF', 'fr'),
             '6 mois d’avance' => Number::currency(1500000, 'XAF', 'fr'),
             // Avec des charges : « Total (sans charges) » (décision 2026-11-20-total-sans-charges).
             'Total (sans charges)' => Number::currency(2000000, 'XAF', 'fr'),
-        ], array_slice($lines(), -3));
+        ], array_slice($lines($later), -3));
         // Les charges, puis le loyer (décision 2026-11-20-loyer-apres-charges).
         // Avec des charges, « Loyer mensuel (sans charges) » (décision 2026-11-20-loyer-sans-charges-avec-charges).
-        $this->assertSame(['Charges mensuelles', 'Loyer mensuel (sans charges)'], array_slice(array_keys($lines()), 1, 2));
+        $this->assertSame(['Charges mensuelles', 'Loyer mensuel (sans charges)'], array_slice(array_keys($lines($later)), 1, 2));
     }
 
     public function test_the_lines_give_the_availability_date_after_the_dates_when_set(): void
     {
         // Décision 2026-11-20-disponibilite-demande.
+        $this->travelTo('2026-11-20');
         app()->setLocale('fr');
         $flat = Offer::factory()->for($this->owner, 'user')->create([
             'status' => 'published', 'price' => '250000',
@@ -602,14 +609,17 @@ class BookingThreadTest extends TestCase
             'status' => 'published', 'price' => '85000',
             'details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 0],
         ]);
-        $stay = Booking::factory()->for($studio)->create(['type' => 'stay', 'check_in' => '2026-12-01', 'check_out' => '2026-12-04', 'guests' => 2, 'total' => '255000', 'currency' => 'XAF']);
-        $tail = fn (): array => array_slice(array_column((new BookingResource($stay->refresh()))->resolve(request())['lines'], 'value', 'label'), -2);
+        $request = fn (): Booking => Booking::factory()->for($studio)->create(['type' => 'stay', 'check_in' => '2026-12-01', 'check_out' => '2026-12-04', 'guests' => 2, 'total' => '255000', 'currency' => 'XAF']);
+        $stay = $request();
+        $tail = fn (?Booking $of = null): array => array_slice(array_column((new BookingResource(($of ?? $stay)->refresh()))->resolve(request())['lines'], 'value', 'label'), -2);
 
         // Sans caution : la ligne à 0 (décision 2026-11-20-caution-meuble-toujours).
         $this->assertSame(['Caution' => Number::currency(0, 'XAF', 'fr'), 'Total' => Number::currency(255000, 'XAF', 'fr')], $tail());
 
         $studio->update(['details' => [...$studio->details, 'deposit' => 100000]]);
-        $this->assertSame(['Caution' => Number::currency(100000, 'XAF', 'fr'), 'Total' => Number::currency(355000, 'XAF', 'fr')], $tail());
+        $this->assertSame(['Caution' => Number::currency(100000, 'XAF', 'fr'), 'Total' => Number::currency(355000, 'XAF', 'fr')], $tail($request()));
+        // La caution d'une demande déjà faite ne bouge pas (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+        $this->assertSame(Number::currency(0, 'XAF', 'fr'), $tail()['Caution']);
     }
 
     public function test_unread_count_by_request_and_opening_reads_the_whole_request(): void

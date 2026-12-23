@@ -41,6 +41,15 @@ class OfferAddress extends Model
     /** Longueur maximale de l'indication. */
     public const INDICATION_MAX_LENGTH = 500;
 
+    /** Ses réservations encore ouvertes suivent son adresse (contrat 2026-12-23-supprimer-ou-archiver-une-annonce). */
+    protected static function booted(): void
+    {
+        $follow = fn (self $address) => $address->offer()->withTrashed()->first()?->updateOpenBookings();
+        static::updated(fn (self $address) => $address->wasChanged('address_id') ? $follow($address) : null);
+        static::created($follow);
+        static::deleted($follow);
+    }
+
     /**
      * Un texte manquant s'affiche dans la langue d'origine de l'offre.
      */

@@ -29,6 +29,15 @@ class EditOffer extends EditRecord
 
     protected static string $resource = OfferResource::class;
 
+    /** Supprimée : quand elle sera effacée pour de bon (contrat 2026-12-23-supprimer-ou-archiver-une-annonce). */
+    public function getSubheading(): ?string
+    {
+        /** @var Offer $offer */
+        $offer = $this->getRecord();
+
+        return $offer->purgeNotice();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -76,7 +85,8 @@ class EditOffer extends EditRecord
                     Notification::make()->success()->title(__('auth::measure.admin.deactivated'))->send();
                 }),
             $this->measureMessagesAction(),
-            DeleteAction::make(),
+            // Avec une réservation acceptée : grisé, la raison au survol (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+            DeleteAction::make()->authorizationTooltip(fn (Offer $record): bool => $record->hasAcceptedBookings()),
             RestoreAction::make(),
         ];
     }

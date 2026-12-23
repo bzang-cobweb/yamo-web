@@ -37,8 +37,15 @@ return [
     'address_help' => 'Aus den Adressen Ihres Kontos gewählt.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Buchung: sein Status kann erst geändert werden, wenn sie erledigt oder beendet ist.',
-    'delete_locked' => 'Dieses Angebot hat eine ausstehende oder angenommene Buchung: es kann erst entfernt werden, wenn sie erledigt oder beendet ist.',
+    'accepted_locked' => 'Dieses Angebot hat eine angenommene Buchung: Es kann erst nach dem Ende des Aufenthalts oder der Besichtigung gelöscht oder archiviert werden.',
+    // Retirer une annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+    // L'effacement d'une annonce supprimée (même contrat).
+    'purge' => [
+        'done' => '{0} Kein Angebot entfernt.|{1} 1 Angebot entfernt.|[2,*] :count Angebote entfernt.',
+        'notice' => 'Gelöscht am :deleted. Endgültig entfernt ab dem :date, unwiderruflich.',
+    ],
+    'pending_refused' => '{1} 1 ausstehende Buchung wird abgelehnt und der Gast benachrichtigt.|[2,*] :count ausstehende Buchungen werden abgelehnt und die Gäste benachrichtigt.',
+    'status_refuses' => 'Als Entwurf oder archiviert: :notice',
     'published_at' => 'Veröffentlicht am',
     'photos' => 'Fotos',
     'photos_help' => 'Das erste ist das Hauptfoto. JPEG, PNG oder WebP, mindestens :pixels px breit.',
@@ -119,6 +126,7 @@ return [
         'published' => 'Angebot veröffentlicht.',
         'unpublish' => 'Zurückziehen',
         'unpublished' => 'Angebot wieder als Entwurf gespeichert.',
+        'unpublish_confirm' => 'Dieses Angebot wieder als Entwurf speichern? :notice',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => 'Hervorgehoben bis',
@@ -309,6 +317,8 @@ return [
         'calendar_export' => 'Kalender exportieren',
         // Les conséquences de la suppression (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
         'remove_text' => 'Es erscheint nicht mehr in « Meine Angebote », in Suchen oder Favoriten: Niemand kann es mehr sehen oder buchen. Ist es in einem Paket, wird sein Platz frei. Sie können es nicht wiederherstellen.',
+        'remove_archive' => 'Um es nur vorübergehend zu entfernen, archivieren Sie es stattdessen.',
+        'remove_promotion' => 'Seine Hervorhebung, bezahlt bis :date, geht verloren.',
         'remove_title' => 'Angebot löschen',
         'remove' => 'Löschen',
         'remove_confirm' => 'Dieses Angebot löschen?',

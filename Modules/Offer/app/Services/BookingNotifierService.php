@@ -16,7 +16,7 @@ class BookingNotifierService
     /** Une demande : le propriétaire est prévenu. */
     public function ownerOfRequest(Booking $booking): void
     {
-        $booking->offer->user?->notify(BookingNotification::for($booking, BookingStepEnum::RECEIVED));
+        $booking->host?->notify(BookingNotification::for($booking, BookingStepEnum::RECEIVED));
     }
 
     /**
@@ -24,13 +24,13 @@ class BookingNotifierService
      */
     public function ownerOfUpdate(Booking $booking, bool $edited): void
     {
-        $booking->offer->user?->notify(BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited));
+        $booking->host?->notify(BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited));
     }
 
     /** Une annulation : le propriétaire est prévenu. */
     public function ownerOfCancellation(Booking $booking): void
     {
-        $booking->offer->user?->notify(BookingNotification::for($booking, BookingStepEnum::CANCELLED));
+        $booking->host?->notify(BookingNotification::for($booking, BookingStepEnum::CANCELLED));
     }
 
     /** Une réponse : le membre est prévenu, acceptée ou refusée. */

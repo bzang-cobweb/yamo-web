@@ -28,7 +28,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'country_subscription_notify_users', 'partner_notify_user_id', 'country_partner_notify_users', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_reminder_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'offer_purge_months', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'country_subscription_notify_users', 'partner_notify_user_id', 'country_partner_notify_users', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_reminder_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -43,6 +43,7 @@ class Setting extends Model
     {
         return [
             'offer_extend_days' => 'integer',
+            'offer_purge_months' => 'integer',
             'country_payment_instructions' => 'array',
             'subscription_notify_user_id' => 'integer',
             'country_subscription_notify_users' => 'array',
@@ -91,6 +92,15 @@ class Setting extends Model
     public static function offerExtendDays(): int
     {
         return max(0, (int) (self::query()->oldest('id')->value('offer_extend_days') ?? self::EXTEND_DAYS_DEFAULT));
+    }
+
+    /** Sans réglage, une annonce supprimée est effacée après 12 mois (contrat 2026-12-23-supprimer-ou-archiver-une-annonce). */
+    public const OFFER_PURGE_MONTHS_DEFAULT = 12;
+
+    /** Après combien de mois une annonce supprimée est effacée pour de bon ; jamais moins d'un mois. */
+    public static function offerPurgeMonths(): int
+    {
+        return max(1, (int) (self::query()->oldest('id')->value('offer_purge_months') ?? self::OFFER_PURGE_MONTHS_DEFAULT));
     }
 
     /** Combien de jours avant la fin d'affichage d'un partenaire « Prolonger » apparaît. */

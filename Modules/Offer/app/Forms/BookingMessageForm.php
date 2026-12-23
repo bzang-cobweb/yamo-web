@@ -63,7 +63,7 @@ class BookingMessageForm extends Form
     public function title(): string
     {
         $booking = $this->booking;
-        $recipient = $booking === null ? null : ((int) $booking->user_id === (int) $this->user?->getAuthIdentifier() ? $booking->offer?->user : $booking->user);
+        $recipient = $booking === null ? null : ((int) $booking->user_id === (int) $this->user?->getAuthIdentifier() ? $booking->host : $booking->user);
         $name = (string) $recipient?->display_name;
 
         return $name !== '' ? $name : (string) __('offer::booking.message.write');

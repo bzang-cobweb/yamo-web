@@ -259,9 +259,9 @@ class OfferMeasureApiTest extends TestCase
         $this->assertSame($rule, $this->api($guest, 'GET', '/forms/offer.booking.edit?record='.$pending->getKey())->assertOk()->json('data.notice'));
         $this->assertStringStartsWith("Vous pourrez l'annuler", $form['description']);
         // Sous le statut de l'annonce, pas de consigne de paiement (demande du 2026-12-22), elle est au message de « Publier » :
-        // seulement ce qu'elle garde (décision 2026-12-22-statut-sans-effet-sur-les-packs).
+        // ce qu'elle garde (décision 2026-12-22-statut-sans-effet-sur-les-packs), puis les réservations en attente, refusées.
         $field = collect($this->api($host, 'GET', '/forms/offer.offer?record='.$offer->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'status');
-        $this->assertSame(__('offer::offer.status_keeps.pack', [], 'fr'), $field['help']);
+        $this->assertSame(__('offer::offer.status_keeps.pack', [], 'fr').' En brouillon ou archivée : 1 réservation en attente sera refusée, et le client prévenu.', $field['help']);
     }
 
     public function test_closing_an_account_cancels_upcoming_bookings_and_deactivates_offers(): void

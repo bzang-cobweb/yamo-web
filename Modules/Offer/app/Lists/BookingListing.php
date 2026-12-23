@@ -91,7 +91,7 @@ class BookingListing extends Listing
         return Booking::query()
             // La note et le nombre d'avis du logement, comme à l'accueil (décision 2026-11-21-reservations-note).
             // Et s'il est en favori, pour le cœur de la carte (décision 2026-11-22-reservations-coeur).
-            ->with(['offer' => fn ($offer) => $offer->with(['media', 'address', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier()), 'offerReview', 'guestReview'])
+            ->with(['offer' => fn ($offer) => $offer->with(['media', 'address', 'country'])->withReviewSummary()->withFavoriteOf($this->user?->getAuthIdentifier()), 'offerReview', 'guestReview', 'host', 'country', 'address'])
             // Sa dernière notification du fil de la demande, reçue ou de lui : la carte ouvre sa page, même tant que le
             // propriétaire n'a pas répondu (décisions 2026-11-21-reservation-comme-notification et
             // 2026-11-24-reservations-lien-demande-envoyee).
@@ -100,7 +100,7 @@ class BookingListing extends Listing
             // chantier 2026-12-08-conversations).
             ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
             ->where('user_id', $this->user?->getAuthIdentifier())
-            ->whereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where('country_id', CurrentCountry::require()->getKey()))
+            ->where('country_id', CurrentCountry::require()->getKey())
             // L'ordre de la période, posé par les filtres (décision 2026-12-12-tri-par-periode) ; sans période, la plus récente.
             ->orderByDesc('bookings.check_in')
             ->orderByDesc('bookings.id');
@@ -108,9 +108,7 @@ class BookingListing extends Listing
 
     protected function search(Builder $query, string $term): void
     {
-        $query->orWhereHas('offer', fn (Builder $offer) => $offer->withTrashed()->where(
-            fn (Builder $columns) => $this->orWhereContains($columns, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $term),
-        ));
+        $this->orWhereContains($query, array_map(fn (string $locale): string => "offer_title->{$locale}", Locales::values()), $term);
     }
 
     public function item(Model $record): ListItem

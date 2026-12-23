@@ -54,7 +54,7 @@ class BookingThreadDetailsService
         // (décision 2026-11-22-detail-titre-compose-et-dates) ; le titre composé est la première ligne de la demande
         // (décision 2026-11-22-detail-lignes-titre-dates-adresse).
         if ($booking !== null) {
-            $owner = (string) $booking->offer?->user_id === $readerId;
+            $owner = (string) $booking->host_id === $readerId;
             $data['title'] = $mine ? __('offer::booking.detail.mine') : ($owner ? __('offer::booking.detail.received', ['request' => BookingNotification::requestLabel($booking->type)]) : __('offer::booking.detail_title.'.$booking->type->value));
         }
 
@@ -68,7 +68,7 @@ class BookingThreadDetailsService
 
         // L'en-tête de la page : le nom du logement, en lien vers sa fiche, et son titre composé (« Location meublée ·
         // Studio · Douala »), comme pour une discussion avec l'éditeur (`OfferHeading`) ; la demande n'apporte que ses lignes.
-        $heading = OfferHeading::of($booking?->offer, app()->getLocale());
+        $heading = OfferHeading::of($booking?->listing(), app()->getLocale(), OfferInfoLine::link($booking?->offer, $reader));
         if ($heading !== null) {
             $data['heading'] = $heading;
         }
@@ -77,7 +77,8 @@ class BookingThreadDetailsService
         // (décisions 2026-11-21-afficher-adresse et 2026-11-24-adresse-masquee-sans-ville).
         // « Après une demande acceptée » : masquée aussi tant qu'elle ne l'est pas (décision 2026-11-29-consentements).
         $addressHidden = ! $booking?->show_address
-            || ($booking->offer?->address_visibility === Offer::ADDRESS_ACCEPTED && ! $booking->isAccepted());
+            // L'annonce effacée, son réglage n'est plus connu : comme « après une demande acceptée ».
+            || (($booking->offer === null || $booking->offer->address_visibility === Offer::ADDRESS_ACCEPTED) && ! $booking->isAccepted());
         if ($mine && $addressHidden && is_array($data['booking'])) {
             $data['booking']['lines'] = array_values(array_filter(
                 $data['booking']['lines'],
@@ -89,7 +90,7 @@ class BookingThreadDetailsService
         // 2026-11-21-contact-toujours et 2026-11-21-detail-reservation-contact-ordre) : pour le membre qui l'a faite,
         // le téléphone et l'e-mail de l'offre, sinon ceux de l'hôte (décision 2026-11-21-contact-offre) ; pour
         // l'hôte, le nom du membre vers sa page, son téléphone et son e-mail.
-        $host = $booking?->offer?->user;
+        $host = $booking?->host;
         $hosting = $host !== null && (string) $host->getKey() === $readerId;
         if ($booking !== null && is_array($data['booking']) && ($mine || $hosting)) {
             $offer = $booking->offer;
@@ -140,7 +141,7 @@ class BookingThreadDetailsService
 
         // Terminée : son avis (décisions 2026-11-22-avis-apres-demande-terminee, 2026-12-02-avis-en-panneau-demande et
         // 2026-12-02-mon-avis-sur-la-demande).
-        if ($mine && $booking->isCompleted() && $booking->offer !== null) {
+        if ($mine && $booking->isCompleted()) {
             // Son avis pour ce séjour (décision 2026-12-07-avis-par-sejour).
             $review = $booking->offerReview;
             // « Laisser un avis » est sur la page de la demande (décision 2026-12-07-page-demande).

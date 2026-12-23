@@ -950,20 +950,20 @@ class OfferApiTest extends TestCase
         $this->assertNotNull($other->fresh());
     }
 
-    public function test_a_pending_or_accepted_request_locks_the_status_and_the_removal(): void
+    public function test_an_accepted_booking_locks_the_status_and_the_removal(): void
     {
-        // Décision 2026-11-22-logement-verrouille-par-demandes.
+        // Contrat 2026-12-23-supprimer-ou-archiver-une-annonce.
         $user = $this->member();
         $this->asUser($user)->postJson('/api/v1/offers', $this->input($user))->assertNoContent();
         $offer = Offer::query()->sole();
-        $pending = Booking::factory()->for($offer)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        $accepted = Booking::factory()->for($offer)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
 
         // Brouillon ou archivé : refusé, sur le champ « Statut » ; retirer : refusé ; plus de « Retirer » sur la fiche.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'draft']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette annonce a une réservation en attente ou acceptée']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette annonce a une réservation acceptée']);
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'archived']))->assertUnprocessable();
         $this->asUser($user)->deleteJson("/api/v1/offers/{$offer->getKey()}")->assertForbidden()
-            ->assertJsonPath('message', 'Cette annonce a une réservation en attente ou acceptée : elle ne peut pas être retirée avant qu\'elle soit réglée ou terminée.');
+            ->assertJsonPath('message', 'Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite.');
         $this->assertNull($this->asUser($user)->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.delete'));
         // Le reste se modifie, statut inchangé.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['title' => 'Nouveau titre']))->assertNoContent();
@@ -974,30 +974,28 @@ class OfferApiTest extends TestCase
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'published']))->assertNoContent();
         $this->assertSame(OfferStatusEnum::PUBLISHED, $offer->fresh()->status);
 
-        // Acceptée et pas terminée : toujours verrouillé.
-        $pending->update(['status' => BookingStatusEnum::ACCEPTED]);
-        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'draft']))->assertUnprocessable();
-
-        // Terminée, refusée, annulée ou expirée : libre.
-        $pending->update(['status' => BookingStatusEnum::COMPLETED]);
+        // Terminée, refusée, annulée ou expirée : libre ; en attente aussi, elle est refusée.
+        $accepted->update(['status' => BookingStatusEnum::COMPLETED]);
+        $pending = Booking::factory()->for($offer)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
         Booking::factory()->for($offer)->status(BookingStatusEnum::PENDING)->create(['check_in' => today()->subDays(3), 'check_out' => today()->subDay()]);
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'draft']))->assertNoContent();
         $this->assertSame(OfferStatusEnum::DRAFT, $offer->fresh()->status);
+        $this->assertSame(BookingStatusEnum::REFUSED, $pending->fresh()->status);
         $this->asUser($user)->deleteJson("/api/v1/offers/{$offer->getKey()}")->assertNoContent();
     }
 
-    public function test_the_menu_publishes_a_draft_and_unpublishes_a_home_without_open_requests(): void
+    public function test_the_menu_publishes_a_draft_and_unpublishes_a_home_without_accepted_booking(): void
     {
         // Décision 2026-11-23-publier-depublier-menu.
         $user = $this->member();
         $draft = Offer::factory()->for($user)->create(['status' => OfferStatusEnum::DRAFT]);
         $published = Offer::factory()->for($user)->create(['status' => OfferStatusEnum::PUBLISHED]);
         $locked = Offer::factory()->for($user)->create(['status' => OfferStatusEnum::PUBLISHED]);
-        Booking::factory()->for($locked)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
+        Booking::factory()->for($locked)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays(5), 'check_out' => today()->addDays(7)]);
         $archived = Offer::factory()->for($user)->create(['status' => OfferStatusEnum::ARCHIVED]);
 
         // Le menu ⋮ de la page de l'offre (décision 2026-12-05-page-offre) : « Publier » sur le brouillon, « Dépublier » sur
-        // le publié sans demande en cours, rien sinon.
+        // le publié sans réservation acceptée, rien sinon.
         $menus = [];
         foreach ([$draft, $published, $locked, $archived] as $offer) {
             $menus[(string) $offer->getKey()] = $this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$offer->getKey()}")->assertOk()->json('menu');
@@ -1020,9 +1018,9 @@ class OfferApiTest extends TestCase
         $this->asUser($user)->postJson("/api/v1/offers/{$published->getKey()}/unpublish")->assertNoContent();
         $this->assertSame(OfferStatusEnum::DRAFT, $published->fresh()->status);
 
-        // Refusés : une demande en cours, une archivée, déjà au bon statut, l'offre d'un autre.
+        // Refusés : une réservation acceptée, une archivée, déjà au bon statut, l'offre d'un autre.
         $this->asUser($user)->postJson("/api/v1/offers/{$locked->getKey()}/unpublish")->assertForbidden()
-            ->assertJsonPath('message', __('offer::offer.status_locked'));
+            ->assertJsonPath('message', __('offer::offer.accepted_locked'));
         $this->asUser($user)->postJson("/api/v1/offers/{$archived->getKey()}/publish")->assertForbidden();
         $this->asUser($user)->postJson("/api/v1/offers/{$archived->getKey()}/unpublish")->assertForbidden();
         $this->asUser($user)->postJson("/api/v1/offers/{$draft->getKey()}/publish")->assertForbidden();

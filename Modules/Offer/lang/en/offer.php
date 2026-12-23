@@ -37,8 +37,15 @@ return [
     'address_help' => 'Chosen among your account addresses.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'status_locked' => 'This offer has a pending or accepted booking: its status cannot change until it is settled or over.',
-    'delete_locked' => 'This offer has a pending or accepted booking: it cannot be removed until it is settled or over.',
+    'accepted_locked' => 'This listing has an accepted booking: it cannot be deleted or archived until the stay or visit is over.',
+    // Retirer une annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+    // L'effacement d'une annonce supprimée (même contrat).
+    'purge' => [
+        'done' => '{0} No listing erased.|{1} 1 listing erased.|[2,*] :count listings erased.',
+        'notice' => 'Deleted on :deleted. Erased for good from :date, with no way back.',
+    ],
+    'pending_refused' => '{1} 1 pending booking will be declined, and the guest informed.|[2,*] :count pending bookings will be declined, and the guests informed.',
+    'status_refuses' => 'As a draft or archived: :notice',
     'published_at' => 'Published on',
     'photos' => 'Photos',
     'photos_help' => 'The first one is the main photo. JPEG, PNG or WebP, at least :pixels px wide.',
@@ -119,6 +126,7 @@ return [
         'published' => 'Offer published.',
         'unpublish' => 'Unpublish',
         'unpublished' => 'Offer moved back to draft.',
+        'unpublish_confirm' => 'Move this listing back to draft? :notice',
     ],
     // Vedette et favoris (décision 2026-11-19-contrat-vedette-favoris).
     'featured_until' => 'Featured until',
@@ -309,6 +317,8 @@ return [
         'calendar_export' => 'Export the calendar',
         // Les conséquences de la suppression (« supprimer l'offre formulaire mettre une description qui explique les conséquences »).
         'remove_text' => 'It will no longer appear in « My listings », searches or favourites: no one will be able to see or book it. If it is in a pack, its place is freed. You will not be able to get it back.',
+        'remove_archive' => 'To take it down only for a while, archive it instead.',
+        'remove_promotion' => 'Its promotion, paid until :date, will be lost.',
         'remove_title' => 'Delete the listing',
         'remove' => 'Delete',
         'remove_confirm' => 'Delete this offer?',

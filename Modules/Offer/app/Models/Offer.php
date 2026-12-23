@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberMeasure;
@@ -42,6 +43,7 @@ use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
+use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptionPack;
@@ -202,7 +204,19 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             if ($offer->wasChanged('address_visibility')) {
                 $offer->bookings()->update(['show_address' => $offer->show_address]);
             }
+            if ($offer->wasChanged(['title', 'locale', 'details'])) {
+                $offer->updateOpenBookings();
+            }
         });
+    }
+
+    /**
+     * Ses réservations encore ouvertes suivent ce qui vient de changer sur elle ; les autres gardent leur copie (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    public function updateOpenBookings(): void
+    {
+        $this->bookings()->open()->eachById(fn (Booking $booking) => $booking->followOffer($this));
     }
 
     /**
@@ -846,17 +860,63 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     }
 
     /**
-     * A-t-il une demande en cours (en attente, ou acceptée et pas terminée) ? Alors son statut ne change pas et il ne
-     * se retire pas (décision 2026-11-22-logement-verrouille-par-demandes).
+     * A-t-elle une réservation acceptée, pas encore terminée ? Alors elle ne se supprime pas, ne s'archive pas et ne
+     * repasse pas en brouillon (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
      */
-    public function hasOpenBookings(): bool
+    public function hasAcceptedBookings(): bool
     {
         // Déjà chargé par la liste (`withExists`, « Mes logements ») : sans requête de plus.
-        if (array_key_exists('has_open_bookings', $this->attributes)) {
-            return (bool) $this->attributes['has_open_bookings'];
+        if (array_key_exists('has_accepted_bookings', $this->attributes)) {
+            return (bool) $this->attributes['has_accepted_bookings'];
         }
 
-        return $this->bookings()->open()->exists();
+        return $this->bookings()->acceptedNotOver()->exists();
+    }
+
+    /** « 2 réservations en attente seront refusées, et les clients prévenus. » ; `null` sans aucune. */
+    public function pendingRefusalNotice(): ?string
+    {
+        // Déjà compté par la liste (`withCount`).
+        $count = (int) ($this->attributes['pending_bookings_count'] ?? $this->bookings()->awaitingAnswer()->count());
+
+        return $count === 0 ? null : trans_choice('offer::offer.pending_refused', $count, ['count' => $count]);
+    }
+
+    /** Supprimée : le jour à partir duquel elle est effacée pour de bon ; sinon `null`. */
+    public function erasedFrom(): ?Carbon
+    {
+        return $this->deleted_at?->copy()->addMonthsNoOverflow(Setting::offerPurgeMonths());
+    }
+
+    /** Au back-office : « Supprimée le 3 janv. 2027. Effacée pour de bon à partir du 3 janv. 2028… » ; sinon `null`. */
+    public function purgeNotice(): ?string
+    {
+        $erased = $this->erasedFrom();
+        if ($erased === null) {
+            return null;
+        }
+        $locale = app()->getLocale();
+
+        return (string) __('offer::offer.purge.notice', [
+            'deleted' => $this->deleted_at->copy()->locale($locale)->isoFormat('ll'),
+            'date' => $erased->locale($locale)->isoFormat('ll'),
+        ]);
+    }
+
+    /**
+     * Supprimée, d'où que ce soit (l'app, le back-office, un lot) : jamais avec une réservation acceptée ; celles en
+     * attente sont refusées, leurs clients prévenus. Tout passe, ou rien (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    public function delete(): ?bool
+    {
+        return DB::transaction(function (): ?bool {
+            if ($this->exists && ! $this->trashed() && ! $this->isForceDeleting()) {
+                app(BookingService::class)->withdraw($this);
+            }
+
+            return parent::delete();
+        });
     }
 
     /** La règle de `scopeViewableByOthers()`, pour une offre chargée : sa fiche s'ouvre pour les autres. */
@@ -876,17 +936,23 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         if (! $this->isViewableByOthers()) {
             return false;
         }
-        // Son auteur suspendu ou supprimé : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
-        if ($this->user?->hasPage() === false) {
-            return false;
-        }
-        // Son auteur en blocage avec le lecteur : comme hors période, sa fiche dit « Plus disponible » (contrat
-        // 2026-12-20-bloquer-un-membre).
-        if (in_array((int) $this->user_id, MemberBlock::idsBetweenViewer(), true)) {
+        if (! $this->hasAvailableAuthor()) {
             return false;
         }
 
         return $this->isInDisplayPeriod();
+    }
+
+    /** Son auteur ni suspendu, ni supprimé, ni en blocage avec le lecteur. */
+    public function hasAvailableAuthor(): bool
+    {
+        // Suspendu ou supprimé : comme hors période (contrat 2026-12-20-suspension-et-suite-des-signalements).
+        if ($this->user?->hasPage() === false) {
+            return false;
+        }
+
+        // En blocage : comme hors période, sa fiche dit « Plus disponible » (contrat 2026-12-20-bloquer-un-membre).
+        return ! in_array((int) $this->user_id, MemberBlock::idsBetweenViewer(), true);
     }
 
     /**

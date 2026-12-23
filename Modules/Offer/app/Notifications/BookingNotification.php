@@ -156,7 +156,7 @@ abstract class BookingNotification extends Notification implements ShouldQueue
      */
     private function actor(): User
     {
-        return $this->step->section() === 'received' ? $this->booking->user : $this->booking->offer->user;
+        return $this->step->section() === 'received' ? $this->booking->user : $this->booking->host;
     }
 
     /**

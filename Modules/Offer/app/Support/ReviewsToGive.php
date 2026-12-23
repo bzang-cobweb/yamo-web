@@ -41,7 +41,7 @@ final class ReviewsToGive
     public function asOwner(User $user, ?Offer $offer = null): array
     {
         $candidates = $this->stays()
-            ->whereHas('offer', fn (Builder $offers) => $offers->withTrashed()->where('user_id', $user->getKey()))
+            ->where('host_id', $user->getKey())
             ->when($offer !== null, fn (Builder $query) => $query->where('offer_id', $offer->getKey()))
             ->whereDoesntHave('guestReview');
 
@@ -54,10 +54,10 @@ final class ReviewsToGive
         $country = CurrentCountry::get();
 
         return Booking::query()
-            ->with(['offer.user', 'offerReview', 'guestReview', 'user'])
+            ->with(['host', 'offerReview', 'guestReview', 'user'])
             ->where('type', BookingTypeEnum::STAY)
             ->completed()
-            ->when($country !== null, fn (Builder $query) => $query->whereHas('offer', fn (Builder $offers) => $offers->withTrashed()->where('country_id', $country->getKey())));
+            ->when($country !== null, fn (Builder $query) => $query->where('country_id', $country->getKey()));
     }
 
     /**

@@ -14,6 +14,7 @@ use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Events\BookingAnswered;
 use Modules\Offer\Events\BookingCancelled;
 use Modules\Offer\Events\BookingRequested;
@@ -87,6 +88,11 @@ class BookingService
         return DB::transaction(function () use ($user, $offer, $type, $checkIn, $checkOut, $guests, $message, $unitPrice, $quote): Booking {
             // Un jour bloqué ou une nuit déjà prise : refusé (décision 2026-11-19-contrat-calendrier-offre).
             $this->lock($offer);
+            // Retirée pendant l'envoi : la demande ne serait jamais refusée (contrat
+            // 2026-12-23-supprimer-ou-archiver-une-annonce).
+            if (Offer::query()->whereKey($offer->getKey())->where('status', OfferStatusEnum::PUBLISHED)->doesntExist()) {
+                throw ValidationException::withMessages(['check_in' => __('offer::booking.offer_unavailable')]);
+            }
             if ($this->availability->conflicts($offer, $type, $checkIn, $checkOut)) {
                 throw ValidationException::withMessages(['check_in' => __('offer::booking.unavailable')]);
             }
@@ -192,7 +198,7 @@ class BookingService
     {
         return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits): Booking {
             if (! $accept) {
-                return $this->settle($booking, false, $message, $booking->offer?->user);
+                return $this->settle($booking, false, $message, $booking->host);
             }
 
             // Accepter : jamais sur un jour bloqué ni sur un séjour déjà accepté ; les
@@ -202,7 +208,7 @@ class BookingService
             if ($this->availability->conflicts($booking->offer, $booking->type, $booking->check_in, $booking->check_out, $booking->getKey())) {
                 throw ValidationException::withMessages(['answer' => __('offer::booking.accept_unavailable')]);
             }
-            $this->settle($booking, true, $message, $booking->offer->user);
+            $this->settle($booking, true, $message, $booking->host);
             // Une visite : les autres visites en attente du même jour, acceptées aussi si on le demande, avec le même
             // message (décision 2026-11-22-accepter-autres-visites).
             if ($acceptOtherVisits || $otherVisits !== null) {
@@ -210,7 +216,7 @@ class BookingService
                     if ($otherVisits !== null && ! in_array((string) $visit->getKey(), $otherVisits, true)) {
                         continue;
                     }
-                    $this->settle($visit, true, $message, $booking->offer->user);
+                    $this->settle($visit, true, $message, $booking->host);
                 }
             }
             foreach ($this->availability->overlappingPending($booking) as $other) {
@@ -247,6 +253,24 @@ class BookingService
             // quand une autre demande est acceptée sur ces dates (décision 2026-12-02-indisponible-refuse-les-demandes).
             foreach ($this->availability->pendingOn($offer, $day) as $pending) {
                 $this->settle($pending, false, __('offer::booking.overlap_refusal', [], $pending->user->preferredLocale()));
+            }
+        });
+    }
+
+    /**
+     * Retirer une annonce (la supprimer, l'archiver, la repasser en brouillon) : ses réservations en attente sont refusées,
+     * leurs clients prévenus comme pour tout refus ; une réservation acceptée, pas terminée, l'empêche, même acceptée au
+     * même instant (le verrou), et aucune n'est alors refusée (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    public function withdraw(Offer $offer): void
+    {
+        DB::transaction(function () use ($offer): void {
+            $this->lock($offer);
+            if ($offer->bookings()->acceptedNotOver()->exists()) {
+                throw ValidationException::withMessages(['status' => __('offer::offer.accepted_locked')]);
+            }
+            foreach ($offer->bookings()->awaitingAnswer()->with(['host', 'user'])->orderBy('id')->get() as $pending) {
+                $this->settle($pending, false, __('offer::booking.offer_unavailable', [], $pending->user?->preferredLocale()));
             }
         });
     }
@@ -379,12 +403,12 @@ class BookingService
     /** Une étape signée Stay à l'autre membre que `$about`, dans sa langue, et une alerte selon ses préférences. */
     private function tell(Booking $booking, User $about, string $event, string $subject, string $text): void
     {
-        $other = $this->isGuest($booking, $about) ? $booking->offer?->user : $booking->user;
+        $other = $this->isGuest($booking, $about) ? $booking->host : $booking->user;
         $locale = $other?->preferredLocale();
         $replace = [
             'app' => (string) config('app.name'),
             'name' => (string) $about->display_name,
-            'offer' => (string) $booking->offer?->getTranslation('title', $locale ?? app()->getLocale()),
+            'offer' => (string) $booking->listing()->getTranslation('title', $locale ?? app()->getLocale()),
             'request' => (string) __('offer::booking.notify.request_lower.'.$booking->type->value, [], $locale),
         ];
         $body = (string) __('offer::booking.'.$text, $replace, $locale);
@@ -412,14 +436,14 @@ class BookingService
     {
         $this->step($booking, null, self::REMINDER);
         $booking->user?->notify(new BookingReminder($booking));
-        $booking->offer?->user?->notify(new BookingReminder($booking, host: true));
+        $booking->host?->notify(new BookingReminder($booking, host: true));
         $booking->forceFill(['reminded_at' => now()])->save();
     }
 
     /** L'annonceur n'a pas encore répondu (décision 2026-12-23-rappel-sans-reponse-72-heures) : rappelé une fois. */
     public function remindAnswer(Booking $booking): void
     {
-        $booking->offer?->user?->notify(new BookingAnswerReminder($booking));
+        $booking->host?->notify(new BookingAnswerReminder($booking));
         $booking->forceFill(['answer_reminded_at' => now()])->save();
     }
 
@@ -438,7 +462,7 @@ class BookingService
     /** Le propriétaire est invité à noter le membre : une alerte seulement, par ses canaux (contrat 2026-12-09-avis-sans-conversation). */
     public function inviteGuestReview(Booking $booking): void
     {
-        $owner = $booking->offer?->user;
+        $owner = $booking->host;
         $owner?->notify(new GuestReviewInvitation($booking));
         $booking->forceFill(['guest_review_invited_at' => now()])->save();
     }

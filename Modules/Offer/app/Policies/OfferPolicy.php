@@ -30,11 +30,13 @@ class OfferPolicy
 
     /**
      * Le super administrateur a tous les droits, sauf sur les avis et les favoris :
-     * leurs règles (offre publiée, pas la sienne) valent pour tout compte.
+     * leurs règles (offre publiée, pas la sienne) valent pour tout compte ; et sauf supprimer une annonce qui a une
+     * réservation acceptée, ou l'effacer pour de bon : seule la tâche de nuit le fait (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
      */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['review', 'favorite', 'book', 'message', 'report'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['review', 'favorite', 'book', 'message', 'report', 'delete', 'forceDelete', 'forceDeleteAny'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -273,8 +275,8 @@ class OfferPolicy
     }
 
     /**
-     * Repasser en brouillon son logement publié, sauf avec une demande en cours (décisions
-     * 2026-11-22-logement-verrouille-par-demandes et 2026-11-23-publier-depublier-menu).
+     * Repasser en brouillon son logement publié (décision 2026-11-23-publier-depublier-menu), sauf avec une réservation
+     * acceptée, pas terminée (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
      */
     public function unpublish(User $user, Offer $offer): Response
     {
@@ -286,22 +288,25 @@ class OfferPolicy
             return Response::deny();
         }
 
-        return $offer->hasOpenBookings() ? Response::deny(__('offer::offer.status_locked')) : Response::allow();
+        return $offer->hasAcceptedBookings() ? Response::deny(__('offer::offer.accepted_locked')) : Response::allow();
     }
 
+    /**
+     * La sienne, ou n'importe laquelle au back-office avec le droit ; jamais avec une réservation acceptée, pas terminée,
+     * super administrateur compris : l'équipe a « Désactiver » (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
     public function delete(User $user, Offer $offer): bool|Response
     {
-        if (Filament::isServing()) {
-            return $user->hasPermissionTo(PermissionEnum::DELETE_OFFERS);
+        if ($this->superAdminBefore($user, 'delete') !== true) {
+            if (Filament::isServing() && ! $user->hasPermissionTo(PermissionEnum::DELETE_OFFERS)) {
+                return false;
+            }
+            if (! Filament::isServing() && ($owns = $this->owns($user, $offer))->denied()) {
+                return $owns;
+            }
         }
 
-        $owns = $this->owns($user, $offer);
-        if ($owns->denied()) {
-            return $owns;
-        }
-
-        // Pas de retrait tant qu'il a une demande en cours (décision 2026-11-22-logement-verrouille-par-demandes).
-        return $offer->hasOpenBookings() ? Response::deny(__('offer::offer.delete_locked')) : Response::allow();
+        return $offer->hasAcceptedBookings() ? Response::deny(__('offer::offer.accepted_locked')) : Response::allow();
     }
 
     public function deleteAny(User $user): bool

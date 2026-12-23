@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Services\MemberProfile;
 
@@ -99,7 +98,7 @@ class MemberAdvertiserReviewListing extends Listing
     /** @return Builder<OfferReview> */
     public function query(): Builder
     {
-        return OfferReview::query()->revealed()->with(['user', 'booking.offer'])->orderByDesc('updated_at')->orderByDesc('id');
+        return OfferReview::query()->revealed()->with(['user', 'booking.country', 'booking.address'])->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem
@@ -109,7 +108,7 @@ class MemberAdvertiserReviewListing extends Listing
         // sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom et la date ; l'annonce notée sur sa
         // ligne ; le commentaire en citation, les étoiles.
         $actor = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
-        $offer = trim((string) $record->booking?->offer?->getTranslation('title', $this->locale()));
+        $offer = trim((string) $record->booking?->listing()->getTranslation('title', $this->locale()));
 
         return ListItem::make($record->getKey(), (string) ($actor['name'] ?? $record->user?->display_name ?? ''))
             ->avatar($actor['photo'] ?? null, '', inline: true)
@@ -124,7 +123,7 @@ class MemberAdvertiserReviewListing extends Listing
     /** Les séjours sur les annonces de `$member`. */
     private function bookingsOf(User $member): Builder
     {
-        return Booking::query()->select('id')->whereIn('offer_id', Offer::query()->select('id')->where('user_id', $member->getKey()));
+        return Booking::query()->select('id')->where('host_id', $member->getKey());
     }
 
     /**

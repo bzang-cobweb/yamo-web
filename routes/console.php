@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schedule;
 use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
+use Modules\Offer\Console\PurgeDeletedOffersCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
@@ -50,3 +51,7 @@ Schedule::command(RemindPacksCommand::class)->dailyAt('10:00');
 
 // La note des offres dont un avis vient d'être publié par le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire).
 Schedule::command(RefreshReviewSummariesCommand::class)->dailyAt('00:15');
+
+// Chaque nuit, les annonces supprimées depuis plus que le délai réglé sont effacées pour de bon (contrat
+// 2026-12-23-supprimer-ou-archiver-une-annonce).
+Schedule::command(PurgeDeletedOffersCommand::class)->dailyAt('00:30');

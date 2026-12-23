@@ -254,6 +254,23 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertSame([24, 36, 7], [$setting->cancel_notice_hours, $setting->answer_reminder_hours, $setting->review_edit_days]);
     }
 
+    public function test_settings_page_sets_how_long_a_deleted_offer_is_kept(): void
+    {
+        // Contrat 2026-12-23-supprimer-ou-archiver-une-annonce : 12 mois sans réglage, de 1 à 60.
+        $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
+        app()->setLocale('fr');
+        $this->assertSame(12, Setting::offerPurgeMonths());
+
+        $page = Livewire::test(EditSettings::class)->assertSeeInOrder(['Annonces', "Effacement définitif d'une annonce supprimée", "Délai d'annulation d'une réservation"]);
+        foreach ([0, 61] as $invalid) {
+            $page->fillForm(['offer_purge_months' => $invalid])->call('save')->assertHasFormErrors(['offer_purge_months']);
+        }
+        $page->fillForm(['offer_purge_months' => 6])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(6, Setting::offerPurgeMonths());
+        $page->fillForm(['offer_purge_months' => null])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(12, Setting::offerPurgeMonths());
+    }
+
     public function test_settings_page_sets_the_home_counts(): void
     {
         // Décision 2026-11-23-accueil-nombres-reglables : 10 sans réglage.

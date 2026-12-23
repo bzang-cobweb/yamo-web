@@ -20,11 +20,11 @@ abstract class BookingTable
     {
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['offer', 'user']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['country', 'user']))
             ->columns([
                 TextColumn::make('offer.title')
                     ->label(__('offer::booking.resource.offer'))
-                    ->state(fn (Booking $record): string => (string) $record->offer->getTranslation('title', app()->getLocale()))
+                    ->state(fn (Booking $record): string => (string) $record->listing()->getTranslation('title', app()->getLocale()))
                     ->wrap()
                     ->visible($withOffer),
                 TextColumn::make('user.name')

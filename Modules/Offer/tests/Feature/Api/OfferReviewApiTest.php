@@ -314,7 +314,7 @@ class OfferReviewApiTest extends TestCase
         $this->api($this->member('Paul'), 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 1, 'comment' => 'Non.'])->assertNotFound();
     }
 
-    public function test_drafts_archived_offers_and_other_countries_cannot_be_reviewed(): void
+    public function test_a_stay_is_reviewed_from_its_booking_whatever_became_of_the_offer(): void
     {
         $member = $this->member();
         $senegal = Country::factory()->create(['code' => 'SN']);
@@ -325,11 +325,15 @@ class OfferReviewApiTest extends TestCase
             Offer::factory()->create(['status' => 'published', 'country_id' => $senegal->getKey()]),
         ] as $offer) {
             $this->stayed($member, $offer);
+            // Depuis la fiche, qui ne s'ouvre pas : non ; depuis le séjour : oui (contrat
+            // 2026-12-23-supprimer-ou-archiver-une-annonce).
             $this->review($member, $offer, 4, 'Bien.')->assertNotFound();
-            $this->api($member, 'GET', '/api/v1/forms/offer.review?record='.$this->stayOf($member, $offer))->assertNotFound();
+            $stay = $this->stayOf($member, $offer);
+            $this->api($member, 'GET', '/api/v1/forms/offer.review?record='.$stay)->assertOk();
+            $this->api($member, 'PUT', "/api/v1/bookings/{$stay}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         }
 
-        $this->assertSame(0, OfferReview::query()->count());
+        $this->assertSame(3, OfferReview::query()->count());
     }
 
     public function test_reviews_of_an_archived_offer_are_shown_nowhere(): void
