@@ -1,3 +1,4 @@
+Remplacée par : 2026-12-23-sans-delai-de-reponse.md
 # `2026-12-23` — Le délai de réponse à une réservation n'est plus un réglage
 
 - **Type** : décision

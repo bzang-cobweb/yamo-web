@@ -11,12 +11,11 @@ Chaque rappel part par **e-mail** et par **SMS**, mais seulement sur les canaux 
 ou un numéro vérifié) et qu'elle a gardés dans ses réglages de notifications. Chaque rappel part **une seule fois** pour
 une réservation donnée. Son lien ouvre l'app au bon endroit.
 
-## Avant la réponse de l'annonceur
+## Sans réponse de l'annonceur
 
 | Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
 |---|---|---|---|---|
-| **Répondre avant l'échéance** | quand il reste douze heures ou moins sur les 48 heures laissées pour répondre à une demande | l'annonceur | qu'une demande attend sa réponse, et le temps qui reste pour répondre | la page de la réservation, pour accepter ou refuser |
-| **Demande expirée** | dès qu'une demande expire : sa date est passée sans réponse (la fin du délai de réponse ne la fait pas expirer) | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
+| **Demande expirée** | dès qu'une demande expire : sa date est passée sans réponse | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
 | | | l'annonceur | qu'il n'a pas répondu à temps et que la demande a expiré | la page de la réservation |
 
 ## La veille

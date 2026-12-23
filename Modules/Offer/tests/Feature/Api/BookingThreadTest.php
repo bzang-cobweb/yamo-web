@@ -666,14 +666,10 @@ class BookingThreadTest extends TestCase
         // L'en-tête : le logement, le type et les dates, le statut ; « Discussion » vers le fil.
         $page = $space($this->owner);
         $this->assertSame('Réservation de séjour', $page['title']);
-        // En attente : pas d'échéance de séjour (décision 2026-12-10-compte-a-rebours), mais le temps qui reste pour répondre,
-        // en orange : « Répondre sous 47 h » pour l'hôte, « Réponse attendue sous 47 h » pour le client (décision
-        // 2026-12-10-delai-de-reponse).
-        // À la place de « En attente », de la même couleur (décision 2026-12-10-repondre-sous-a-la-place).
+        // En attente : pas d'échéance de séjour (décision 2026-12-10-compte-a-rebours) ni de temps pour
+        // répondre (décision 2026-12-23-sans-delai-de-reponse) : « En attente », des deux côtés.
         // Sur la photo, en haut à gauche (décision 2026-12-19-page-reservation-statut-sur-photo).
-        // L'annonceur : « Réponse attendue sous 47 h » ; le client garde « En attente » (décision
-        // 2026-12-19-page-reservation-pastille-attente).
-        $this->assertSame([['label' => 'Réponse attendue sous 47 h', 'tone' => 'warning'], []], [$page['header']['image_tag'], $page['header']['tags']]);
+        $this->assertSame([['label' => 'En attente', 'tone' => 'warning'], []], [$page['header']['image_tag'], $page['header']['tags']]);
         $this->assertSame(['label' => 'En attente', 'tone' => 'warning'], $space($this->guest)['header']['image_tag']);
         $this->assertStringStartsWith('Séjour du ', $page['header']['subtitle']);
         // « Discussion » : une icône dans la barre du haut, vers le fil, ses non lues en pastille ; plus de bloc (décision

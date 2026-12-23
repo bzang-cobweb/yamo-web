@@ -14,18 +14,16 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Notifications\BookingExpired;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\MemberProfile;
 use Tests\TestCase;
 
 /**
- * Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse) : l'échéance fixée à l'envoi d'après le réglage,
- * le temps qui reste sur la carte et la page, l'expiration sans réponse, le rappel à l'hôte, les réservations d'avant
- * sans échéance.
+ * Une demande sans réponse : en attente jusqu'à sa date, sans délai ni rappel (décision 2026-12-23-sans-delai-de-reponse),
+ * puis expirée ; et ce que l'hôte voit de sa journée et de son client.
  */
-class BookingAnswerDeadlineTest extends TestCase
+class BookingWithoutAnswerTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -65,32 +63,21 @@ class BookingAnswerDeadlineTest extends TestCase
         ]);
     }
 
-    public function test_the_deadline_is_set_when_sent(): void
-    {
-        $guest = $this->member();
-        $this->freezeTime();
-
-        // Décision 2026-12-23-delai-de-reponse-fixe : 48 heures, sans réglage.
-        $this->assertSame(now()->addHours(48)->getTimestamp(), $this->request($guest)->answer_due_at->getTimestamp());
-    }
-
-    public function test_the_host_sees_the_time_left_and_the_request_expires_without_an_answer(): void
+    public function test_a_request_waits_until_its_date_then_expires_without_an_answer(): void
     {
         $guest = $this->member();
         $booking = $this->request($guest);
         $owner = $booking->offer->user;
 
-        // Sur sa carte de « Réservations reçues » : le temps qui reste, en orange, en bas, comme sur sa page (décision 2026-12-19-cartes-recues-alignees).
+        // Sur sa carte de « Réservations reçues » : « En attente », sans temps restant.
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->assertOk()->json('data.items.0');
-        $this->assertSame([['Réponse attendue sous 47 h', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
+        $this->assertSame([['En attente', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
 
-        // Échéance passée : toujours en attente, l'hôte peut encore répondre ; plus de temps restant (décision
-        // 2026-12-19-expiration-a-la-date-seule).
+        // Deux jours plus tard : pareil, l'hôte peut encore répondre.
         $this->travel(49)->hours();
         $booking->refresh();
         $this->assertFalse($booking->isExpired());
         $this->assertTrue($booking->isAwaitingAnswer());
-        $this->assertNull($booking->answerTimeLeft('fr'));
         $card = $this->asUser($owner)->getJson('/api/v1/lists/offer.bookings.received')->json('data.items.0');
         $this->assertSame([['En attente', 'warning', true]], array_map(fn (array $counter): array => [$counter['label'], $counter['tone'] ?? null, $counter['at_bottom'] ?? false], $card['counters']));
 
@@ -119,58 +106,6 @@ class BookingAnswerDeadlineTest extends TestCase
         app()->setLocale('fr');
         $this->assertStringStartsWith("L'annonceur n'a pas répondu à temps à votre réservation de séjour pour « ", (new BookingExpired($booking))->toMail($guest)->introLines[0]);
         $this->assertStringStartsWith('Vous n\'avez pas répondu à temps à la réservation de séjour de ', (new BookingExpired($booking, host: true))->toMail($owner)->introLines[0]);
-    }
-
-    public function test_a_booking_without_a_deadline_keeps_the_date_rule(): void
-    {
-        // Une réservation d'avant le délai : pas d'échéance, elle attend jusqu'à sa date.
-        $booking = $this->request($this->member());
-        $booking->forceFill(['answer_due_at' => null])->save();
-
-        $this->travel(5)->days();
-        $booking->refresh();
-        $this->assertTrue($booking->isAwaitingAnswer());
-        $this->assertNull($booking->answerTimeLeft('fr'));
-        $this->assertSame([(string) $booking->getKey()], Booking::query()->awaitingAnswer()->pluck('id')->map(fn ($key): string => (string) $key)->all());
-    }
-
-    public function test_the_host_is_reminded_once_when_the_deadline_comes_near(): void
-    {
-        $booking = $this->request($this->member());
-        $owner = $booking->offer->user;
-
-        // Plus de 12 heures : pas encore.
-        $this->artisan('booking:remind-answer')->assertSuccessful();
-        Notification::assertNotSentTo($owner, BookingAnswerReminder::class);
-
-        // 12 heures ou moins : une fois.
-        $this->travel(37)->hours();
-        $this->artisan('booking:remind-answer')->assertSuccessful();
-        Notification::assertSentToTimes($owner, BookingAnswerReminder::class, 1);
-        $this->assertNotNull($booking->refresh()->answer_reminded_at);
-        $this->artisan('booking:remind-answer')->assertSuccessful();
-        Notification::assertSentToTimes($owner, BookingAnswerReminder::class, 1);
-
-        // L'e-mail dit le temps qui reste.
-        $mail = (new BookingAnswerReminder($booking->refresh()))->toMail($owner);
-        $this->assertMatchesRegularExpression('/^Plus que 1[01] h pour répondre à /', $mail->subject);
-        // Pas d'expiration à cette échéance (décision 2026-12-19-expiration-a-la-date-seule) : ni l'e-mail ni le SMS n'en parlent.
-        $sms = (new BookingAnswerReminder($booking))->toSms($owner);
-        foreach ([$mail->introLines[0], $sms] as $text) {
-            $this->assertMatchesRegularExpression('/attend votre réponse\. Il vous reste 1[01] h pour répondre/', $text);
-            $this->assertStringNotContainsString('expire', $text);
-        }
-    }
-
-    public function test_an_answered_booking_is_never_reminded(): void
-    {
-        $booking = $this->request($this->member());
-        app(BookingService::class)->answer($booking, true);
-
-        $this->travel(40)->hours();
-        $this->artisan('booking:remind-answer')->assertSuccessful();
-        Notification::assertNotSentTo($booking->offer->user, BookingAnswerReminder::class);
-        $this->assertFalse($booking->refresh()->isExpired());
     }
 
     public function test_the_host_opens_on_today_and_sees_the_day(): void

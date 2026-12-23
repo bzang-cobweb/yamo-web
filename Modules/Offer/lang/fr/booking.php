@@ -66,9 +66,6 @@ return [
     ],
     'review_cta' => 'Laisser un avis',
     'expired' => 'Cette réservation a expiré : sa date est passée.',
-    // Le délai de réponse de l'hôte (décision 2026-12-10-delai-de-reponse).
-    'answer_left' => ['under_hour' => 'moins d\'1 h', 'hours' => '{1} :count h|[2,*] :count h', 'days' => '{1} :count jour|[2,*] :count jours'],
-    'answer_due' => ['guest' => 'Réponse attendue sous :left'],
     'not_cancellable' => 'Cette réservation ne peut plus être annulée.',
     // Décision 2026-12-02-annulation-48-heures.
     'cancel_too_late' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’une heure de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count heures de l’arrivée.',
@@ -218,13 +215,6 @@ return [
         ],
         // À la fin d'un SMS de réservation, sa référence (décision 2026-12-12-reference-sms).
         'sms_reference' => 'Réf. :reference',
-        'answer_reminder' => [
-            'subject' => 'Plus que :left pour répondre à :guest',
-            'body' => 'La réservation de :guest pour « :offer » (:period) attend votre réponse. Il vous reste :left pour répondre.',
-            'button' => 'Répondre',
-            'sms' => ':app : la réservation de :guest pour « :offer » attend votre réponse. Il vous reste :left pour répondre dans l\'app.',
-            'sent' => ':count rappel(s) de réponse envoyé(s).',
-        ],
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).
         'filter_type' => 'Réservation',
         // Le type d'une notification de demande, par action, sur sa carte et dans le filtre « Type » (décisions

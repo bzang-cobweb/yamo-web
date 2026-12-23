@@ -21,7 +21,6 @@ use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Notifications\BookingReminder;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
@@ -39,9 +38,6 @@ class BookingService
 
     /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
     public const REMINDER = 'reminder';
-
-    /** L'annonceur est attendu sous 48 heures : « Réponse attendue sous … » et son rappel ; la demande n'expire qu'à sa date. */
-    public const ANSWER_HOURS = 48;
 
     public function __construct(private readonly OfferAvailability $availability, private readonly StayPricing $pricing) {}
 
@@ -108,8 +104,6 @@ class BookingService
                 'discount' => $quote === null || $quote['discount'] <= 0 ? null : number_format($quote['discount'], 2, '.', ''),
                 'currency' => $unitPrice === null ? null : $offer->currency,
                 'status' => BookingStatusEnum::PENDING,
-                // L'échéance de réponse, fixée à l'envoi (décisions 2026-12-10-delai-de-reponse et 2026-12-23-delai-de-reponse-fixe).
-                'answer_due_at' => now()->addHours(self::ANSWER_HOURS),
                 // L'adresse visible du demandeur, d'après le choix fait sur l'offre ; le propriétaire peut
                 // la changer ensuite (décision 2026-11-21-afficher-adresse).
                 'show_address' => $offer->show_address,
@@ -419,13 +413,6 @@ class BookingService
         $booking->user?->notify(new BookingReminder($booking));
         $booking->offer?->user?->notify(new BookingReminder($booking, host: true));
         $booking->forceFill(['reminded_at' => now()])->save();
-    }
-
-    /** L'hôte est prévenu que l'échéance de réponse approche (décision 2026-12-10-delai-de-reponse) : une fois. */
-    public function remindAnswer(Booking $booking): void
-    {
-        $booking->offer?->user?->notify(new BookingAnswerReminder($booking));
-        $booking->forceFill(['answer_reminded_at' => now()])->save();
     }
 
     /**

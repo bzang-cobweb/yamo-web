@@ -1,3 +1,4 @@
+Remplacée par : 2026-12-23-sans-delai-de-reponse.md
 Remplacée en partie par : 2026-12-23-delai-de-reponse-fixe.md (le réglage)
 # `2026-12-10` — Le délai de réponse de l'hôte
 

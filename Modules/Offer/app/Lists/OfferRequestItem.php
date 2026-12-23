@@ -30,13 +30,10 @@ final class OfferRequestItem
         $item = ListItem::make($booking->getKey(), (string) ($actor['name'] ?? ''), $offerTitle === '' ? null : $offerTitle)
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->highlight($booking->threadSubtitle($locale));
-        // En bas, le statut : en attente avec un délai, le temps qui reste, en orange, à la place de « En attente » (décisions
-        // 2026-12-10-delai-de-reponse et 2026-12-10-repondre-sous-a-la-place), « Réponse attendue sous 47 h » comme sur sa
-        // page (décision 2026-12-19-cartes-recues-alignees) ; sinon le statut, de sa couleur.
-        $left = $booking->answerTimeLeft($locale);
+        // En bas, le statut, de sa couleur ; en attente, sans temps restant (décision 2026-12-23-sans-delai-de-reponse).
         $status = $booking->statusTag();
         if ($withStatus) {
-            $item->counter($left !== null ? (string) __('offer::booking.answer_due.guest', ['left' => $left], $locale) : $status['label'], '', tone: $left !== null ? 'warning' : $status['tone'], atBottom: true);
+            $item->counter($status['label'], '', tone: $status['tone'], atBottom: true);
         }
         // Acceptée : son échéance, comme sur la carte du voyageur (décision 2026-12-12-pastille-echeance-hote-voyageur), sa
         // couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).

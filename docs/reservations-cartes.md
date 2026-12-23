@@ -25,8 +25,6 @@ réservations de la période : « 3 réservations aujourd'hui », « 5 réservat
 
 - **Le statut** : en attente, acceptée, refusée, expirée (la date est passée
   sans réponse), annulée, terminée. « En attente » est en orange, « Acceptée » en vert, les autres en gris.
-- **Le délai de réponse**, 48 heures depuis l'envoi : une demande en attente indique à l'annonceur le temps qui lui reste
-  pour répondre (« Répondre sous 6 h »), en orange ; sans délai, elle affiche « En attente ».
 - **L'échéance** : une réservation acceptée, pas encore terminée, indique où elle en est, en rouge. Pour un séjour :
   « Arrivée dans 5 jours », « Arrivée demain », « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui ». Pour une
   visite : « Visite dans 3 jours », « Visite demain », « Visite aujourd'hui ».
@@ -49,7 +47,7 @@ La carte présente d'abord la personne, comme une conversation :
 | | Aujourd'hui | À venir | Passées |
 |---|---|---|---|
 | Sous le titre de la liste | le résumé du jour, sur les réservations acceptées : « 1 arrivée · 1 départ · 1 en cours · 1 visite » | — | — |
-| Pastille du statut | « Acceptée »… ; en attente, « Répondre sous … » | « Acceptée », « Refusée », « Expirée »… ; en attente, « Répondre sous … » | « Terminée », « Annulée », « Refusée »… |
+| Pastille du statut | « En attente », « Acceptée »… | « En attente », « Acceptée », « Refusée », « Expirée »… | « Terminée », « Annulée », « Refusée »… |
 | Pastille d'échéance (acceptée) | « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui », « Visite aujourd'hui » | « Arrivée demain », « Arrivée dans 5 jours », « Visite dans 3 jours »… | — |
 | Bouton | — | — | « Laisser votre avis », quand l'avis peut être donné ; la pastille « Terminée » s'efface alors |
 
@@ -90,15 +88,12 @@ La carte présente d'abord le logement :
 | Pastille d'échéance (acceptée) | « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui », « Visite aujourd'hui » | « Arrivée demain », « Arrivée dans 5 jours », « Visite demain »… | — |
 | Bouton | — | — | « Laisser un avis », quand l'avis peut être donné |
 
-Le client ne voit pas sur sa carte le délai de réponse de l'annonceur : il le trouve sur la page de la réservation.
-
 ## Ce que montrent les uns et pas les autres
 
 | | Annonceur | Client |
 |---|---|---|
 | En tête | la personne | le logement |
 | Statut | pastille en bas | sur la photo, en haut à gauche |
-| Délai de réponse sur la carte | oui | non (sur la page) |
 | Dernier message cité | oui | non |
 | Résumé du jour sous « Aujourd'hui » | oui | non |
 | Rond des non lus | en haut à droite de la carte | en haut à droite de la photo |

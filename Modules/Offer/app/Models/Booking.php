@@ -55,7 +55,7 @@ use Modules\Offer\Services\BookingService;
  * @property-read Offer $offer
  * @property-read User $user
  */
-#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'answer_due_at', 'answer_reminded_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
+#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -127,8 +127,6 @@ class Booking extends Model implements Conversable
             'total' => 'decimal:2',
             'discount' => 'decimal:2',
             'answered_at' => 'datetime',
-            'answer_due_at' => 'datetime',
-            'answer_reminded_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
@@ -317,8 +315,7 @@ class Booking extends Model implements Conversable
      */
     public function scopeAwaitingAnswer(Builder $query): void
     {
-        // Son échéance de réponse passée ne la fait plus expirer : seule sa date compte (« Expirer à la date seule »,
-        // décision 2026-12-19-expiration-a-la-date-seule).
+        // Seule sa date la fait expirer (décision 2026-12-19-expiration-a-la-date-seule).
         $query->where('status', BookingStatusEnum::PENDING)->whereRaw(self::EXPIRES_AFTER.' >= ?', [today()->toDateString()]);
     }
 
@@ -422,34 +419,6 @@ class Booking extends Model implements Conversable
     public function expiredMessageKey(): string
     {
         return 'offer::booking.expired';
-    }
-
-    /**
-     * En attente et son échéance de réponse est passée (décision 2026-12-10-delai-de-reponse) : elle n'expire plus pour
-     * autant (décision 2026-12-19-expiration-a-la-date-seule), plus de temps restant affiché.
-     */
-    public function isPastAnswerDeadline(): bool
-    {
-        return $this->status === BookingStatusEnum::PENDING && $this->answer_due_at !== null && ! now()->lessThan($this->answer_due_at);
-    }
-
-    /**
-     * Le temps qui reste à l'hôte pour répondre, tant qu'elle attend et a une échéance : « 18 h », « 2 jours »,
-     * « moins d'1 h » (décision 2026-12-10-delai-de-reponse) ; `null` sinon.
-     */
-    public function answerTimeLeft(string $locale): ?string
-    {
-        if ($this->answer_due_at === null || ! $this->isAwaitingAnswer() || $this->isPastAnswerDeadline()) {
-            return null;
-        }
-        $hours = (int) floor(now()->diffInMinutes($this->answer_due_at) / 60);
-        if ($hours < 1) {
-            return (string) __('offer::booking.answer_left.under_hour', [], $locale);
-        }
-
-        return $hours < 48
-            ? trans_choice('offer::booking.answer_left.hours', $hours, ['count' => $hours], $locale)
-            : trans_choice('offer::booking.answer_left.days', intdiv($hours, 24), ['count' => intdiv($hours, 24)], $locale);
     }
 
     /**

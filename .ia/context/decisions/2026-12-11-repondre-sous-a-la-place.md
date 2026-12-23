@@ -1,3 +1,4 @@
+Remplacée par : 2026-12-23-sans-delai-de-reponse.md
 Remplace (en partie) : 2026-12-10-delai-de-reponse.md, 2026-12-10-periode-aujourd-hui.md
 
 # `2026-12-11` — « Répondre sous … » à la place de « En attente » ; le lien sans filtre de statut
