@@ -127,6 +127,7 @@ return [
         // Ce que deviennent ses réservations (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
         'cancelled' => '{1} Ihre bevorstehende Buchung wird endgültig storniert und das andere Mitglied benachrichtigt.|[2,*] Ihre :count bevorstehenden Buchungen werden endgültig storniert und die anderen Mitglieder benachrichtigt.',
         'kept' => '{1} Ihr laufender Aufenthalt geht weiter: Das andere Mitglied behält Ihre Telefonnummer bis zum Ende.|[2,*] Ihre :count laufenden Aufenthalte gehen weiter: Die anderen Mitglieder behalten Ihre Telefonnummer bis zum Ende.',
+        'kept_visits' => '{1} Ihre heutige Besichtigung findet statt: Das andere Mitglied behält Ihre Telefonnummer bis heute Abend.|[2,*] Ihre :count heutigen Besichtigungen finden statt: Die anderen Mitglieder behalten Ihre Telefonnummer bis heute Abend.',
         'why' => 'Sagen Sie uns, warum Sie gehen: Danach erhalten Sie einen Code zur Bestätigung.',
         'reason' => 'Warum gehen Sie?',
         'reason_help' => 'Ihre Antwort wird von unserem Team gelesen und hilft uns, :app zu verbessern.',

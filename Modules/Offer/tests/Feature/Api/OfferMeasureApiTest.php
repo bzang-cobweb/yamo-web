@@ -141,7 +141,7 @@ class OfferMeasureApiTest extends TestCase
         $asGuest = Booking::factory()->for($host, 'user')->for(Offer::factory()->for($otherHost, 'user')->create(['status' => 'published', 'title' => ['fr' => 'Villa à Kribi']]))->visit()->create(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => today()->addDays(3)]);
 
         // Annoncé au back-office avant de confirmer.
-        $this->assertSame(['cancelled' => 3, 'kept' => 1], app(MemberModeration::class)->suspensionEffects($host));
+        $this->assertSame(['cancelled' => 3, 'kept' => 1, 'visits' => 0], app(MemberModeration::class)->suspensionEffects($host));
         app()->setLocale('fr');
         $this->assertSame('Ses 3 réservations pas commencées seront annulées. Une réservation déjà commencée est gardée.', SuspensionService::effects($host));
 
@@ -206,6 +206,32 @@ class OfferMeasureApiTest extends TestCase
         $this->assertStringStartsWith("paul.etoa est de nouveau joignable dans l'app.", $last($today));
         $this->assertSame(BookingStatusEnum::CANCELLED, $status($upcoming));
         Notification::assertSentToTimes($guest, MemberNotice::class, 4);
+    }
+
+    public function test_a_visit_planned_today_is_kept_and_not_called_a_stay(): void
+    {
+        Notification::fake();
+        app()->setLocale('fr');
+        $told = fn (User $member): string => (string) MemberMeasure::query()->where('user_id', $member->getKey())->sole()->conversationFor()->messages()->first()->body;
+        $visit = "Votre visite d'aujourd'hui est maintenue : l'autre membre a votre téléphone.";
+        $stay = "Un séjour déjà commencé continue : l'autre membre a votre téléphone.";
+
+        foreach ([[1, false, $visit], [2, false, "Vos visites d'aujourd'hui sont maintenues : les autres membres ont votre téléphone."], [1, true, $stay.' '.$visit]] as [$visits, $withStay, $expected]) {
+            $host = User::factory()->create(['locale' => 'fr']);
+            $offer = Offer::factory()->for($host, 'user')->create(['status' => 'published']);
+            Booking::factory()->for($offer)->visit()->count($visits)->create(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => today()]);
+            if ($withStay) {
+                Booking::factory()->for($offer)->create(['status' => BookingStatusEnum::ACCEPTED, 'check_in' => today()->subDay(), 'check_out' => today()->addDay()]);
+            }
+            // L'écran de suppression du compte aussi.
+            $notice = (string) $this->api($host, 'GET', '/forms/auth.profile.delete-account')->assertOk()->json('data.notice');
+            $this->assertStringContainsString($visits === 1 ? "Votre visite d'aujourd'hui est maintenue" : "Vos 2 visites d'aujourd'hui sont maintenues", $notice);
+            $this->assertSame($withStay, str_contains($notice, 'séjour en cours'));
+
+            app(SuspensionService::class)->suspend($host, 'Motif', null);
+            $this->assertStringEndsWith("\n\n".$expected, $told($host));
+            $this->assertSame($visits + (int) $withStay, Booking::query()->where('offer_id', $offer->getKey())->where('status', BookingStatusEnum::ACCEPTED)->count());
+        }
     }
 
     public function test_the_guest_is_told_not_to_pay_before_being_there(): void

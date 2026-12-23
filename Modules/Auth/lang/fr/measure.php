@@ -54,6 +54,7 @@ return [
         // Ce que deviennent ses réservations (contrat 2026-12-22-suspension-et-packs).
         'cancelled' => 'Vos réservations pas commencées sont annulées.',
         'kept' => 'Un séjour déjà commencé continue : l\'autre membre a votre téléphone.',
+        'kept_visits' => "{1} Votre visite d'aujourd'hui est maintenue : l'autre membre a votre téléphone.|[2,*] Vos visites d'aujourd'hui sont maintenues : les autres membres ont votre téléphone.",
     ],
     'closed' => [
         'subject' => 'Votre compte Stay a été fermé',

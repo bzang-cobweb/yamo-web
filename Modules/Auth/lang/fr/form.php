@@ -127,6 +127,7 @@ return [
         // Ce que deviennent ses réservations (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
         'cancelled' => "{1} Votre réservation à venir sera annulée pour de bon et l'autre membre sera prévenu.|[2,*] Vos :count réservations à venir seront annulées pour de bon et les autres membres seront prévenus.",
         'kept' => "{1} Votre séjour en cours continue : l'autre membre garde votre téléphone jusqu'à la fin.|[2,*] Vos :count séjours en cours continuent : les autres membres gardent votre téléphone jusqu'à la fin.",
+        'kept_visits' => "{1} Votre visite d'aujourd'hui est maintenue : l'autre membre garde votre téléphone jusqu'à ce soir.|[2,*] Vos :count visites d'aujourd'hui sont maintenues : les autres membres gardent votre téléphone jusqu'à ce soir.",
         'why' => 'Dites-nous pourquoi vous partez : un code vous sera ensuite envoyé pour confirmer.',
         'reason' => 'Pourquoi partez-vous ?',
         'reason_help' => 'Votre réponse est lue par notre équipe et nous aide à améliorer :app.',

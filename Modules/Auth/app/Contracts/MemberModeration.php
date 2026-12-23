@@ -46,7 +46,9 @@ interface MemberModeration
     /**
      * Ce que sa suspension ou sa suppression fera à ses réservations, pour l'annoncer avant.
      *
-     * @return array{cancelled: int, kept: int}
+     * `visits` : parmi les gardées (`kept`), les visites d'aujourd'hui ; le reste, des séjours commencés.
+     *
+     * @return array{cancelled: int, kept: int, visits: int}
      */
     public function suspensionEffects(User $member): array;
 

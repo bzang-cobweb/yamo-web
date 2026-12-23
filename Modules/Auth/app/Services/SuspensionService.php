@@ -61,12 +61,13 @@ final class SuspensionService
         if (! app()->bound(MemberModeration::class)) {
             return '';
         }
-        ['cancelled' => $cancelled, 'kept' => $kept] = app(MemberModeration::class)->suspensionEffects($user);
+        ['cancelled' => $cancelled, 'kept' => $kept, 'visits' => $visits] = app(MemberModeration::class)->suspensionEffects($user);
         $locale = $user->preferredLocale();
 
         return implode(' ', array_filter([
             $cancelled === 0 ? null : (string) __('auth::measure.suspended.cancelled', [], $locale),
-            $kept === 0 ? null : (string) __('auth::measure.suspended.kept', [], $locale),
+            $kept === $visits ? null : (string) __('auth::measure.suspended.kept', [], $locale),
+            $visits === 0 ? null : trans_choice('auth::measure.suspended.kept_visits', $visits, [], $locale),
         ]));
     }
 

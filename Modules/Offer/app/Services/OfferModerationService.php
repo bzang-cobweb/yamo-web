@@ -9,6 +9,7 @@ use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
@@ -114,6 +115,7 @@ final class OfferModerationService implements MemberModeration
         return [
             'cancelled' => $this->notStarted($this->openBookings($member))->count(),
             'kept' => $this->started($this->openBookings($member))->count(),
+            'visits' => $this->started($this->openBookings($member))->where('type', BookingTypeEnum::VISIT)->count(),
         ];
     }
 

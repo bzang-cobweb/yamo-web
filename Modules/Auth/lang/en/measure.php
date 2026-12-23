@@ -51,6 +51,7 @@ return [
         // Ce que deviennent ses réservations (contrat 2026-12-22-suspension-et-packs).
         'cancelled' => 'Your bookings that have not started are cancelled.',
         'kept' => 'A stay already under way continues: the other member has your phone number.',
+        'kept_visits' => "{1} Today's visit goes ahead: the other member has your phone number.|[2,*] Today's visits go ahead: the other members have your phone number.",
     ],
     'closed' => [
         'subject' => 'Your Stay account has been closed',

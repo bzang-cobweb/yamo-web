@@ -59,11 +59,12 @@ class DeleteAccountForm extends Form
         if (! $this->user instanceof User || ! app()->bound(MemberModeration::class)) {
             return [];
         }
-        ['cancelled' => $cancelled, 'kept' => $kept] = app(MemberModeration::class)->suspensionEffects($this->user);
+        ['cancelled' => $cancelled, 'kept' => $kept, 'visits' => $visits] = app(MemberModeration::class)->suspensionEffects($this->user);
 
         return array_values(array_filter([
             $cancelled === 0 ? null : trans_choice('auth::form.delete_account.cancelled', $cancelled, ['count' => $cancelled]),
-            $kept === 0 ? null : trans_choice('auth::form.delete_account.kept', $kept, ['count' => $kept]),
+            $kept === $visits ? null : trans_choice('auth::form.delete_account.kept', $kept - $visits, ['count' => $kept - $visits]),
+            $visits === 0 ? null : trans_choice('auth::form.delete_account.kept_visits', $visits, ['count' => $visits]),
         ]));
     }
 

@@ -86,4 +86,4 @@ dans les abonnements et les annonces du back-office ; conditions, sections 11 et
 ## Ce qui reste en suspens
 
 - Relecture des conditions par un juriste.
-- Une visite prévue le jour même est gardée, et le texte dit alors « un séjour ».
+- ~~Une visite prévue le jour même est gardée, et le texte dit alors « un séjour ».~~ Corrigé le 2026-12-23.
