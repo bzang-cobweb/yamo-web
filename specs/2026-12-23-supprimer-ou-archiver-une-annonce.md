@@ -139,3 +139,38 @@ Chaque migration tourne avant le nouveau code ; aucune donnée n'est effacée pa
   en attente ; il ne laisse aucun fichier photo.
 - « Voir l'annonce » n'ouvre jamais une page introuvable.
 - La suite complète passe, et un essai sur MariaDB, annulé ensuite, le confirme.
+
+## Ce que j'ai décidé seul
+
+- **La copie** se lit comme une annonce hors de la base (`Booking::listing()`), pour garder les mêmes règles de titre, de prix et
+  d'adresse. Pour un séjour existant, le prix copié est le prix figé à la demande.
+- **Restent lus sur l'annonce** : photo, téléphone, instructions d'arrivée, date de disponibilité. Ils disparaissent avec elle.
+- **Une demande envoyée pendant qu'on retire l'annonce** est refusée ; accepter, refuser, modifier ou annuler une demande déjà
+  refusée d'office aussi.
+- **Les invitations à donner son avis** ne partent pas, ni au client ni à l'annonceur, tant que l'annonceur est suspendu ou
+  supprimé, ou que l'un a bloqué l'autre. Elles repartent si cela change dans la semaine.
+- **« Dépublier » ne demande confirmation** que s'il y a des demandes en attente.
+- **Le panneau annonce la mise en avant perdue**, avec sa date de fin, même quand elle était offerte.
+- **L'effacement** passe chaque nuit à 0 h 30.
+
+## Ce qui a été fait
+
+- Migrations `2026_12_24_130000` (copie, `offer_id` facultatif) et `2026_12_24_140000` (réglage), passées en local.
+- Règle de blocage et refus d'office, dans l'app et au back-office, une par une et par lot, super administrateur compris.
+- Listes, page, reçu, calendrier, fil, carte « Messages », filtres et avis lus dans la copie.
+- `offer:purge-deleted`, réglage dans « Application », onglet « Annonces », date d'effacement au back-office.
+- Textes en trois langues, politique de confidentialité, page `docs/annonce-supprimer-archiver.md` liée au sommaire.
+- 1 460 tests passent. Essai sur MariaDB, annulé : blocage, refus, effacement, puis liste, page et avis relus. Vérification
+  indépendante : non au premier passage (une erreur bloquante, corrigée), oui au second.
+
+## Ce que je n'ai pas vérifié
+
+- Le rendu à l'écran, dans l'app comme au back-office.
+- Deux personnes qui agissent vraiment au même instant : l'une des deux pourrait voir une erreur technique au lieu du message prévu.
+- L'effacement réel de photos sur la base locale : testé seulement dans les tests.
+- La migration sur une base vierge MariaDB, et son retour en arrière.
+
+## Ce qui reste en suspens
+
+- Une adresse est partagée : si l'équipe corrige une rue dans « Pays », les réservations terminées affichent aussi la nouvelle.
+- `terms.md` n'a pas changé : le contrat ne prévoyait que la politique de confidentialité.

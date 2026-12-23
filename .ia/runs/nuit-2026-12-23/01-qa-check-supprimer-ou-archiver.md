@@ -51,3 +51,36 @@ Ne couvre pas :
 - Les en-têtes des fils « question » et « abonnement » lient toujours `/offers/{id}` même annonce supprimée (lecture du code ; comportement antérieur, hors « Voir l'annonce »).
 - Qualité des traductions allemande et anglaise au-delà de la présence des clés ajoutées.
 - Grille documentation (`bza-dev:documentation`) : appliquée seulement à la page nouvelle (question en tête, exactitude), pas à l'ensemble du corpus.
+
+## Second passage (2026-12-23, HEAD 7e57477a)
+
+RAPPORT QA — Supprimer ou archiver une annonce, correctifs 2f584c98..7e57477a
+Go : oui (0 bloquant, 0 majeur). Ce verdict remplace le « non » ci-dessus.
+
+Base du verdict (rejoué par moi) :
+- `BookingCopyTest` et `OfferRemovalTest` : 19 passés, 210 assertions.
+- `BookingApiTest`, `BookingAvailabilityTest`, `BookingThreadTest`, `OfferReviewListingApiTest`, `OfferReviewApiTest`, `BookingWithoutAnswerTest`, `OfferCalendarApiTest`, `OfferApiTest`, `ApplicationTest` : 155 passés, 2014 assertions.
+- Contre-exemples rejoués dans un test temporaire, supprimé ensuite.
+- Suite complète non relancée (1460 passés selon le demandeur, non vérifié par moi à ce passage).
+
+| Écart | État | Constat rejoué |
+|---|---|---|
+| B1 carte « Messages » | corrigé | Après renommage puis effacement, les deux lecteurs voient « Studio du port » ; l'annonceur garde « Awa ». |
+| M1 acceptation concurrente | corrigé au niveau du service | Acceptation et refus préparés avant la suppression : refusés (« Cette réservation a déjà une réponse. »), la réservation reste « refusée ». Acceptation HTTP normale : passe. |
+| M2 options Région et Ville | corrigé | Après déplacement et effacement : options Douala et Yaounde ; chaque couple région et ville rend son séjour. |
+| M3 N+1 avis à donner | corrigé pour l'essentiel | De 2 à 8 séjours : `addresses` 4 puis 4 ; total 39 puis 41. Reste m7. |
+| m1 liste du back-office | corrigé | `addresses` 0 puis 0, `users` 1 puis 1. |
+| m2 documentation | corrigé | Une seule question en tête ; la phrase sur la conversation est exacte depuis B1. |
+| m4 commentaire | corrigé | Replacé au-dessus de l'onglet « Réservations ». |
+
+Verrous et autres chemins de réponse : `answer` et `update` verrouillent puis relisent le statut ; `request` et `withdraw` lisent sous verrou ; `block` passe par le verrou de l'annonce. Aucune régression observée dans les tests ci-dessus.
+
+Mineurs ouverts : 5
+- m7 (reste de M3). `Modules/Offer/app/Lists/MyReviewsListing.php:111-118` ne charge pas `country` : une requête `countries` de plus par carte (6 pour 2 séjours, 12 pour 8).
+- m8. `BookingService::cancel()` ne relit pas le statut. Une annulation préparée avant le retrait remplace « refusée » par « annulée » (rejoué au niveau du service). Aucune réservation acceptée n'en résulte.
+- m3 (adresse partagée) : laissé, noté. m5 (code sans appelant) : inchangé. m6 (BILAN) : à la clôture, non vérifié.
+
+Ne couvre pas, en plus des réserves du premier passage :
+- Concurrence à deux connexions. La base locale est en MariaDB 11.8.6, lecture répétable, `innodb_snapshot_isolation=1`. D'après ce réglage (déduction, non rejouée), une réponse qui attend le verrou après avoir déjà lu peut finir en erreur 500 (« Record has changed since last read ») au lieu du message prévu ; rien ne serait écrasé. `answer` lit l'annonce avant de la verrouiller, comme avant ce livrable.
+- Sans ce réglage, `sameDayPendingVisits`, `overlappingPending` et `conflicts` lisent sans verrou (comportement antérieur, non rejoué).
+- MariaDB n'a pas été réinterrogée sur les données à ce passage.
