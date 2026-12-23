@@ -8,6 +8,7 @@ use Modules\Offer\Console\CompleteBookingsCommand;
 use Modules\Offer\Console\ExpireBookingsCommand;
 use Modules\Offer\Console\InviteReviewsCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
+use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
 use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Subscription\Console\RemindPacksCommand;
@@ -30,6 +31,10 @@ Schedule::command(CompleteBookingsCommand::class)->dailyAt('00:05');
 // Chaque heure, les demandes restées en attente après leur date deviennent « Expirée »
 // (décisions 2026-11-22-statut-expire-enregistre et 2026-12-19-expiration-a-la-date-seule).
 Schedule::command(ExpireBookingsCommand::class)->hourlyAt(5);
+
+// Chaque heure, le rappel à l'annonceur d'une réservation sans réponse depuis 72 heures, réglable (décision
+// 2026-12-23-rappel-sans-reponse-72-heures).
+Schedule::command(RemindAnswersCommand::class)->hourlyAt(10);
 
 // Chaque matin, l'invitation à donner son avis après un séjour ou une visite terminé
 // (décision 2026-11-22-invitation-avis).

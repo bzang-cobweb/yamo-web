@@ -21,6 +21,7 @@ use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Notifications\BookingReminder;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
@@ -413,6 +414,13 @@ class BookingService
         $booking->user?->notify(new BookingReminder($booking));
         $booking->offer?->user?->notify(new BookingReminder($booking, host: true));
         $booking->forceFill(['reminded_at' => now()])->save();
+    }
+
+    /** L'annonceur n'a pas encore répondu (décision 2026-12-23-rappel-sans-reponse-72-heures) : rappelé une fois. */
+    public function remindAnswer(Booking $booking): void
+    {
+        $booking->offer?->user?->notify(new BookingAnswerReminder($booking));
+        $booking->forceFill(['answer_reminded_at' => now()])->save();
     }
 
     /**

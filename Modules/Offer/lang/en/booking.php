@@ -288,6 +288,13 @@ return [
         'type_lower' => ['stay' => 'a stay', 'visit' => 'a visit'],
         // L'invitation à donner son avis, le lendemain de la fin (décision 2026-11-22-invitation-avis).
         // Le rappel de la veille (décision 2026-12-02-rappel-la-veille).
+        'answer_reminder' => [
+            'subject' => ':guest\'s booking is waiting for your answer',
+            'body' => ':guest\'s booking for “:offer” (:period) is still waiting for your answer. You can accept or decline it.',
+            'button' => 'Answer',
+            'sms' => ':app: :guest\'s booking for “:offer” is still waiting for your answer in the app.',
+            'sent' => ':count answer reminder(s) sent.',
+        ],
         'reminder' => [
             'title' => 'It’s tomorrow',
             'subject' => 'Reminder: “:offer” tomorrow',

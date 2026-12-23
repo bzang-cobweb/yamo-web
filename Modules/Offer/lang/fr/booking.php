@@ -288,6 +288,13 @@ return [
         'type_lower' => ['stay' => 'un séjour', 'visit' => 'une visite'],
         // L'invitation à donner son avis, le lendemain de la fin (décision 2026-11-22-invitation-avis).
         // Le rappel de la veille (décision 2026-12-02-rappel-la-veille).
+        'answer_reminder' => [
+            'subject' => 'La réservation de :guest attend votre réponse',
+            'body' => 'La réservation de :guest pour « :offer » (:period) attend toujours votre réponse. Vous pouvez l\'accepter ou la refuser.',
+            'button' => 'Répondre',
+            'sms' => ':app : la réservation de :guest pour « :offer » attend toujours votre réponse dans l\'app.',
+            'sent' => ':count rappel(s) de réponse envoyé(s).',
+        ],
         'reminder' => [
             'title' => 'C’est demain',
             'subject' => 'Rappel : « :offer » demain',

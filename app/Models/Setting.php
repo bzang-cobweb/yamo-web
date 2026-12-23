@@ -28,7 +28,7 @@ use Spatie\Translatable\HasTranslations;
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'country_subscription_notify_users', 'partner_notify_user_id', 'country_partner_notify_users', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'country_subscription_notify_users', 'partner_notify_user_id', 'country_partner_notify_users', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_reminder_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -55,6 +55,7 @@ class Setting extends Model
             'max_wishlists' => 'integer',
             'review_edit_days' => 'integer',
             'cancel_notice_hours' => 'integer',
+            'answer_reminder_hours' => 'integer',
             'home_offers_per_city' => 'integer',
             'home_partners' => 'integer',
             'home_featured' => 'integer',
@@ -218,6 +219,15 @@ class Setting extends Model
     public static function cancelNoticeHours(): int
     {
         return (int) (self::query()->oldest('id')->value('cancel_notice_hours') ?? self::CANCEL_NOTICE_HOURS_DEFAULT);
+    }
+
+    /** Sans réglage, l'annonceur est rappelé 72 heures après une demande sans réponse (décision 2026-12-23-rappel-sans-reponse-72-heures). */
+    public const ANSWER_REMINDER_HOURS_DEFAULT = 72;
+
+    /** Combien d'heures après la demande part le rappel à l'annonceur qui n'a pas répondu. */
+    public static function answerReminderHours(): int
+    {
+        return (int) (self::query()->oldest('id')->value('answer_reminder_hours') ?? self::ANSWER_REMINDER_HOURS_DEFAULT);
     }
 
     /** Sans réglage, 10 offres par ville et 10 partenaires sur l'accueil. */

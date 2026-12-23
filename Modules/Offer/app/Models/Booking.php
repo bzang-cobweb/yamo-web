@@ -130,6 +130,7 @@ class Booking extends Model implements Conversable
             'cancelled_at' => 'datetime',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
+            'answer_reminded_at' => 'datetime',
             'show_address' => 'boolean',
         ];
     }

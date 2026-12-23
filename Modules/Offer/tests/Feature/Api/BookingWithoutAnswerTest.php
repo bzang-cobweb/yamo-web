@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
@@ -14,14 +15,15 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Notifications\BookingAnswerReminder;
 use Modules\Offer\Notifications\BookingExpired;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\MemberProfile;
 use Tests\TestCase;
 
 /**
- * Une demande sans réponse : en attente jusqu'à sa date, sans délai ni rappel (décision 2026-12-23-sans-delai-de-reponse),
- * puis expirée ; et ce que l'hôte voit de sa journée et de son client.
+ * Une demande sans réponse : en attente jusqu'à sa date, sans délai (décision 2026-12-23-sans-delai-de-reponse), un
+ * rappel à l'annonceur après 72 heures, puis expirée ; et ce que l'hôte voit de sa journée et de son client.
  */
 class BookingWithoutAnswerTest extends TestCase
 {
@@ -106,6 +108,55 @@ class BookingWithoutAnswerTest extends TestCase
         app()->setLocale('fr');
         $this->assertStringStartsWith("L'annonceur n'a pas répondu à temps à votre réservation de séjour pour « ", (new BookingExpired($booking))->toMail($guest)->introLines[0]);
         $this->assertStringStartsWith('Vous n\'avez pas répondu à temps à la réservation de séjour de ', (new BookingExpired($booking, host: true))->toMail($owner)->introLines[0]);
+    }
+
+    public function test_the_host_is_reminded_once_72_hours_after_the_request(): void
+    {
+        $booking = $this->request($this->member());
+        $owner = $booking->offer->user;
+
+        $this->travel(71)->hours();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        Notification::assertNotSentTo($owner, BookingAnswerReminder::class);
+
+        $this->travel(1)->hours();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        Notification::assertSentToTimes($owner, BookingAnswerReminder::class, 1);
+        Notification::assertNotSentTo($booking->user, BookingAnswerReminder::class);
+
+        app()->setLocale('fr');
+        $notice = new BookingAnswerReminder($booking->refresh());
+        foreach ([$notice->toMail($owner)->introLines[0], $notice->toSms($owner)] as $text) {
+            $this->assertStringContainsString('attend toujours votre réponse', $text);
+        }
+    }
+
+    public function test_the_team_sets_when_the_host_is_reminded(): void
+    {
+        Setting::current()->update(['answer_reminder_hours' => 24]);
+        $booking = $this->request($this->member());
+
+        $this->travel(23)->hours();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        Notification::assertNotSentTo($booking->offer->user, BookingAnswerReminder::class);
+
+        $this->travel(1)->hours();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        Notification::assertSentToTimes($booking->offer->user, BookingAnswerReminder::class, 1);
+    }
+
+    public function test_a_past_or_answered_booking_is_never_reminded(): void
+    {
+        // Dans deux jours : sa date est passée avant les 72 heures.
+        $past = $this->request($this->member(), 2);
+        $answered = $this->request($this->member());
+        app(BookingService::class)->answer($answered, true);
+
+        $this->travel(73)->hours();
+        $this->artisan('booking:remind-answer')->assertSuccessful();
+        Notification::assertNotSentTo($past->offer->user, BookingAnswerReminder::class);
+        Notification::assertNotSentTo($answered->offer->user, BookingAnswerReminder::class);
     }
 
     public function test_the_host_opens_on_today_and_sees_the_day(): void

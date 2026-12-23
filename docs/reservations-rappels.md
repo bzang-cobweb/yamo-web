@@ -15,6 +15,7 @@ une réservation donnée. Son lien ouvre l'app au bon endroit.
 
 | Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
 |---|---|---|---|---|
+| **Réservation sans réponse** | 72 heures après la demande (réglé dans « Application », onglet « Réservations »), si sa date n'est pas passée | l'annonceur | que la réservation attend toujours sa réponse | la page de la réservation, pour accepter ou refuser |
 | **Demande expirée** | dès qu'une demande expire : sa date est passée sans réponse | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
 | | | l'annonceur | qu'il n'a pas répondu à temps et que la demande a expiré | la page de la réservation |
 

@@ -1,3 +1,4 @@
+Remplacée en partie (le rappel) par : 2026-12-23-rappel-sans-reponse-72-heures.md
 # `2026-12-23` — Plus de délai de réponse à une réservation
 
 - **Type** : décision

@@ -87,9 +87,7 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::PACK_ENDING_DAYS_DEFAULT),
                             ]),
-                        // Les abonnements : les instructions de paiement, par pays seulement (décisions
-                        // 2026-12-04-instructions-par-pays et 2026-12-04-sans-instructions-par-defaut) ; leurs prix sont ceux
-                        // des formules (décision 2026-12-04-formules-abonnement).
+                        // Les abonnements ; leurs prix sont ceux des formules (décision 2026-12-04-formules-abonnement).
                         Tab::make(__('settings.sections.subscriptions'))
                             ->schema([
                                 // Qui reçoit les messages des propriétaires (décision 2026-12-04-compte-des-abonnements).
@@ -99,6 +97,12 @@ class SettingResource extends AbstractResource
                                     ->options(fn (): array => self::backOfficeUsers())
                                     ->searchable(),
                                 self::notifyUsersByCountry('country_subscription_notify_users'),
+                            ]),
+                        // Les instructions de paiement des abonnements, par pays seulement (décisions
+                        // 2026-12-04-instructions-par-pays, 2026-12-04-sans-instructions-par-defaut et
+                        // 2026-12-23-onglet-paiements).
+                        Tab::make(__('settings.sections.payments'))
+                            ->schema([
                                 Repeater::make('country_payment_instructions')
                                     ->label(__('settings.country_payment_instructions'))
                                     ->helperText(__('settings.help.country_payment_instructions'))
@@ -142,6 +146,37 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::PARTNER_INVITATION_DAYS_DEFAULT),
                             ]),
+                        // Tout ce qui règle les réservations et leurs avis (décision 2026-12-23-onglet-reservations).
+                        Tab::make(__('settings.sections.bookings'))
+                            ->schema([
+                                // Le délai d'annulation d'une demande acceptée (décision 2026-12-02-annulation-48-heures).
+                                TextInput::make('cancel_notice_hours')
+                                    ->label(__('settings.cancel_notice_hours'))
+                                    ->helperText(__('settings.help.cancel_notice_hours'))
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(720)
+                                    ->suffix(__('settings.hours'))
+                                    ->placeholder((string) Setting::CANCEL_NOTICE_HOURS_DEFAULT),
+                                // Le rappel à l'annonceur sans réponse (décision 2026-12-23-rappel-sans-reponse-72-heures).
+                                TextInput::make('answer_reminder_hours')
+                                    ->label(__('settings.answer_reminder_hours'))
+                                    ->helperText(__('settings.help.answer_reminder_hours'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(720)
+                                    ->suffix(__('settings.hours'))
+                                    ->placeholder((string) Setting::ANSWER_REMINDER_HOURS_DEFAULT),
+                                // Le délai pendant lequel un avis reste modifiable (décision 2026-12-02-avis-modifiable-14-jours).
+                                TextInput::make('review_edit_days')
+                                    ->label(__('settings.review_edit_days'))
+                                    ->helperText(__('settings.help.review_edit_days'))
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(365)
+                                    ->suffix(__('settings.days'))
+                                    ->placeholder((string) Setting::REVIEW_EDIT_DAYS_DEFAULT),
+                            ]),
                         // Décision 2026-11-19-age-minimum.
                         Tab::make(__('settings.sections.users'))
                             ->schema([
@@ -166,24 +201,6 @@ class SettingResource extends AbstractResource
                                     ->minValue(1)
                                     ->maxValue(50)
                                     ->placeholder((string) Setting::MAX_WISHLISTS_DEFAULT),
-                                // Le délai pendant lequel un avis reste modifiable (décision 2026-12-02-avis-modifiable-14-jours).
-                                TextInput::make('review_edit_days')
-                                    ->label(__('settings.review_edit_days'))
-                                    ->helperText(__('settings.help.review_edit_days'))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->maxValue(365)
-                                    ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::REVIEW_EDIT_DAYS_DEFAULT),
-                                // Le délai d'annulation d'une demande acceptée (décision 2026-12-02-annulation-48-heures).
-                                TextInput::make('cancel_notice_hours')
-                                    ->label(__('settings.cancel_notice_hours'))
-                                    ->helperText(__('settings.help.cancel_notice_hours'))
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->maxValue(720)
-                                    ->suffix(__('settings.hours'))
-                                    ->placeholder((string) Setting::CANCEL_NOTICE_HOURS_DEFAULT),
                             ]),
                         // Décision 2026-11-23-accueil-nombres-reglables.
                         Tab::make(__('settings.sections.home'))

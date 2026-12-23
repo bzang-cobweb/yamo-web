@@ -228,6 +228,32 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertTrue($default->is(Setting::partnerNotifyUser((int) $cameroon->getKey())));
     }
 
+    public function test_settings_page_has_a_payments_tab_with_the_instructions_by_country(): void
+    {
+        // Décision 2026-12-23-onglet-paiements : le contenu des onglets se suit dans leur ordre.
+        $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
+        app()->setLocale('fr');
+
+        Livewire::test(EditSettings::class)
+            ->assertSeeInOrder(['Abonnements', 'Paiements', 'Partenaires', __('settings.subscription_notify_user'), 'Instructions par pays', __('settings.partner_notify_user')]);
+    }
+
+    public function test_settings_page_has_a_bookings_tab_with_their_settings(): void
+    {
+        // Décision 2026-12-23-onglet-reservations : après « Partenaires », avant « Utilisateurs ».
+        $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
+        app()->setLocale('fr');
+
+        Livewire::test(EditSettings::class)
+            ->assertSeeInOrder(['Partenaires', 'Réservations', "Délai d'annulation d'une réservation", "Rappel à l'annonceur sans réponse", "Délai de modification d'un avis", 'Âge minimum'])
+            ->fillForm(['cancel_notice_hours' => 24, 'answer_reminder_hours' => 36, 'review_edit_days' => 7])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $setting = Setting::current();
+        $this->assertSame([24, 36, 7], [$setting->cancel_notice_hours, $setting->answer_reminder_hours, $setting->review_edit_days]);
+    }
+
     public function test_settings_page_sets_the_home_counts(): void
     {
         // Décision 2026-11-23-accueil-nombres-reglables : 10 sans réglage.
