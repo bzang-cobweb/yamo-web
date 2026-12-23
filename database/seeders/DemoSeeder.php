@@ -30,8 +30,11 @@ use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
 use Modules\Offer\Services\WishlistService;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\Subscription;
 use Modules\Subscription\Models\SubscriptionPack;
+use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Services\SubscriptionService;
 
 /**
  * Données de démonstration, en développement seulement : un membre camerounais
@@ -196,9 +199,13 @@ class DemoSeeder extends Seeder
             if ($pack === null) {
                 continue;
             }
-            if ($pack->expires_at === null || $pack->expires_at->lt(today())) {
+            $restarts = $pack->expires_at === null || $pack->expires_at->lt(today());
+            if ($restarts) {
                 $pack->forceFill(['starts_at' => today(), 'expires_at' => today()->addMonthNoOverflow()->subDay()])->save();
                 $pack->syncMembers();
+            }
+            if ($restarts || $pack->subscriptions()->doesntExist()) {
+                $this->purchase($pack, $pack->subscription);
             }
             $pack->forceFill(['max_items' => max((int) $pack->max_items, $pack->usedPlaces() + $offers->count())])->save();
             $offers->each(fn (Offer $offer) => $offer->joinPack($pack));
@@ -221,6 +228,45 @@ class DemoSeeder extends Seeder
             'subscription_id' => $plan->getKey(),
             'max_items' => 20,
         ]);
+    }
+
+    /**
+     * L'abonnement validé de `$pack`, comme un vrai pack : son paiement et son fil, aux dates du pack, déjà lus, sans prévenir
+     * personne (décision 2026-12-23-demo-packs-avec-abonnement). Sans formule dans le pays : gratuit, un mois.
+     */
+    private function purchase(SubscriptionPack $pack, ?Subscription $plan): void
+    {
+        $owner = $pack->user;
+        if ($owner === null || $pack->starts_at === null) {
+            return;
+        }
+        $service = app(SubscriptionService::class);
+        $at = $pack->starts_at->copy()->setTime(9, 0);
+        Carbon::setTestNow($at->isFuture() ? now() : $at);
+        try {
+            $subscription = UserSubscription::query()->create([
+                'user_id' => $owner->getKey(),
+                'subscription_id' => $plan?->getKey(),
+                'subscription_pack_id' => $pack->getKey(),
+                'months' => $plan === null ? 1 : $plan->months,
+                'reference' => UserSubscription::newReference($pack->country?->code, $pack::class),
+                'status' => SubscriptionStatusEnum::VALIDATED,
+                'amount' => $plan === null ? 0 : $plan->price,
+                'currency' => $pack->country?->currency,
+                'starts_at' => $pack->starts_at,
+                'expires_at' => $pack->expires_at,
+                'processed_by' => SubscriptionService::team()?->getKey(),
+                'processed_at' => now(),
+            ]);
+            $service->replay($subscription);
+            $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
+            if ($conversation !== null) {
+                app(MessageService::class)->markRead($conversation, $owner);
+                app(MessageService::class)->markReadByTeam($conversation);
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     /**
@@ -372,14 +418,18 @@ class DemoSeeder extends Seeder
             if ($offer === null || $offer->featured_pack_id !== null) {
                 continue;
             }
-            $offer->joinPack(SubscriptionPack::query()->create([
+            $plan = Subscription::query()->where('type', Offer::FEATURED)->where('country_id', $offer->country_id)->where('active', true)->where('months', 1)->orderBy('id')->first();
+            $pack = SubscriptionPack::query()->create([
                 'type' => Offer::FEATURED,
                 'user_id' => $member->getKey(),
                 'country_id' => $offer->country_id,
+                'subscription_id' => $plan?->getKey(),
                 'max_items' => 1,
                 'starts_at' => today(),
                 'expires_at' => today()->addDays(30),
-            ]));
+            ]);
+            $offer->joinPack($pack);
+            $this->purchase($pack, $plan);
         }
 
         // Ses listes de favoris (décision 2026-11-27-listes-de-favoris) : trois offres dans « Favoris », une dans

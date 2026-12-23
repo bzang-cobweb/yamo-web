@@ -7,11 +7,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Subscription\Database\Seeders\OfferPackSeeder;
+use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Models\SubscriptionPack;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
@@ -59,6 +61,20 @@ class DemoSeederTest extends TestCase
         $packs = SubscriptionPack::query()->where('name', DemoSeeder::PACK_NAME)->get();
         $this->assertSame($packs->pluck('user_id')->unique()->count(), $packs->count());
         $packs->each(fn (SubscriptionPack $pack) => $this->assertTrue($pack->expires_at->gte(today()) && $pack->usedPlaces() <= $pack->max_items));
+        // Chaque pack a son abonnement validé, un seul même rejoué, aux dates du pack, et son fil déjà lu (décision
+        // 2026-12-23-demo-packs-avec-abonnement).
+        $this->assertSame(0, SubscriptionPack::query()->whereNull('expires_at')->count());
+        SubscriptionPack::query()->get()->each(function (SubscriptionPack $pack): void {
+            $purchase = $pack->subscriptions()->sole();
+            $this->assertSame([SubscriptionStatusEnum::VALIDATED, $pack->expires_at->toDateString()], [$purchase->status, $purchase->expires_at->toDateString()]);
+            // Le pack gratuit d'office, à la première publication, n'a pas de fil.
+            if ($pack->name === null && ! $pack->isPromotion()) {
+                return;
+            }
+            $conversation = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION);
+            $this->assertSame([2, 0], [$conversation->messages()->count(), (int) $conversation->participants()->newPivotQuery()->sum('unread_count')]);
+        });
+        $this->assertSame([3000], $packs->map(fn (SubscriptionPack $pack): int => (int) $pack->purchase()->amount)->unique()->values()->all());
         $this->assertSame(11, Offer::query()->where('details->rental_type', 'sale')->count());
         $others = Offer::query()->whereRelation('user', 'email', 'demo-visiteur-1@example.test')->orderBy('id')->get();
         $this->assertSame(['demo-visiteur-1@example.test'], $others->map(fn (Offer $offer) => $offer->user->email)->unique()->values()->all());
