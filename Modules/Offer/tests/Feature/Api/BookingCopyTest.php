@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -11,10 +12,14 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
+use Modules\Conversation\Models\Conversation;
+use Modules\Conversation\Services\ConversationService;
+use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingStatusEnum;
+use Modules\Offer\Filament\Resources\BookingResource;
 use Modules\Offer\Filament\Resources\BookingResource\Pages\ListBookings;
 use Modules\Offer\Filament\Resources\BookingResource\Pages\ViewBooking;
 use Modules\Offer\Models\Booking;
@@ -26,6 +31,7 @@ use Modules\Offer\Notifications\GuestReviewInvitation;
 use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Support\BookingLinks;
 use Modules\Offer\Support\BookingSpaceMenu;
+use Modules\Offer\Support\ReviewsToGive;
 use Tests\TestCase;
 
 /**
@@ -99,6 +105,70 @@ class BookingCopyTest extends TestCase
         $this->assertSame([20000.0, 50000], [(float) $open->listing()->price, (int) $open->listing()->detail('deposit')]);
         // Ni le téléphone ni les instructions d'arrivée ne sont copiés.
         $this->assertArrayNotHasKey('arrival_instructions', $open->details);
+    }
+
+    public function test_messages_are_found_by_the_copied_title_accents_included(): void
+    {
+        $this->offer->update(['title' => ['fr' => 'Résidence Éphémère', 'en' => 'Pop-up home']]);
+        $booking = $this->stay(BookingStatusEnum::ACCEPTED, 5);
+        $thread = app(ConversationService::class)->for($booking, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($thread, $this->guest, 'requested', 'Bonjour');
+        $this->offer->bookings()->update(['status' => BookingStatusEnum::COMPLETED]);
+        $this->offer->forceDelete();
+
+        foreach (['Résidence', 'phémère', 'Pop-up'] as $term) {
+            $this->assertCount(1, $this->api($this->host, 'GET', '/lists/conversations?search='.rawurlencode($term))->assertOk()->json('data.items'), $term);
+        }
+        $this->assertCount(0, $this->api($this->host, 'GET', '/lists/conversations?search=introuvable')->json('data.items'));
+    }
+
+    public function test_the_message_card_and_the_place_filters_read_the_copy(): void
+    {
+        $stay = $this->stay(BookingStatusEnum::ACCEPTED, -10);
+        $thread = app(ConversationService::class)->for($stay, Conversation::TOPIC_BOOKING);
+        app(MessageService::class)->record($thread, $this->host, 'accepted', 'Bienvenue');
+        $offer = Offer::query()->findOrFail($this->offer->getKey());
+        $offer->update(['title' => ['fr' => 'Autre titre']]);
+        $offer->offerAddress->update(['address_id' => Address::factory()->create(['city' => 'Kribi', 'country_id' => $offer->country_id])->getKey()]);
+
+        $check = function () use ($stay): void {
+            foreach ([$this->guest, $this->host] as $reader) {
+                $card = json_encode($this->api($reader, 'GET', '/lists/conversations')->assertOk()->json('data.items.0'), JSON_UNESCAPED_UNICODE);
+                $this->assertStringContainsString('Studio du port', $card);
+                $this->assertStringNotContainsString('Autre titre', $card);
+            }
+            $this->assertStringContainsString('Awa', $stay->fresh()->conversationCard(Conversation::TOPIC_BOOKING, $this->host)['context']);
+            $filters = array_column($this->api($this->guest, 'GET', '/lists/offer.bookings')->assertOk()->json('data.filters'), null, 'name');
+            $this->assertSame(['Douala'], array_column($filters['city']['options'], 'label'));
+        };
+        $check();
+        $offer->delete();
+        $offer->forceDelete();
+        $check();
+    }
+
+    public function test_reviews_to_give_and_the_team_list_do_not_query_per_booking(): void
+    {
+        $count = function (callable $work): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $work();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $reviews = fn () => app(ReviewsToGive::class)->asMember($this->guest);
+        $table = fn () => BookingResource::getEloquentQuery()->with('user')->get()->each(fn (Booking $booking): string => $booking->offerTitle('fr'));
+        $this->stay(BookingStatusEnum::ACCEPTED, -10);
+        $this->stay(BookingStatusEnum::ACCEPTED, -20);
+        // Un premier passage remplit les caches (droits, pays) : seules comptent les requêtes par réservation.
+        $reviews();
+        $table();
+        [$fewReviews, $fewRows] = [$count($reviews), $count($table)];
+        foreach (range(3, 8) as $n) {
+            $this->stay(BookingStatusEnum::ACCEPTED, -10 * $n);
+        }
+        $this->assertSame([$fewReviews, $fewRows], [$count($reviews), $count($table)]);
     }
 
     public function test_a_finished_stay_is_reviewed_whatever_became_of_the_offer(): void

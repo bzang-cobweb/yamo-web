@@ -226,6 +226,12 @@ class Booking extends Model implements Conversable
         return $listing->setRelation('user', $this->host)->setRelation('country', $this->country)->setRelation('address', $this->address);
     }
 
+    /** Le titre gardé, seul : sans lire l'annonceur, le pays ni l'adresse, pour les listes. */
+    public function offerTitle(string $locale): string
+    {
+        return (string) (new Offer)->setRawAttributes(['locale' => $this->offer_locale, 'title' => $this->offer_title])->getTranslation('title', $locale);
+    }
+
     /** L'annonceur de cette réservation est `$user`. */
     public function isHostedBy(?User $user): bool
     {
@@ -771,7 +777,7 @@ class Booking extends Model implements Conversable
     public function conversationCard(string $topic, User $reader): array
     {
         $kind = $this->cardStatusLabel();
-        $name = (string) $this->offer?->getTranslation('title', app()->getLocale());
+        $name = $this->offerTitle(app()->getLocale());
 
         // Le statut en texte au bout, comme la pastille du fil, sans pastille ; rien en attente de réponse (décision
         // 2026-12-10-demande-carte-comme-fil).
@@ -788,7 +794,7 @@ class Booking extends Model implements Conversable
      */
     private function cardGuestLine(string $topic, User $reader): ?string
     {
-        if ($this->offer?->user_id !== $reader->getKey() || ! $this->user instanceof User) {
+        if (! $this->isHostedBy($reader) || ! $this->user instanceof User) {
             return null;
         }
         $lastAuthor = $this->conversation($topic)?->messages()->reorder()->latest('created_at')->latest('id')->value('user_id');

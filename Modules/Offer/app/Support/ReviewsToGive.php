@@ -54,7 +54,7 @@ final class ReviewsToGive
         $country = CurrentCountry::get();
 
         return Booking::query()
-            ->with(['host', 'offerReview', 'guestReview', 'user'])
+            ->with(['host', 'country', 'address', 'offerReview', 'guestReview', 'user'])
             ->where('type', BookingTypeEnum::STAY)
             ->completed()
             ->when($country !== null, fn (Builder $query) => $query->where('country_id', $country->getKey()));

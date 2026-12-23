@@ -24,7 +24,7 @@ final class BookingCalendarController
 
         $end = $booking->type === BookingTypeEnum::STAY && $booking->check_out !== null ? $booking->check_out->copy() : $booking->check_in->copy()->addDay();
         $address = $booking->show_address ? collect((new BookingResource($booking))->resolve($request)['lines'] ?? [])->firstWhere('key', 'address')['value'] ?? null : null;
-        $title = (string) $booking->listing()->getTranslation('title', $locale);
+        $title = (string) $booking->offerTitle($locale);
 
         return Ics::response('Réservations', $locale, [[
             'UID:booking-'.$booking->getKey().'@'.$request->getHost(),

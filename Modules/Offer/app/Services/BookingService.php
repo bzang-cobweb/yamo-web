@@ -90,7 +90,7 @@ class BookingService
             $this->lock($offer);
             // Retirée pendant l'envoi : la demande ne serait jamais refusée (contrat
             // 2026-12-23-supprimer-ou-archiver-une-annonce).
-            if (Offer::query()->whereKey($offer->getKey())->where('status', OfferStatusEnum::PUBLISHED)->doesntExist()) {
+            if (Offer::query()->whereKey($offer->getKey())->where('status', OfferStatusEnum::PUBLISHED)->lockForUpdate()->first() === null) {
                 throw ValidationException::withMessages(['check_in' => __('offer::booking.offer_unavailable')]);
             }
             if ($this->availability->conflicts($offer, $type, $checkIn, $checkOut)) {
@@ -144,6 +144,7 @@ class BookingService
             $before = $booking->stepData();
             $previousMessage = $booking->message;
             $this->lock($offer);
+            $this->ensurePending($booking);
             if ($this->availability->conflicts($offer, $booking->type, $checkIn, $checkOut, (int) $booking->getKey())) {
                 throw ValidationException::withMessages(['check_in' => __('offer::booking.unavailable')]);
             }
@@ -197,6 +198,10 @@ class BookingService
     public function answer(Booking $booking, bool $accept, ?string $message = null, bool $acceptOtherVisits = false, ?array $refuse = null, ?array $otherVisits = null): Booking
     {
         return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits): Booking {
+            if ($booking->offer !== null) {
+                $this->lock($booking->offer);
+            }
+            $this->ensurePending($booking);
             if (! $accept) {
                 return $this->settle($booking, false, $message, $booking->host);
             }
@@ -204,7 +209,6 @@ class BookingService
             // Accepter : jamais sur un jour bloqué ni sur un séjour déjà accepté ; les
             // demandes en attente qui chevauchent sont refusées, leurs membres prévenus
             // (décision 2026-11-19-contrat-calendrier-offre).
-            $this->lock($booking->offer);
             if ($this->availability->conflicts($booking->offer, $booking->type, $booking->check_in, $booking->check_out, $booking->getKey())) {
                 throw ValidationException::withMessages(['answer' => __('offer::booking.accept_unavailable')]);
             }
@@ -266,10 +270,11 @@ class BookingService
     {
         DB::transaction(function () use ($offer): void {
             $this->lock($offer);
-            if ($offer->bookings()->acceptedNotOver()->exists()) {
+            // Lectures verrouillées : elles voient ce qui vient d'être accepté, même si la transaction a lu avant.
+            if ($offer->bookings()->acceptedNotOver()->lockForUpdate()->first() !== null) {
                 throw ValidationException::withMessages(['status' => __('offer::offer.accepted_locked')]);
             }
-            foreach ($offer->bookings()->awaitingAnswer()->with(['host', 'user'])->orderBy('id')->get() as $pending) {
+            foreach ($offer->bookings()->awaitingAnswer()->with(['host', 'user'])->orderBy('id')->lockForUpdate()->get() as $pending) {
                 $this->settle($pending, false, __('offer::booking.offer_unavailable', [], $pending->user?->preferredLocale()));
             }
         });
@@ -292,6 +297,19 @@ class BookingService
         BookingAnswered::dispatch($booking);
 
         return $booking;
+    }
+
+    /**
+     * Sous le verrou de l'annonce, la réservation est-elle encore en attente ? Relue verrouillée, donc à jour : refusée
+     * entre-temps parce que l'annonce est retirée, ou annulée par le client, elle ne change plus (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    private function ensurePending(Booking $booking): void
+    {
+        $status = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
+        if ($status !== BookingStatusEnum::PENDING) {
+            throw ValidationException::withMessages(['answer' => __('offer::booking.already_answered')]);
+        }
     }
 
     /**
@@ -408,7 +426,7 @@ class BookingService
         $replace = [
             'app' => (string) config('app.name'),
             'name' => (string) $about->display_name,
-            'offer' => (string) $booking->listing()->getTranslation('title', $locale ?? app()->getLocale()),
+            'offer' => (string) $booking->offerTitle($locale ?? app()->getLocale()),
             'request' => (string) __('offer::booking.notify.request_lower.'.$booking->type->value, [], $locale),
         ];
         $body = (string) __('offer::booking.'.$text, $replace, $locale);

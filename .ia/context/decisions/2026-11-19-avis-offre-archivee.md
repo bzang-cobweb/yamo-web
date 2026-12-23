@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-23-contrat-supprimer-ou-archiver-une-annonce.md
+
 # `2026-11-19` — Pas de retrait de son avis sur une offre archivée
 
 - **Type** : décision

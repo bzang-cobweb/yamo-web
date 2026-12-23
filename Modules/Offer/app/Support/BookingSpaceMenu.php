@@ -100,7 +100,7 @@ final class BookingSpaceMenu
                 // Les photos de l'offre, en carrousel et en galerie, comme sa fiche (décision
                 // 2026-12-18-reserves-app-espaces-et-galerie).
                 ...($booking->offer?->headerPhotos() ?? ['photos' => [], 'gallery' => []]),
-                'title' => (string) $booking->listing()->getTranslation('title', $locale) ?: $title,
+                'title' => (string) $booking->offerTitle($locale) ?: $title,
                 // « Séjour du … au … », comme les cartes et les formulaires (décision 2026-12-10-page-reservation-dates).
                 'subtitle' => $booking->threadSubtitle($locale),
                 'subtitle_lines' => 1,

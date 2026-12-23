@@ -146,7 +146,6 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.days'))
                                     ->placeholder((string) Setting::PARTNER_INVITATION_DAYS_DEFAULT),
                             ]),
-                        // Tout ce qui règle les réservations et leurs avis (décision 2026-12-23-onglet-reservations).
                         Tab::make(__('settings.sections.offers'))
                             ->schema([
                                 // L'effacement d'une annonce supprimée (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
@@ -159,6 +158,7 @@ class SettingResource extends AbstractResource
                                     ->suffix(__('settings.months'))
                                     ->placeholder((string) Setting::OFFER_PURGE_MONTHS_DEFAULT),
                             ]),
+                        // Tout ce qui règle les réservations et leurs avis (décision 2026-12-23-onglet-reservations).
                         Tab::make(__('settings.sections.bookings'))
                             ->schema([
                                 // Le délai d'annulation d'une demande acceptée (décision 2026-12-02-annulation-48-heures).

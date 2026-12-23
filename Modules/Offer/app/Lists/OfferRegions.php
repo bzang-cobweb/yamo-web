@@ -23,9 +23,16 @@ class OfferRegions
      */
     public static function options(Builder $offers): array
     {
-        return self::of($offers)
-            ->mapWithKeys(fn (Region $region): array => [(string) $region->getKey() => self::name($region)])
-            ->all();
+        return self::choices(self::of($offers));
+    }
+
+    /**
+     * @param  Collection<int, Region>  $regions
+     * @return array<string, string>
+     */
+    private static function choices(Collection $regions): array
+    {
+        return $regions->mapWithKeys(fn (Region $region): array => [(string) $region->getKey() => self::name($region)])->all();
     }
 
     /**
@@ -36,10 +43,29 @@ class OfferRegions
      */
     public static function of(Builder $offers): Collection
     {
-        $addresses = Address::query()->select('region_id')->whereNotNull('region_id')
-            ->whereIn('id', OfferAddress::query()->select('address_id')->whereIn('offer_id', $offers->select('offers.id')));
+        return self::ofAddresses(Address::query()->whereIn('id', OfferAddress::query()->select('address_id')->whereIn('offer_id', $offers->select('offers.id'))));
+    }
 
-        return Region::query()->whereIn('id', $addresses)->orderBy('position')->orderBy('id')->get();
+    /**
+     * Les régions de ces adresses, dans l'ordre du back-office.
+     *
+     * @param  Builder<Address>  $addresses
+     * @return Collection<int, Region>
+     */
+    private static function ofAddresses(Builder $addresses): Collection
+    {
+        return Region::query()->whereIn('id', $addresses->select('region_id')->whereNotNull('region_id'))->orderBy('position')->orderBy('id')->get();
+    }
+
+    /**
+     * Les régions de ces adresses en choix d'un filtre : celles que gardent des réservations.
+     *
+     * @param  Builder<Address>  $addresses
+     * @return array<string, string>
+     */
+    public static function addressOptions(Builder $addresses): array
+    {
+        return self::choices(self::ofAddresses($addresses));
     }
 
     /**

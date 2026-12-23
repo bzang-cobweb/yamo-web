@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-23-contrat-supprimer-ou-archiver-une-annonce.md
+
 # Un logement avec une demande en cours ne change pas de statut et ne se retire pas
 
 - **Date** : 2026-11-22

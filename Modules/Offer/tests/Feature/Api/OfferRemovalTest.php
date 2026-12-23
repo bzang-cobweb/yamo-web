@@ -151,6 +151,23 @@ class OfferRemovalTest extends TestCase
         $this->api($this->owner, 'GET', "/forms/offer.delete?record={$other->getKey()}")->assertNotFound();
     }
 
+    public function test_an_answer_or_a_change_prepared_before_the_removal_is_refused(): void
+    {
+        $stale = $this->booking(BookingStatusEnum::PENDING);
+        $loaded = Booking::query()->findOrFail($stale->getKey());
+        $this->offer->delete();
+
+        $dates = ['check_in' => today()->addDays(12)->toDateString(), 'check_out' => today()->addDays(14)->toDateString(), 'guests' => 1];
+        foreach ([fn () => app(BookingService::class)->answer($loaded, true), fn () => app(BookingService::class)->answer($loaded, false, 'Non'), fn () => app(BookingService::class)->update($loaded, $dates)] as $late) {
+            try {
+                $late();
+                $this->fail('La réservation est déjà refusée.');
+            } catch (ValidationException) {
+            }
+        }
+        $this->assertSame([BookingStatusEnum::REFUSED, "L'annonce n'est plus disponible."], [$stale->refresh()->status, $stale->refusal_message]);
+    }
+
     public function test_a_request_arriving_as_the_offer_is_removed_is_not_recorded(): void
     {
         $stale = Offer::query()->findOrFail($this->offer->getKey());

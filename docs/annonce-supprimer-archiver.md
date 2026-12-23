@@ -1,7 +1,6 @@
 # Supprimer, archiver ou dépublier une annonce
 
-> Que se passe-t-il pour les réservations, les avis et les packs quand une annonce est supprimée, archivée ou repassée en
-> brouillon, et quand est-elle effacée pour de bon ?
+> Que deviennent une annonce et ses réservations quand on la supprime, l'archive ou la repasse en brouillon ?
 
 ## Quand est-ce possible
 

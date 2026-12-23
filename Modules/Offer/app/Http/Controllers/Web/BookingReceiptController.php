@@ -32,7 +32,7 @@ final class BookingReceiptController
         return view('booking-receipt', [
             'locale' => $locale,
             'reference' => (string) ($booking->reference ?? $booking->getKey()),
-            'offer' => (string) $booking->listing()->getTranslation('title', $locale),
+            'offer' => (string) $booking->offerTitle($locale),
             'when' => $booking->threadSubtitle($locale),
             'status' => $booking->statusTag()['label'],
             'guest' => (string) $booking->user?->display_name,

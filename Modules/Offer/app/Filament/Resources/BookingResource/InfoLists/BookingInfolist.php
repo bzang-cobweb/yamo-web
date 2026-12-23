@@ -25,7 +25,7 @@ abstract class BookingInfolist
                     ->schema([
                         TextEntry::make('offer')
                             ->label(__('offer::booking.resource.offer'))
-                            ->state(fn (Booking $record): string => (string) $record->listing()->getTranslation('title', app()->getLocale())),
+                            ->state(fn (Booking $record): string => $record->offerTitle(app()->getLocale())),
                         TextEntry::make('user')
                             ->label(__('offer::booking.resource.guest'))
                             ->state(fn (Booking $record): string => $record->user->getFilamentName()),

@@ -108,7 +108,7 @@ class MemberAdvertiserReviewListing extends Listing
         // sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom et la date ; l'annonce notée sur sa
         // ligne ; le commentaire en citation, les étoiles.
         $actor = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
-        $offer = trim((string) $record->booking?->listing()->getTranslation('title', $this->locale()));
+        $offer = trim((string) $record->booking?->offerTitle($this->locale()));
 
         return ListItem::make($record->getKey(), (string) ($actor['name'] ?? $record->user?->display_name ?? ''))
             ->avatar($actor['photo'] ?? null, '', inline: true)

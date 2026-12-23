@@ -8,6 +8,7 @@ use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
+use Modules\Location\Models\Address;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Lists\Concerns\FiltersBookings;
@@ -81,6 +82,13 @@ class BookingListing extends Listing
         return Offer::query()->withTrashed()
             ->whereIn('id', Booking::query()->select('offer_id')->where('user_id', $this->user?->getAuthIdentifier()))
             ->where('country_id', CurrentCountry::require()->getKey());
+    }
+
+    protected function bookedAddresses(): Builder
+    {
+        return Address::query()->whereIn('id', Booking::query()->select('address_id')
+            ->where('user_id', $this->user?->getAuthIdentifier())
+            ->where('country_id', CurrentCountry::require()->getKey()));
     }
 
     /**

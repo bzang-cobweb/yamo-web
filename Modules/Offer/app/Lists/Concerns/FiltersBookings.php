@@ -12,7 +12,6 @@ use Modules\Offer\Lists\BookingFilters;
 use Modules\Offer\Lists\OfferRegions;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferAddress;
 
 /**
  * Les filtres de « Mes réservations » (« Demandes » d'une offre a les siens, décision
@@ -31,6 +30,13 @@ trait FiltersBookings
      * @return Builder<Offer>
      */
     abstract protected function bookedOffers(): Builder;
+
+    /**
+     * Les adresses que gardent ses réservations, même si l'annonce a déménagé ou n'existe plus.
+     *
+     * @return Builder<Address>
+     */
+    abstract protected function bookedAddresses(): Builder;
 
     /**
      * @return list<Field>
@@ -52,7 +58,7 @@ trait FiltersBookings
             Field::chips('region')
                 // Son nom dans le pays courant (décision 2026-11-25-regions-par-pays).
                 ->label(CurrentCountry::require()->regionLabel())
-                ->options($regions = OfferRegions::options($this->bookedOffers()))
+                ->options($regions = OfferRegions::addressOptions($this->bookedAddresses()))
                 ->countryScoped(),
             // En liste déroulante, dans le panneau de choix, comme le logement (décision 2026-11-27-ville-liste-deroulante).
             Field::select('city')
@@ -121,6 +127,6 @@ trait FiltersBookings
      */
     private function bookedCities(): array
     {
-        return OfferRegions::cities(Address::query()->whereIn('id', OfferAddress::query()->select('address_id')->whereIn('offer_id', $this->bookedOffers()->select('offers.id'))));
+        return OfferRegions::cities($this->bookedAddresses());
     }
 }
