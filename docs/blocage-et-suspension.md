@@ -104,6 +104,7 @@ le lit à la réactivation : « Vos packs reprennent là où ils s'étaient arr�
 
 Un paiement validé ou refusé pendant la suspension, ou une réponse de l'équipe, s'écrit seulement dans son fil, sans e-mail ni
 SMS. Pour un partenaire, un autre administrateur, s'il y en a un, reçoit ces messages à sa place.
+Les simples membres d'un partenaire les lisent dans le fil et peuvent y écrire, même si son seul administrateur est suspendu.
 
 | Pack | Pendant la suspension | À la réactivation |
 |---|---|---|

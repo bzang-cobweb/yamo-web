@@ -30,8 +30,24 @@ nulle part.
 | Partenaire, partenaire en vedette | au partenaire | tous ses administrateurs du moment | rien ne change ; l'achat reste, sans nom |
 
 Pour un partenaire, le membre qui a fait une demande reste noté sur cette demande, rien de plus. Retiré ou parti, il ne gère
-plus les packs et ne lit plus les fils du partenaire avec l'équipe ; ses messages y restent. Redevenu simple membre, il ne lit
-plus que le fil de validation. Sans aucun administrateur, un pack court jusqu'à sa fin, sans rappel.
+plus les packs et ne lit plus les fils du partenaire avec l'équipe ; ses messages y restent. Redevenu simple membre, il
+lit encore, sans gérer. Sans aucun administrateur, un pack court jusqu'à sa fin, sans rappel.
+
+### Ce que peut un simple membre d'un partenaire
+
+Un partenaire a des **administrateurs**, qui décident, et de **simples membres**, qui suivent et écrivent à l'équipe.
+
+| Page du partenaire | Simple membre | Administrateur |
+|---|---|---|
+| Informations | il les lit | il les modifie |
+| Membres | il voit chacun, et peut quitter le partenaire | il invite, retire, nomme administrateur |
+| Validation (le fil) | il lit et écrit | il lit et écrit |
+| Abonnement, avec son paiement et son fil | il lit et écrit dans le fil | il prend, prolonge, annule, supprime aussi |
+| En vedette, avec son paiement et son fil | pareil, une fois qu'un administrateur l'a prise | il prend, prolonge, annule, supprime aussi |
+| Historique, statistiques, page publique | il les voit | il les voit |
+
+Un simple membre n'est jamais averti d'un paiement ni d'un rappel : un seul administrateur l'est. Il lit le message en ouvrant le
+fil. Au back-office, « Membre » ou « Administrateur » suit le nom de celui qui écrit.
 
 ## Où apparaît une mise en avant
 

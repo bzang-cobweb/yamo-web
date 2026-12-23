@@ -73,9 +73,9 @@ final class AddSubscriptionToConversation
         // message de la notification (décision 2026-12-05-info-abonnement-indications-paiement) ; sans indications, le
         // message reste.
         $target = $subscription->target();
-        // « Paiement » ouvre le même panneau que sur la page du pack, ou du partenaire, pour qui le gère (décision
+        // « Paiement » ouvre le même panneau que sur la page du pack, ou du partenaire, pour qui le lit (décision
         // 2026-12-18-fil-paiement-comme-la-page).
-        if ($target instanceof SubscriptionPack && $event->reader instanceof User && Gate::forUser($event->reader)->allows('manage', $target)) {
+        if ($target instanceof SubscriptionPack && $event->reader instanceof User && Gate::forUser($event->reader)->allows('read', $target)) {
             $event->data['menu'] = array_map(
                 fn (array $entry): array => ($entry['key'] ?? null) === 'info' ? [...$entry, 'link' => AppScreen::form(PackPaymentForm::name(), $target->getKey())] : $entry,
                 (array) ($event->data['menu'] ?? []),
@@ -93,7 +93,7 @@ final class AddSubscriptionToConversation
         $event->data['type_label'] = $target instanceof SubscriptionPack
             ? $target->subscriptionKindLine($subscription, $locale)
             : trim(((string) ($event->data['type_label'] ?? __('subscription::subscription.label'))).' · '.$months);
-        // En bas, « Écrire » à l'équipe à la place de « Voir », pour qui le gère (décision 2026-12-04-messages-abonnement).
+        // En bas, « Écrire » à l'équipe à la place de « Voir », pour qui le lit (décision 2026-12-04-messages-abonnement).
         $reader = $event->reader;
         if ($reader instanceof User && Gate::forUser($reader)->allows('message', $subscription)) {
             $event->data['link'] = SubscriptionMessageForm::link($subscription);

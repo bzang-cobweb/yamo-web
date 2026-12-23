@@ -65,6 +65,17 @@ class SubscriptionPackPolicy
     }
 
     /**
+     * Lire son paiement et son fil : qui le gère, et les simples membres d'un partenaire (contrat
+     * 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+     */
+    public function read(User $user, SubscriptionPack $pack): Response
+    {
+        return $pack->subscriptionReaders()->contains(fn (User $reader): bool => (int) $reader->getKey() === (int) $user->getKey())
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
      * Le supprimer (décision 2026-12-14-supprimer-un-pack) : qui le gère, quand il n'est pas en cours ; celui d'un
      * partenaire aussi (décision 2026-12-18-supprimer-abonnement-partout).
      */

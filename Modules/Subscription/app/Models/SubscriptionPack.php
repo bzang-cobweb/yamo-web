@@ -702,6 +702,17 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return collect([$this->user])->filter()->values();
     }
 
+    /** Qui le lit : tous les membres de son partenaire ; sinon son détenteur. */
+    public function subscriptionReaders(): Collection
+    {
+        return $this->holder()?->subscriptionReaders() ?? $this->subscriptionOwners();
+    }
+
+    public function subscriptionRoleLabel(User $user): ?string
+    {
+        return $this->holder()?->subscriptionRoleLabel($user);
+    }
+
     public function subscriptionNotificationData(): array
     {
         if (($owner = $this->owner()) !== null) {

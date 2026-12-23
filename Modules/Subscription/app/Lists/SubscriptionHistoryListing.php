@@ -31,8 +31,7 @@ use Modules\Subscription\Support\SubscribableTypes;
  *   référence et sa date ; en attente, les instructions de paiement du pays ; validé, la période obtenue ; refusé, le motif.
  * - En bas, « Prolonger » quand les conditions sont réunies (décision 2026-12-04-page-abonnement-prolonger).
  * - Toucher un abonnement ouvre le fil de l'offre ou du partenaire (décision 2026-12-04-page-abonnement-vers-le-fil).
- * - Pour ceux qui le gèrent seulement (`subscriptionOwners()` : l'auteur d'une offre, les administrateurs d'un
- *   partenaire) ; un autre compte : aucune carte.
+ * - Pour ceux qui le lisent seulement (`subscriptionReaders()` : l'auteur d'une offre, les membres d'un partenaire) ; un autre compte : aucune carte.
  */
 class SubscriptionHistoryListing extends Listing
 {
@@ -127,7 +126,7 @@ class SubscriptionHistoryListing extends Listing
         return UserSubscription::query()->orderByDesc('created_at')->orderByDesc('id');
     }
 
-    /** Toujours : les abonnements de la cible choisie, s'il la gère ; sinon aucun. */
+    /** Toujours : les abonnements de la cible choisie, s'il la lit ; sinon aucun. */
     protected function constrain(Builder $query, array $filters): void
     {
         $target = $this->chosenTarget($filters);
@@ -194,7 +193,7 @@ class SubscriptionHistoryListing extends Listing
     }
 
     /**
-     * L'offre ou le partenaire des filtres, si le compte le gère.
+     * L'offre ou le partenaire des filtres, si le compte le lit.
      *
      * @param  array<string, mixed>  $filters
      */
@@ -210,7 +209,7 @@ class SubscriptionHistoryListing extends Listing
             return null;
         }
 
-        return $target->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $this->user->getKey()) ? $target : null;
+        return $target->subscriptionReaders()->contains(fn (User $reader): bool => (int) $reader->getKey() === (int) $this->user->getKey()) ? $target : null;
     }
 
     private function locale(): string

@@ -24,6 +24,7 @@ return [
         'status' => 'Statut',
         'user' => 'Compte',
         'is_admin' => 'Administrateur',
+        'is_member' => 'Membre',
         'make_admin' => 'Faire administrateur',
         'remove_admin' => "Retirer l'administration",
         'proposed' => "Proposé depuis l'app",

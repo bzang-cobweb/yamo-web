@@ -333,16 +333,15 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
         }
     }
 
-    /**
-     * Les partenaires qu'il administre : il lit leur fil d'abonnement, pas un simple membre (décision
-     * 2026-12-04-fil-abonnement-partenaire-a-part).
-     */
     /** « PA » dans la référence de ses abonnements, « STAY-CMPASB-… » (décision 2026-12-12-references). */
     public static function subscriptionReferenceCode(): string
     {
         return 'PA';
     }
 
+    /**
+     * Les partenaires qu'il administre, dont il gère les abonnements ; pas ceux dont il est simple membre.
+     */
     public static function subscriptionKeysOf(User $user): array
     {
         return array_values(self::query()->whereHas('users', fn (Builder $users) => $users->whereKey($user->getKey())->where('is_admin', true))->pluck('id')->all());
@@ -392,6 +391,23 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
         return $this->users()->wherePivot('is_admin', true)->get()->toBase();
     }
 
+    /** Tous ses comptes : un simple membre lit ses abonnements et y écrit, sans les gérer. */
+    public function subscriptionReaders(): SupportCollection
+    {
+        return $this->users()->get()->toBase();
+    }
+
+    /** « Administrateur » ou « Membre » ; parti ou étranger, `null`. */
+    public function subscriptionRoleLabel(User $user): ?string
+    {
+        $member = $this->users()->whereKey($user->getKey())->first();
+        if ($member === null) {
+            return null;
+        }
+
+        return (string) __($member->pivot->is_admin ? 'partner::partner.fields.is_admin' : 'partner::partner.fields.is_member');
+    }
+
     /** Les comptes qui administrent au moins un partenaire. */
     public static function subscriptionOwnerIds(): array
     {
@@ -399,8 +415,9 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
     }
 
     /**
-     * Le compte `$userId`, parti, retiré ou plus administrateur, sort des fils auxquels il n'a plus droit : validation,
-     * abonnement, « En vedette » (décision 2026-12-22-abonnement-au-partenaire). Ses messages y restent.
+     * Le compte `$userId`, parti ou retiré, sort des fils auxquels il n'a plus droit : validation, abonnement, « En
+     * vedette » (décision 2026-12-22-abonnement-au-partenaire). Redevenu simple membre, il les garde (contrat
+     * 2026-12-23-ce-que-peut-un-membre-d-un-partenaire). Ses messages y restent.
      */
     public function closeThreadsTo(int $userId): void
     {
@@ -413,7 +430,7 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
 
     /**
      * Ses deux conversations (chantier 2026-12-08-conversations) : `validation` (ses comptes, administrateurs ou non, et le
-     * compte de l'équipe réglé pour les partenaires) ; `subscription` (ses administrateurs et le compte des abonnements).
+     * compte de l'équipe réglé pour les partenaires) ; `subscription` (les mêmes, et le compte des abonnements).
      */
     public function conversationParticipants(string $topic): array
     {

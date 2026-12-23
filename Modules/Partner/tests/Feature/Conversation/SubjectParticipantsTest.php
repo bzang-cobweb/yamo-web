@@ -28,8 +28,8 @@ class SubjectParticipantsTest extends TestCase
         Setting::current()->update(['partner_notify_user_id' => $partnersTeam->getKey(), 'subscription_notify_user_id' => $subscriptionsTeam->getKey()]);
 
         $this->assertSame([(int) $admin->getKey() => 'admin', (int) $member->getKey() => 'member', (int) $partnersTeam->getKey() => 'team'], $partner->conversationParticipants(Conversation::TOPIC_VALIDATION));
-        // L'abonnement : ses administrateurs seulement, et le compte des abonnements.
-        $this->assertSame([(int) $admin->getKey() => 'owner', (int) $subscriptionsTeam->getKey() => 'team'], $partner->conversationParticipants(Conversation::TOPIC_SUBSCRIPTION));
+        // L'abonnement : ses administrateurs, le compte des abonnements, et ses simples membres, qui le lisent.
+        $this->assertSame([(int) $admin->getKey() => 'owner', (int) $subscriptionsTeam->getKey() => 'team', (int) $member->getKey() => 'member'], $partner->conversationParticipants(Conversation::TOPIC_SUBSCRIPTION));
 
         // Deux conversations pour un même partenaire, une par sorte.
         $conversationService = app(ConversationService::class);

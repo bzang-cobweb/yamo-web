@@ -10,44 +10,16 @@ use Modules\Subscription\Contracts\OwnsPack;
 use Modules\Subscription\Contracts\Packable;
 use Modules\Subscription\Contracts\Promotable;
 use Modules\Subscription\Contracts\Subscribable;
-use Modules\Subscription\Forms\SubscriptionExtendForm;
-use Modules\Subscription\Lists\SubscriptionHistoryListing;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
  * « Prolonger » et « Abonnement » d'une offre ou d'un partenaire (décisions 2026-12-03-abonnements et
  * 2026-12-04-formules-abonnement), les mêmes pour la page d'un partenaire et celle d'une offre (décision
- * 2026-12-05-page-offre) : « Prolonger » ouvre l'écran des formules quand il est permis et qu'une formule est proposée ;
- * le lien « Abonnement » de la page mène au fil d'abonnement, aux formules ou à la page « Abonnement ».
+ * 2026-12-05-page-offre) : « Prolonger » ouvre l'écran des formules quand il est permis et qu'une formule est proposée.
  */
 final class ExtendAction
 {
-    /**
-     * Ce qu'ouvre le lien « Abonnement » d'une page, une fois publié (décision 2026-12-05-page-partenaire-abonnement-toujours) :
-     * pour qui le gère, son fil d'abonnement ; sans fil encore et prolongeable, l'écran des formules (décision
-     * 2026-12-05-abonnement-ouvre-les-formules) ; sinon la page « Abonnement » ; pour un autre compte, une ligne à lire.
-     * `null` : pas publié (brouillon, archivé, en validation, refusé), pas de lien.
-     *
-     * @return array<string, mixed>|null
-     */
-    public static function pageTarget(Subscribable&Model $target, User $user, bool $allowed): ?array
-    {
-        if (! $target->isPublishedForDisplay()) {
-            return null;
-        }
-        $owner = $target->subscriptionOwners()->contains(fn (User $candidate): bool => (int) $candidate->getKey() === (int) $user->getKey());
-        $thread = $owner ? self::threadPage($target, $user) : null;
-        $extend = $owner && $thread === null ? self::record($target, $allowed) : null;
-
-        return match (true) {
-            $thread !== null => ['link' => $thread],
-            $extend !== null => ['form' => SubscriptionExtendForm::name(), 'record' => $extend],
-            $owner => ['list' => SubscriptionHistoryListing::name(), 'filter' => SubscriptionHistoryListing::filterFor($target)],
-            default => ['info' => true],
-        };
-    }
-
     /** La page de la dernière notification du fil d'abonnement de `$target` que `$user` voit, ou `null`. */
     public static function threadPage(Subscribable&Model $target, User $user): ?string
     {

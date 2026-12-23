@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-ce-que-peut-un-membre-d-un-partenaire.md
 Remplace en partie : 2026-12-16-pack-partenaire.md, 2026-12-17-quitter-le-partenaire.md
 
 # `2026-12-22` — L'abonnement d'un partenaire lui appartient, pas à un membre

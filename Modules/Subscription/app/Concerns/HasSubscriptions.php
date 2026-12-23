@@ -3,6 +3,8 @@
 namespace Modules\Subscription\Concerns;
 
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
+use Illuminate\Support\Collection;
+use Modules\Auth\Models\User;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
@@ -107,9 +109,20 @@ trait HasSubscriptions
         return $months === 0 ? $title : $title.' · '.trans_choice('subscription::subscription.months', $months, ['count' => $months]);
     }
 
+    /** Par défaut, ceux qui les gèrent. */
+    public function subscriptionReaders(): Collection
+    {
+        return $this->subscriptionOwners();
+    }
+
+    public function subscriptionRoleLabel(User $user): ?string
+    {
+        return null;
+    }
+
     /**
      * Les participants de sa conversation d'abonnement (chantier 2026-12-08-conversations) : ceux qui gèrent ses
-     * abonnements (`owner`) et le compte de l'équipe (`team`).
+     * abonnements (`owner`), ceux qui les lisent seulement (`member`) et le compte de l'équipe (`team`).
      *
      * @return array<int, string>
      */
@@ -119,9 +132,13 @@ trait HasSubscriptions
         foreach ($this->subscriptionOwners() as $owner) {
             $participants[(int) $owner->getKey()] = 'owner';
         }
+        // L'équipe avant les simples membres : son compte, membre d'un partenaire, reste celui de l'équipe.
         $team = SubscriptionService::team();
-        if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
-            $participants[(int) $team->getKey()] = 'team';
+        if ($team !== null) {
+            $participants[(int) $team->getKey()] ??= 'team';
+        }
+        foreach ($this->subscriptionReaders() as $reader) {
+            $participants[(int) $reader->getKey()] ??= 'member';
         }
 
         return $participants;

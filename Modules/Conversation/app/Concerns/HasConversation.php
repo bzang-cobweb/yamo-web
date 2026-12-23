@@ -3,6 +3,7 @@
 namespace Modules\Conversation\Concerns;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
@@ -38,12 +39,12 @@ trait HasConversation
         return $this->hasMany(Conversation::class, 'subject_id')->withAttributes(['subject_type' => Conversation::typeOf($this)]);
     }
 
-    /** Le lien de sa conversation `$topic` pour `$user`, s'il y participe ; sinon `null`. */
+    /** Le lien de sa conversation `$topic` pour `$user`, s'il y participe, ou si son sujet le compte (un membre venu depuis) ; sinon `null`. */
     public function conversationLinkFor(string $topic, User $user): ?string
     {
         $conversation = $this->conversation($topic);
 
-        return $conversation !== null && $conversation->participants()->whereKey($user->getKey())->exists() ? $conversation->appLink() : null;
+        return $conversation !== null && Gate::forUser($user)->allows('view', $conversation) ? $conversation->appLink() : null;
     }
 
     /** Ses non lues dans sa conversation `$topic`, pour `$user`. */

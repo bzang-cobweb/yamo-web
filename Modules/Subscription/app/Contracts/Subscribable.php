@@ -81,6 +81,17 @@ interface Subscribable
     public function subscriptionOwners(): Collection;
 
     /**
+     * Les comptes qui lisent ses abonnements et y écrivent à l'équipe, sans forcément les gérer : ceux qui les gèrent, et les
+     * simples membres d'un partenaire (contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+     *
+     * @return Collection<int, User>
+     */
+    public function subscriptionReaders(): Collection;
+
+    /** Le rôle de `$user` à côté de son nom, au back-office (« Administrateur », « Membre ») ; sans rôles, `null`. */
+    public function subscriptionRoleLabel(User $user): ?string;
+
+    /**
      * Ce que ses notifications d'abonnement portent pour être trouvées avec ses autres notifications : `offer_id` pour une
      * offre (l'onglet Notifications de « Mes offres », décision 2026-12-04-abonnements-dans-mes-offres).
      *

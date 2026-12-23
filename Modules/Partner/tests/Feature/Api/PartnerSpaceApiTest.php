@@ -166,12 +166,9 @@ class PartnerSpaceApiTest extends TestCase
         $this->assertNull(collect($this->asUser($helper)->getJson($menu)->json('data'))->firstWhere('key', 'remove'));
         $this->asUser($helper)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertForbidden();
 
-        // Un compte rattaché sans être administrateur : la page, sans « Informations » ; sa page « Informations » : 404.
+        // Un simple membre : « Informations » et « Abonnement » s'ouvrent aussi, à lire (`PartnerMemberRightsTest`).
         $helperLinks = collect($this->asUser($helper)->getJson($menu)->assertOk()->json('data'));
-        $this->assertNull($helperLinks->firstWhere('key', 'information'));
-        // Il ne gère pas l'abonnement : « Abonnement » se lit sans s'ouvrir.
-        $this->assertSame([true, $partner->displayTag()['label']], [$helperLinks->firstWhere('key', 'subscription')['info'], $helperLinks->firstWhere('key', 'subscription')['description']]);
-        $this->asUser($helper)->getJson($menu.'.info')->assertNotFound();
+        $this->assertSame(['partner.'.$partner->getKey().'.info', 'partner.'.$partner->getKey().'.subscription'], [$helperLinks->firstWhere('key', 'information')['menu'], $helperLinks->firstWhere('key', 'subscription')['menu']]);
         // Un compte qui ne lui est pas rattaché : 404, comme un partenaire qui n'existe pas.
         $this->asUser($stranger)->getJson($menu)->assertNotFound();
         $this->asUser($admin)->getJson('/api/v1/auth/me/menu/partner.999999')->assertNotFound();

@@ -42,14 +42,14 @@ class UserSubscriptionPolicy
     }
 
     /**
-     * Écrire à l'équipe depuis l'app (décision 2026-12-04-messages-abonnement) : qui le gère (l'auteur d'une offre, les
-     * administrateurs d'un partenaire).
+     * Écrire à l'équipe depuis l'app (décision 2026-12-04-messages-abonnement) : qui le lit (l'auteur d'une offre, tous
+     * les membres d'un partenaire, contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
      */
     public function message(User $user, UserSubscription $subscription): bool
     {
-        $owners = $subscription->target()?->subscriptionOwners() ?? collect();
+        $readers = $subscription->target()?->subscriptionReaders() ?? collect();
 
-        return $owners->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey());
+        return $readers->contains(fn (User $reader): bool => (int) $reader->getKey() === (int) $user->getKey());
     }
 
     /**

@@ -94,21 +94,21 @@ class PartnerOwnsItsPacksTest extends TestCase
         $this->assertSame([true, true], $this->manages($this->other));
         $this->assertSame([true, true, true], $this->reads($this->other));
 
-        // Nommé après l'achat : comme les autres ; simple membre, la validation seule.
+        // Nommé après l'achat : comme les autres ; simple membre, il lit et écrit sans gérer.
         $late = $this->member();
         $this->partner->users()->attach($late->getKey(), ['is_admin' => false]);
-        $this->assertSame([[false, false], [true, false, false]], [$this->manages($late), $this->reads($late)]);
+        $this->assertSame([[false, false], [true, true, true]], [$this->manages($late), $this->reads($late)]);
         $this->partner->users()->updateExistingPivot($late->getKey(), ['is_admin' => true]);
         $this->assertSame([[true, true], [true, true, true]], [$this->manages($late), $this->reads($late)]);
     }
 
-    public function test_removed_left_or_no_longer_admin_an_account_loses_the_packs_and_the_threads(): void
+    public function test_removed_or_left_an_account_loses_the_threads_and_no_longer_admin_only_the_packs(): void
     {
         $service = app(PartnerService::class);
         foreach ([
             'retiré' => [fn () => $service->removeMember($this->partner, $this->buyer, $this->other), [false, false, false]],
             'parti' => [fn () => $service->leave($this->partner, $this->buyer), [false, false, false]],
-            'simple membre' => [fn () => $service->setAdmin($this->partner, $this->buyer, false, $this->other), [true, false, false]],
+            'simple membre' => [fn () => $service->setAdmin($this->partner, $this->buyer, false, $this->other), [true, true, true]],
         ] as $case => [$act, $reads]) {
             DB::beginTransaction();
             $this->assertSame([true, true, true], $this->reads($this->buyer), $case);
@@ -120,9 +120,9 @@ class PartnerOwnsItsPacksTest extends TestCase
             foreach ($this->threads() as $thread) {
                 $this->assertTrue($thread->messages()->where('body', 'Bonjour')->exists(), $case);
             }
-            // Par un appel direct : ni lire, ni prolonger.
+            // Par un appel direct : un simple membre lit encore, un ancien non ; aucun ne prolonge.
             $this->travelTo($this->partner->featuredPack->expires_at->copy()->subDay());
-            $this->asUser($this->buyer)->getJson('/api/v1/conversations/'.$this->threads()[2]->uuid)->assertNotFound();
+            $this->asUser($this->buyer)->getJson('/api/v1/conversations/'.$this->threads()[2]->uuid)->assertStatus($reads[2] ? 200 : 404);
             $this->assertContains($this->extend($this->buyer)->status(), [403, 404], $case);
             $this->assertSame(0, UserSubscription::query()->where('status', 'pending')->count(), $case);
             $this->travelBack();
@@ -141,7 +141,7 @@ class PartnerOwnsItsPacksTest extends TestCase
         $manager = fn () => Livewire::test(UsersRelationManager::class, ['ownerRecord' => $this->partner, 'pageClass' => EditPartner::class]);
 
         $manager()->callTableAction('toggleAdmin', $this->buyer);
-        $this->assertSame([[false, false], [true, false, false]], [$this->manages($this->buyer), $this->reads($this->buyer)]);
+        $this->assertSame([[false, false], [true, true, true]], [$this->manages($this->buyer), $this->reads($this->buyer)]);
         $manager()->callTableAction('detach', $this->buyer);
         $this->assertSame([[false, false], [false, false, false]], [$this->manages($this->buyer), $this->reads($this->buyer)]);
         $this->assertSame([true, true, true], $this->reads($this->other));

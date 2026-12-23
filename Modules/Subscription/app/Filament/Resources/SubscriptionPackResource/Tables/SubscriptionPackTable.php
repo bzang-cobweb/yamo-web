@@ -180,11 +180,13 @@ abstract class SubscriptionPackTable
             return e((string) __('subscription::subscription.message.none'));
         }
         $references = $pack->subscriptions()->pluck('reference', 'id');
+        // « Awa Ngono (Membre) » : l'équipe sait si celui qui écrit décide pour le partenaire.
+        $roles = $lines->pluck('user')->filter()->unique('id')->mapWithKeys(fn (User $user): array => [$user->getKey() => $pack->subscriptionRoleLabel($user)]);
 
-        return $lines->map(function (ConversationMessage $line) use ($pack, $references): string {
+        return $lines->map(function (ConversationMessage $line) use ($pack, $references, $roles): string {
             // Une étape : la demande vient du membre, sa validation ou son refus de l'équipe.
             $fromTeam = $line->isEvent() ? $line->event !== 'requested' : SubscriptionMessages::isFromTeam($line);
-            $author = $fromTeam ? (string) config('app.name') : (string) ($line->user?->getFilamentName() ?? '');
+            $author = $fromTeam ? (string) config('app.name') : (string) ($line->user?->getFilamentName() ?? '').(($role = $roles[$line->user_id] ?? null) === null ? '' : ' ('.$role.')');
             $when = $line->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
             $about = implode(' · ', array_filter([$pack->conversationStepLabel($line), $references[(int) (((array) $line->data)['subscription_id'] ?? 0)] ?? null]));
             $text = trim((string) $pack->conversationStepText($line));

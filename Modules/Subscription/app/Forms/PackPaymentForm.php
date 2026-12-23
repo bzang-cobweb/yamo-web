@@ -13,7 +13,8 @@ use Modules\Subscription\Models\UserSubscription;
 /**
  * « Paiement » depuis le menu ⋮ de la page d'un pack (« mettre le lien info paiement dans menu page pack »), comme
  * dans son fil : `?record={pack}` ; en lecture seule, le pack (« 10 offres · 2 000 FCFA / mois »), la référence et le
- * statut de son abonnement à payer (sinon le dernier), puis les indications de paiement de son pays. Son détenteur seul.
+ * statut de son abonnement à payer (sinon le dernier), puis les indications de paiement de son pays. Son détenteur ; celui d'un partenaire,
+ * tous ses membres.
  */
 final class PackPaymentForm extends Form
 {
@@ -30,7 +31,7 @@ final class PackPaymentForm extends Form
     {
         abort_unless(ctype_digit($key), 404);
         $pack = SubscriptionPack::query()->find((int) $key) ?? abort(404);
-        Gate::forUser($this->user)->authorize('manage', $pack);
+        Gate::forUser($this->user)->authorize('read', $pack);
         $this->pack = $pack;
         $this->subscription = $pack->pendingSubscription() ?? $pack->latestSubscription();
 

@@ -11,7 +11,7 @@ use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Services\SubscriptionService;
 
 /**
- * Écrire à l'équipe au sujet d'un abonnement (décision 2026-12-04-messages-abonnement). Pour qui le gère ; sinon 403. La
+ * Écrire à l'équipe au sujet d'un abonnement (décision 2026-12-04-messages-abonnement). Pour qui le lit ; sinon 403. La
  * réponse est vide : l'app revient à la page.
  */
 class SubscriptionMessageController

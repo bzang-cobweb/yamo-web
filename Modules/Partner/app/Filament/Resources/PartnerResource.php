@@ -93,9 +93,15 @@ class PartnerResource extends AbstractResource
             return e((string) __('partner::partner.team_messages.none'));
         }
 
-        return $lines->map(function (ConversationMessage $line) use ($partner): string {
+        // « Awa Ngono (Membre) » : l'équipe sait si celui qui écrit décide pour le partenaire.
+        $roles = $lines->pluck('user')->filter()->unique('id')->mapWithKeys(fn (User $user): array => [$user->getKey() => $partner->subscriptionRoleLabel($user)]);
+
+        return $lines->map(function (ConversationMessage $line) use ($partner, $roles): string {
             $user = $line->user;
-            $author = ! $user instanceof User || ActorData::isBackOffice($user) ? (string) config('app.name') : (string) ($user->full_name ?: $user->display_name);
+            $role = $roles[$line->user_id] ?? null;
+            $author = ! $user instanceof User || ActorData::isBackOffice($user)
+                ? (string) config('app.name')
+                : ($user->full_name ?: $user->display_name).($role === null ? '' : ' ('.$role.')');
             $when = $line->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll') ?? '';
             $text = $partner->conversationStepText($line);
 

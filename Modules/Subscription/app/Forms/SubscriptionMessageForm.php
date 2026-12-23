@@ -13,8 +13,8 @@ use Modules\Subscription\Models\UserSubscription;
 
 /**
  * « Écrire » à l'équipe au sujet d'un abonnement (décision 2026-12-04-messages-abonnement), depuis la page de sa
- * notification : un message, dans un panneau ; `record` : l'abonnement pris. Pour qui le gère (l'auteur d'une offre, les
- * administrateurs d'un partenaire).
+ * notification : un message, dans un panneau ; `record` : l'abonnement pris. Pour qui le lit (l'auteur d'une offre, les
+ * membres d'un partenaire).
  */
 class SubscriptionMessageForm extends Form
 {

@@ -75,10 +75,9 @@ final class PartnerSpaceMenu
         $locale = app()->getLocale();
         $name = (string) $partner->getTranslation('name', $locale);
         $links = [];
-        // « Informations » : modifier son partenaire, pour un administrateur (décision 2026-11-27-partenaire-modifier-admin).
-        if (Gate::forUser($user)->allows('update', $partner)) {
-            $links[] = $this->entry('information', __('partner::partner.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('partner::partner.space.information_description'), ['menu' => self::name($partner).'.info']);
-        }
+        // « Informations » : modifier son partenaire, pour un administrateur (décision 2026-11-27-partenaire-modifier-admin) ;
+        // les lire, pour un simple membre (contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+        $links[] = $this->entry('information', __('partner::partner.space.information'), ['ios' => 'info.circle', 'android' => 'info'], __('partner::partner.space.information_description'), ['menu' => self::name($partner).'.info']);
         // « Membres » : la liste de ses comptes, avec « Administrateur » et « Retirer membre » pour un administrateur
         // (décision 2026-12-05-page-partenaire-membres-historique-statistiques) ; ses invitations en attente y sont, sous la
         // recherche (décision 2026-12-17-membres-invitations-sous-la-recherche).
@@ -103,20 +102,15 @@ final class PartnerSpaceMenu
         }
         // « Abonnement », une fois validé, son affichage en deuxième ligne (« Affiché, expire dans 3 jours »), toujours là
         // pour dire jusqu'à quand (décision 2026-12-05-page-partenaire-abonnement-toujours).
-        // Pour les autres comptes, le même lien que la page d'une offre (`ExtendAction::pageTarget`, décision
-        // 2026-12-05-page-offre) : une ligne à lire.
-        $allowed = Gate::forUser($user)->allows('extend', $partner);
-        // Pour qui le gère, toujours sa page « Abonnement » : son détail et son statut, ou, sans abonnement encore, de quoi en
-        // choisir un (décisions 2026-12-17-page-abonnement-partenaire et 2026-12-17-abonnement-partenaire-toujours-en-page).
-        $subscription = $this->showsSubscription($user, $partner)
-            ? ['menu' => self::name($partner).'.subscription']
-            : ExtendAction::pageTarget($partner, $user, $allowed);
-        if ($subscription !== null) {
+        // Pour tous ses comptes, sa page « Abonnement » : son détail et son statut, ou, sans abonnement encore, de quoi en
+        // choisir un pour un administrateur (décisions 2026-12-17-page-abonnement-partenaire et
+        // 2026-12-17-abonnement-partenaire-toujours-en-page).
+        if ($this->showsSubscription($partner)) {
             // Sa deuxième ligne dit ses pastilles d'abonnement : « Expire dans 3 jours · Paiement en attente », « Paiement en
             // attente » seul s'il a expiré (décision 2026-12-17-expire-masque-si-paiement-en-attente) ; pas encore validé,
             // son affichage (« Pas affiché »).
             $line = $partner->isPublishedForDisplay() ? implode(' · ', array_column($partner->stateTags(), 'label')) : $partner->displayTag()['label'];
-            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $line, $subscription);
+            $links[] = $this->entry('subscription', __('subscription::subscription.history.menu'), ['ios' => 'creditcard', 'android' => 'credit_card'], $line, ['menu' => self::name($partner).'.subscription']);
         }
 
         // « En vedette », sa mise en avant, après « Abonnement » (contrat 2026-12-20-partenaire-en-vedette).
@@ -180,14 +174,14 @@ final class PartnerSpaceMenu
 
     /**
      * « Informations » : une étape du formulaire par lien, sa valeur actuelle en deuxième ligne ; chacun ouvre le
-     * formulaire du partenaire sur cette étape seule.
+     * formulaire du partenaire sur cette étape seule. Pour un simple membre, toutes les valeurs, à lire.
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    private function information(User $user, Partner $partner): ?array
+    private function information(User $user, Partner $partner): array
     {
         if (Gate::forUser($user)->denies('update', $partner)) {
-            return null;
+            return $this->readInformation($partner);
         }
         $locale = app()->getLocale();
         $text = fn (string $field): string => (string) $partner->getTranslation($field, $locale);
@@ -214,6 +208,33 @@ final class PartnerSpaceMenu
     }
 
     /**
+     * « Informations » à lire : son logo en tête, puis une ligne par information, « Non renseigné » si elle manque ; aucune
+     * ne s'ouvre (contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+     *
+     * @return array<string, mixed>
+     */
+    private function readInformation(Partner $partner): array
+    {
+        $locale = app()->getLocale();
+        $rows = [];
+        foreach (array_merge(PartnerForm::STEP_FIELDS['presentation'], PartnerForm::STEP_FIELDS['contact']) as $field) {
+            $value = trim((string) ($partner->isTranslatableAttribute($field) ? $partner->getTranslation($field, $locale) : $partner->getAttribute($field)));
+            $rows[] = $this->row($field, (string) __('partner::partner.fields.'.$field), $value === '' ? (string) __('partner::partner.space.no_logo') : $value);
+        }
+        $logo = $partner->logoUrl('list');
+        if ($logo === null) {
+            $rows[] = $this->row('logo', (string) __('partner::partner.fields.logo'), (string) __('partner::partner.space.no_logo'));
+        }
+
+        return [
+            'title' => __('partner::partner.space.information'),
+            'subtitle' => (string) $partner->getTranslation('name', $locale),
+            ...($logo === null ? [] : ['header' => ['image' => MediaUrl::onRequestHost($logo), 'image_placeholder' => false, 'image_shape' => 'square']]),
+            'data' => $rows,
+        ];
+    }
+
+    /**
      * Ses pastilles, comme sa carte de « Mes partenaires », sur sa page et sa page « Abonnement » : pas encore validé, sa
      * validation seule ; validé, son affichage ; puis « Paiement en attente » quand un abonnement attend son paiement.
      *
@@ -224,13 +245,12 @@ final class PartnerSpaceMenu
         return $partner->stateTags();
     }
 
-    /** Qui gère ses abonnements (ses administrateurs), quand il en a déjà un ou qu'il est validé. */
-    private function showsSubscription(User $user, Partner $partner): bool
+    /**
+     * Quand il a déjà un abonnement ou qu'il est validé, pour tous ses comptes : `space` les a déjà vérifiés ; chaque action
+     * de la page garde son droit (contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+     */
+    private function showsSubscription(Partner $partner): bool
     {
-        if (! $partner->subscriptionOwners()->contains(fn (User $owner): bool => (int) $owner->getKey() === (int) $user->getKey())) {
-            return false;
-        }
-
         return $partner->isPublishedForDisplay() || $partner->subscriptions()->exists();
     }
 
@@ -244,7 +264,7 @@ final class PartnerSpaceMenu
      */
     private function subscription(User $user, Partner $partner): ?array
     {
-        if (! $this->showsSubscription($user, $partner)) {
+        if (! $this->showsSubscription($partner)) {
             return null;
         }
         $locale = app()->getLocale();
@@ -400,7 +420,7 @@ final class PartnerSpaceMenu
     }
 
     /**
-     * « En vedette » sur sa page, pour qui le gère (contrat 2026-12-20-partenaire-en-vedette) : sans abonnement encore, ses
+     * « En vedette » sur sa page ; sans abonnement encore, pour qui peut en prendre un seulement (contrat 2026-12-20-partenaire-en-vedette) : sans abonnement encore, ses
      * formules directement dans un panneau, « Mettre en vedette » en deuxième ligne, s'il est affiché et qu'une formule
      * lui est proposée ; avec un abonnement, sa page, « En vedette jusqu'au … » ou sa période, « Paiement en attente ».
      *
@@ -408,7 +428,7 @@ final class PartnerSpaceMenu
      */
     private function featuredEntry(User $user, Partner $partner): ?array
     {
-        if (! $this->showsSubscription($user, $partner)) {
+        if (! $this->showsSubscription($partner)) {
             return null;
         }
         $locale = app()->getLocale();
@@ -438,7 +458,7 @@ final class PartnerSpaceMenu
      */
     private function featuredPage(User $user, Partner $partner): ?array
     {
-        if (! $this->showsSubscription($user, $partner)) {
+        if (! $this->showsSubscription($partner)) {
             return null;
         }
         $locale = app()->getLocale();

@@ -162,7 +162,8 @@ class SubscriptionTest extends TestCase
         $this->assertSame(['Abonnement', '12 mois · 90 000 FCFA'], [$line['label'], preg_replace('/\s/u', ' ', (string) $line['value'])]);
         // En attente : pas de « Prolonger ».
         $this->assertNull($detail['footer']);
-        $this->api($member, 'GET', $menu.'.subscription')->assertNotFound();
+        // Un simple membre la lit aussi (contrat 2026-12-23-ce-que-peut-un-membre-d-un-partenaire).
+        $this->assertNull($this->api($member, 'GET', $menu.'.subscription')->assertOk()->json('footer'));
         // Sur sa page, « Paiement en attente » en pastille (décision 2026-12-16-page-partenaire-pastilles).
         // Après son affichage, comme sa carte (décision 2026-12-17-page-partenaire-pastilles-comme-la-carte).
         $this->assertSame([$partner->fresh()->displayTag(), ['label' => 'Paiement en attente', 'tone' => 'warning']], $this->api($admin, 'GET', '/api/v1/auth/me/menu/partner.'.$partner->getKey())->assertOk()->json('header.tags'));
@@ -187,7 +188,7 @@ class SubscriptionTest extends TestCase
         $partner->users()->attach($second->getKey(), ['is_admin' => true]);
         Notification::assertNotSentTo($second, SubscriptionNotification::class);
         $this->conversationPage($second, $partner)->assertOk();
-        $this->conversationPage($member, $partner)->assertNotFound();
+        $this->conversationPage($member, $partner)->assertOk();
         // Sa conversation d'abonnement à part, pas celle du partenaire (décision 2026-12-04-fil-abonnement-partenaire-a-part).
         $this->assertNotSame($partner->conversation(Conversation::TOPIC_VALIDATION)?->getKey(), $partner->fresh()->subscriptionPack->conversation(Conversation::TOPIC_SUBSCRIPTION)->getKey());
         // Sa page : « Écrire » à l'équipe, pas aux autres comptes du partenaire (décision 2026-12-04-messages-abonnement).
