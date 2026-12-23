@@ -137,6 +137,7 @@ In that case, we put appropriate safeguards in place so that your data remains p
   - your favourites, lists, blocked members and settings;
   - the photos, description, phone number and email of your listings.
 - **What remains afterwards**: your username, messages, reviews, bookings, reports and purchases, with their payment reference, as well as the title, category, price and address of your listings. They also concern other members or our accounting. Your saved addresses, including your home address, also remain, without your name; they are never shown to other members. This is not full anonymity: your username is often made up of your first and last name, and a message may contain what you wrote in it.
+- **Deleted listing**: it is no longer visible in the application. We keep it for a limited time, then erase it permanently.
 - **Account deleted by :app**: we keep a fingerprint of your email and phone number, from which they cannot be read, to prevent a new registration. The same fingerprint is kept if your account was suspended when you deleted it. It is kept even after your data is permanently deleted, and erased if your account is restored.
 - **Legal obligations**: certain data may be kept longer if the law requires it: [TO BE COMPLETED: any legal retention periods].
 

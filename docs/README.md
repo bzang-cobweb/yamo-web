@@ -6,6 +6,11 @@ suivre les annonces, les réservations, les abonnements et les comptes.
 
 Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans le code. Chacune répond à une question.
 
+## Annonces
+
+- [Supprimer, archiver ou dépublier une annonce](annonce-supprimer-archiver.md) — quand est-ce possible, que deviennent ses
+  réservations, ses avis et ses packs, et quand est-elle effacée pour de bon ?
+
 ## Réservations
 
 - [Les cartes de réservations](reservations-cartes.md) — que montre une carte de réservation, pour chaque acteur (client,

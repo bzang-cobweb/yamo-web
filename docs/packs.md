@@ -137,7 +137,7 @@ membre peut supprimer lui-même un premier pack impayé, et annuler une prolonga
 |---|---|---|
 | en brouillon, archivée ou désactivée par l'équipe | garde sa place, sans être affichée | gardées, sans effet tant qu'elle n'est pas publiée |
 | retirée du pack par le membre | sa place se libère | gardées, sans effet tant qu'elle n'est pas affichée |
-| supprimée | sa place se libère | perdues ; un paiement en attente est refusé |
+| supprimée ([quand est-ce possible ?](annonce-supprimer-archiver.md)) | sa place se libère | perdues ; un paiement en attente est refusé |
 
 **Changer le statut d'une annonce ne touche donc jamais à ses packs.** Republiée, ou réactivée par l'équipe, elle reprend tout
 si ses packs courent encore ; leur durée, elle, n'a pas cessé de courir. Une annonce archivée ou désactivée ne peut pas entrer

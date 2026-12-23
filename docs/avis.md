@@ -13,12 +13,16 @@ tous deux obligatoires.
 | Après quoi | un séjour terminé | un séjour terminé |
 | Une visite | non | non |
 | Attendre l'avis de l'autre | non : chacun peut donner le sien en premier | non |
-| Autres conditions | l'offre est encore visible des autres (publiée, dans sa période d'affichage) ; ce n'est pas une vente | — |
+| Autres conditions | l'annonceur n'est ni suspendu ni supprimé, et aucun des deux n'a bloqué l'autre ; ce n'est pas une vente | — |
 | Où | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » |
 
 L'annonceur peut aussi **inviter** le client à donner son avis, depuis la page d'un séjour terminé, tant que le client
-ne l'a pas fait. Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation,
-tant que l'offre est publiée (voir les rappels des réservations).
+ne l'a pas fait. Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation (voir les
+rappels des réservations).
+
+**Ce que devient l'annonce n'y change rien** : en brouillon, archivée, sans pack, supprimée ou même effacée, le séjour donne
+toujours droit à un avis, et la note de l'annonceur le compte. Voir
+[Supprimer, archiver ou dépublier une annonce](annonce-supprimer-archiver.md).
 
 ## Modifier son avis
 

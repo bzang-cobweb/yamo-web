@@ -1,0 +1,57 @@
+# Supprimer, archiver ou dépublier une annonce
+
+> Que se passe-t-il pour les réservations, les avis et les packs quand une annonce est supprimée, archivée ou repassée en
+> brouillon, et quand est-elle effacée pour de bon ?
+
+## Quand est-ce possible
+
+Une seule chose l'empêche : une réservation **acceptée, pas encore terminée**.
+
+| L'annonce a une réservation… | Supprimer | Archiver ou repasser en brouillon |
+|---|---|---|
+| en attente | oui, elle est refusée d'office | oui, elle est refusée d'office |
+| acceptée, pas encore terminée | non | non |
+| terminée, refusée, annulée ou expirée | oui | oui |
+
+- **Dans l'app**, « Supprimer » est toujours en bas de la page de l'annonce. Son panneau dit ce qui va arriver (demandes refusées,
+  mise en avant perdue), ou pourquoi ce n'est pas possible.
+- **Au back-office**, la suppression suit la même règle, une par une ou par lot, super administrateur compris. Pour retirer tout
+  de suite une annonce qui pose problème, l'équipe a « Désactiver ». Elle peut aussi changer le statut à la main : aucune
+  réservation n'est alors refusée.
+
+## Les demandes en attente
+
+Elles sont refusées en même temps que l'annonce est retirée : tout passe, ou rien. Le client est prévenu comme pour tout refus, avec
+ce mot dans sa langue : « L'annonce n'est plus disponible. » Sa réservation reste dans son historique, « Refusée ».
+
+## La réservation garde ses informations
+
+Chaque réservation a sa propre copie de l'annonce : titre, type de logement, adresse, montants, annonceur et pays.
+
+| | Tant que la réservation est ouverte | Ensuite |
+|---|---|---|
+| Titre, type, adresse | suivent l'annonce | ne bougent plus |
+| Caution, loyer, charges, avance | ceux du jour de la demande | ne bougent plus |
+
+L'historique, le reçu, la conversation et les avis restent donc lisibles, même si l'annonce n'existe plus. La photo est alors
+remplacée par une image par défaut. Le lien « Voir l'annonce » n'apparaît que si le lecteur peut l'ouvrir.
+
+## Les avis
+
+Un séjour terminé donne droit à un avis, quoi que soit devenue l'annonce. Voir [Les avis](avis.md).
+
+## L'effacement définitif
+
+Une annonce supprimée n'est plus visible dans l'app, mais l'équipe peut encore la restaurer. Chaque nuit, celles qui sont supprimées
+depuis plus de **12 mois** sont effacées pour de bon. Le délai se règle au back-office, « Application », onglet « Annonces », de 1 à
+60 mois. Il vaut aussi pour les annonces déjà supprimées : le raccourcir peut en effacer dès la nuit suivante.
+
+| Effacé | Gardé |
+|---|---|
+| textes, photos, adresse et téléphone de l'annonce | les réservations, avec leur copie, leur conversation, leur reçu et leurs avis |
+| jours bloqués, favoris, statistiques | les paiements et leurs packs |
+| questions des visiteurs, avec leur conversation | les signalements et les mesures de l'équipe |
+
+- **Elle attend** tant qu'un signalement sur elle n'est pas traité, ou qu'une réservation est encore ouverte.
+- **Personne ne peut l'effacer à la main.** Le back-office montre, sur une annonce supprimée, la date de son effacement.
+- **L'annonceur n'est pas informé de ce délai.** Pour lui, une annonce supprimée ne se récupère pas.
