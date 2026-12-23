@@ -451,7 +451,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     public function threadReaders(): Collection
     {
         $owners = $this->subscriptionOwners()->map(fn (User $owner): int => (int) $owner->getKey());
-        $team = SubscriptionService::team()?->getKey();
+        $team = SubscriptionService::team((int) $this->country_id)?->getKey();
 
         return $this->subscriptionReaders()
             ->reject(fn (User $reader): bool => $reader->trashed())

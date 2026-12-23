@@ -444,7 +444,7 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
         foreach ($this->users()->get() as $user) {
             $participants[(int) $user->getKey()] = $user->pivot->is_admin ? 'admin' : 'member';
         }
-        $team = Setting::partnerNotifyUser();
+        $team = Setting::partnerNotifyUser((int) $this->country_id);
         if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
             $participants[(int) $team->getKey()] = 'team';
         }

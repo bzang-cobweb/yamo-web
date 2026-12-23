@@ -98,6 +98,7 @@ class SettingResource extends AbstractResource
                                     ->helperText(__('settings.help.subscription_notify_user'))
                                     ->options(fn (): array => self::backOfficeUsers())
                                     ->searchable(),
+                                self::notifyUsersByCountry('country_subscription_notify_users'),
                                 Repeater::make('country_payment_instructions')
                                     ->label(__('settings.country_payment_instructions'))
                                     ->helperText(__('settings.help.country_payment_instructions'))
@@ -129,6 +130,7 @@ class SettingResource extends AbstractResource
                                     ->helperText(__('settings.help.partner_notify_user'))
                                     ->options(fn (): array => self::backOfficeUsers())
                                     ->searchable(),
+                                self::notifyUsersByCountry('country_partner_notify_users'),
                                 // La validité d'une invitation à rejoindre un partenaire (décision
                                 // 2026-12-06-invitation-partenaire-duree-reglage).
                                 TextInput::make('partner_invitation_days')
@@ -223,6 +225,32 @@ class SettingResource extends AbstractResource
             ]);
     }
 
+    /** Un compte prévenu par pays, un pays une seule fois (décision 2026-12-23-comptes-prevenus-par-pays). */
+    private static function notifyUsersByCountry(string $name): Repeater
+    {
+        return Repeater::make($name)
+            ->label(__('settings.country_notify_users'))
+            ->helperText(__('settings.help.country_notify_users'))
+            ->addActionLabel(__('settings.add_country_payment_instructions'))
+            ->defaultItems(0)
+            ->itemLabel(fn (array $state): ?string => self::countryName($state['country_id'] ?? null))
+            ->columns(2)
+            ->schema([
+                Select::make('country_id')
+                    ->label(__('settings.country'))
+                    ->options(fn (): array => self::activeCountries())
+                    ->required()
+                    ->distinct()
+                    ->searchable(),
+                Select::make('user_id')
+                    ->label(__('settings.notify_user'))
+                    ->options(fn (): array => self::backOfficeUsers())
+                    ->required()
+                    ->searchable(),
+            ])
+            ->columnSpanFull();
+    }
+
     /**
      * Les comptes du back-office (super-administrateurs, accès au back-office) : « Prénom Nom (e-mail) », par nom.
      *
@@ -239,7 +267,7 @@ class SettingResource extends AbstractResource
     }
 
     /**
-     * Les pays actifs, par nom, pour les instructions de paiement par pays.
+     * Les pays actifs, par nom, pour les réglages par pays.
      *
      * @return array<int, string>
      */
@@ -251,7 +279,7 @@ class SettingResource extends AbstractResource
             ->all();
     }
 
-    /** Le nom du pays `$id`, en titre d'une ligne d'instructions par pays ; sans pays : `null`. */
+    /** Le nom du pays `$id`, en titre d'une ligne d'un réglage par pays ; sans pays : `null`. */
     private static function countryName(mixed $id): ?string
     {
         $country = $id === null || $id === '' ? null : Country::query()->find($id);

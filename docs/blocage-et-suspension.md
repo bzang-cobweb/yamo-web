@@ -154,7 +154,7 @@ nouvelle fin : « Prolongé jusqu'au 20 avr. 2027 ».
 On signale un membre depuis le bas de sa page (« Signaler »), ou une annonce depuis le bas de sa fiche (« Signaler
 l'annonce » : fraude ou arnaque, informations fausses, contenu inapproprié, autre) ; une seule fois chacun. Une annonce
 signalée l'est au nom de son annonceur : au back-office, le signalement montre l'annonce (colonne et filtre « Annonce »,
-lien vers sa page) ; l'équipe est prévenue, pas l'annonceur, et l'annonce reste en ligne tant que l'équipe n'agit pas.
+lien vers sa page) ; l'équipe est prévenue (le compte du pays de l'annonce, sinon du membre signalé), pas l'annonceur, et l'annonce reste en ligne tant que l'équipe n'agit pas.
 
 Le membre qui signale suit son signalement dans un fil « Signalement » avec l'équipe (dans Messages et dans **Profil ›
 Confidentialité › Signalements**). L'équipe y répond depuis la page du signalement, puis « Traiter » avec une

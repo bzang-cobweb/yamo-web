@@ -255,7 +255,7 @@ class DemoSeeder extends Seeder
                 'currency' => $pack->country?->currency,
                 'starts_at' => $pack->starts_at,
                 'expires_at' => $pack->expires_at,
-                'processed_by' => SubscriptionService::team()?->getKey(),
+                'processed_by' => SubscriptionService::team((int) $pack->country_id)?->getKey(),
                 'processed_at' => now(),
             ]);
             $service->replay($subscription);

@@ -133,7 +133,7 @@ final class MemberMeasureService
     /** Un message du membre à l'équipe. */
     public function write(MemberMeasure $measure, User $author, string $text): void
     {
-        $team = MemberReport::team();
+        $team = MemberReport::team($measure->countryId());
         $this->messages->send($measure->conversationFor(), $author, trim($text), $team === null || $team->is($author) ? [] : [$team]);
     }
 

@@ -18,8 +18,8 @@ use Modules\Partner\Notifications\PartnerNotification;
 /**
  * Ce qui s'ajoute au fil de validation d'un partenaire, message ou étape, avertit tous ceux qui le lisent (décision
  * 2026-12-23-tout-lecteur-du-fil-averti) : tous ses membres, sauf celui qui agit, non lu et par e-mail et SMS selon leurs
- * canaux ; un compte suspendu, dans son fil seulement. Ce qui vient de l'app (un message, un ajout, une modification) avertit aussi le compte du back-office choisi
- * sur la page Application (`Setting::partnerNotifyUser()`, décision 2026-11-24-partenaire-compte-prevenu).
+ * canaux ; un compte suspendu, dans son fil seulement. Ce qui vient de l'app (un message, un ajout, une modification) avertit aussi le compte du back-office de
+ * son pays, choisi sur la page Application (`Setting::partnerNotifyUser()`, décision 2026-11-24-partenaire-compte-prevenu).
  */
 class PartnerNotifierService
 {
@@ -47,7 +47,7 @@ class PartnerNotifierService
     private function markRequestsRead(Partner $partner, int|string|null $actorId): void
     {
         $conversation = $partner->conversation(Conversation::TOPIC_VALIDATION);
-        foreach (array_filter([Setting::partnerNotifyUser(), $actorId === null ? null : User::query()->find($actorId)]) as $reader) {
+        foreach (array_filter([Setting::partnerNotifyUser((int) $partner->country_id), $actorId === null ? null : User::query()->find($actorId)]) as $reader) {
             if ($conversation !== null) {
                 app(MessageService::class)->markRead($conversation, $reader);
             }
@@ -114,7 +114,7 @@ class PartnerNotifierService
     private function readers(Partner $partner, int|string|null $actorId, bool $team = false): Collection
     {
         return $partner->users()->get()->toBase()
-            ->concat($team ? array_filter([Setting::partnerNotifyUser()]) : [])
+            ->concat($team ? array_filter([Setting::partnerNotifyUser((int) $partner->country_id)]) : [])
             ->unique(fn (User $reader): int => (int) $reader->getKey())
             ->reject(fn (User $reader): bool => (string) $reader->getKey() === (string) $actorId)
             ->values();

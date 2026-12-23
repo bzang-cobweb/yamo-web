@@ -643,7 +643,7 @@ class SubscriptionService
         if ($conversation === null) {
             return;
         }
-        $team = $fromTeam ? [] : array_filter([self::team()]);
+        $team = $fromTeam ? [] : array_filter([self::team(self::countryOf($subscription))]);
         // Dans la conversation d'abonnement de sa cible, avec l'abonnement dont il parle et son côté (chantier
         // 2026-12-08-conversations) ; un compte suspendu, sans e-mail ni SMS.
         app(MessageService::class)->send(
@@ -656,25 +656,32 @@ class SubscriptionService
         );
     }
 
-    /** Le compte du back-office qui reçoit les messages des propriétaires ; aussi participant de leur conversation. */
-    public static function team(): ?User
+    /** Le pays de ce qu'il paie : celui de son pack. */
+    private static function countryOf(UserSubscription $subscription): ?int
+    {
+        return $subscription->pack === null ? null : (int) $subscription->pack->country_id;
+    }
+
+    /** Le compte du back-office qui reçoit les messages des propriétaires du pays ; aussi participant de leur conversation. */
+    public static function team(?int $countryId = null): ?User
     {
         // Le compte réglé pour les abonnements (décision 2026-12-04-compte-des-abonnements), à défaut le premier super
         // administrateur.
         // Sans que le rôle existe encore (base neuve), personne, plutôt qu'une erreur : appelé aussi pour les participants de
         // chaque conversation d'abonnement (chantier 2026-12-08-conversations).
-        return Setting::subscriptionNotifyUser()
+        return Setting::subscriptionNotifyUser($countryId)
             ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
     }
 
     /** Le compte de l'équipe, averti de ce qu'un membre fait : une demande, une annulation ; pas de ce qu'elle décide. */
-    private static function toldTeam(string $event): ?User
+    private static function toldTeam(UserSubscription $subscription, string $event): ?User
     {
-        return in_array($event, [SubscriptionNotification::REQUESTED, SubscriptionNotification::CANCELLED], true) ? self::team() : null;
+        return in_array($event, [SubscriptionNotification::REQUESTED, SubscriptionNotification::CANCELLED], true) ? self::team(self::countryOf($subscription)) : null;
     }
 
     /**
-     * Une étape, dans le fil et par e-mail et SMS, à tous ceux qui le lisent (décision 2026-12-23-tout-lecteur-du-fil-averti) ; un compte suspendu : dans son fil seulement.
+     * Une étape, dans le fil et par e-mail et SMS, à tous ceux qui le lisent (décision 2026-12-23-tout-lecteur-du-fil-averti) ; un compte
+     * suspendu : dans son fil seulement.
      * `$except` : celui qui annule n'est pas averti ; celui qui demande l'est, pour savoir comment payer.
      */
     private function notify(UserSubscription $subscription, string $event, ?User $except = null): void
@@ -683,7 +690,7 @@ class SubscriptionService
         $readers = $subscription->pack?->reachableReaders()->reject(fn (User $reader): bool => $except !== null && $reader->is($except)) ?? collect();
         $readers->each(fn (User $reader) => $reader->notify(new SubscriptionNotification($subscription, $event)));
 
-        $team = self::toldTeam($event);
+        $team = self::toldTeam($subscription, $event);
         if ($team === null || $team->is($except) || (int) $team->getKey() === (int) $subscription->user_id || $readers->contains(fn (User $reader): bool => $reader->is($team))) {
             return;
         }
@@ -731,7 +738,7 @@ class SubscriptionService
             $event,
             $event === SubscriptionNotification::REFUSED ? $subscription->refusal_reason : null,
             ['subscription_id' => (int) $subscription->getKey(), 'months' => (int) $subscription->months],
-            [...($readers ?? []), ...array_filter([self::toldTeam($event)])],
+            [...($readers ?? []), ...array_filter([self::toldTeam($subscription, $event)])],
         );
     }
 

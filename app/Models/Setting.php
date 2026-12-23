@@ -22,12 +22,13 @@ use Spatie\Translatable\HasTranslations;
  * servies ;
  * âge minimum (`minimum_age`, décision 2026-11-19-age-minimum) ; nombres d'offres par ville et de partenaires
  * sur l'accueil (décision 2026-11-23-accueil-nombres-reglables) ; le compte du back-office prévenu des demandes de
- * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi ; le nombre maximal de
+ * partenaire (`partner_notify_user_id`, décision 2026-11-24-partenaire-compte-prevenu), non servi ; ce compte et celui des
+ * abonnements se choisissent par pays (`country_partner_notify_users`, `country_subscription_notify_users`, décision 2026-12-23-comptes-prevenus-par-pays) ; le nombre maximal de
  * listes de favoris d'un membre (`max_wishlists`, décision 2026-12-01-limite-listes-reglage). Une seule ligne, obtenue
  * par `Setting::current()`. Le logo n'est pas un réglage : ses fichiers sont
  * livrés avec le code (`public/images/logo`, et dans l'app mobile).
  */
-#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'partner_notify_user_id', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
+#[Fillable(['description', 'offer_extend_days', 'partner_extend_days', 'pack_ending_days', 'country_payment_instructions', 'subscription_notify_user_id', 'country_subscription_notify_users', 'partner_notify_user_id', 'country_partner_notify_users', 'partner_invitation_days', 'minimum_age', 'default_role_id', 'max_wishlists', 'review_edit_days', 'cancel_notice_hours', 'answer_hours', 'home_offers_per_city', 'home_partners', 'home_featured'])]
 class Setting extends Model
 {
     use HasTranslations;
@@ -44,6 +45,8 @@ class Setting extends Model
             'offer_extend_days' => 'integer',
             'country_payment_instructions' => 'array',
             'subscription_notify_user_id' => 'integer',
+            'country_subscription_notify_users' => 'array',
+            'country_partner_notify_users' => 'array',
             'partner_extend_days' => 'integer',
             'pack_ending_days' => 'integer',
             'partner_invitation_days' => 'integer',
@@ -106,25 +109,40 @@ class Setting extends Model
     }
 
     /**
-     * Le compte du back-office qui reçoit les messages des propriétaires au sujet de leurs abonnements, ou `null`
-     * (décision 2026-12-04-compte-des-abonnements).
+     * Le compte du back-office qui reçoit les messages des propriétaires au sujet de leurs abonnements : celui du pays
+     * `$countryId`, sinon celui par défaut, ou `null` (décisions 2026-12-04-compte-des-abonnements et
+     * 2026-12-23-comptes-prevenus-par-pays).
      */
-    public static function subscriptionNotifyUser(): ?User
+    public static function subscriptionNotifyUser(?int $countryId = null): ?User
     {
-        $id = self::query()->oldest('id')->value('subscription_notify_user_id');
-
-        return $id === null ? null : User::query()->find($id);
+        return self::notifyUser('country_subscription_notify_users', 'subscription_notify_user_id', $countryId);
     }
 
     /**
-     * Le compte du back-office prévenu d'un ajout ou d'une modification de partenaire depuis l'app, ou `null`
-     * (décision 2026-11-24-partenaire-compte-prevenu).
+     * Le compte du back-office prévenu d'un ajout ou d'une modification de partenaire depuis l'app : celui du pays
+     * `$countryId`, sinon celui par défaut, ou `null` (décisions 2026-11-24-partenaire-compte-prevenu et
+     * 2026-12-23-comptes-prevenus-par-pays).
      */
-    public static function partnerNotifyUser(): ?User
+    public static function partnerNotifyUser(?int $countryId = null): ?User
     {
-        $id = self::query()->oldest('id')->value('partner_notify_user_id');
+        return self::notifyUser('country_partner_notify_users', 'partner_notify_user_id', $countryId);
+    }
 
-        return $id === null ? null : User::query()->find($id);
+    /** Le compte du pays dans la liste `$byCountry` ; sans ligne, ou son compte supprimé, celui de `$default`. */
+    private static function notifyUser(string $byCountry, string $default, ?int $countryId): ?User
+    {
+        $setting = self::query()->oldest('id')->first();
+        if ($setting === null) {
+            return null;
+        }
+        $row = $countryId === null ? null : collect((array) $setting->getAttribute($byCountry))
+            ->first(fn (mixed $entry): bool => is_array($entry) && (int) ($entry['country_id'] ?? 0) === $countryId);
+        $chosen = $row === null ? null : User::query()->find($row['user_id'] ?? null);
+        if ($chosen !== null) {
+            return $chosen;
+        }
+
+        return User::query()->find($setting->getAttribute($default));
     }
 
     /** Sans réglage, une invitation à rejoindre un partenaire reste valable 14 jours (décision 2026-12-06-invitation-partenaire-duree-reglage). */

@@ -180,20 +180,39 @@ class MemberReport extends Model implements Conversable
     }
 
     /**
-     * Le compte de l'équipe dans son fil : celui qui reçoit les demandes de partenaires, à défaut le premier super
-     * administrateur (contrat 2026-12-20-suivi-des-signalements).
+     * Le compte de l'équipe dans son fil : celui qui reçoit les demandes de partenaires du pays, à défaut le premier super
+     * administrateur (contrat 2026-12-20-suivi-des-signalements, décision 2026-12-23-comptes-prevenus-par-pays).
      */
-    public static function team(): ?User
+    public static function team(?int $countryId = null): ?User
     {
-        return Setting::partnerNotifyUser()
+        return Setting::partnerNotifyUser($countryId)
             ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
+    }
+
+    /** Son pays : celui de l'annonce signalée, sinon celui du membre signalé. */
+    public function countryId(): ?int
+    {
+        return self::countryOf($this, $this->reported);
+    }
+
+    /**
+     * Le pays d'un signalement ou d'une mesure : celui de l'annonce en cause (relation déclarée par le module Offer), sinon
+     * celui du membre, à défaut celui de son téléphone.
+     */
+    public static function countryOf(Model $about, ?User $member): ?int
+    {
+        // Même supprimée, ou d'un autre pays que celui affiché : le compte prévenu ne change pas en cours de fil.
+        $offer = $about->getAttribute('offer_id') === null ? null : $about->offer()->withoutGlobalScopes()->first();
+        $id = $offer?->getAttribute('country_id') ?? $member?->country_id ?? $member?->phone_country_id;
+
+        return $id === null ? null : (int) $id;
     }
 
     /** Son auteur et l'équipe ; jamais le membre signalé. */
     public function conversationParticipants(string $topic): array
     {
         $participants = [(int) $this->reporter_id => 'member'];
-        $team = self::team();
+        $team = self::team($this->countryId());
         if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
             $participants[(int) $team->getKey()] = 'team';
         }

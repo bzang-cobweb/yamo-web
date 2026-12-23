@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-comptes-prevenus-par-pays.md
 # `2026-12-04` — Un compte du back-office pour les abonnements
 
 - **Type** : décision

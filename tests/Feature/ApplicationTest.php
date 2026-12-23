@@ -164,7 +164,7 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertNull(Setting::partnerNotifyUser());
 
         Livewire::test(EditSettings::class)
-            ->assertSee('Compte prévenu des demandes de partenaire')
+            ->assertSee('Compte des demandes de partenaire par défaut')
             ->assertFormFieldExists('partner_notify_user_id', fn (Select $field): bool => array_key_exists($team->getKey(), $field->getOptions())
                 && ! array_key_exists($member->getKey(), $field->getOptions()))
             ->fillForm(['partner_notify_user_id' => $team->getKey()])
@@ -184,7 +184,7 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertNull(Setting::subscriptionNotifyUser());
 
         Livewire::test(EditSettings::class)
-            ->assertSee('Compte prévenu des abonnements')
+            ->assertSee('Compte des abonnements par défaut')
             ->assertFormFieldExists('subscription_notify_user_id', fn (Select $field): bool => array_key_exists($team->getKey(), $field->getOptions())
                 && ! array_key_exists($member->getKey(), $field->getOptions()))
             ->fillForm(['subscription_notify_user_id' => $team->getKey()])
@@ -194,6 +194,38 @@ class ApplicationTest extends AuthFilamentTestCase
         $this->assertTrue($team->is(Setting::subscriptionNotifyUser()));
         // Pas servi à l'app.
         $this->getJson('/api/v1/app')->assertJsonMissingPath('data.subscription_notify_user_id');
+    }
+
+    public function test_settings_page_chooses_the_notified_accounts_by_country(): void
+    {
+        // Décision 2026-12-23-comptes-prevenus-par-pays.
+        $default = $this->actingAsUserWith(PermissionEnum::UPDATE_SETTINGS);
+        $local = User::factory()->create();
+        $local->givePermissionTo(PermissionEnum::ACCESS_ADMIN->value);
+        [$cameroon, $gabon] = [Country::factory()->create(['active' => true]), Country::factory()->create(['active' => true])];
+        $row = ['country_id' => $cameroon->getKey(), 'user_id' => $local->getKey()];
+
+        Livewire::test(EditSettings::class)
+            ->assertSee('Comptes par pays')
+            ->fillForm(['subscription_notify_user_id' => $default->getKey(), 'partner_notify_user_id' => $default->getKey(), 'country_subscription_notify_users' => [$row], 'country_partner_notify_users' => [$row]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        foreach (['subscriptionNotifyUser', 'partnerNotifyUser'] as $account) {
+            $this->assertTrue($local->is(Setting::{$account}((int) $cameroon->getKey())), $account);
+            // Un pays sans ligne, ou aucun pays : celui par défaut.
+            $this->assertTrue($default->is(Setting::{$account}((int) $gabon->getKey())), $account);
+            $this->assertTrue($default->is(Setting::{$account}()), $account);
+        }
+
+        // Un pays une seule fois, avec son compte.
+        Livewire::test(EditSettings::class)
+            ->fillForm(['country_partner_notify_users' => [$row, $row]])->call('save')->assertHasFormErrors();
+        Livewire::test(EditSettings::class)
+            ->fillForm(['country_partner_notify_users' => [['country_id' => $cameroon->getKey(), 'user_id' => null]]])->call('save')->assertHasFormErrors();
+
+        // Son compte supprimé : celui par défaut reprend.
+        $local->delete();
+        $this->assertTrue($default->is(Setting::partnerNotifyUser((int) $cameroon->getKey())));
     }
 
     public function test_settings_page_sets_the_home_counts(): void

@@ -49,8 +49,8 @@ Un partenaire a des **administrateurs**, qui décident, et de **simples membres*
 **Tous ceux qui lisent un fil du partenaire (validation, abonnement, mise en vedette) sont avertis** de chaque ajout, simples
 membres compris, par e-mail et SMS selon les réglages de chacun : paiement demandé, validé ou refusé, prolongation annulée, rappel,
 jours ajoutés, changement de statut, modification, nouveau membre, réponse de l'équipe, message d'un autre membre. Seul celui qui
-agit ne l'est pas. L'équipe l'est aussi d'un message, d'une demande et d'une annulation ; ses comptes choisis dans les réglages
-doivent avoir un e-mail ou un téléphone vérifié pour recevoir quelque chose. Au back-office, « Membre » ou « Administrateur » suit le nom de celui qui écrit.
+agit ne l'est pas. L'équipe l'est aussi d'un message, d'une demande et d'une annulation ; son compte se choisit par pays
+(back-office, Application : « Comptes par pays », sinon le compte par défaut) et doit avoir un e-mail ou un téléphone vérifié pour recevoir quelque chose. Au back-office, « Membre » ou « Administrateur » suit le nom de celui qui écrit.
 
 ## Où apparaît une mise en avant
 

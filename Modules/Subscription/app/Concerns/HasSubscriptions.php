@@ -133,7 +133,7 @@ trait HasSubscriptions
             $participants[(int) $owner->getKey()] = 'owner';
         }
         // L'équipe avant les simples membres : son compte, membre d'un partenaire, reste celui de l'équipe.
-        $team = SubscriptionService::team();
+        $team = SubscriptionService::team((int) $this->getAttribute('country_id'));
         if ($team !== null) {
             $participants[(int) $team->getKey()] ??= 'team';
         }

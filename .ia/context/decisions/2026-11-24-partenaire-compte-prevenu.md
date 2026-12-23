@@ -1,3 +1,4 @@
+Remplacée en partie par : 2026-12-23-comptes-prevenus-par-pays.md
 # `2026-11-24` — Le compte prévenu des demandes de partenaire, choisi sur la page Application
 
 - **Type** : décision de conception

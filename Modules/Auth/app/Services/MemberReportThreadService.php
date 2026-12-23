@@ -28,7 +28,7 @@ final class MemberReportThreadService
     public function start(MemberReport $report): void
     {
         $line = $this->open($report)->messages()->first();
-        $team = MemberReport::team();
+        $team = MemberReport::team($report->countryId());
         if ($line === null || $team === null || $team->is($report->reporter)) {
             return;
         }
@@ -59,7 +59,7 @@ final class MemberReportThreadService
     public function write(MemberReport $report, User $author, string $text): void
     {
         $conversation = $this->open($report);
-        $team = MemberReport::team();
+        $team = MemberReport::team($report->countryId());
         $this->messages->send($conversation, $author, $text, $team === null || $team->is($author) ? [] : [$team]);
         if ($report->handled_at !== null) {
             $report->forceFill(['handled_at' => null, 'handled_by' => null])->save();

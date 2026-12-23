@@ -141,11 +141,17 @@ class MemberMeasure extends Model implements Conversable
         return ['label' => (string) __('auth::measure.status.'.$this->kind.($ended ? '_ended' : '')), 'tone' => $ended ? 'success' : 'danger'];
     }
 
+    /** Son pays : celui de l'annonce en cause, sinon celui du membre. */
+    public function countryId(): ?int
+    {
+        return MemberReport::countryOf($this, $this->user);
+    }
+
     /** Lui et l'équipe ; jamais l'auteur d'un signalement. */
     public function conversationParticipants(string $topic): array
     {
         $participants = [(int) $this->user_id => 'member'];
-        $team = MemberReport::team();
+        $team = MemberReport::team($this->countryId());
         if ($team !== null && ! isset($participants[(int) $team->getKey()])) {
             $participants[(int) $team->getKey()] = 'team';
         }
