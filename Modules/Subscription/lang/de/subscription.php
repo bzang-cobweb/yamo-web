@@ -402,8 +402,8 @@ return [
     // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
     'cancel_extension' => [
         'title' => 'Verlängerung stornieren',
-        'confirm_pack' => 'Diese Verlängerung stornieren? Ihr Paket ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
-        'confirm' => 'Diese Verlängerung stornieren? Ihr aktuelles Abonnement ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
+        'confirm_pack' => 'Ihr Paket ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
+        'confirm' => 'Ihr aktuelles Abonnement ändert sich nicht. Wenn Sie schon bezahlt haben, stornieren Sie nicht: Schreiben Sie uns über „Nachrichten“.',
         'done' => 'Verlängerung storniert.',
         'processed' => 'Diese Anfrage wurde bereits bearbeitet: Sie kann nicht mehr storniert werden.',
     ],

@@ -408,8 +408,8 @@ return [
     // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
     'cancel_extension' => [
         'title' => 'Annuler la prolongation',
-        'confirm_pack' => "Annuler cette prolongation ? Votre pack ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
-        'confirm' => "Annuler cette prolongation ? Votre abonnement actuel ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
+        'confirm_pack' => "Votre pack ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
+        'confirm' => "Votre abonnement actuel ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».",
         'done' => 'Prolongation annulée.',
         'processed' => 'Cette demande est déjà traitée : elle ne peut plus être annulée.',
     ],

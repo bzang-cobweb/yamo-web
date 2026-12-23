@@ -26,7 +26,7 @@ Un lien rouge **« Annuler la prolongation »**, sous les autres liens, au-dessu
 
 Il ouvre un panneau de confirmation, avec la formule, le montant et la référence :
 
-> Annuler cette prolongation ? Votre pack ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».
+> Votre pack ne change pas. Si vous avez déjà payé, n'annulez pas : écrivez-nous depuis « Messages ».
 
 ### Quand
 

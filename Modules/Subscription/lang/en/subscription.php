@@ -402,8 +402,8 @@ return [
     // Annuler une prolongation en attente (contrat 2026-12-23-annuler-une-prolongation-impayee).
     'cancel_extension' => [
         'title' => 'Cancel the extension',
-        'confirm_pack' => 'Cancel this extension? Your pack does not change. If you have already paid, do not cancel: write to us from “Messages”.',
-        'confirm' => 'Cancel this extension? Your current subscription does not change. If you have already paid, do not cancel: write to us from “Messages”.',
+        'confirm_pack' => 'Your pack does not change. If you have already paid, do not cancel: write to us from “Messages”.',
+        'confirm' => 'Your current subscription does not change. If you have already paid, do not cancel: write to us from “Messages”.',
         'done' => 'Extension cancelled.',
         'processed' => 'This request has already been processed: it can no longer be cancelled.',
     ],
