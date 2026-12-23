@@ -164,7 +164,7 @@ final class PartnerSpaceMenu
                 // Aucun abonnement encore : « Choisir un abonnement » aussi (décision 2026-12-05-page-offre-abonnement-fil).
                 ? ['label' => $partner->expires_at === null || $partner->hasNoSubscriptionYet() ? __('partner::partner.space.choose') : __('partner::partner.space.extend'), ...self::plansSheet($extend)]
                 : null,
-            // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique », sa page comme
+            // Le menu ⋮ de la barre du haut (décision 2026-12-05-page-partenaire-menu) : « Voir », sa page comme
             // la voient les visiteurs, pour tous ses comptes ; « Supprimer » est un lien du contenu.
             'menu' => [
                 ['key' => 'public', 'label' => __('partner::partner.space.public'), 'link' => '/partners/'.$partner->getKey()],

@@ -141,7 +141,7 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $this->invite($admin, $partner, 'awa@example.test')->assertNoContent();
 
         // L'invité : son invitation dans « Invitations en attente », qui ouvre son sous-menu (décision
-        // 2026-12-09-contrat-sans-notifications) : le nom du partenaire en titre ; « Voir la page publique », pour le voir
+        // 2026-12-09-contrat-sans-notifications) : le nom du partenaire en titre ; « Voir », pour le voir
         // avant de répondre (décision 2026-12-05-invitation-texte-court-info) ; « Accepter » et « Refuser ».
         $invitation = PartnerInvitation::query()->sole();
         // Son formulaire « Accepter » dans un panneau (décision 2026-12-13-invitation-recue-formulaire) ; le sous-menu reste
@@ -151,7 +151,7 @@ class PartnerInvitationTest extends AuthFilamentTestCase
         $menu = $this->api($invitee, 'GET', '/auth/me/menu/invitations.'.$invitation->getKey())->assertOk()->json();
         $this->assertSame('Peinture Akwa', $menu['title']);
         $this->assertSame([
-            ['partner', 'Voir la page publique', '/partners/'.$partner->getKey()],
+            ['partner', 'Voir', '/partners/'.$partner->getKey()],
             ['accept', 'Accepter', '/forms/partner.invitation.accept?record='.$invitation->getKey()],
             ['decline', 'Refuser', '/forms/partner.invitation.decline?record='.$invitation->getKey()],
         ], array_map(fn (array $row): array => [$row['key'], $row['label'], $row['link']], $menu['data']));

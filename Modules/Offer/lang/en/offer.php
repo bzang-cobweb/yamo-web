@@ -323,7 +323,7 @@ return [
         'rating' => 'Rating',
         'reviews' => '{0} no reviews|{1} :count review|[2,*] :count reviews',
         'no_reviews' => 'No reviews',
-        'public' => 'View the public page',
+        'public' => 'View',
         'extend' => 'Extend the subscription',
         'choose' => 'Choose a subscription',
         'bookings' => 'Bookings',

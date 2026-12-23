@@ -43,7 +43,7 @@ use Modules\Subscription\Support\ExtendAction;
 /**
  * La page d'une offre pour son propriétaire, ouverte par sa carte de « Mes offres » (décision 2026-12-05-page-offre),
  * sur le modèle de la page d'un partenaire : présentée comme le profil, sa photo, son titre et sa ligne de type, puis
- * « Informations », « Calendrier », « Réservations », « Messages », « Avis », « Abonnement », « Statistiques » ; le menu ⋮ « Voir la page publique », « Publier »
+ * « Informations », « Calendrier », « Réservations », « Messages », « Avis », « Abonnement », « Statistiques » ; le menu ⋮ « Voir », « Publier »
  * ou « Dépublier », « Supprimer » ; en bas « Prolonger l'abonnement » ou « Choisir un abonnement ». Servie comme un
  * sous-menu du profil : `offer.12`, ses « Informations » `offer.12.info` (une étape du formulaire par lien, décision
  * 2026-12-05-page-offre-etapes) et ses statistiques `offer.12.stats`.

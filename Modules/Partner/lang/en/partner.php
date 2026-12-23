@@ -52,7 +52,7 @@ return [
         'view' => 'View partner',
         'information' => 'Information',
         // Le menu ⋮ de la page du partenaire (décision 2026-12-05-page-partenaire-menu).
-        'public' => 'View public page',
+        'public' => 'View',
         // Le bouton du bas de la page du partenaire (décision 2026-12-05-page-partenaire-prolonger-texte).
         'extend' => 'Extend subscription',
         // Le même bouton, jamais affiché encore (décision 2026-12-05-choisir-un-abonnement).

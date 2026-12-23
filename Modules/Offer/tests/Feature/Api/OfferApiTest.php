@@ -880,7 +880,7 @@ class OfferApiTest extends TestCase
         // la même chose pour supprimer une offre avec un formulaire »).
         $page = $this->asUser($user)->getJson("/api/v1/auth/me/menu/offer.{$mine->getKey()}")->assertOk()->json();
         $menu = collect($page['menu'])->keyBy('key');
-        $this->assertSame(['Voir la page publique', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
+        $this->assertSame(['Voir', "/offers/{$mine->getKey()}"], [$menu['public']['label'], $menu['public']['link']]);
         $this->assertSame(['Supprimer', 'offer.delete', true], [collect($page['data'])->last()['label'], collect($page['data'])->last()['form'], collect($page['data'])->last()['destructive']]);
     }
 

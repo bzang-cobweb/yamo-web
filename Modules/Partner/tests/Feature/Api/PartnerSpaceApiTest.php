@@ -149,11 +149,11 @@ class PartnerSpaceApiTest extends TestCase
         // Une seule étape : servie sans étapes, sans « Étape 1 sur 1 » (décision 2026-12-05-une-etape-sans-etapes).
         $this->assertSame([], $logo['steps']);
 
-        // Le menu ⋮ de la barre (décision 2026-12-05-page-partenaire-menu) : « Voir la page publique » seul ; plus de bouton
+        // Le menu ⋮ de la barre (décision 2026-12-05-page-partenaire-menu) : « Voir » seul ; plus de bouton
         // en bas. Pas de « Prolonger » en bas : affiché encore trois mois (décision 2026-12-05-page-partenaire-prolonger).
         $this->assertNull($page['footer']);
         $this->assertSame(['public'], array_column($page['menu'], 'key'));
-        $this->assertSame(['Voir la page publique', '/partners/'.$partner->getKey()], [$page['menu'][0]['label'], $page['menu'][0]['link']]);
+        $this->assertSame(['Voir', '/partners/'.$partner->getKey()], [$page['menu'][0]['label'], $page['menu'][0]['link']]);
         // « Supprimer », pour un administrateur : le dernier lien du contenu, en rouge, son formulaire en panneau (décision
         // 2026-12-16-supprimer-partenaire-dans-le-contenu).
         $remove = collect($page['data'])->firstWhere('key', 'remove');
@@ -161,7 +161,7 @@ class PartnerSpaceApiTest extends TestCase
         $delete = $this->asUser($admin)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertOk()->json('data');
         $this->assertSame(['Supprimer le partenaire', $partner->getTranslation('name', 'fr'), 'Supprimer', 'DELETE', true, 'back', true], [$delete['navigation_title'], $delete['navigation_subtitle'], $delete['submit']['label'], $delete['submit']['method'], $delete['submit']['destructive'], $delete['submit']['success']['action'], $delete['fit_content']]);
         $this->assertNotSame('', $delete['description']);
-        // Un compte rattaché sans être administrateur : « Voir la page publique » seul, ni « Supprimer », ni son formulaire.
+        // Un compte rattaché sans être administrateur : « Voir » seul, ni « Supprimer », ni son formulaire.
         $this->assertSame(['public'], array_column($this->asUser($helper)->getJson($menu)->assertOk()->json('menu'), 'key'));
         $this->assertNull(collect($this->asUser($helper)->getJson($menu)->json('data'))->firstWhere('key', 'remove'));
         $this->asUser($helper)->getJson('/api/v1/forms/partner.delete?record='.$partner->getKey())->assertForbidden();

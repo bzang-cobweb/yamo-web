@@ -323,7 +323,7 @@ return [
         'rating' => 'Note',
         'reviews' => '{0} aucun avis|{1} :count avis|[2,*] :count avis',
         'no_reviews' => 'Aucun avis',
-        'public' => 'Voir la page publique',
+        'public' => 'Voir',
         'extend' => "Prolonger l'abonnement",
         'choose' => 'Choisir un abonnement',
         'bookings' => 'Réservations',

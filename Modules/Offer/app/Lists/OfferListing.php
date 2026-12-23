@@ -365,7 +365,7 @@ class OfferListing extends Listing
             // 2026-12-02-mes-offres-adresse-vues et 2026-12-02-mes-offres-avis-favoris).
             ->detail($record->addressLine())
             // Toucher la carte ouvre sa page, comme celle d'un partenaire (décision 2026-12-05-page-offre) : « Informations »,
-            // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir la page publique », « Publier » ou
+            // « Calendrier », « Abonnement », « Statistiques », et dans son menu ⋮ « Voir », « Publier » ou
             // « Dépublier », « Supprimer ». La carte n'a plus de menu.
             ->link(OfferSpaceMenu::link($record));
 
