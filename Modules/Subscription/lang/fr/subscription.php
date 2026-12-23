@@ -227,6 +227,40 @@ return [
         'help_once_per_target' => "Coché, une annonce ou un partenaire qui l'a déjà eu ne le voit plus parmi les abonnements proposés.",
         'unique' => "Un abonnement de cette durée et de ce nombre d'annonces existe déjà pour ce type et ce pays.",
     ],
+    // Des jours ajoutés par l'équipe (contrat 2026-12-23-ajouter-des-jours-a-un-pack).
+    'days' => [
+        'title' => 'Jours ajoutés',
+        'count' => '{1} :count jour|[2,*] :count jours',
+        'added' => [
+            'pack' => "L'équipe :app a ajouté :days à « :title ».",
+            'partner' => "L'équipe :app a ajouté :days à l'abonnement de « :title ».",
+            'promotion' => "L'équipe :app a ajouté :days à la mise en avant « :kind » de « :title ».",
+        ],
+        'end' => [
+            'pack' => 'Il se termine maintenant le :date.',
+            'partner' => 'Il se termine maintenant le :date.',
+            'promotion' => 'Elle se termine maintenant le :date.',
+        ],
+        'restarted' => [
+            'pack' => "Il court de nouveau, jusqu'au :date.",
+            'partner' => "Il court de nouveau, jusqu'au :date.",
+            'promotion' => "Elle court de nouveau, jusqu'au :date.",
+        ],
+        'action' => 'Ajouter des jours',
+        'submit' => 'Ajouter',
+        'field' => 'Nombre de jours',
+        'ends' => 'Fin du pack',
+        'reason' => 'Motif',
+        'reason_help' => "Pour l'équipe seulement : le membre ne le voit pas.",
+        'paused' => 'en pause : ses jours restants suivront à la réactivation',
+        'to' => ':name sera prévenu par e-mail et SMS selon ses réglages, et dans la conversation du pack.',
+        'to_suspended' => ":name est suspendu : le message l'attendra dans la conversation du pack, sans e-mail ni SMS.",
+        'to_nobody' => 'Personne ne sera prévenu : aucun membre joignable ne gère ce pack.',
+        'done' => 'Jours ajoutés.',
+        'changed' => "Rien n'a été ajouté : ce pack a changé entre-temps. Vérifiez sa fin.",
+        'date' => 'Date',
+        'by' => 'Par',
+    ],
     'user_plural' => 'Abonnements membres',
     // Les packs d'annonces (contrat 2026-12-14-abonnements-packs).
     'pack' => [

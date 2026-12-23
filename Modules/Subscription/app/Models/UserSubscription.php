@@ -142,9 +142,9 @@ class UserSubscription extends Model
     }
 
     /**
-     * « Prolongé jusqu'au 16 janv. 2027 » : son pack finit après la période payée, ses jours de suspension rendus
+     * « Prolongé jusqu'au 16 janv. 2027 » : son pack finit après la période payée, ses jours de suspension rendus, ou des jours ajoutés par l'équipe
      * (décision 2026-12-22-fin-prolongee-au-back-office). Seulement sur le dernier abonnement du pack : la fin des
-     * précédents est dépassée par les achats suivants, pas par une suspension.
+     * précédents est dépassée par les achats suivants, pas par ces jours-là.
      */
     public function extendedUntilLabel(?string $locale = null): ?string
     {

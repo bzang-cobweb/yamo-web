@@ -29,11 +29,7 @@ final class PackReminderText
         if ($event === PackReminder::PAYMENT) {
             return $pending === null ? '' : (string) __(self::KEY.'payment.'.($pack->isPromotion() ? 'body_promotion' : 'body'), ['title' => self::name($pack, $locale), 'kind' => $pack->kindLabel($locale), ...self::payment($pending, $locale)], $locale);
         }
-        $kind = match (true) {
-            $pack->isPromotion() => 'promotion',
-            $pack->owner() !== null => 'partner',
-            default => 'pack',
-        };
+        $kind = self::kind($pack);
         $key = self::KEY.$event.'.';
 
         return implode(' ', array_filter([
@@ -53,8 +49,18 @@ final class PackReminderText
         ]));
     }
 
+    /** Ce dont parle un message : une mise en avant, l'abonnement d'un partenaire, ou un pack d'annonces. */
+    public static function kind(SubscriptionPack $pack): string
+    {
+        return match (true) {
+            $pack->isPromotion() => 'promotion',
+            $pack->owner() !== null => 'partner',
+            default => 'pack',
+        };
+    }
+
     /** Le titre de l'annonce ou du partenaire mis en avant, sinon le nom du pack. */
-    private static function name(SubscriptionPack $pack, string $locale): string
+    public static function name(SubscriptionPack $pack, string $locale): string
     {
         $promoted = $pack->promotedTarget();
 

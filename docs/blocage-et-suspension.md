@@ -142,7 +142,8 @@ nouvelle fin : « Prolongé jusqu'au 20 avr. 2027 ».
   une autre.
 - **Un compte supprimé** (et non suspendu) : ses packs courent toujours. Restauré, il ne retrouve que les jours qui restent.
   Ses annonces ont gardé leur place dans ses packs : elles s'affichent de nouveau dès que l'équipe les réactive.
-  Rien n'est remboursé automatiquement : l'équipe décide au cas par cas.
+  Rien n'est rendu ni remboursé automatiquement : l'équipe décide au cas par cas, et peut
+  [ajouter des jours](packs.md#suivre-un-pack-au-back-office) à chaque pack.
 
 ## La suite d'un signalement
 

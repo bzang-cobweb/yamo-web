@@ -224,6 +224,40 @@ return [
         'help_once_per_target' => 'When checked, an offer or partner that already had it no longer sees it among the subscriptions offered.',
         'unique' => 'A subscription of this duration and number of listings already exists for this type and country.',
     ],
+    // Des jours ajoutés par l'équipe (contrat 2026-12-23-ajouter-des-jours-a-un-pack).
+    'days' => [
+        'title' => 'Days added',
+        'count' => '{1} :count day|[2,*] :count days',
+        'added' => [
+            'pack' => 'The :app team has added :days to “:title”.',
+            'partner' => 'The :app team has added :days to the subscription of “:title”.',
+            'promotion' => 'The :app team has added :days to the “:kind” promotion of “:title”.',
+        ],
+        'end' => [
+            'pack' => 'It now ends on :date.',
+            'partner' => 'It now ends on :date.',
+            'promotion' => 'It now ends on :date.',
+        ],
+        'restarted' => [
+            'pack' => 'It is running again, until :date.',
+            'partner' => 'It is running again, until :date.',
+            'promotion' => 'It is running again, until :date.',
+        ],
+        'action' => 'Add days',
+        'submit' => 'Add',
+        'field' => 'Number of days',
+        'ends' => 'End of the pack',
+        'reason' => 'Reason',
+        'reason_help' => 'For the team only: the member does not see it.',
+        'paused' => 'paused: its remaining days will follow on reactivation',
+        'to' => ':name will be told by email and SMS according to their settings, and in the pack conversation.',
+        'to_suspended' => ':name is suspended: the message will wait in the pack conversation, without email or SMS.',
+        'to_nobody' => 'Nobody will be told: no reachable member manages this pack.',
+        'done' => 'Days added.',
+        'changed' => 'Nothing was added: this pack has changed in the meantime. Check its end date.',
+        'date' => 'Date',
+        'by' => 'By',
+    ],
     'user_plural' => 'Member subscriptions',
     'pack' => [
         // Sa page au back-office (contrat 2026-12-22-page-packs-back-office).

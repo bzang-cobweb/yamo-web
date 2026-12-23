@@ -168,6 +168,21 @@ grisé jusqu'au lendemain. Le message du matin ne part plus pour la même fin ou
 La fiche se consulte seulement : c'est son détenteur qui achète, renomme ou supprime un pack, dans l'app. Un pack en cours
 ne se supprime pas.
 
+**« Ajouter des jours »**, sur la fiche d'un pack, repousse sa fin sans paiement : un geste commercial, une erreur, les jours
+perdus d'un compte supprimé puis restauré. L'équipe saisit de 1 à 365 jours et un motif, que le membre ne voit pas ; la fenêtre
+montre la nouvelle fin et qui sera prévenu.
+
+| Le pack est… | Effet |
+|---|---|
+| en cours | sa fin est repoussée |
+| terminé | il repart aujourd'hui, pour ce nombre de jours |
+| en pause | il reste en pause ; ces jours s'ajoutent à ceux qui lui restaient |
+| jamais payé, d'un compte supprimé, une mise en avant dont l'annonce est supprimée | pas de bouton |
+
+Ce n'est pas un achat : les paiements ne changent pas. Le membre est prévenu, comme pour un abonnement validé ; suspendu, il le
+lit seulement dans le fil, à son retour. L'onglet **« Jours ajoutés »** garde la date, les fins, le motif et l'auteur. Des jours
+ajoutés ne se retirent pas.
+
 ### Les messages
 
 « Messages » ouvre toute la conversation du pack avec l'équipe ; chaque message porte la référence de l'abonnement dont il
@@ -179,7 +194,7 @@ message le fait repartir.
 
 ### Qui peut quoi
 
-| Droit | Voir les packs | Répondre aux messages, rappeler |
+| Droit | Voir les packs | Répondre aux messages, rappeler, ajouter des jours |
 |---|---|---|
 | Voir les abonnements | oui | non |
 | Voir et modifier les abonnements | oui | oui |

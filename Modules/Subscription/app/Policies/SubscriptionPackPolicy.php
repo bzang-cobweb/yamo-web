@@ -20,12 +20,12 @@ class SubscriptionPackPolicy
     use HasBeforeAbility { before as superAdminBefore; }
 
     /**
-     * Le super administrateur voit tous les packs et y répond, au back-office seulement : dans l'app, un pack reste à qui le
+     * Le super administrateur voit tous les packs, y répond et leur ajoute des jours, au back-office seulement : dans l'app, un pack reste à qui le
      * gère.
      */
     public function before(User $user, string $ability): ?bool
     {
-        return Filament::isServing() && in_array($ability, ['viewAny', 'view', 'reply'], true) ? $this->superAdminBefore($user, $ability) : null;
+        return Filament::isServing() && in_array($ability, ['viewAny', 'view', 'reply', 'addDays'], true) ? $this->superAdminBefore($user, $ability) : null;
     }
 
     public function viewAny(User $user): bool
@@ -42,6 +42,12 @@ class SubscriptionPackPolicy
     public function reply(User $user, SubscriptionPack $pack): bool
     {
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::UPDATE_SUBSCRIPTIONS);
+    }
+
+    /** Lui ajouter des jours (contrat 2026-12-23-ajouter-des-jours-a-un-pack) : qui valide les paiements. */
+    public function addDays(User $user, SubscriptionPack $pack): bool
+    {
+        return $this->reply($user, $pack);
     }
 
     /** Il s'achète dans l'app. */

@@ -7,9 +7,11 @@ use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
 use Modules\Subscription\Models\UserSubscription;
+use Modules\Subscription\Notifications\PackDaysAdded;
 use Modules\Subscription\Notifications\PackReminder;
 use Modules\Subscription\Notifications\SubscriptionNotification;
 use Modules\Subscription\Services\SubscriptionService;
+use Modules\Subscription\Support\PackDaysText;
 use Modules\Subscription\Support\PackReminderText;
 
 /**
@@ -86,6 +88,9 @@ trait HasSubscriptions
         // Un rappel du pack : « Bientôt terminé » (contrat 2026-12-22-rappels-de-fin-de-pack).
         if (in_array($step->event, PackReminder::EVENTS, true)) {
             return PackReminderText::title((string) $step->event);
+        }
+        if ($step->event === PackDaysAdded::EVENT) {
+            return PackDaysText::title();
         }
         $title = (string) __('subscription::subscription.notify.'.$step->event.'.title');
         $months = (int) ($step->data['months'] ?? 0);

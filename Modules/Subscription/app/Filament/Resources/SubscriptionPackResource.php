@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource\InfoLists\SubscriptionPackInfolist;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource\Pages\ListSubscriptionPacks;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource\Pages\ViewSubscriptionPack;
+use Modules\Subscription\Filament\Resources\SubscriptionPackResource\RelationManagers\AddedDaysRelationManager;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource\RelationManagers\SubscriptionsRelationManager;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource\Tables\SubscriptionPackTable;
 use Modules\Subscription\Models\SubscriptionPack;
@@ -83,7 +84,7 @@ class SubscriptionPackResource extends AbstractResource
 
     public static function getRelations(): array
     {
-        return [...self::$contents, SubscriptionsRelationManager::class];
+        return [...self::$contents, SubscriptionsRelationManager::class, AddedDaysRelationManager::class];
     }
 
     /**

@@ -224,6 +224,40 @@ return [
         'help_once_per_target' => 'Aktiviert: Ein Angebot oder Partner, der es schon hatte, sieht es nicht mehr unter den angebotenen Abonnements.',
         'unique' => 'Für diesen Typ und dieses Land gibt es bereits ein Abonnement dieser Dauer und Anzahl Angebote.',
     ],
+    // Des jours ajoutés par l'équipe (contrat 2026-12-23-ajouter-des-jours-a-un-pack).
+    'days' => [
+        'title' => 'Tage hinzugefügt',
+        'count' => '{1} :count Tag|[2,*] :count Tage',
+        'added' => [
+            'pack' => 'Das :app-Team hat „:title“ um :days verlängert.',
+            'partner' => 'Das :app-Team hat das Abonnement von „:title“ um :days verlängert.',
+            'promotion' => 'Das :app-Team hat die Hervorhebung „:kind“ von „:title“ um :days verlängert.',
+        ],
+        'end' => [
+            'pack' => 'Es endet jetzt am :date.',
+            'partner' => 'Es endet jetzt am :date.',
+            'promotion' => 'Sie endet jetzt am :date.',
+        ],
+        'restarted' => [
+            'pack' => 'Es läuft wieder, bis zum :date.',
+            'partner' => 'Es läuft wieder, bis zum :date.',
+            'promotion' => 'Sie läuft wieder, bis zum :date.',
+        ],
+        'action' => 'Tage hinzufügen',
+        'submit' => 'Hinzufügen',
+        'field' => 'Anzahl der Tage',
+        'ends' => 'Ende des Pakets',
+        'reason' => 'Grund',
+        'reason_help' => 'Nur für das Team: Das Mitglied sieht ihn nicht.',
+        'paused' => 'pausiert: Die restlichen Tage folgen bei der Reaktivierung',
+        'to' => ':name wird je nach Einstellungen per E-Mail und SMS sowie in der Unterhaltung des Pakets benachrichtigt.',
+        'to_suspended' => ':name ist gesperrt: Die Nachricht wartet in der Unterhaltung des Pakets, ohne E-Mail oder SMS.',
+        'to_nobody' => 'Niemand wird benachrichtigt: Kein erreichbares Mitglied verwaltet dieses Paket.',
+        'done' => 'Tage hinzugefügt.',
+        'changed' => 'Nichts wurde hinzugefügt: Dieses Paket hat sich inzwischen geändert. Prüfen Sie sein Ende.',
+        'date' => 'Datum',
+        'by' => 'Von',
+    ],
     'user_plural' => 'Abonnements der Mitglieder',
     'pack' => [
         // Sa page au back-office (contrat 2026-12-22-page-packs-back-office).

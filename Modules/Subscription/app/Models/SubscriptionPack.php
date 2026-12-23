@@ -98,7 +98,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         return $this->hasMany(UserSubscription::class);
     }
 
-    /** Son abonnement validé qui va le plus loin : sa fin est celle du pack, sauf jours rendus. @return HasOne<UserSubscription, $this> */
+    /** Son abonnement validé qui va le plus loin : sa fin est celle du pack, sauf jours rendus ou ajoutés par l'équipe. @return HasOne<UserSubscription, $this> */
     public function latestPeriod(): HasOne
     {
         return $this->hasOne(UserSubscription::class)->ofMany(
@@ -413,6 +413,48 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         }
         $this->save();
         $this->syncMembers();
+    }
+
+    /**
+     * Sa fin avec `$days` jours de plus : repoussée s'il court ou s'il est en pause ; fini, il repart aujourd'hui, compris dans
+     * ces jours (contrat 2026-12-23-ajouter-des-jours-a-un-pack).
+     */
+    public function endAfterDays(int $days): Carbon
+    {
+        return $this->isRunning() || $this->isPaused() ? $this->expires_at->copy()->addDays($days) : today()->addDays($days - 1);
+    }
+
+    /** L'allonge de `$days` jours, sans achat. */
+    public function addDays(int $days): void
+    {
+        $end = $this->endAfterDays($days);
+        if (! $this->isRunning() && ! $this->isPaused()) {
+            $this->starts_at = today();
+        }
+        $this->expires_at = $end;
+        $this->save();
+    }
+
+    /** Les jours ajoutés par l'équipe. @return HasMany<SubscriptionPackDays, $this> */
+    public function addedDays(): HasMany
+    {
+        return $this->hasMany(SubscriptionPackDays::class);
+    }
+
+    /**
+     * La personne à qui écrire à son sujet, une seule : celle du dernier abonnement si elle le gère encore, sinon la première ;
+     * jamais un compte supprimé, ni suspendu, sauf `$suspended` : à défaut d'une autre, elle le lira à son retour.
+     */
+    public function contact(bool $suspended = false): ?User
+    {
+        $owners = $this->subscriptionOwners()->reject(fn (User $owner): bool => $owner->trashed());
+        $reachable = $owners->filter(fn (User $owner): bool => $owner->hasPage());
+        if ($reachable->isEmpty() && $suspended) {
+            $reachable = $owners;
+        }
+        $buyer = (int) $this->subscriptions()->latest('id')->value('user_id');
+
+        return $reachable->first(fn (User $owner): bool => (int) $owner->getKey() === $buyer) ?? $reachable->first();
     }
 
     /**
