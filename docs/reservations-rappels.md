@@ -15,8 +15,8 @@ une réservation donnée. Son lien ouvre l'app au bon endroit.
 
 | Rappel | Quand | À qui | Ce qu'il dit | Où il mène |
 |---|---|---|---|---|
-| **Répondre avant l'échéance** | quand il reste douze heures ou moins pour répondre à une demande | l'annonceur | qu'une demande attend sa réponse, le temps qui reste, et qu'elle expirera sans réponse | la page de la réservation, pour accepter ou refuser |
-| **Demande expirée** | dès qu'une demande expire : son délai de réponse est passé, ou sa date est arrivée, sans réponse | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
+| **Répondre avant l'échéance** | quand il reste douze heures ou moins sur les 48 heures laissées pour répondre à une demande | l'annonceur | qu'une demande attend sa réponse, et le temps qui reste pour répondre | la page de la réservation, pour accepter ou refuser |
+| **Demande expirée** | dès qu'une demande expire : sa date est passée sans réponse (la fin du délai de réponse ne la fait pas expirer) | le client | que l'annonceur n'a pas répondu à temps, et qu'il peut faire une autre demande | la page de la réservation |
 | | | l'annonceur | qu'il n'a pas répondu à temps et que la demande a expiré | la page de la réservation |
 
 ## La veille

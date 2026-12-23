@@ -35,7 +35,6 @@ return [
     'review_edit_days' => "Délai de modification d'un avis",
     'hours' => 'heures',
     'cancel_notice_hours' => "Délai d'annulation d'une réservation",
-    'answer_hours' => 'Délai de réponse à une réservation',
     'help' => [
         'subscription_notify_user' => 'Ce compte du back-office reçoit les demandes d\'abonnement, les annulations et les messages des annonceurs au sujet de leurs abonnements, pour les pays sans compte ci-dessous. Vide : le premier super administrateur.',
         'partner_notify_user' => 'Ce compte du back-office est prévenu des ajouts, modifications et messages d\'un partenaire depuis l\'app, et des signalements, pour les pays sans compte ci-dessous. Vide : personne pour un partenaire, le premier super administrateur pour un signalement.',
@@ -46,7 +45,6 @@ return [
         'max_wishlists' => "Le nombre maximal de listes de favoris qu'un membre peut créer ; « Récemment consultés » ne compte pas. Atteint, le bouton « Créer une liste » disparaît. Vide : 10.",
         'review_edit_days' => "Le nombre de jours pendant lesquels un membre peut modifier son avis après l'avoir publié ; ensuite, il est figé. Vide : 14.",
         'cancel_notice_hours' => "Une réservation acceptée ne peut plus être annulée par le client à moins de ce nombre d'heures avant l'arrivée (ou la visite). 0 : jusqu'à la veille. Vide : 48.",
-        'answer_hours' => "L'annonceur a ce nombre d'heures, depuis l'envoi, pour accepter ou refuser une réservation ; sans réponse, elle expire. Fixé à l'envoi : un changement ne vaut que pour les nouvelles réservations. 0 : pas de délai, seule la date compte. Vide : 48.",
         'description' => "Présentation de l'application sur la page d'accueil, une par langue.",
         'extend_days' => "Combien de jours avant la fin d'affichage « Prolonger » apparaît, et le compte à rebours de la pastille commence (« expire dans 5 jours »). Il reste après la fin. Vide : 7.",
         'pack_ending_days' => "Combien de jours avant la fin d'un pack son détenteur reçoit le message « Bientôt terminé » (annonces, partenaire ou mise en avant). Vide : 3. Le jour même, un autre message part toujours ; 0 : seulement celui-là.",

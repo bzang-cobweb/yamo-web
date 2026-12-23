@@ -220,9 +220,9 @@ return [
         'sms_reference' => 'Ref. :reference',
         'answer_reminder' => [
             'subject' => 'Only :left left to answer :guest',
-            'body' => ':guest\'s booking for “:offer” (:period) is waiting for your answer. Without an answer within :left, it expires.',
+            'body' => ':guest\'s booking for “:offer” (:period) is waiting for your answer. You have :left to answer.',
             'button' => 'Answer',
-            'sms' => ':app: :guest\'s booking for “:offer” expires in :left without your answer. Answer in the app.',
+            'sms' => ':app: :guest\'s booking for “:offer” is waiting for your answer. You have :left to answer in the app.',
             'sent' => ':count answer reminder(s) sent.',
         ],
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).

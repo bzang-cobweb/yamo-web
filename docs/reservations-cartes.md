@@ -23,9 +23,9 @@ réservations de la période : « 3 réservations aujourd'hui », « 5 réservat
 
 ## Les repères communs
 
-- **Le statut** : en attente, acceptée, refusée, expirée (l'annonceur n'a pas répondu à temps, ou la date est passée
+- **Le statut** : en attente, acceptée, refusée, expirée (la date est passée
   sans réponse), annulée, terminée. « En attente » est en orange, « Acceptée » en vert, les autres en gris.
-- **Le délai de réponse** : quand un délai est fixé, une demande en attente indique à l'annonceur le temps qui lui reste
+- **Le délai de réponse**, 48 heures depuis l'envoi : une demande en attente indique à l'annonceur le temps qui lui reste
   pour répondre (« Répondre sous 6 h »), en orange ; sans délai, elle affiche « En attente ».
 - **L'échéance** : une réservation acceptée, pas encore terminée, indique où elle en est, en rouge. Pour un séjour :
   « Arrivée dans 5 jours », « Arrivée demain », « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui ». Pour une

@@ -220,9 +220,9 @@ return [
         'sms_reference' => 'Ref. :reference',
         'answer_reminder' => [
             'subject' => 'Nur noch :left, um :guest zu antworten',
-            'body' => 'Die Buchung von :guest für „:offer“ (:period) wartet auf Ihre Antwort. Ohne Antwort innerhalb von :left läuft sie ab.',
+            'body' => 'Die Buchung von :guest für „:offer“ (:period) wartet auf Ihre Antwort. Ihnen bleiben :left für die Antwort.',
             'button' => 'Antworten',
-            'sms' => ':app: Die Buchung von :guest für „:offer“ läuft in :left ohne Ihre Antwort ab. Antworten Sie in der App.',
+            'sms' => ':app: Die Buchung von :guest für „:offer“ wartet auf Ihre Antwort. Ihnen bleiben :left, um in der App zu antworten.',
             'sent' => ':count Antworterinnerung(en) gesendet.',
         ],
         // Le type « Réservation » du filtre des notifications (décision 2026-11-24-notifications-types-reservation-partenaire).

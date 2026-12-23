@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Services;
 
-use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
@@ -40,6 +39,9 @@ class BookingService
 
     /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
     public const REMINDER = 'reminder';
+
+    /** L'annonceur est attendu sous 48 heures : « Réponse attendue sous … » et son rappel ; la demande n'expire qu'à sa date. */
+    public const ANSWER_HOURS = 48;
 
     public function __construct(private readonly OfferAvailability $availability, private readonly StayPricing $pricing) {}
 
@@ -106,8 +108,8 @@ class BookingService
                 'discount' => $quote === null || $quote['discount'] <= 0 ? null : number_format($quote['discount'], 2, '.', ''),
                 'currency' => $unitPrice === null ? null : $offer->currency,
                 'status' => BookingStatusEnum::PENDING,
-                // L'échéance de réponse, fixée à l'envoi (décision 2026-12-10-delai-de-reponse) ; sans délai réglé, aucune.
-                'answer_due_at' => ($hours = Setting::answerHours()) > 0 ? now()->addHours($hours) : null,
+                // L'échéance de réponse, fixée à l'envoi (décisions 2026-12-10-delai-de-reponse et 2026-12-23-delai-de-reponse-fixe).
+                'answer_due_at' => now()->addHours(self::ANSWER_HOURS),
                 // L'adresse visible du demandeur, d'après le choix fait sur l'offre ; le propriétaire peut
                 // la changer ensuite (décision 2026-11-21-afficher-adresse).
                 'show_address' => $offer->show_address,

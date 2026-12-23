@@ -35,7 +35,6 @@ return [
     'review_edit_days' => 'Review editing period',
     'hours' => 'hours',
     'cancel_notice_hours' => 'Booking cancellation notice',
-    'answer_hours' => 'Booking answer deadline',
     'help' => [
         'subscription_notify_user' => 'This back-office account receives subscription requests, cancellations and messages from hosts about their subscriptions, for countries without an account below. Empty: the first super administrator.',
         'partner_notify_user' => 'This back-office account is notified when a partner is added, edited or writes from the app, and of reports, for countries without an account below. Empty: nobody for a partner, the first super administrator for a report.',
@@ -46,7 +45,6 @@ return [
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',
         'review_edit_days' => 'The number of days during which a member can edit their review after publishing it; after that, it is frozen. Empty: 14.',
         'cancel_notice_hours' => 'An accepted booking can no longer be cancelled by the guest less than this number of hours before arrival (or the visit). 0: until the day before. Empty: 48.',
-        'answer_hours' => 'The advertiser has this many hours, from sending, to accept or decline a booking; without an answer, it expires. Set when sent: a change only applies to new bookings. 0: no deadline, only the date counts. Empty: 48.',
         'description' => 'Introduction to the application on the home page, one per language.',
         'extend_days' => 'How many days before the end of display « Extend » appears, and the countdown of the tag starts (« expires in 5 days »). It stays after the end. Empty: 7.',
         'pack_ending_days' => 'How many days before the end of a pack its holder receives the « Ending soon » message (offers, partner or promotion). Empty: 3. Another message is always sent on the last day; 0: only that one.',

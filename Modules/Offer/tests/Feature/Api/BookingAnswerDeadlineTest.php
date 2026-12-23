@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
-use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Enums\RoleEnum;
@@ -66,18 +65,13 @@ class BookingAnswerDeadlineTest extends TestCase
         ]);
     }
 
-    public function test_the_deadline_is_set_when_sent_from_the_setting(): void
+    public function test_the_deadline_is_set_when_sent(): void
     {
         $guest = $this->member();
         $this->freezeTime();
 
-        // Sans réglage : 48 heures.
+        // Décision 2026-12-23-delai-de-reponse-fixe : 48 heures, sans réglage.
         $this->assertSame(now()->addHours(48)->getTimestamp(), $this->request($guest)->answer_due_at->getTimestamp());
-        Setting::query()->firstOrCreate([])->update(['answer_hours' => 24]);
-        $this->assertSame(now()->addHours(24)->getTimestamp(), $this->request($guest)->answer_due_at->getTimestamp());
-        // 0 : pas de délai, seule la date compte.
-        Setting::query()->firstOrCreate([])->update(['answer_hours' => 0]);
-        $this->assertNull($this->request($guest)->answer_due_at);
     }
 
     public function test_the_host_sees_the_time_left_and_the_request_expires_without_an_answer(): void
@@ -160,6 +154,12 @@ class BookingAnswerDeadlineTest extends TestCase
         // L'e-mail dit le temps qui reste.
         $mail = (new BookingAnswerReminder($booking->refresh()))->toMail($owner);
         $this->assertMatchesRegularExpression('/^Plus que 1[01] h pour répondre à /', $mail->subject);
+        // Pas d'expiration à cette échéance (décision 2026-12-19-expiration-a-la-date-seule) : ni l'e-mail ni le SMS n'en parlent.
+        $sms = (new BookingAnswerReminder($booking))->toSms($owner);
+        foreach ([$mail->introLines[0], $sms] as $text) {
+            $this->assertMatchesRegularExpression('/attend votre réponse\. Il vous reste 1[01] h pour répondre/', $text);
+            $this->assertStringNotContainsString('expire', $text);
+        }
     }
 
     public function test_an_answered_booking_is_never_reminded(): void
