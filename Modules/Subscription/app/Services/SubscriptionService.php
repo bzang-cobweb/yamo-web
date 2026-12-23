@@ -645,7 +645,7 @@ class SubscriptionService
         // 2026-12-08-conversations) ; le destinataire prévenu par e-mail ou SMS.
         $conversation = $this->conversation($subscription);
         if ($conversation !== null) {
-            app(MessageService::class)->send($conversation, $sender, $text, $recipient === null ? [] : [$recipient], data: ['subscription_id' => (int) $subscription->getKey(), 'from_team' => $fromTeam]);
+            app(MessageService::class)->send($conversation, $sender, $text, $recipient === null ? [] : [$recipient], alert: ! $fromTeam || $recipient?->hasPage() === true, data: ['subscription_id' => (int) $subscription->getKey(), 'from_team' => $fromTeam]);
         }
     }
 
@@ -660,10 +660,15 @@ class SubscriptionService
             ?? User::query()->whereHas('roles', fn ($roles) => $roles->where('name', RoleEnum::SUPER_ADMIN->value))->oldest('id')->first();
     }
 
-    /** Le propriétaire qui reçoit les réponses de l'équipe. */
+    /**
+     * Le propriétaire qui reçoit les étapes et les réponses de l'équipe : l'acheteur s'il le gère encore, sinon un autre ; un
+     * compte ni suspendu ni supprimé d'abord. À défaut, un suspendu, qui ne le lira que dans son fil, à son retour.
+     */
     private function ownerRecipient(UserSubscription $subscription): ?User
     {
         $owners = $subscription->target()?->subscriptionOwners() ?? collect();
+        $reachable = $owners->filter(fn (User $owner): bool => $owner->hasPage());
+        $owners = $reachable->isEmpty() ? $owners : $reachable;
 
         return $owners->first(fn (User $owner): bool => (int) $owner->getKey() === (int) $subscription->user_id) ?? $owners->first();
     }
@@ -671,13 +676,15 @@ class SubscriptionService
     /**
      * Une seule notification par étape (décision 2026-12-04-fil-abonnement-partenaire-a-part) : à celui qui a pris
      * l'abonnement s'il le gère encore, sinon au premier qui le gère ; son fil est un fil de groupe, que lisent tous
-     * ceux qui le gèrent.
+     * ceux qui le gèrent. Un compte suspendu : dans son fil seulement, sans e-mail ni SMS.
      */
     private function notify(UserSubscription $subscription, Subscribable $target, string $event): void
     {
         $recipient = $this->ownerRecipient($subscription);
         $this->recordStep($subscription, $event, $recipient);
-        $recipient?->notify(new SubscriptionNotification($subscription, $event));
+        if ($recipient?->hasPage() === true) {
+            $recipient->notify(new SubscriptionNotification($subscription, $event));
+        }
     }
 
     /**

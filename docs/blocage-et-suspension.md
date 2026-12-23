@@ -102,6 +102,9 @@ Aucun pack ne court pendant une suspension : il s'arrête, et reprend à la réa
 L'équipe n'a rien à choisir. Aucun message de suspension n'en parle au membre, puisqu'elle peut être définitive ; il
 le lit à la réactivation : « Vos packs reprennent là où ils s'étaient arrêtés. » Au back-office, un pack arrêté est dit « En pause ».
 
+Un paiement validé ou refusé pendant la suspension, ou une réponse de l'équipe, s'écrit seulement dans son fil, sans e-mail ni
+SMS. Pour un partenaire, un autre administrateur, s'il y en a un, reçoit ces messages à sa place.
+
 | Pack | Pendant la suspension | À la réactivation |
 |---|---|---|
 | Actif | en pause | reprend avec ses jours restants |
