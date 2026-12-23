@@ -128,8 +128,8 @@ deux. Seuls ceux qui gèrent le pack y lisent qu'ils peuvent le prolonger :
 
 Dans « Messages », la carte commence par « Abonnement · Rappel » tant que le rappel est le dernier message.
 
-Une demande impayée n'est jamais annulée d'office : l'équipe la valide ou la refuse. Le membre peut supprimer lui-même un
-premier pack impayé, et annuler une prolongation impayée.
+Une demande impayée n'est jamais annulée d'office tant que l'annonce ou le partenaire existe : l'équipe la valide ou la refuse. Le
+membre peut supprimer lui-même un premier pack impayé, et annuler une prolongation impayée.
 
 ### Ce qui arrive à l'annonce
 
@@ -137,7 +137,7 @@ premier pack impayé, et annuler une prolongation impayée.
 |---|---|---|
 | en brouillon, archivée ou désactivée par l'équipe | garde sa place, sans être affichée | gardées, sans effet tant qu'elle n'est pas publiée |
 | retirée du pack par le membre | sa place se libère | gardées, sans effet tant qu'elle n'est pas affichée |
-| supprimée | sa place se libère | perdues |
+| supprimée | sa place se libère | perdues ; un paiement en attente est refusé |
 
 **Changer le statut d'une annonce ne touche donc jamais à ses packs.** Republiée, ou réactivée par l'équipe, elle reprend tout
 si ses packs courent encore ; leur durée, elle, n'a pas cessé de courir. Une annonce archivée ou désactivée ne peut pas entrer
@@ -146,6 +146,12 @@ dans un pack, ni acheter ou prolonger une mise en avant.
 **Le compte du membre est supprimé** : ses packs courent toujours, sans pause. Une fois le compte
 [vidé](suppression-de-compte.md), packs et achats restent consultables au back-office, à son nom d'utilisateur ; ses demandes en
 attente sont refusées. Les packs d'un partenaire sont au partenaire : rien ne change.
+
+**Une annonce ou un partenaire supprimé avec un paiement en attente** : ce paiement est refusé au même moment, avec le motif
+« L'annonce a été supprimée. Si vous aviez déjà payé, contactez-nous. » (ou « Le partenaire… »). Cela vaut pour les mises en avant
+et l'abonnement d'un partenaire, que la suppression vienne du membre ou de l'équipe. Tous ceux qui lisent le fil sont prévenus.
+Un pack « Annonce » garde son paiement en attente : il sert aux autres annonces du membre. Restaurer l'annonce ou le partenaire ne
+remet pas le paiement : il faut refaire la demande.
 
 **Une mise en avant ne passe jamais à une autre annonce.** Le formulaire « Mettre à la une » ou « Mettre en vedette dans la
 région » le précise. Le propriétaire et le pays d'une annonce ne changent pas non plus une fois qu'elle est créée, même au

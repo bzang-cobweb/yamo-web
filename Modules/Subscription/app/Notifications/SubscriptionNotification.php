@@ -11,6 +11,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Lang;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\RetriesDelivery;
+use Modules\Subscription\Contracts\Subscribable;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Support\SubscribableTypes;
@@ -36,7 +37,11 @@ class SubscriptionNotification extends Notification implements ShouldQueue
     /** Une prolongation impayée annulée par un membre : aux autres et à l'équipe. */
     public const CANCELLED = 'cancelled';
 
-    public function __construct(public readonly UserSubscription $subscription, public readonly string $event, public readonly bool $forTeam = false)
+    /**
+     * `$deleted` : l'annonce ou le partenaire supprimé, que son pack ne retrouve plus quand la file envoie (relu même en
+     * corbeille).
+     */
+    public function __construct(public readonly UserSubscription $subscription, public readonly string $event, public readonly bool $forTeam = false, public readonly ?Model $deleted = null)
     {
         $this->afterCommit();
     }
@@ -109,7 +114,8 @@ class SubscriptionNotification extends Notification implements ShouldQueue
         $target = $subscription->target();
         // Un abonnement de mise en avant : le titre de son annonce (décision 2026-12-18-mise-en-avant-terme-abonnement).
         $promoted = $target instanceof SubscriptionPack ? $target->promotedTarget() : null;
-        $title = ($promoted ?? $target)?->subscriptionTitle($locale) ?? '';
+        $named = $this->deleted instanceof Subscribable ? $this->deleted : ($promoted ?? $target);
+        $title = $named?->subscriptionTitle($locale) ?? '';
         $replace = [
             'title' => $title,
             'duration' => trans_choice('subscription::subscription.months', $subscription->months, ['count' => $subscription->months], $locale),

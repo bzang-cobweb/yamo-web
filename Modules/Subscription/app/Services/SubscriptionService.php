@@ -583,18 +583,43 @@ class SubscriptionService
         return $subscription;
     }
 
-    /** Refuse `$subscription` avec le motif `$reason` : ses propriétaires prévenus. Déjà traité : rien. */
-    public function refuse(UserSubscription $subscription, ?User $by, string $reason): UserSubscription
+    /**
+     * L'annonce ou le partenaire `$target` est supprimé : les paiements en attente de ses packs à lui (l'abonnement d'un
+     * partenaire, les mises en avant) sont refusés, leurs lecteurs prévenus. Un pack d'annonces n'est pas à l'annonce : il sert
+     * aux autres, rien ne change (décision 2026-12-23-suppression-refuse-le-paiement).
+     */
+    public function refuseForDeleted(Model&Subscribable $target): void
     {
-        return DB::transaction(function () use ($subscription, $by, $reason): UserSubscription {
+        $types = app(SubscribableTypes::class);
+        $kind = $types->typeOf($target);
+        foreach ($types->models() as $type => $model) {
+            $key = $target instanceof $model ? $target->getAttribute($types->column($type)) : null;
+            $pack = $key === null ? null : SubscriptionPack::query()->where('type', $type)->find($key);
+            if ($pack === null || (! $pack->isOwned() && ! $pack->isPromotion())) {
+                continue;
+            }
+            $reason = (string) __('subscription::subscription.target_deleted.'.$kind, [], $pack->contact(suspended: true)?->preferredLocale());
+            foreach ($pack->pendingSubscriptions()->get() as $subscription) {
+                $this->refuse($subscription, null, $reason, $target);
+            }
+        }
+    }
+
+    /**
+     * Refuse `$subscription` avec le motif `$reason` : ses propriétaires prévenus. Déjà traité : rien. `$deleted` : ce qu'il
+     * payait, en cours de suppression, que l'alerte nomme encore.
+     */
+    public function refuse(UserSubscription $subscription, ?User $by, string $reason, ?Model $deleted = null): UserSubscription
+    {
+        return DB::transaction(function () use ($subscription, $by, $reason, $deleted): UserSubscription {
             // Relu verrouillé, comme une validation.
             $subscription->setRawAttributes(UserSubscription::query()->lockForUpdate()->findOrFail($subscription->getKey())->getAttributes(), true);
 
-            return $this->refuseLocked($subscription, $by, $reason);
+            return $this->refuseLocked($subscription, $by, $reason, $deleted);
         });
     }
 
-    private function refuseLocked(UserSubscription $subscription, ?User $by, string $reason): UserSubscription
+    private function refuseLocked(UserSubscription $subscription, ?User $by, string $reason, ?Model $deleted): UserSubscription
     {
         if (! $subscription->isPending()) {
             return $subscription;
@@ -608,7 +633,7 @@ class SubscriptionService
         ]);
         $target = $subscription->target();
         if ($target !== null) {
-            $this->notify($subscription, SubscriptionNotification::REFUSED);
+            $this->notify($subscription, SubscriptionNotification::REFUSED, deleted: $deleted);
         }
 
         return $subscription;
@@ -684,11 +709,11 @@ class SubscriptionService
      * suspendu : dans son fil seulement.
      * `$except` : celui qui annule n'est pas averti ; celui qui demande l'est, pour savoir comment payer.
      */
-    private function notify(UserSubscription $subscription, string $event, ?User $except = null): void
+    private function notify(UserSubscription $subscription, string $event, ?User $except = null, ?Model $deleted = null): void
     {
         $this->recordStep($subscription, $event, $subscription->pack?->threadReaders());
         $readers = $subscription->pack?->reachableReaders()->reject(fn (User $reader): bool => $except !== null && $reader->is($except)) ?? collect();
-        $readers->each(fn (User $reader) => $reader->notify(new SubscriptionNotification($subscription, $event)));
+        $readers->each(fn (User $reader) => $reader->notify(new SubscriptionNotification($subscription, $event, deleted: $deleted)));
 
         $team = self::toldTeam($subscription, $event);
         if ($team === null || $team->is($except) || (int) $team->getKey() === (int) $subscription->user_id || $readers->contains(fn (User $reader): bool => $reader->is($team))) {

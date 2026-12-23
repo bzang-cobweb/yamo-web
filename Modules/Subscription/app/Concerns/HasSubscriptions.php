@@ -8,6 +8,7 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Forms\SubscriptionMessageForm;
+use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Models\UserSubscription;
 use Modules\Subscription\Notifications\PackDaysAdded;
 use Modules\Subscription\Notifications\PackReminder;
@@ -33,6 +34,15 @@ trait HasSubscriptions
                 return;
             }
             app(SubscriptionService::class)->grantFreePlan($target);
+        });
+        // Supprimée, d'où que ce soit : ses paiements en attente sont refusés (décision
+        // 2026-12-23-suppression-refuse-le-paiement). Avant, tant que ses packs et leurs lecteurs se retrouvent.
+        static::deleting(function (self $target): void {
+            // Un pack supprimé l'est avec ses demandes ; effacée pour de bon, elle est déjà passée par la corbeille.
+            if ($target instanceof SubscriptionPack || (method_exists($target, 'isForceDeleting') && $target->isForceDeleting())) {
+                return;
+            }
+            app(SubscriptionService::class)->refuseForDeleted($target);
         });
     }
 

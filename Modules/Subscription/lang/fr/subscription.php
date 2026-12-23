@@ -4,6 +4,11 @@
 return [
     // Le motif d'une demande refusée parce que son compte est vidé.
     'account_deleted' => 'Le compte a été supprimé.',
+    // Le motif d'un paiement en attente refusé d'office.
+    'target_deleted' => [
+        'offer' => 'L\'annonce a été supprimée. Si vous aviez déjà payé, contactez-nous.',
+        'partner' => 'Le partenaire a été supprimé. Si vous aviez déjà payé, contactez-nous.',
+    ],
     'navigation_group' => 'Paiements',
     'label' => 'Abonnement',
     // Sur sa carte de « Messages », en attente de paiement (décision 2026-12-10-carte-abonnement-comme-fil).
