@@ -256,8 +256,9 @@ class OfferServiceProvider extends ModuleServiceProvider
             // 2026-12-16-pack-partenaire).
             fn ($query) => $query->where(fn ($about) => $about->whereIn('conversations.subject_type', [Conversation::typeOf(Booking::class), Conversation::typeOf(OfferQuestion::class), Conversation::typeOf(Offer::class)])
                 ->orWhere(fn ($pack) => $pack->where('conversations.subject_type', Conversation::typeOf(SubscriptionPack::class))->whereIn('conversations.subject_id', SubscriptionPack::query()->select('id')->whereIn('type', ['offer', ...Offer::PROMOTION_TYPES])))
-                // Le fil d'une annonce désactivée par l'équipe (contrat 2026-12-21-mesures-d-un-signalement).
-                ->orWhere(fn ($measure) => $measure->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->whereNotNull('offer_id')))),
+                // Le fil d'une annonce désactivée ou supprimée par l'équipe, même effacée depuis (contrats
+                // 2026-12-21-mesures-d-un-signalement et 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+                ->orWhere(fn ($measure) => $measure->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->where(fn ($about) => $about->whereNotNull('offer_id')->orWhereIn('kind', [MemberMeasure::OFFER_DEACTIVATED, MemberMeasure::OFFER_DELETED]))))),
             [
                 Conversation::TOPIC_BOOKING => [
                     'label' => fn (): string => (string) __('conversation::list.topics.booking'),

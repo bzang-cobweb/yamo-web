@@ -5,12 +5,15 @@ return [
     'kinds' => [
         'warning' => 'Avertissement',
         'offer_deactivated' => 'Annonce désactivée',
+        'offer_deleted' => 'Annonce supprimée',
         'suspended' => 'Compte suspendu',
         'closed' => 'Compte fermé',
     ],
     'status' => [
         'offer_deactivated' => 'Désactivée',
         'offer_deactivated_ended' => 'Réactivée',
+        'offer_deleted' => 'Supprimée',
+        'offer_deleted_ended' => 'Restaurée',
         'suspended' => 'Suspendu',
         'suspended_ended' => 'Réactivé',
         'closed' => 'Fermé',
@@ -29,6 +32,8 @@ return [
         // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
         'warning_direct' => "L'équipe Stay a constaté un manquement à nos règles sur votre compte : « :reason ».\n\n:rule\n\nSi cela se reproduit, votre compte pourra être suspendu ou fermé.",
         'offer_deactivated_direct' => "L'équipe Stay a constaté que votre annonce « :title » ne respecte pas nos règles : « :reason ».\n\n:rule\n\nElle est désactivée : elle n'est plus visible ni réservable. Vous pouvez la modifier ; seule l'équipe peut la remettre en ligne. Répondez ici une fois corrigée, ou pour vous expliquer.",
+        // Supprimée par l'équipe, sans règle citée (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+        'offer_deleted_without_report' => "L'équipe Stay a supprimé votre annonce « :title ». Elle n'est plus visible ni réservable.\n\nPour toute question, répondez ici.",
         'suspended_direct' => "Votre compte a été suspendu par l'équipe Stay pour manquement à nos règles : « :reason ».\n\n:rule\n\nPendant la suspension, votre profil et vos annonces ne sont plus visibles.",
         'closed_direct' => "L'équipe Stay a fermé votre compte pour manquement à nos règles : « :reason ».\n\n:rule\n\nVos annonces ne sont plus en ligne et vos réservations à venir ont été annulées. Vous ne pouvez plus vous connecter ni créer un nouveau compte.\n\nSi vous pensez qu'il s'agit d'une erreur, écrivez-nous à :contact dans les 30 jours.",
         'warning' => "Votre compte a été signalé à l'équipe Stay, qui a constaté un manquement à nos règles : « :reason ».\n\n:rule\n\nSi cela se reproduit, votre compte pourra être suspendu ou fermé.",
@@ -42,9 +47,14 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => "Elle garde sa place dans votre pack ; vous pouvez l'en retirer pour y mettre une autre annonce.",
+    // À la fin du message d'une annonce supprimée qui était mise en avant.
+    'promotion_lost' => "Sa mise en avant, payée jusqu'au :date, est perdue.",
+    'promotion_lost_paused' => 'Sa mise en avant, en pause pendant la suspension de votre compte, est perdue.',
     // La fin d'une mesure.
     'ended' => [
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'text' => 'Votre annonce « :title » est de nouveau en ligne.'],
+        // Restaurée par l'équipe : son nouveau statut.
+        'offer_deleted' => ['label' => 'Annonce restaurée', 'draft' => 'Votre annonce « :title » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été restaurée. Elle est archivée.', 'deactivated' => "Votre annonce « :title » a été restaurée. Elle reste désactivée par l'équipe."],
         'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', 'text_packs' => 'Votre compte est de nouveau actif. :packs Merci de respecter les règles de Stay.', 'packs' => '{1} Votre pack reprend là où il s\'était arrêté.|[2,*] Vos packs reprennent là où ils s\'étaient arrêtés.'],
         'closed' => ['label' => "Compte restauré par l'équipe", 'text' => "Votre compte a été restauré par l'équipe Stay."],
     ],
@@ -63,6 +73,7 @@ return [
         'warning' => "Avertissement de l'équipe Stay",
         'warning_offer' => 'Avertissement sur votre annonce « :title »',
         'offer_deactivated' => 'Votre annonce « :title » a été désactivée',
+        'offer_deleted' => 'Votre annonce « :title » a été supprimée',
         'suspended' => 'Votre compte Stay est suspendu',
         'closed' => 'Votre compte Stay a été fermé',
     ],
@@ -101,6 +112,7 @@ return [
     ],
     'confirm_deletion' => 'Le compte sera fermé et ses réservations à venir annulées.',
     'deactivated_offers' => 'Annonces désactivées par l\'équipe',
+    'deleted_offers' => "Annonces supprimées par l'équipe",
     'reactivate' => 'Réactiver',
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',

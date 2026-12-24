@@ -18,6 +18,22 @@ Une seule chose l'empêche : une réservation **acceptée, pas encore terminée*
   de suite une annonce qui pose problème, l'équipe a « Désactiver ». Elle peut aussi changer le statut à la main : aucune
   réservation n'est alors refusée.
 
+## Supprimée ou restaurée par l'équipe
+
+L'annonceur est prévenu, dans un fil « Annonce supprimée » de ses messages, avec un e-mail ou un SMS selon ses réglages. Il peut y
+répondre ; l'équipe lit et répond depuis « Messages », sur la page de l'annonce ou du compte. Le message ne cite aucune règle : pour une
+infraction, il y a « Désactiver ».
+
+| | L'annonceur |
+|---|---|
+| il l'a supprimée lui-même, ou c'est l'annonce de la personne de l'équipe qui agit | pas de message |
+| son compte est suspendu | dans le fil seulement, lu à son retour |
+| son compte est supprimé | pas de message |
+
+**Restaurée, une annonce publiée revient en brouillon** : à l'annonceur de la vérifier et de la republier. Archivée ou désactivée,
+elle garde son statut. Sa place de pack, sa mise en avant, les paiements et les réservations refusés ne reviennent pas ; pour
+compenser, l'équipe peut « Ajouter des jours » à un pack.
+
 ## Les demandes en attente
 
 Elles sont refusées en même temps que l'annonce est retirée : tout passe, ou rien. Le client est prévenu comme pour tout refus, avec

@@ -4,7 +4,6 @@ namespace Modules\Offer\Filament\Resources\OfferResource\Pages;
 
 use App\Filament\Pages\Concerns\HasRecordTitleBreadcrumbs;
 use Filament\Actions\Action;
-use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -86,7 +85,8 @@ class EditOffer extends EditRecord
             $this->measureMessagesAction(),
             // Avec une réservation acceptée : grisé, la raison au survol (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
             OfferResource::deleteAction()->authorizationTooltip(fn (Offer $record): bool => $record->hasAcceptedBookings()),
-            RestoreAction::make(),
+            // Le formulaire suit son nouveau statut : enregistré ensuite, il ne la republie pas.
+            OfferResource::restoreAction()->after(fn () => $this->refreshFormData(['status'])),
         ];
     }
 

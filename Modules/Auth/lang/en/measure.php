@@ -5,12 +5,15 @@ return [
     'kinds' => [
         'warning' => 'Warning',
         'offer_deactivated' => 'Listing deactivated',
+        'offer_deleted' => 'Listing deleted',
         'suspended' => 'Account suspended',
         'closed' => 'Account closed',
     ],
     'status' => [
         'offer_deactivated' => 'Deactivated',
         'offer_deactivated_ended' => 'Reactivated',
+        'offer_deleted' => 'Deleted',
+        'offer_deleted_ended' => 'Restored',
         'suspended' => 'Suspended',
         'suspended_ended' => 'Reactivated',
         'closed' => 'Closed',
@@ -27,6 +30,8 @@ return [
         // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
         'warning_direct' => "The Stay team found a breach of our rules on your account: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
         'offer_deactivated_direct' => "The Stay team found that your listing “:title” breaks our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
+        // Supprimée par l'équipe, sans règle citée (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+        'offer_deleted_without_report' => "The Stay team has deleted your listing “:title”. It is no longer visible or bookable.\n\nIf you have any questions, reply here.",
         'suspended_direct' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
         'closed_direct' => "The Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'warning' => "Your account was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
@@ -40,8 +45,13 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => 'It keeps its place in your pack; you can remove it from there to add another listing.',
+    // À la fin du message d'une annonce supprimée qui était mise en avant.
+    'promotion_lost' => 'Its promotion, paid until :date, is lost.',
+    'promotion_lost_paused' => 'Its promotion, paused while your account is suspended, is lost.',
     'ended' => [
         'offer_deactivated' => ['label' => 'Listing reactivated', 'text' => 'Your listing “:title” is online again.'],
+        // Restaurée par l'équipe : son nouveau statut.
+        'offer_deleted' => ['label' => 'Listing restored', 'draft' => 'Your listing “:title” has been restored. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been restored. It is archived.', 'deactivated' => 'Your listing “:title” has been restored. It remains deactivated by the team.'],
         'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack resumes where it stopped.|[2,*] Your packs resume where they stopped.'],
         'closed' => ['label' => 'Account restored by the team', 'text' => 'Your account was restored by the Stay team.'],
     ],
@@ -60,6 +70,7 @@ return [
         'warning' => 'Warning from the Stay team',
         'warning_offer' => 'Warning about your listing “:title”',
         'offer_deactivated' => 'Your listing “:title” has been deactivated',
+        'offer_deleted' => 'Your listing “:title” has been deleted',
         'suspended' => 'Your Stay account is suspended',
         'closed' => 'Your Stay account has been closed',
     ],
@@ -96,6 +107,7 @@ return [
     ],
     'confirm_deletion' => 'The account will be closed and its upcoming bookings cancelled.',
     'deactivated_offers' => 'Listings deactivated by the team',
+    'deleted_offers' => 'Listings deleted by the team',
     'reactivate' => 'Reactivate',
     'reactivated' => 'Listing reactivated.',
     'identifier_blocked' => 'This identifier cannot be used. For any question, write to us at :contact.',

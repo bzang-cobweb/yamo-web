@@ -45,6 +45,15 @@ return [
         'notice' => 'Gelöscht am :deleted. Endgültig entfernt ab dem :date, unwiderruflich.',
     ],
     'pending_refused' => '{1} 1 ausstehende Buchung wird abgelehnt und der Gast benachrichtigt.|[2,*] :count ausstehende Buchungen werden abgelehnt und die Gäste benachrichtigt.',
+    // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+    'team' => [
+        'owner_told' => 'Der Anbieter wird benachrichtigt.',
+        'owners_told' => 'Die Anbieter werden benachrichtigt.',
+        'promotions_lost' => '{1} 1 Angebot verliert seine Hervorhebung.|[2,*] :count Angebote verlieren ihre Hervorhebung.',
+        'restored_draft' => 'Es kommt als Entwurf zurück, ohne seine Hervorhebung.',
+        'restored_status' => 'Es kommt mit dem Status „:status“ zurück, ohne seine Hervorhebung.',
+        'restored_many' => 'Veröffentlichte Angebote kommen als Entwurf zurück, die anderen behalten ihren Status; keines erhält seine Hervorhebung zurück.',
+    ],
     'status_refuses' => 'Als Entwurf oder archiviert: :notice',
     'published_at' => 'Veröffentlicht am',
     'photos' => 'Fotos',
@@ -319,6 +328,7 @@ return [
         'remove_text' => 'Es erscheint nicht mehr in « Meine Angebote », in Suchen oder Favoriten: Niemand kann es mehr sehen oder buchen. Ist es in einem Paket, wird sein Platz frei. Sie können es nicht wiederherstellen.',
         'remove_archive' => 'Um es nur vorübergehend zu entfernen, archivieren Sie es stattdessen.',
         'remove_promotion' => 'Seine Hervorhebung, bezahlt bis :date, geht verloren.',
+        'remove_promotion_paused' => 'Seine Hervorhebung, pausiert während der Sperrung des Kontos, geht verloren.',
         'remove_title' => 'Angebot löschen',
         'remove' => 'Löschen',
         'remove_confirm' => 'Dieses Angebot löschen?',

@@ -71,6 +71,34 @@ final class MemberMeasureService
     }
 
     /**
+     * Le fil d'une annonce que l'équipe vient de supprimer (module Offer), sans règle citée ; `$note` : la mise en avant
+     * perdue. Un compte suspendu le lit à son retour, sans alerte (contrat
+     * 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+     */
+    public function offerDeleted(User $owner, int $offerId, ?User $by, string $note = ''): MemberMeasure
+    {
+        return $this->issue($owner, MemberMeasure::OFFER_DELETED, null, null, $by, alert: ! $owner->isSuspended(), offerId: $offerId, note: $note);
+    }
+
+    /**
+     * L'annonce restaurée par l'équipe, `$status` son statut : dans le fil de sa suppression, ou un nouveau quand
+     * l'annonceur l'avait supprimée lui-même.
+     */
+    public function offerRestored(User $owner, int $offerId, string $status, ?User $by): void
+    {
+        $measure = MemberMeasure::query()->where('offer_id', $offerId)->where('kind', MemberMeasure::OFFER_DELETED)->whereNull('ended_at')->latest('id')->first()
+            ?? MemberMeasure::query()->create(['user_id' => $owner->getKey(), 'kind' => MemberMeasure::OFFER_DELETED, 'offer_id' => $offerId, 'created_by' => $by?->getKey()]);
+        $locale = $owner->preferredLocale();
+        $this->end($measure, (string) __('auth::measure.ended.offer_deleted.'.$status, ['title' => (string) $measure->offerTitle($locale)], $locale), alert: ! $owner->isSuspended());
+    }
+
+    /** Restaurée sans rien dire à son annonceur (compte supprimé, ou la sienne) : son fil n'est plus ouvert pour autant. */
+    public function endOfferDeleted(int $offerId): void
+    {
+        MemberMeasure::query()->where('offer_id', $offerId)->where('kind', MemberMeasure::OFFER_DELETED)->whereNull('ended_at')->update(['ended_at' => now()]);
+    }
+
+    /**
      * Compte suspendu : son fil (lu à son retour) et l'alerte obligatoire, sans le motif interne. `$note` : ce que
      * deviennent ses réservations, à la fin des deux (contrat 2026-12-22-suspension-et-packs).
      */
@@ -168,7 +196,7 @@ final class MemberMeasureService
                 'created_by' => $by?->getKey(),
             ]);
             $locale = $member->preferredLocale();
-            $text = trim($this->issuedText($kind, $reason, $report !== null, $measure->offerTitle(), $locale)."\n\n".$note);
+            $text = trim($this->issuedText($kind, $reason, $report !== null, $measure->offerTitle($locale), $locale)."\n\n".$note);
             $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ISSUED, $text, null, [$member]);
             if ($alert) {
                 $member->notify(new MemberNotice($this->subject($measure, $locale), (string) __('auth::measure.notify.see_messages', [], $locale)));
@@ -178,15 +206,15 @@ final class MemberMeasureService
         });
     }
 
-    /** `$text` : à la place de son texte habituel. */
-    private function end(MemberMeasure $measure, ?string $text = null): void
+    /** `$text` : à la place de son texte habituel ; sans `$alert`, dans le fil seulement. */
+    private function end(MemberMeasure $measure, ?string $text = null, bool $alert = true): void
     {
         $measure->forceFill(['ended_at' => now()])->save();
         $member = $measure->user;
         $locale = $member?->preferredLocale();
-        $text ??= (string) __('auth::measure.ended.'.$measure->kind.'.text', ['title' => (string) $measure->offerTitle()], $locale);
+        $text ??= (string) __('auth::measure.ended.'.$measure->kind.'.text', ['title' => (string) $measure->offerTitle($locale)], $locale);
         $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ENDED, $text, null, $member === null ? [] : [$member]);
-        if ($member !== null && ! $member->trashed()) {
+        if ($alert && $member !== null && ! $member->trashed()) {
             $member->notify(new MemberNotice((string) __('auth::measure.ended.'.$measure->kind.'.label', [], $locale), $text));
         }
     }
@@ -216,7 +244,11 @@ final class MemberMeasureService
 
     private function subject(MemberMeasure $measure, ?string $locale): string
     {
-        $title = $measure->offerTitle();
+        $title = $measure->offerTitle($locale);
+        // L'annonce effacée depuis : son titre n'est plus que dans le fil.
+        if ($title === null && in_array($measure->kind, [MemberMeasure::OFFER_DEACTIVATED, MemberMeasure::OFFER_DELETED], true)) {
+            return $measure->kindLabel($locale);
+        }
         $key = $measure->kind.($measure->kind === MemberMeasure::WARNING && $title !== null ? '_offer' : '');
 
         return (string) __('auth::measure.subjects.'.$key, ['title' => (string) $title], $locale);

@@ -888,6 +888,30 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         return $count === 0 ? null : trans_choice('offer::offer.pending_refused', $count, ['count' => $count]);
     }
 
+    /** Son pack de mise en avant en cours, ou en pause pendant la suspension de son annonceur : celui qui finit le plus tard. */
+    public function heldPromotion(): ?SubscriptionPack
+    {
+        return collect([$this->featuredPack, $this->boostedPack])
+            ->filter(fn (?SubscriptionPack $pack): bool => $pack !== null && ($pack->isRunning() || $pack->isPaused()))
+            ->sortByDesc(fn (SubscriptionPack $pack): int => $pack->expires_at->getTimestamp())
+            ->first();
+    }
+
+    /**
+     * « Sa mise en avant, payée jusqu'au 17 janv. 2027, sera perdue. » ; en pause, sans sa date, qui reculera à la reprise ;
+     * `null` sans aucune.
+     */
+    public function promotionLossNotice(): ?string
+    {
+        $pack = $this->heldPromotion();
+
+        return match (true) {
+            $pack === null => null,
+            $pack->isPaused() => (string) __('offer::offer.space.remove_promotion_paused'),
+            default => (string) __('offer::offer.space.remove_promotion', ['date' => $pack->expires_at->copy()->locale(app()->getLocale())->isoFormat('ll')]),
+        };
+    }
+
     /** Supprimée : le jour à partir duquel elle est effacée pour de bon ; sinon `null`. */
     public function erasedFrom(): ?Carbon
     {

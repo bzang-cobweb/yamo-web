@@ -45,6 +45,15 @@ return [
         'notice' => 'Supprimée le :deleted. Effacée pour de bon à partir du :date, sans retour possible.',
     ],
     'pending_refused' => '{1} 1 réservation en attente sera refusée, et le client prévenu.|[2,*] :count réservations en attente seront refusées, et les clients prévenus.',
+    // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+    'team' => [
+        'owner_told' => "L'annonceur sera prévenu.",
+        'owners_told' => 'Les annonceurs seront prévenus.',
+        'promotions_lost' => '{1} 1 annonce perdra sa mise en avant.|[2,*] :count annonces perdront leur mise en avant.',
+        'restored_draft' => 'Elle reviendra en brouillon, sans sa mise en avant.',
+        'restored_status' => 'Elle reviendra avec le statut « :status », sans sa mise en avant.',
+        'restored_many' => 'Les annonces publiées reviendront en brouillon, les autres garderont leur statut ; aucune ne retrouvera sa mise en avant.',
+    ],
     'status_refuses' => 'En brouillon ou archivée : :notice',
     'published_at' => 'Publiée le',
     'photos' => 'Photos',
@@ -319,6 +328,7 @@ return [
         'remove_text' => 'Elle n\'apparaîtra plus dans « Mes annonces », les recherches ni les favoris : personne ne pourra plus la voir ni la réserver. Si elle est dans un pack, sa place se libère. Vous ne pourrez pas la récupérer.',
         'remove_archive' => 'Pour la retirer seulement un temps, archivez-la plutôt.',
         'remove_promotion' => 'Sa mise en avant, payée jusqu\'au :date, sera perdue.',
+        'remove_promotion_paused' => 'Sa mise en avant, en pause pendant la suspension du compte, sera perdue.',
         'remove_title' => 'Supprimer l\'annonce',
         'remove' => 'Supprimer',
         'remove_confirm' => 'Supprimer cette annonce ?',

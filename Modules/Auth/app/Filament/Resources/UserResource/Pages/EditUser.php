@@ -100,14 +100,14 @@ class EditUser extends EditRecord
     }
 
     /**
-     * « Messages » : ses fils d'avertissement et d'annonce désactivée, le plus récent en dernier ; la réponse, signée
+     * « Messages » : ses fils d'avertissement et d'annonce désactivée ou supprimée, le plus récent en dernier ; la réponse, signée
      * « Stay », va au plus récent (contrat 2026-12-21-mesures-sans-signalement).
      */
     private function measureMessagesAction(): Action
     {
         return MemberMeasureThread::action(
             fn (User $record): Collection => MemberMeasure::query()->where('user_id', $record->getKey())
-                ->whereIn('kind', [MemberMeasure::WARNING, MemberMeasure::OFFER_DEACTIVATED])->oldest('id')->get(),
+                ->whereIn('kind', MemberMeasure::ANSWERABLE)->oldest('id')->get(),
             fn (User $record): string => (string) $record->display_name,
         );
     }

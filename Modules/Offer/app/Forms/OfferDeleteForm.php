@@ -5,12 +5,10 @@ namespace Modules\Offer\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Offer;
-use Modules\Subscription\Models\SubscriptionPack;
 
 /**
  * « Supprimer l'offre » depuis sa page, dans un panneau à la hauteur de son contenu, comme pour un pack (« lien supprimer
@@ -88,21 +86,10 @@ final class OfferDeleteForm extends Form
         return implode("\n\n", array_filter([
             (string) __('offer::offer.space.remove_text'),
             $this->offer->pendingRefusalNotice(),
-            $this->promotionNotice(),
+            $this->offer->promotionLossNotice(),
             // Déjà archivée : rien à proposer de plus doux.
             $this->offer->status === OfferStatusEnum::ARCHIVED ? null : (string) __('offer::offer.space.remove_archive'),
         ]));
-    }
-
-    /** « Sa mise en avant, payée jusqu'au 17 janv. 2027, sera perdue. » : celle qui finit le plus tard. */
-    private function promotionNotice(): ?string
-    {
-        $end = collect([$this->offer?->featuredPack, $this->offer?->boostedPack])
-            ->filter(fn (?SubscriptionPack $pack): bool => $pack?->isRunning() === true)
-            ->map(fn (SubscriptionPack $pack): string => $pack->expires_at->toDateString())
-            ->max();
-
-        return $end === null ? null : (string) __('offer::offer.space.remove_promotion', ['date' => Carbon::parse($end)->locale(app()->getLocale())->isoFormat('ll')]);
     }
 
     private function isLocked(): bool

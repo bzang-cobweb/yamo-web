@@ -2,17 +2,25 @@
 
 namespace Modules\Offer\Filament\Resources;
 
+use Closure;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\CreateOffer;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\EditOffer;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\ListOffers;
@@ -22,6 +30,8 @@ use Modules\Offer\Filament\Resources\OfferResource\Schemas\OfferForm;
 use Modules\Offer\Filament\Resources\OfferResource\Tables\OfferTable;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\OfferModerationService;
+use Throwable;
 
 /**
  * Toutes les offres, avec les attributs du domaine actif et les photos.
@@ -49,18 +59,27 @@ class OfferResource extends AbstractOfferResource
 
     public static function getActions(): array
     {
-        return [EditAction::make(), self::deleteAction()];
+        return [EditAction::make(), self::deleteAction(), self::restoreAction()];
     }
 
     public static function getBulkActions(): array
     {
-        return [BulkActionGroup::make([self::deleteBulkAction()])];
+        return [BulkActionGroup::make([self::deleteBulkAction()]), self::restoreBulkAction()];
     }
 
-    /** « Supprimer » dit, avant de confirmer, les réservations en attente qui seront refusées, comme dans l'app. */
+    /**
+     * « Supprimer » dit, avant de confirmer, les réservations en attente refusées et la mise en avant perdue, comme dans
+     * l'app ; l'annonceur est prévenu (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+     */
     public static function deleteAction(): DeleteAction
     {
-        return DeleteAction::make()->modalDescription(fn (Offer $record): string => self::deleteDescription($record->pendingRefusalNotice()));
+        return DeleteAction::make()
+            ->modalDescription(fn (Offer $record): string => self::confirmation(
+                $record->pendingRefusalNotice(),
+                $record->promotionLossNotice(),
+                self::tellsOwner($record) ? __('offer::offer.team.owner_told') : null,
+            ))
+            ->using(fn (Offer $record): bool => app(OfferModerationService::class)->remove($record, self::teamMember()));
     }
 
     /** Par lot : seules comptent les annonces qui seront vraiment supprimées, pas celles que la policy garde. */
@@ -69,16 +88,86 @@ class OfferResource extends AbstractOfferResource
         return DeleteBulkAction::make()
             ->authorizeIndividualRecords('delete')
             ->modalDescription(function (DeleteBulkAction $action): string {
-                $offers = $action->getSelectedRecords()->filter(fn (Offer $offer): bool => Gate::allows('delete', $offer));
-                $count = Booking::query()->awaitingAnswer()->whereIn('offer_id', $offers->modelKeys())->count();
+                $offers = $action->getSelectedRecords()->filter(fn (Offer $offer): bool => ! $offer->trashed() && Gate::allows('delete', $offer));
+                $promoted = $offers->filter(fn (Offer $offer): bool => $offer->heldPromotion() !== null)->count();
 
-                return self::deleteDescription(Offer::pendingRefusalText($count));
-            });
+                return self::confirmation(
+                    Offer::pendingRefusalText(Booking::query()->awaitingAnswer()->whereIn('offer_id', $offers->modelKeys())->count()),
+                    $promoted === 0 ? null : trans_choice('offer::offer.team.promotions_lost', $promoted, ['count' => $promoted]),
+                    self::ownersTold($offers),
+                );
+            })
+            ->using(fn (DeleteBulkAction $action, Collection $records) => self::eachRecord($action, $records, fn (Offer $offer): bool => app(OfferModerationService::class)->remove($offer, self::teamMember())));
     }
 
-    private static function deleteDescription(?string $notice): string
+    /** « Restaurer » : une annonce publiée revient en brouillon, l'annonceur est prévenu (même contrat). */
+    public static function restoreAction(): RestoreAction
     {
-        return trim($notice.' '.__('filament-actions::modal.confirmation'));
+        return RestoreAction::make()
+            ->modalDescription(fn (Offer $record): string => self::confirmation(
+                in_array($record->status, [OfferStatusEnum::PUBLISHED, OfferStatusEnum::DRAFT], true)
+                    ? __('offer::offer.team.restored_draft')
+                    : __('offer::offer.team.restored_status', ['status' => $record->status->label()]),
+                self::tellsOwner($record) ? __('offer::offer.team.owner_told') : null,
+            ))
+            ->using(fn (Offer $record): bool => app(OfferModerationService::class)->restore($record, self::teamMember()));
+    }
+
+    public static function restoreBulkAction(): RestoreBulkAction
+    {
+        return RestoreBulkAction::make()
+            ->modalDescription(fn (RestoreBulkAction $action): string => self::confirmation(
+                __('offer::offer.team.restored_many'),
+                self::ownersTold($action->getSelectedRecords()->filter(fn (Offer $offer): bool => $offer->trashed())),
+            ))
+            ->using(fn (RestoreBulkAction $action, Collection $records) => self::eachRecord($action, $records, fn (Offer $offer): bool => app(OfferModerationService::class)->restore($offer, self::teamMember())));
+    }
+
+    /**
+     * Une par une : celle qui échoue est comptée comme telle, sans arrêter les autres.
+     *
+     * @param  Collection<int, Offer>  $records
+     * @param  Closure(Offer): bool  $do
+     */
+    private static function eachRecord(BulkAction $action, Collection $records, Closure $do): void
+    {
+        $records->each(function (Offer $offer) use ($action, $do): void {
+            try {
+                $do($offer) || $action->reportBulkProcessingFailure();
+            } catch (Throwable $exception) {
+                $action->reportBulkProcessingFailure();
+                report($exception);
+            }
+        });
+    }
+
+    private static function confirmation(?string ...$notices): string
+    {
+        return implode(' ', array_filter([...$notices, __('filament-actions::modal.confirmation')]));
+    }
+
+    /** @param  Collection<int, Offer>  $offers */
+    private static function ownersTold(Collection $offers): ?string
+    {
+        $told = $offers->filter(fn (Offer $offer): bool => self::tellsOwner($offer))->unique('user_id')->count();
+
+        return match ($told) {
+            0 => null,
+            1 => __('offer::offer.team.owner_told'),
+            default => __('offer::offer.team.owners_told'),
+        };
+    }
+
+    private static function tellsOwner(Offer $offer): bool
+    {
+        return OfferModerationService::tellsOwner($offer, self::teamMember());
+    }
+
+    private static function teamMember(): ?User
+    {
+        $by = Auth::user();
+
+        return $by instanceof User ? $by : null;
     }
 
     /**

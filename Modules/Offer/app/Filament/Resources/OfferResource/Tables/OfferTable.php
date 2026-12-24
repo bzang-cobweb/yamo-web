@@ -4,8 +4,6 @@ namespace Modules\Offer\Filament\Resources\OfferResource\Tables;
 
 use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\Locales;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -119,7 +117,7 @@ abstract class OfferTable
                     ),
                 TrashedFilter::make()->visible($withPack),
             ])
-            ->recordActions($withPack ? [...OfferResource::getActions(), RestoreAction::make()] : [])
-            ->toolbarActions($withPack ? [...OfferResource::getBulkActions(), RestoreBulkAction::make()] : []);
+            ->recordActions($withPack ? OfferResource::getActions() : [])
+            ->toolbarActions($withPack ? OfferResource::getBulkActions() : []);
     }
 }

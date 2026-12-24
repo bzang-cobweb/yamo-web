@@ -45,6 +45,15 @@ return [
         'notice' => 'Deleted on :deleted. Erased for good from :date, with no way back.',
     ],
     'pending_refused' => '{1} 1 pending booking will be declined, and the guest informed.|[2,*] :count pending bookings will be declined, and the guests informed.',
+    // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+    'team' => [
+        'owner_told' => 'The owner will be informed.',
+        'owners_told' => 'The owners will be informed.',
+        'promotions_lost' => '{1} 1 listing will lose its promotion.|[2,*] :count listings will lose their promotion.',
+        'restored_draft' => 'It will come back as a draft, without its promotion.',
+        'restored_status' => 'It will come back with the status “:status”, without its promotion.',
+        'restored_many' => 'Published listings will come back as drafts, the others will keep their status; none will get its promotion back.',
+    ],
     'status_refuses' => 'As a draft or archived: :notice',
     'published_at' => 'Published on',
     'photos' => 'Photos',
@@ -319,6 +328,7 @@ return [
         'remove_text' => 'It will no longer appear in « My listings », searches or favourites: no one will be able to see or book it. If it is in a pack, its place is freed. You will not be able to get it back.',
         'remove_archive' => 'To take it down only for a while, archive it instead.',
         'remove_promotion' => 'Its promotion, paid until :date, will be lost.',
+        'remove_promotion_paused' => 'Its promotion, paused while the account is suspended, will be lost.',
         'remove_title' => 'Delete the listing',
         'remove' => 'Delete',
         'remove_confirm' => 'Delete this offer?',

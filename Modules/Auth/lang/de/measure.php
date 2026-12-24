@@ -5,12 +5,15 @@ return [
     'kinds' => [
         'warning' => 'Verwarnung',
         'offer_deactivated' => 'Inserat deaktiviert',
+        'offer_deleted' => 'Inserat gelöscht',
         'suspended' => 'Konto gesperrt',
         'closed' => 'Konto geschlossen',
     ],
     'status' => [
         'offer_deactivated' => 'Deaktiviert',
         'offer_deactivated_ended' => 'Reaktiviert',
+        'offer_deleted' => 'Gelöscht',
+        'offer_deleted_ended' => 'Wiederhergestellt',
         'suspended' => 'Gesperrt',
         'suspended_ended' => 'Reaktiviert',
         'closed' => 'Geschlossen',
@@ -27,6 +30,8 @@ return [
         // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
         'warning_direct' => "Das Stay-Team hat bei Ihrem Konto einen Verstoß gegen unsere Regeln festgestellt: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
         'offer_deactivated_direct' => "Das Stay-Team hat festgestellt, dass Ihr Inserat „:title“ gegen unsere Regeln verstößt: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        // Supprimée par l'équipe, sans règle citée (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
+        'offer_deleted_without_report' => "Das Stay-Team hat Ihr Inserat „:title“ gelöscht. Es ist nicht mehr sichtbar und nicht buchbar.\n\nBei Fragen antworten Sie hier.",
         'suspended_direct' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'closed_direct' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'warning' => "Ihr Konto wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
@@ -40,8 +45,13 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => 'Es behält seinen Platz in Ihrem Paket; Sie können es daraus entfernen, um ein anderes Inserat hinzuzufügen.',
+    // À la fin du message d'une annonce supprimée qui était mise en avant.
+    'promotion_lost' => 'Seine Hervorhebung, bezahlt bis :date, ist verloren.',
+    'promotion_lost_paused' => 'Seine Hervorhebung, pausiert während der Sperrung Ihres Kontos, ist verloren.',
     'ended' => [
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
+        // Restaurée par l'équipe : son nouveau statut.
+        'offer_deleted' => ['label' => 'Inserat wiederhergestellt', 'draft' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist archiviert.', 'deactivated' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es bleibt vom Team deaktiviert.'],
         'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket läuft dort weiter, wo es angehalten wurde.|[2,*] Ihre Pakete laufen dort weiter, wo sie angehalten wurden.'],
         'closed' => ['label' => 'Konto vom Team wiederhergestellt', 'text' => 'Ihr Konto wurde vom Stay-Team wiederhergestellt.'],
     ],
@@ -60,6 +70,7 @@ return [
         'warning' => 'Verwarnung vom Stay-Team',
         'warning_offer' => 'Verwarnung zu Ihrem Inserat „:title“',
         'offer_deactivated' => 'Ihr Inserat „:title“ wurde deaktiviert',
+        'offer_deleted' => 'Ihr Inserat „:title“ wurde gelöscht',
         'suspended' => 'Ihr Stay-Konto ist gesperrt',
         'closed' => 'Ihr Stay-Konto wurde geschlossen',
     ],
@@ -96,6 +107,7 @@ return [
     ],
     'confirm_deletion' => 'Das Konto wird geschlossen und seine bevorstehenden Buchungen storniert.',
     'deactivated_offers' => 'Vom Team deaktivierte Inserate',
+    'deleted_offers' => 'Vom Team gelöschte Inserate',
     'reactivate' => 'Reaktivieren',
     'reactivated' => 'Inserat reaktiviert.',
     'identifier_blocked' => 'Diese Kennung kann nicht verwendet werden. Bei Fragen schreiben Sie uns an :contact.',

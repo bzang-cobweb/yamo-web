@@ -26,7 +26,7 @@ use Modules\Conversation\Services\ConversationService;
  * @property int|null $offer_id
  * @property string|null $reason
  * @property int|null $created_by
- * @property Carbon|null $ended_at annonce réactivée, compte réactivé ou restauré
+ * @property Carbon|null $ended_at annonce réactivée ou restaurée, compte réactivé ou restauré
  */
 class MemberMeasure extends Model implements Conversable
 {
@@ -38,7 +38,13 @@ class MemberMeasure extends Model implements Conversable
 
     public const OFFER_DEACTIVATED = 'offer_deactivated';
 
+    /** Supprimée par l'équipe (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe). */
+    public const OFFER_DELETED = 'offer_deleted';
+
     public const SUSPENDED = 'suspended';
+
+    /** Celles dont le fil accepte des messages, donc que l'équipe suit sur la fiche du compte. */
+    public const ANSWERABLE = [self::WARNING, self::OFFER_DEACTIVATED, self::OFFER_DELETED];
 
     public const CLOSED = 'closed';
 
@@ -80,10 +86,10 @@ class MemberMeasure extends Model implements Conversable
      * Le titre de l'annonce en cause ; la relation `offer` est déclarée par le module Offer (`resolveRelationUsing`), le
      * module Auth ne connaissant pas les annonces.
      */
-    public function offerTitle(): ?string
+    public function offerTitle(?string $locale = null): ?string
     {
         $offer = $this->offer_id === null ? null : $this->getRelationValue('offer');
-        $title = $offer === null ? null : (string) $offer->getTranslation('title', app()->getLocale());
+        $title = $offer === null ? null : (string) $offer->getTranslation('title', $locale ?? app()->getLocale());
 
         return $title ?: null;
     }
@@ -164,10 +170,10 @@ class MemberMeasure extends Model implements Conversable
         return false;
     }
 
-    /** Il peut répondre à un avertissement ou à une annonce désactivée, pour s'expliquer. */
+    /** Il peut répondre à un avertissement, ou à une annonce désactivée ou supprimée, pour s'expliquer. */
     public function acceptsMessages(string $topic): bool
     {
-        return $topic === self::TOPIC && in_array($this->kind, [self::WARNING, self::OFFER_DEACTIVATED], true);
+        return $topic === self::TOPIC && in_array($this->kind, self::ANSWERABLE, true);
     }
 
     public function conversationPage(string $topic, User $reader): array

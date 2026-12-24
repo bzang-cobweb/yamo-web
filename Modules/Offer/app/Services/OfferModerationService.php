@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberMeasureService;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
@@ -43,6 +44,82 @@ final class OfferModerationService implements MemberModeration
     public function reactivate(Offer $offer): void
     {
         $offer->forceFill(['status' => OfferStatusEnum::PUBLISHED, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivated_report_id' => null])->save();
+    }
+
+    /**
+     * Supprimée par l'équipe : son annonceur prévenu dans un fil, avec la suppression ou pas du tout (contrat
+     * 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe). Déjà supprimée : rien de plus.
+     */
+    public function remove(Offer $offer, ?User $by): bool
+    {
+        return DB::transaction(function () use ($offer, $by): bool {
+            if ($this->reread($offer)->trashed()) {
+                return true;
+            }
+            // Avant : la suppression la retire de ses mises en avant.
+            $locale = $offer->user?->preferredLocale();
+            $lost = self::promotionLost($offer, $locale);
+            if ($offer->delete() !== true) {
+                return false;
+            }
+            if (self::tellsOwner($offer, $by)) {
+                app(MemberMeasureService::class)->offerDeleted($offer->user, (int) $offer->getKey(), $by, $lost);
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Restaurée par l'équipe : publiée, elle revient en brouillon, à son annonceur de la vérifier et de la republier ; sinon
+     * son statut ne change pas. Il est prévenu. Pas supprimée : rien, une annonce en ligne le reste.
+     */
+    public function restore(Offer $offer, ?User $by): bool
+    {
+        return DB::transaction(function () use ($offer, $by): bool {
+            if (! $this->reread($offer)->trashed()) {
+                return true;
+            }
+            if ($offer->status === OfferStatusEnum::PUBLISHED) {
+                $offer->status = OfferStatusEnum::DRAFT;
+            }
+            if ($offer->restore() !== true) {
+                return false;
+            }
+            if (self::tellsOwner($offer, $by)) {
+                app(MemberMeasureService::class)->offerRestored($offer->user, (int) $offer->getKey(), $offer->status->value, $by);
+            } else {
+                app(MemberMeasureService::class)->endOfferDeleted((int) $offer->getKey());
+            }
+
+            return true;
+        });
+    }
+
+    /** L'annonceur apprend ce que l'équipe fait de son annonce : sauf si c'est la sienne, ou si son compte est supprimé. */
+    public static function tellsOwner(Offer $offer, ?User $by): bool
+    {
+        return $offer->user !== null && ! $offer->user->trashed() && $by?->is($offer->user) !== true;
+    }
+
+    /** « Sa mise en avant, payée jusqu'au 17 janv. 2027, est perdue. », ou en pause ; vide sans aucune. */
+    private static function promotionLost(Offer $offer, ?string $locale): string
+    {
+        $pack = $offer->heldPromotion();
+
+        return match (true) {
+            $pack === null => '',
+            $pack->isPaused() => (string) __('auth::measure.promotion_lost_paused', [], $locale),
+            default => (string) __('auth::measure.promotion_lost', ['date' => $pack->expires_at->copy()->locale($locale ?? app()->getLocale())->isoFormat('ll')], $locale),
+        };
+    }
+
+    /** Relue sous verrou : deux personnes de l'équipe qui agissent ensemble ne préviennent pas deux fois. */
+    private function reread(Offer $offer): Offer
+    {
+        Offer::query()->withoutGlobalScopes()->whereKey($offer->getKey())->lockForUpdate()->first();
+
+        return $offer->refresh();
     }
 
     public function canDeactivateReportedOffer(MemberReport $report): bool
