@@ -527,9 +527,8 @@ final class BookingSpaceMenu
 
     /**
      * « Laisser un avis » pour `$user`, selon la règle des avis : le séjour terminé, son avis pas encore donné (donné, il se
-     * modifie depuis son bloc, décision 2026-12-08-avis-bouton-tant-que-pas-donne) ; le propriétaire seulement une fois
-     * l'avis du membre donné (décision 2026-12-08-laisser-avis-apres-le-membre). Servi en bas de la page de la demande et
-     * dans le fil de ses avis (décision 2026-12-09-fil-avis-laisser-un-avis).
+     * modifie depuis son bloc, décision 2026-12-08-avis-bouton-tant-que-pas-donne) ; le propriétaire peut noter le premier
+     * (décision 2026-12-12-noter-le-client-en-premier). Servi dans « Avis à donner » ; pour un bouton, `reviewCardButton`.
      *
      * @return array{label: string, form: string, link: string}|null
      */
@@ -539,12 +538,23 @@ final class BookingSpaceMenu
     }
 
     /**
+     * Le bouton d'avis d'une carte, comme en bas de la page : chez le propriétaire, aucun tant qu'il peut encore inviter le
+     * client à donner le sien (décision 2026-12-24-un-seul-bouton-d-avis).
+     *
+     * @return array{label: string, form: string, link: string}|null
+     */
+    public function reviewCardButton(Booking $booking, User $user): ?array
+    {
+        return (int) $booking->host_id === (int) $user->getKey() && $booking->canInviteReview() ? null : $this->reviewButton($booking, $user);
+    }
+
+    /**
      * « Laisser un avis » sur la carte d'un séjour passé, quand `$user` peut le donner, selon la même règle que le bouton
      * de sa page ; ouvre le formulaire dans un panneau (décision 2026-12-12-laisser-un-avis-sur-les-cartes).
      */
     public function addReviewAction(ListItem $item, Booking $booking, ?User $user): ListItem
     {
-        $button = $user instanceof User ? $this->reviewButton($booking, $user) : null;
+        $button = $user instanceof User ? $this->reviewCardButton($booking, $user) : null;
         if ($button !== null) {
             $item->action($button['label'], 'primary', form: $button['form'], record: (string) $booking->getKey(), opensIn: 'sheet');
         }
@@ -620,10 +630,11 @@ final class BookingSpaceMenu
         } else {
             $review = $this->leaveReview($booking, $mine, $owner);
             $leave = $review === null ? null : $form($review['label'], $review['form']);
-            // Chez le propriétaire, « Inviter à donner un avis » d'abord, « Laisser votre avis » à côté (décision
-            // 2026-12-08-inviter-avis-prioritaire).
+            // Chez le propriétaire, un seul bouton : « Inviter à donner un avis » tant que le client peut l'être, « Laisser
+            // votre avis » ensuite ; avant, il note le client depuis le bloc « Votre avis » (décision
+            // 2026-12-24-un-seul-bouton-d-avis).
             $invite = $owner && $booking->canInviteReview() ? $form((string) __('offer::booking.invite_review.button'), BookingInviteReviewForm::name()) : null;
-            $footer = $invite === null ? $leave : [...$invite, ...($leave === null ? [] : ['secondary' => $leave])];
+            $footer = $invite ?? $leave;
         }
 
         // Pas de menu ⋮, ni chez le membre ni chez le propriétaire : « Voir l'offre » est dans l'en-tête, « Inviter à donner

@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-24-un-seul-bouton-d-avis.md
+
 # `2026-12-08` — Chez le propriétaire, « Inviter à donner un avis » passe avant « Laisser votre avis »
 
 - **Type** : décision

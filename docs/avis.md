@@ -17,7 +17,8 @@ tous deux obligatoires.
 | Où | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » |
 
 L'annonceur peut aussi **inviter** le client à donner son avis, depuis la page d'un séjour terminé, tant que le client
-ne l'a pas fait. Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation (voir les
+ne l'a pas fait. Il n'a alors que ce bouton en bas de la page, et aucun sur la carte : « Laisser votre avis » n'y apparaît qu'une
+fois l'avis du client donné. D'ici là, il peut noter le premier depuis le bloc « Votre avis » ou « Avis à donner ». Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation (voir les
 rappels des réservations).
 
 **Ce que devient l'annonce n'y change rien** : en brouillon, archivée, sans pack, supprimée ou même effacée, le séjour donne

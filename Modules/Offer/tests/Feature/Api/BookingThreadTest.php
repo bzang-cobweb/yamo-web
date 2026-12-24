@@ -747,11 +747,12 @@ class BookingThreadTest extends TestCase
         // pour le propriétaire ; « Inviter à donner un avis » dans son menu ⋮.
         $this->travel(10)->days();
         $this->assertSame(['Laisser un avis', 'offer.review', 'sheet'], [$footer($this->guest)['label'], $footer($this->guest)['form'], $footer($this->guest)['opens_in']]);
-        // Chez le propriétaire, tant que le membre n'a pas donné son avis : « Inviter à donner un avis », et « Laisser votre
-        // avis » à côté, il peut noter le premier (décisions 2026-12-08-inviter-avis-prioritaire et
-        // 2026-12-12-noter-le-client-en-premier).
+        // Chez le propriétaire, tant que le membre n'a pas donné son avis : « Inviter à donner un avis » seul ; il peut noter
+        // le premier depuis le bloc « Votre avis » (décision 2026-12-24-un-seul-bouton-d-avis).
         $this->assertSame(['Inviter à donner un avis', 'offer.booking.invite-review'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
-        $this->assertSame('Laisser votre avis', $footer($this->owner)['secondary']['label']);
+        $this->assertArrayNotHasKey('secondary', $footer($this->owner));
+        $past = collect($this->api($this->owner, 'GET', '/lists/offer.bookings.received?filter[period]=past')->assertOk()->json('data.items'))->firstWhere('id', (string) $booking->getKey());
+        $this->assertSame([[], ['Terminée']], [array_column($past['actions'] ?? [], 'label'), array_column($past['counters'], 'label')]);
         // Terminée : plus d'« Écrire » sur la page de sa conversation (décision 2026-12-08-notification-terminee-sans-ecrire).
         $this->assertSame([null, null], [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
         $this->assertSame([null, null], [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);

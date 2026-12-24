@@ -571,7 +571,9 @@ class Booking extends Model implements Conversable
     public function canInviteReview(): bool
     {
         // Un séjour seulement (décision 2026-12-07-invitations-avis-sejour), sans son avis (décision 2026-12-07-avis-par-sejour).
-        return $this->type === BookingTypeEnum::STAY && $this->isCompleted() && ! $this->offerReview()->exists();
+        return $this->type === BookingTypeEnum::STAY && $this->isCompleted()
+            // Déjà chargé par les listes : sans requête par carte.
+            && ! ($this->relationLoaded('offerReview') ? $this->offerReview !== null : $this->offerReview()->exists());
     }
 
     /**

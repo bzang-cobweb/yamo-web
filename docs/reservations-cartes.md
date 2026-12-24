@@ -49,7 +49,7 @@ La carte présente d'abord la personne, comme une conversation :
 | Sous le titre de la liste | le résumé du jour, sur les réservations acceptées : « 1 arrivée · 1 départ · 1 en cours · 1 visite » | — | — |
 | Pastille du statut | « En attente », « Acceptée »… | « En attente », « Acceptée », « Refusée », « Expirée »… | « Terminée », « Annulée », « Refusée »… |
 | Pastille d'échéance (acceptée) | « Arrivée aujourd'hui », « En cours », « Départ aujourd'hui », « Visite aujourd'hui » | « Arrivée demain », « Arrivée dans 5 jours », « Visite dans 3 jours »… | — |
-| Bouton | — | — | « Laisser votre avis », quand l'avis peut être donné ; la pastille « Terminée » s'efface alors |
+| Bouton | — | — | « Laisser votre avis », une fois l'avis du client donné ; la pastille « Terminée » s'efface alors |
 
 ## Depuis une offre
 

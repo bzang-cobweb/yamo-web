@@ -283,7 +283,7 @@ class ReceivedBookingListing extends Listing
         $reader = $this->user instanceof User ? $this->user : null;
         // « Laisser votre avis » sur la carte : sans la pastille « Terminée », qui le dit déjà (décision
         // 2026-12-12-avis-sans-pastille-terminee).
-        $reviewable = $reader !== null && app(BookingSpaceMenu::class)->reviewButton($record, $reader) !== null;
+        $reviewable = $reader !== null && app(BookingSpaceMenu::class)->reviewCardButton($record, $reader) !== null;
         $item = OfferRequestItem::make($record, $locale, $reader, withStatus: ! $reviewable, withOfferTitle: $this->withOfferTitle)
             // La page de la demande, avec sa discussion (décision 2026-12-07-page-demande).
             ->link(BookingSpaceMenu::link($record))

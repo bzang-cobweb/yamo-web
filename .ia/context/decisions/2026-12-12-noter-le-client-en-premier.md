@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-24-un-seul-bouton-d-avis.md
+
 # `2026-12-12` — L'annonceur peut noter le client en premier ; chacun lit l'avis de l'autre une fois le sien donné
 
 Remplace : 2026-12-08-laisser-avis-apres-le-membre.md
