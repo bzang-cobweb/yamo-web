@@ -234,6 +234,15 @@ class OfferRemovalTest extends TestCase
         $pending = $this->booking(BookingStatusEnum::PENDING);
 
         Livewire::test(EditOffer::class, ['record' => $locked->getKey()])->assertActionDisabled(DeleteAction::class);
+        // La confirmation dit les demandes qui seront refusées ; par lot, sans celles de l'annonce gardée.
+        $this->offer = $locked;
+        $this->booking(BookingStatusEnum::PENDING);
+        $this->offer = $free;
+        $notice = (string) Offer::pendingRefusalText(1);
+        Livewire::test(EditOffer::class, ['record' => $free->getKey()])->mountAction(DeleteAction::class)->assertMountedActionModalSee($notice);
+        Livewire::test(ListOffers::class)->mountAction(TestAction::make(DeleteAction::class)->table($free))->assertMountedActionModalSee($notice);
+        Livewire::test(ListOffers::class)->selectTableRecords([$locked->getKey(), $free->getKey()])
+            ->mountAction(TestAction::make(DeleteBulkAction::class)->table()->bulk())->assertMountedActionModalSee($notice);
         // Par lot : l'une est supprimée, l'autre gardée.
         Livewire::test(ListOffers::class)->selectTableRecords([$locked->getKey(), $free->getKey()])->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
         $this->assertNotSoftDeleted($locked);

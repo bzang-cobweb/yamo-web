@@ -879,6 +879,12 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         // Déjà compté par la liste (`withCount`).
         $count = (int) ($this->attributes['pending_bookings_count'] ?? $this->bookings()->awaitingAnswer()->count());
 
+        return self::pendingRefusalText($count);
+    }
+
+    /** La même phrase, pour un nombre de réservations déjà compté (suppression par lot). */
+    public static function pendingRefusalText(int $count): ?string
+    {
         return $count === 0 ? null : trans_choice('offer::offer.pending_refused', $count, ['count' => $count]);
     }
 
