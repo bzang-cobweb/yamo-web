@@ -207,8 +207,11 @@ class BookingResource extends JsonResource
      */
     private function stay(Booking $booking, string $locale): array
     {
-        $deposit = is_numeric($value = $booking->listing()->detail('deposit')) ? (float) $value : 0.0;
-        $money = fn (float $amount): string => Number::currency($amount, (string) $booking->currency, $locale);
+        $offer = $booking->listing();
+        $deposit = is_numeric($value = $offer->detail('deposit')) ? (float) $value : 0.0;
+        // Sans prix figé, pas de devise figée non plus : celle du pays de l'annonce, sinon la caution s'écrit en dollars.
+        $currency = (string) ($booking->currency ?? $offer->currency);
+        $money = fn (float $amount): string => Number::currency($amount, $currency, $locale);
 
         return [
             // La réduction à la semaine ou au mois, figée à l'envoi (décision 2026-12-11-reductions-semaine-mois).

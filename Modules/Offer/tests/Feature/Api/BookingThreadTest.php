@@ -94,6 +94,15 @@ class BookingThreadTest extends TestCase
         return (int) $booking->conversation(Conversation::TOPIC_BOOKING)->participants()->newPivotQuery()->where('user_id', $user->getKey())->value('unread_count');
     }
 
+    public function test_a_stay_without_a_frozen_price_writes_its_deposit_in_the_currency_of_the_country(): void
+    {
+        $booking = $this->request(3);
+        $booking->forceFill(['unit_price' => null, 'total' => null, 'currency' => null])->save();
+        $price = collect($this->api($this->owner, 'GET', '/auth/me/menu/booking.'.$booking->getKey())->assertOk()->json('data'))->firstWhere('key', 'group-price');
+        $this->assertStringContainsString('FCFA', json_encode($price, JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('$', json_encode($price, JSON_UNESCAPED_UNICODE));
+    }
+
     public function test_one_conversation_per_request_and_the_whole_follow_up_on_both_sides(): void
     {
         $this->travelTo(now()->setTime(9, 0));
