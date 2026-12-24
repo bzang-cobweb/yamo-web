@@ -101,6 +101,16 @@ The advertiser also chooses whether or not to show the dates when the housing is
 
 You alone are responsible for your listings.
 
+### Removing a listing
+
+You can delete your listing, archive it or move it back to draft at any time, unless it has an accepted booking that has not ended.
+
+- Pending requests are then declined, and the members concerned are told.
+- Completed bookings stay in the history of both members, with their conversation and their reviews. A completed stay can still be reviewed.
+- A deleted listing cannot be recovered from the app.
+
+Section 11 explains what happens to its pack and its promotion.
+
 ## 8. Requests, messages and contact details
 
 A member can send a booking or viewing request for an offer. Members can exchange messages about an offer.
@@ -180,6 +190,8 @@ If you do not comply with these terms or with the law, :app may:
 - delete your account.
 
 :app may also act in this way to protect other members or to comply with a legal obligation.
+
+If :app deactivates or deletes one of your listings, you are told in your messages, where you can reply.
 
 ### If your account is suspended
 

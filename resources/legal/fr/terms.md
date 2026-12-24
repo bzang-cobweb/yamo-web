@@ -101,6 +101,16 @@ L'annonceur choisit aussi de montrer ou non les dates où le logement est occup�
 
 Vous êtes seul responsable de vos annonces.
 
+### Retirer une annonce
+
+Vous pouvez supprimer votre annonce, l'archiver ou la repasser en brouillon à tout moment, sauf si elle a une réservation acceptée qui n'est pas terminée.
+
+- Les demandes en attente sont alors refusées, et les membres concernés sont prévenus.
+- Les réservations terminées restent dans l'historique des deux membres, avec leur conversation et leurs avis. Un séjour terminé peut encore recevoir un avis.
+- Une annonce supprimée ne peut pas être récupérée depuis l'application.
+
+Ce que deviennent son pack et sa mise en avant est expliqué à la section 11.
+
 ## 8. Demandes, messages et coordonnées
 
 Un membre peut envoyer une demande de réservation ou de visite pour une offre. Les membres peuvent échanger des messages au sujet d'une offre.
@@ -180,6 +190,8 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 - supprimer votre compte.
 
 :app peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
+
+Si :app désactive ou supprime une de vos annonces, vous en êtes prévenu dans vos messages, où vous pouvez répondre.
 
 ### Si votre compte est suspendu
 

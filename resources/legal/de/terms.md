@@ -101,6 +101,16 @@ Der Anbieter entscheidet auch, ob die Tage angezeigt werden, an denen die Unterk
 
 Sie allein sind für Ihre Inserate verantwortlich.
 
+### Ein Inserat entfernen
+
+Sie können Ihr Inserat jederzeit löschen, archivieren oder wieder zum Entwurf machen, außer wenn es eine angenommene Buchung hat, die noch nicht beendet ist.
+
+- Offene Anfragen werden dann abgelehnt, und die betroffenen Mitglieder werden benachrichtigt.
+- Beendete Buchungen bleiben im Verlauf beider Mitglieder, mit ihrer Unterhaltung und ihren Bewertungen. Ein beendeter Aufenthalt kann weiterhin bewertet werden.
+- Ein gelöschtes Inserat kann in der App nicht wiederhergestellt werden.
+
+Was mit seinem Paket und seiner Hervorhebung geschieht, steht in Abschnitt 11.
+
 ## 8. Anfragen, Nachrichten und Kontaktdaten
 
 Ein Mitglied kann für ein Angebot eine Buchungs- oder Besichtigungsanfrage senden. Mitglieder können Nachrichten zu einem Angebot austauschen.
@@ -180,6 +190,8 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 - Ihr Konto löschen.
 
 :app kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
+
+Wenn :app eines Ihrer Inserate deaktiviert oder löscht, werden Sie in Ihren Nachrichten benachrichtigt und können dort antworten.
 
 ### Wenn Ihr Konto gesperrt wird
 
