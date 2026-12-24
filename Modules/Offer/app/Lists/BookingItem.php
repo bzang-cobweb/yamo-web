@@ -24,9 +24,9 @@ final class BookingItem
      */
     public static function make(Booking $booking, string $locale, bool $withGuest = false, bool $mine = false, bool $withStatus = true, bool $offerTitleFirst = false): ListItem
     {
-        // Sa copie de l'annonce ; la photo seule vient de l'annonce, si elle existe encore.
+        // Sa copie de l'annonce ; la photo seule vient de l'annonce, sinon l'image par défaut.
         $offer = $booking->listing();
-        $photo = MediaUrl::onRequestHost($booking->offer?->photoUrl('list'));
+        $photo = MediaUrl::onRequestHost($booking->photoUrl());
         $built = app(DomainRegistry::class)->require()->itemTitle($offer) ?? (string) $offer->getTranslation('title', $locale);
         $subtitle = implode(' · ', array_filter([
             $withGuest ? (string) $booking->user->display_name : null,

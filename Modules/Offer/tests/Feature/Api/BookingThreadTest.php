@@ -843,7 +843,7 @@ class BookingThreadTest extends TestCase
         // En cartes, avec leur cadre (décision 2026-12-10-avis-en-cartes).
         $this->assertSame(['review', true], [$given[0]['layout'], $given[0]['framed']]);
         // La photo de l'offre en tête (décision 2026-12-12-vos-avis-photo).
-        $this->assertSame(MediaUrl::onRequestHost($booking->offer->photoUrl('list')), $given[0]['image']);
+        $this->assertSame(MediaUrl::onRequestHost($booking->photoUrl()), $given[0]['image']);
         // Et le cœur des favoris, comme « Avis à donner ».
         $this->assertFalse($given[0]['favorite']['active']);
         // L'offre ; « Séjour du … » dessous ; la note et la date ; le texte (décision 2026-12-10-vos-avis-carte).

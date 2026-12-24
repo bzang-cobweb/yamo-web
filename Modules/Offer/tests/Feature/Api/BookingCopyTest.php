@@ -145,6 +145,10 @@ class BookingCopyTest extends TestCase
         $offer->delete();
         $offer->forceDelete();
         $check();
+        // Sans la photo, l'image par défaut, qui existe.
+        $image = $this->api($this->guest, 'GET', '/lists/offer.bookings?filter[period]=past')->assertOk()->json('data.items.0.image');
+        $this->assertStringEndsWith('/images/annonce-sans-photo.png', $image);
+        $this->assertFileExists(public_path('images/annonce-sans-photo.png'));
     }
 
     public function test_reviews_to_give_and_the_team_list_do_not_query_per_booking(): void

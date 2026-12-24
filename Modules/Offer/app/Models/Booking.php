@@ -232,6 +232,15 @@ class Booking extends Model implements Conversable
         return (string) (new Offer)->setRawAttributes(['locale' => $this->offer_locale, 'title' => $this->offer_title])->getTranslation('title', $locale);
     }
 
+    /**
+     * La photo de l'annonce, à la taille des listes ; l'image par défaut si elle n'en a pas ou n'existe plus (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    public function photoUrl(): string
+    {
+        return $this->offer?->photoUrl('list') ?? asset('images/annonce-sans-photo.png');
+    }
+
     /** L'annonceur de cette réservation est `$user`. */
     public function isHostedBy(?User $user): bool
     {

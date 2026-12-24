@@ -225,7 +225,7 @@ class MyReviewsListing extends BookingListing
                 : ListItem::make($record->getKey(), $title)
                     // La photo de l'offre en tête, comme les cartes de ses réservations (décision
                     // 2026-12-12-vos-avis-photo).
-                    ->image(MediaUrl::onRequestHost($record->offer?->photoUrl('list')))
+                    ->image(MediaUrl::onRequestHost($record->photoUrl()))
                     ->highlight($stay)
                     ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
                     ->reviewLayout(framed: true);

@@ -31,7 +31,7 @@ final class ReviewPanel
         return [
             'name' => '',
             'initials' => '',
-            'photo' => MediaUrl::onRequestHost($booking->offer?->photoUrl('list')),
+            'photo' => MediaUrl::onRequestHost($booking->photoUrl()),
             'online' => false,
             // En rectangle aux coins arrondis, pas en rond (demande de l'humain du 2026-12-10).
             'shape' => 'rounded',
