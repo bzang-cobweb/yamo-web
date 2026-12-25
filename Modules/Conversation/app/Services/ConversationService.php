@@ -24,11 +24,18 @@ final class ConversationService
                 'subject_id' => $subject->getKey(),
             ], ['is_group' => $subject->conversationIsGroup($topic)]);
 
-            $roles = [];
+            // Seuls ceux qui manquent, ou dont le rôle a changé, sont écrits : ouvrir une page n'écrit rien, et deux
+            // ouvertures au même instant ne se gênent pas (décision 2026-12-25-ouvrir-un-fil-n-ecrit-rien).
+            $current = $conversation->participants()->newPivotQuery()->pluck('role', 'user_id');
+            $changes = [];
             foreach ($subject->conversationParticipants($topic) as $userId => $role) {
-                $roles[$userId] = ['role' => $role];
+                if ($current->get($userId) !== $role) {
+                    $changes[$userId] = ['role' => $role];
+                }
             }
-            $conversation->participants()->syncWithoutDetaching($roles);
+            if ($changes !== []) {
+                $conversation->participants()->syncWithoutDetaching($changes);
+            }
 
             return $conversation;
         });

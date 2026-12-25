@@ -2,8 +2,10 @@
 
 namespace Modules\Conversation\Tests\Feature;
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -47,6 +49,33 @@ class MessageServiceTest extends TestCase
         $this->assertSame(1, Conversation::query()->count());
         $this->assertEqualsCanonicalizing(['member', 'owner'], $first->participants()->pluck('role')->all());
         $this->assertTrue($exchange->conversation(Conversation::TOPIC_QUESTION)->is($first));
+    }
+
+    public function test_finding_a_conversation_again_writes_nothing_but_a_missing_or_changed_participant(): void
+    {
+        // Décision 2026-12-25-ouvrir-un-fil-n-ecrit-rien : deux ouvertures au même instant se refusaient l'une l'autre.
+        $exchange = $this->exchange();
+        $conversationService = app(ConversationService::class);
+        $conversation = $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
+        $visitor = $conversation->participants()->newPivotQuery()->where('user_id', $exchange->user_id);
+        $owner = $conversation->participants()->newPivotQuery()->where('user_id', $exchange->offer->user_id);
+        $visitor->clone()->update(['unread_count' => 3]);
+
+        $writes = [];
+        DB::listen(function (QueryExecuted $query) use (&$writes): void {
+            if (str_contains($query->sql, 'conversation_participants') && ! str_starts_with($query->sql, 'select')) {
+                $writes[] = $query->sql;
+            }
+        });
+        $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
+        $this->assertSame([], $writes);
+
+        // Un rôle changé, un participant manquant : rétablis, sans toucher aux non lues de l'autre.
+        $visitor->clone()->update(['role' => 'admin']);
+        $owner->clone()->delete();
+        $conversationService->for($exchange, Conversation::TOPIC_QUESTION);
+        $this->assertSame(['member', 'owner'], [$visitor->clone()->value('role'), $owner->clone()->value('role')]);
+        $this->assertSame(3, (int) $visitor->clone()->value('unread_count'));
     }
 
     public function test_sending_writes_one_row_counts_unread_for_the_others_and_alerts_them_without_a_notification_row(): void
