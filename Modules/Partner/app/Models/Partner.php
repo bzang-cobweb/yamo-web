@@ -485,7 +485,7 @@ class Partner extends Model implements Conversable, HasMedia, OwnsPack, Promotab
      * tous les membres : « Awa Ngono a rejoint « Yamo » sur invitation de Paul Etoa. », « Awa Ngono a refusé de rejoindre
      * « Yamo ». » (décision 2026-12-13-nouveau-membre-dans-le-fil).
      */
-    public function conversationStepText(ConversationMessage $step): ?string
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
         if (! in_array($step->event, ['member_joined', 'member_declined'], true)) {
             return $step->body;

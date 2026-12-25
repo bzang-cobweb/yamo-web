@@ -214,7 +214,7 @@ final class BookingSpaceMenu
     private function otherOffers(Booking $booking, bool $mine): array
     {
         $region = $booking->address?->region;
-        if (! $mine || $region === null || ! $booking->isCancelledForAccount()) {
+        if (! $mine || $region === null || ! $booking->isCancelledByStay()) {
             return [];
         }
 

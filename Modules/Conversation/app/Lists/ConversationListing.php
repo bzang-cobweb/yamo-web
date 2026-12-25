@@ -339,7 +339,7 @@ class ConversationListing extends Listing
         // Sa dernière ligne, pour toute carte : le texte envoyé (le message, ou le mot joint à une étape), absent s'il n'y en a
         // pas (décision 2026-12-09-carte-derniere-ligne-message) ; en entier, ses retours à la ligne en espaces, l'app le coupe
         // à la largeur de la carte (décision 2026-12-09-carte-message-entier).
-        $text = $last === null ? null : ($subject instanceof Conversable ? $subject->conversationStepText($last) : $last->body);
+        $text = $last === null ? null : ($subject instanceof Conversable ? $subject->conversationStepText($last, $reader) : $last->body);
         $quote = blank($text) ? null : Str::squish((string) $text);
         // Toujours une dernière ligne : une étape sans texte, l'administrateur compris (le rappel « C'est demain »), y met
         // son nom, comme dans le fil (décision 2026-12-13-carte-toujours-derniere-ligne).

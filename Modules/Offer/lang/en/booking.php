@@ -447,6 +447,18 @@ return [
         'guest_accepted' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
         'host' => ':name\'s :request for “:offer” was cancelled by the :app team: the guest is no longer available. Your dates are free again.',
     ],
+    // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'team_offer_removed' => [
+        'guest' => 'Your :request “:offer” was cancelled by the :app team: the listing is no longer available. We are sorry for the inconvenience.',
+        'guest_accepted' => 'Your :request “:offer” was cancelled by the :app team: the listing is no longer available. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+    ],
+    // Le même fil, lu par le membre à cause de qui Stay annule.
+    'cancelled_because_of_you' => [
+        'offer_deactivated' => ':name\'s :request was cancelled by the :app team: your listing is deactivated.',
+        'account_suspended' => 'This booking was cancelled by the :app team: your account was suspended.',
+        'account_closed' => 'This booking was cancelled by the :app team: your account was closed.',
+        'account_deleted' => 'This booking is cancelled: you deleted your account.',
+    ],
     'team_unreachable' => [
         'subject' => 'About your booking “:offer”',
         'guest' => ':name can no longer be reached in the app. Your booking “:offer” is not cancelled. Their phone number is on the booking page.',

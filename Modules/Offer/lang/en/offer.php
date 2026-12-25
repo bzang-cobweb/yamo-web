@@ -47,6 +47,8 @@ return [
     'pending_refused' => '{1} 1 pending booking will be declined, and the guest informed.|[2,*] :count pending bookings will be declined, and the guests informed.',
     // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
     'team' => [
+        'delete_many_title' => 'Delete the selected listings',
+        'restore_many_title' => 'Restore the selected listings',
         'owner_told' => 'The owner will be informed.',
         'owners_told' => 'The owners will be informed.',
         'promotions_lost' => '{1} 1 listing will lose its promotion.|[2,*] :count listings will lose their promotion.',

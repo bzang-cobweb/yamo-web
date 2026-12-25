@@ -271,7 +271,7 @@ class MemberReport extends Model implements Conversable
     }
 
     /** Son traitement : une phrase, sans jamais dire la mesure prise ; sinon le texte. */
-    public function conversationStepText(ConversationMessage $step): ?string
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
         return $step->event === self::EVENT_HANDLED ? (string) __('auth::report.thread.handled_text') : $step->body;
     }

@@ -191,7 +191,7 @@ final class ConversationPage
                 // 2026-12-14-fil-partenaire-icone) ; dans un groupe, « Prénom Nom » (décision 2026-12-14-fil-partenaire-prenom-nom).
                 'actor' => $actor === null ? ActorData::administrator() : $this->actor($conversation, $subject, $actor, $reader, $links),
                 // Son message, ou la phrase d'une étape qui n'en a pas (décision 2026-12-13-nouveau-membre-dans-le-fil).
-                'message' => $subject instanceof Conversable ? $subject->conversationStepText($row) : $row->body,
+                'message' => $subject instanceof Conversable ? $subject->conversationStepText($row, $reader) : $row->body,
                 'created_at' => $row->created_at?->toIso8601String(),
                 'stamp' => DisplayTime::stamp($row->created_at),
                 'edited' => false,

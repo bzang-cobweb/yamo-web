@@ -47,6 +47,12 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => "Elle garde sa place dans votre pack ; vous pouvez l'en retirer pour y mettre une autre annonce.",
+    // À la fin du message d'une annonce désactivée qui a des réservations (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'offer_bookings' => [
+        'kept' => 'Ses réservations en cours sont maintenues.',
+        'cancelled' => '{1} Sa réservation pas commencée est annulée, et le client prévenu.|[2,*] Ses :count réservations pas commencées sont annulées, et les clients prévenus.',
+        'started' => '{1} Une réservation commencée ou prévue aujourd\'hui est maintenue.|[2,*] :count réservations commencées ou prévues aujourd\'hui sont maintenues.',
+    ],
     // À la fin du message d'une annonce supprimée qui était mise en avant.
     'promotion_lost' => "Sa mise en avant, payée jusqu'au :date, est perdue.",
     'promotion_lost_paused' => 'Sa mise en avant, en pause pendant la suspension de votre compte, est perdue.',
@@ -106,6 +112,18 @@ return [
         'warned' => 'Avertissement envoyé.',
         'deactivate' => 'Désactiver',
         'deactivated' => 'Annonce désactivée.',
+        'bookings' => 'Ses réservations',
+        'bookings_keep' => 'Les garder',
+        'bookings_cancel' => 'Annuler celles qui n\'ont pas commencé',
+        'bookings_cancel_help' => 'Pour une fraude ou un logement dangereux. Les clients sont prévenus ; une réservation annulée ne revient pas.',
+        'bookings_accepted' => '{1} :count acceptée pas commencée|[2,*] :count acceptées pas commencées',
+        'bookings_pending' => ':count en attente',
+        'bookings_started' => '{1} :count réservation commencée ou prévue aujourd\'hui est gardée.|[2,*] :count réservations commencées ou prévues aujourd\'hui sont gardées.',
+        'cancel_bookings' => 'Annuler ses réservations',
+        // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
+        'cancel_bookings_back' => 'Retour',
+        'cancel_bookings_confirm' => 'Celles qui n\'ont pas commencé seront annulées et les clients prévenus. Une réservation annulée ne revient pas.',
+        'bookings_cancelled' => '{0} Aucune réservation à annuler.|{1} Une réservation annulée.|[2,*] :count réservations annulées.',
         'tab' => 'Mesures',
         'warnings' => 'Avertissements',
         'closed_at' => 'Fermé par l\'équipe le',

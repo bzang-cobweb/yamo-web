@@ -40,21 +40,101 @@ final class MemberMeasureService
 
     /**
      * « Annonce désactivée » depuis un signalement : l'annonce signalée désactivée, puis son fil ; sans alerte (`$alert`) avec
-     * une suspension, qui prévient déjà.
+     * une suspension, qui prévient déjà. `$cancelBookings` : ses réservations pas commencées annulées, ou gardées ; `null`, la
+     * suspension s'en charge.
      */
-    public function deactivateReportedOffer(MemberReport $report, ?User $by, bool $alert = true): MemberMeasure
+    public function deactivateReportedOffer(MemberReport $report, ?User $by, bool $alert = true, ?bool $cancelBookings = null): MemberMeasure
     {
-        return DB::transaction(function () use ($report, $by, $alert): MemberMeasure {
+        return DB::transaction(function () use ($report, $by, $alert, $cancelBookings): MemberMeasure {
             app(MemberModeration::class)->deactivateReportedOffer($report, $by);
+            $offerId = (int) $report->offer_id;
 
-            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, $alert, $report->offer_id, $this->packNote($report->reported, (int) $report->offer_id));
+            return $this->issue($report->reported, MemberMeasure::OFFER_DEACTIVATED, $report->reason, $report, $by, $alert, $offerId, $this->deactivationNote($report->reported, $offerId, $cancelBookings));
         });
     }
 
-    /** Le fil d'une annonce que l'équipe vient de désactiver d'elle-même (module Offer). */
-    public function offerDeactivated(User $owner, int $offerId, MemberReportReasonEnum $reason, ?User $by): MemberMeasure
+    /** Le fil d'une annonce que l'équipe vient de désactiver d'elle-même (module Offer) ; ses réservations, gardées ou annulées. */
+    public function offerDeactivated(User $owner, int $offerId, MemberReportReasonEnum $reason, ?User $by, bool $cancelBookings = false): MemberMeasure
     {
-        return $this->issue($owner, MemberMeasure::OFFER_DEACTIVATED, $reason, null, $by, offerId: $offerId, note: $this->packNote($owner, $offerId));
+        return DB::transaction(fn (): MemberMeasure => $this->issue($owner, MemberMeasure::OFFER_DEACTIVATED, $reason, null, $by, offerId: $offerId, note: $this->deactivationNote($owner, $offerId, $cancelBookings)));
+    }
+
+    /**
+     * « Annuler ses réservations », l'annonce déjà désactivée (contrat 2026-12-25-reservations-d-une-annonce-desactivee) :
+     * l'annonceur l'apprend dans le fil de la désactivation.
+     *
+     * @return int le nombre de réservations annulées
+     */
+    public function cancelOfferBookings(int $offerId, ?User $by): int
+    {
+        return DB::transaction(function () use ($offerId, $by): int {
+            $cancelled = app(MemberModeration::class)->cancelOfferBookings($offerId);
+            $measure = MemberMeasure::query()->where('offer_id', $offerId)->where('kind', MemberMeasure::OFFER_DEACTIVATED)->whereNull('ended_at')->latest('id')->first();
+            if ($cancelled > 0 && $measure !== null) {
+                $this->reply($measure, $by, $this->cancelledText($offerId, $cancelled, $measure->user?->preferredLocale()));
+            }
+
+            return $cancelled;
+        });
+    }
+
+    /** Cette annonce a-t-elle des réservations pas commencées, que l'équipe peut annuler ? */
+    public static function hasCancellableBookings(?int $offerId): bool
+    {
+        if ($offerId === null || ! app()->bound(MemberModeration::class)) {
+            return false;
+        }
+        ['accepted' => $accepted, 'pending' => $pending] = app(MemberModeration::class)->offerBookings($offerId);
+
+        return $accepted + $pending > 0;
+    }
+
+    /** Ses réservations, pour l'équipe : « 2 acceptées pas commencées, 1 en attente. 1 réservation déjà commencée est gardée. » */
+    public static function offerBookingsText(?int $offerId): string
+    {
+        if ($offerId === null || ! app()->bound(MemberModeration::class)) {
+            return '';
+        }
+        ['accepted' => $accepted, 'pending' => $pending, 'started' => $started] = app(MemberModeration::class)->offerBookings($offerId);
+        $open = implode(', ', array_filter([
+            $accepted === 0 ? null : trans_choice('auth::measure.admin.bookings_accepted', $accepted, ['count' => $accepted]),
+            $pending === 0 ? null : trans_choice('auth::measure.admin.bookings_pending', $pending, ['count' => $pending]),
+        ]));
+
+        return implode(' ', array_filter([
+            $open === '' ? null : $open.'.',
+            $started === 0 ? null : trans_choice('auth::measure.admin.bookings_started', $started, ['count' => $started]),
+        ]));
+    }
+
+    /** La fin du message d'une annonce désactivée : sa place de pack, puis ses réservations, annulées ici si l'équipe l'a choisi. */
+    private function deactivationNote(?User $owner, int $offerId, ?bool $cancelBookings): string
+    {
+        $bookings = $cancelBookings === null ? '' : $this->bookingsNote($owner?->preferredLocale(), $offerId, $cancelBookings);
+
+        return trim($this->packNote($owner, $offerId)."\n\n".$bookings);
+    }
+
+    private function bookingsNote(?string $locale, int $offerId, bool $cancel): string
+    {
+        $moderation = app(MemberModeration::class);
+        $cancelled = $cancel ? $moderation->cancelOfferBookings($offerId) : 0;
+        if ($cancelled > 0) {
+            return $this->cancelledText($offerId, $cancelled, $locale);
+        }
+
+        return array_sum($moderation->offerBookings($offerId)) === 0 ? '' : (string) __('auth::measure.offer_bookings.kept', [], $locale);
+    }
+
+    /** « Ses 3 réservations pas commencées sont annulées, et les clients prévenus. », puis ce qui continue. */
+    private function cancelledText(int $offerId, int $cancelled, ?string $locale): string
+    {
+        $started = app(MemberModeration::class)->offerBookings($offerId)['started'];
+
+        return implode(' ', array_filter([
+            trans_choice('auth::measure.offer_bookings.cancelled', $cancelled, ['count' => $cancelled], $locale),
+            $started === 0 ? null : trans_choice('auth::measure.offer_bookings.started', $started, ['count' => $started], $locale),
+        ]));
     }
 
     /** Une annonce désactivée qui occupe encore une place dans un pack : le dire, il peut l'en retirer (décision 2026-12-22-statut-sans-effet-sur-les-packs). */

@@ -447,6 +447,18 @@ return [
         'guest_accepted' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
         'host' => 'La :request de :name pour « :offer » a été annulée par l\'équipe :app : le client n\'est plus disponible. Vos dates sont de nouveau libres.',
     ],
+    // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'team_offer_removed' => [
+        'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
+        'guest_accepted' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+    ],
+    // Le même fil, lu par le membre à cause de qui Stay annule.
+    'cancelled_because_of_you' => [
+        'offer_deactivated' => 'La :request de :name a été annulée par l\'équipe :app : votre annonce est désactivée.',
+        'account_suspended' => 'Cette réservation a été annulée par l\'équipe :app : votre compte était suspendu.',
+        'account_closed' => 'Cette réservation a été annulée par l\'équipe :app : votre compte a été fermé.',
+        'account_deleted' => 'Cette réservation est annulée : vous avez supprimé votre compte.',
+    ],
     'team_unreachable' => [
         'subject' => 'À propos de votre réservation « :offer »',
         'guest' => ':name n\'est plus joignable dans l\'app. Votre réservation « :offer » n\'est pas annulée. Son téléphone est sur la page de la réservation, sous « Annonceur ».',

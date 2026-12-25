@@ -87,6 +87,7 @@ class OfferResource extends AbstractOfferResource
     {
         return DeleteBulkAction::make()
             ->authorizeIndividualRecords('delete')
+            ->modalHeading(__('offer::offer.team.delete_many_title'))
             ->modalDescription(function (DeleteBulkAction $action): string {
                 $offers = $action->getSelectedRecords()->filter(fn (Offer $offer): bool => ! $offer->trashed() && Gate::allows('delete', $offer));
                 $promoted = $offers->filter(fn (Offer $offer): bool => $offer->heldPromotion() !== null)->count();
@@ -116,6 +117,7 @@ class OfferResource extends AbstractOfferResource
     public static function restoreBulkAction(): RestoreBulkAction
     {
         return RestoreBulkAction::make()
+            ->modalHeading(__('offer::offer.team.restore_many_title'))
             ->modalDescription(fn (RestoreBulkAction $action): string => self::confirmation(
                 __('offer::offer.team.restored_many'),
                 self::ownersTold($action->getSelectedRecords()->filter(fn (Offer $offer): bool => $offer->trashed())),

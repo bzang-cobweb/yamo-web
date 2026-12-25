@@ -47,6 +47,8 @@ return [
     'pending_refused' => '{1} 1 ausstehende Buchung wird abgelehnt und der Gast benachrichtigt.|[2,*] :count ausstehende Buchungen werden abgelehnt und die Gäste benachrichtigt.',
     // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
     'team' => [
+        'delete_many_title' => 'Ausgewählte Angebote löschen',
+        'restore_many_title' => 'Ausgewählte Angebote wiederherstellen',
         'owner_told' => 'Der Anbieter wird benachrichtigt.',
         'owners_told' => 'Die Anbieter werden benachrichtigt.',
         'promotions_lost' => '{1} 1 Angebot verliert seine Hervorhebung.|[2,*] :count Angebote verlieren ihre Hervorhebung.',

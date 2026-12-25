@@ -216,7 +216,7 @@ class OfferTeamRemovalTest extends TestCase
 
         $delete = TestAction::make(DeleteBulkAction::class)->table()->bulk();
         Livewire::test(ListOffers::class)->selectTableRecords($keys)->mountAction($delete)
-            ->assertMountedActionModalSee([trans_choice('offer::offer.team.promotions_lost', 1, ['count' => 1]), __('offer::offer.team.owners_told')], escape: true);
+            ->assertMountedActionModalSee([__('offer::offer.team.delete_many_title'), trans_choice('offer::offer.team.promotions_lost', 1, ['count' => 1]), __('offer::offer.team.owners_told')], escape: true);
         Livewire::test(ListOffers::class)->selectTableRecords($keys)->callAction($delete);
         $this->assertSoftDeleted($free);
         $this->assertSoftDeleted($other);
@@ -225,7 +225,8 @@ class OfferTeamRemovalTest extends TestCase
 
         // Cochée par erreur avec les supprimées, celle en ligne ne bouge pas.
         $restore = TestAction::make(RestoreBulkAction::class)->table()->bulk();
-        Livewire::test(ListOffers::class)->filterTable('trashed', true)->selectTableRecords($keys)->callAction($restore);
+        Livewire::test(ListOffers::class)->filterTable('trashed', true)->selectTableRecords($keys)->mountAction($restore)
+            ->assertMountedActionModalSee(__('offer::offer.team.restore_many_title'))->callMountedAction();
         $this->assertSame(OfferStatusEnum::DRAFT, $free->refresh()->status);
         $this->assertSame(OfferStatusEnum::ARCHIVED, $other->refresh()->status);
         $this->assertSame(OfferStatusEnum::PUBLISHED, $locked->refresh()->status);

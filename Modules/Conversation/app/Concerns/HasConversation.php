@@ -56,7 +56,7 @@ trait HasConversation
     }
 
     /** Le texte d'une ligne : son message (décision 2026-12-13-nouveau-membre-dans-le-fil). */
-    public function conversationStepText(ConversationMessage $step): ?string
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
         return $step->body;
     }

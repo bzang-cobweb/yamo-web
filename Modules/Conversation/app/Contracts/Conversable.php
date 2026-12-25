@@ -65,9 +65,9 @@ interface Conversable
     /**
      * Le texte d'une ligne de sa conversation, dans la langue courante : son message, ou, pour une étape qui n'en a pas,
      * une phrase composée à la lecture (« Awa Ngono a rejoint « Yamo » sur invitation de Paul Etoa. », décision
-     * 2026-12-13-nouveau-membre-dans-le-fil) ; `null` : aucun.
+     * 2026-12-13-nouveau-membre-dans-le-fil) ; `null` : aucun. `$reader` : qui le lit, quand le texte dépend de lui ; `null`, l'équipe.
      */
-    public function conversationStepText(ConversationMessage $step): ?string;
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string;
 
     /**
      * Où mène l'auteur `$actor` d'une ligne de sa conversation `$topic`, touché par `$reader` ; `null` : sa page de membre,

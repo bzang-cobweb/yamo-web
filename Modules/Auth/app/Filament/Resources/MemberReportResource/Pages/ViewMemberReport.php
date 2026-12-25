@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Enums\MemberReportActionEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
+use Modules\Auth\Filament\OfferBookingsChoice;
 use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberMeasure;
@@ -55,6 +56,8 @@ class ViewMemberReport extends ViewRecord
                         ->helperText(fn (Get $get, MemberReport $record): ?string => $get('action') === MemberReportActionEnum::SUSPENDED->value ? self::suspensionHelp($record) : null)
                         ->required()
                         ->live(),
+                    // Contrat 2026-12-25-reservations-d-une-annonce-desactivee ; suspendu, ses réservations suivent leur règle.
+                    ...OfferBookingsChoice::components(fn (Get $get, MemberReport $record): ?int => $get('action') === MemberReportActionEnum::OFFER_DEACTIVATED->value ? (int) $record->offer_id : null),
                     Checkbox::make('confirm_deletion')
                         ->label(__('auth::measure.confirm_deletion'))
                         ->visible(fn (Get $get): bool => $get('action') === MemberReportActionEnum::DELETED->value)
@@ -69,7 +72,8 @@ class ViewMemberReport extends ViewRecord
                     $by = $by instanceof User ? $by : null;
                     $action = MemberReportActionEnum::from((string) $data['action']);
                     $note = trim((string) ($data['note'] ?? ''));
-                    DB::transaction(function () use ($record, $by, $action, $note): void {
+                    $cancelBookings = OfferBookingsChoice::cancels($data);
+                    DB::transaction(function () use ($record, $by, $action, $note, $cancelBookings): void {
                         $record->forceFill(['action' => $action, 'note' => $note === '' ? null : $note, 'handled_at' => now(), 'handled_by' => $by?->getKey()])->save();
                         // Son compte déjà supprimé : plus de mesure à prendre.
                         $member = $record->reported?->trashed() ? null : $record->reported;
@@ -80,7 +84,7 @@ class ViewMemberReport extends ViewRecord
                         }
                         match ($action) {
                             MemberReportActionEnum::WARNING => $member === null ? null : app(MemberMeasureService::class)->warn($member, $record->reason, $by, $record),
-                            MemberReportActionEnum::OFFER_DEACTIVATED => app(MemberMeasureService::class)->deactivateReportedOffer($record, $by),
+                            MemberReportActionEnum::OFFER_DEACTIVATED => app(MemberMeasureService::class)->deactivateReportedOffer($record, $by, cancelBookings: $cancelBookings),
                             // La note, sinon le motif du signalement, en motif interne de la suspension.
                             MemberReportActionEnum::SUSPENDED => $member === null || $member->isSuspended() ? null : app(SuspensionService::class)->suspend($member, $note !== '' ? $note : __('auth::report.suspension_from_report', ['reason' => $record->reason->label()]), $by, $record),
                             MemberReportActionEnum::DELETED => $member === null ? null : app(AccountClosureService::class)->close($member, $by, $record),

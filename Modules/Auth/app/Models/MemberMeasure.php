@@ -210,7 +210,7 @@ class MemberMeasure extends Model implements Conversable
         };
     }
 
-    public function conversationStepText(ConversationMessage $step): ?string
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
         return $step->body;
     }

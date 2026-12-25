@@ -47,6 +47,8 @@ return [
     'pending_refused' => '{1} 1 réservation en attente sera refusée, et le client prévenu.|[2,*] :count réservations en attente seront refusées, et les clients prévenus.',
     // Les confirmations du back-office (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
     'team' => [
+        'delete_many_title' => 'Supprimer les annonces sélectionnées',
+        'restore_many_title' => 'Restaurer les annonces sélectionnées',
         'owner_told' => "L'annonceur sera prévenu.",
         'owners_told' => 'Les annonceurs seront prévenus.',
         'promotions_lost' => '{1} 1 annonce perdra sa mise en avant.|[2,*] :count annonces perdront leur mise en avant.',

@@ -45,6 +45,12 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => 'Es behält seinen Platz in Ihrem Paket; Sie können es daraus entfernen, um ein anderes Inserat hinzuzufügen.',
+    // À la fin du message d'une annonce désactivée qui a des réservations (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'offer_bookings' => [
+        'kept' => 'Seine laufenden Buchungen bleiben bestehen.',
+        'cancelled' => '{1} Seine noch nicht begonnene Buchung ist storniert, der Gast ist benachrichtigt.|[2,*] Seine :count noch nicht begonnenen Buchungen sind storniert, die Gäste sind benachrichtigt.',
+        'started' => '{1} Eine Buchung, die begonnen hat oder für heute geplant ist, bleibt bestehen.|[2,*] :count Buchungen, die begonnen haben oder für heute geplant sind, bleiben bestehen.',
+    ],
     // À la fin du message d'une annonce supprimée qui était mise en avant.
     'promotion_lost' => 'Seine Hervorhebung, bezahlt bis :date, ist verloren.',
     'promotion_lost_paused' => 'Seine Hervorhebung, pausiert während der Sperrung Ihres Kontos, ist verloren.',
@@ -101,6 +107,18 @@ return [
         'warned' => 'Verwarnung gesendet.',
         'deactivate' => 'Deaktivieren',
         'deactivated' => 'Inserat deaktiviert.',
+        'bookings' => 'Seine Buchungen',
+        'bookings_keep' => 'Behalten',
+        'bookings_cancel' => 'Noch nicht begonnene stornieren',
+        'bookings_cancel_help' => 'Bei Betrug oder einer gefährlichen Unterkunft. Die Gäste werden benachrichtigt; eine stornierte Buchung kommt nicht zurück.',
+        'bookings_accepted' => ':count angenommen, noch nicht begonnen',
+        'bookings_pending' => ':count ausstehend',
+        'bookings_started' => '{1} :count Buchung, die begonnen hat oder für heute geplant ist, bleibt bestehen.|[2,*] :count Buchungen, die begonnen haben oder für heute geplant sind, bleiben bestehen.',
+        'cancel_bookings' => 'Seine Buchungen stornieren',
+        // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
+        'cancel_bookings_back' => 'Zurück',
+        'cancel_bookings_confirm' => 'Noch nicht begonnene Buchungen werden storniert und die Gäste benachrichtigt. Eine stornierte Buchung kommt nicht zurück.',
+        'bookings_cancelled' => '{0} Keine Buchung zu stornieren.|{1} Eine Buchung storniert.|[2,*] :count Buchungen storniert.',
         'tab' => 'Maßnahmen',
         'warnings' => 'Verwarnungen',
         'closed_at' => 'Vom Team geschlossen am',

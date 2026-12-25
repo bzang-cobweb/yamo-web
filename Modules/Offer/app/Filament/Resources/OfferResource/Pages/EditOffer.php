@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
+use Modules\Auth\Filament\OfferBookingsChoice;
 use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\MemberMeasureService;
@@ -40,12 +41,12 @@ class EditOffer extends EditRecord
     {
         return [
             // « Réactiver » une annonce désactivée par l'équipe : de nouveau publiée, son annonceur prévenu dans le fil de
-            // la mesure (contrat 2026-12-21-mesures-d-un-signalement).
+            // la mesure (contrat 2026-12-21-mesures-d-un-signalement). Supprimée : à restaurer d'abord.
             Action::make('reactivate')
                 ->label(__('auth::measure.reactivate'))
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('success')
-                ->visible(fn (Offer $record): bool => $record->isDeactivated() && (Auth::user()?->can('update', $record) ?? false))
+                ->visible(fn (Offer $record): bool => $record->isDeactivated() && ! $record->trashed() && (Auth::user()?->can('update', $record) ?? false))
                 ->requiresConfirmation()
                 ->action(function (Offer $record): void {
                     DB::transaction(function () use ($record): void {
@@ -69,18 +70,40 @@ class EditOffer extends EditRecord
                         ->helperText(__('auth::measure.admin.rule_help'))
                         ->options(MemberReportReasonEnum::offerOptions())
                         ->required(),
+                    // Contrat 2026-12-25-reservations-d-une-annonce-desactivee.
+                    ...OfferBookingsChoice::components(fn (Offer $record): int => (int) $record->getKey()),
                 ])
                 ->action(function (Offer $record, array $data): void {
                     $by = Auth::user();
                     $by = $by instanceof User ? $by : null;
-                    DB::transaction(function () use ($record, $data, $by): void {
+                    $cancelBookings = OfferBookingsChoice::cancels($data);
+                    DB::transaction(function () use ($record, $data, $by, $cancelBookings): void {
                         app(OfferModerationService::class)->deactivate($record, $by);
                         if ($record->user !== null && ! $record->user->trashed()) {
-                            app(MemberMeasureService::class)->offerDeactivated($record->user, (int) $record->getKey(), MemberReportReasonEnum::from((string) $data['rule']), $by);
+                            app(MemberMeasureService::class)->offerDeactivated($record->user, (int) $record->getKey(), MemberReportReasonEnum::from((string) $data['rule']), $by, $cancelBookings);
+                        } elseif ($cancelBookings) {
+                            app(OfferModerationService::class)->cancelOfferBookings((int) $record->getKey());
                         }
                     });
                     $this->refreshFormData(['status']);
                     Notification::make()->success()->title(__('auth::measure.admin.deactivated'))->send();
+                }),
+            // Une fraude se confirme souvent après coup : la même annulation, l'annonce déjà désactivée (contrat
+            // 2026-12-25-reservations-d-une-annonce-desactivee).
+            Action::make('cancelBookings')
+                ->label(__('auth::measure.admin.cancel_bookings'))
+                ->icon('heroicon-o-calendar')
+                ->color('danger')
+                ->visible(fn (Offer $record): bool => $record->isDeactivated() && ! $record->trashed() && (Auth::user()?->can('update', $record) ?? false)
+                    && MemberMeasureService::hasCancellableBookings((int) $record->getKey()))
+                ->requiresConfirmation()
+                ->modalDescription(fn (Offer $record): string => MemberMeasureService::offerBookingsText((int) $record->getKey()).' '.__('auth::measure.admin.cancel_bookings_confirm'))
+                ->modalSubmitActionLabel(__('auth::measure.admin.cancel_bookings'))
+                ->modalCancelActionLabel(__('auth::measure.admin.cancel_bookings_back'))
+                ->action(function (Offer $record): void {
+                    $by = Auth::user();
+                    $cancelled = app(MemberMeasureService::class)->cancelOfferBookings((int) $record->getKey(), $by instanceof User ? $by : null);
+                    Notification::make()->success()->title(trans_choice('auth::measure.admin.bookings_cancelled', $cancelled, ['count' => $cancelled]))->send();
                 }),
             $this->measureMessagesAction(),
             // Avec une réservation acceptée : grisé, la raison au survol (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).

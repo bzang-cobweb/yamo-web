@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
-use Modules\Auth\Notifications\MemberNotice;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\ConversationService;
 use Modules\Conversation\Services\MessageService;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
@@ -41,7 +41,7 @@ class BookingService
     /** Les étapes qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications). */
     public const REMINDER = 'reminder';
 
-    public function __construct(private readonly OfferAvailability $availability, private readonly StayPricing $pricing) {}
+    public function __construct(private readonly OfferAvailability $availability, private readonly StayPricing $pricing, private readonly BookingNotifierService $notifier) {}
 
     /**
      * Le total et la réduction d'un séjour modifié, au prix par jour figé à l'envoi ; une visite : rien.
@@ -327,58 +327,66 @@ class BookingService
     public function cancel(Booking $booking, ?string $message = null): Booking
     {
         $message = trim((string) $message);
+        // Le message joint, pour le propriétaire (décision 2026-11-21-annuler-depuis-le-detail).
+        if (! $this->markCancelled($booking, BookingCancellationEnum::GUEST, message: $message === '' ? null : $message)) {
+            throw ValidationException::withMessages(['message' => __('offer::booking.not_cancellable')]);
+        }
 
-        return DB::transaction(function () use ($booking, $message): Booking {
-            // Relue verrouillée : refusée d'office entre-temps, l'annonce étant retirée, elle le reste.
-            $status = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
-            if (! in_array($status, [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED], true)) {
-                throw ValidationException::withMessages(['message' => __('offer::booking.not_cancellable')]);
-            }
-            // Le message joint, pour le propriétaire (décision 2026-11-21-annuler-depuis-le-detail).
-            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message === '' ? null : $message])->save();
-            $this->step($booking, $booking->user, 'cancelled', $message === '' ? null : $message);
-            BookingCancelled::dispatch($booking);
-
-            return $booking;
-        });
+        return $booking;
     }
 
     /**
      * Annulée, le compte de `$deleted` (le client ou l'annonceur) étant supprimé (contrat
-     * 2026-12-22-compte-vide-au-lieu-d-efface) : une étape signée Stay, et l'autre membre prévenu selon ses préférences ; par
-     * l'équipe, elle le dit (« Annulée par l'équipe ») ; par lui-même, qu'il a supprimé son compte. Pas de paiement en ligne :
-     * rien à rembourser.
+     * 2026-12-22-compte-vide-au-lieu-d-efface) ; par l'équipe, elle le dit ; par lui-même, qu'il a supprimé son compte.
      */
     public function cancelForDeletion(Booking $booking, User $deleted): Booking
     {
-        return DB::transaction(function () use ($booking, $deleted): Booking {
-            $accepted = $booking->status === BookingStatusEnum::ACCEPTED;
-            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
-            if ($deleted->isClosed()) {
-                $this->tell($booking, $deleted, self::TEAM_CANCELLED, 'team_cancelled.subject', 'team_cancelled.text');
+        $this->markCancelled($booking, $deleted->isClosed() ? BookingCancellationEnum::ACCOUNT_CLOSED : BookingCancellationEnum::ACCOUNT_DELETED, $deleted);
 
-                return $booking;
-            }
-            $toGuest = ! $this->isGuest($booking, $deleted);
-            $this->tell($booking, $deleted, self::ACCOUNT_DELETED, 'account_deleted.subject', 'account_deleted.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
+        return $booking;
+    }
 
-            return $booking;
-        });
+    /** Annulée par l'équipe, le compte de `$suspended` étant suspendu (contrat 2026-12-22-suspension-et-reservations). */
+    public function cancelForSuspension(Booking $booking, User $suspended): Booking
+    {
+        $this->markCancelled($booking, BookingCancellationEnum::ACCOUNT_SUSPENDED, $suspended);
+
+        return $booking;
+    }
+
+    /** Annulée par l'équipe, qui a désactivé l'annonce (contrat 2026-12-25-reservations-d-une-annonce-desactivee). */
+    public function cancelForOffer(Booking $booking): Booking
+    {
+        $this->markCancelled($booking, BookingCancellationEnum::OFFER_DEACTIVATED, $booking->host);
+
+        return $booking;
     }
 
     /**
-     * Annulée par l'équipe, le compte de `$suspended` étant suspendu (contrat 2026-12-22-suspension-et-reservations) :
-     * l'autre membre est prévenu, sans un mot sur la suspension ; acceptée, le client lit de ne rien verser.
+     * L'annulation, la même pour le client et pour Stay (décision 2026-12-25-un-seul-evenement-d-annulation) : le statut,
+     * l'étape dans le fil, puis `BookingCancelled`, qui prévient. Relue verrouillée, en attente ou acceptée seulement :
+     * refusée ou annulée entre-temps, elle le reste, et rien n'est dit. Pas de paiement en ligne : rien à rembourser.
+     *
+     * @param  User|null  $about  le membre à cause de qui Stay annule ; l'autre est prévenu. `null` quand le client annule
      */
-    public function cancelForSuspension(Booking $booking, User $suspended): Booking
+    private function markCancelled(Booking $booking, BookingCancellationEnum $reason, ?User $about = null, ?string $message = null): bool
     {
-        return DB::transaction(function () use ($booking, $suspended): Booking {
-            $accepted = $booking->status === BookingStatusEnum::ACCEPTED;
-            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now()])->save();
-            $toGuest = ! $this->isGuest($booking, $suspended);
-            $this->tell($booking, $suspended, self::TEAM_CANCELLED, 'team_cancelled.subject', 'team_unavailable.'.($toGuest ? 'guest' : 'host').($toGuest && $accepted ? '_accepted' : ''));
+        return DB::transaction(function () use ($booking, $reason, $about, $message): bool {
+            $before = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
+            if (! in_array($before, [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED], true)) {
+                return false;
+            }
+            $accepted = $before === BookingStatusEnum::ACCEPTED;
+            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message])->save();
+            if ($about === null) {
+                $this->step($booking, $booking->user, $reason->step(), $message);
+            } else {
+                $other = $booking->otherThan($about);
+                $this->step($booking, null, $reason->step(), $this->notifier->cancellationText($booking, $about, $reason, $accepted), ['about' => (int) $about->getKey(), 'reason' => $reason->value], $other === null ? [] : [$other]);
+            }
+            BookingCancelled::dispatch($booking, $reason, $about, $accepted);
 
-            return $booking;
+            return true;
         });
     }
 
@@ -408,7 +416,7 @@ class BookingService
         return $booking->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [self::UNREACHABLE, self::REACHABLE])->reorder()->latest('id')->value('event');
     }
 
-    /** Les étapes d'une réservation annulée parce que l'équipe suspend ou ferme un des deux comptes, ou qu'un membre supprime le sien. */
+    /** Les étapes d'une réservation annulée par l'équipe (compte suspendu ou fermé, annonce désactivée), ou par un compte supprimé. */
     public const TEAM_CANCELLED = 'team_cancelled';
 
     public const ACCOUNT_DELETED = 'account_deleted';
@@ -426,17 +434,9 @@ class BookingService
     /** Une étape signée Stay à l'autre membre que `$about`, dans sa langue, et une alerte selon ses préférences. */
     private function tell(Booking $booking, User $about, string $event, string $subject, string $text): void
     {
-        $other = $this->isGuest($booking, $about) ? $booking->host : $booking->user;
-        $locale = $other?->preferredLocale();
-        $replace = [
-            'app' => (string) config('app.name'),
-            'name' => (string) $about->display_name,
-            'offer' => (string) $booking->offerTitle($locale ?? app()->getLocale()),
-            'request' => (string) __('offer::booking.notify.request_lower.'.$booking->type->value, [], $locale),
-        ];
-        $body = (string) __('offer::booking.'.$text, $replace, $locale);
-        $this->step($booking, null, $event, $body, null, $other === null ? [] : [$other]);
-        $other?->notify(new MemberNotice((string) __('offer::booking.'.$subject, $replace, $locale), $body));
+        $other = $booking->otherThan($about);
+        $this->step($booking, null, $event, $this->notifier->textAbout($booking, $about, $text), null, $other === null ? [] : [$other]);
+        $this->notifier->tellOther($booking, $about, $subject, $text);
     }
 
     /**

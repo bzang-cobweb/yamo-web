@@ -447,6 +447,18 @@ return [
         'guest_accepted' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
         'host' => 'Die :request von :name für „:offer“ wurde vom :app-Team storniert: Der Gast ist nicht mehr verfügbar. Ihre Termine sind wieder frei.',
     ],
+    // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'team_offer_removed' => [
+        'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+        'guest_accepted' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
+    ],
+    // Le même fil, lu par le membre à cause de qui Stay annule.
+    'cancelled_because_of_you' => [
+        'offer_deactivated' => 'Die :request von :name wurde vom :app-Team storniert: Ihr Inserat ist deaktiviert.',
+        'account_suspended' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto war gesperrt.',
+        'account_closed' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto wurde geschlossen.',
+        'account_deleted' => 'Diese Buchung ist storniert: Sie haben Ihr Konto gelöscht.',
+    ],
     'team_unreachable' => [
         'subject' => 'Zu Ihrer Buchung „:offer“',
         'guest' => ':name ist in der App nicht mehr erreichbar. Ihre Buchung „:offer“ ist nicht storniert. Die Telefonnummer steht auf der Seite der Buchung.',

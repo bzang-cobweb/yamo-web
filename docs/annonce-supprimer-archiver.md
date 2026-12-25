@@ -18,6 +18,24 @@ Une seule chose l'empêche : une réservation **acceptée, pas encore terminée*
   de suite une annonce qui pose problème, l'équipe a « Désactiver ». Elle peut aussi changer le statut à la main : aucune
   réservation n'est alors refusée.
 
+## Désactivée par l'équipe
+
+La fenêtre « Désactiver » (fiche de l'annonce) et la mesure « Annonce désactivée » d'un signalement donnent le nombre de réservations
+ouvertes, puis un choix s'il y en a qui n'ont pas commencé. Sans réservation ouverte, elles n'en parlent pas.
+
+| Réservation de cette annonce | Les garder (par défaut) | Annuler celles qui n'ont pas commencé |
+|---|---|---|
+| en attente | gardée, l'annonceur peut répondre | annulée |
+| acceptée, pas commencée | gardée | annulée |
+| commencée, ou prévue aujourd'hui | gardée | gardée |
+
+- **Plus tard**, sur une annonce déjà désactivée, « Annuler ses réservations » fait la même chose, tant qu'il en reste.
+- **Le client** n'est prévenu que si sa réservation est annulée : « Annulée par l'équipe » dans son fil, un e-mail ou un SMS selon ses
+  réglages. La règle enfreinte n'est pas citée.
+- **L'annonceur** le lit dans le fil de la désactivation. Dans celui de chaque réservation annulée, il lit un texte écrit pour lui, dans sa
+  langue, et non le message du client.
+- Une réservation annulée ne revient pas si l'annonce est réactivée.
+
 ## Supprimée ou restaurée par l'équipe
 
 L'annonceur est prévenu, dans un fil « Annonce supprimée » de ses messages, avec un e-mail ou un SMS selon ses réglages. Il peut y

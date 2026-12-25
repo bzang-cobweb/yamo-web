@@ -45,6 +45,12 @@ return [
     ],
     // À la fin du message d'une annonce désactivée qui est dans un pack (décision 2026-12-22-statut-sans-effet-sur-les-packs).
     'pack_kept' => 'It keeps its place in your pack; you can remove it from there to add another listing.',
+    // À la fin du message d'une annonce désactivée qui a des réservations (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+    'offer_bookings' => [
+        'kept' => 'Its current bookings are maintained.',
+        'cancelled' => '{1} Its booking that has not started is cancelled, and the guest informed.|[2,*] Its :count bookings that have not started are cancelled, and the guests informed.',
+        'started' => '{1} One booking under way or planned for today is maintained.|[2,*] :count bookings under way or planned for today are maintained.',
+    ],
     // À la fin du message d'une annonce supprimée qui était mise en avant.
     'promotion_lost' => 'Its promotion, paid until :date, is lost.',
     'promotion_lost_paused' => 'Its promotion, paused while your account is suspended, is lost.',
@@ -101,6 +107,18 @@ return [
         'warned' => 'Warning sent.',
         'deactivate' => 'Deactivate',
         'deactivated' => 'Listing deactivated.',
+        'bookings' => 'Its bookings',
+        'bookings_keep' => 'Keep them',
+        'bookings_cancel' => 'Cancel those that have not started',
+        'bookings_cancel_help' => 'For fraud or dangerous accommodation. The guests are informed; a cancelled booking does not come back.',
+        'bookings_accepted' => ':count accepted, not started',
+        'bookings_pending' => ':count pending',
+        'bookings_started' => '{1} :count booking under way or planned for today is kept.|[2,*] :count bookings under way or planned for today are kept.',
+        'cancel_bookings' => 'Cancel its bookings',
+        // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
+        'cancel_bookings_back' => 'Back',
+        'cancel_bookings_confirm' => 'Those that have not started will be cancelled and the guests informed. A cancelled booking does not come back.',
+        'bookings_cancelled' => '{0} No booking to cancel.|{1} One booking cancelled.|[2,*] :count bookings cancelled.',
         'tab' => 'Measures',
         'warnings' => 'Warnings',
         'closed_at' => 'Closed by the team on',

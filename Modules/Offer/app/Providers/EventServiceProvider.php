@@ -14,7 +14,7 @@ use Modules\Offer\Listeners\AddOfferToMessageConversation;
 use Modules\Offer\Listeners\AddOfferToReportConversation;
 use Modules\Offer\Listeners\AddOfferToSubscriptionConversation;
 use Modules\Offer\Listeners\NotifyGuestOfBookingAnswer;
-use Modules\Offer\Listeners\NotifyOwnerOfBookingCancellation;
+use Modules\Offer\Listeners\NotifyOfBookingCancellation;
 use Modules\Offer\Listeners\NotifyOwnerOfBookingRequest;
 
 class EventServiceProvider extends ServiceProvider
@@ -29,7 +29,7 @@ class EventServiceProvider extends ServiceProvider
         // Le membre garde sa demande et son annulation dans son fil (décision 2026-11-21-reservation-comme-notification).
         BookingRequested::class => [NotifyOwnerOfBookingRequest::class],
         BookingAnswered::class => [NotifyGuestOfBookingAnswer::class],
-        BookingCancelled::class => [NotifyOwnerOfBookingCancellation::class],
+        BookingCancelled::class => [NotifyOfBookingCancellation::class],
         BookingUpdated::class => [NotifyOwnerOfBookingRequest::class],
         // La page d'une notification du fil d'une demande : la demande (décision 2026-11-20-notification-generique).
         ConversationSerializing::class => [AddBookingToConversation::class, AddOfferToMessageConversation::class, AddOfferToMeasureConversation::class, AddOfferToReportConversation::class, AddOfferToSubscriptionConversation::class],

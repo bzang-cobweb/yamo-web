@@ -58,13 +58,14 @@ rien de plus.
 
 ## À la réactivation
 
-- Les réservations annulées ne reviennent pas.
+- Les réservations annulées ne reviennent pas. Dans leur fil, il lit que l'équipe les a annulées parce que son compte était suspendu.
 - L'autre membre d'un séjour encore en cours apprend que la personne est de nouveau joignable.
 
 ## À ne pas confondre
 
 - **[Compte supprimé](suppression-de-compte.md)**, par l'équipe ou par le membre : les mêmes réservations sont annulées, avec un
   message qui dit que le compte a été fermé ou supprimé ; un séjour commencé continue.
-- **Annonce désactivée** seule : ses réservations continuent, et l'annonceur peut toujours répondre.
+- **Annonce désactivée** seule : l'équipe choisit de garder ses réservations, ou d'annuler celles qui n'ont pas commencé ; voir
+  [Désactivée par l'équipe](annonce-supprimer-archiver.md#désactivée-par-léquipe).
 
 Voir aussi : [Bloquer un membre, suspendre un compte](blocage-et-suspension.md).

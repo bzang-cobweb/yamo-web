@@ -24,6 +24,7 @@ use Modules\Location\Models\Country;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -765,13 +766,20 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Annulée parce qu'un des deux comptes est suspendu, fermé ou supprimé (contrats 2026-12-22-suspension-et-reservations et
-     * 2026-12-22-compte-vide-au-lieu-d-efface).
+     * Annulée parce qu'un des deux comptes est suspendu, fermé ou supprimé, ou l'annonce désactivée (contrats
+     * 2026-12-22-suspension-et-reservations, 2026-12-22-compte-vide-au-lieu-d-efface et
+     * 2026-12-25-reservations-d-une-annonce-desactivee).
      */
-    public function isCancelledForAccount(): bool
+    public function isCancelledByStay(): bool
     {
         return $this->status === BookingStatusEnum::CANCELLED
             && (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
+    }
+
+    /** L'autre membre de la réservation : l'annonceur pour le client, le client pour l'annonceur. */
+    public function otherThan(User $member): ?User
+    {
+        return (int) $this->user_id === (int) $member->getKey() ? $this->host : $this->user;
     }
 
     /** Une demande se discute à deux (décision 2026-12-09-conversation-groupe). */
@@ -867,6 +875,24 @@ class Booking extends Model implements Conversable
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 
         return $enum === null ? (string) $step->event : BookingNotification::stepLabel($enum, $this->type);
+    }
+
+    /**
+     * Annulée par Stay à cause d'un des deux : l'étape est écrite pour l'autre, qui est prévenu ; lui lit son propre texte, dans sa
+     * langue (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+     */
+    public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
+    {
+        $reason = BookingCancellationEnum::tryFrom((string) ($step->data['reason'] ?? ''));
+        if ($reader === null || $reason === null || (int) ($step->data['about'] ?? 0) !== (int) $reader->getKey()) {
+            return $step->body;
+        }
+
+        return (string) __('offer::booking.'.$reason->ownTextKey(), [
+            'app' => (string) config('app.name'),
+            'name' => (string) $this->otherThan($reader)?->display_name,
+            'request' => (string) __('offer::booking.notify.request_lower.'.$this->type->value),
+        ]);
     }
 
     /**

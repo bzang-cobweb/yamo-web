@@ -191,7 +191,7 @@ Si vous ne respectez pas ces conditions ou la loi, :app peut :
 
 :app peut aussi agir de cette façon pour protéger les autres membres ou pour se conformer à une obligation légale.
 
-Si :app désactive ou supprime une de vos annonces, vous en êtes prévenu dans vos messages, où vous pouvez répondre.
+Si :app désactive ou supprime une de vos annonces, vous en êtes prévenu dans vos messages, où vous pouvez répondre. Si :app désactive une annonce, ses réservations qui n'ont pas commencé peuvent être annulées ; le client est alors prévenu.
 
 ### Si votre compte est suspendu
 

@@ -191,7 +191,7 @@ Wenn Sie diese Bedingungen oder das Gesetz nicht einhalten, kann :app:
 
 :app kann auch so handeln, um andere Mitglieder zu schützen oder eine gesetzliche Pflicht zu erfüllen.
 
-Wenn :app eines Ihrer Inserate deaktiviert oder löscht, werden Sie in Ihren Nachrichten benachrichtigt und können dort antworten.
+Wenn :app eines Ihrer Inserate deaktiviert oder löscht, werden Sie in Ihren Nachrichten benachrichtigt und können dort antworten. Wenn :app ein Inserat deaktiviert, können seine noch nicht begonnenen Buchungen storniert werden; der Gast wird dann benachrichtigt.
 
 ### Wenn Ihr Konto gesperrt wird
 

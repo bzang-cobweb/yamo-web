@@ -191,7 +191,7 @@ If you do not comply with these terms or with the law, :app may:
 
 :app may also act in this way to protect other members or to comply with a legal obligation.
 
-If :app deactivates or deletes one of your listings, you are told in your messages, where you can reply.
+If :app deactivates or deletes one of your listings, you are told in your messages, where you can reply. If :app deactivates a listing, its bookings that have not started may be cancelled; the guest is then informed.
 
 ### If your account is suspended
 

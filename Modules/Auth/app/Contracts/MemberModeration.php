@@ -18,6 +18,21 @@ interface MemberModeration
     /** « Annonce désactivée » : l'annonce signalée passe au statut « Désactivée par l'équipe » ; elle garde ses packs. */
     public function deactivateReportedOffer(MemberReport $report, ?User $by): void;
 
+    /**
+     * Les réservations ouvertes de cette annonce (contrat 2026-12-25-reservations-d-une-annonce-desactivee) : acceptées pas
+     * commencées, en attente, et commencées (le jour même compte).
+     *
+     * @return array{accepted: int, pending: int, started: int}
+     */
+    public function offerBookings(int $offerId): array;
+
+    /**
+     * Les réservations de cette annonce qui n'ont pas commencé, annulées par l'équipe ; chaque client prévenu.
+     *
+     * @return int le nombre de réservations annulées
+     */
+    public function cancelOfferBookings(int $offerId): int;
+
     /** Désactivée, l'annonce occupe-t-elle encore une place d'un pack en cours ou à payer ? Pour le dire à son annonceur. */
     public function keepsPackPlace(int $offerId): bool;
 

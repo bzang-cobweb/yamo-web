@@ -13,7 +13,7 @@ use Modules\Offer\Events\BookingRequested;
 use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Listeners\AddBookingToConversation;
 use Modules\Offer\Listeners\NotifyGuestOfBookingAnswer;
-use Modules\Offer\Listeners\NotifyOwnerOfBookingCancellation;
+use Modules\Offer\Listeners\NotifyOfBookingCancellation;
 use Modules\Offer\Listeners\NotifyOwnerOfBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingNotifierService;
@@ -34,7 +34,7 @@ class BookingListenersTest extends TestCase
         Event::assertListening(BookingRequested::class, NotifyOwnerOfBookingRequest::class);
         Event::assertListening(BookingUpdated::class, NotifyOwnerOfBookingRequest::class);
         Event::assertListening(BookingAnswered::class, NotifyGuestOfBookingAnswer::class);
-        Event::assertListening(BookingCancelled::class, NotifyOwnerOfBookingCancellation::class);
+        Event::assertListening(BookingCancelled::class, NotifyOfBookingCancellation::class);
         Event::assertListening(ConversationSerializing::class, AddBookingToConversation::class);
     }
 
@@ -50,7 +50,7 @@ class BookingListenersTest extends TestCase
 
         app(NotifyOwnerOfBookingRequest::class)->handle(new BookingRequested($booking));
         app(NotifyOwnerOfBookingRequest::class)->handle(new BookingUpdated($booking, true));
-        app(NotifyOwnerOfBookingCancellation::class)->handle(new BookingCancelled($booking));
+        app(NotifyOfBookingCancellation::class)->handle(new BookingCancelled($booking));
         app(NotifyGuestOfBookingAnswer::class)->handle(new BookingAnswered($booking));
     }
 

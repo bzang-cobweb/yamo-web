@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature\Filament;
 
+use Filament\Actions\RestoreAction;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Modules\Auth\Enums\MemberReportReasonEnum;
@@ -80,6 +81,29 @@ class OfferReactivationTest extends AuthFilamentTestCase
             ->assertActionHidden('deactivate')
             ->assertActionVisible('measureMessages')
             ->assertActionVisible('reactivate');
+    }
+
+    public function test_a_deleted_offer_is_restored_before_being_reactivated(): void
+    {
+        [$offer, $report] = $this->reportedOffer();
+        $this->actingAsSuperAdmin();
+        $measure = app(MemberMeasureService::class)->deactivateReportedOffer($report, null);
+        $offer->refresh()->delete();
+
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->assertActionHidden('reactivate')
+            // Demandé quand même, depuis une page restée ouverte : rien ne change.
+            ->call('mountAction', 'reactivate')
+            ->call('callMountedAction');
+        $this->assertSame(OfferStatusEnum::DEACTIVATED, Offer::withTrashed()->find($offer->getKey())->status);
+        $this->assertNull($measure->fresh()->ended_at);
+
+        Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+            ->callAction(RestoreAction::class)
+            ->assertActionVisible('reactivate');
+
+        $this->assertSame(OfferStatusEnum::DEACTIVATED, $offer->fresh()->status);
+        $this->assertNull($measure->fresh()->ended_at);
     }
 
     /** @return array{0: Offer, 1: MemberReport} une annonce signalée, au back-office */

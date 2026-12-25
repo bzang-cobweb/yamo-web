@@ -137,6 +137,29 @@ final class OfferModerationService implements MemberModeration
         }
     }
 
+    public function offerBookings(int $offerId): array
+    {
+        $open = fn (): Builder => Booking::query()->open()->where('offer_id', $offerId);
+
+        return [
+            'accepted' => $this->notStarted($open())->where('status', BookingStatusEnum::ACCEPTED)->count(),
+            'pending' => $open()->where('status', BookingStatusEnum::PENDING)->count(),
+            'started' => $this->started($open())->count(),
+        ];
+    }
+
+    public function cancelOfferBookings(int $offerId): int
+    {
+        return DB::transaction(function () use ($offerId): int {
+            // Une demande ou une réponse au même instant passe avant ou après, jamais pendant.
+            Offer::query()->withoutGlobalScopes()->whereKey($offerId)->lockForUpdate()->first();
+            $bookings = $this->notStarted(Booking::query()->open()->where('offer_id', $offerId))->lockForUpdate()->get()->load(self::WITH_PARTIES);
+            $bookings->each(fn (Booking $booking) => $this->bookings->cancelForOffer($booking));
+
+            return $bookings->count();
+        });
+    }
+
     public function keepsPackPlace(int $offerId): bool
     {
         $pack = Offer::query()->withoutGlobalScopes()->find($offerId)?->subscriptionPack;
