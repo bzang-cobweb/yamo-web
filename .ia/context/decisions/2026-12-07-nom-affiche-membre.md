@@ -26,6 +26,8 @@ Remplace (en partie) : 2026-11-21-demandes-nom-membre.md (le prénom et le nom d
 - **Décidé seul** :
   - **Les salutations des e-mails** (« Bonjour Awa ») gardent le prénom : elles s'adressent au lecteur, elles ne
     montrent pas un membre aux autres.
+    Confirmé par l'humain le 2026-12-25 : « ok pour les mails vu qu'ils sont adressés à la personne elle même » ; partout
+    ailleurs dans les messages, le nom d'utilisateur, jamais le prénom.
   - **Restent aussi en « Prénom Nom »** : « Mes informations » et le back-office.
   - **Les initiales de l'avatar** restent celles du prénom et du nom.
 - **Motif** : la demande.

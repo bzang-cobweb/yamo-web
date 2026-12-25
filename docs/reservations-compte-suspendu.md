@@ -59,7 +59,8 @@ rien de plus.
 ## À la réactivation
 
 - Les réservations annulées ne reviennent pas. Dans leur fil, il lit que l'équipe les a annulées parce que son compte était suspendu.
-- L'autre membre d'un séjour encore en cours apprend que la personne est de nouveau joignable.
+- L'autre membre d'un séjour encore en cours apprend que la personne est de nouveau joignable. Elle lit dans le même fil ce que
+  l'équipe a dit d'elle, écrit pour elle.
 
 ## À ne pas confondre
 

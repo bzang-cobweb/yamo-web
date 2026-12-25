@@ -435,7 +435,7 @@ class BookingService
     private function tell(Booking $booking, User $about, string $event, string $subject, string $text): void
     {
         $other = $booking->otherThan($about);
-        $this->step($booking, null, $event, $this->notifier->textAbout($booking, $about, $text), null, $other === null ? [] : [$other]);
+        $this->step($booking, null, $event, $this->notifier->textAbout($booking, $about, $text), ['about' => (int) $about->getKey()], $other === null ? [] : [$other]);
         $this->notifier->tellOther($booking, $about, $subject, $text);
     }
 

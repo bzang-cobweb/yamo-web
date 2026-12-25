@@ -267,5 +267,15 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
         // Une suspension : le même principe, à son retour.
         app(BookingService::class)->cancelForSuspension($this->bookings['elsewhere'], $host);
         $this->assertSame("Cette réservation a été annulée par l'équipe Stay : votre compte était suspendu.", $this->bookings['elsewhere']->conversationStepText($step($this->bookings['elsewhere']), $host));
+
+        // Un séjour commencé : l'autre lit qu'il n'est plus joignable, puis de nouveau ; lui, ce que l'équipe a dit de lui.
+        $today = $this->bookings['today'];
+        $guest = $today->user->display_name;
+        app(BookingService::class)->tellUnreachable($today, $host);
+        $this->assertStringContainsString($host->display_name." n'est plus joignable dans l'app.", (string) $today->conversationStepText($step($today), $today->user));
+        $this->assertSame("L'équipe Stay a prévenu {$guest} que vous n'étiez plus joignable dans l'app. Cette réservation n'est pas annulée.", $today->conversationStepText($step($today), $host));
+        app(BookingService::class)->tellReachable($today, $host);
+        $this->assertStringContainsString($host->display_name." est de nouveau joignable dans l'app.", (string) $today->conversationStepText($step($today), $today->user));
+        $this->assertSame("L'équipe Stay a prévenu {$guest} que vous êtes de nouveau joignable dans l'app. La réservation continue normalement.", $today->conversationStepText($step($today), $host));
     }
 }

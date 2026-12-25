@@ -24,7 +24,6 @@ use Modules\Location\Models\Country;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -878,17 +877,16 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * Annulée par Stay à cause d'un des deux : l'étape est écrite pour l'autre, qui est prévenu ; lui lit son propre texte, dans sa
-     * langue (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
+     * Une étape de Stay sur un des deux (annulée à cause de lui, plus joignable, de nouveau joignable) est écrite pour l'autre,
+     * qui est prévenu ; lui lit son propre texte, dans sa langue (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
      */
     public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
-        $reason = BookingCancellationEnum::tryFrom((string) ($step->data['reason'] ?? ''));
-        if ($reader === null || $reason === null || (int) ($step->data['about'] ?? 0) !== (int) $reader->getKey()) {
+        if ($reader === null || (int) ($step->data['about'] ?? 0) !== (int) $reader->getKey()) {
             return $step->body;
         }
 
-        return (string) __('offer::booking.'.$reason->ownTextKey(), [
+        return (string) __('offer::booking.about_you.'.($step->data['reason'] ?? $step->event), [
             'app' => (string) config('app.name'),
             'name' => (string) $this->otherThan($reader)?->display_name,
             'request' => (string) __('offer::booking.notify.request_lower.'.$this->type->value),

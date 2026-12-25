@@ -35,12 +35,6 @@ enum BookingCancellationEnum: string
         };
     }
 
-    /** Le texte pour le membre à cause de qui Stay annule, composé quand il lit le fil. */
-    public function ownTextKey(): string
-    {
-        return 'cancelled_because_of_you.'.$this->value;
-    }
-
     public function subjectKey(): string
     {
         return $this === self::ACCOUNT_DELETED ? 'account_deleted.subject' : 'team_cancelled.subject';

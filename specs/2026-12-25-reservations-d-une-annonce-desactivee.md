@@ -145,7 +145,8 @@ ou annulée au même instant n'est plus annulée deux fois.
 - 1 488 tests passent ; essai sur MariaDB, annulé ; les deux fenêtres et le bouton vus à l'écran, sans confirmer.
 - Corrigé après la vérification (« Corriger », l'humain, 2026-12-25) : dans le fil d'une réservation annulée par Stay, le membre à cause de
   qui elle l'est lit son propre texte, dans sa langue, au lieu de celui écrit pour l'autre. Vaut aussi pour une suspension, un compte
-  fermé ou supprimé ; les annulations déjà faites gardent leur ancien texte.
+  fermé ou supprimé ; les annulations déjà faites gardent leur ancien texte. De même pour un séjour
+  commencé : « plus joignable », puis « de nouveau joignable » (demande du même jour).
 - Vérification indépendante : aucun défaut de code bloquant ; son « non » ne portait que sur l'écran, qu'elle ne voyait pas
   (`.ia/runs/2026-12-25-reservations-annonce-desactivee/`).
 

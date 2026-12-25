@@ -452,12 +452,14 @@ return [
         'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
         'guest_accepted' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
     ],
-    // Le même fil, lu par le membre à cause de qui Stay annule.
-    'cancelled_because_of_you' => [
+    // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
+    'about_you' => [
         'offer_deactivated' => 'Die :request von :name wurde vom :app-Team storniert: Ihr Inserat ist deaktiviert.',
         'account_suspended' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto war gesperrt.',
         'account_closed' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto wurde geschlossen.',
         'account_deleted' => 'Diese Buchung ist storniert: Sie haben Ihr Konto gelöscht.',
+        'team_unreachable' => 'Das :app-Team hat :name mitgeteilt, dass Sie in der App nicht mehr erreichbar waren. Diese Buchung ist nicht storniert.',
+        'team_reachable' => 'Das :app-Team hat :name mitgeteilt, dass Sie in der App wieder erreichbar sind. Die Buchung läuft normal weiter.',
     ],
     'team_unreachable' => [
         'subject' => 'Zu Ihrer Buchung „:offer“',
