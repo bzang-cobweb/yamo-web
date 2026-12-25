@@ -13,7 +13,7 @@ use Modules\Offer\Services\BookingService;
  * 2026-12-07-invitations-avis-sejour) :
  * - au membre, donner son avis sur le logement (décision 2026-11-22-invitation-avis), sauf s'il l'a déjà donné ;
  * - au propriétaire, noter le membre (décision 2026-12-07-noter-le-membre), sauf s'il l'a déjà noté.
- * Chacune une seule fois par demande, seulement pour un séjour fini depuis une semaine au plus (pas de rattrapage).
+ * Chacune une seule fois par demande, seulement pour un séjour fini (ou rétabli par l'équipe) depuis une semaine au plus (pas de rattrapage).
  */
 class InviteReviewsCommand extends Command
 {
@@ -26,14 +26,13 @@ class InviteReviewsCommand extends Command
 
     public function handle(): int
     {
-        $last = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
         $reviews = 0;
         $ratings = 0;
 
         Booking::query()
             ->completed()
             ->where('type', BookingTypeEnum::STAY)
-            ->whereRaw("{$last} >= ?", [today()->subDays(self::WINDOW_DAYS)->toDateString()])
+            ->whereRaw(Booking::REVIEWS_FROM.' >= ?', [today()->subDays(self::WINDOW_DAYS)->toDateString()])
             ->where(fn (Builder $pending) => $pending->whereNull('review_invited_at')->orWhereNull('guest_review_invited_at'))
             ->with(['offer', 'host', 'user', 'givenOfferReview', 'givenGuestReview'])
             ->orderBy('id')

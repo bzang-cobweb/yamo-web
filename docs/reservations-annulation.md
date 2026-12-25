@@ -13,13 +13,13 @@ veille par défaut ; l'annonceur, jusqu'à la veille. L'autre membre sait quand 
 | séjour accepté, avant le délai de l'annonce | annule | annule |
 | séjour accepté, délai passé, jusqu'à la veille de l'arrivée | non | annule |
 | visite acceptée, jusqu'à la veille | annule | annule |
-| acceptée, le jour même ou après | non | non |
+| acceptée, le jour même ou après | non ; voir [Un séjour qui n'a pas eu lieu](#un-séjour-qui-na-pas-eu-lieu) | pareil |
 | refusée, expirée, terminée, déjà annulée | non | non |
 
-## La règle d'annulation d'une annonce
+## Le délai d'annulation d'une annonce
 
-Pour une location meublée, l'annonceur indique dans « Prix et disponibilité » la **Règle d'annulation** : jusqu'à combien de jours avant
-l'arrivée le client peut annuler. Le champ est obligatoire, de 1 à 30 jours, et vaut 1 par défaut, soit jusqu'à la veille.
+Pour une location meublée, l'annonceur indique dans « Prix et disponibilité » le champ **Annulation** : jusqu'à combien de jours avant
+l'arrivée le client peut annuler. Le champ est obligatoire, de 1 à 30 jours, et vaut 1 par défaut.
 
 - Le client la lit sur la page de l'annonce et dans « Réserver ».
 - Elle est figée à la demande : si l'annonceur la change, les réservations déjà faites gardent l'ancienne.
@@ -66,10 +66,38 @@ Seuls l'e-mail et le SMS disent que c'est tardif. Le motif est toujours obligato
 Le motif suit, coupé à 100 caractères dans le SMS quand l'annonceur annule ; il est en entier dans l'e-mail et le fil. Le statut
 reste « Annulée » dans les listes et les filtres.
 
+## Un séjour qui n'a pas eu lieu
+
+À partir du jour de l'arrivée, on n'annule plus. Si le client n'est pas venu, ou a trouvé porte close, l'un des deux peut le dire en bas de
+la page de la réservation, avec un message obligatoire.
+
+| | L'annonceur | Le client |
+|---|---|---|
+| Le bouton | « Le client n'est pas venu » | « Je n'ai pas pu séjourner » |
+| Pour | un séjour accepté, pas une visite | le même |
+| Quand | du jour de l'arrivée à deux jours après, au plus tard le jour du départ | pareil |
+
+La réservation devient « Annulée », et sa page et son fil disent pourquoi. Les nuits qui restent se réservent de nouveau tout de suite,
+aucun avis n'est possible, et ce n'est jamais une annulation tardive. Celui qui l'a dit ne peut pas revenir en arrière.
+
+**Contester.** L'autre est prévenu par e-mail et SMS, selon ses réglages. Si c'est faux, il a le bouton « Contester » sur la page de la
+réservation : une seule fois, jusqu'à la date limite des avis de ce séjour (14 jours après sa fin prévue). En attendant la décision, rien ne
+change.
+
+**L'équipe décide**, au back-office. Sa décision est définitive et les deux membres sont prévenus.
+
+| Bouton | Effet |
+|---|---|
+| Confirmer | le séjour n'a pas eu lieu, la réservation reste annulée |
+| Rétablir, avant la fin prévue | la réservation est de nouveau acceptée ; les demandes en attente sur ses nuits sont refusées |
+| Rétablir, après la fin prévue | la réservation est terminée ; les deux ont le délai habituel pour donner un avis, compté depuis la décision |
+
+Si des nuits ont été relouées entre-temps, on ne peut rétablir qu'une fois la fin prévue passée.
+
 ## Si la réservation n'aboutit pas
 
 En bas de la page de la réservation, le client a le bouton « Voir d'autres annonces », qui ouvre la recherche dans la même région et pour le même type
-(location, location meublée, colocation ou vente), quand ce n'est pas lui qui a renoncé : l'annonceur a refusé, n'a pas répondu à temps ou a annulé, ou l'équipe de Stay a annulé.
+(location, location meublée, colocation ou vente), quand ce n'est pas lui qui a renoncé : l'annonceur a refusé, n'a pas répondu à temps ou a annulé, l'équipe de Stay a annulé, ou il n'a pas pu séjourner.
 
 ## Après une annulation
 
@@ -86,3 +114,8 @@ Une réservation qui n'est plus en cours a un fil fermé, qu'on peut toujours li
 
 La page d'une réservation dit quand elle a été annulée, par qui, si c'était tardif, et le motif. Avant le 25 décembre 2026, « par
 qui » n'était pas gardé : la ligne est vide.
+
+Dans « Réservations », une pastille compte les contestations à traiter, et le filtre « Contestées » les montre. La page de la réservation
+donne les deux messages et les boutons « Rétablir » et « Confirmer », pour ceux qui voient les réservations et peuvent modifier les comptes,
+comme pour les signalements. La fiche d'un membre, onglet « Mesures », compte les séjours où il n'est pas venu et les clients qui n'ont pas pu
+séjourner chez lui, sans les séjours rétablis.

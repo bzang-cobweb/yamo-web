@@ -63,6 +63,28 @@ abstract class BookingInfolist
                             ->placeholder('—'),
                         TextEntry::make('cancel_message')->label(__('offer::booking.resource.cancel_message'))->placeholder('—'),
                     ]),
+                // Contesté par l'autre membre (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+                Section::make(__('offer::booking.no_stay.admin.section'))
+                    ->columns(2)
+                    ->visible(fn (Booking $record): bool => $record->contested_at !== null)
+                    ->schema([
+                        TextEntry::make('contested_at')->label(__('offer::booking.no_stay.admin.contested_at'))->dateTime(),
+                        TextEntry::make('contested_by')
+                            ->label(__('offer::booking.no_stay.admin.contested_by'))
+                            ->state(fn (Booking $record): string => (string) ($record->cancellation_reason?->byHost() ? $record->user : $record->host)?->getFilamentName()),
+                        TextEntry::make('contest_message')->label(__('offer::booking.no_stay.admin.message'))->columnSpanFull(),
+                        TextEntry::make('no_stay_decision')
+                            ->label(__('offer::booking.no_stay.admin.decision'))
+                            ->badge()
+                            ->state(fn (Booking $record): string => $record->no_stay_decision?->label() ?? (string) __('offer::booking.no_stay.admin.pending'))
+                            ->color(fn (Booking $record): string => $record->no_stay_decision === null ? 'warning' : 'gray'),
+                        TextEntry::make('no_stay_decided_at')->label(__('offer::booking.no_stay.admin.decided_at'))->dateTime()->placeholder('—'),
+                        TextEntry::make('no_stay_decided_by')
+                            ->label(__('offer::booking.no_stay.admin.decided_by'))
+                            ->state(fn (Booking $record): ?string => $record->noStayDecider?->getFilamentName())
+                            ->placeholder('—'),
+                        TextEntry::make('no_stay_note')->label(__('offer::booking.no_stay.admin.note'))->placeholder('—'),
+                    ]),
                 // Ses deux avis (contrat 2026-12-25-moderation-et-delai-des-avis).
                 ReviewInfolist::ofBooking(owner: false),
                 ReviewInfolist::ofBooking(owner: true),

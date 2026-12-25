@@ -15,6 +15,7 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Enums\NoStayDecisionEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Events\BookingAnswered;
 use Modules\Offer\Events\BookingCancelled;
@@ -337,6 +338,96 @@ class BookingService
         return $booking;
     }
 
+    /** L'étape d'une contestation dans le fil. */
+    public const CONTESTED = 'no_stay_contested';
+
+    /**
+     * Un des deux dit que le séjour n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu) : l'annulation de tous, avec sa
+     * raison ; les nuits qui restent se libèrent, l'autre est prévenu et peut contester.
+     */
+    public function declareNoStay(Booking $booking, User $by, string $message): Booking
+    {
+        return DB::transaction(function () use ($booking, $by, $message): Booking {
+            $this->reread($booking);
+            $reason = $this->isGuest($booking, $by) ? BookingCancellationEnum::NO_ACCESS : BookingCancellationEnum::GUEST_ABSENT;
+            if (! $booking->isNoStayDeclarable() || ! $this->markCancelled($booking, $reason, message: trim($message))) {
+                throw ValidationException::withMessages(['message' => __('offer::booking.no_stay.not_declarable')]);
+            }
+
+            return $booking;
+        });
+    }
+
+    /** L'autre conteste, une fois : rien ne change tant que l'équipe n'a pas décidé ; celui qui a déclaré est prévenu. */
+    public function contestNoStay(Booking $booking, User $by, string $message): Booking
+    {
+        return DB::transaction(function () use ($booking, $by, $message): Booking {
+            $this->reread($booking);
+            if (! $booking->canContestNoStay($by)) {
+                throw ValidationException::withMessages(['message' => __('offer::booking.no_stay.not_contestable')]);
+            }
+            $booking->forceFill(['contested_at' => now(), 'contest_message' => trim($message)])->save();
+            $this->step($booking, $by, self::CONTESTED, $booking->contest_message);
+            $this->notifier->tellOther($booking, $by, 'no_stay.contested.subject', 'no_stay.contested.text');
+
+            return $booking;
+        });
+    }
+
+    /**
+     * L'équipe décide d'une contestation, une fois pour toutes. Rétablie : acceptée, ou terminée si sa fin est passée ; refusé tant que
+     * le séjour court si ses nuits ont été relouées, deux séjours acceptés ne se chevauchant jamais.
+     */
+    public function decideNoStay(Booking $booking, NoStayDecisionEnum $decision, ?User $by, ?string $note = null): Booking
+    {
+        $note = trim((string) $note);
+
+        return DB::transaction(function () use ($booking, $decision, $by, $note): Booking {
+            if ($booking->offer !== null) {
+                $this->lock($booking->offer);
+            }
+            $this->reread($booking);
+            if (! $booking->awaitsNoStayDecision()) {
+                throw ValidationException::withMessages(['decision' => __('offer::booking.no_stay.already_decided')]);
+            }
+            $booking->forceFill(['no_stay_decision' => $decision, 'no_stay_note' => $note === '' ? null : $note, 'no_stay_decided_at' => now(), 'no_stay_decided_by' => $by?->getKey()]);
+            if ($decision === NoStayDecisionEnum::RESTORED) {
+                $this->restore($booking);
+            }
+            $booking->save();
+            $this->step($booking, null, $decision->step(), $booking->no_stay_note);
+            $this->notifier->bothOfNoStayDecision($booking);
+
+            return $booking;
+        });
+    }
+
+    /** Sous le verrou de l'annonce : son statut d'avant ; ses nuits de nouveau prises, les demandes qui les veulent sont refusées. */
+    private function restore(Booking $booking): void
+    {
+        if ($booking->lastDay()->copy()->startOfDay()->lessThan(today())) {
+            $booking->status = BookingStatusEnum::COMPLETED;
+
+            return;
+        }
+        $rebooked = $booking->offer_id !== null && Booking::query()->where('offer_id', $booking->offer_id)->whereKeyNot($booking->getKey())
+            ->whereIn('status', [BookingStatusEnum::ACCEPTED, BookingStatusEnum::COMPLETED])
+            ->overlapping($booking->check_in, $booking->check_out)->lockForUpdate()->first() !== null;
+        if ($rebooked) {
+            throw ValidationException::withMessages(['decision' => __('offer::booking.no_stay.rebooked', ['date' => $booking->lastDay()->copy()->locale(app()->getLocale())->isoFormat('ll')])]);
+        }
+        $booking->status = BookingStatusEnum::ACCEPTED;
+        foreach ($booking->offer_id === null ? [] : $this->availability->overlappingPending($booking) as $pending) {
+            $this->settle($pending, false, __('offer::booking.overlap_refusal', [], $pending->user?->preferredLocale()));
+        }
+    }
+
+    /** Relit la réservation verrouillée : ce qu'un autre vient d'y écrire compte. */
+    private function reread(Booking $booking): void
+    {
+        $booking->setRawAttributes(Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+    }
+
     /**
      * Annulée, le compte de `$deleted` (le client ou l'annonceur) étant supprimé (contrat
      * 2026-12-22-compte-vide-au-lieu-d-efface) ; par l'équipe, elle le dit ; par lui-même, qu'il a supprimé son compte.
@@ -379,13 +470,13 @@ class BookingService
                 return false;
             }
             $accepted = $before === BookingStatusEnum::ACCEPTED;
-            $byHost = $reason === BookingCancellationEnum::HOST;
+            $byHost = $reason->byHost();
             // En attente, l'annonceur refuse : il n'annule qu'une réservation acceptée.
             if ($byHost && ! $accepted) {
                 return false;
             }
             // Le statut relu : acceptée au même instant, elle peut être tardive.
-            $late = $reason->byMember() && $booking->setAttribute('status', $before)->isLateToCancel();
+            $late = $reason->byMember() && ! $reason->isNoStay() && $booking->setAttribute('status', $before)->isLateToCancel();
             $booking->fill([
                 'status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message,
                 'cancellation_reason' => $reason, 'cancelled_late' => $late,

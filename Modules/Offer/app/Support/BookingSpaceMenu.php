@@ -14,8 +14,10 @@ use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
+use Modules\Offer\Forms\BookingContestForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
+use Modules\Offer\Forms\BookingNoStayForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferReviewForm;
@@ -358,7 +360,38 @@ final class BookingSpaceMenu
         // 2026-12-12-reference-en-premier).
         $reference = ($booking->reference ?? '') === '' ? [] : [['key' => 'group-reference', 'label' => (string) __('offer::booking.space.reference'), 'description' => (string) $booking->reference, 'info' => true]];
 
-        return [...$reference, ...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+        return [...$reference, ...$this->noStay($booking, ! $owner, $owner), ...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+    }
+
+    /**
+     * Le séjour n'a pas eu lieu : pourquoi, et où en est la contestation (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function noStay(Booking $booking, bool $mine, bool $owner): array
+    {
+        if (! $booking->isNoStay()) {
+            return [];
+        }
+        $replace = ['app' => (string) config('app.name'), 'date' => $booking->reviewDeadline()->locale(app()->getLocale())->isoFormat('ll')];
+        $state = match (true) {
+            $booking->awaitsNoStayDecision() => 'contested',
+            $booking->no_stay_decision !== null => 'confirmed',
+            $this->canContest($booking, $mine, $owner) => 'contestable',
+            default => null,
+        };
+
+        return [['key' => 'no_stay', 'label' => (string) __('offer::booking.no_stay.block'), 'description' => implode("\n", array_filter([
+            (string) __('offer::booking.no_stay.steps.'.$booking->cancellation_reason->value).'.',
+            $state === null ? null : (string) __('offer::booking.no_stay.states.'.$state, $replace),
+        ])), 'info' => true]];
+    }
+
+    private function canContest(Booking $booking, bool $mine, bool $owner): bool
+    {
+        $reader = $mine ? $booking->user : ($owner ? $booking->host : null);
+
+        return $reader !== null && $booking->canContestNoStay($reader);
     }
 
     /**
@@ -645,6 +678,11 @@ final class BookingSpaceMenu
         } elseif ($mine ? $booking->isCancellable() : $owner && $booking->isAcceptedNotStarted()) {
             // « Modifier » n'est plus en bas : le bloc « Dates » l'ouvre (décision 2026-12-08-modifier-par-le-bloc-dates).
             $footer = $form((string) __('offer::booking.cancel.button'), BookingCancelForm::name(), true);
+        } elseif (($mine || $owner) && $booking->isNoStayDeclarable()) {
+            // Commencé, et dans les deux jours : il n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+            $footer = $form((string) __('offer::booking.no_stay.buttons.'.($owner ? 'host' : 'guest')), BookingNoStayForm::name(), true);
+        } elseif ($this->canContest($booking, $mine, $owner)) {
+            $footer = $form((string) __('offer::booking.no_stay.contest'), BookingContestForm::name());
         } else {
             $review = $this->leaveReview($booking, $mine, $owner);
             $leave = $review === null ? null : $form($review['label'], $review['form']);

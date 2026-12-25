@@ -33,7 +33,7 @@ class BookingNotifierService
     /** Annulée par un des deux : l'autre est prévenu, l'annonceur ou le client (contrat 2026-12-25-annulation-tardive). */
     public function memberCancellation(Booking $booking, BookingCancellationEnum $reason): void
     {
-        $other = $reason === BookingCancellationEnum::HOST ? $booking->user : $booking->host;
+        $other = $reason->byHost() ? $booking->user : $booking->host;
         $other?->notify(BookingNotification::for($booking, BookingStepEnum::CANCELLED));
     }
 
@@ -49,10 +49,21 @@ class BookingNotifierService
         return $this->textAbout($booking, $about, $reason->textKey($this->toGuest($booking, $about), $accepted));
     }
 
-    /** L'autre membre que `$about` : une alerte selon ses préférences, dans sa langue. */
-    public function tellOther(Booking $booking, User $about, string $subject, string $text): void
+    /** L'équipe a décidé d'une contestation : les deux sont prévenus, avec son mot (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
+    public function bothOfNoStayDecision(Booking $booking): void
     {
-        $booking->otherThan($about)?->notify(new MemberNotice($this->textAbout($booking, $about, $subject), $this->textAbout($booking, $about, $text)));
+        $text = 'no_stay.decided.'.$booking->no_stay_decision->value.($booking->isCompleted() ? '_over' : '');
+        foreach (array_filter([$booking->user, $booking->host]) as $member) {
+            $this->tellOther($booking, $member, 'no_stay.decided.subject', $text, $booking->no_stay_note);
+        }
+    }
+
+    /** L'autre membre que `$about` : une alerte selon ses préférences, dans sa langue. */
+    public function tellOther(Booking $booking, User $about, string $subject, string $text, ?string $note = null): void
+    {
+        $other = $booking->otherThan($about);
+        $message = $note === null ? '' : "\n\n".__('offer::booking.notify.message', ['message' => $note], $other?->preferredLocale());
+        $other?->notify(new MemberNotice($this->textAbout($booking, $about, $subject), $this->textAbout($booking, $about, $text).$message));
     }
 
     /** Un texte de `booking` sur `$about`, dans la langue de l'autre membre. */
@@ -65,6 +76,7 @@ class BookingNotifierService
             'name' => (string) $about->display_name,
             'offer' => (string) $booking->offerTitle($locale ?? app()->getLocale()),
             'request' => (string) __('offer::booking.notify.request_lower.'.$booking->type->value, [], $locale),
+            'deadline' => $booking->reviewDeadline()->locale($locale ?? app()->getLocale())->isoFormat('ll'),
         ], $locale);
     }
 

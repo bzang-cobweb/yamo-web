@@ -23,7 +23,7 @@ class RefreshReviewSummariesCommand extends Command
         // Les séjours notés dont la date limite des avis vient de passer ; les trois derniers jours : une nuit manquée se rattrape.
         $stays = Booking::query()->select('offer_id')->has('offerReview')
             ->when(! $this->option('all'), fn ($over) => $over->reviewsOver()
-                ->whereRaw(Booking::LAST_DAY.' >= ?', [today()->subDays(Setting::reviewDays() + 4)->toDateString()]));
+                ->whereRaw(Booking::REVIEWS_FROM.' >= ?', [today()->subDays(Setting::reviewDays() + 4)->toDateString()]));
         $offers = Offer::query()->withTrashed()
             ->where(fn ($due) => $due->whereIn('id', $stays)
                 // Avec `--all`, aussi celles dont la note enregistrée n'a plus d'avis publié.

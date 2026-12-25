@@ -39,6 +39,8 @@ The app is organised into spaces by country. :app may also feature partner compa
 
 The guest can cancel an accepted stay until the number of days before arrival stated in the listing, and a visit until the day before. The advertiser can cancel an accepted booking until the day before arrival or the visit. The other member is notified, and told if the cancellation is late.
 
+If a stay did not take place, the guest or the advertiser can say so within two days of arrival, and no later than the day of departure. The other member is notified and can contest it; :app decides.
+
 ### Payments between members
 
 :app only puts members in contact with each other. No payment between members goes through :app.

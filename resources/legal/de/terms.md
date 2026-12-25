@@ -39,6 +39,8 @@ Die App ist nach Ländern in Bereiche gegliedert. :app kann auf dem Startbildsch
 
 Der Gast kann einen angenommenen Aufenthalt bis zu der im Inserat angegebenen Anzahl von Tagen vor der Ankunft stornieren und eine Besichtigung bis zum Vortag. Der Anbieter kann eine angenommene Buchung bis zum Tag vor der Ankunft oder der Besichtigung stornieren. Das andere Mitglied wird benachrichtigt und darüber informiert, wenn die Stornierung kurzfristig ist.
 
+Wenn ein Aufenthalt nicht stattgefunden hat, kann der Gast oder der Anbieter dies innerhalb von zwei Tagen nach der Ankunft angeben, spätestens am Tag der Abreise. Das andere Mitglied wird benachrichtigt und kann widersprechen; :app entscheidet.
+
 ### Zahlungen zwischen Mitgliedern
 
 :app bringt Mitglieder lediglich miteinander in Kontakt. Keine Zahlung zwischen Mitgliedern läuft über :app.

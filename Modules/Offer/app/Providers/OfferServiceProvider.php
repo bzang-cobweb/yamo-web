@@ -34,9 +34,11 @@ use Modules\Offer\Filament\PackOffersRelationManager;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingAnswerForm;
 use Modules\Offer\Forms\BookingCancelForm;
+use Modules\Offer\Forms\BookingContestForm;
 use Modules\Offer\Forms\BookingEditForm;
 use Modules\Offer\Forms\BookingInviteReviewForm;
 use Modules\Offer\Forms\BookingMessageForm;
+use Modules\Offer\Forms\BookingNoStayForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
 use Modules\Offer\Forms\OfferBlockDayForm;
@@ -224,6 +226,9 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Modifier sa demande en attente (décision 2026-11-21-modifier-reservation).
         $this->app->make(FormRegistry::class)->register(BookingEditForm::class);
         $this->app->make(FormRegistry::class)->register(BookingCancelForm::class);
+        // Un séjour qui n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+        $this->app->make(FormRegistry::class)->register(BookingNoStayForm::class);
+        $this->app->make(FormRegistry::class)->register(BookingContestForm::class);
         $this->app->make(FormRegistry::class)->register(BookingAnswerForm::class);
         $this->app->make(FormRegistry::class)->register(BookingRefuseForm::class);
         $this->app->make(FormRegistry::class)->register(BookingAcceptForm::class);

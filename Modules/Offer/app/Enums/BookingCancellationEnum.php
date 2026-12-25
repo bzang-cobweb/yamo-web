@@ -28,10 +28,28 @@ enum BookingCancellationEnum: string
     /** L'équipe a désactivé l'annonce : le client est prévenu, sans un mot sur la règle enfreinte. */
     case OFFER_DEACTIVATED = 'offer_deactivated';
 
-    /** Par un des deux membres, et non par Stay : elle peut être tardive. */
+    /** L'annonceur dit que le client n'est pas venu : le client est prévenu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
+    case GUEST_ABSENT = 'guest_absent';
+
+    /** Le client dit qu'il n'a pas pu séjourner : l'annonceur est prévenu. */
+    case NO_ACCESS = 'no_access';
+
+    /** Par un des deux membres, et non par Stay. */
     public function byMember(): bool
     {
-        return $this === self::GUEST || $this === self::HOST;
+        return in_array($this, [self::GUEST, self::HOST, self::GUEST_ABSENT, self::NO_ACCESS], true);
+    }
+
+    /** Par l'annonceur : le client est prévenu, et non l'inverse. */
+    public function byHost(): bool
+    {
+        return $this === self::HOST || $this === self::GUEST_ABSENT;
+    }
+
+    /** Le séjour n'a pas eu lieu, dit une fois commencé : jamais tardive, et l'autre peut contester. */
+    public function isNoStay(): bool
+    {
+        return $this === self::GUEST_ABSENT || $this === self::NO_ACCESS;
     }
 
     /** Qui a annulé et pourquoi, au back-office. */
@@ -45,6 +63,7 @@ enum BookingCancellationEnum: string
     {
         return match ($this) {
             self::GUEST, self::HOST => 'cancelled',
+            self::GUEST_ABSENT, self::NO_ACCESS => $this->value,
             self::ACCOUNT_DELETED => BookingService::ACCOUNT_DELETED,
             default => BookingService::TEAM_CANCELLED,
         };
@@ -68,7 +87,7 @@ enum BookingCancellationEnum: string
             self::ACCOUNT_DELETED => 'account_deleted.'.$reader,
             self::ACCOUNT_SUSPENDED => 'team_unavailable.'.$reader,
             self::OFFER_DEACTIVATED => 'team_offer_removed.'.$reader,
-            self::GUEST, self::HOST, self::ACCOUNT_CLOSED => 'team_cancelled.text',
+            self::GUEST, self::HOST, self::GUEST_ABSENT, self::NO_ACCESS, self::ACCOUNT_CLOSED => 'team_cancelled.text',
         };
     }
 }

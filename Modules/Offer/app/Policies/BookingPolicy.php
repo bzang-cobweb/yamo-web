@@ -24,11 +24,11 @@ class BookingPolicy
 
     /**
      * Le super administrateur voit tout, mais ne crée, ne modifie, ne supprime, ni
-     * ne répond ou n'annule à la place des intéressés.
+     * ne répond ou n'annule à la place des intéressés ; il décide d'une contestation, comme l'équipe.
      */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['viewAny', 'view'], true) ? $this->superAdminBefore($user, $ability) : null;
+        return in_array($ability, ['viewAny', 'view', 'decideNoStay'], true) ? $this->superAdminBefore($user, $ability) : null;
     }
 
     public function viewAny(User $user): bool
@@ -76,6 +76,37 @@ class BookingPolicy
         }
 
         return Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.not_cancellable'));
+    }
+
+    /** Dire que le séjour n'a pas eu lieu : le client ou l'annonceur (un autre : 404), dans les deux jours (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
+    public function declareNoStay(User $user, Booking $booking): Response
+    {
+        if ($this->isStranger($user, $booking)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $booking->isNoStayDeclarable() ? Response::allow() : Response::deny(__('offer::booking.no_stay.not_declarable'));
+    }
+
+    /** Le contester : l'autre que celui qui l'a dit, une fois, avant la date limite (sinon 403) ; un tiers : 404. */
+    public function contestNoStay(User $user, Booking $booking): Response
+    {
+        if ($this->isStranger($user, $booking)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $booking->canContestNoStay($user) ? Response::allow() : Response::deny(__('offer::booking.no_stay.not_contestable'));
+    }
+
+    /** Décider d'une contestation, au back-office : ceux qui traitent les signalements. */
+    public function decideNoStay(User $user, Booking $booking): bool
+    {
+        return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::UPDATE_USERS);
+    }
+
+    private function isStranger(User $user, Booking $booking): bool
+    {
+        return ! in_array((int) $user->getKey(), [(int) $booking->user_id, (int) $booking->host_id], true);
     }
 
     /**

@@ -29,6 +29,7 @@ use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Enums\NoStayDecisionEnum;
 use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Services\BookingService;
@@ -152,6 +153,9 @@ class Booking extends Model implements Conversable
             'cancelled_at' => 'datetime',
             'cancellation_reason' => BookingCancellationEnum::class,
             'cancelled_late' => 'boolean',
+            'contested_at' => 'datetime',
+            'no_stay_decision' => NoStayDecisionEnum::class,
+            'no_stay_decided_at' => 'datetime',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
             'review_reminded_at' => 'datetime',
@@ -209,10 +213,16 @@ class Booking extends Model implements Conversable
         return $owner ? $this->givenGuestReview : $this->givenOfferReview;
     }
 
-    /** Le dernier jour pour donner ou modifier un avis sur ce séjour : le même pour les deux, compté depuis sa fin. */
+    /**
+     * Le dernier jour pour donner ou modifier un avis sur ce séjour : le même pour les deux, compté depuis sa fin ; rétabli après sa
+     * fin par l'équipe, depuis sa décision (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). En SQL : `REVIEWS_FROM`.
+     */
     public function reviewDeadline(): Carbon
     {
-        return $this->lastDay()->copy()->startOfDay()->addDays(Setting::reviewDays());
+        $from = $this->lastDay()->copy()->startOfDay();
+        $restored = $this->no_stay_decision === NoStayDecisionEnum::RESTORED ? $this->no_stay_decided_at?->copy()->startOfDay() : null;
+
+        return ($restored !== null && $restored->greaterThan($from) ? $restored : $from)->addDays(Setting::reviewDays());
     }
 
     /** La date limite des avis n'est pas passée ; elle compte encore. */
@@ -256,7 +266,7 @@ class Booking extends Model implements Conversable
      */
     public function scopeReviewsOver(Builder $query): void
     {
-        $query->whereRaw(self::LAST_DAY.' < ?', [today()->subDays(Setting::reviewDays())->toDateString()]);
+        $query->whereRaw(self::REVIEWS_FROM.' < ?', [today()->subDays(Setting::reviewDays())->toDateString()]);
     }
 
     /**
@@ -476,6 +486,9 @@ class Booking extends Model implements Conversable
     /** Son dernier jour en SQL, comme `lastDay()` : le départ d'un séjour, la dernière date proposée d'une visite. */
     public const LAST_DAY = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
+    /** Le jour depuis lequel compte le délai des avis, en SQL, comme `reviewDeadline()`. */
+    public const REVIEWS_FROM = "case when no_stay_decision = 'restored' and date(no_stay_decided_at) > ".self::LAST_DAY.' then date(no_stay_decided_at) else '.self::LAST_DAY.' end';
+
     /**
      * Les demandes en attente dont la date est passée : plus de réponse possible (décision
      * 2026-11-22-statuts-terminee-expiree).
@@ -585,6 +598,68 @@ class Booking extends Model implements Conversable
     {
         return $this->status === BookingStatusEnum::ACCEPTED && $this->check_in->copy()->startOfDay()->isAfter(today());
     }
+
+    /** Combien de jours après l'arrivée on peut encore dire que le séjour n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
+    public const NO_STAY_DAYS = 2;
+
+    /**
+     * L'un des deux peut dire que ce séjour n'a pas eu lieu : accepté, du jour de l'arrivée à deux jours après, au plus tard le jour
+     * du départ. Rétabli par l'équipe, c'est fini : sa décision est définitive.
+     */
+    public function isNoStayDeclarable(): bool
+    {
+        if ($this->type !== BookingTypeEnum::STAY || $this->status !== BookingStatusEnum::ACCEPTED || $this->no_stay_decision !== null) {
+            return false;
+        }
+        $arrival = $this->check_in->copy()->startOfDay();
+
+        return today()->betweenIncluded($arrival, $arrival->copy()->addDays(self::NO_STAY_DAYS)->min($this->lastDay()->copy()->startOfDay()));
+    }
+
+    /** Annulée parce que le séjour n'a pas eu lieu ; rétablie par l'équipe, elle ne l'est plus. */
+    public function isNoStay(): bool
+    {
+        return $this->status === BookingStatusEnum::CANCELLED && $this->cancellation_reason?->isNoStay() === true;
+    }
+
+    /** `$member`, l'autre que celui qui l'a dit, peut contester : une fois, jusqu'à la date limite des avis de ce séjour. */
+    public function canContestNoStay(User $member): bool
+    {
+        if (! $this->isNoStay() || $this->contested_at !== null || ! $this->reviewsOpen()) {
+            return false;
+        }
+
+        return (int) $member->getKey() === (int) ($this->cancellation_reason->byHost() ? $this->user_id : $this->host_id);
+    }
+
+    /** Contestée, l'équipe n'a pas encore décidé. */
+    public function awaitsNoStayDecision(): bool
+    {
+        return $this->isNoStay() && $this->contested_at !== null && $this->no_stay_decision === null;
+    }
+
+    /**
+     * Les réservations contestées dont l'équipe n'a pas encore décidé.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAwaitingNoStayDecision(Builder $query): void
+    {
+        $query->where('status', BookingStatusEnum::CANCELLED)->whereNotNull('contested_at')->whereNull('no_stay_decision');
+    }
+
+    /**
+     * Qui a décidé, dans l'équipe.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function noStayDecider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'no_stay_decided_by')->withTrashed();
+    }
+
+    /** Les étapes de son fil sur un séjour qui n'a pas eu lieu : leur texte est leur nom, puis le message. */
+    public const NO_STAY_STEPS = ['guest_absent', 'no_access', BookingService::CONTESTED, 'no_stay_confirmed', 'no_stay_restored'];
 
     /**
      * Acceptée, à moins du délai du back-office (48 heures par défaut) avant le début du jour d'arrivée ou de visite : son annulation
@@ -888,14 +963,18 @@ class Booking extends Model implements Conversable
         return (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
     }
 
-    /** Elle n'a pas abouti, et ce n'est pas le client : refusée, restée sans réponse, annulée par l'annonceur ou par Stay. */
+    /** Elle n'a pas abouti, et ce n'est pas le client : refusée, restée sans réponse, annulée par l'annonceur ou par Stay, ou il n'a pas pu séjourner. */
     public function isLostForGuest(): bool
     {
         if ($this->status === BookingStatusEnum::REFUSED || $this->isExpired()) {
             return true;
         }
 
-        return $this->cancellation_reason === BookingCancellationEnum::HOST || $this->isCancelledByStay();
+        if ($this->status === BookingStatusEnum::CANCELLED && in_array($this->cancellation_reason, [BookingCancellationEnum::HOST, BookingCancellationEnum::NO_ACCESS], true)) {
+            return true;
+        }
+
+        return $this->isCancelledByStay();
     }
 
     /** L'autre membre de la réservation : l'annonceur pour le client, le client pour l'annonceur. */
@@ -994,6 +1073,9 @@ class Booking extends Model implements Conversable
         if (in_array($step->event, ['reminder', BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED, BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
+        if (in_array($step->event, self::NO_STAY_STEPS, true)) {
+            return (string) __('offer::booking.no_stay.steps.'.$step->event, ['app' => (string) config('app.name')]);
+        }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 
         return $enum === null ? (string) $step->event : BookingNotification::stepLabel($enum, $this->type);
@@ -1007,7 +1089,7 @@ class Booking extends Model implements Conversable
     {
         // Annulée par l'un des deux : « Réservation de séjour annulée. », puis le motif à la ligne ; l'app ne montre pas le nom
         // de l'étape. Au back-office (`$reader` nul), il est affiché à côté.
-        if ($reader !== null && $step->event === BookingStepEnum::CANCELLED->value) {
+        if ($reader !== null && in_array($step->event, [BookingStepEnum::CANCELLED->value, ...self::NO_STAY_STEPS], true)) {
             $label = $this->conversationStepLabel($step);
 
             return blank($step->body) ? $label : $label.".\n".$step->body;

@@ -9,6 +9,7 @@ use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\MemberMeasureService;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
@@ -243,6 +244,14 @@ final class OfferModerationService implements MemberModeration
     public function deactivatedOffersCount(User $member): int
     {
         return Offer::query()->withoutGlobalScopes()->withTrashed()->where('user_id', $member->getKey())->where('status', OfferStatusEnum::DEACTIVATED->value)->count();
+    }
+
+    public function noStayCounts(User $member): array
+    {
+        $count = fn (string $column, BookingCancellationEnum $reason): int => Booking::query()->where($column, $member->getKey())
+            ->where('status', BookingStatusEnum::CANCELLED)->where('cancellation_reason', $reason)->count();
+
+        return ['absent' => $count('user_id', BookingCancellationEnum::GUEST_ABSENT), 'no_access' => $count('host_id', BookingCancellationEnum::NO_ACCESS)];
     }
 
     private function reportedOffer(MemberReport $report): ?Offer

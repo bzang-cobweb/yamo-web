@@ -103,6 +103,9 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/booki
     // Accepter d'un geste, depuis la carte de la demande (décision 2026-11-19-contrat-reservations-logements-profil).
     Route::post('{booking}/accept', [BookingController::class, 'accept'])->can('answer', 'booking')->name('accept');
     Route::post('{booking}/cancel', [BookingController::class, 'cancel'])->can('cancel', 'booking')->name('cancel');
+    // Le séjour n'a pas eu lieu : le dire, le contester (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+    Route::post('{booking}/no-stay', [BookingController::class, 'noStay'])->can('declareNoStay', 'booking')->middleware('throttle:20,1')->name('no-stay');
+    Route::post('{booking}/contest', [BookingController::class, 'contest'])->can('contestNoStay', 'booking')->middleware('throttle:20,1')->name('contest');
     // Écrire dans le fil d'une demande, à l'autre partie (décision 2026-12-04-messages-demande).
     Route::post('{booking}/messages', [BookingController::class, 'message'])->can('message', 'booking')->middleware('throttle:20,1')->name('messages.store');
     // Inviter le membre à donner son avis, une fois la demande terminée (décision 2026-11-22-inviter-avis-depuis-la-demande).

@@ -17,8 +17,8 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
   annonceur) et chaque période (à venir, en cours, passée) ?
 - [Les rappels des réservations](reservations-rappels.md) — quels messages le système envoie-t-il de lui-même autour d'une
   réservation, à qui et quand ?
-- [Annuler une réservation](reservations-annulation.md) — qui peut annuler, jusqu'à quand, ce qu'est une annulation tardive, et
-  ce que lit l'autre membre.
+- [Annuler une réservation](reservations-annulation.md) — qui peut annuler, jusqu'à quand, ce qu'est une annulation tardive,
+  ce que lit l'autre membre, et que faire quand un séjour n'a pas eu lieu.
 - [Les réservations d'un compte suspendu, et la consigne de paiement](reservations-compte-suspendu.md) — que deviennent les
   réservations d'un membre quand l'équipe suspend son compte, qui est prévenu, et que dit Stay des paiements entre membres ?
 - [Les avis](avis.md) — qui peut donner un avis après une réservation, jusqu'à quand, qui le lit, et que se passe-t-il quand l'équipe en retire

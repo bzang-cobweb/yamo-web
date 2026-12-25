@@ -210,7 +210,8 @@ abstract class UserForm
 
     /**
      * Les mesures prises sur lui, quand il y en a (contrat 2026-12-21-mesures-d-un-signalement) : ses avertissements, ses
-     * annonces désactivées ou supprimées et ses avis retirés par l'équipe (pour repérer une récidive), sa fermeture.
+     * annonces désactivées ou supprimées et ses avis retirés par l'équipe (pour repérer une récidive), les séjours qui
+     * n'ont pas eu lieu à cause de lui, sa fermeture.
      */
     public static function getMeasuresTab(): Tab
     {
@@ -219,9 +220,10 @@ abstract class UserForm
         $deleted = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::OFFER_DELETED)->whereNull('ended_at')->count();
         $reviews = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::REVIEW_REMOVED)->whereNull('ended_at')->count();
         $deactivated = fn (?User $record): int => $record === null || ! app()->bound(MemberModeration::class) ? 0 : app(MemberModeration::class)->deactivatedOffersCount($record);
+        $noStays = fn (?User $record, string $kind): int => $record === null || ! app()->bound(MemberModeration::class) ? 0 : app(MemberModeration::class)->noStayCounts($record)[$kind];
 
         return Tab::make(__('auth::measure.admin.tab'))
-            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) + $reviews($record) > 0 || $record?->isClosed() === true))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) + $reviews($record) + $noStays($record, 'absent') + $noStays($record, 'no_access') > 0 || $record?->isClosed() === true))
             ->schema([
                 TextEntry::make('measure_warnings')
                     ->label(__('auth::measure.admin.warnings'))
@@ -235,6 +237,12 @@ abstract class UserForm
                 TextEntry::make('measure_removed_reviews')
                     ->label(__('auth::measure.removed_reviews'))
                     ->state(fn (?User $record): int => $reviews($record)),
+                TextEntry::make('measure_no_shows')
+                    ->label(__('auth::measure.no_shows'))
+                    ->state(fn (?User $record): int => $noStays($record, 'absent')),
+                TextEntry::make('measure_no_accesses')
+                    ->label(__('auth::measure.no_accesses'))
+                    ->state(fn (?User $record): int => $noStays($record, 'no_access')),
                 TextEntry::make('closed_at')
                     ->label(__('auth::measure.admin.closed_at'))
                     ->dateTime('d.m.Y H:i')

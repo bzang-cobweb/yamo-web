@@ -9,7 +9,6 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 use Modules\Auth\Models\User;
 use Modules\Notification\Concerns\RetriesDelivery;
-use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -98,13 +97,23 @@ abstract class BookingNotification extends Notification implements ShouldQueue
     /** La clé des textes : `requested`, `accepted`, `refused`, `cancelled`, `cancelled_by_host`. */
     private function key(): string
     {
+        // Le séjour n'a pas eu lieu : `guest_absent`, `no_access` (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+        if ($this->isNoStay()) {
+            return $this->booking->cancellation_reason->value;
+        }
+
         return $this->isCancelledByHost() ? 'cancelled_by_host' : $this->step->textKey();
     }
 
     /** Annulée par l'annonceur : le client est prévenu, et non l'inverse (contrat 2026-12-25-annulation-tardive). */
     private function isCancelledByHost(): bool
     {
-        return $this->step === BookingStepEnum::CANCELLED && $this->booking->cancellation_reason === BookingCancellationEnum::HOST;
+        return $this->step === BookingStepEnum::CANCELLED && $this->booking->cancellation_reason?->byHost() === true;
+    }
+
+    private function isNoStay(): bool
+    {
+        return $this->step === BookingStepEnum::CANCELLED && $this->booking->cancellation_reason?->isNoStay() === true;
     }
 
     /** Pour qui est l'étape : `received`, l'annonceur ; `mine`, le client. */
@@ -224,7 +233,7 @@ abstract class BookingNotification extends Notification implements ShouldQueue
         $text = __("offer::booking.notify.{$this->key()}.sms", $this->replacements()).($this->step === BookingStepEnum::ACCEPTED ? ' '.__('offer::booking.payment.guest') : '');
 
         // Le motif de l'annonceur, court : la suite est dans le fil (contrat 2026-12-25-annulation-tardive).
-        if ($this->isCancelledByHost() && $this->note() !== null) {
+        if (($this->isCancelledByHost() || $this->isNoStay()) && $this->note() !== null) {
             $text .= ' '.__('offer::booking.notify.message', ['message' => Str::limit((string) $this->note(), self::SMS_NOTE_LIMIT)]);
         }
 
@@ -238,6 +247,6 @@ abstract class BookingNotification extends Notification implements ShouldQueue
      */
     private function replacements(): array
     {
-        return [...BookingText::replacements($this->booking), 'late' => $this->late('text')];
+        return [...BookingText::replacements($this->booking), 'late' => $this->late('text'), 'deadline' => $this->booking->reviewDeadline()->locale(app()->getLocale())->isoFormat('ll')];
     }
 }

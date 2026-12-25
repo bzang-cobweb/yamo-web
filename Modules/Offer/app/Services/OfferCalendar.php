@@ -15,6 +15,8 @@ use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingCancelForm;
+use Modules\Offer\Forms\BookingContestForm;
+use Modules\Offer\Forms\BookingNoStayForm;
 use Modules\Offer\Forms\OfferBlockDayForm;
 use Modules\Offer\Lists\ReceivedBookingListing;
 use Modules\Offer\Models\Booking;
@@ -393,8 +395,8 @@ class OfferCalendar
             $item->link(null);
             $reader = request()->user();
             if ($reader instanceof User) {
-                $buttons = array_values(array_filter(app(BookingSpaceMenu::class)->buttons($booking, $reader), fn (array $button): bool => ! BookingSpaceMenu::isReviewForm($button['form']) && $button['form'] !== BookingCancelForm::name()));
-                // Annuler une réservation acceptée : depuis sa page, pas d'ici ; la carte garde ses pastilles (contrat
+                $buttons = array_values(array_filter(app(BookingSpaceMenu::class)->buttons($booking, $reader), fn (array $button): bool => ! BookingSpaceMenu::isReviewForm($button['form']) && ! in_array($button['form'], [BookingCancelForm::name(), BookingNoStayForm::name(), BookingContestForm::name()], true)));
+                // Annuler une réservation acceptée, ou dire que le séjour n'a pas eu lieu : depuis sa page, pas d'ici ; la carte garde ses pastilles (contrat
                 // 2026-12-25-annulation-tardive).
                 // Accepter ou refuser sur la carte : pas de pastilles, le bouton dit ce qu'il reste à faire (décision
                 // 2026-12-12-calendrier-pastilles-sans-boutons).

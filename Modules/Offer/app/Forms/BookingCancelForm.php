@@ -18,6 +18,9 @@ use Modules\Offer\Notifications\BookingNotification;
  */
 class BookingCancelForm extends BookingEditForm
 {
+    /** Le droit demandé sur la réservation (`BookingPolicy`). */
+    protected const ABILITY = 'cancel';
+
     public static function name(): string
     {
         return 'offer.booking.cancel';
@@ -26,7 +29,7 @@ class BookingCancelForm extends BookingEditForm
     public function forRecord(string $key): static
     {
         $booking = Booking::query()->with(['offer', 'host'])->whereKey($key)->first() ?? abort(404);
-        Gate::forUser($this->user)->authorize('cancel', $booking);
+        Gate::forUser($this->user)->authorize(static::ABILITY, $booking);
         $this->editing = $booking;
         $this->offer = $booking->offer;
 
@@ -42,7 +45,7 @@ class BookingCancelForm extends BookingEditForm
     public function fields(): array
     {
         return array_values(array_map(
-            fn (Field $field): Field => $field->default(null)->label(__('offer::booking.cancel.message'))->placeholder(__('offer::booking.cancel.message_placeholder'))->required(),
+            fn (Field $field): Field => $field->default(null)->label(__('offer::booking.cancel.message'))->placeholder($this->messagePlaceholder())->required(),
             array_filter(parent::fields(), fn (Field $field): bool => $field->name === 'message'),
         ));
     }
@@ -83,7 +86,12 @@ class BookingCancelForm extends BookingEditForm
         return $this->editing?->threadSubtitle(app()->getLocale());
     }
 
-    private function byHost(): bool
+    protected function messagePlaceholder(): string
+    {
+        return (string) __('offer::booking.cancel.message_placeholder');
+    }
+
+    protected function byHost(): bool
     {
         return $this->editing !== null && (int) $this->editing->user_id !== (int) $this->user?->getAuthIdentifier();
     }

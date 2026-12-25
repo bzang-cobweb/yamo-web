@@ -160,6 +160,9 @@ return [
     'deactivated_offers' => 'Annonces désactivées par l\'équipe',
     'deleted_offers' => "Annonces supprimées par l'équipe",
     'removed_reviews' => "Avis retirés par l'équipe",
+    // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+    'no_shows' => 'Séjours où il n\'est pas venu',
+    'no_accesses' => 'Clients qui n\'ont pas pu séjourner chez lui',
     'reactivate' => 'Réactiver',
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',

@@ -33,6 +33,9 @@ jour du séjour, ce jour compris. Le délai se règle au back-office (« Applica
 donner un avis »). Le formulaire dit la date. Le lendemain, plus personne ne donne ni ne modifie d'avis pour ce séjour : le bouton,
 l'invitation et la carte de « Avis à donner » disparaissent.
 
+Un séjour déclaré comme n'ayant pas eu lieu ne donne droit à aucun avis. Si l'équipe le rétablit après sa fin prévue, le délai repart du jour
+de sa décision : voir [Un séjour qui n'a pas eu lieu](reservations-annulation.md#un-séjour-qui-na-pas-eu-lieu).
+
 Le client peut aussi retirer le sien tant que l'annonceur n'a pas noté, même après la date limite ; il ne peut alors plus en donner
 un autre. Dès que les **deux** avis sont donnés, ils ne se modifient plus, ni
 l'un ni l'autre.

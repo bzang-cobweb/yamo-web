@@ -12,6 +12,8 @@ use Modules\Offer\Forms\BookingAnswerForm;
 use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Http\Requests\BookingAnswerRequest;
 use Modules\Offer\Http\Requests\BookingCancelRequest;
+use Modules\Offer\Http\Requests\BookingContestRequest;
+use Modules\Offer\Http\Requests\BookingNoStayRequest;
 use Modules\Offer\Http\Requests\BookingUpdateRequest;
 use Modules\Offer\Http\Requests\GuestReviewRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
@@ -150,6 +152,30 @@ class BookingController
         $user = $request->user();
         $message = $request->validated('message');
         $this->bookingService->cancel($booking, is_string($message) ? $message : null, $user);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Dire que le séjour n'a pas eu lieu.
+     */
+    public function noStay(BookingNoStayRequest $request, Booking $booking): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $this->bookingService->declareNoStay($booking, $user, (string) $request->validated('message'));
+
+        return response()->noContent();
+    }
+
+    /**
+     * Contester que le séjour n'a pas eu lieu.
+     */
+    public function contest(BookingContestRequest $request, Booking $booking): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $this->bookingService->contestNoStay($booking, $user, (string) $request->validated('message'));
 
         return response()->noContent();
     }

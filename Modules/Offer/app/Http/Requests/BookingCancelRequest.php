@@ -12,6 +12,9 @@ use Modules\Offer\Models\Booking;
  */
 class BookingCancelRequest extends FormBackedRequest
 {
+    /** @var class-string<BookingCancelForm> */
+    protected const FORM = BookingCancelForm::class;
+
     public function authorize(): bool
     {
         return true;
@@ -19,7 +22,7 @@ class BookingCancelRequest extends FormBackedRequest
 
     protected function form(): BookingCancelForm
     {
-        $form = new BookingCancelForm($this->user());
+        $form = new (static::FORM)($this->user());
         $booking = $this->route('booking');
 
         return $booking instanceof Booking ? $form->forRecord((string) $booking->getKey()) : $form;

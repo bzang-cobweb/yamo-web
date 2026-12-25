@@ -39,6 +39,8 @@ L'application est organisée en espaces par pays. :app peut aussi présenter des
 
 Le client peut annuler un séjour accepté jusqu'au nombre de jours avant l'arrivée indiqué dans l'annonce, et une visite jusqu'à la veille. L'annonceur peut annuler une réservation acceptée jusqu'à la veille de l'arrivée ou de la visite. L'autre membre est prévenu, et informé si l'annulation est tardive.
 
+Si un séjour n'a pas eu lieu, le client ou l'annonceur peut l'indiquer dans les deux jours qui suivent l'arrivée, au plus tard le jour du départ. L'autre membre est prévenu et peut contester ; :app tranche.
+
 ### Les paiements entre membres
 
 :app se limite à mettre les membres en contact. Aucun paiement entre membres ne passe par :app.

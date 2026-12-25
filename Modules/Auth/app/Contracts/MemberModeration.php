@@ -69,4 +69,12 @@ interface MemberModeration
 
     /** Le nombre de ses annonces désactivées par l'équipe, pour sa fiche au back-office. */
     public function deactivatedOffersCount(User $member): int;
+
+    /**
+     * Combien de fois il n'est pas venu (`absent`), et combien de fois un client n'a pas pu séjourner chez lui (`no_access`), hors
+     * séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+     *
+     * @return array{absent: int, no_access: int}
+     */
+    public function noStayCounts(User $member): array;
 }

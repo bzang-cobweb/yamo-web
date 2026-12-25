@@ -34,7 +34,7 @@ class RemindReviewsCommand extends Command
             ->completed()
             ->where('type', BookingTypeEnum::STAY)
             ->whereNot(fn (Builder $over) => $over->reviewsOver())
-            ->whereRaw(Booking::LAST_DAY.' <= ?', [today()->subDays($days - self::DAYS_BEFORE)->toDateString()])
+            ->whereRaw(Booking::REVIEWS_FROM.' <= ?', [today()->subDays($days - self::DAYS_BEFORE)->toDateString()])
             ->where(fn (Builder $pending) => $pending->whereNull('review_reminded_at')->orWhereNull('guest_review_reminded_at'))
             ->with(['offer', 'host', 'user', 'givenOfferReview', 'givenGuestReview'])
             ->eachById(function (Booking $booking) use ($bookings, &$sent): void {

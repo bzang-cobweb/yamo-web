@@ -155,6 +155,9 @@ return [
     'deactivated_offers' => 'Listings deactivated by the team',
     'deleted_offers' => 'Listings deleted by the team',
     'removed_reviews' => 'Reviews removed by the team',
+    // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+    'no_shows' => 'Stays they did not come to',
+    'no_accesses' => 'Guests who could not stay at their home',
     'reactivate' => 'Reactivate',
     'reactivated' => 'Listing reactivated.',
     'identifier_blocked' => 'This identifier cannot be used. For any question, write to us at :contact.',

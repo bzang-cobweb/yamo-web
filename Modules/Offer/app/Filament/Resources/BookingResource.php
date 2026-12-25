@@ -13,7 +13,7 @@ use Modules\Offer\Models\Booking;
 
 /**
  * Les demandes de réservation et de visite, en lecture seule (décision
- * 2026-11-19-contrat-reservations) : la décision reste au propriétaire, dans l'app.
+ * 2026-11-19-contrat-reservations) : la décision reste au propriétaire, dans l'app. L'équipe ne décide que des séjours contestés.
  */
 class BookingResource extends AbstractOfferResource
 {
@@ -39,6 +39,24 @@ class BookingResource extends AbstractOfferResource
             'index' => ListBookings::route('/'),
             'view' => ViewBooking::route('/{record}'),
         ];
+    }
+
+    /** Les contestations à traiter, dans le menu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
+    public static function getNavigationBadge(): ?string
+    {
+        $pending = Booking::query()->awaitingNoStayDecision()->count();
+
+        return $pending === 0 ? null : (string) $pending;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): string
+    {
+        return (string) __('offer::booking.no_stay.admin.badge');
     }
 
     public static function getModelLabel(): string
