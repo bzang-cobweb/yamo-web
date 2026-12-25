@@ -20,6 +20,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\BookingReviewInvitation;
 use Modules\Offer\Notifications\GuestReviewInvitation;
+use Modules\Offer\Notifications\ReviewReceived;
 use Modules\Offer\Services\ReviewModerationService;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Tests\TestCase;
@@ -133,6 +134,45 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $this->assertSame(1, $guestRating());
         $this->assertSame([(string) $stay->getKey()], $this->mine($this->guest, 'received'));
         $this->review($stay)->assertForbidden();
+    }
+
+    public function test_the_first_review_of_a_guest_tells_the_host(): void
+    {
+        app()->setLocale('fr');
+        $stay = $this->stay();
+        $this->review($stay)->assertNoContent();
+        // Selon ses canaux, rien dans l'app ; une seule fois, même s'il change son avis.
+        Notification::assertSentTo($this->host, ReviewReceived::class, fn (ReviewReceived $sent, array $channels): bool => $channels === ['mail']);
+        $this->review($stay, 5)->assertNoContent();
+        Notification::assertSentToTimes($this->host, ReviewReceived::class, 1);
+
+        // À l'aveugle : sans la note, avec le bouton pour donner le sien.
+        $sent = fn (Booking $of): ReviewReceived => new ReviewReceived(OfferReview::query()->where('booking_id', $of->getKey())->sole());
+        $mail = $sent($stay)->toMail($this->host);
+        $this->assertSame(['Nouvel avis sur « Studio »', 'Laisser votre avis'], [$mail->subject, $mail->actionText]);
+        $this->assertStringStartsWith($this->guest->display_name.' a donné son avis après son séjour à « Studio » (', $mail->introLines[0]);
+        $this->assertStringEndsWith('Donnez le vôtre pour le lire.', $mail->introLines[0]);
+        $this->assertStringNotContainsString('5,0', $mail->introLines[0].$sent($stay)->toSms($this->host));
+
+        // Il a noté le premier : la note.
+        $stay = $this->stay();
+        $this->rate($stay)->assertNoContent();
+        $this->review($stay)->assertNoContent();
+        $this->assertStringContainsString(' a donné la note de 4,0/5 après son séjour', $sent($stay)->toMail($this->host)->introLines[0]);
+        $this->assertSame('Voir la réservation', $sent($stay)->toMail($this->host)->actionText);
+        $this->assertStringContainsString('4,0/5', $sent($stay)->toSms($this->host));
+    }
+
+    public function test_a_guest_who_cannot_answer_is_told_the_date_instead(): void
+    {
+        app()->setLocale('fr');
+        $stay = $this->stay(10);
+        MemberBlock::query()->create(['blocker_id' => $this->guest->getKey(), 'blocked_id' => $this->host->getKey()]);
+        $this->rate($stay)->assertNoContent();
+        MemberBlock::forget();
+        $mail = (new ReviewReceived($stay->guestReview()->sole()))->toMail($this->guest);
+        $this->assertStringEndsWith("Il s'affichera après le ".today()->addDays(4)->locale('fr')->isoFormat('ll').'.', $mail->introLines[0]);
+        $this->assertSame('Voir la réservation', $mail->actionText);
     }
 
     public function test_the_nightly_summary_follows_the_deadline(): void

@@ -97,4 +97,15 @@ return [
         'sms' => ':app: you have until :date to review your stay at “:offer”.',
         'sent' => ':count reminder(s) before the review deadline sent.',
     ],
+    // À l'annonceur, au premier avis d'un client (décision 2026-12-25-annonceur-prevenu-d-un-avis) : la note, ou sans elle tant
+    // qu'il ne peut pas lire l'avis.
+    'notify' => [
+        'subject' => 'New review of “:offer”',
+        'body' => ':author gave a rating of :rating/5 after their stay at “:offer” (:period).',
+        'body_hidden' => ':author left a review after their stay at “:offer” (:period). Leave yours to read it.',
+        'body_later' => ':author left a review after their stay at “:offer” (:period). You can read it after :date.',
+        'sms' => ':app: :author gave a rating of :rating/5 after their stay at “:offer”.',
+        'sms_hidden' => ':app: :author left a review after their stay at “:offer”. Leave yours in the app to read it.',
+        'sms_later' => ':app: :author left a review after their stay at “:offer”. You can read it after :date.',
+    ],
 ];

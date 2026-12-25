@@ -16,14 +16,13 @@ return [
     'notify' => [
         'subject' => 'You have been rated after “:offer”',
         'body' => ':author rated you :rating/5 after your stay at “:offer” (:period).',
-        'body_visit' => ':author rated you :rating/5 after your visit of “:offer” (:period).',
         'sms' => ':app: :author rated you :rating/5 after your stay at “:offer”.',
-        'sms_visit' => ':app: :author rated you :rating/5 after your visit of “:offer”.',
         // Tant que le membre peut encore donner son avis : sans la note (décision 2026-12-12-noter-le-client-en-premier).
         'body_hidden' => ':author reviewed you after your stay at “:offer” (:period). Leave yours to read it.',
-        'body_hidden_visit' => ':author reviewed you after your visit of “:offer” (:period). Leave yours to read it.',
         'sms_hidden' => ':app: :author reviewed you after your stay at “:offer”. Leave yours in the app to read it.',
-        'sms_hidden_visit' => ':app: :author reviewed you after your visit of “:offer”. Leave yours in the app to read it.',
+        // Il ne peut pas donner le sien pour l'instant (blocage) : la date où il lira cet avis.
+        'body_later' => ':author reviewed you after your stay at “:offer” (:period). You can read it after :date.',
+        'sms_later' => ':app: :author reviewed you after your stay at “:offer”. You can read it after :date.',
     ],
     // Trois jours avant la date limite des avis, à l'annonceur.
     'reminder' => [

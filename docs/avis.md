@@ -51,8 +51,9 @@ Personne ne lit l'avis de l'autre avant d'avoir donné le sien, pour que chacun 
 | il a donné le sien, ou la date limite est passée | la note et le commentaire |
 | il ne peut pas le donner pour une autre raison (blocage, compte suspendu), avant la date limite | rien : ce droit peut lui revenir |
 
-Le message que reçoit le client quand l'annonceur le note suit la même règle : tant que le client peut encore donner
-son avis, il apprend qu'il a été noté, sans la note, et qu'il la lira une fois le sien donné.
+Chacun est prévenu par e-mail et par SMS, selon ses réglages, quand l'autre donne son avis : une seule fois, pas quand l'autre le
+modifie. Le message suit la même règle : tant qu'il peut encore donner le sien, il apprend que l'autre l'a donné, sans la note, et
+qu'il le lira une fois le sien donné ; s'il ne peut pas le donner (blocage), le message dit à partir de quand il le lira.
 
 ## Ce que lit le public
 

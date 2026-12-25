@@ -16,7 +16,7 @@ use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Notifications\GuestReviewed;
+use Modules\Offer\Notifications\ReviewReceived;
 use Tests\TestCase;
 
 /**
@@ -85,12 +85,12 @@ class GuestReviewApiTest extends TestCase
         $rating = $booking->guestReview()->sole();
         $this->assertSame([4.5, 'Soigneuse.', $this->guest->getKey(), $this->owner->getKey()], [$rating->rating, $rating->comment, $rating->booking->user_id, $rating->user_id]);
         // Par e-mail et SMS selon ses canaux, rien en base (décision 2026-12-07-note-par-mail-et-sms).
-        Notification::assertSentTo($this->guest, GuestReviewed::class, fn (GuestReviewed $sent, array $channels): bool => $channels === ['mail']);
+        Notification::assertSentTo($this->guest, ReviewReceived::class, fn (ReviewReceived $sent, array $channels): bool => $channels === ['mail']);
 
         // Changée : une seule note, pas de nouvelle notification.
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '5', 'comment' => 'Très soigneux.'])->assertNoContent();
         $this->assertSame([5.0, 'Très soigneux.'], [$booking->guestReview()->sole()->rating, $booking->guestReview()->sole()->comment]);
-        Notification::assertSentToTimes($this->guest, GuestReviewed::class, 1);
+        Notification::assertSentToTimes($this->guest, ReviewReceived::class, 1);
         $this->assertSame('Modifier votre avis', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->json('data.navigation_title'));
     }
 
@@ -121,7 +121,7 @@ class GuestReviewApiTest extends TestCase
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse et ponctuelle.'])->assertNoContent();
         $this->assertSame(0, Conversation::query()->count());
         app()->setLocale('fr');
-        $mail = fn (): MailMessage => (new GuestReviewed($booking->guestReview()->sole()))->toMail($this->guest);
+        $mail = fn (): MailMessage => (new ReviewReceived($booking->guestReview()->sole()))->toMail($this->guest);
         // Le membre n'a pas encore donné son avis : sans la note, à l'aveugle (décision 2026-12-12-noter-le-client-en-premier).
         $this->assertStringStartsWith($this->owner->display_name.' vous a donné son avis après votre séjour à « Studio » (', $mail()->introLines[0]);
         $this->assertStringEndsWith('Donnez le vôtre pour le lire.', $mail()->introLines[0]);

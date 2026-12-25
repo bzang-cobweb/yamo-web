@@ -17,7 +17,7 @@ use Modules\Offer\Http\Requests\GuestReviewRequest;
 use Modules\Offer\Http\Requests\OfferBookingRequest;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Notifications\GuestReviewed;
+use Modules\Offer\Notifications\ReviewReceived;
 use Modules\Offer\Services\BookingService;
 
 /**
@@ -115,7 +115,7 @@ class BookingController
             'comment' => $comment === '' ? null : $comment,
         ]);
         if ($rating->wasRecentlyCreated) {
-            $booking->user->notify(new GuestReviewed($rating));
+            $booking->user->notify(new ReviewReceived($rating));
         }
 
         return response()->noContent();

@@ -38,11 +38,14 @@ Une visite ne donne pas lieu à un avis : ces invitations ne concernent que les 
 | **Noter le client** | au même moment, tant que l'annonceur n'a pas noté le client | l'annonceur | que le séjour est terminé et qu'il peut noter le client | la page de la réservation |
 | **Derniers jours pour votre avis** | le matin, 3 jours avant la [date limite des avis](avis.md#la-date-limite) | celui des deux qui n'a pas encore donné son avis | qu'il ne reste que quelques jours, avec la date limite | la page de la réservation |
 | **Invitation de l'annonceur** | quand l'annonceur la déclenche, depuis la page d'un séjour terminé dont le client n'a pas encore donné son avis, avant la date limite | le client | l'invitation à laisser un avis, avec le mot de l'annonceur s'il en a écrit un | la page de la réservation |
-| **Vous avez été noté** | quand l'annonceur note le client pour la première fois | le client | tant que le client n'a pas donné son avis, que l'annonceur l'a noté et qu'il lira la note une fois le sien donné ; ensuite, la note | — |
+| **Vous avez été noté** | quand l'annonceur note le client pour la première fois | le client | tant que le client n'a pas donné son avis, que l'annonceur l'a noté et qu'il lira la note une fois le sien donné ; ensuite, la note | la page de la réservation |
+| **Nouvel avis sur votre annonce** | quand le client donne son avis pour la première fois | l'annonceur | tant qu'il n'a pas noté le client, que l'avis est donné et qu'il le lira une fois le sien donné ; ensuite, la note | la page de la réservation |
 
 Les invitations automatiques ne partent pas pour un séjour terminé depuis plus d'une semaine : il n'y a pas de
 rattrapage. Le rappel des derniers jours ne part pas si le délai réglé est de 4 jours ou moins : il suivrait de trop près l'invitation.
-Aucun de ces messages ne part tant que l'annonceur est suspendu ou supprimé, ou que l'un des deux a bloqué l'autre.
+Aucune invitation et aucun rappel ne part tant que l'annonceur est suspendu ou supprimé, ou que l'un des deux a bloqué l'autre.
+« Vous avez été noté » part même après un blocage : le client apprend alors à partir de quelle date il lira l'avis, au lieu d'être
+invité à donner le sien.
 
 ## Ce qui change sans message
 

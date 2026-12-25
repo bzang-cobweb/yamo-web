@@ -16,14 +16,13 @@ return [
     'notify' => [
         'subject' => 'Vous avez été noté après « :offer »',
         'body' => ':author vous a donné la note de :rating/5 après votre séjour à « :offer » (:period).',
-        'body_visit' => ':author vous a donné la note de :rating/5 après votre visite de « :offer » (:period).',
         'sms' => ':app : :author vous a donné la note de :rating/5 après votre séjour à « :offer ».',
-        'sms_visit' => ':app : :author vous a donné la note de :rating/5 après votre visite de « :offer ».',
         // Tant que le membre peut encore donner son avis : sans la note (décision 2026-12-12-noter-le-client-en-premier).
         'body_hidden' => ':author vous a donné son avis après votre séjour à « :offer » (:period). Donnez le vôtre pour le lire.',
-        'body_hidden_visit' => ':author vous a donné son avis après votre visite de « :offer » (:period). Donnez le vôtre pour le lire.',
         'sms_hidden' => ':app : :author vous a donné son avis après votre séjour à « :offer ». Donnez le vôtre dans l\'app pour le lire.',
-        'sms_hidden_visit' => ':app : :author vous a donné son avis après votre visite de « :offer ». Donnez le vôtre dans l\'app pour le lire.',
+        // Il ne peut pas donner le sien pour l'instant (blocage) : la date où il lira cet avis.
+        'body_later' => ":author vous a donné son avis après votre séjour à « :offer » (:period). Il s'affichera après le :date.",
+        'sms_later' => ":app : :author vous a donné son avis après votre séjour à « :offer ». Il s'affichera après le :date.",
     ],
     // Trois jours avant la date limite des avis, à l'annonceur.
     'reminder' => [

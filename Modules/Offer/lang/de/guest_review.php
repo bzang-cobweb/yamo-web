@@ -16,14 +16,13 @@ return [
     'notify' => [
         'subject' => 'Sie wurden nach „:offer“ bewertet',
         'body' => ':author hat Sie nach Ihrem Aufenthalt in „:offer“ (:period) mit :rating/5 bewertet.',
-        'body_visit' => ':author hat Sie nach Ihrer Besichtigung von „:offer“ (:period) mit :rating/5 bewertet.',
         'sms' => ':app: :author hat Sie nach Ihrem Aufenthalt in „:offer“ mit :rating/5 bewertet.',
-        'sms_visit' => ':app: :author hat Sie nach Ihrer Besichtigung von „:offer“ mit :rating/5 bewertet.',
         // Tant que le membre peut encore donner son avis : sans la note (décision 2026-12-12-noter-le-client-en-premier).
         'body_hidden' => ':author hat Sie nach Ihrem Aufenthalt in „:offer“ (:period) bewertet. Geben Sie Ihre Bewertung ab, um sie zu lesen.',
-        'body_hidden_visit' => ':author hat Sie nach Ihrer Besichtigung von „:offer“ (:period) bewertet. Geben Sie Ihre Bewertung ab, um sie zu lesen.',
         'sms_hidden' => ':app: :author hat Sie nach Ihrem Aufenthalt in „:offer“ bewertet. Geben Sie Ihre Bewertung in der App ab, um sie zu lesen.',
-        'sms_hidden_visit' => ':app: :author hat Sie nach Ihrer Besichtigung von „:offer“ bewertet. Geben Sie Ihre Bewertung in der App ab, um sie zu lesen.',
+        // Il ne peut pas donner le sien pour l'instant (blocage) : la date où il lira cet avis.
+        'body_later' => ':author hat Sie nach Ihrem Aufenthalt in „:offer“ (:period) bewertet. Sie können die Bewertung nach dem :date lesen.',
+        'sms_later' => ':app: :author hat Sie nach Ihrem Aufenthalt in „:offer“ bewertet. Sie können die Bewertung nach dem :date lesen.',
     ],
     // Trois jours avant la date limite des avis, à l'annonceur.
     'reminder' => [

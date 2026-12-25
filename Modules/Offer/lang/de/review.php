@@ -97,4 +97,15 @@ return [
         'sms' => ':app: Sie können Ihren Aufenthalt in „:offer“ bis zum :date bewerten.',
         'sent' => ':count Erinnerung(en) vor Ablauf der Bewertungsfrist gesendet.',
     ],
+    // À l'annonceur, au premier avis d'un client (décision 2026-12-25-annonceur-prevenu-d-un-avis) : la note, ou sans elle tant
+    // qu'il ne peut pas lire l'avis.
+    'notify' => [
+        'subject' => 'Neue Bewertung für „:offer“',
+        'body' => ':author hat den Aufenthalt in „:offer“ (:period) mit :rating/5 bewertet.',
+        'body_hidden' => ':author hat den Aufenthalt in „:offer“ (:period) bewertet. Geben Sie Ihre Bewertung ab, um sie zu lesen.',
+        'body_later' => ':author hat den Aufenthalt in „:offer“ (:period) bewertet. Sie können die Bewertung nach dem :date lesen.',
+        'sms' => ':app: :author hat den Aufenthalt in „:offer“ mit :rating/5 bewertet.',
+        'sms_hidden' => ':app: :author hat den Aufenthalt in „:offer“ bewertet. Geben Sie Ihre Bewertung in der App ab, um sie zu lesen.',
+        'sms_later' => ':app: :author hat den Aufenthalt in „:offer“ bewertet. Sie können die Bewertung nach dem :date lesen.',
+    ],
 ];

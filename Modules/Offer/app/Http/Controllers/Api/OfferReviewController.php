@@ -12,6 +12,7 @@ use Modules\Offer\Http\Resources\OfferReviewPageResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Notifications\ReviewReceived;
 
 /**
  * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres) : publiée, du
@@ -71,10 +72,14 @@ class OfferReviewController
     /** @param  array{rating: int|string, comment: string}  $data */
     private function saveFor(Booking $stay, array $data): Response
     {
-        OfferReview::query()->updateOrCreate(
+        $review = OfferReview::query()->updateOrCreate(
             ['booking_id' => $stay->getKey()],
             ['user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
         );
+        // Le premier avis prévient l'annonceur, pas ses changements (décision 2026-12-25-annonceur-prevenu-d-un-avis).
+        if ($review->wasRecentlyCreated) {
+            $stay->host?->notify(new ReviewReceived($review));
+        }
 
         return response()->noContent();
     }

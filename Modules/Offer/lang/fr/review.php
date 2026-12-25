@@ -97,4 +97,15 @@ return [
         'sms' => ":app : vous avez jusqu'au :date pour donner votre avis sur votre séjour à « :offer ».",
         'sent' => ':count rappel(s) avant la date limite des avis envoyé(s).',
     ],
+    // À l'annonceur, au premier avis d'un client (décision 2026-12-25-annonceur-prevenu-d-un-avis) : la note, ou sans elle tant
+    // qu'il ne peut pas lire l'avis.
+    'notify' => [
+        'subject' => 'Nouvel avis sur « :offer »',
+        'body' => ':author a donné la note de :rating/5 après son séjour à « :offer » (:period).',
+        'body_hidden' => ':author a donné son avis après son séjour à « :offer » (:period). Donnez le vôtre pour le lire.',
+        'body_later' => ":author a donné son avis après son séjour à « :offer » (:period). Il s'affichera après le :date.",
+        'sms' => ':app : :author a donné la note de :rating/5 après son séjour à « :offer ».',
+        'sms_hidden' => ":app : :author a donné son avis après son séjour à « :offer ». Donnez le vôtre dans l'app pour le lire.",
+        'sms_later' => ":app : :author a donné son avis après son séjour à « :offer ». Il s'affichera après le :date.",
+    ],
 ];
