@@ -157,4 +157,4 @@ ou annulée au même instant n'est plus annulée deux fois.
 
 ## Ce qui reste en suspens
 
-- Un SMS est coupé à 140 caractères : « Ne versez rien » n'y est pas ; la phrase est dans le fil et dans l'e-mail.
+- Rien. (« Ne versez rien », coupé dans le SMS, est depuis en tête du message : « Corriger », l'humain, 2026-12-25.)

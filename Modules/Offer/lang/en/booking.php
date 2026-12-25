@@ -438,19 +438,19 @@ return [
     'account_deleted' => [
         'subject' => 'The booking “:offer” is cancelled',
         'guest' => 'Your :request “:offer” is cancelled: :name has deleted their account. We are sorry for the inconvenience.',
-        'guest_accepted' => 'Your :request “:offer” is cancelled: :name has deleted their account. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+        'guest_accepted' => 'Do not pay anything. Your :request “:offer” is cancelled: :name has deleted their account. We are sorry for the inconvenience. Payments are made between members: :app cannot refund them.',
         'host' => ':name\'s :request for “:offer” is cancelled: this member has deleted their account. Your dates are free again.',
     ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience.',
-        'guest_accepted' => 'Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+        'guest_accepted' => 'Do not pay anything. Your :request “:offer” was cancelled by the :app team: the advertiser is no longer available. We are sorry for the inconvenience. Payments are made between members: :app cannot refund them.',
         'host' => ':name\'s :request for “:offer” was cancelled by the :app team: the guest is no longer available. Your dates are free again.',
     ],
     // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
     'team_offer_removed' => [
         'guest' => 'Your :request “:offer” was cancelled by the :app team: the listing is no longer available. We are sorry for the inconvenience.',
-        'guest_accepted' => 'Your :request “:offer” was cancelled by the :app team: the listing is no longer available. We are sorry for the inconvenience. Do not pay anything. Payments are made between members: :app cannot refund them.',
+        'guest_accepted' => 'Do not pay anything. Your :request “:offer” was cancelled by the :app team: the listing is no longer available. We are sorry for the inconvenience. Payments are made between members: :app cannot refund them.',
     ],
     // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
     'about_you' => [

@@ -158,7 +158,7 @@ class OfferMeasureApiTest extends TestCase
         $last = fn (Booking $booking): string => (string) $booking->conversations()->first()->messages()->reorder()->latest('id')->first()->body;
         $sorry = "a été annulée par l'équipe ".config('app.name')." : l'annonceur n'est plus disponible. Nous sommes désolés pour ce contretemps.";
         $this->assertSame("Votre réservation de séjour « Studio à Akwa » {$sorry}", $last($pending));
-        $this->assertSame("Votre réservation de séjour « Studio à Akwa » {$sorry} Ne versez rien. Les paiements se font entre membres : ".config('app.name').' ne peut pas les rembourser.', $last($upcoming));
+        $this->assertSame("Ne versez rien. Votre réservation de séjour « Studio à Akwa » {$sorry} Les paiements se font entre membres : ".config('app.name').' ne peut pas les rembourser.', $last($upcoming));
         $this->assertStringStartsWith('La réservation de visite de paul.etoa pour « Villa à Kribi » a été annulée', $last($asGuest));
         $this->assertStringContainsString('Vos dates sont de nouveau libres.', $last($asGuest));
         $this->assertStringStartsWith("paul.etoa n'est plus joignable dans l'app.", $last($today));

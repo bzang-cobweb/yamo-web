@@ -438,19 +438,19 @@ return [
     'account_deleted' => [
         'subject' => 'Die Buchung „:offer“ ist storniert',
         'guest' => 'Ihre :request „:offer“ ist storniert: :name hat das eigene Konto gelöscht. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
-        'guest_accepted' => 'Ihre :request „:offer“ ist storniert: :name hat das eigene Konto gelöscht. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht erstatten.',
+        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ ist storniert: :name hat das eigene Konto gelöscht. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht erstatten.',
         'host' => 'Die :request von :name für „:offer“ ist storniert: Dieses Mitglied hat das eigene Konto gelöscht. Ihre Termine sind wieder frei.',
     ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
-        'guest_accepted' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
+        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
         'host' => 'Die :request von :name für „:offer“ wurde vom :app-Team storniert: Der Gast ist nicht mehr verfügbar. Ihre Termine sind wieder frei.',
     ],
     // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
     'team_offer_removed' => [
         'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
-        'guest_accepted' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlen Sie nichts. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
+        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
     ],
     // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
     'about_you' => [

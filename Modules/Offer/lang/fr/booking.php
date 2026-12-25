@@ -438,19 +438,19 @@ return [
     'account_deleted' => [
         'subject' => 'La réservation « :offer » est annulée',
         'guest' => 'Votre :request « :offer » est annulée : :name a supprimé son compte. Nous sommes désolés pour ce contretemps.',
-        'guest_accepted' => 'Votre :request « :offer » est annulée : :name a supprimé son compte. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » est annulée : :name a supprimé son compte. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
         'host' => 'La :request de :name pour « :offer » est annulée : ce membre a supprimé son compte. Vos dates sont de nouveau libres.',
     ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
         'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
-        'guest_accepted' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
         'host' => 'La :request de :name pour « :offer » a été annulée par l\'équipe :app : le client n\'est plus disponible. Vos dates sont de nouveau libres.',
     ],
     // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
     'team_offer_removed' => [
         'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
-        'guest_accepted' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps. Ne versez rien. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
     ],
     // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
     'about_you' => [

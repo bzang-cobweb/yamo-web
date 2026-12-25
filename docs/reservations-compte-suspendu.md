@@ -43,7 +43,7 @@ messages ne parle de suspension ni de signalement.
 
 | Cas | Ce qu'il lit |
 |---|---|
-| Annulée, au client | l'annonceur n'est plus disponible ; si elle était acceptée, de ne rien verser, Stay ne pouvant pas rembourser |
+| Annulée, au client | l'annonceur n'est plus disponible ; si elle était acceptée, « Ne versez rien. » en premier, pour tenir dans un SMS, Stay ne pouvant pas rembourser |
 | Annulée, à l'annonceur | le client n'est plus disponible, ses dates sont de nouveau libres |
 | Gardée | la personne n'est plus joignable dans l'app, la réservation n'est pas annulée, son téléphone est sur la page de la réservation |
 

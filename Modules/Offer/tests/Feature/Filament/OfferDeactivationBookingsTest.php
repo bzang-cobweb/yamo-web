@@ -22,6 +22,7 @@ use Modules\Offer\Events\BookingCancelled;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\EditOffer;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\BookingNotifierService;
 use Modules\Offer\Services\BookingService;
 use RuntimeException;
 
@@ -120,9 +121,26 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
         $text = "Votre réservation de séjour « Studio » a été annulée par l'équipe Stay : l'annonce n'est plus disponible. Nous sommes désolés pour ce contretemps.";
         $step = fn (string $name) => $this->bookings[$name]->conversations()->first()->messages()->reorder()->latest('id')->first();
         $this->assertSame($text, $step('pending')->body);
-        $this->assertSame($text.' Ne versez rien. Les paiements se font entre membres : Stay ne peut pas les rembourser.', $step('accepted')->body);
+        $this->assertSame('Ne versez rien. '.$text.' Les paiements se font entre membres : Stay ne peut pas les rembourser.', $step('accepted')->body);
         $this->assertSame("Annulée par l'équipe", $this->bookings['accepted']->fresh()->conversationStepLabel($step('accepted')));
         $this->assertTrue($this->bookings['accepted']->fresh()->isCancelledByStay());
+    }
+
+    /** Un SMS est coupé à 140 caractères : la consigne vient en premier, même avec le titre le plus long. */
+    public function test_the_text_message_of_every_cancellation_by_stay_says_not_to_pay(): void
+    {
+        $booking = $this->bookings['accepted'];
+        $rules = ['fr' => 'Ne versez rien.', 'en' => 'Do not pay anything.', 'de' => 'Zahlen Sie nichts.'];
+        $title = str_repeat('Très long titre ', 20);
+        $this->offer->forceFill(['title' => array_fill_keys(array_keys($rules), $title)])->save();
+
+        foreach ($rules as $locale => $rule) {
+            $booking->user->forceFill(['locale' => $locale])->save();
+            foreach ([BookingCancellationEnum::OFFER_DEACTIVATED, BookingCancellationEnum::ACCOUNT_SUSPENDED, BookingCancellationEnum::ACCOUNT_DELETED] as $reason) {
+                $text = app(BookingNotifierService::class)->cancellationText($booking->fresh(), $this->offer->user, $reason, true);
+                $this->assertStringContainsString($rule, (new MemberNotice('Sujet', $text))->toSms($booking->user), $locale.' '.$reason->value);
+            }
+        }
     }
 
     public function test_a_report_offers_the_same_choice_only_for_a_deactivation(): void
