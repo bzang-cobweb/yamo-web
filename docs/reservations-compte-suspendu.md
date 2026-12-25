@@ -48,7 +48,7 @@ messages ne parle de suspension ni de signalement.
 | Gardée | la personne n'est plus joignable dans l'app, la réservation n'est pas annulée, son téléphone est sur la page de la réservation |
 
 Sur la page d'une réservation annulée par l'équipe, le client a « Voir d'autres annonces », qui ouvre la recherche dans la
-même région.
+même région et pour le même type.
 
 ## Ce que lit le membre suspendu
 

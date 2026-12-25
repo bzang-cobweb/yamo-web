@@ -10,7 +10,9 @@ use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
+use Modules\Location\Models\Address;
 use Modules\Location\Models\Country;
+use Modules\Location\Models\Region;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
 use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -236,6 +238,30 @@ class BookingCancellationApiTest extends TestCase
         $this->cancel($this->guest, $eve)->assertNoContent();
         $this->assertFalse($eve->refresh()->cancelled_late);
         $this->assertTrue($first->refresh()->cancelled_late);
+    }
+
+    public function test_the_guest_sees_other_offers_when_the_booking_fails_without_him(): void
+    {
+        // Décision 2026-12-25-autres-annonces-si-l-annonceur-dit-non.
+        $entry = fn (Booking $booking, User $user): ?array => collect($this->page($booking->refresh(), $user)['data'])->firstWhere('key', 'other-offers');
+        $country = Country::query()->where('code', 'CM')->sole();
+        $region = Region::factory()->for($country)->create();
+        $this->offer = Offer::factory()->for($this->host, 'user')->at(Address::factory()->for($country)->create(['region_id' => $region->getKey()]))->create(['status' => 'published', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
+        $byHost = $this->booking(10);
+        $this->assertNull($entry($byHost, $this->guest));
+        $this->cancel($this->host, $byHost)->assertNoContent();
+
+        foreach ([$byHost, $this->booking(20, BookingStatusEnum::REFUSED), $this->booking(-5, BookingStatusEnum::EXPIRED), $this->booking(-5, BookingStatusEnum::PENDING)] as $lost) {
+            $this->assertSame(['offer.browse', ['region' => (string) $region->getKey(), 'rental_type' => ['furnished']]], [$entry($lost, $this->guest)['list'] ?? null, $entry($lost, $this->guest)['filter'] ?? null], $lost->status->value);
+            $this->assertNull($entry($lost, $this->host));
+        }
+
+        // Annulée par lui, en attente, acceptée ou terminée : rien.
+        $byGuest = $this->booking(30);
+        $this->cancel($this->guest, $byGuest)->assertNoContent();
+        foreach ([$byGuest, $this->booking(40, BookingStatusEnum::PENDING), $this->booking(50), $this->booking(-9)] as $other) {
+            $this->assertNull($entry($other, $this->guest));
+        }
     }
 
     public function test_the_team_is_never_late(): void

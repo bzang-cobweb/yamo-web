@@ -47,6 +47,11 @@ Seuls l'e-mail et le SMS disent que c'est tardif. Le motif est toujours obligato
 Le motif suit, coupé à 100 caractères dans le SMS quand l'annonceur annule ; il est en entier dans l'e-mail et le fil. Le statut
 reste « Annulée » dans les listes et les filtres.
 
+## Si la réservation n'aboutit pas
+
+Sur la page de la réservation, le client a « Voir d'autres annonces », qui ouvre la recherche dans la même région et pour le même type
+(location, location meublée, colocation ou vente), quand ce n'est pas lui qui a renoncé : l'annonceur a refusé, n'a pas répondu à temps ou a annulé, ou l'équipe de Stay a annulé.
+
 ## Après une annulation
 
 Les deux membres peuvent encore s'écrire dans le fil de la réservation, par exemple pour convenir d'une autre date. C'est vrai de toute

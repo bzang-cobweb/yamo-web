@@ -666,6 +666,14 @@ class RentalDomain extends Domain
         return 'bathrooms';
     }
 
+    /** Location, location meublée, colocation ou vente. */
+    public function sameTypeFilters(Offer $offer): array
+    {
+        $type = RentalTypeEnum::of($offer);
+
+        return $type === null ? [] : ['rental_type' => [$type->value]];
+    }
+
     public function offerTypeFilters(): array
     {
         return [

@@ -206,19 +206,20 @@ final class BookingSpaceMenu
     }
 
     /**
-     * Au client d'une réservation annulée parce que l'annonceur n'est plus là : les annonces de la même région, dans la recherche (contrat
-     * 2026-12-22-suspension-et-reservations ; la recherche filtre par région, pas par ville).
+     * Au client d'une réservation qui n'a pas abouti sans que ce soit lui : les annonces de la même région et du même type, dans la recherche (contrat
+     * 2026-12-22-suspension-et-reservations, décision 2026-12-25-autres-annonces-si-l-annonceur-dit-non ; la recherche filtre par
+     * région, pas par ville).
      *
      * @return list<array<string, mixed>>
      */
     private function otherOffers(Booking $booking, bool $mine): array
     {
         $region = $booking->address?->region;
-        if (! $mine || $region === null || ! $booking->isCancelledByStay()) {
+        if (! $mine || $region === null || ! $booking->isLostForGuest()) {
             return [];
         }
 
-        return [['key' => 'other-offers', 'label' => (string) __('offer::booking.other_offers', ['region' => OfferRegions::name($region)]), 'list' => OfferBrowseListing::name(), 'filter' => ['region' => (string) $region->getKey()]]];
+        return [['key' => 'other-offers', 'label' => (string) __('offer::booking.other_offers', ['region' => OfferRegions::name($region)]), 'list' => OfferBrowseListing::name(), 'filter' => ['region' => (string) $region->getKey(), ...(app(DomainRegistry::class)->require()->sameTypeFilters($booking->listing()))]]];
     }
 
     /**

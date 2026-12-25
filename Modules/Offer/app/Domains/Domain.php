@@ -443,6 +443,17 @@ abstract class Domain
     public function applyFilters(Builder $query, array $filters): void {}
 
     /**
+     * Les filtres de la recherche, déjà choisis, qui gardent les offres du même type que `$offer` (« Voir d'autres annonces »,
+     * décision 2026-12-25-autres-annonces-si-l-annonceur-dit-non). Aucun par défaut.
+     *
+     * @return array<string, list<string>>
+     */
+    public function sameTypeFilters(Offer $offer): array
+    {
+        return [];
+    }
+
+    /**
      * Les types de l'offre (pour la location : type de logement, type de location), en listes
      * déroulantes : les filtres « type » des listes de demandes, appliqués par `applyFilters`
      * (décision 2026-11-21-reservations-filtre-type). Aucun par défaut.

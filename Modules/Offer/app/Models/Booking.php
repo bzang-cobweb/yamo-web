@@ -797,6 +797,16 @@ class Booking extends Model implements Conversable
         return (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
     }
 
+    /** Elle n'a pas abouti, et ce n'est pas le client : refusée, restée sans réponse, annulée par l'annonceur ou par Stay. */
+    public function isLostForGuest(): bool
+    {
+        if ($this->status === BookingStatusEnum::REFUSED || $this->isExpired()) {
+            return true;
+        }
+
+        return $this->cancellation_reason === BookingCancellationEnum::HOST || $this->isCancelledByStay();
+    }
+
     /** L'autre membre de la réservation : l'annonceur pour le client, le client pour l'annonceur. */
     public function otherThan(User $member): ?User
     {
