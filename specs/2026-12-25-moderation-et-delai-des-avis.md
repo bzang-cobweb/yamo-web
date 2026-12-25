@@ -134,10 +134,13 @@ Rien à changer dans l'app : tout est servi par le serveur. Les migrations ne fo
 - Vérification indépendante : GO, sans écart bloquant (`.ia/runs/2026-12-25-moderation-et-delai-des-avis/01-qa-check.md`). Corrigé ensuite : les avis retirés
   dans l'onglet « Mesures » d'un membre, un formulaire qui annonçait un avis retiré, les notes recalculées quand le délai change, un seul
   fil par avis même retiré deux fois, les données de démonstration rejouables après un retrait.
+- Écrans vus dans l'app et au back-office le 2026-12-25. Corrigé à cette occasion : le formulaire donne aussi la date limite quand l'autre a déjà
+  noté ; un membre qui ne peut pas noter (blocage) lit « il s'affichera après le … » au lieu de « quand vous aurez donné le vôtre » ;
+  la fin de l'e-mail de retrait, redondante.
+- « Votre avis », retiré, ouvre le fil « Avis retiré » (décision `2026-12-25-avis-retire-ouvre-son-fil`).
 
 ## Ce que je n'ai pas vérifié
 
-- Le filtre « Équipe Stay » et « Votre avis : Retiré par l'équipe Stay » à l'écran dans l'app (vérifiés par les tests).
 - La réception réelle d'un SMS.
 
 ## Ce qui reste en suspens

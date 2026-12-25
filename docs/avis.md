@@ -74,7 +74,7 @@ façon l'avis d'un client et celui d'un annonceur, avec un motif obligatoire et 
 | | Ce qui se passe |
 |---|---|
 | L'avis retiré | reste enregistré au back-office, marqué « Retiré » ; il ne se lit plus dans l'app et ne compte plus dans aucune note |
-| Son auteur | est prévenu par e-mail, quels que soient ses réglages, et par SMS selon ses réglages ; un fil « Avis retiré » s'ouvre dans ses messages, avec le motif, où il peut répondre. Sur la page de la réservation, « Votre avis » dit « Retiré par l'équipe Stay ». Il ne peut pas en donner un autre pour ce séjour |
+| Son auteur | est prévenu par e-mail, quels que soient ses réglages, et par SMS selon ses réglages ; un fil « Avis retiré » s'ouvre dans ses messages, avec le motif, où il peut répondre. Sur la page de la réservation, « Votre avis » dit « Retiré par l'équipe Stay » et ouvre ce fil. Il ne peut pas en donner un autre pour ce séjour |
 | L'autre membre | n'est pas prévenu, ne voit plus l'avis retiré, et garde le sien. Rien ne se rouvre : si les deux avis étaient donnés, le sien reste figé |
 | « Remettre » | annule un retrait fait par erreur : l'avis et la note reviennent tels quels, et l'auteur l'apprend dans le même fil |
 

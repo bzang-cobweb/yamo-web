@@ -139,7 +139,7 @@ return [
     'review' => [
         'subject' => 'Ihre Bewertung zu :about wurde entfernt',
         // L'e-mail et le SMS, sous leur sujet.
-        'alert' => "Grund: :reason.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.\n\nWenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie uns in der App.",
+        'alert' => "Grund: :reason.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.\n\nWenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie uns in der App unter Nachrichten.",
         'removed' => "Das Stay-Team hat Ihre Bewertung zu :about entfernt: „:reason“.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.",
         'note' => 'Nachricht des Teams: :note',
         'contest' => 'Wenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie hier.',

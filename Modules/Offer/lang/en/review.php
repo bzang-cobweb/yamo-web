@@ -88,7 +88,7 @@ return [
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
         'until' => 'You have until :date to leave and edit your review, as long as the other person has not left theirs.',
-        'last' => 'Once sent, it can no longer be changed: both reviews are final.',
+        'last' => 'You have until :date to leave your review. Once sent, it can no longer be changed: both reviews are final.',
     ],
     // Trois jours avant la date limite, au client.
     'reminder' => [

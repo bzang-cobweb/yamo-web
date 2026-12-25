@@ -144,7 +144,7 @@ return [
     'review' => [
         'subject' => 'Votre avis sur :about a été retiré',
         // L'e-mail et le SMS, sous leur sujet.
-        'alert' => "Motif : :reason.\n\n:rule\n\nIl n'est plus visible et ne compte plus dans les notes. Vous ne pouvez pas en donner un autre pour ce séjour.\n\nSi vous pensez qu'il s'agit d'une erreur, répondez-nous dans l'app.",
+        'alert' => "Motif : :reason.\n\n:rule\n\nIl n'est plus visible et ne compte plus dans les notes. Vous ne pouvez pas en donner un autre pour ce séjour.\n\nSi vous pensez qu'il s'agit d'une erreur, répondez-nous dans l'app, onglet Messages.",
         'removed' => "L'équipe Stay a retiré votre avis sur :about : « :reason ».\n\n:rule\n\nIl n'est plus visible et ne compte plus dans les notes. Vous ne pouvez pas en donner un autre pour ce séjour.",
         'note' => "Message de l'équipe : :note",
         'contest' => "Si vous pensez qu'il s'agit d'une erreur, répondez ici.",

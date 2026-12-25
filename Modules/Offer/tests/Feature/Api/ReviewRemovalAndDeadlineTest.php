@@ -113,11 +113,13 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $guestRating = fn (): int => GuestReview::query()->revealed()->count();
         $this->assertSame([0, false], [$guestRating(), GuestReview::query()->sole()->isRevealed()]);
         $this->assertSame([], $this->mine($this->guest, 'received'));
+        $this->assertSame("Vous avez jusqu'au ".today()->addDays(4)->locale('fr')->isoFormat('ll').' pour donner votre avis. Une fois envoyé, il ne se modifie plus : les deux avis sont figés.', $this->api($this->guest, 'GET', '/forms/offer.review?record='.$stay->getKey())->json('data.description'));
         $hidden = 'Déjà donné : il s\'affichera quand vous aurez donné le vôtre';
         $this->assertStringStartsWith(mb_substr($hidden, 0, 10), $this->block($this->guest, $stay, 'other_review')['description']);
 
         // Bloquer l'autre lui ôte le droit de noter, sans rien lui montrer : débloqué, il noterait en l'ayant lu.
         $block = MemberBlock::query()->create(['blocker_id' => $this->guest->getKey(), 'blocked_id' => $this->host->getKey()]);
+        $this->assertSame("Déjà donné : il s'affichera après le ".today()->addDays(4)->locale('fr')->isoFormat('ll').'.', $this->block($this->guest, $stay, 'other_review')['description']);
         $this->assertStringNotContainsString('hôte', json_encode($this->block($this->guest, $stay, 'other_review'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         $this->api($this->guest, 'GET', '/forms/offer.review.show?record='.$stay->getKey().'.received')->assertNotFound();
         $this->assertSame([], $this->mine($this->guest, 'received'));
@@ -230,9 +232,13 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         app()->setLocale('fr');
         $mail = Notification::sent($this->guest, MemberNotice::class)->first()->toMail($this->guest);
         $this->assertSame(['Votre avis sur « Studio » a été retiré', 'Motif : Comportement inapproprié.', "Un avis reste respectueux : pas d'insultes, de menaces ni de discrimination."], [$mail->subject, ...array_slice($mail->introLines, 0, 2)]);
+        $this->assertSame("Si vous pensez qu'il s'agit d'une erreur, répondez-nous dans l'app, onglet Messages.", end($mail->introLines));
         // Les autres mesures : l'invitation à ouvrir l'app, une seule fois.
         $this->assertCount(1, (new MemberNotice('Sujet', (string) __('auth::measure.notify.see_messages')))->toMail($this->guest)->introLines);
         $measure = MemberMeasure::query()->sole();
+        // Le bloc « Votre avis » ouvre ce fil ; l'autre membre n'a aucun lien vers lui.
+        $this->assertSame($measure->conversationFor()->appLink(), $this->block($this->guest, $stay, 'review')['link']);
+        $this->assertStringNotContainsString($measure->conversationFor()->uuid, $this->api($this->host, 'GET', '/auth/me/menu/booking.'.$stay->getKey())->getContent());
         $thread = fn (): array => $this->api($this->guest, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');
         $page = $thread();
         $this->assertSame(['Avis retiré · Comportement inapproprié', 'Retiré', 'Écrire'], [$page['title'], $page['tag']['label'], $page['link_label']]);
@@ -269,6 +275,7 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         app(ReviewModerationService::class)->remove(GuestReview::query()->sole(), MemberReportReasonEnum::INAPPROPRIATE, null, null);
 
         $this->rate($stay, 1)->assertForbidden();
+        $this->assertSame(MemberMeasure::query()->sole()->conversationFor()->appLink(), $this->block($this->host, $stay, 'review')['link']);
         $this->assertSame([], $this->mine($this->host, 'pending'));
         // Son formulaire n'annonce plus un avis qu'il ne lira pas.
         $this->assertStringNotContainsString((string) __('offer::review.other_given', [], 'fr'), (string) json_encode($this->api($this->guest, 'GET', '/forms/offer.review?record='.$stay->getKey())->assertOk()->json('data'), JSON_UNESCAPED_UNICODE));

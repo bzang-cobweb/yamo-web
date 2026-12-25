@@ -88,7 +88,7 @@ return [
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
         'until' => 'Sie können Ihre Bewertung bis zum :date abgeben und ändern, solange die andere Person ihre noch nicht abgegeben hat.',
-        'last' => 'Nach dem Absenden kann sie nicht mehr geändert werden: Beide Bewertungen sind endgültig.',
+        'last' => 'Sie können Ihre Bewertung bis zum :date abgeben. Einmal gesendet, lässt sie sich nicht mehr ändern: Beide Bewertungen sind endgültig.',
     ],
     // Trois jours avant la date limite, au client.
     'reminder' => [

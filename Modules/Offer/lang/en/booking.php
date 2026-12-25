@@ -536,5 +536,6 @@ return [
         'host_review' => "Advertiser's review",
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Already given: it will show once you have given yours.',
+        'review_hidden_until' => 'Already given: it will show after :date.',
     ],
 ];

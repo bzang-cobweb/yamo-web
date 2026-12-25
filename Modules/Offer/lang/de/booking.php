@@ -536,5 +536,6 @@ return [
         'host_review' => 'Bewertung des Anbieters',
         // Celui de l'autre, à l'aveugle (décision 2026-12-08-avis-a-l-aveugle).
         'review_hidden' => 'Bereits abgegeben: sie erscheint, sobald Sie Ihre abgegeben haben.',
+        'review_hidden_until' => 'Bereits abgegeben: sie erscheint nach dem :date.',
     ],
 ];

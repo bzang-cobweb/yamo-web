@@ -139,7 +139,7 @@ return [
     'review' => [
         'subject' => 'Your review of :about has been removed',
         // L'e-mail et le SMS, sous leur sujet.
-        'alert' => "Reason: :reason.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.\n\nIf you think this is a mistake, reply to us in the app.",
+        'alert' => "Reason: :reason.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.\n\nIf you think this is a mistake, reply to us in the app, Messages tab.",
         'removed' => "The Stay team has removed your review of :about: “:reason”.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.",
         'note' => 'Message from the team: :note',
         'contest' => 'If you think this is a mistake, reply here.',

@@ -65,8 +65,8 @@ final class MemberNotice extends Notification implements ShouldQueue
         foreach (preg_split("/\n{2,}/", $this->text) ?: [] as $paragraph) {
             $mail->line($paragraph);
         }
-        // Sauf quand le texte n'est déjà que cette invitation à ouvrir l'app.
-        if (! $this->forced && $this->text !== (string) __('auth::measure.notify.see_messages')) {
+        // Sauf quand le texte n'est déjà que cette invitation à ouvrir l'app, ou la contient (avis retiré).
+        if (! $this->forced && ! $this->alwaysMail && $this->text !== (string) __('auth::measure.notify.see_messages')) {
             $mail->line((string) __('auth::measure.notify.open_app'));
         }
 

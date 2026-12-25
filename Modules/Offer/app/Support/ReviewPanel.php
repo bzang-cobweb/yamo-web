@@ -108,10 +108,8 @@ final class ReviewPanel
      */
     public static function rule(Booking $booking, bool $owner): string
     {
-        if ($booking->givenReview(! $owner) !== null) {
-            return (string) __('offer::review.rule.last');
-        }
+        $rule = $booking->givenReview(! $owner) !== null ? 'last' : 'until';
 
-        return (string) __('offer::review.rule.until', ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
+        return (string) __('offer::review.rule.'.$rule, ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
     }
 }

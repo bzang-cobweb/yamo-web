@@ -88,7 +88,7 @@ return [
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
         'until' => "Vous avez jusqu'au :date pour donner et modifier votre avis, tant que l'autre n'a pas donné le sien.",
-        'last' => 'Une fois envoyé, il ne se modifie plus : les deux avis sont figés.',
+        'last' => "Vous avez jusqu'au :date pour donner votre avis. Une fois envoyé, il ne se modifie plus : les deux avis sont figés.",
     ],
     // Trois jours avant la date limite, au client.
     'reminder' => [

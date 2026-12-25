@@ -7,6 +7,7 @@ use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\ListItem;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
+use Modules\Auth\Models\MemberMeasure;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
@@ -422,9 +423,13 @@ final class BookingSpaceMenu
     {
         $review = $mine ? $booking->offerReview : $booking->guestReview;
         $form = $this->reviewForm($booking, $mine, $owner);
-        // Retiré par l'équipe : le bloc le dit, le détail est dans le fil « Avis retiré ».
+        // Retiré par l'équipe : le bloc le dit et ouvre le fil « Avis retiré » (décision 2026-12-25-avis-retire-ouvre-son-fil) ; sans
+        // fil (retiré par lui-même, de l'équipe), une simple ligne.
         if (($mine || $owner) && $booking->givenReview($owner)?->isRemoved() === true) {
-            return [['key' => 'review', 'label' => (string) __($mine ? 'offer::booking.lines.review' : 'offer::guest_review.mine'), 'description' => (string) __('offer::review.removed_by_team'), 'info' => true]];
+            $thread = MemberMeasure::query()->where('kind', MemberMeasure::REVIEW_REMOVED)->where('booking_id', $booking->getKey())
+                ->where('user_id', $booking->givenReview($owner)->user_id)->first()?->conversationFor();
+
+            return [['key' => 'review', 'label' => (string) __($mine ? 'offer::booking.lines.review' : 'offer::guest_review.mine'), 'description' => (string) __('offer::review.removed_by_team'), ...($thread === null ? ['info' => true] : ['link' => $thread->appLink()])]];
         }
         // Ni donné ni à donner : pas de bloc.
         if ($review === null && $form === null) {
@@ -472,7 +477,12 @@ final class BookingSpaceMenu
         // À l'aveugle : tant qu'il peut encore donner le sien, il ne lit pas celui de l'autre, seulement qu'il est donné
         // (décision 2026-12-08-avis-a-l-aveugle).
         if (! $this->readsOther($booking, $mine, $owner)) {
-            return [['key' => 'other_review', 'label' => $label, 'description' => (string) __('offer::booking.space.review_hidden'), 'info' => true]];
+            // S'il ne peut pas donner le sien pour l'instant (blocage), on ne le lui promet pas à ce prix : la date.
+            $hidden = $this->reviewForm($booking, $mine, $owner) === null
+                ? __('offer::booking.space.review_hidden_until', ['date' => $booking->reviewDeadline()->locale($locale)->isoFormat('ll')])
+                : __('offer::booking.space.review_hidden');
+
+            return [['key' => 'other_review', 'label' => $label, 'description' => (string) $hidden, 'info' => true]];
         }
         $text = trim((string) $review->comment);
 
