@@ -52,6 +52,15 @@ abstract class BookingInfolist
                         TextEntry::make('acceptance_message')->label(__('offer::booking.resource.acceptance_message'))->placeholder('—'),
                         TextEntry::make('refusal_message')->label(__('offer::booking.resource.refusal_message'))->placeholder('—'),
                         TextEntry::make('cancelled_at')->label(__('offer::booking.resource.cancelled_at'))->dateTime()->placeholder('—'),
+                        // Qui a annulé, et si c'était tardif (contrat 2026-12-25-annulation-tardive) ; inconnu avant.
+                        TextEntry::make('cancellation_reason')
+                            ->label(__('offer::booking.resource.cancellation'))
+                            ->state(fn (Booking $record): ?string => $record->cancellation_reason === null ? null : implode(' · ', array_filter([
+                                $record->cancellation_reason->label(),
+                                $record->cancelled_late ? (string) __('offer::booking.cancellation.late') : null,
+                            ])))
+                            ->placeholder('—'),
+                        TextEntry::make('cancel_message')->label(__('offer::booking.resource.cancel_message'))->placeholder('—'),
                     ]),
             ]);
     }

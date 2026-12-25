@@ -222,10 +222,10 @@ class Setting extends Model
         return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_EDIT_DAYS_DEFAULT);
     }
 
-    /** Sans réglage, une demande acceptée s'annule jusqu'à 48 heures avant l'arrivée (décision 2026-12-02-annulation-48-heures). */
+    /** Sans réglage, une annulation est tardive à moins de 48 heures de l'arrivée (contrat 2026-12-25-annulation-tardive). */
     public const CANCEL_NOTICE_HOURS_DEFAULT = 48;
 
-    /** Le délai, en heures avant l'arrivée, en deçà duquel une demande acceptée ne s'annule plus ; 0 : jusqu'à la veille. */
+    /** Le délai, en heures avant l'arrivée, en deçà duquel l'annulation d'une réservation acceptée est tardive ; 0 : jamais. */
     public static function cancelNoticeHours(): int
     {
         return (int) (self::query()->oldest('id')->value('cancel_notice_hours') ?? self::CANCEL_NOTICE_HOURS_DEFAULT);

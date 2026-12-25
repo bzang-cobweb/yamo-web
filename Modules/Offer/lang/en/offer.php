@@ -37,7 +37,7 @@ return [
     'address_help' => 'Chosen among your account addresses.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'accepted_locked' => 'This listing has an accepted booking: it cannot be deleted or archived until the stay or visit is over.',
+    'accepted_locked' => 'This listing has an accepted booking: it cannot be deleted or archived until the stay or visit is over. If it has not started yet, the booking can first be cancelled from its page.',
     // Retirer une annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
     // L'effacement d'une annonce supprimée (même contrat).
     'purge' => [

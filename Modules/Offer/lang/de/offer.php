@@ -37,7 +37,7 @@ return [
     'address_help' => 'Aus den Adressen Ihres Kontos gewählt.',
     'status' => 'Status',
     // Une demande en cours verrouille le statut et le retrait (décision 2026-11-22-logement-verrouille-par-demandes).
-    'accepted_locked' => 'Dieses Angebot hat eine angenommene Buchung: Es kann erst nach dem Ende des Aufenthalts oder der Besichtigung gelöscht oder archiviert werden.',
+    'accepted_locked' => 'Dieses Angebot hat eine angenommene Buchung: Es kann erst nach dem Ende des Aufenthalts oder der Besichtigung gelöscht oder archiviert werden. Hat die Buchung noch nicht begonnen, kann sie zuerst auf ihrer Seite storniert werden.',
     // Retirer une annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
     // L'effacement d'une annonce supprimée (même contrat).
     'purge' => [

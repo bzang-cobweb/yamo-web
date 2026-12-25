@@ -153,7 +153,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
             // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
-            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'cancellation', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'notice_days', 'weekly_discount', 'monthly_discount', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -243,6 +243,8 @@ class OfferApiTest extends TestCase
         $edit = collect($this->asUser($user)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey())->json('data.fields'))->keyBy('name');
         $this->assertSame([$pets], $edit['rule_flags']['default']);
         $this->assertSame([$borehole, $generator], $edit['feature_flags']['default']);
+        // Une ancienne règle d'annulation gardée ne gêne pas l'enregistrement (contrat 2026-12-25-annulation-tardive).
+        $offer->forceFill(['details' => [...$offer->details, 'cancellation' => 'strict']])->save();
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['rule_flags' => [], 'feature_flags' => [$generator]]))->assertNoContent();
         $this->assertEmpty((array) $offer->fresh()->detail('rule_flags'));
         $this->assertSame([$generator], $offer->fresh()->detail('feature_flags'));
@@ -355,8 +357,8 @@ class OfferApiTest extends TestCase
             // Sans catégorie créée, pas de champ « Catégorie ».
             ['property_type', 'rental_type', 'title', 'description'],
             ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title'],
-            ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'],
-            ['sale_price', 'negotiable', 'cancellation', 'status'],
+            ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'available_from', 'show_taken_dates', 'status'],
+            ['sale_price', 'negotiable', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
             ['informations'],
             ['street', 'zip', 'region', 'city', 'indication', 'arrival_instructions', 'address_visibility', 'phone'],
@@ -963,7 +965,7 @@ class OfferApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['status' => 'Cette annonce a une réservation acceptée']);
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['status' => 'archived']))->assertUnprocessable();
         $this->asUser($user)->deleteJson("/api/v1/offers/{$offer->getKey()}")->assertForbidden()
-            ->assertJsonPath('message', 'Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite.');
+            ->assertJsonPath('message', 'Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite. Pas encore commencée, la réservation peut d\'abord être annulée depuis sa page.');
         $this->assertNull($this->asUser($user)->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.delete'));
         // Le reste se modifie, statut inchangé.
         $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}", $this->input($user, ['title' => 'Nouveau titre']))->assertNoContent();

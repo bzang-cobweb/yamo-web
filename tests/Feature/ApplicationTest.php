@@ -245,7 +245,7 @@ class ApplicationTest extends AuthFilamentTestCase
         app()->setLocale('fr');
 
         Livewire::test(EditSettings::class)
-            ->assertSeeInOrder(['Partenaires', 'Réservations', "Délai d'annulation d'une réservation", "Rappel à l'annonceur sans réponse", "Délai de modification d'un avis", 'Âge minimum'])
+            ->assertSeeInOrder(['Partenaires', 'Réservations', "Délai d'une annulation tardive", "Rappel à l'annonceur sans réponse", "Délai de modification d'un avis", 'Âge minimum'])
             ->fillForm(['cancel_notice_hours' => 24, 'answer_reminder_hours' => 36, 'review_edit_days' => 7])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -261,7 +261,7 @@ class ApplicationTest extends AuthFilamentTestCase
         app()->setLocale('fr');
         $this->assertSame(12, Setting::offerPurgeMonths());
 
-        $page = Livewire::test(EditSettings::class)->assertSeeInOrder(['Annonces', "Effacement définitif d'une annonce supprimée", "Délai d'annulation d'une réservation"]);
+        $page = Livewire::test(EditSettings::class)->assertSeeInOrder(['Annonces', "Effacement définitif d'une annonce supprimée", "Délai d'une annulation tardive"]);
         foreach ([0, 61] as $invalid) {
             $page->fillForm(['offer_purge_months' => $invalid])->call('save')->assertHasFormErrors(['offer_purge_months']);
         }

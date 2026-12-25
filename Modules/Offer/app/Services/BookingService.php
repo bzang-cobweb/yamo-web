@@ -322,13 +322,14 @@ class BookingService
     }
 
     /**
-     * Le membre annule sa demande ; le propriétaire est prévenu.
+     * Un des deux membres annule : le client, ou l'annonceur (`$by`) une réservation acceptée ; l'autre est prévenu, avec le message
+     * joint (décision 2026-11-21-annuler-depuis-le-detail, contrat 2026-12-25-annulation-tardive).
      */
-    public function cancel(Booking $booking, ?string $message = null): Booking
+    public function cancel(Booking $booking, ?string $message = null, ?User $by = null): Booking
     {
         $message = trim((string) $message);
-        // Le message joint, pour le propriétaire (décision 2026-11-21-annuler-depuis-le-detail).
-        if (! $this->markCancelled($booking, BookingCancellationEnum::GUEST, message: $message === '' ? null : $message)) {
+        $reason = $by === null || $this->isGuest($booking, $by) ? BookingCancellationEnum::GUEST : BookingCancellationEnum::HOST;
+        if (! $this->markCancelled($booking, $reason, message: $message === '' ? null : $message)) {
             throw ValidationException::withMessages(['message' => __('offer::booking.not_cancellable')]);
         }
 
@@ -363,11 +364,11 @@ class BookingService
     }
 
     /**
-     * L'annulation, la même pour le client et pour Stay (décision 2026-12-25-un-seul-evenement-d-annulation) : le statut,
+     * L'annulation, la même pour le client, l'annonceur et Stay (décision 2026-12-25-un-seul-evenement-d-annulation) : le statut,
      * l'étape dans le fil, puis `BookingCancelled`, qui prévient. Relue verrouillée, en attente ou acceptée seulement :
      * refusée ou annulée entre-temps, elle le reste, et rien n'est dit. Pas de paiement en ligne : rien à rembourser.
      *
-     * @param  User|null  $about  le membre à cause de qui Stay annule ; l'autre est prévenu. `null` quand le client annule
+     * @param  User|null  $about  le membre à cause de qui Stay annule ; l'autre est prévenu. `null` quand un des deux annule
      */
     private function markCancelled(Booking $booking, BookingCancellationEnum $reason, ?User $about = null, ?string $message = null): bool
     {
@@ -377,9 +378,20 @@ class BookingService
                 return false;
             }
             $accepted = $before === BookingStatusEnum::ACCEPTED;
-            $booking->fill(['status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message])->save();
+            $byHost = $reason === BookingCancellationEnum::HOST;
+            // En attente, l'annonceur refuse : il n'annule qu'une réservation acceptée.
+            if ($byHost && ! $accepted) {
+                return false;
+            }
+            // Le statut relu : acceptée au même instant, elle peut être tardive.
+            $late = $reason->byMember() && $booking->setAttribute('status', $before)->isLateToCancel();
+            $booking->fill([
+                'status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message,
+                'cancellation_reason' => $reason, 'cancelled_late' => $late,
+            ])->save();
             if ($about === null) {
-                $this->step($booking, $booking->user, $reason->step(), $message);
+                $data = array_filter(['by' => $byHost ? $reason->value : null, 'late' => $late]);
+                $this->step($booking, $byHost ? $booking->host : $booking->user, $reason->step(), $message, $data === [] ? null : $data);
             } else {
                 $other = $booking->otherThan($about);
                 $this->step($booking, null, $reason->step(), $this->notifier->cancellationText($booking, $about, $reason, $accepted), ['about' => (int) $about->getKey(), 'reason' => $reason->value], $other === null ? [] : [$other]);

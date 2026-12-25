@@ -40,6 +40,7 @@ final class BookingText
         return [
             'app' => (string) config('app.name'),
             'guest' => (string) $booking->user->display_name,
+            'host' => (string) $booking->host?->display_name,
             // Le titre saisi par le propriétaire, pas le titre construit de la liste.
             'offer' => (string) $booking->offerTitle($locale),
             // Le mois en lettres : « du 5 déc. 2026 au 7 déc. 2026 » (décision 2026-11-22-dates-sans-chiffres).

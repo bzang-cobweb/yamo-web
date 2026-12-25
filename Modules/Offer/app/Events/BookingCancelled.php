@@ -9,7 +9,7 @@ use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Models\Booking;
 
 /**
- * Une réservation est annulée, par le client ou par Stay : toujours le même évènement (décision
+ * Une réservation est annulée, par le client, par l'annonceur ou par Stay : toujours le même évènement (décision
  * 2026-12-25-un-seul-evenement-d-annulation).
  */
 class BookingCancelled
@@ -17,7 +17,7 @@ class BookingCancelled
     use Dispatchable, SerializesModels;
 
     /**
-     * @param  User|null  $about  le membre à cause de qui Stay annule ; l'autre est prévenu. `null` quand le client annule
+     * @param  User|null  $about  le membre à cause de qui Stay annule ; l'autre est prévenu. `null` quand un des deux annule
      * @param  bool  $accepted  elle était acceptée, et non en attente
      */
     public function __construct(

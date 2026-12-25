@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Forms;
 
+use App\Models\Setting;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Submission;
@@ -11,7 +12,7 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Notifications\BookingNotification;
 
 /**
- * Annuler sa demande depuis sa page (décision 2026-11-21-annuler-depuis-le-detail) : les champs
+ * Annuler depuis la page de la réservation, le client ou l'annonceur (contrat 2026-12-25-annulation-tardive ; décision 2026-11-21-annuler-depuis-le-detail) : les champs
  * de « Modifier la demande », remplis et en lecture seule, sauf le message, vide, joint à
  * l'annulation. Bouton « Confirmer ». Envoyé à `POST /api/v1/bookings/{booking}/cancel`.
  */
@@ -33,7 +34,7 @@ class BookingCancelForm extends BookingEditForm
     }
 
     /**
-     * Le message seul, obligatoire, pour le propriétaire (décision 2026-11-26-annulation-message-obligatoire) ; plus les
+     * Le message seul, obligatoire, pour l'autre membre (décision 2026-11-26-annulation-message-obligatoire) ; plus les
      * dates ni les personnes, dites dans le sous-titre (décision 2026-12-08-annuler-proprietaire-titre).
      *
      * @return list<Field>
@@ -82,10 +83,35 @@ class BookingCancelForm extends BookingEditForm
         return $this->editing?->threadSubtitle(app()->getLocale());
     }
 
-    /** Pas la règle d'annulation : on est en train d'annuler (décision 2026-12-10-reservation-regle-annulation). */
+    private function byHost(): bool
+    {
+        return $this->editing !== null && (int) $this->editing->user_id !== (int) $this->user?->getAuthIdentifier();
+    }
+
+    /** « Ne versez rien avant d'être sur place » s'adresse au client, pas à l'annonceur qui annule. */
+    public function notice(): ?string
+    {
+        return $this->byHost() ? null : parent::notice();
+    }
+
+    /**
+     * Pas la règle d'annulation : on est en train d'annuler (décision 2026-12-10-reservation-regle-annulation) ; mais ce que l'annonceur
+     * doit savoir, et aux deux que c'est tardif (contrat 2026-12-25-annulation-tardive).
+     */
     public function description(): ?string
     {
-        return null;
+        if ($this->editing === null) {
+            return null;
+        }
+        $reader = $this->byHost() ? 'host' : 'guest';
+        $lines = $this->byHost() ? [(string) __('offer::booking.cancel.host_note')] : [];
+        if ($this->editing->isLateToCancel()) {
+            [$unit, $count] = Booking::noticeWording(Setting::cancelNoticeHours());
+            $lines[] = (string) trans_choice('offer::booking.cancel.late'.$unit, $count, ['count' => $count, 'start' => (string) __('offer::booking.form.cancel_rule_start.'.$this->editing->type->value)])
+                .' '.__('offer::booking.cancel.late_'.$reader);
+        }
+
+        return $lines === [] ? null : implode("\n\n", $lines);
     }
 
     /** Le texte à gauche (décision 2026-12-17-annuler-modifier-a-gauche). */

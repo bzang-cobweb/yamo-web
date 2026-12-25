@@ -9,7 +9,6 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 
@@ -63,22 +62,17 @@ class BookingPolicy
     }
 
     /**
-     * Annuler sa demande : la sienne (sinon 404), encore annulable (sinon 403).
+     * Annuler : le client, la sienne, en attente ou acceptée ; l'annonceur, une réservation acceptée (en attente, il la refuse) ; pas
+     * commencée (sinon 403) ; un autre : 404 (contrat 2026-12-25-annulation-tardive).
      */
     public function cancel(User $user, Booking $booking): Response
     {
-        if ((int) $booking->user_id !== (int) $user->getKey()) {
+        $mine = (int) $booking->user_id === (int) $user->getKey();
+        if (! $mine && (int) $booking->host_id !== (int) $user->getKey()) {
             return Response::denyAsNotFound();
         }
-
-        if ($booking->isCancellable()) {
+        if ($mine ? $booking->isCancellable() : $booking->isAcceptedNotStarted()) {
             return Response::allow();
-        }
-        // Acceptée, trop près de l'arrivée : le délai le dit (décision 2026-12-02-annulation-48-heures).
-        if ($booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in->copy()->startOfDay()->isAfter(today())) {
-            [$unit, $count] = Booking::noticeWording($booking->cancelNoticeHours());
-
-            return Response::deny(trans_choice('offer::booking.cancel_too_late'.$unit, $count, ['count' => $count]));
         }
 
         return Response::deny(__($booking->isExpired() ? $booking->expiredMessageKey() : 'offer::booking.not_cancellable'));

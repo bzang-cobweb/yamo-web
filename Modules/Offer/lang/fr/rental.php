@@ -72,14 +72,6 @@ return [
     'weekly_discount_help' => 'Pour un séjour de 7 jours ou plus, en pour cent.',
     'monthly_discount' => 'Réduction au mois',
     'monthly_discount_help' => 'Pour un séjour de 28 jours ou plus, en pour cent.',
-    // Règle d'annulation d'une annonce (décision 2026-12-11-regle-d-annulation-par-annonce).
-    'cancellation' => 'Règle d\'annulation',
-    'cancellation_help' => 'Vide : la règle de l\'application, rappelée dans « Réserver ».',
-    'cancellations' => [
-        'flexible' => 'Souple : jusqu\'à 24 heures avant',
-        'moderate' => 'Modérée : jusqu\'à 5 jours avant',
-        'strict' => 'Stricte : jusqu\'à 14 jours avant',
-    ],
     'days_count' => '{1} 1 jour|[2,*] :count jours',
     'min_days' => 'Durée minimum d\'un séjour',
     'min_days_help' => 'Laissez vide pour 1 jour.',

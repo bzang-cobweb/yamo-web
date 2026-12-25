@@ -146,8 +146,10 @@ class BookingController
      */
     public function cancel(BookingCancelRequest $request, Booking $booking): Response
     {
+        /** @var User $user */
+        $user = $request->user();
         $message = $request->validated('message');
-        $this->bookingService->cancel($booking, is_string($message) ? $message : null);
+        $this->bookingService->cancel($booking, is_string($message) ? $message : null, $user);
 
         return response()->noContent();
     }

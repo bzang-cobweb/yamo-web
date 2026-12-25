@@ -67,9 +67,17 @@ return [
     'review_cta' => 'Bewertung abgeben',
     'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
-    // Décision 2026-12-02-annulation-48-heures.
-    'cancel_too_late' => '{1} Eine angenommene Buchung kann weniger als eine Stunde vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Stunden vor der Ankunft nicht mehr storniert werden.',
-    'cancel_too_late_days' => '{1} Eine angenommene Buchung kann weniger als einen Tag vor der Ankunft nicht mehr storniert werden.|[2,*] Eine angenommene Buchung kann weniger als :count Tage vor der Ankunft nicht mehr storniert werden.',
+    // Tardive, ou par l'annonceur : son étape dans le fil et sa page (contrat 2026-12-25-annulation-tardive).
+    'cancellation' => ['label' => 'Stornierung', 'late' => 'Kurzfristige Stornierung', 'host' => 'Vom Anbieter storniert', 'host_late' => 'Kurzfristige Stornierung durch den Anbieter'],
+    // Qui a annulé, au back-office (`BookingCancellationEnum`).
+    'cancellation_reasons' => [
+        'guest' => 'Durch den Gast',
+        'host' => 'Durch den Anbieter',
+        'account_closed' => 'Durch :app: Konto geschlossen',
+        'account_deleted' => 'Konto vom Mitglied gelöscht',
+        'account_suspended' => 'Durch :app: Konto gesperrt',
+        'offer_deactivated' => 'Durch :app: Angebot deaktiviert',
+    ],
     'already_answered' => 'Diese Buchung wurde bereits beantwortet.',
     'not_editable' => 'Diese Buchung wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
@@ -82,9 +90,10 @@ return [
         // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
         'edit_panel' => ['stay' => 'Aufenthalt ändern', 'visit' => 'Besichtigung ändern'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
-        'cancel_rule' => '{1} Sie können sie bis :hours Stunde vor :start stornieren.|[2,*] Sie können sie bis :hours Stunden vor :start stornieren.',
-        'cancel_rule_days' => '{1} Sie können sie bis 1 Tag vor :start stornieren.|[2,*] Sie können sie bis :hours Tage vor :start stornieren.',
         'cancel_rule_eve' => 'Sie können sie bis zum Vortag :start stornieren.',
+        // À moins du délai du back-office (contrat 2026-12-25-annulation-tardive).
+        'cancel_rule_late' => '{1} Weniger als eine Stunde vorher wird die Stornierung als kurzfristig gekennzeichnet.|[2,*] Weniger als :count Stunden vorher wird die Stornierung als kurzfristig gekennzeichnet.',
+        'cancel_rule_late_days' => '{1} Weniger als einen Tag vorher wird die Stornierung als kurzfristig gekennzeichnet.|[2,*] Weniger als :count Tage vorher wird die Stornierung als kurzfristig gekennzeichnet.',
         'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung', 'any' => 'der Ankunft oder Besichtigung'],
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung buchen',
@@ -151,6 +160,12 @@ return [
         'button' => 'Stornieren',
         'message' => 'Nachricht',
         'message_placeholder' => 'Erklären Sie, warum Sie stornieren…',
+        // Ce que lit l'annonceur avant d'annuler, puis, tardive, ce que verra l'autre (contrat 2026-12-25-annulation-tardive).
+        'host_note' => 'Eine Stornierung ist endgültig. Die Daten sind dann wieder frei: Sperren Sie sie im Kalender, wenn die Unterkunft nicht verfügbar ist.',
+        'late' => '{1} Weniger als eine Stunde vor :start:|[2,*] Weniger als :count Stunden vor :start:',
+        'late_days' => '{1} Weniger als einen Tag vor :start:|[2,*] Weniger als :count Tage vor :start:',
+        'late_guest' => 'Der Anbieter sieht, dass die Stornierung kurzfristig ist.',
+        'late_host' => 'Der Gast sieht, dass die Stornierung kurzfristig ist.',
     ],
     'list' => [
         // Sous « Filtres », la liste et sa période (décision 2026-12-18-filtres-sous-titre-periode).
@@ -268,13 +283,22 @@ return [
         ],
         'cancelled' => [
             'subject' => ':Request storniert: :offer',
-            'body' => ':guest hat die :request für „:offer“ (:period) storniert.',
+            'body' => ':late:guest hat die :request für „:offer“ (:period) storniert.',
             'own' => 'Sie haben Ihre :request für „:offer“ (:period) storniert.',
             // Le texte de la carte, sans le nom de qui agit (décision 2026-11-22-annulation-visite-sejour).
             'summary' => 'Die :request für „:offer“ (:period) wurde storniert.',
             'summary_stay' => 'Die :request für „:offer“ (:period, :people) wurde storniert.',
-            'sms' => ':app: :guest hat die :request für „:offer“ (:period) storniert.',
+            'sms' => ':app: :late:guest hat die :request für „:offer“ (:period) storniert.',
         ],
+        // Annulée par l'annonceur, au client (contrat 2026-12-25-annulation-tardive).
+        'cancelled_by_host' => [
+            'subject' => ':Request storniert: :offer',
+            'body' => 'Zahlen Sie nichts. :late:host hat Ihre :request für „:offer“ (:period) storniert.',
+            'own' => 'Sie haben die :request von :guest für „:offer“ (:period) storniert.',
+            'sms' => ':app: Zahlen Sie nichts. :late:host hat Ihre :request für „:offer“ (:period) storniert.',
+        ],
+        // En tête de l'objet, du texte et du SMS d'une annulation tardive.
+        'late' => ['subject' => 'Kurzfristige Stornierung ·', 'text' => 'Kurzfristige Stornierung.'],
         // La demande modifiée par le membre (décision 2026-11-21-demande-modifiee-notification).
         'updated' => [
             'subject' => ':Request geändert: :offer',
@@ -344,6 +368,8 @@ return [
         'refusal_message' => 'Ablehnungsnachricht',
         'answered_at' => 'Beantwortet am',
         'cancelled_at' => 'Storniert am',
+        'cancellation' => 'Stornierung',
+        'cancel_message' => 'Grund der Stornierung',
         'created_at' => 'Angefragt am',
     ],
     // Profil : réservations, logements, demandes par logement (décision 2026-11-19-contrat-reservations-logements-profil).

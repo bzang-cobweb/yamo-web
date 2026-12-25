@@ -5,6 +5,7 @@ namespace Modules\Offer\Tests\Feature\Filament;
 use Livewire\Livewire;
 use Modules\Auth\Enums\PermissionEnum;
 use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Filament\Resources\BookingResource;
 use Modules\Offer\Filament\Resources\BookingResource\Pages\ListBookings;
@@ -47,6 +48,21 @@ class BookingResourceTest extends AuthFilamentTestCase
         $this->assertFalse(BookingResource::canCreate());
         $this->assertFalse(BookingResource::canEdit($pending));
         $this->assertFalse(BookingResource::canDelete($pending));
+    }
+
+    public function test_the_page_says_who_cancelled_why_and_if_it_was_late(): void
+    {
+        // Contrat 2026-12-25-annulation-tardive.
+        $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS);
+        $page = fn (Booking $booking) => $this->get(BookingResource::getUrl('view', ['record' => $booking]))->assertOk();
+        $cancelled = Booking::factory()->status(BookingStatusEnum::CANCELLED);
+
+        $page($cancelled->create(['cancelled_at' => now(), 'cancellation_reason' => BookingCancellationEnum::HOST, 'cancelled_late' => true, 'cancel_message' => 'Une fuite.']))
+            ->assertSee("Par l'annonceur · Annulation tardive")->assertSee('Une fuite.');
+        $page($cancelled->create(['cancelled_at' => now(), 'cancellation_reason' => BookingCancellationEnum::GUEST]))
+            ->assertSee('Par le client')->assertDontSee('Annulation tardive');
+        // Annulée avant : sans raison gardée, la page s'affiche.
+        $page($cancelled->create(['cancelled_at' => now()]))->assertDontSee('Par le client');
     }
 
     public function test_an_offer_lists_its_own_bookings_read_only(): void

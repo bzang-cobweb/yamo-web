@@ -161,7 +161,7 @@ class SettingResource extends AbstractResource
                         // Tout ce qui règle les réservations et leurs avis (décision 2026-12-23-onglet-reservations).
                         Tab::make(__('settings.sections.bookings'))
                             ->schema([
-                                // Le délai d'annulation d'une demande acceptée (décision 2026-12-02-annulation-48-heures).
+                                // En deçà, une annulation est dite tardive (contrat 2026-12-25-annulation-tardive).
                                 TextInput::make('cancel_notice_hours')
                                     ->label(__('settings.cancel_notice_hours'))
                                     ->helperText(__('settings.help.cancel_notice_hours'))

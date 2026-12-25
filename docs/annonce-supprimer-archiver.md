@@ -12,6 +12,8 @@ Une seule chose l'empêche : une réservation **acceptée, pas encore terminée*
 | acceptée, pas encore terminée | non | non |
 | terminée, refusée, annulée ou expirée | oui | oui |
 
+- **Une réservation acceptée retient l'annonce**, mais l'annonceur peut d'abord l'annuler, jusqu'à la veille de l'arrivée : voir
+  [Annuler une réservation](reservations-annulation.md).
 - **Dans l'app**, « Supprimer » est toujours en bas de la page de l'annonce. Son panneau dit ce qui va arriver (demandes refusées,
   mise en avant perdue), ou pourquoi ce n'est pas possible.
 - **Au back-office**, la suppression suit la même règle, une par une ou par lot, super administrateur compris. Pour retirer tout

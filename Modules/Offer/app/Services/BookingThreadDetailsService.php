@@ -119,7 +119,10 @@ class BookingThreadDetailsService
         // et les dates, puis les voyageurs et le prix à l'unité ; pour les deux parties.
         // Le statut seul (décision 2026-12-04-encadre-statut-seul) : les dates, les voyageurs et le prix sont dans « Info ».
         if ($booking !== null && ($mine || $hosting)) {
-            $data['boxes'] = StatusBox::prepend($booking->statusTag(), $data['boxes'] ?? []);
+            // Annulée tardivement, ou par l'annonceur : la pastille le dit, l'app n'affichant pas le nom des étapes (contrat
+            // 2026-12-25-annulation-tardive).
+            $tag = $booking->statusTag();
+            $data['boxes'] = StatusBox::prepend([...$tag, 'label' => $booking->cancellationNote() ?? $tag['label']], $data['boxes'] ?? []);
         }
 
         // Les boutons : « Écrire » seulement (décision 2026-12-07-page-demande).

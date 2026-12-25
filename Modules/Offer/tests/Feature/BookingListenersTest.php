@@ -7,6 +7,7 @@ use Mockery\MockInterface;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Events\ConversationSerializing;
 use Modules\Conversation\Models\Conversation;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Events\BookingAnswered;
 use Modules\Offer\Events\BookingCancelled;
 use Modules\Offer\Events\BookingRequested;
@@ -44,7 +45,7 @@ class BookingListenersTest extends TestCase
         $this->mock(BookingNotifierService::class, function (MockInterface $bookingNotifierService) use ($booking): void {
             $bookingNotifierService->shouldReceive('ownerOfRequest')->once()->with($booking);
             $bookingNotifierService->shouldReceive('ownerOfUpdate')->once()->with($booking, true);
-            $bookingNotifierService->shouldReceive('ownerOfCancellation')->once()->with($booking);
+            $bookingNotifierService->shouldReceive('memberCancellation')->once()->with($booking, BookingCancellationEnum::GUEST);
             $bookingNotifierService->shouldReceive('guestOfAnswer')->once()->with($booking);
         });
 

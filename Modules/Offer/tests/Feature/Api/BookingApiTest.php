@@ -367,8 +367,8 @@ class BookingApiTest extends TestCase
         $visit = Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(5)]);
         $note = fn (string $url): ?string => $this->asUser($guest)->getJson($url)->assertOk()->json('data.description');
 
-        $this->assertSame("Vous pourrez l'annuler jusqu'à 48 heures avant la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
-        $this->assertSame("Vous pourrez l'annuler jusqu'à 48 heures avant l'arrivée ou la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
+        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite. À moins de 48 heures, l'annulation sera signalée comme tardive.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
+        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de l'arrivée ou la visite. À moins de 48 heures, l'annulation sera signalée comme tardive.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
         Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 0]);
         $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
         // Une visite n'a ni voyageurs ni total à montrer pour y répondre (décision 2026-12-10-repondre-voyageurs-total).
@@ -548,34 +548,6 @@ class BookingApiTest extends TestCase
         // aucun sur les autres.
         $this->assertSame([['Laisser un avis', 'offer.review', (string) $done->getKey(), 'sheet']], array_map(fn (array $action): array => [$action['label'], $action['form']['form'] ?? null, (string) ($action['form']['record'] ?? ''), $action['opens_in'] ?? null], $items()[(string) $done->getKey()]['actions']));
         $this->assertSame([], $items()[(string) $soon->getKey()]['actions']);
-    }
-
-    public function test_an_accepted_booking_is_cancelled_up_to_48_hours_before_arrival(): void
-    {
-        // Décision 2026-12-02-annulation-48-heures.
-        $this->travelTo(today()->setTime(10, 0));
-        $guest = $this->member();
-        $accepted = fn (int $days): Booking => Booking::factory()->for($this->home(true), 'offer')->for($guest)->status(BookingStatusEnum::ACCEPTED)
-            ->create(['check_in' => today()->addDays($days), 'check_out' => today()->addDays($days + 2)]);
-        $cancel = fn (Booking $booking) => $this->asUser($guest)->postJson("/api/v1/bookings/{$booking->getKey()}/cancel", ['message' => 'Empêchement.']);
-
-        // Arrivée dans 3 jours (plus de 48 heures) : annulable.
-        $cancel($accepted(3))->assertNoContent();
-        // Arrivée après-demain, il est 10 h : moins de 48 heures avant le début du jour d'arrivée, refusé avec le délai.
-        $soon = $accepted(2);
-        $this->assertFalse($soon->isCancellable());
-        $cancel($soon)->assertForbidden()->assertJsonPath('message', 'Une réservation acceptée ne peut plus être annulée à moins de 48 heures de l’arrivée.');
-        // Une demande en attente, elle, s'annule toujours.
-        $pending = Booking::factory()->for($this->home(true), 'offer')->for($guest)->create(['check_in' => today()->addDay(), 'check_out' => today()->addDays(3)]);
-        $cancel($pending)->assertNoContent();
-
-        // Réglé à 24 heures dans le back-office : l'arrivée d'après-demain redevient annulable.
-        Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 24]);
-        $this->assertTrue($soon->fresh()->isCancellable());
-        // À 0 : jusqu'à la veille ; le jour même, jamais.
-        Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 0]);
-        $this->assertTrue($accepted(1)->isCancellable());
-        $this->assertFalse($accepted(0)->isCancellable());
     }
 
     public function test_bookings_are_sorted_by_period_for_guest_and_host(): void

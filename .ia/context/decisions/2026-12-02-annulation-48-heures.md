@@ -1,3 +1,4 @@
+Remplacée (en partie) par : 2026-12-25-annulation-jusqu-a-la-veille.md
 Remplacée (en partie) par : 2026-12-11-regle-d-annulation-par-offre.md
 
 # `2026-12-02` — Une réservation acceptée s'annule jusqu'à 48 heures avant l'arrivée

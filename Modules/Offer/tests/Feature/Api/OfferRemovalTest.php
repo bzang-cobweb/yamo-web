@@ -205,7 +205,7 @@ class OfferRemovalTest extends TestCase
 
         $this->booking(BookingStatusEnum::ACCEPTED, 30);
         $locked = $panel();
-        $this->assertSame('Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite.', $locked['description']);
+        $this->assertSame('Cette annonce a une réservation acceptée : elle ne peut être ni supprimée ni archivée avant la fin du séjour ou de la visite. Pas encore commencée, la réservation peut d\'abord être annulée depuis sa page.', $locked['description']);
         $this->assertTrue($locked['submit']['hidden']);
         $this->assertArrayNotHasKey('endpoint', $locked['submit']);
         // « Supprimer » reste en bas de la page ; « Dépublier » n'y est plus.

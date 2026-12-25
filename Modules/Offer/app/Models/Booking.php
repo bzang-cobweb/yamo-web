@@ -24,6 +24,7 @@ use Modules\Location\Models\Country;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Database\Factories\BookingFactory;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -54,6 +55,8 @@ use Modules\Offer\Services\BookingService;
  * @property bool $show_address l'adresse du logement visible du demandeur (décision 2026-11-21-afficher-adresse)
  * @property Carbon|null $answered_at
  * @property Carbon|null $cancelled_at
+ * @property BookingCancellationEnum|null $cancellation_reason qui a annulé et pourquoi ; vide avant le 25 décembre 2026
+ * @property bool $cancelled_late annulée par un des deux à moins du délai du back-office, dit au moment d'annuler
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
  * @property Carbon|null $guest_review_invited_at l'invitation du propriétaire à noter le membre (décision 2026-12-07-invitations-avis-sejour)
  *                                                Sa copie de l'annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce), lue par `listing()` :
@@ -71,7 +74,7 @@ use Modules\Offer\Services\BookingService;
  * @property-read Address|null $address
  * @property-read User $user
  */
-#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
+#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'cancellation_reason', 'cancelled_late', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -144,6 +147,8 @@ class Booking extends Model implements Conversable
             'discount' => 'decimal:2',
             'answered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'cancellation_reason' => BookingCancellationEnum::class,
+            'cancelled_late' => 'boolean',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
             'answer_reminded_at' => 'datetime',
@@ -475,30 +480,43 @@ class Booking extends Model implements Conversable
         return $this->type !== BookingTypeEnum::STAY || $this->check_out === null ? null : (int) $this->check_in->diffInDays($this->check_out);
     }
 
-    /**
-     * Le membre peut l'annuler : en attente (pas expirée), ou acceptée et pas encore commencée.
-     */
+    /** Le client peut l'annuler : en attente (pas expirée), ou acceptée et pas commencée (contrat 2026-12-25-annulation-tardive). */
     public function isCancellable(): bool
     {
-        return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isTooLateToCancel());
+        return $this->isAwaitingAnswer() || $this->isAcceptedNotStarted();
+    }
+
+    /** Acceptée, jusqu'à la veille de l'arrivée ou de la visite : les deux membres peuvent l'annuler ; en attente, l'annonceur la refuse. */
+    public function isAcceptedNotStarted(): bool
+    {
+        return $this->status === BookingStatusEnum::ACCEPTED && $this->check_in->copy()->startOfDay()->isAfter(today());
     }
 
     /**
-     * Acceptée, trop près de l'arrivée pour être annulée : moins que le délai de l'offre (sa règle d'annulation, sinon
-     * celui du back-office, 48 heures par défaut : décisions 2026-12-02-annulation-48-heures et
-     * 2026-12-11-regle-d-annulation-par-offre) avant le début du jour d'arrivée, ou ce jour atteint.
+     * Acceptée, à moins du délai du back-office (48 heures par défaut) avant le début du jour d'arrivée ou de visite : son annulation
+     * est tardive. Elle n'est pas empêchée, l'autre membre le lit (contrat 2026-12-25-annulation-tardive).
      */
-    public function isTooLateToCancel(): bool
+    public function isLateToCancel(): bool
     {
-        $start = $this->check_in->copy()->startOfDay();
-
-        return ! $start->isAfter(today()) || now()->greaterThan($start->copy()->subHours($this->cancelNoticeHours()));
+        return $this->status === BookingStatusEnum::ACCEPTED
+            && now()->greaterThan($this->check_in->copy()->startOfDay()->subHours(Setting::cancelNoticeHours()));
     }
 
-    /** Le délai d'annulation de son offre (décision 2026-12-11-regle-d-annulation-par-offre). */
-    public function cancelNoticeHours(): int
+    /** « Annulation tardive », « Annulée par l'annonceur » ; `null` quand il n'y a rien à dire de plus que « Annulée ». */
+    public function cancellationNote(): ?string
     {
-        return $this->offer?->cancelNoticeHours() ?? Setting::cancelNoticeHours();
+        $key = $this->status === BookingStatusEnum::CANCELLED ? self::cancellationKey($this->cancellation_reason === BookingCancellationEnum::HOST, $this->cancelled_late) : null;
+
+        return $key === null ? null : (string) __($key);
+    }
+
+    private static function cancellationKey(bool $byHost, bool $late): ?string
+    {
+        if ($byHost) {
+            return 'offer::booking.cancellation.'.($late ? 'host_late' : 'host');
+        }
+
+        return $late ? 'offer::booking.cancellation.late' : null;
     }
 
     /**
@@ -870,6 +888,10 @@ class Booking extends Model implements Conversable
         // ont plus (contrat 2026-12-09-avis-sans-conversation).
         if (in_array($step->event, ['reminder', BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED, BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
+        }
+        $cancellation = $step->event === BookingStepEnum::CANCELLED->value ? self::cancellationKey(($step->data['by'] ?? null) === BookingCancellationEnum::HOST->value, (bool) ($step->data['late'] ?? false)) : null;
+        if ($cancellation !== null) {
+            return (string) __($cancellation);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 

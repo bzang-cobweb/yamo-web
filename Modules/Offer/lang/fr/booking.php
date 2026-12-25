@@ -67,9 +67,17 @@ return [
     'review_cta' => 'Laisser un avis',
     'expired' => 'Cette réservation a expiré : sa date est passée.',
     'not_cancellable' => 'Cette réservation ne peut plus être annulée.',
-    // Décision 2026-12-02-annulation-48-heures.
-    'cancel_too_late' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’une heure de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count heures de l’arrivée.',
-    'cancel_too_late_days' => '{1} Une réservation acceptée ne peut plus être annulée à moins d’un jour de l’arrivée.|[2,*] Une réservation acceptée ne peut plus être annulée à moins de :count jours de l’arrivée.',
+    // Tardive, ou par l'annonceur : son étape dans le fil et sa page (contrat 2026-12-25-annulation-tardive).
+    'cancellation' => ['label' => 'Annulation', 'late' => 'Annulation tardive', 'host' => 'Annulée par l\'annonceur', 'host_late' => 'Annulation tardive par l\'annonceur'],
+    // Qui a annulé, au back-office (`BookingCancellationEnum`).
+    'cancellation_reasons' => [
+        'guest' => 'Par le client',
+        'host' => 'Par l\'annonceur',
+        'account_closed' => 'Par :app : compte fermé',
+        'account_deleted' => 'Compte supprimé par le membre',
+        'account_suspended' => 'Par :app : compte suspendu',
+        'offer_deactivated' => 'Par :app : annonce désactivée',
+    ],
     'already_answered' => 'Cette réservation a déjà une réponse.',
     'not_editable' => 'Cette réservation a déjà une réponse : elle ne se modifie plus.',
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
@@ -82,9 +90,10 @@ return [
         // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
         'edit_panel' => ['stay' => 'Modifier le séjour', 'visit' => 'Modifier la visite'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
-        'cancel_rule' => '{1} Vous pourrez l\'annuler jusqu\'à :hours heure avant :start.|[2,*] Vous pourrez l\'annuler jusqu\'à :hours heures avant :start.',
-        'cancel_rule_days' => '{1} Vous pourrez l\'annuler jusqu\'à 1 jour avant :start.|[2,*] Vous pourrez l\'annuler jusqu\'à :hours jours avant :start.',
         'cancel_rule_eve' => 'Vous pourrez l\'annuler jusqu\'à la veille de :start.',
+        // À moins du délai du back-office (contrat 2026-12-25-annulation-tardive).
+        'cancel_rule_late' => '{1} À moins d\'une heure, l\'annulation sera signalée comme tardive.|[2,*] À moins de :count heures, l\'annulation sera signalée comme tardive.',
+        'cancel_rule_late_days' => '{1} À moins d\'un jour, l\'annulation sera signalée comme tardive.|[2,*] À moins de :count jours, l\'annulation sera signalée comme tardive.',
         'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite', 'any' => "l'arrivée ou la visite"],
         'stay_title' => 'Réserver',
         'visit_title' => 'Réserver une visite',
@@ -151,6 +160,12 @@ return [
         'button' => 'Annuler',
         'message' => 'Message',
         'message_placeholder' => 'Expliquez pourquoi vous annulez…',
+        // Ce que lit l'annonceur avant d'annuler, puis, tardive, ce que verra l'autre (contrat 2026-12-25-annulation-tardive).
+        'host_note' => 'Une annulation est définitive. Les dates seront de nouveau libres : bloquez-les dans le calendrier si le logement n\'est pas disponible.',
+        'late' => '{1} :Start est dans moins d\'une heure :|[2,*] :Start est dans moins de :count heures :',
+        'late_days' => '{1} :Start est dans moins d\'un jour :|[2,*] :Start est dans moins de :count jours :',
+        'late_guest' => 'l\'annonceur verra que l\'annulation est tardive.',
+        'late_host' => 'le client verra que l\'annulation est tardive.',
     ],
     'list' => [
         // Sous « Filtres », la liste et sa période (décision 2026-12-18-filtres-sous-titre-periode).
@@ -268,13 +283,22 @@ return [
         ],
         'cancelled' => [
             'subject' => ':Request annulée : :offer',
-            'body' => ':guest a annulé sa :request pour « :offer » (:period).',
+            'body' => ':late:guest a annulé sa :request pour « :offer » (:period).',
             'own' => 'Vous avez annulé votre :request pour « :offer » (:period).',
             // Le texte de la carte, sans le nom de qui agit (décision 2026-11-22-annulation-visite-sejour).
             'summary' => 'La :request pour « :offer » (:period) a été annulée.',
             'summary_stay' => 'La :request pour « :offer » (:period, :people) a été annulée.',
-            'sms' => ':app : :guest a annulé sa :request pour « :offer » (:period).',
+            'sms' => ':app : :late:guest a annulé sa :request pour « :offer » (:period).',
         ],
+        // Annulée par l'annonceur, au client (contrat 2026-12-25-annulation-tardive).
+        'cancelled_by_host' => [
+            'subject' => ':Request annulée : :offer',
+            'body' => 'Ne versez rien. :late:host a annulé votre :request pour « :offer » (:period).',
+            'own' => 'Vous avez annulé la :request de :guest pour « :offer » (:period).',
+            'sms' => ':app : Ne versez rien. :late:host a annulé votre :request pour « :offer » (:period).',
+        ],
+        // En tête de l'objet, du texte et du SMS d'une annulation tardive.
+        'late' => ['subject' => 'Annulation tardive ·', 'text' => 'Annulation tardive.'],
         // La demande modifiée par le membre (décision 2026-11-21-demande-modifiee-notification).
         'updated' => [
             'subject' => ':Request modifiée : :offer',
@@ -344,6 +368,8 @@ return [
         'refusal_message' => 'Message de refus',
         'answered_at' => 'Réponse le',
         'cancelled_at' => 'Annulée le',
+        'cancellation' => 'Annulation',
+        'cancel_message' => 'Motif de l\'annulation',
         'created_at' => 'Demandée le',
     ],
     // Profil : réservations, logements, demandes par logement (décision 2026-11-19-contrat-reservations-logements-profil).

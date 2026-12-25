@@ -375,12 +375,6 @@ class RentalDomain extends Domain
                 ->suffix('%')
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
                 ->rules(['integer', 'min:0', 'max:90']),
-            // La règle d'annulation de l'offre, facultative : vide, celle de l'application (décision
-            // 2026-12-11-regle-d-annulation-par-offre).
-            Field::select('cancellation')
-                ->label(__('offer::rental.cancellation'))
-                ->help(__('offer::rental.cancellation_help'))
-                ->options(collect(Offer::CANCELLATION_POLICIES)->mapWithKeys(fn (int $hours, string $policy): array => [$policy => __('offer::rental.cancellations.'.$policy)])->all()),
             // Règles, toutes facultatives (décision 2026-11-19-contrat-regles-informations). Pas d'âge
             // minimum propre à l'offre : celui de l'application vaut pour toutes (décision
             // 2026-11-19-age-minimum-de-l-app).
@@ -583,8 +577,8 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'cancellation', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
-            ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'cancellation', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).
             // Ni pour un terrain (décision 2026-12-06-terrain-sans-regles).

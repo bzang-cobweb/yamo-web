@@ -5,13 +5,16 @@ namespace Modules\Offer\Enums;
 use Modules\Offer\Services\BookingService;
 
 /**
- * Pourquoi une réservation est annulée : par le client, ou par Stay. La même annulation et le même évènement
+ * Pourquoi une réservation est annulée : par le client, par l'annonceur, ou par Stay. La même annulation et le même évènement
  * (`BookingCancelled`) pour tous ; seul change ce qui est dit, et à qui.
  */
 enum BookingCancellationEnum: string
 {
     /** Le client annule la sienne : l'annonceur est prévenu. */
     case GUEST = 'guest';
+
+    /** L'annonceur annule une réservation acceptée : le client est prévenu (contrat 2026-12-25-annulation-tardive). */
+    case HOST = 'host';
 
     /** L'équipe a fermé le compte d'un des deux : l'autre est prévenu. */
     case ACCOUNT_CLOSED = 'account_closed';
@@ -25,11 +28,23 @@ enum BookingCancellationEnum: string
     /** L'équipe a désactivé l'annonce : le client est prévenu, sans un mot sur la règle enfreinte. */
     case OFFER_DEACTIVATED = 'offer_deactivated';
 
+    /** Par un des deux membres, et non par Stay : elle peut être tardive. */
+    public function byMember(): bool
+    {
+        return $this === self::GUEST || $this === self::HOST;
+    }
+
+    /** Qui a annulé et pourquoi, au back-office. */
+    public function label(): string
+    {
+        return (string) __('offer::booking.cancellation_reasons.'.$this->value, ['app' => (string) config('app.name')]);
+    }
+
     /** L'étape écrite dans le fil de la réservation. */
     public function step(): string
     {
         return match ($this) {
-            self::GUEST => 'cancelled',
+            self::GUEST, self::HOST => 'cancelled',
             self::ACCOUNT_DELETED => BookingService::ACCOUNT_DELETED,
             default => BookingService::TEAM_CANCELLED,
         };
@@ -53,7 +68,7 @@ enum BookingCancellationEnum: string
             self::ACCOUNT_DELETED => 'account_deleted.'.$reader,
             self::ACCOUNT_SUSPENDED => 'team_unavailable.'.$reader,
             self::OFFER_DEACTIVATED => 'team_offer_removed.'.$reader,
-            self::GUEST, self::ACCOUNT_CLOSED => 'team_cancelled.text',
+            self::GUEST, self::HOST, self::ACCOUNT_CLOSED => 'team_cancelled.text',
         };
     }
 }

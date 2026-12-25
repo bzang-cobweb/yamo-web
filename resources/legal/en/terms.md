@@ -37,6 +37,8 @@ The app is organised into spaces by country. :app may also feature partner compa
 
 :app does not guarantee the quality, safety or compliance of the housing offered, nor the behaviour of members.
 
+The guest and the advertiser can cancel an accepted booking until the day before arrival or the visit. The other member is notified, and told if the cancellation is late.
+
 ### Payments between members
 
 :app only puts members in contact with each other. No payment between members goes through :app.

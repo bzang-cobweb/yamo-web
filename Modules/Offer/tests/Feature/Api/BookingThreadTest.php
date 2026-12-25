@@ -739,7 +739,7 @@ class BookingThreadTest extends TestCase
         $this->assertSame(['offer.booking.edit', (string) $booking->getKey(), 'sheet'], [$dates($this->guest)['form'], $dates($this->guest)['record'], $dates($this->guest)['opens_in']]);
         $this->assertTrue($dates($this->owner)['info']);
 
-        // Acceptée, pas encore commencée : « Annuler » pour le membre ; rien pour le propriétaire.
+        // Acceptée, pas encore commencée : « Annuler » pour les deux (contrat 2026-12-25-annulation-tardive).
         app(BookingService::class)->answer($booking, true);
         // L'échéance à côté du statut, en rouge comme sur la carte (décision 2026-12-10-compte-a-rebours).
         // Sa couleur selon sa proximité (décision 2026-12-17-echeance-couleurs).
@@ -750,7 +750,7 @@ class BookingThreadTest extends TestCase
         // Acceptée : le bloc des dates ne se modifie plus.
         $this->assertTrue($dates($this->guest)['info']);
         $this->assertArrayNotHasKey('secondary', $footer($this->guest));
-        $this->assertNull($footer($this->owner));
+        $this->assertSame(['Annuler', 'offer.booking.cancel'], [$footer($this->owner)['label'], $footer($this->owner)['form']]);
 
         // Terminée : le bloc « Votre avis » et le bas ouvrent « Laisser un avis » pour le membre, « Laisser votre avis »
         // pour le propriétaire ; « Inviter à donner un avis » dans son menu ⋮.

@@ -30,10 +30,11 @@ class BookingNotifierService
         $booking->host?->notify(BookingNotification::for($booking, BookingStepEnum::UPDATED, edited: $edited));
     }
 
-    /** Une annulation : le propriétaire est prévenu. */
-    public function ownerOfCancellation(Booking $booking): void
+    /** Annulée par un des deux : l'autre est prévenu, l'annonceur ou le client (contrat 2026-12-25-annulation-tardive). */
+    public function memberCancellation(Booking $booking, BookingCancellationEnum $reason): void
     {
-        $booking->host?->notify(BookingNotification::for($booking, BookingStepEnum::CANCELLED));
+        $other = $reason === BookingCancellationEnum::HOST ? $booking->user : $booking->host;
+        $other?->notify(BookingNotification::for($booking, BookingStepEnum::CANCELLED));
     }
 
     /** Annulée par Stay à cause de `$about` : l'autre membre est prévenu, selon ses préférences. */

@@ -72,14 +72,6 @@ return [
     'weekly_discount_help' => 'For a stay of 7 days or more, in percent.',
     'monthly_discount' => 'Monthly discount',
     'monthly_discount_help' => 'For a stay of 28 days or more, in percent.',
-    // Règle d'annulation d'une offre (décision 2026-12-11-regle-d-annulation-par-offre).
-    'cancellation' => 'Cancellation policy',
-    'cancellation_help' => 'Empty: the app\'s rule, shown in “Book”.',
-    'cancellations' => [
-        'flexible' => 'Flexible: up to 24 hours before',
-        'moderate' => 'Moderate: up to 5 days before',
-        'strict' => 'Strict: up to 14 days before',
-    ],
     'days_count' => '{1} 1 day|[2,*] :count days',
     'min_days' => 'Minimum stay',
     'min_days_help' => 'Leave empty for 1 day.',

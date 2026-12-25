@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-25-annulation-jusqu-a-la-veille.md
+
 # `2026-12-11` — Une règle d'annulation par offre (souple, modérée, stricte)
 
 Remplace (en partie) : 2026-12-02-annulation-48-heures.md

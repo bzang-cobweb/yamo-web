@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-annulation-jusqu-a-la-veille.md
+
 # `2026-12-10` — Formulaires de réservation : la règle d'annulation en note
 
 - **Type** : décision

@@ -454,19 +454,19 @@ class OfferBookingForm extends Form
 
     /**
      * La règle d'annulation, en note grise sous l'en-tête, à l'envoi comme à la modification (décision
-     * 2026-12-10-reservation-regle-annulation) : jusqu'au délai de l'offre (sa règle d'annulation, sinon celui du
-     * back-office : décision 2026-12-11-regle-d-annulation-par-offre) avant le jour de l'arrivée ou de la visite
-     * (`Booking::isTooLateToCancel`).
+     * 2026-12-10-reservation-regle-annulation) : jusqu'à la veille, et signalée comme tardive à moins du délai du back-office
+     * (contrat 2026-12-25-annulation-tardive).
      */
     public function description(): ?string
     {
-        $hours = $this->offer?->cancelNoticeHours() ?? Setting::cancelNoticeHours();
-        $start = (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value));
+        $hours = Setting::cancelNoticeHours();
+        $rule = (string) __('offer::booking.form.cancel_rule_eve', ['start' => (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value))]);
+        if ($hours === 0) {
+            return $rule;
+        }
         [$unit, $count] = Booking::noticeWording($hours);
 
-        return $hours === 0
-            ? (string) __('offer::booking.form.cancel_rule_eve', ['start' => $start])
-            : (string) trans_choice('offer::booking.form.cancel_rule'.$unit, $count, ['hours' => $count, 'start' => $start]);
+        return $rule.' '.trans_choice('offer::booking.form.cancel_rule_late'.$unit, $count, ['count' => $count]);
     }
 
     /**

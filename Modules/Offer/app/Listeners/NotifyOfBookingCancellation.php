@@ -18,7 +18,7 @@ final class NotifyOfBookingCancellation
     public function handle(BookingCancelled $event): void
     {
         if ($event->about === null) {
-            $this->bookingNotifierService->ownerOfCancellation($event->booking);
+            $this->bookingNotifierService->memberCancellation($event->booking, $event->reason);
 
             return;
         }
