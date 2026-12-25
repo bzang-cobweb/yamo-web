@@ -347,7 +347,7 @@ class RentalDomain extends Domain
                 ->money()
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
                 ->rules(['integer', 'min:0', 'max:100000000']),
-            // La durée minimum d'un séjour et le délai de prévenance d'un meublé, en jours, facultatifs (décision
+            // La durée minimum d'un séjour meublé, en jours, facultative (décision
             // 2026-12-11-duree-minimum-et-prevenance) : appliqués à « Réserver ».
             Field::number('min_days')
                 ->label(__('offer::rental.min_days'))
@@ -355,12 +355,16 @@ class RentalDomain extends Domain
                 ->suffix(__('offer::rental.days'))
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
                 ->rules(['integer', 'min:1', 'max:'.Booking::MAX_DAYS]),
-            Field::number('notice_days')
-                ->label(__('offer::rental.notice_days'))
-                ->help(__('offer::rental.notice_days_help'))
+            // La règle d'annulation d'un séjour meublé, obligatoire (décision 2026-12-25-regle-d-annulation-en-jours) : combien de jours
+            // avant l'arrivée le client peut encore annuler ; 1 : jusqu'à la veille.
+            Field::number('cancel_days')
+                ->label(__('offer::rental.cancel_days'))
+                ->help(__('offer::rental.cancel_days_help'))
                 ->suffix(__('offer::rental.days'))
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
-                ->rules(['integer', 'min:0', 'max:60']),
+                ->required()
+                ->default(Offer::CANCEL_DAYS_DEFAULT)
+                ->rules(['integer', 'min:1', 'max:'.Offer::CANCEL_DAYS_MAX]),
             // Les réductions d'un séjour meublé à la semaine (7 jours et plus) et au mois (28 jours et plus), en pour cent,
             // facultatives (décision 2026-12-11-reductions-semaine-mois).
             Field::number('weekly_discount')
@@ -479,8 +483,8 @@ class RentalDomain extends Domain
         unset($facts['negotiable']);
 
         // La caution d'un meublé, elle, s'affiche toujours, 0 sans montant (décision 2026-11-20-caution-meuble-toujours).
-        // Sans durée minimum (1 jour) ni délai de prévenance : rien à dire (décision 2026-12-11-duree-minimum-et-prevenance).
-        foreach (['charges', 'deposit_months', 'advance_months', 'notice_days', 'weekly_discount', 'monthly_discount'] as $name) {
+        // Sans durée minimum (1 jour) : rien à dire (décision 2026-12-11-duree-minimum-et-prevenance).
+        foreach (['charges', 'deposit_months', 'advance_months', 'weekly_discount', 'monthly_discount'] as $name) {
             if (! is_numeric($value = $offer->detail($name)) || (float) $value <= 0) {
                 unset($facts[$name]);
             }
@@ -489,10 +493,13 @@ class RentalDomain extends Domain
             unset($facts['min_days']);
         }
         // « 1 jour », « 3 jours » : au singulier comme au pluriel.
-        foreach (['min_days', 'notice_days'] as $name) {
-            if (isset($facts[$name])) {
-                $facts[$name]['value'] = trans_choice('offer::rental.days_count', (int) $offer->detail($name), ['count' => (int) $offer->detail($name)], $locale);
-            }
+        if (isset($facts['min_days'])) {
+            $facts['min_days']['value'] = trans_choice('offer::rental.days_count', (int) $offer->detail('min_days'), ['count' => (int) $offer->detail('min_days')], $locale);
+        }
+        // La règle d'annulation d'un meublé, toujours dite, même par défaut (décision 2026-12-25-regle-d-annulation-en-jours).
+        if (RentalTypeEnum::of($offer)?->isFurnished()) {
+            $cancelDays = $offer->cancelDays();
+            $facts['cancel_days'] = ['label' => (string) __('offer::rental.cancel_days'), 'value' => trans_choice('offer::rental.cancel_days_value', $cancelDays, ['count' => $cancelDays], $locale)];
         }
 
         if ($offer->price === null) {
@@ -577,7 +584,7 @@ class RentalDomain extends Domain
             ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
-            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'notice_days', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
+            ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'cancel_days', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
             ['title' => __('offer::rental.steps.sale_price'), 'fields' => ['sale_price', 'negotiable', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => [RentalTypeEnum::SALE->value]]]],
             // « Règles » (décisions 2026-11-19-contrat-regles-informations et 2026-11-19-etape-informations) : pas pour
             // une vente (décision 2026-12-06-contrat-vente).
@@ -789,6 +796,12 @@ class RentalDomain extends Domain
     public function priceAttributes(): array
     {
         return ['charges', 'deposit_months', 'advance_months', 'deposit'];
+    }
+
+    /** La règle d'annulation acceptée par le client à sa demande ne change plus (décision 2026-12-25-regle-d-annulation-en-jours). */
+    public function agreedAttributes(): array
+    {
+        return [...$this->priceAttributes(), 'cancel_days'];
     }
 
     public function accessAttributes(): array

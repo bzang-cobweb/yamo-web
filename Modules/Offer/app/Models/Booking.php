@@ -345,13 +345,13 @@ class Booking extends Model implements Conversable
 
     /**
      * L'annonce a changé et la réservation est encore ouverte : elle la suit (titre, type, adresse, horaires), sauf les
-     * montants, qui restent ceux de la demande.
+     * montants et la règle d'annulation, qui restent ceux de la demande.
      */
     public function followOffer(Offer $offer): void
     {
-        $agreed = Arr::only($this->details ?? [], self::priceDetails());
+        $agreed = Arr::only($this->details ?? [], self::agreedDetails());
         $this->fillFromOffer($offer);
-        $this->details = [...Arr::except($this->details ?? [], self::priceDetails()), ...$agreed];
+        $this->details = [...Arr::except($this->details ?? [], self::agreedDetails()), ...$agreed];
         $this->saveQuietly();
     }
 
@@ -365,9 +365,9 @@ class Booking extends Model implements Conversable
     }
 
     /** @return list<string> */
-    private static function priceDetails(): array
+    private static function agreedDetails(): array
     {
-        return app(DomainRegistry::class)->active()?->priceAttributes() ?? [];
+        return app(DomainRegistry::class)->active()?->agreedAttributes() ?? [];
     }
 
     /**
@@ -561,13 +561,26 @@ class Booking extends Model implements Conversable
         return $this->type !== BookingTypeEnum::STAY || $this->check_out === null ? null : (int) $this->check_in->diffInDays($this->check_out);
     }
 
-    /** Le client peut l'annuler : en attente (pas expirée), ou acceptée et pas commencée (contrat 2026-12-25-annulation-tardive). */
+    /**
+     * Le client peut l'annuler : en attente (pas expirée), ou acceptée et dans le délai de l'annonce, au plus tard la veille
+     * (décision 2026-12-25-regle-d-annulation-en-jours).
+     */
     public function isCancellable(): bool
     {
-        return $this->isAwaitingAnswer() || $this->isAcceptedNotStarted();
+        if ($this->isAwaitingAnswer()) {
+            return true;
+        }
+
+        return $this->isAcceptedNotStarted() && today()->addDays($this->cancelDays())->lessThanOrEqualTo($this->check_in->copy()->startOfDay());
     }
 
-    /** Acceptée, jusqu'à la veille de l'arrivée ou de la visite : les deux membres peuvent l'annuler ; en attente, l'annonceur la refuse. */
+    /** Jusqu'à combien de jours avant l'arrivée le client annule : la règle de l'annonce à la demande ; une visite, jusqu'à la veille. */
+    public function cancelDays(): int
+    {
+        return $this->type === BookingTypeEnum::STAY ? Offer::cancelDaysOf($this->details) : Offer::CANCEL_DAYS_DEFAULT;
+    }
+
+    /** Acceptée, jusqu'à la veille de l'arrivée ou de la visite : l'annonceur peut l'annuler ; en attente, il la refuse. */
     public function isAcceptedNotStarted(): bool
     {
         return $this->status === BookingStatusEnum::ACCEPTED && $this->check_in->copy()->startOfDay()->isAfter(today());

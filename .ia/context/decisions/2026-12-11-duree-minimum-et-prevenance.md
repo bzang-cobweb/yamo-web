@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-pas-de-reservation-le-jour-meme.md
+
 # `2026-12-11` — Durée minimum d'un séjour et délai de prévenance
 
 - **Type** : décision

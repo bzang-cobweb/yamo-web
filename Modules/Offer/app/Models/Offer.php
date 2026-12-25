@@ -147,6 +147,11 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     /** 1000 caractères au plus pour sa description (décision 2026-12-18-description-offre-1000). */
     public const DESCRIPTION_MAX_LENGTH = 1000;
 
+    /** La règle d'annulation d'un séjour, en jours avant l'arrivée : la veille par défaut, 30 au plus (décision 2026-12-25-regle-d-annulation-en-jours). */
+    public const CANCEL_DAYS_DEFAULT = 1;
+
+    public const CANCEL_DAYS_MAX = 30;
+
     /**
      * Un texte manquant dans `$locale` s'affiche dans la langue d'origine de l'offre,
      * puis la langue par défaut, puis une autre (décision 2026-11-19-contrat-langue-saisie-allemand).
@@ -1055,6 +1060,22 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         }
 
         return $media->getUrl($conversion);
+    }
+
+    /** Jusqu'à combien de jours avant l'arrivée un client peut annuler son séjour (décision 2026-12-25-regle-d-annulation-en-jours). */
+    public function cancelDays(): int
+    {
+        return self::cancelDaysOf($this->details);
+    }
+
+    /**
+     * La règle d'annulation dans des détails (ceux d'une annonce, ou leur copie dans une réservation) ; sans elle, la veille.
+     *
+     * @param  array<string, mixed>|null  $details
+     */
+    public static function cancelDaysOf(?array $details): int
+    {
+        return max(self::CANCEL_DAYS_DEFAULT, (int) ($details['cancel_days'] ?? self::CANCEL_DAYS_DEFAULT));
     }
 
     /**

@@ -267,7 +267,7 @@ class OfferForm extends Form
             // Les cases d'une catégorie : les ids enregistrés qui existent encore (décision 2026-11-25-categories-slug-traduit).
             ...array_map(fn (Field $field): Field => $this->fixedIfPublished($field->default(array_key_exists($field->name, $domain->flagGroups())
                 ? $domain->checkedFlags($offer, $field->name)
-                : $offer?->detailIn($field->name, $this->locale()))), $domain->inputAttributes(CurrentCountry::require()->currency)),
+                : $offer?->detailIn($field->name, $this->locale()) ?? $field->getDefault())), $domain->inputAttributes(CurrentCountry::require()->currency)),
             // Les blocs d'informations, ajoutés et retirés par le propriétaire (décision 2026-11-19-contrat-offer-informations).
             Field::repeater('informations')
                 ->label(__('offer::offer.informations.label'))

@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Forms;
 
-use App\Models\Setting;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
@@ -93,11 +92,23 @@ class OfferBookingForm extends Form
         return $this->offer?->country?->today() ?? today();
     }
 
+    /**
+     * Le premier jour d'un séjour ou d'une visite : demain, jamais le jour même (décision
+     * 2026-12-25-pas-de-reservation-le-jour-meme) ; une réservation modifiée le jour de son arrivée peut garder sa date.
+     */
+    private function firstDay(): Carbon
+    {
+        $today = $this->today();
+
+        return $this->editing?->check_in->isSameDay($today) === true ? $today : $today->copy()->addDay();
+    }
+
     public function fields(): array
     {
         $today = $this->today();
         $latest = $today->copy()->addDays(Booking::MAX_DAYS)->toDateString();
-        $dates = ['date', 'after_or_equal:'.$today->toDateString(), 'before_or_equal:'.$latest];
+        $firstDay = $this->firstDay();
+        $dates = ['date', $this->notBefore($firstDay), 'before_or_equal:'.$latest];
         $tooFar = __('offer::booking.form.too_far', ['days' => Booking::MAX_DAYS]);
         $message = Field::textarea('message')
             ->label(__('offer::booking.form.message'))
@@ -113,7 +124,7 @@ class OfferBookingForm extends Form
         // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
         $visit = fn (string $name): Field => Field::date($name)
             ->label(__('offer::booking.form.visit_date'))
-            ->dateRange($today->toDateString(), $latest)
+            ->dateRange($firstDay->toDateString(), $latest)
             ->calendar($unavailable(BookingTypeEnum::VISIT))
             // Une location au mois : ce qu'il faudra payer à l'entrée (décision 2026-12-10-prix-des-reserver).
             ->help($this->moveInHelp())
@@ -146,19 +157,17 @@ class OfferBookingForm extends Form
      * Un séjour : l'arrivée, le départ (le prix par jour rappelé dessous), les voyageurs.
      *
      * @param  list<string>  $unavailable
-     * @param  list<string>  $dates
+     * @param  list<string|Closure>  $dates
      * @return list<Field>
      */
     private function stayFields(array $unavailable, array $dates, string $latest, string $tooFar): array
     {
-        $today = $this->today();
         // Le prix par jour, rappelé sous le départ (« 45 000 FCFA / jour »).
         $price = $this->offer === null ? null : app(DomainRegistry::class)->require()->formattedPrice($this->offer, app()->getLocale());
-        // Le délai de prévenance et la durée minimum de l'offre (décision 2026-12-11-duree-minimum-et-prevenance) : la
-        // première arrivée possible et le premier départ sur la grille, vérifiés à l'envoi.
-        $notice = $this->noticeDays();
+        // La durée minimum de l'offre (décision 2026-12-11-duree-minimum-et-prevenance) : le premier départ sur la grille,
+        // vérifié à l'envoi.
         $minDays = $this->minDays();
-        $firstArrival = $today->copy()->addDays($notice);
+        $firstArrival = $this->firstDay();
         $help = array_filter([
             $price === null ? null : $this->stayPriceHelp($price),
             $minDays > 1 ? (string) __('offer::booking.form.min_days', ['days' => $minDays]) : null,
@@ -170,11 +179,10 @@ class OfferBookingForm extends Form
                 ->label(__('offer::booking.form.check_in'))
                 ->dateRange($firstArrival->toDateString(), $latest)
                 ->calendar($unavailable)
-                ->help($notice > 0 ? (string) trans_choice('offer::booking.form.notice_days', $notice, ['days' => $notice]) : null)
                 ->required()
                 // Un meublé se réserve encore à d'autres dates : seules ses propres demandes qui chevauchent
                 // sont refusées (décision 2026-11-21-meuble-plusieurs-reservations).
-                ->rules([...$dates, $this->noOwnOverlap(), $this->notBefore($firstArrival, $notice)]),
+                ->rules([...$dates, $this->noOwnOverlap()]),
             Field::date('check_out')
                 ->label(__('offer::booking.form.check_out'))
                 ->dateRange($firstArrival->copy()->addDays($minDays)->toDateString(), $latest)
@@ -336,32 +344,23 @@ class OfferBookingForm extends Form
         return $parts === [] ? null : (string) __('offer::booking.form.discount', ['list' => implode(', ', $parts)]);
     }
 
-    /** Le délai de prévenance d'un séjour, en jours : 0 sans réglage (décision 2026-12-11-duree-minimum-et-prevenance). */
-    private function noticeDays(): int
-    {
-        return max(0, (int) ($this->offer?->detail('notice_days') ?? 0));
-    }
-
     /** La durée minimum d'un séjour, en jours : 1 sans réglage (décision 2026-12-11-duree-minimum-et-prevenance). */
     private function minDays(): int
     {
         return max(1, (int) ($this->offer?->detail('min_days') ?? 1));
     }
 
-    /** L'arrivée, pas avant le délai de prévenance : « Réservez au moins 2 jours à l'avance. » */
-    private function notBefore(Carbon $first, int $notice): Closure
+    /** L'arrivée ou la visite, pas avant le premier jour possible : « Choisissez une date à partir du 26 déc. 2026. » */
+    private function notBefore(Carbon $first): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($first, $notice): void {
-            if ($notice <= 0) {
-                return;
-            }
+        return function (string $attribute, mixed $value, Closure $fail) use ($first): void {
             try {
                 $date = Carbon::parse((string) $value)->startOfDay();
             } catch (\Throwable) {
                 return;
             }
             if ($date->lessThan($first->copy()->startOfDay())) {
-                $fail((string) trans_choice('offer::booking.form.notice_days', $notice, ['days' => $notice]));
+                $fail((string) __('offer::booking.form.too_early', ['date' => $first->copy()->locale(app()->getLocale())->isoFormat('ll')]));
             }
         };
     }
@@ -454,19 +453,18 @@ class OfferBookingForm extends Form
 
     /**
      * La règle d'annulation, en note grise sous l'en-tête, à l'envoi comme à la modification (décision
-     * 2026-12-10-reservation-regle-annulation) : jusqu'à la veille, et signalée comme tardive à moins du délai du back-office
-     * (contrat 2026-12-25-annulation-tardive).
+     * 2026-12-10-reservation-regle-annulation) : celle de l'annonce, ou de la réservation modifiée, sans parler du délai
+     * d'une annulation tardive (décisions 2026-12-25-regle-d-annulation-en-jours et 2026-12-25-reserver-sans-les-48-heures).
      */
     public function description(): ?string
     {
-        $hours = Setting::cancelNoticeHours();
-        $rule = (string) __('offer::booking.form.cancel_rule_eve', ['start' => (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value))]);
-        if ($hours === 0) {
-            return $rule;
+        $days = $this->editing?->cancelDays() ?? $this->offer?->cancelDays() ?? Offer::CANCEL_DAYS_DEFAULT;
+        // Au-delà de la veille, un séjour seulement : une visite s'annule toujours jusqu'à la veille.
+        if ($days > 1 && ($this->chooses() || $this->type() === BookingTypeEnum::STAY)) {
+            return (string) __('offer::booking.form.cancel_rule_days.'.($this->chooses() ? 'any' : 'stay'), ['days' => $days]);
         }
-        [$unit, $count] = Booking::noticeWording($hours);
 
-        return $rule.' '.trans_choice('offer::booking.form.cancel_rule_late'.$unit, $count, ['count' => $count]);
+        return (string) __('offer::booking.form.cancel_rule_eve', ['start' => (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value))]);
     }
 
     /**

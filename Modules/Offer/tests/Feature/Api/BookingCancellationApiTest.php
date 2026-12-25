@@ -125,6 +125,34 @@ class BookingCancellationApiTest extends TestCase
         return ['le client' => ['guest'], "l'annonceur" => ['host']];
     }
 
+    public function test_the_listing_rule_limits_the_guest_and_not_the_host(): void
+    {
+        // Décision 2026-12-25-regle-d-annulation-en-jours : 3 jours avant l'arrivée pour le client ; l'annonceur, jusqu'à la veille.
+        $this->offer->update(['details' => [...$this->offer->details, 'cancel_days' => 3]]);
+        $this->cancel($this->guest, $this->booking(3))->assertNoContent();
+        $close = $this->booking(2);
+        $this->cancel($this->guest, $close)->assertForbidden();
+        $this->assertNotSame('offer.booking.cancel', $this->page($close, $this->guest)['footer']['form'] ?? null);
+        $this->assertSame('offer.booking.cancel', $this->page($close, $this->host)['footer']['form'] ?? null);
+        $this->cancel($this->host, $close)->assertNoContent();
+
+        // En attente, ou une visite : pas de limite avant la veille.
+        $this->cancel($this->guest, $this->booking(1, BookingStatusEnum::PENDING))->assertNoContent();
+        $visit = Booking::factory()->for($this->offer)->for($this->guest)->visit()->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDay()]);
+        $this->cancel($this->guest, $visit)->assertNoContent();
+    }
+
+    public function test_the_rule_of_a_booking_is_the_one_it_was_made_with(): void
+    {
+        $booking = $this->booking(5);
+        $this->offer->update(['details' => [...$this->offer->details, 'cancel_days' => 14]]);
+        $this->offer->refresh();
+        $booking->refresh()->followOffer($this->offer);
+        $this->assertSame(1, $booking->refresh()->cancelDays());
+        $this->cancel($this->guest, $booking)->assertNoContent();
+        $this->assertSame(14, $this->booking(20)->cancelDays());
+    }
+
     #[DataProvider('members')]
     public function test_each_member_cancels_until_the_eve_and_never_on_the_day(string $member): void
     {

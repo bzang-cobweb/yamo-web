@@ -489,6 +489,16 @@ abstract class Domain
     }
 
     /**
+     * Les attributs figés dans une réservation à la demande, même si l'annonce change ensuite : les montants, par défaut.
+     *
+     * @return list<string>
+     */
+    public function agreedAttributes(): array
+    {
+        return $this->priceAttributes();
+    }
+
+    /**
      * Attributs qui règlent l'accès à l'offre (« Disponible dès le ») : dans le
      * back-office, ils rejoignent la section « Accès » (décision
      * 2026-11-19-acces-avis-backoffice). Aucun par défaut.

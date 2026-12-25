@@ -91,9 +91,8 @@ return [
         'edit_panel' => ['stay' => 'Edit the stay', 'visit' => 'Edit the visit'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule_eve' => 'You can cancel it until the day before :start.',
-        // À moins du délai du back-office (contrat 2026-12-25-annulation-tardive).
-        'cancel_rule_late' => '{1} Less than one hour before, the cancellation will be marked as late.|[2,*] Less than :count hours before, the cancellation will be marked as late.',
-        'cancel_rule_late_days' => '{1} Less than one day before, the cancellation will be marked as late.|[2,*] Less than :count days before, the cancellation will be marked as late.',
+        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
+        'cancel_rule_days' => ['stay' => 'You can cancel it until :days days before arrival.', 'any' => 'You can cancel a stay until :days days before arrival, a visit until the day before.'],
         'cancel_rule_start' => ['stay' => 'arrival', 'visit' => 'the visit', 'any' => 'arrival or the visit'],
         'stay_title' => 'Book',
         'visit_title' => 'Book a visit',
@@ -129,9 +128,10 @@ return [
         // Réductions (décision 2026-12-11-reductions-semaine-mois).
         'discount' => 'Discount: :list.',
         'discount_from' => ':percent% from :days days',
-        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        // Durée minimum (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Stay of at least :days days.',
-        'notice_days' => '{1} Book at least 1 day in advance.|[2,*] Book at least :days days in advance.',
+        // Jamais le jour même (décision 2026-12-25-pas-de-reservation-le-jour-meme).
+        'too_early' => 'Choose a date from :date.',
     ],
     'answer' => [
         'title' => 'Reply to the booking',

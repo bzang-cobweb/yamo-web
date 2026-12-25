@@ -143,7 +143,7 @@ final class FieldComponent
         // A field with a default value (« Louer ») starts with it, and a saved record without the value (an offer from
         // before the field existed) shows it too (decision 2026-12-06-louer-vendre-obligatoire).
         $default = $field->getDefault();
-        if ($default !== null && in_array($field->type, [FieldType::SELECT, FieldType::SEGMENTED, FieldType::RADIO], true)) {
+        if ($default !== null && in_array($field->type, [FieldType::SELECT, FieldType::SEGMENTED, FieldType::RADIO, FieldType::NUMBER], true)) {
             $component->default($default)->formatStateUsing(fn (mixed $state): mixed => $state ?? $default);
         }
 

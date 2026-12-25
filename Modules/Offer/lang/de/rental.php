@@ -65,7 +65,7 @@ return [
     'deposit_months' => 'Kaution',
     'advance_months' => 'Mietvorauszahlung',
     'months' => 'Monate',
-    // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
+    // Durée minimum d'un séjour meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'Tage',
     // Réductions à la semaine et au mois (décision 2026-12-11-reductions-semaine-mois).
     'weekly_discount' => 'Wochenrabatt',
@@ -75,8 +75,10 @@ return [
     'days_count' => '{1} 1 Tag|[2,*] :count Tage',
     'min_days' => 'Mindestaufenthalt',
     'min_days_help' => 'Leer lassen für 1 Tag.',
-    'notice_days' => 'Vorlaufzeit',
-    'notice_days_help' => 'Wie viele Tage vor der Anreise eine Buchung eingehen muss. Leer lassen für keine.',
+    // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
+    'cancel_days' => 'Stornierungsregel',
+    'cancel_days_help' => 'Bis wie viele Tage vor der Ankunft der Gast noch stornieren kann. 1: bis zum Vortag.',
+    'cancel_days_value' => '{1} Bis zum Vortag der Ankunft|[2,*] Bis :count Tage vor der Ankunft',
     'deposit' => 'Kaution',
     'price' => 'Miete',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

@@ -2,17 +2,30 @@
 
 Qui peut annuler une réservation, jusqu'à quand, et ce que lit l'autre membre.
 
-L'argent ne passe pas par Stay : personne n'est retenu par un paiement. Le client et l'annonceur peuvent donc annuler jusqu'à la
-veille ; l'autre membre sait quand c'est tard.
+L'argent ne passe pas par Stay : personne n'est retenu par un paiement. Le client annule jusqu'au délai choisi dans l'annonce, la
+veille par défaut ; l'annonceur, jusqu'à la veille. L'autre membre sait quand c'est tard.
 
 ## Qui peut annuler, et quand
 
 | Réservation | Le client | L'annonceur |
 |---|---|---|
 | en attente | annule | la refuse |
-| acceptée, jusqu'à la veille de l'arrivée ou de la visite | annule | annule |
+| séjour accepté, avant le délai de l'annonce | annule | annule |
+| séjour accepté, délai passé, jusqu'à la veille de l'arrivée | non | annule |
+| visite acceptée, jusqu'à la veille | annule | annule |
 | acceptée, le jour même ou après | non | non |
 | refusée, expirée, terminée, déjà annulée | non | non |
+
+## La règle d'annulation d'une annonce
+
+Pour une location meublée, l'annonceur indique dans « Prix et disponibilité » la **Règle d'annulation** : jusqu'à combien de jours avant
+l'arrivée le client peut annuler. Le champ est obligatoire, de 1 à 30 jours, et vaut 1 par défaut, soit jusqu'à la veille.
+
+- Le client la lit sur la page de l'annonce et dans « Réserver ».
+- Elle est figée à la demande : si l'annonceur la change, les réservations déjà faites gardent l'ancienne.
+- Elle ne concerne ni une visite, ni une demande en attente, ni l'annonceur.
+
+## Annuler
 
 Le bouton « Annuler » est en bas de la page de la réservation. Le message est obligatoire, et envoyé à l'autre membre. Une
 annulation est définitive : les dates se réservent de nouveau tout de suite, même quand l'annonceur annule. Si son logement n'est
@@ -21,6 +34,12 @@ pas disponible, il bloque les dates dans son calendrier ; le panneau le lui rapp
 L'équipe de Stay annule aussi, quand elle désactive une annonce ou suspend un compte : voir
 [Les réservations d'un compte suspendu](reservations-compte-suspendu.md) et
 [Supprimer, archiver ou dépublier une annonce](annonce-supprimer-archiver.md).
+
+## Jamais pour le jour même
+
+Un séjour ou une visite se réserve au plus tôt **pour le lendemain**, au jour du pays de l'annonce : la date du jour ne se choisit pas dans
+le calendrier. C'est la même règle pour toutes les annonces, sans réglage. Une demande encore en attente le jour de son arrivée peut
+être modifiée en gardant sa date.
 
 ## Une annulation tardive
 

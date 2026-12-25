@@ -91,9 +91,8 @@ return [
         'edit_panel' => ['stay' => 'Aufenthalt ändern', 'visit' => 'Besichtigung ändern'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule_eve' => 'Sie können sie bis zum Vortag :start stornieren.',
-        // À moins du délai du back-office (contrat 2026-12-25-annulation-tardive).
-        'cancel_rule_late' => '{1} Weniger als eine Stunde vorher wird die Stornierung als kurzfristig gekennzeichnet.|[2,*] Weniger als :count Stunden vorher wird die Stornierung als kurzfristig gekennzeichnet.',
-        'cancel_rule_late_days' => '{1} Weniger als einen Tag vorher wird die Stornierung als kurzfristig gekennzeichnet.|[2,*] Weniger als :count Tage vorher wird die Stornierung als kurzfristig gekennzeichnet.',
+        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
+        'cancel_rule_days' => ['stay' => 'Sie können sie bis :days Tage vor der Ankunft stornieren.', 'any' => 'Sie können einen Aufenthalt bis :days Tage vor der Ankunft stornieren, eine Besichtigung bis zum Vortag.'],
         'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung', 'any' => 'der Ankunft oder Besichtigung'],
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung buchen',
@@ -129,9 +128,10 @@ return [
         // Réductions (décision 2026-12-11-reductions-semaine-mois).
         'discount' => 'Rabatt: :list.',
         'discount_from' => ':percent % ab :days Tagen',
-        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        // Durée minimum (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Aufenthalt von mindestens :days Tagen.',
-        'notice_days' => '{1} Buchen Sie mindestens 1 Tag im Voraus.|[2,*] Buchen Sie mindestens :days Tage im Voraus.',
+        // Jamais le jour même (décision 2026-12-25-pas-de-reservation-le-jour-meme).
+        'too_early' => 'Wählen Sie ein Datum ab dem :date.',
     ],
     'answer' => [
         'title' => 'Auf die Buchung antworten',

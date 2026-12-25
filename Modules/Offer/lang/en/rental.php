@@ -65,7 +65,7 @@ return [
     'deposit_months' => 'Deposit',
     'advance_months' => 'Rent in advance',
     'months' => 'months',
-    // Durée minimum et délai de prévenance d'un meublé (décision 2026-12-11-duree-minimum-et-prevenance).
+    // Durée minimum d'un séjour meublé (décision 2026-12-11-duree-minimum-et-prevenance).
     'days' => 'days',
     // Réductions à la semaine et au mois (décision 2026-12-11-reductions-semaine-mois).
     'weekly_discount' => 'Weekly discount',
@@ -75,8 +75,10 @@ return [
     'days_count' => '{1} 1 day|[2,*] :count days',
     'min_days' => 'Minimum stay',
     'min_days_help' => 'Leave empty for 1 day.',
-    'notice_days' => 'Advance notice',
-    'notice_days_help' => 'How many days before arrival a booking must come in. Leave empty for none.',
+    // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
+    'cancel_days' => 'Cancellation rule',
+    'cancel_days_help' => 'How many days before arrival the guest can still cancel. 1: until the day before.',
+    'cancel_days_value' => '{1} Until the day before arrival|[2,*] Until :count days before arrival',
     'deposit' => 'Deposit',
     'price' => 'Rent',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

@@ -113,6 +113,22 @@ class OfferResourceTest extends AuthFilamentTestCase
         $this->assertSame(['fr' => 'Portail vert'], $offer->offerAddress->getTranslations('indication'));
     }
 
+    public function test_the_cancel_rule_is_one_day_by_default_for_a_furnished_home_only(): void
+    {
+        // Décision 2026-12-25-regle-d-annulation-en-jours : une annonce d'avant le champ s'ouvre à 1 ; vidé, il est refusé.
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleEnum::SUPER_ADMIN);
+        $this->actingAs($admin);
+        $furnished = Offer::factory()->create(['details' => ['property_type' => 'studio', 'rental_type' => 'furnished', 'bedrooms' => 0]]);
+        Livewire::test(EditOffer::class, ['record' => $furnished->getKey()])
+            ->assertSet('data.details.cancel_days', 1)
+            ->fillForm(['details.cancel_days' => null])
+            ->call('save')
+            ->assertHasFormErrors(['details.cancel_days' => 'required']);
+        $rent = Offer::factory()->create(['details' => ['property_type' => 'studio', 'rental_type' => 'long_term', 'bedrooms' => 0]]);
+        Livewire::test(EditOffer::class, ['record' => $rent->getKey()])->assertFormFieldIsHidden('details.cancel_days');
+    }
+
     public function test_an_admin_features_an_offer_until_a_date_and_filters_featured_ones(): void
     {
         $admin = User::factory()->create();

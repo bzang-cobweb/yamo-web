@@ -91,10 +91,9 @@ return [
         'edit_panel' => ['stay' => 'Modifier le séjour', 'visit' => 'Modifier la visite'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
         'cancel_rule_eve' => 'Vous pourrez l\'annuler jusqu\'à la veille de :start.',
-        // À moins du délai du back-office (contrat 2026-12-25-annulation-tardive).
-        'cancel_rule_late' => '{1} À moins d\'une heure, l\'annulation sera signalée comme tardive.|[2,*] À moins de :count heures, l\'annulation sera signalée comme tardive.',
-        'cancel_rule_late_days' => '{1} À moins d\'un jour, l\'annulation sera signalée comme tardive.|[2,*] À moins de :count jours, l\'annulation sera signalée comme tardive.',
-        'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite', 'any' => "l'arrivée ou la visite"],
+        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
+        'cancel_rule_days' => ['stay' => 'Vous pourrez l\'annuler jusqu\'à :days jours avant l\'arrivée.', 'any' => 'Vous pourrez annuler un séjour jusqu\'à :days jours avant l\'arrivée, une visite jusqu\'à la veille.'],
+        'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite', 'any' => "l'arrivée ou de la visite"],
         'stay_title' => 'Réserver',
         'visit_title' => 'Réserver une visite',
         // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).
@@ -129,9 +128,10 @@ return [
         // Réductions (décision 2026-12-11-reductions-semaine-mois).
         'discount' => 'Réduction : :list.',
         'discount_from' => ':percent % dès :days jours',
-        // Durée minimum et délai de prévenance (décision 2026-12-11-duree-minimum-et-prevenance).
+        // Durée minimum (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Séjour de :days jours au moins.',
-        'notice_days' => '{1} Réservez au moins 1 jour à l\'avance.|[2,*] Réservez au moins :days jours à l\'avance.',
+        // Jamais le jour même (décision 2026-12-25-pas-de-reservation-le-jour-meme).
+        'too_early' => 'Choisissez une date à partir du :date.',
     ],
     'answer' => [
         'title' => 'Répondre à la réservation',

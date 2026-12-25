@@ -37,7 +37,7 @@ L'application est organisée en espaces par pays. :app peut aussi présenter des
 
 :app ne garantit pas la qualité, la sécurité ou la conformité des logements proposés, ni le comportement des membres.
 
-Le client et l'annonceur peuvent annuler une réservation acceptée jusqu'à la veille de l'arrivée ou de la visite. L'autre membre est prévenu, et informé si l'annulation est tardive.
+Le client peut annuler un séjour accepté jusqu'au nombre de jours avant l'arrivée indiqué dans l'annonce, et une visite jusqu'à la veille. L'annonceur peut annuler une réservation acceptée jusqu'à la veille de l'arrivée ou de la visite. L'autre membre est prévenu, et informé si l'annulation est tardive.
 
 ### Les paiements entre membres
 

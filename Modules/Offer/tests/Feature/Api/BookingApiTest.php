@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Tests\Feature\Api;
 
-use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -133,12 +132,12 @@ class BookingApiTest extends TestCase
         $offer = $this->home(true);
 
         $this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())
-            ->assertJsonPath('data.fields.1.range.min', '2026-07-12')
-            ->assertJsonPath('data.fields.2.range.min', '2026-07-13');
-        // Le 11, déjà passé au Cameroun, est refusé.
-        $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay(['check_in' => '2026-07-11', 'check_out' => '2026-07-14']))
-            ->assertJsonValidationErrors('check_in');
+            ->assertJsonPath('data.fields.1.range.min', '2026-07-13')
+            ->assertJsonPath('data.fields.2.range.min', '2026-07-14');
+        // Le 12, déjà le jour même au Cameroun, est refusé (décision 2026-12-25-pas-de-reservation-le-jour-meme).
         $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay(['check_in' => '2026-07-12', 'check_out' => '2026-07-14']))
+            ->assertJsonPath('errors.check_in.0', 'Choisissez une date à partir du 13 juil. 2026.');
+        $this->asUser($this->member())->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->stay(['check_in' => '2026-07-13', 'check_out' => '2026-07-14']))
             ->assertNoContent();
     }
 
@@ -162,9 +161,9 @@ class BookingApiTest extends TestCase
             // Le prix par jour, tel que la fiche l'affiche (espaces insécables compris).
             ->assertJsonPath('data.fields.2.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois envoyée.');
 
-        // Le calendrier : à partir d'aujourd'hui (le départ, de demain), un an au plus (décision 2026-11-19-bornes-des-dates).
-        $stay->assertJsonPath('data.fields.1.range', ['min' => today()->toDateString(), 'max' => today()->addDays(365)->toDateString(), 'step' => null])
-            ->assertJsonPath('data.fields.2.range.min', today()->addDay()->toDateString());
+        // Le calendrier : à partir de demain (le départ, du lendemain), un an au plus (décision 2026-11-19-bornes-des-dates).
+        $stay->assertJsonPath('data.fields.1.range', ['min' => today()->addDay()->toDateString(), 'max' => today()->addDays(365)->toDateString(), 'step' => null])
+            ->assertJsonPath('data.fields.2.range.min', today()->addDays(2)->toDateString());
 
         $visit = $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$this->home(false)->getKey())->assertOk();
         // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
@@ -362,15 +361,13 @@ class BookingApiTest extends TestCase
 
     public function test_the_booking_forms_note_the_cancel_rule(): void
     {
-        // Décision 2026-12-10-reservation-regle-annulation : à l'envoi comme à la modification, selon le réglage.
+        // Décision 2026-12-10-reservation-regle-annulation : à l'envoi comme à la modification ; rien sur les 48 heures.
         $guest = $this->member();
         $visit = Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(5)]);
         $note = fn (string $url): ?string => $this->asUser($guest)->getJson($url)->assertOk()->json('data.description');
 
-        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite. À moins de 48 heures, l'annulation sera signalée comme tardive.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
-        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de l'arrivée ou la visite. À moins de 48 heures, l'annulation sera signalée comme tardive.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
-        Setting::query()->firstOrCreate([])->update(['cancel_notice_hours' => 0]);
         $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
+        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de l'arrivée ou de la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
         // Une visite n'a ni voyageurs ni total à montrer pour y répondre (décision 2026-12-10-repondre-voyageurs-total).
         $this->assertNull($visit->answerSummary('fr'));
     }

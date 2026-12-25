@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-regle-d-annulation-en-jours.md
+
 Remplace : 2026-12-11-regle-d-annulation-par-offre.md
 Remplace (en partie) : 2026-12-02-annulation-48-heures.md, 2026-12-10-reservation-regle-annulation.md
 
