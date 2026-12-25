@@ -90,10 +90,13 @@ return [
         // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
         'edit_panel' => ['stay' => 'Aufenthalt ändern', 'visit' => 'Besichtigung ändern'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
-        'cancel_rule_eve' => 'Sie können sie bis zum Vortag :start stornieren.',
-        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
-        'cancel_rule_days' => ['stay' => 'Sie können sie bis :days Tage vor der Ankunft stornieren.', 'any' => 'Sie können einen Aufenthalt bis :days Tage vor der Ankunft stornieren, eine Besichtigung bis zum Vortag.'],
-        'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung', 'any' => 'der Ankunft oder Besichtigung'],
+        // La règle de l'annonce, en jours (décision 2026-12-25-regle-d-annulation-en-jours) ; une visite : 1 jour.
+        'cancel_rule' => [
+            'stay' => '{1} Sie können sie bis 1 Tag vor der Ankunft stornieren.|[2,*] Sie können sie bis :count Tage vor der Ankunft stornieren.',
+            'visit' => 'Sie können sie bis 1 Tag vor der Besichtigung stornieren.',
+            'any' => '{1} Sie können sie bis 1 Tag vor der Ankunft oder Besichtigung stornieren.|[2,*] Sie können einen Aufenthalt bis :count Tage vor der Ankunft stornieren, eine Besichtigung bis 1 Tag vorher.',
+        ],
+        'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung'],
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung buchen',
         // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).

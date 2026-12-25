@@ -77,8 +77,8 @@ return [
     'min_days_help' => 'Leer lassen für 1 Tag.',
     // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
     'cancel_days' => 'Stornierungsregel',
-    'cancel_days_help' => 'Bis wie viele Tage vor der Ankunft der Gast noch stornieren kann. 1: bis zum Vortag.',
-    'cancel_days_value' => '{1} Bis zum Vortag der Ankunft|[2,*] Bis :count Tage vor der Ankunft',
+    'cancel_days_help' => 'Bis wie viele Tage vor der Ankunft der Gast noch stornieren kann.',
+    'cancel_days_value' => '{1} Bis 1 Tag vor der Ankunft|[2,*] Bis :count Tage vor der Ankunft',
     'deposit' => 'Kaution',
     'price' => 'Miete',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

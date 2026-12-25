@@ -77,8 +77,8 @@ return [
     'min_days_help' => 'Laissez vide pour 1 jour.',
     // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
     'cancel_days' => 'Règle d\'annulation',
-    'cancel_days_help' => 'Combien de jours avant l\'arrivée le client peut encore annuler. 1 : jusqu\'à la veille.',
-    'cancel_days_value' => '{1} Jusqu\'à la veille de l\'arrivée|[2,*] Jusqu\'à :count jours avant l\'arrivée',
+    'cancel_days_help' => 'Combien de jours avant l\'arrivée le client peut encore annuler.',
+    'cancel_days_value' => '{1} Jusqu\'à 1 jour avant l\'arrivée|[2,*] Jusqu\'à :count jours avant l\'arrivée',
     'deposit' => 'Caution',
     'price' => 'Loyer',
     // Étapes du formulaire de l'app (décision 2026-11-19-contrat-formulaire-etapes-symbole-devise).

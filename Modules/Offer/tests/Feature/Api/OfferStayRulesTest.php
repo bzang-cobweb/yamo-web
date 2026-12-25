@@ -100,12 +100,12 @@ class OfferStayRulesTest extends TestCase
 
         $page = fn (): array => collect(collect($this->asUser($owner)->getJson("/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.sections'))->firstWhere('key', 'facts')['rows'])->pluck('value', 'label')->all();
         $note = fn (): ?string => $this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.description');
-        $this->assertSame("Jusqu'à la veille de l'arrivée", $page()["Règle d'annulation"]);
-        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de l'arrivée ou de la visite.", $note());
+        $this->assertSame("Jusqu'à 1 jour avant l'arrivée", $page()["Règle d'annulation"]);
+        $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant l'arrivée ou la visite.", $note());
 
         $offer->update(['details' => [...$offer->details, 'cancel_days' => 5]]);
         $this->assertSame("Jusqu'à 5 jours avant l'arrivée", $page()["Règle d'annulation"]);
-        $this->assertSame("Vous pourrez annuler un séjour jusqu'à 5 jours avant l'arrivée, une visite jusqu'à la veille.", $note());
+        $this->assertSame("Vous pourrez annuler un séjour jusqu'à 5 jours avant l'arrivée, une visite jusqu'à 1 jour avant.", $note());
     }
 
     public function test_a_visit_is_not_booked_for_today_either(): void
@@ -139,9 +139,9 @@ class OfferStayRulesTest extends TestCase
         ]);
         $guest = $this->member();
 
-        $this->assertStringContainsString("jusqu'à la veille", $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.description'));
+        $this->assertStringContainsString("jusqu'à 1 jour avant", $this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.description'));
         $page = $this->asUser($guest)->getJson("/api/v1/offers/{$offer->getKey()}")->assertOk();
-        $this->assertStringContainsString("Jusqu'à la veille de l'arrivée", (string) json_encode($page->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString("Jusqu'à 1 jour avant l'arrivée", (string) json_encode($page->json(), JSON_UNESCAPED_UNICODE));
         $form = $this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey())->assertOk();
         $this->assertNotContains('cancellation', array_column($form->json('data.fields'), 'name'));
 

@@ -90,10 +90,13 @@ return [
         // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
         'edit_panel' => ['stay' => 'Modifier le séjour', 'visit' => 'Modifier la visite'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
-        'cancel_rule_eve' => 'Vous pourrez l\'annuler jusqu\'à la veille de :start.',
-        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
-        'cancel_rule_days' => ['stay' => 'Vous pourrez l\'annuler jusqu\'à :days jours avant l\'arrivée.', 'any' => 'Vous pourrez annuler un séjour jusqu\'à :days jours avant l\'arrivée, une visite jusqu\'à la veille.'],
-        'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite', 'any' => "l'arrivée ou de la visite"],
+        // La règle de l'annonce, en jours (décision 2026-12-25-regle-d-annulation-en-jours) ; une visite : 1 jour.
+        'cancel_rule' => [
+            'stay' => '{1} Vous pourrez l\'annuler jusqu\'à 1 jour avant l\'arrivée.|[2,*] Vous pourrez l\'annuler jusqu\'à :count jours avant l\'arrivée.',
+            'visit' => 'Vous pourrez l\'annuler jusqu\'à 1 jour avant la visite.',
+            'any' => '{1} Vous pourrez l\'annuler jusqu\'à 1 jour avant l\'arrivée ou la visite.|[2,*] Vous pourrez annuler un séjour jusqu\'à :count jours avant l\'arrivée, une visite jusqu\'à 1 jour avant.',
+        ],
+        'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite'],
         'stay_title' => 'Réserver',
         'visit_title' => 'Réserver une visite',
         // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).

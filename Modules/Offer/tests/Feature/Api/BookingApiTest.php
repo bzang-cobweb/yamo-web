@@ -366,8 +366,8 @@ class BookingApiTest extends TestCase
         $visit = Booking::factory()->for($this->home(false))->for($guest)->visit()->create(['check_in' => today()->addDays(5)]);
         $note = fn (string $url): ?string => $this->asUser($guest)->getJson($url)->assertOk()->json('data.description');
 
-        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
-        $this->assertSame("Vous pourrez l'annuler jusqu'à la veille de l'arrivée ou de la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
+        $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
+        $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant l'arrivée ou la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
         // Une visite n'a ni voyageurs ni total à montrer pour y répondre (décision 2026-12-10-repondre-voyageurs-total).
         $this->assertNull($visit->answerSummary('fr'));
     }

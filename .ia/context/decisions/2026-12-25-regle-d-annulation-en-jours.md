@@ -12,6 +12,8 @@ Remplace (en partie) : 2026-12-25-annulation-jusqu-a-la-veille.md (le client n'a
   - l'annonceur annule toujours jusqu'à la veille, car le client doit savoir que le logement n'est plus disponible ;
   - 30 jours au plus ;
   - la règle est figée dans la réservation à la demande (copie de l'annonce) ; une annonce ou une réservation sans valeur : 1.
+- **Les mots** : la page de l'annonce et « Réserver » disent toujours le nombre de jours, « jusqu'à 1 jour avant l'arrivée », jamais « la
+  veille » (l'humain, 2026-12-25).
 - **Inchangé** : le délai d'une annulation « tardive » (48 heures, back-office).
 - **Portée** : web seulement ; conditions d'utilisation à relire par le juriste.
 - **Tranché par** : l'humain (le champ) ; session (le reste).

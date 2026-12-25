@@ -459,12 +459,8 @@ class OfferBookingForm extends Form
     public function description(): ?string
     {
         $days = $this->editing?->cancelDays() ?? $this->offer?->cancelDays() ?? Offer::CANCEL_DAYS_DEFAULT;
-        // Au-delà de la veille, un séjour seulement : une visite s'annule toujours jusqu'à la veille.
-        if ($days > 1 && ($this->chooses() || $this->type() === BookingTypeEnum::STAY)) {
-            return (string) __('offer::booking.form.cancel_rule_days.'.($this->chooses() ? 'any' : 'stay'), ['days' => $days]);
-        }
 
-        return (string) __('offer::booking.form.cancel_rule_eve', ['start' => (string) __('offer::booking.form.cancel_rule_start.'.($this->chooses() ? 'any' : $this->type()->value))]);
+        return trans_choice('offer::booking.form.cancel_rule.'.($this->chooses() ? 'any' : $this->type()->value), $days, ['count' => $days]);
     }
 
     /**

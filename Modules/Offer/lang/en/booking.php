@@ -90,10 +90,13 @@ return [
         // Le titre du panneau « Modifier » (décision 2026-12-10-modifier-reservation-titre).
         'edit_panel' => ['stay' => 'Edit the stay', 'visit' => 'Edit the visit'],
         // La règle d'annulation, en note (décision 2026-12-10-reservation-regle-annulation).
-        'cancel_rule_eve' => 'You can cancel it until the day before :start.',
-        // La règle de l'annonce, au-delà de la veille (décision 2026-12-25-regle-d-annulation-en-jours).
-        'cancel_rule_days' => ['stay' => 'You can cancel it until :days days before arrival.', 'any' => 'You can cancel a stay until :days days before arrival, a visit until the day before.'],
-        'cancel_rule_start' => ['stay' => 'arrival', 'visit' => 'the visit', 'any' => 'arrival or the visit'],
+        // La règle de l'annonce, en jours (décision 2026-12-25-regle-d-annulation-en-jours) ; une visite : 1 jour.
+        'cancel_rule' => [
+            'stay' => '{1} You can cancel it until 1 day before arrival.|[2,*] You can cancel it until :count days before arrival.',
+            'visit' => 'You can cancel it until 1 day before the visit.',
+            'any' => '{1} You can cancel it until 1 day before arrival or the visit.|[2,*] You can cancel a stay until :count days before arrival, a visit until 1 day before.',
+        ],
+        'cancel_rule_start' => ['stay' => 'arrival', 'visit' => 'the visit'],
         'stay_title' => 'Book',
         'visit_title' => 'Book a visit',
         // Une meublée : séjour ou visite au choix (décision 2026-12-06-contrat-vente).
