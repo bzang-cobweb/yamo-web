@@ -31,7 +31,7 @@ réservations de la période : « 3 réservations aujourd'hui », « 5 réservat
 - **Les messages non lus** : un rond vert avec leur nombre, posé sur la carte.
 - **L'avis** : une fois un séjour terminé, chacun peut laisser un avis sur l'autre, dans l'ordre qu'il veut. Le client
   note le logement, l'annonceur note le client ; chacun ne lit l'avis de l'autre qu'une fois le sien donné. Une visite
-  ne donne pas lieu à un avis.
+  ne donne pas lieu à un avis. Passé la [date limite](avis.md#la-date-limite), le bouton disparaît.
 
 ## L'annonceur — « Réservations reçues »
 

@@ -13,7 +13,6 @@ return [
     'save' => 'Publier votre avis',
     'saved' => 'Note enregistrée.',
     'not_completed' => 'Vous pourrez noter le client une fois la réservation terminée.',
-    'edit_expired' => 'Votre note ne peut plus être modifiée.',
     'notify' => [
         'subject' => 'Vous avez été noté après « :offer »',
         'body' => ':author vous a donné la note de :rating/5 après votre séjour à « :offer » (:period).',
@@ -25,6 +24,12 @@ return [
         'body_hidden_visit' => ':author vous a donné son avis après votre visite de « :offer » (:period). Donnez le vôtre pour le lire.',
         'sms_hidden' => ':app : :author vous a donné son avis après votre séjour à « :offer ». Donnez le vôtre dans l\'app pour le lire.',
         'sms_hidden_visit' => ':app : :author vous a donné son avis après votre visite de « :offer ». Donnez le vôtre dans l\'app pour le lire.',
+    ],
+    // Trois jours avant la date limite des avis, à l'annonceur.
+    'reminder' => [
+        'subject' => 'Derniers jours pour noter :guest après « :offer »',
+        'body' => "Vous avez jusqu'au :date pour noter :guest après son séjour à « :offer » (:period).",
+        'sms' => ":app : vous avez jusqu'au :date pour noter :guest après son séjour à « :offer ».",
     ],
     // L'invitation du propriétaire, le lendemain d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour).
     'invite' => [

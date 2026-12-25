@@ -11,7 +11,6 @@ use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
-use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\BookingAcceptForm;
 use Modules\Offer\Forms\BookingCancelForm;
 use Modules\Offer\Forms\BookingEditForm;
@@ -71,7 +70,7 @@ final class BookingSpaceMenu
         if (! ctype_digit((string) $key) || ! in_array($page, [null, 'calendar'], true) || app(DomainRegistry::class)->active() === null) {
             return null;
         }
-        $booking = Booking::query()->with(['offer.media', 'offer.offerAddress', 'host', 'country', 'address', 'user', 'guestReview', 'offerReview'])->find((int) $key);
+        $booking = Booking::query()->with(['offer.media', 'offer.offerAddress', 'host', 'country', 'address', 'user', 'guestReview', 'offerReview', 'givenOfferReview', 'givenGuestReview'])->find((int) $key);
         $mine = $booking !== null && (int) $booking->user_id === (int) $user->getKey();
         $owner = $booking !== null && (int) $booking->host_id === (int) $user->getKey();
         if ($booking === null || (! $mine && ! $owner)) {
@@ -423,6 +422,10 @@ final class BookingSpaceMenu
     {
         $review = $mine ? $booking->offerReview : $booking->guestReview;
         $form = $this->reviewForm($booking, $mine, $owner);
+        // Retiré par l'équipe : le bloc le dit, le détail est dans le fil « Avis retiré ».
+        if (($mine || $owner) && $booking->givenReview($owner)?->isRemoved() === true) {
+            return [['key' => 'review', 'label' => (string) __($mine ? 'offer::booking.lines.review' : 'offer::guest_review.mine'), 'description' => (string) __('offer::review.removed_by_team'), 'info' => true]];
+        }
         // Ni donné ni à donner : pas de bloc.
         if ($review === null && $form === null) {
             return [];
@@ -506,7 +509,8 @@ final class BookingSpaceMenu
 
     private function readsOther(Booking $booking, bool $mine, bool $owner): bool
     {
-        return ($owner ? $booking->guestReview : $booking->offerReview) !== null || $this->reviewForm($booking, $mine, $owner) === null;
+        // La date limite, pas ses droits du moment : bloquer l'autre puis le débloquer ne montre rien avant.
+        return $booking->givenReview($owner) !== null || ! $booking->reviewsOpen();
     }
 
     /**
@@ -516,10 +520,10 @@ final class BookingSpaceMenu
      */
     private function reviewForm(Booking $booking, bool $mine, bool $owner): ?string
     {
-        if ($booking->type !== BookingTypeEnum::STAY || ! $booking->isCompleted()) {
+        if (! $booking->canWriteReview($owner)) {
             return null;
         }
-        if ($owner && ($booking->guestReview === null || $booking->guestReview->isEditable())) {
+        if ($owner) {
             return BookingReviewGuestForm::name();
         }
         if ($mine && Gate::forUser($booking->user)->allows('review', $booking)) {
@@ -575,7 +579,7 @@ final class BookingSpaceMenu
     /** @return array{label: string, form: string, link: string}|null */
     private function leaveReview(Booking $booking, bool $mine, bool $owner): ?array
     {
-        if (($owner ? $booking->guestReview : $booking->offerReview) !== null) {
+        if ($booking->givenReview($owner) !== null) {
             return null;
         }
         // Le propriétaire note le membre quand il veut, même le premier : chacun ne lit l'avis de l'autre qu'une fois le

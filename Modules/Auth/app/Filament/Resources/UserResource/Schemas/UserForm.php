@@ -210,17 +210,18 @@ abstract class UserForm
 
     /**
      * Les mesures prises sur lui, quand il y en a (contrat 2026-12-21-mesures-d-un-signalement) : ses avertissements, ses
-     * annonces désactivées ou supprimées par l'équipe (pour repérer une récidive), sa fermeture.
+     * annonces désactivées ou supprimées et ses avis retirés par l'équipe (pour repérer une récidive), sa fermeture.
      */
     public static function getMeasuresTab(): Tab
     {
         $warnings = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::WARNING)->count();
         // Supprimées par l'équipe, pas encore restaurées.
         $deleted = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::OFFER_DELETED)->whereNull('ended_at')->count();
+        $reviews = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::REVIEW_REMOVED)->whereNull('ended_at')->count();
         $deactivated = fn (?User $record): int => $record === null || ! app()->bound(MemberModeration::class) ? 0 : app(MemberModeration::class)->deactivatedOffersCount($record);
 
         return Tab::make(__('auth::measure.admin.tab'))
-            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) > 0 || $record?->isClosed() === true))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) + $reviews($record) > 0 || $record?->isClosed() === true))
             ->schema([
                 TextEntry::make('measure_warnings')
                     ->label(__('auth::measure.admin.warnings'))
@@ -231,6 +232,9 @@ abstract class UserForm
                 TextEntry::make('measure_deleted_offers')
                     ->label(__('auth::measure.deleted_offers'))
                     ->state(fn (?User $record): int => $deleted($record)),
+                TextEntry::make('measure_removed_reviews')
+                    ->label(__('auth::measure.removed_reviews'))
+                    ->state(fn (?User $record): int => $reviews($record)),
                 TextEntry::make('closed_at')
                     ->label(__('auth::measure.admin.closed_at'))
                     ->dateTime('d.m.Y H:i')

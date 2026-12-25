@@ -8,6 +8,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
+use Modules\Offer\Filament\Resources\ReviewResource\ReviewInfolist;
 use Modules\Offer\Models\Booking;
 
 /**
@@ -62,6 +63,9 @@ abstract class BookingInfolist
                             ->placeholder('—'),
                         TextEntry::make('cancel_message')->label(__('offer::booking.resource.cancel_message'))->placeholder('—'),
                     ]),
+                // Ses deux avis (contrat 2026-12-25-moderation-et-delai-des-avis).
+                ReviewInfolist::ofBooking(owner: false),
+                ReviewInfolist::ofBooking(owner: true),
             ]);
     }
 }

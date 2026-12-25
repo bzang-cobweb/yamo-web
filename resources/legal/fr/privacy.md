@@ -101,7 +101,7 @@ Offres et nouveautés : uniquement si vous les avez activées.
 - **Votre statut de membre identifié** : il est affiché. Vos photos de pièce d'identité ne sont jamais montrées aux autres membres.
 - **Vos annonces** : elles ne sont visibles des autres que si vous êtes un membre identifié. L'adresse du logement est montrée selon votre choix (toujours, seulement après une demande acceptée, ou jamais) ; avant cela, seuls la ville et le quartier sont visibles. Vous choisissez aussi de montrer ou non les dates occupées.
 - **Vos coordonnées** (téléphone, e-mail) : elles ne sont montrées à l'autre membre qu'une fois la demande acceptée.
-- **Vos avis** : ils sont publiés avec votre prénom. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
+- **Vos avis** : ils sont publiés avec votre nom d'utilisateur. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
 - **Votre adresse de résidence et votre contact d'urgence** : ils ne sont jamais montrés aux autres membres.
 
 ## 5. Qui a accès à vos données

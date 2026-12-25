@@ -96,7 +96,7 @@ class OfferReviewApiTest extends TestCase
         // Pas encore publiés : ni le propriétaire ni le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire).
         $this->assertSame(0, $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.count'));
         // Le délai passé, la nuit les publie.
-        $this->travel(Setting::reviewEditDays() + 1)->days();
+        $this->travel(Setting::reviewDays() + 1)->days();
         $this->artisan('review:refresh-summaries')->assertSuccessful();
         $item = $this->api(null, 'GET', '/api/v1/lists/offer.browse')->assertOk()->json('data.items.0');
         $this->assertSame(['average' => 4.5, 'count' => 2], $item['rating']);
@@ -171,7 +171,7 @@ class OfferReviewApiTest extends TestCase
         // Le séjour seul, sans le titre composé (décision 2026-12-10-avis-panneaux-sans-titre-compose).
         $this->assertStringStartsWith('Séjour du ', (string) $form['subtitle']);
         $this->assertArrayHasKey('photo', $form['avatar']);
-        $this->assertStringStartsWith('Modifiable jusqu’au ', str_replace("'", '’', (string) $form['description']));
+        $this->assertStringStartsWith('Vous avez jusqu’au ', str_replace("'", '’', (string) $form['description']));
         $this->assertSame(['rating', 'textarea'], array_column($form['fields'], 'type'));
         $this->assertSame(['3.0', 'Bruyant le soir, mais bien situé.'], array_column($form['fields'], 'default'));
         $this->assertSame('PUT', $form['submit']['method']);
@@ -181,25 +181,25 @@ class OfferReviewApiTest extends TestCase
         $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.rating'));
     }
 
-    public function test_a_review_can_be_changed_for_14_days_then_only_removed(): void
+    public function test_a_review_can_be_changed_until_14_days_after_the_stay_then_only_removed(): void
     {
-        // Décision 2026-12-02-avis-modifiable-14-jours.
+        // Contrat 2026-12-25-moderation-et-delai-des-avis : comptés depuis la fin du séjour, il y a deux jours ici.
         $offer = Offer::factory()->create(['status' => 'published']);
         $awa = $this->stayed($this->member(), $offer);
         $this->review($awa, $offer, 4, 'Bien.')->assertNoContent();
         $detail = fn (): array => $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews');
 
-        // Le 14e jour : encore modifiable.
-        $this->travelTo(now()->addDays(14)->subMinute());
+        // Le 14e jour après la fin : encore modifiable, jusqu'au soir.
+        $this->travelTo(today()->addDays(12)->endOfDay());
         $this->assertTrue($detail()['can_review']);
         $this->review($awa, $offer, 5, 'Très bien.')->assertNoContent();
         $this->travelBack();
 
         // Au-delà : figé ; la fiche ne propose plus de le modifier ; le retirer reste possible.
-        $this->travel(15)->days();
+        $this->travelTo(today()->addDays(13));
         $this->assertFalse($detail()['can_review']);
         $this->assertNull($detail()['write']);
-        $this->review($awa, $offer, 2, 'Finalement non.')->assertForbidden()->assertJsonPath('message', 'Le délai pour modifier votre avis est passé.');
+        $this->review($awa, $offer, 2, 'Finalement non.')->assertForbidden()->assertJsonPath('message', 'Le délai pour donner votre avis est passé.');
         $this->assertSame(5.0, OfferReview::query()->sole()->rating);
         $this->api($awa, 'GET', '/api/v1/forms/offer.review?record='.$this->stayOf($awa, $offer))->assertForbidden();
         $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNoContent();
@@ -281,7 +281,7 @@ class OfferReviewApiTest extends TestCase
         $this->review($this->stayed($this->member('Awa'), $offer), $offer, 4, 'Bien.')->assertNoContent();
         $this->assertSame(0, $offer->fresh()->reviews_count);
 
-        $this->travel(Setting::reviewEditDays() + 1)->days();
+        $this->travel(Setting::reviewDays() + 1)->days();
         $this->artisan('review:refresh-summaries')->assertSuccessful();
         $this->assertSame(['4.00', 1], [$offer->fresh()->reviews_avg_rating, $offer->fresh()->reviews_count]);
     }
@@ -291,7 +291,7 @@ class OfferReviewApiTest extends TestCase
         // Décision 2026-12-07-avis-par-sejour : un avis par séjour, comme sur les plateformes de location.
         $offer = Offer::factory()->create(['status' => 'published']);
         $awa = $this->member('Awa');
-        $first = Booking::factory()->for($offer)->for($awa)->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(60), 'check_out' => today()->subDays(57)]);
+        $first = Booking::factory()->for($offer)->for($awa)->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(12), 'check_out' => today()->subDays(9)]);
         $second = Booking::factory()->for($offer)->for($awa)->status(BookingStatusEnum::COMPLETED)->create(['check_in' => today()->subDays(6), 'check_out' => today()->subDays(3)]);
 
         // Par le séjour : chacun son avis.
@@ -304,7 +304,7 @@ class OfferReviewApiTest extends TestCase
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         // Publiés une fois le délai passé (décision 2026-12-08-avis-publie-apres-le-proprietaire).
         $this->assertSame(0, $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.count'));
-        $this->travel(Setting::reviewEditDays() + 1)->days();
+        $this->travel(Setting::reviewDays() + 1)->days();
         $this->assertSame(2, $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.count'));
         $this->travelBack();
 

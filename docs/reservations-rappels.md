@@ -36,12 +36,13 @@ Une visite ne donne pas lieu à un avis : ces invitations ne concernent que les 
 |---|---|---|---|---|
 | **Votre avis** | le matin du lendemain de la fin d'un séjour, tant que le client n'a pas donné son avis, quoi que soit devenue l'annonce | le client | que son séjour est terminé et qu'il peut laisser un avis sur le logement | la page de la réservation |
 | **Noter le client** | au même moment, tant que l'annonceur n'a pas noté le client | l'annonceur | que le séjour est terminé et qu'il peut noter le client | la page de la réservation |
-| **Invitation de l'annonceur** | quand l'annonceur la déclenche, depuis la page d'un séjour terminé dont le client n'a pas encore donné son avis | le client | l'invitation à laisser un avis, avec le mot de l'annonceur s'il en a écrit un | la page de la réservation |
+| **Derniers jours pour votre avis** | le matin, 3 jours avant la [date limite des avis](avis.md#la-date-limite) | celui des deux qui n'a pas encore donné son avis | qu'il ne reste que quelques jours, avec la date limite | la page de la réservation |
+| **Invitation de l'annonceur** | quand l'annonceur la déclenche, depuis la page d'un séjour terminé dont le client n'a pas encore donné son avis, avant la date limite | le client | l'invitation à laisser un avis, avec le mot de l'annonceur s'il en a écrit un | la page de la réservation |
 | **Vous avez été noté** | quand l'annonceur note le client pour la première fois | le client | tant que le client n'a pas donné son avis, que l'annonceur l'a noté et qu'il lira la note une fois le sien donné ; ensuite, la note | — |
 
 Les invitations automatiques ne partent pas pour un séjour terminé depuis plus d'une semaine : il n'y a pas de
-rattrapage.
-Elles ne partent pas non plus tant que l'annonceur est suspendu ou supprimé, ou que l'un des deux a bloqué l'autre.
+rattrapage. Le rappel des derniers jours ne part pas si le délai réglé est de 4 jours ou moins : il suivrait de trop près l'invitation.
+Aucun de ces messages ne part tant que l'annonceur est suspendu ou supprimé, ou que l'un des deux a bloqué l'autre.
 
 ## Ce qui change sans message
 

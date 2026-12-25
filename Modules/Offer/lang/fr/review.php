@@ -17,7 +17,11 @@ return [
     // Décision 2026-12-06-vente-arbitrages-audit.
     'not_for_sale' => 'On ne donne pas d\'avis sur une annonce à vendre.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
-    'edit_expired' => 'Le délai pour modifier votre avis est passé.',
+    'edit_expired' => 'Le délai pour donner votre avis est passé.',
+    // Retiré par l'équipe (contrat 2026-12-25-moderation-et-delai-des-avis).
+    'removed' => "Votre avis a été retiré par l'équipe : vous ne pouvez pas en donner un autre pour ce séjour.",
+    'removed_by_team' => "Retiré par l'équipe Stay",
+    'view_booking' => 'Voir la réservation',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
     'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre annonce.',
@@ -29,6 +33,35 @@ return [
         'rating' => 'Note',
         'comment' => 'Commentaire',
         'created_at' => 'Date',
+        // La page « Avis » et le retrait (contrat 2026-12-25-moderation-et-delai-des-avis).
+        'clients' => 'Des clients',
+        'owners' => 'Des annonceurs',
+        'subject_offer' => 'Annonce',
+        'subject_guest' => 'Client noté',
+        'state' => 'État',
+        'pending' => 'Pas encore public',
+        'public' => 'Public',
+        'removed' => 'Retiré',
+        'country' => 'Pays',
+        'from' => 'Depuis le',
+        'until' => "Jusqu'au",
+        'booking' => 'Réservation',
+        'other' => "Avis de l'autre sur ce séjour",
+        'none' => 'Pas donné',
+        'of_guest' => 'Avis du client',
+        'of_owner' => "Avis de l'annonceur",
+        'remove' => 'Retirer',
+        'remove_help' => "Pour un avis insultant, faux ou qui révèle une information privée ; jamais parce qu'il est négatif. Il ne se lira plus et ne comptera plus dans les notes. Son auteur est prévenu et ne pourra pas en donner un autre.",
+        'reason' => 'Motif',
+        'reason_help' => "Dit à l'auteur, avec la règle.",
+        'note' => "Message à l'auteur",
+        'note_help' => "Facultatif, ajouté dans son fil. Ne dites jamais qui s'en est plaint.",
+        'removed_done' => 'Avis retiré.',
+        'restore' => 'Remettre',
+        'restore_help' => "L'avis et la note reviennent tels qu'ils étaient, et son auteur est prévenu.",
+        'restored_done' => 'Avis remis.',
+        'removed_at' => 'Retiré le',
+        'removed_by' => 'Retiré par',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'L\'annonceur a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',
@@ -54,8 +87,14 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} Vous pourrez le modifier pendant :count jour, tant que l\'annonceur n\'a pas donné le sien.|[2,*] Vous pourrez le modifier pendant :count jours, tant que l\'annonceur n\'a pas donné le sien.',
-        'until' => 'Modifiable jusqu\'au :date, tant que l\'annonceur n\'a pas donné le sien.',
-        'owner' => 'Une fois envoyé, il ne se modifie plus : les deux avis sont figés.',
+        'until' => "Vous avez jusqu'au :date pour donner et modifier votre avis, tant que l'autre n'a pas donné le sien.",
+        'last' => 'Une fois envoyé, il ne se modifie plus : les deux avis sont figés.',
+    ],
+    // Trois jours avant la date limite, au client.
+    'reminder' => [
+        'subject' => 'Derniers jours pour donner votre avis sur « :offer »',
+        'body' => "Vous avez jusqu'au :date pour donner votre avis sur votre séjour à « :offer » (:period).",
+        'sms' => ":app : vous avez jusqu'au :date pour donner votre avis sur votre séjour à « :offer ».",
+        'sent' => ':count rappel(s) avant la date limite des avis envoyé(s).',
     ],
 ];

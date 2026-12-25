@@ -116,6 +116,8 @@ class MyReviewsListing extends BookingListing
                 'address',
                 'offerReview',
                 'guestReview',
+                'givenOfferReview',
+                'givenGuestReview',
             ])
             ->addSelect(['bookings.*'])
             ->tap(fn (Builder $query) => Booking::withConversationOf($query, $this->user?->getAuthIdentifier()))
@@ -144,8 +146,8 @@ class MyReviewsListing extends BookingListing
             self::GIVEN => $advertiser ? $owned($query)->whereHas('guestReview') : $query->where('user_id', $user)->whereHas('offerReview'),
             // Sur lui : membre, la note du propriétaire ; propriétaire, l'avis du membre ; sans ceux encore cachés, ses avis
             // à donner (décision 2026-12-10-avis-caches-a-donner).
-            default => ($advertiser ? $owned($query)->whereHas('offerReview') : $query->where('user_id', $user)->whereHas('guestReview'))
-                ->whereKeyNot($this->pending($advertiser)),
+            default => ($advertiser ? $owned($query) : $query->where('user_id', $user))
+                ->whereHas($advertiser ? 'offerReview' : 'guestReview', fn (Builder $review) => $review->revealed()),
         };
     }
 

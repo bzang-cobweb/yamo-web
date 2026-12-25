@@ -118,7 +118,7 @@ class OfferSpaceApiTest extends TestCase
         $filters = collect($list['filters'])->keyBy('name');
         $this->assertSame(['hidden', 'hidden', 'chips'], [$filters['offer']['type'], $filters['about']['type'], $filters['topic']['type']]);
         // Ses sujets au singulier, « Pack » avant « Question » (décision 2026-12-12-sujets-des-messages ; « renommer le filtre sujet abonnement par pack »).
-        $this->assertSame(['Réservation', 'Pack', 'Question'], array_column(array_values(array_filter($filters['topic']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'offers')), 'label'));
+        $this->assertSame(['Réservation', 'Pack', 'Question', 'Équipe Stay'], array_column(array_values(array_filter($filters['topic']['options'], fn (array $option): bool => ($option['parent'] ?? null) === 'offers')), 'label'));
         // Sous un nom à elle : ses filtres ne passent pas à « Messages » du profil, ni l'inverse (décision
         // 2026-12-12-listes-de-la-page-offre).
         $general = $this->asUser($owner)->getJson('/api/v1/lists/conversations')->json('data');

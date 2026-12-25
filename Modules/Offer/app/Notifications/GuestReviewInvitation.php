@@ -3,6 +3,7 @@
 namespace Modules\Offer\Notifications;
 
 use App\Support\AppLink;
+use Bza\Form\Support\DisplayTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,7 +24,8 @@ final class GuestReviewInvitation extends Notification implements ShouldQueue
     use Queueable;
     use RetriesDelivery;
 
-    public function __construct(public readonly Booking $booking)
+    /** @param  bool  $reminder  le rappel avant la date limite (contrat 2026-12-25-moderation-et-delai-des-avis) */
+    public function __construct(public readonly Booking $booking, public readonly bool $reminder = false)
     {
         $this->afterCommit();
     }
@@ -39,7 +41,7 @@ final class GuestReviewInvitation extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('offer::guest_review.invite.subject', BookingText::replacements($this->booking)))
+            ->subject($this->reminder ? $this->reminderText('subject') : __('offer::guest_review.invite.subject', BookingText::replacements($this->booking)))
             ->greeting(__('offer::booking.notify.greeting', ['name' => $notifiable instanceof User ? $notifiable->first_name : '']))
             ->line($this->body())
             // Le bouton ouvre la page de la réservation dans l'app, où « Laisser un avis » est en bas (décision
@@ -52,11 +54,19 @@ final class GuestReviewInvitation extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): string
     {
-        return BookingText::withSmsReference(__('offer::guest_review.invite.sms', BookingText::replacements($this->booking)), $this->booking);
+        return BookingText::withSmsReference($this->reminder ? $this->reminderText('sms') : __('offer::guest_review.invite.sms', BookingText::replacements($this->booking)), $this->booking);
     }
 
     private function body(): string
     {
-        return __('offer::guest_review.invite.body', BookingText::replacements($this->booking));
+        return $this->reminder ? $this->reminderText('body') : __('offer::guest_review.invite.body', BookingText::replacements($this->booking));
+    }
+
+    private function reminderText(string $key): string
+    {
+        return (string) __('offer::guest_review.reminder.'.$key, [
+            ...BookingText::replacements($this->booking),
+            'date' => DisplayTime::date($this->booking->reviewDeadline(), 'll', app()->getLocale()),
+        ]);
     }
 }

@@ -58,7 +58,7 @@ class ReviewShowForm extends Form
     public function forRecord(string $key): static
     {
         [$bookingKey, $view] = array_pad(explode('.', $key, 2), 2, null);
-        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer', 'host', 'user', 'offerReview', 'guestReview'])->find((int) $bookingKey) : null;
+        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer', 'host', 'user', 'offerReview', 'guestReview', 'givenOfferReview', 'givenGuestReview'])->find((int) $bookingKey) : null;
         if ($booking === null || ! $this->user instanceof User || ! in_array($view, [self::GIVEN, self::RECEIVED], true)) {
             abort(404);
         }

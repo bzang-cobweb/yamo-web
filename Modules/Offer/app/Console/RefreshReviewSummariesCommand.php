@@ -6,13 +6,10 @@ use App\Models\Setting;
 use Illuminate\Console\Command;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
-use Modules\Offer\Models\OfferReview;
 
 /**
- * Chaque nuit, recalcule la note des offres dont un avis vient d'être publié par le délai (décision
- * 2026-12-08-avis-publie-apres-le-proprietaire) : sans avis du propriétaire, l'avis d'un membre se publie
- * `Setting::reviewEditDays()` jours après avoir été donné. Les avis publiés par l'avis du propriétaire recalculent la
- * note tout de suite.
+ * Chaque nuit, recalcule la note des offres dont un avis vient d'être publié par la date limite des avis du séjour (contrat
+ * 2026-12-25-moderation-et-delai-des-avis). Les avis publiés parce que les deux sont donnés recalculent la note tout de suite.
  */
 class RefreshReviewSummariesCommand extends Command
 {
@@ -23,14 +20,12 @@ class RefreshReviewSummariesCommand extends Command
 
     public function handle(): int
     {
-        $due = now()->subDays(Setting::reviewEditDays());
-        // Les trois derniers jours : une nuit manquée se rattrape.
-        $reviews = OfferReview::query()->select('booking_id');
-        if (! $this->option('all')) {
-            $reviews->whereBetween('created_at', [$due->copy()->subDays(3), $due]);
-        }
+        // Les séjours notés dont la date limite des avis vient de passer ; les trois derniers jours : une nuit manquée se rattrape.
+        $stays = Booking::query()->select('offer_id')->has('offerReview')
+            ->when(! $this->option('all'), fn ($over) => $over->reviewsOver()
+                ->whereRaw(Booking::LAST_DAY.' >= ?', [today()->subDays(Setting::reviewDays() + 4)->toDateString()]));
         $offers = Offer::query()->withTrashed()
-            ->where(fn ($due) => $due->whereIn('id', Booking::query()->select('offer_id')->whereIn('id', $reviews))
+            ->where(fn ($due) => $due->whereIn('id', $stays)
                 // Avec `--all`, aussi celles dont la note enregistrée n'a plus d'avis publié.
                 ->when($this->option('all'), fn ($all) => $all->orWhere('reviews_count', '>', 0)))
             ->get();

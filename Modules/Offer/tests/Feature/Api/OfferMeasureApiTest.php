@@ -97,9 +97,13 @@ class OfferMeasureApiTest extends TestCase
         $card = collect($list['items'])->firstWhere('id', (string) $offer->getKey());
         $this->assertSame(["Désactivée par l'équipe", OfferSpaceMenu::link($offer)], [$card['tag']['label'], $card['link']]);
         $this->assertContains('deactivated', array_column(collect($list['filters'])->firstWhere('name', 'status')['options'], 'value'));
-        // Le fil est dans « Messages » de sa page (sans sujet à lui dans le filtre, qui vaut pour tous les membres).
+        // Le fil est dans « Messages » de sa page et sous « Équipe Stay » (décision 2026-12-25-filtre-messages-equipe).
         $filter = ['offer' => (string) $offer->getKey(), 'about' => 'offers'];
         $this->assertContains($measure->conversationFor()->uuid, array_column($this->api($host, 'GET', '/lists/offer.space.messages?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'id'));
+
+        $threads = fn (array $filter): array => array_column($this->api($host, 'GET', '/lists/conversations?'.http_build_query(['filter' => $filter]))->assertOk()->json('data.items'), 'id');
+        $uuid = $measure->conversationFor()->uuid;
+        $this->assertSame([[$uuid], [$uuid], [$uuid], []], [$threads(['about' => 'team']), $threads(['about' => 'team', 'topic' => ['measure_offer_deactivated']]), $threads(['about' => 'offers', 'topic' => ['offer_measure']]), $threads(['about' => 'team', 'topic' => ['measure_review_removed']])]);
 
         // Son fil : « Annonce désactivée · <motif> », l'annonce dessous, la règle, le message ; il peut répondre.
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');

@@ -248,7 +248,7 @@ class ReceivedBookingListing extends Listing
     public function query(): Builder
     {
         return Booking::query()
-            ->with(['offer', 'country', 'address', 'host', 'user', 'offerReview', 'guestReview'])
+            ->with(['offer', 'country', 'address', 'host', 'user', 'offerReview', 'guestReview', 'givenOfferReview', 'givenGuestReview'])
             ->addSelect(['bookings.*'])
             // Sa conversation : sa dernière activité, son dernier message, ses non lues, pour la carte (décisions
             // 2026-11-22-demandes-date-derniere-notification, 2026-11-22-demandes-dernier-message,

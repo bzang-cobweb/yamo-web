@@ -11,6 +11,7 @@ use Modules\Offer\Console\PurgeDeletedOffersCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
+use Modules\Offer\Console\RemindReviewsCommand;
 use Modules\Partner\Console\PurgeExpiredInvitationsCommand;
 use Modules\Subscription\Console\RemindPacksCommand;
 
@@ -40,6 +41,9 @@ Schedule::command(RemindAnswersCommand::class)->hourlyAt(10);
 // Chaque matin, l'invitation à donner son avis après un séjour ou une visite terminé
 // (décision 2026-11-22-invitation-avis).
 Schedule::command(InviteReviewsCommand::class)->dailyAt('10:00');
+
+// Chaque matin, le rappel trois jours avant la date limite des avis (contrat 2026-12-25-moderation-et-delai-des-avis).
+Schedule::command(RemindReviewsCommand::class)->dailyAt('10:00');
 
 // Chaque matin, le rappel de la veille d'un séjour ou d'une visite accepté, au membre et à l'hôte
 // (décision 2026-12-02-rappel-la-veille).

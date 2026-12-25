@@ -2,10 +2,13 @@
 
 // Measures taken on a member and their threads (contract 2026-12-21-mesures-d-un-signalement).
 return [
+    // « Concerne » de Messages (décision 2026-12-25-filtre-messages-equipe).
+    'about' => ':app team',
     'kinds' => [
         'warning' => 'Warning',
         'offer_deactivated' => 'Listing deactivated',
         'offer_deleted' => 'Listing deleted',
+        'review_removed' => 'Review removed',
         'suspended' => 'Account suspended',
         'closed' => 'Account closed',
     ],
@@ -14,6 +17,8 @@ return [
         'offer_deactivated_ended' => 'Reactivated',
         'offer_deleted' => 'Deleted',
         'offer_deleted_ended' => 'Restored',
+        'review_removed' => 'Removed',
+        'review_removed_ended' => 'Put back',
         'suspended' => 'Suspended',
         'suspended_ended' => 'Reactivated',
         'closed' => 'Closed',
@@ -55,6 +60,7 @@ return [
     'promotion_lost' => 'Its promotion, paid until :date, is lost.',
     'promotion_lost_paused' => 'Its promotion, paused while your account is suspended, is lost.',
     'ended' => [
+        'review_removed' => ['label' => 'Review put back', 'text' => 'Your review of :about counts again, just as you wrote it.'],
         'offer_deactivated' => ['label' => 'Listing reactivated', 'published' => 'Your listing “:title” is online again.', 'draft' => 'Your listing “:title” has been reactivated. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been reactivated. It is archived, as before.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Listing restored', 'draft' => 'Your listing “:title” has been restored. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been restored. It is archived.', 'deactivated' => 'Your listing “:title” has been restored. It remains deactivated by the team.'],
@@ -129,9 +135,26 @@ return [
         'warnings' => 'Warnings',
         'closed_at' => 'Closed by the team on',
     ],
+    // Le fil d'un avis retiré (contrat 2026-12-25-moderation-et-delai-des-avis) ; `:about` : « Studio meublé », ou le client noté.
+    'review' => [
+        'subject' => 'Your review of :about has been removed',
+        // L'e-mail et le SMS, sous leur sujet.
+        'alert' => "Reason: :reason.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.\n\nIf you think this is a mistake, reply to us in the app.",
+        'removed' => "The Stay team has removed your review of :about: “:reason”.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.",
+        'note' => 'Message from the team: :note',
+        'contest' => 'If you think this is a mistake, reply here.',
+        'rules' => [
+            'behavior' => 'A review stays respectful: no insults, threats or discrimination.',
+            'fraud' => 'A review is not a way to deceive or to obtain money or an advantage.',
+            'inappropriate' => 'A review contains nothing shocking or illegal, and no private information about another person.',
+            'false_info' => 'A review describes your own experience, without invented facts.',
+            'other' => "Every member agrees to follow Stay's rules of use.",
+        ],
+    ],
     'confirm_deletion' => 'The account will be closed and its upcoming bookings cancelled.',
     'deactivated_offers' => 'Listings deactivated by the team',
     'deleted_offers' => 'Listings deleted by the team',
+    'removed_reviews' => 'Reviews removed by the team',
     'reactivate' => 'Reactivate',
     'reactivated' => 'Listing reactivated.',
     'identifier_blocked' => 'This identifier cannot be used. For any question, write to us at :contact.',

@@ -108,7 +108,7 @@ Sie allein sind für Ihre Inserate verantwortlich.
 Sie können Ihr Inserat jederzeit löschen, archivieren oder wieder zum Entwurf machen, außer wenn es eine angenommene Buchung hat, die noch nicht beendet ist.
 
 - Offene Anfragen werden dann abgelehnt, und die betroffenen Mitglieder werden benachrichtigt.
-- Beendete Buchungen bleiben im Verlauf beider Mitglieder, mit ihrer Unterhaltung und ihren Bewertungen. Ein beendeter Aufenthalt kann weiterhin bewertet werden.
+- Beendete Buchungen bleiben im Verlauf beider Mitglieder, mit ihrer Unterhaltung und ihren Bewertungen. Ein beendeter Aufenthalt kann weiterhin bewertet werden, innerhalb der in Abschnitt 9 genannten Frist.
 - Ein gelöschtes Inserat kann in der App nicht wiederhergestellt werden.
 
 Was mit seinem Paket und seiner Hervorhebung geschieht, steht in Abschnitt 11.
@@ -123,9 +123,13 @@ Die Vereinbarungen, die Sie mit einem anderen Mitglied treffen (Preis, Daten, Ka
 
 ## 9. Bewertungen und Noten
 
-Nach einem Aufenthalt können Sie eine Bewertung und eine Note abgeben. Die Bewertung wird mit Ihrem Vornamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
+Nach einem Aufenthalt können Sie eine Bewertung und eine Note abgeben. Die Bewertung wird mit Ihrem Benutzernamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
 
 Ihre Bewertungen müssen ehrlich sein und Ihre eigene Erfahrung betreffen. Sie dürfen keine Beleidigungen, keine diskriminierenden Äußerungen und keine privaten Informationen über eine andere Person enthalten.
+
+Der Gast und der Anbieter haben nach dem Ende des Aufenthalts jeweils eine begrenzte Frist, um ihre Bewertung abzugeben und zu ändern. Der letzte Tag steht im Formular. Ihre Bewertung wird öffentlich, sobald das andere Mitglied seine abgegeben hat; beide können dann nicht mehr geändert werden. Gibt es keine ab, wird Ihre nach Ablauf der Frist öffentlich.
+
+:app kann eine Bewertung entfernen, die diese Regeln verletzt, niemals weil sie negativ ist. Sie werden dann mit dem Grund benachrichtigt und können in Ihren Nachrichten antworten. Eine entfernte Bewertung zählt nicht mehr in den Noten, und Sie können für denselben Aufenthalt keine andere abgeben.
 
 ## 10. Ihr öffentliches Profil
 

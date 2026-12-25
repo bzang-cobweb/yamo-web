@@ -11,25 +11,34 @@ tous deux obligatoires.
 | | Le client, sur le logement | L'annonceur, sur le client |
 |---|---|---|
 | Après quoi | un séjour terminé | un séjour terminé |
+| Jusqu'à quand | 14 jours après la fin du séjour | la même date |
 | Une visite | non | non |
 | Attendre l'avis de l'autre | non : chacun peut donner le sien en premier | non |
 | Autres conditions | l'annonceur n'est ni suspendu ni supprimé, et aucun des deux n'a bloqué l'autre ; ce n'est pas une vente | — |
 | Où | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » | la page de la réservation, sa carte parmi les réservations passées, « Avis à donner » |
 
 L'annonceur peut aussi **inviter** le client à donner son avis, depuis la page d'un séjour terminé, tant que le client
-ne l'a pas fait. Il n'a alors que ce bouton en bas de la page, et aucun sur la carte : « Laisser votre avis » n'y apparaît qu'une
-fois l'avis du client donné. D'ici là, il peut noter le premier depuis le bloc « Votre avis » ou « Avis à donner ». Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation (voir les
-rappels des réservations).
+ne l'a pas fait et peut encore le faire. Il n'a alors que ce bouton en bas de la page, et aucun sur la carte : « Laisser votre avis » n'y apparaît qu'une
+fois l'avis du client donné. D'ici là, il peut noter le premier depuis le bloc « Votre avis » ou « Avis à donner ». Le lendemain de la fin d'un séjour, chacun qui n'a pas encore donné son avis reçoit une invitation, puis
+un rappel 3 jours avant la date limite (voir [les rappels des réservations](reservations-rappels.md)).
 
 **Ce que devient l'annonce n'y change rien** : en brouillon, archivée, sans pack, supprimée ou même effacée, le séjour donne
-toujours droit à un avis, et la note de l'annonceur le compte. Voir
+droit à un avis, et la note de l'annonceur le compte. Voir
 [Supprimer, archiver ou dépublier une annonce](annonce-supprimer-archiver.md).
 
-## Modifier son avis
+## La date limite
 
-Chacun peut modifier son avis pendant un délai réglé dans le back-office (14 jours par défaut). Le client peut aussi
-retirer le sien tant que l'annonceur n'a pas noté. Dès que les **deux** avis sont donnés, ils ne se modifient plus, ni
+Le client et l'annonceur ont la **même date limite** pour donner leur avis et pour le modifier : 14 jours après le dernier
+jour du séjour, ce jour compris. Le délai se règle au back-office (« Application », onglet « Réservations », « Délai pour
+donner un avis »). Le formulaire dit la date. Le lendemain, plus personne ne donne ni ne modifie d'avis pour ce séjour : le bouton,
+l'invitation et la carte de « Avis à donner » disparaissent.
+
+Le client peut aussi retirer le sien tant que l'annonceur n'a pas noté, même après la date limite ; il ne peut alors plus en donner
+un autre. Dès que les **deux** avis sont donnés, ils ne se modifient plus, ni
 l'un ni l'autre.
+
+Quand l'équipe change ce délai, il vaut aussi pour les séjours déjà terminés et les notes suivent aussitôt : raccourci, des avis deviennent
+publics ; allongé, un avis seul déjà public se cache de nouveau, le temps que l'autre puisse répondre.
 
 ## À l'aveugle
 
@@ -39,27 +48,47 @@ Personne ne lit l'avis de l'autre avant d'avoir donné le sien, pour que chacun 
 |---|---|
 | l'autre n'a pas encore donné son avis | rien ; l'annonceur voit seulement de quoi inviter le client |
 | l'autre l'a donné, et lui peut encore donner le sien sans l'avoir fait | « Déjà donné : il s'affichera quand vous aurez donné le vôtre », sans note ni texte |
-| il a donné le sien, ou ne peut plus le faire | la note et le commentaire |
+| il a donné le sien, ou la date limite est passée | la note et le commentaire |
+| il ne peut pas le donner pour une autre raison (blocage, compte suspendu), avant la date limite | rien : ce droit peut lui revenir |
 
 Le message que reçoit le client quand l'annonceur le note suit la même règle : tant que le client peut encore donner
 son avis, il apprend qu'il a été noté, sans la note, et qu'il la lira une fois le sien donné.
 
 ## Ce que lit le public
 
-Un avis devient public quand l'autre a donné le sien, ou à la fin du délai de modification. Un annonceur qui ne note
+Un avis devient public quand l'autre a donné le sien, ou une fois la date limite passée : l'autre ne peut
+alors plus noter en réaction. Un annonceur qui ne note
 jamais ne peut donc pas retenir indéfiniment les avis sur son offre.
 
 | | Avis du client sur le logement | Note de l'annonceur sur le client |
 |---|---|---|
-| Devient public | quand l'annonceur a noté le client, ou à la fin du délai | quand le client a donné son avis, ou à la fin du délai |
+| Devient public | quand l'annonceur a noté le client, ou une fois la date limite passée | quand le client a donné son avis, ou une fois la date limite passée |
 | Où il se lit | la fiche de l'offre, quand elle est publiée et n'est pas une vente (nombre, moyenne, derniers avis), la liste de ses avis, la note de l'offre sur les cartes et pour le tri, la note comme annonceur sur la page de l'annonceur | la note comme voyageur sur la page du client, et dans le résumé du client que l'annonceur lit en répondant à une demande |
 | Avant | seul son auteur le lit | seul son auteur la lit |
+
+## Quand l'équipe retire un avis
+
+L'équipe retire un avis insultant, faux ou qui révèle une information privée, **jamais parce qu'il est négatif**. Elle retire de la même
+façon l'avis d'un client et celui d'un annonceur, avec un motif obligatoire et un mot facultatif pour l'auteur.
+
+| | Ce qui se passe |
+|---|---|
+| L'avis retiré | reste enregistré au back-office, marqué « Retiré » ; il ne se lit plus dans l'app et ne compte plus dans aucune note |
+| Son auteur | est prévenu par e-mail, quels que soient ses réglages, et par SMS selon ses réglages ; un fil « Avis retiré » s'ouvre dans ses messages, avec le motif, où il peut répondre. Sur la page de la réservation, « Votre avis » dit « Retiré par l'équipe Stay ». Il ne peut pas en donner un autre pour ce séjour |
+| L'autre membre | n'est pas prévenu, ne voit plus l'avis retiré, et garde le sien. Rien ne se rouvre : si les deux avis étaient donnés, le sien reste figé |
+| « Remettre » | annule un retrait fait par erreur : l'avis et la note reviennent tels quels, et l'auteur l'apprend dans le même fil |
+
+Un compte supprimé ne reçoit rien ; un compte suspendu lit le fil à son retour.
+
+Au back-office, l'équipe retire ou remet un avis depuis trois endroits : la page **« Avis »** (tous les avis, en deux onglets, « Des
+clients » et « Des annonceurs », avec leur état « Pas encore public », « Public » ou « Retiré »), l'onglet « Avis » d'une annonce, et la
+page d'une réservation, qui montre les deux avis du séjour. Personne ne crée ni ne modifie un avis à la place d'un membre.
 
 ## Retrouver ses avis
 
 La page « Avis » de chacun se découpe en trois vues :
 
-- **à donner** : les séjours terminés où son avis est attendu ;
+- **à donner** : les séjours terminés où son avis est attendu, jusqu'à la date limite ;
 - **les siens** : les avis qu'il a donnés ;
 - **reçus** : les avis donnés sur lui (client) ou sur ses offres (annonceur), seulement ceux qu'il peut déjà lire.
 

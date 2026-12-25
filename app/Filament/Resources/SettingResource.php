@@ -179,7 +179,7 @@ class SettingResource extends AbstractResource
                                     ->maxValue(720)
                                     ->suffix(__('settings.hours'))
                                     ->placeholder((string) Setting::ANSWER_REMINDER_HOURS_DEFAULT),
-                                // Le délai pendant lequel un avis reste modifiable (décision 2026-12-02-avis-modifiable-14-jours).
+                                // Le délai pour donner un avis après un séjour (contrat 2026-12-25-moderation-et-delai-des-avis).
                                 TextInput::make('review_edit_days')
                                     ->label(__('settings.review_edit_days'))
                                     ->helperText(__('settings.help.review_edit_days'))
@@ -187,7 +187,7 @@ class SettingResource extends AbstractResource
                                     ->minValue(1)
                                     ->maxValue(365)
                                     ->suffix(__('settings.days'))
-                                    ->placeholder((string) Setting::REVIEW_EDIT_DAYS_DEFAULT),
+                                    ->placeholder((string) Setting::REVIEW_DAYS_DEFAULT),
                             ]),
                         // Décision 2026-11-19-age-minimum.
                         Tab::make(__('settings.sections.users'))

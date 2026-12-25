@@ -27,7 +27,7 @@ final class ReviewsToGive
     {
         $candidates = $this->stays()
             ->where('user_id', $user->getKey())
-            ->whereDoesntHave('offerReview');
+            ->whereDoesntHave('givenOfferReview');
 
         return $this->keep($candidates, $user);
     }
@@ -43,7 +43,7 @@ final class ReviewsToGive
         $candidates = $this->stays()
             ->where('host_id', $user->getKey())
             ->when($offer !== null, fn (Builder $query) => $query->where('offer_id', $offer->getKey()))
-            ->whereDoesntHave('guestReview');
+            ->whereDoesntHave('givenGuestReview');
 
         return $this->keep($candidates, $user);
     }
@@ -54,9 +54,10 @@ final class ReviewsToGive
         $country = CurrentCountry::get();
 
         return Booking::query()
-            ->with(['host', 'country', 'address', 'offerReview', 'guestReview', 'user'])
+            ->with(['host', 'country', 'address', 'offerReview', 'guestReview', 'givenOfferReview', 'givenGuestReview', 'user'])
             ->where('type', BookingTypeEnum::STAY)
             ->completed()
+            ->whereNot(fn (Builder $over) => $over->reviewsOver())
             ->when($country !== null, fn (Builder $query) => $query->where('country_id', $country->getKey()));
     }
 

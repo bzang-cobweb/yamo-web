@@ -2,15 +2,12 @@
 
 namespace Modules\Offer\Support;
 
-use App\Models\Setting;
 use App\Support\MediaUrl;
 use Bza\Form\Support\DisplayTime;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Models\User;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
-use Modules\Offer\Models\GuestReview;
-use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Services\MemberProfile;
 
 /**
@@ -106,21 +103,15 @@ final class ReviewPanel
     }
 
     /**
-     * La règle, sous l'en-tête des formulaires (pas sur un avis figé, décision 2026-12-10-avis-photo-et-regle) : le membre,
-     * jusqu'à quand il se modifie (le délai du back-office, ou l'avis du propriétaire qui fige les deux) ; le
-     * propriétaire, qu'il ne se modifiera plus (le sien fige les deux).
+     * La règle, sous l'en-tête des formulaires (pas sur un avis figé, décision 2026-12-10-avis-photo-et-regle) : jusqu'à quand il
+     * se donne et se modifie, le même jour pour les deux ; l'autre a déjà donné le sien : envoyé, il ne se modifiera plus.
      */
-    public static function rule(OfferReview|GuestReview|null $review, bool $owner): string
+    public static function rule(Booking $booking, bool $owner): string
     {
-        if ($owner) {
-            return (string) __('offer::review.rule.owner');
-        }
-        if ($review === null) {
-            return trans_choice('offer::review.rule.create', $days = Setting::reviewEditDays(), ['count' => $days]);
+        if ($booking->givenReview(! $owner) !== null) {
+            return (string) __('offer::review.rule.last');
         }
 
-        return (string) __('offer::review.rule.until', [
-            'date' => DisplayTime::date($review->created_at->copy()->addDays(Setting::reviewEditDays()), 'll', app()->getLocale()),
-        ]);
+        return (string) __('offer::review.rule.until', ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
     }
 }

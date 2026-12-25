@@ -124,12 +124,12 @@ class OfferPolicy
      */
     public function deleteReview(User $user, Offer $offer): Response
     {
-        $review = $offer->reviews()->with('booking.guestReview')->where('offer_reviews.user_id', $user->getKey())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first();
+        $review = $offer->reviews()->with('booking.givenGuestReview')->where('offer_reviews.user_id', $user->getKey())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first();
         if ($review === null) {
             return Response::denyAsNotFound();
         }
 
-        return $review->booking?->guestReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
+        return $review->booking?->givenGuestReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
     }
 
     /**

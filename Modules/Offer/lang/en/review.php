@@ -17,7 +17,11 @@ return [
     // Décision 2026-12-06-vente-arbitrages-audit.
     'not_for_sale' => 'Offers for sale cannot be reviewed.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
-    'edit_expired' => 'The period for editing your review has passed.',
+    'edit_expired' => 'The period for leaving your review is over.',
+    // Retiré par l'équipe (contrat 2026-12-25-moderation-et-delai-des-avis).
+    'removed' => 'Your review was removed by the team: you cannot leave another one for this stay.',
+    'removed_by_team' => 'Removed by the Stay team',
+    'view_booking' => 'View the booking',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Both reviews have been given: they can no longer be changed.',
     'own_offer' => 'You cannot review your own offer.',
@@ -29,6 +33,35 @@ return [
         'rating' => 'Rating',
         'comment' => 'Comment',
         'created_at' => 'Date',
+        // La page « Avis » et le retrait (contrat 2026-12-25-moderation-et-delai-des-avis).
+        'clients' => 'From guests',
+        'owners' => 'From advertisers',
+        'subject_offer' => 'Listing',
+        'subject_guest' => 'Rated guest',
+        'state' => 'State',
+        'pending' => 'Not public yet',
+        'public' => 'Public',
+        'removed' => 'Removed',
+        'country' => 'Country',
+        'from' => 'From',
+        'until' => 'Until',
+        'booking' => 'Booking',
+        'other' => 'The other review for this stay',
+        'none' => 'Not given',
+        'of_guest' => "Guest's review",
+        'of_owner' => "Advertiser's review",
+        'remove' => 'Remove',
+        'remove_help' => 'For a review that is insulting, false or reveals private information; never because it is negative. It will no longer be shown or count in the ratings. Its author is told and cannot leave another one.',
+        'reason' => 'Reason',
+        'reason_help' => 'Told to the author, with the rule.',
+        'note' => 'Message to the author',
+        'note_help' => 'Optional, added to their thread. Never say who complained.',
+        'removed_done' => 'Review removed.',
+        'restore' => 'Put back',
+        'restore_help' => 'The review and the rating return as they were, and its author is told.',
+        'restored_done' => 'Review put back.',
+        'removed_at' => 'Removed on',
+        'removed_by' => 'Removed by',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'The advertiser has already left their review: you will read it once yours is sent.',
@@ -54,8 +87,14 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} You can edit it for :count day, as long as the advertiser has not left theirs.|[2,*] You can edit it for :count days, as long as the advertiser has not left theirs.',
-        'until' => 'Editable until :date, as long as the advertiser has not left theirs.',
-        'owner' => 'Once sent, it can no longer be edited: both reviews are locked.',
+        'until' => 'You have until :date to leave and edit your review, as long as the other person has not left theirs.',
+        'last' => 'Once sent, it can no longer be changed: both reviews are final.',
+    ],
+    // Trois jours avant la date limite, au client.
+    'reminder' => [
+        'subject' => 'Last days to review “:offer”',
+        'body' => 'You have until :date to review your stay at “:offer” (:period).',
+        'sms' => ':app: you have until :date to review your stay at “:offer”.',
+        'sent' => ':count reminder(s) before the review deadline sent.',
     ],
 ];

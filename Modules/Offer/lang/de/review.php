@@ -17,7 +17,11 @@ return [
     // Décision 2026-12-06-vente-arbitrages-audit.
     'not_for_sale' => 'Angebote zum Verkauf können nicht bewertet werden.',
     // Décision 2026-12-02-avis-modifiable-14-jours.
-    'edit_expired' => 'Die Frist zum Ändern Ihrer Bewertung ist abgelaufen.',
+    'edit_expired' => 'Die Frist für Ihre Bewertung ist abgelaufen.',
+    // Retiré par l'équipe (contrat 2026-12-25-moderation-et-delai-des-avis).
+    'removed' => 'Ihre Bewertung wurde vom Team entfernt: Für diesen Aufenthalt können Sie keine weitere abgeben.',
+    'removed_by_team' => 'Vom Stay-Team entfernt',
+    'view_booking' => 'Buchung ansehen',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Beide Bewertungen sind abgegeben: sie können nicht mehr geändert werden.',
     'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',
@@ -29,6 +33,35 @@ return [
         'rating' => 'Bewertung',
         'comment' => 'Kommentar',
         'created_at' => 'Datum',
+        // La page « Avis » et le retrait (contrat 2026-12-25-moderation-et-delai-des-avis).
+        'clients' => 'Von Gästen',
+        'owners' => 'Von Anbietern',
+        'subject_offer' => 'Inserat',
+        'subject_guest' => 'Bewerteter Gast',
+        'state' => 'Status',
+        'pending' => 'Noch nicht öffentlich',
+        'public' => 'Öffentlich',
+        'removed' => 'Entfernt',
+        'country' => 'Land',
+        'from' => 'Von',
+        'until' => 'Bis',
+        'booking' => 'Buchung',
+        'other' => 'Die andere Bewertung zu diesem Aufenthalt',
+        'none' => 'Nicht abgegeben',
+        'of_guest' => 'Bewertung des Gastes',
+        'of_owner' => 'Bewertung des Anbieters',
+        'remove' => 'Entfernen',
+        'remove_help' => 'Für eine beleidigende oder falsche Bewertung oder eine, die private Informationen preisgibt; nie, weil sie negativ ist. Sie wird nicht mehr angezeigt und zählt nicht mehr in den Noten. Der Verfasser wird informiert und kann keine weitere abgeben.',
+        'reason' => 'Grund',
+        'reason_help' => 'Wird dem Verfasser mit der Regel mitgeteilt.',
+        'note' => 'Nachricht an den Verfasser',
+        'note_help' => 'Optional, wird in seiner Unterhaltung ergänzt. Sagen Sie nie, wer sich beschwert hat.',
+        'removed_done' => 'Bewertung entfernt.',
+        'restore' => 'Wiederherstellen',
+        'restore_help' => 'Bewertung und Note kehren unverändert zurück, und der Verfasser wird informiert.',
+        'restored_done' => 'Bewertung wiederhergestellt.',
+        'removed_at' => 'Entfernt am',
+        'removed_by' => 'Entfernt von',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'Der Anbieter hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',
@@ -54,8 +87,14 @@ return [
     ],
     // La règle, sous l'en-tête des panneaux de son avis (décision 2026-12-10-avis-photo-et-regle).
     'rule' => [
-        'create' => '{1} Sie können sie :count Tag lang bearbeiten, solange der Anbieter seine nicht abgegeben hat.|[2,*] Sie können sie :count Tage lang bearbeiten, solange der Anbieter seine nicht abgegeben hat.',
-        'until' => 'Bearbeitbar bis :date, solange der Anbieter seine nicht abgegeben hat.',
-        'owner' => 'Einmal gesendet, ist sie nicht mehr änderbar: Beide Bewertungen sind festgeschrieben.',
+        'until' => 'Sie können Ihre Bewertung bis zum :date abgeben und ändern, solange die andere Person ihre noch nicht abgegeben hat.',
+        'last' => 'Nach dem Absenden kann sie nicht mehr geändert werden: Beide Bewertungen sind endgültig.',
+    ],
+    // Trois jours avant la date limite, au client.
+    'reminder' => [
+        'subject' => 'Letzte Tage für Ihre Bewertung von „:offer“',
+        'body' => 'Sie können Ihren Aufenthalt in „:offer“ (:period) bis zum :date bewerten.',
+        'sms' => ':app: Sie können Ihren Aufenthalt in „:offer“ bis zum :date bewerten.',
+        'sent' => ':count Erinnerung(en) vor Ablauf der Bewertungsfrist gesendet.',
     ],
 ];

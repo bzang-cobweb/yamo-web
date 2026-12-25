@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-contrat-moderation-et-delai-des-avis.md
+
 # `2026-12-08` — L'avis d'un membre se publie après celui du propriétaire, ou au bout du délai
 
 Complète : 2026-12-08-avis-a-l-aveugle.md

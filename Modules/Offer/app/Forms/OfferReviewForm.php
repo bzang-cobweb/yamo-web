@@ -41,7 +41,7 @@ class OfferReviewForm extends Form
     /** `?record=` est le séjour : son avis, un par séjour (décision 2026-12-07-avis-par-sejour). */
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer', 'host', 'offerReview', 'guestReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer', 'host', 'offerReview', 'guestReview', 'givenOfferReview', 'givenGuestReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('review', $booking);
 
         $this->booking = $booking;
@@ -96,7 +96,7 @@ class OfferReviewForm extends Form
     /** Jusqu'à quand il se modifie (décision 2026-12-10-avis-photo-et-regle). */
     public function description(): ?string
     {
-        return $this->booking === null ? null : ReviewPanel::rule($this->review, owner: false);
+        return $this->booking === null ? null : ReviewPanel::rule($this->booking, owner: false);
     }
 
     /** L'action, « Donner / Modifier votre avis », dans la barre du panneau (décision 2026-12-10-avis-photo-et-regle). */

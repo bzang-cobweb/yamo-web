@@ -245,7 +245,7 @@ class ApplicationTest extends AuthFilamentTestCase
         app()->setLocale('fr');
 
         Livewire::test(EditSettings::class)
-            ->assertSeeInOrder(['Partenaires', 'Réservations', "Délai d'une annulation tardive", "Rappel à l'annonceur sans réponse", "Délai de modification d'un avis", 'Âge minimum'])
+            ->assertSeeInOrder(['Partenaires', 'Réservations', "Délai d'une annulation tardive", "Rappel à l'annonceur sans réponse", 'Délai pour donner un avis', 'Âge minimum'])
             ->fillForm(['cancel_notice_hours' => 24, 'answer_reminder_hours' => 36, 'review_edit_days' => 7])
             ->call('save')
             ->assertHasNoFormErrors();

@@ -213,13 +213,13 @@ class Setting extends Model
         return (int) (self::query()->oldest('id')->value('max_wishlists') ?? self::MAX_WISHLISTS_DEFAULT);
     }
 
-    /** Sans réglage, un avis reste modifiable 14 jours après sa publication (décision 2026-12-02-avis-modifiable-14-jours). */
-    public const REVIEW_EDIT_DAYS_DEFAULT = 14;
+    /** Sans réglage, un avis se donne et se modifie dans les 14 jours après la fin du séjour (contrat 2026-12-25-moderation-et-delai-des-avis). */
+    public const REVIEW_DAYS_DEFAULT = 14;
 
-    /** Le nombre de jours pendant lesquels un avis reste modifiable après sa publication, réglé dans le back-office. */
-    public static function reviewEditDays(): int
+    /** Le nombre de jours après la fin d'un séjour pour donner et modifier son avis, réglé dans le back-office. */
+    public static function reviewDays(): int
     {
-        return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_EDIT_DAYS_DEFAULT);
+        return (int) (self::query()->oldest('id')->value('review_edit_days') ?? self::REVIEW_DAYS_DEFAULT);
     }
 
     /** Sans réglage, une annulation est tardive à moins de 48 heures de l'arrivée (contrat 2026-12-25-annulation-tardive). */

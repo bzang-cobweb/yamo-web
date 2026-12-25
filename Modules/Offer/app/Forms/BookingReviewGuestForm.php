@@ -35,7 +35,7 @@ class BookingReviewGuestForm extends Form
 
     public function forRecord(string $key): static
     {
-        $booking = Booking::query()->with(['offer', 'user', 'guestReview', 'offerReview'])->whereKey($key)->first() ?? abort(404);
+        $booking = Booking::query()->with(['offer', 'user', 'guestReview', 'offerReview', 'givenOfferReview', 'givenGuestReview'])->whereKey($key)->first() ?? abort(404);
         Gate::forUser($this->user)->authorize('reviewGuest', $booking);
         $this->booking = $booking;
         $this->rating = $booking->guestReview;
@@ -91,7 +91,7 @@ class BookingReviewGuestForm extends Form
     /** Envoyé, il ne se modifie plus (décision 2026-12-10-avis-photo-et-regle). */
     public function description(): ?string
     {
-        return $this->booking === null ? null : ReviewPanel::rule($this->rating, owner: true);
+        return $this->booking === null ? null : ReviewPanel::rule($this->booking, owner: true);
     }
 
     /** Sous l'en-tête, tout à gauche (décision 2026-12-22-entete-a-gauche). */

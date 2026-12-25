@@ -158,6 +158,7 @@ class AuthServiceProvider extends ModuleServiceProvider
         // « Signalements » dans « Concerne » de « Messages », après les annonces et les partenaires, et son statut
         // (« mettre le type signalement dans concerne et ses statuts quand il est sélectionné »).
         $this->app->booted(fn () => self::reportsInMessages());
+        $this->app->booted(fn () => self::measuresInMessages());
 
         // Connexion API : 5 essais par minute pour un même identifiant (e-mail ou
         // numéro) depuis une même adresse ; à l'étape du mot de passe, pour un même défi.
@@ -194,6 +195,26 @@ class AuthServiceProvider extends ModuleServiceProvider
                     ],
                 ],
             ],
+        );
+    }
+
+    /**
+     * « Concerne » : « Équipe Stay », les fils que l'équipe ouvre avec un membre, un sujet par sorte (« le filtre concerne des messages
+     * doit proposer tous ces nouveaux fils », décision 2026-12-25-filtre-messages-equipe).
+     */
+    private static function measuresInMessages(): void
+    {
+        $ofKind = fn (?string $kind = null) => fn (Builder $query) => $query->where('conversations.subject_type', Conversation::typeOf(MemberMeasure::class))
+            ->where('conversations.topic', MemberMeasure::TOPIC)
+            ->when($kind !== null, fn (Builder $one) => $one->whereIn('conversations.subject_id', MemberMeasure::query()->select('id')->where('kind', $kind)));
+        ConversationListing::about(
+            'team',
+            fn (): string => (string) __('auth::measure.about', ['app' => (string) config('app.name')]),
+            $ofKind(),
+            collect(MemberMeasure::KINDS)->mapWithKeys(fn (string $kind): array => ['measure_'.$kind => [
+                'label' => fn (): string => (string) __('auth::measure.kinds.'.$kind),
+                'apply' => $ofKind($kind),
+            ]])->all(),
         );
     }
 

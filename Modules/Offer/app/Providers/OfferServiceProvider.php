@@ -2,11 +2,13 @@
 
 namespace Modules\Offer\Providers;
 
+use App\Models\Setting;
 use Bza\Form\Support\ContainsSearch;
 use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Contracts\EmptiesAccount;
 use Modules\Auth\Contracts\MemberModeration;
@@ -24,6 +26,7 @@ use Modules\Offer\Console\PurgeDeletedOffersCommand;
 use Modules\Offer\Console\RefreshReviewSummariesCommand;
 use Modules\Offer\Console\RemindAnswersCommand;
 use Modules\Offer\Console\RemindBookingsCommand;
+use Modules\Offer\Console\RemindReviewsCommand;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
 use Modules\Offer\Enums\BookingStatusEnum;
@@ -69,6 +72,7 @@ use Modules\Offer\Lists\WishlistListing;
 use Modules\Offer\Lists\WishlistOffersListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
 use Modules\Offer\Models\OfferQuestion;
@@ -128,7 +132,7 @@ class OfferServiceProvider extends ModuleServiceProvider
     public array $singletons = [DomainRegistry::class => DomainRegistry::class, BookingCache::class => BookingCache::class];
 
     /** @var list<class-string> */
-    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class, RemindAnswersCommand::class, PurgeDeletedOffersCommand::class];
+    protected array $commands = [CompleteBookingsCommand::class, ExpireBookingsCommand::class, InviteReviewsCommand::class, RemindReviewsCommand::class, RefreshReviewSummariesCommand::class, RemindBookingsCommand::class, RemindAnswersCommand::class, PurgeDeletedOffersCommand::class];
 
     public function boot(): void
     {
@@ -148,9 +152,18 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement).
         $this->app->bind(MemberModeration::class, OfferModerationService::class);
         MemberReport::resolveRelationUsing('offer', fn (MemberReport $report): BelongsTo => $report->belongsTo(Offer::class, 'offer_id'));
+        // Le séjour d'un avis retiré (contrat 2026-12-25-moderation-et-delai-des-avis).
+        MemberMeasure::resolveRelationUsing('booking', fn (MemberMeasure $measure): BelongsTo => $measure->belongsTo(Booking::class, 'booking_id'));
         MemberMeasure::resolveRelationUsing('offer', fn (MemberMeasure $measure): BelongsTo => $measure->belongsTo(Offer::class, 'offer_id')->withoutGlobalScopes()->withTrashed());
+        // Un autre délai pour les avis change lesquels sont publics : les notes suivent, en file.
+        Setting::updated(function (Setting $setting): void {
+            if ($setting->wasChanged('review_edit_days')) {
+                Artisan::queue(RefreshReviewSummariesCommand::class, ['--all' => true]);
+            }
+        });
         Gate::policy(OfferCategory::class, OfferCategoryPolicy::class);
         Gate::policy(OfferReview::class, OfferReviewPolicy::class);
+        Gate::policy(GuestReview::class, OfferReviewPolicy::class);
         Gate::policy(Booking::class, BookingPolicy::class);
         Gate::policy(Wishlist::class, WishlistPolicy::class);
         // La page d'un membre : un compte connecté que sa « Visibilité du profil » admet, sinon 404 (décisions
@@ -286,6 +299,9 @@ class OfferServiceProvider extends ModuleServiceProvider
                 ],
                 // « Question » après « Abonnement » (décision 2026-12-12-sujets-des-messages).
                 Conversation::TOPIC_QUESTION => ['label' => fn (): string => (string) __('conversation::list.topics.question'), 'apply' => $topic(Conversation::TOPIC_QUESTION, OfferQuestion::class)],
+                // Ce que l'équipe a décidé d'une annonce : désactivée, supprimée, un avertissement (décision
+                // 2026-12-25-filtre-messages-equipe) ; aussi dans « Équipe Stay », avec les autres.
+                'offer_measure' => ['label' => fn (): string => (string) __('auth::measure.about', ['app' => (string) config('app.name')]), 'apply' => $topic(MemberMeasure::TOPIC, MemberMeasure::class)],
             ],
         );
         // « Messages » de la barre de « Mes offres » : les conversations de toutes ses offres (décision

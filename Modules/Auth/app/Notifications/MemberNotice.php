@@ -30,6 +30,8 @@ final class MemberNotice extends Notification implements ShouldQueue
         public readonly bool $forced = false,
         /** Au-delà, le texte d'un SMS est coupé. */
         public readonly int $smsLimit = 140,
+        /** Par e-mail quelles que soient ses préférences, s'il a une adresse vérifiée ; par SMS selon elles. */
+        public readonly bool $alwaysMail = false,
     ) {
         $this->afterCommit();
     }
@@ -41,7 +43,10 @@ final class MemberNotice extends Notification implements ShouldQueue
             return [];
         }
         if (! $this->forced) {
-            return $notifiable->notificationChannels($this->group);
+            $channels = $notifiable->notificationChannels($this->group);
+            $mail = $this->alwaysMail && AuthChannels::email() && $notifiable->email !== null && $notifiable->email_verified_at !== null;
+
+            return $mail ? array_values(array_unique(['mail', ...$channels])) : $channels;
         }
 
         return match (true) {
@@ -60,7 +65,8 @@ final class MemberNotice extends Notification implements ShouldQueue
         foreach (preg_split("/\n{2,}/", $this->text) ?: [] as $paragraph) {
             $mail->line($paragraph);
         }
-        if (! $this->forced) {
+        // Sauf quand le texte n'est déjà que cette invitation à ouvrir l'app.
+        if (! $this->forced && $this->text !== (string) __('auth::measure.notify.see_messages')) {
             $mail->line((string) __('auth::measure.notify.open_app'));
         }
 

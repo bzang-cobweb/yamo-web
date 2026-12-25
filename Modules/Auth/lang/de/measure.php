@@ -2,10 +2,13 @@
 
 // Maßnahmen gegen ein Mitglied und ihre Verläufe (Vertrag 2026-12-21-mesures-d-un-signalement).
 return [
+    // « Concerne » de Messages (décision 2026-12-25-filtre-messages-equipe).
+    'about' => ':app-Team',
     'kinds' => [
         'warning' => 'Verwarnung',
         'offer_deactivated' => 'Inserat deaktiviert',
         'offer_deleted' => 'Inserat gelöscht',
+        'review_removed' => 'Bewertung entfernt',
         'suspended' => 'Konto gesperrt',
         'closed' => 'Konto geschlossen',
     ],
@@ -14,6 +17,8 @@ return [
         'offer_deactivated_ended' => 'Reaktiviert',
         'offer_deleted' => 'Gelöscht',
         'offer_deleted_ended' => 'Wiederhergestellt',
+        'review_removed' => 'Entfernt',
+        'review_removed_ended' => 'Wiederhergestellt',
         'suspended' => 'Gesperrt',
         'suspended_ended' => 'Reaktiviert',
         'closed' => 'Geschlossen',
@@ -55,6 +60,7 @@ return [
     'promotion_lost' => 'Seine Hervorhebung, bezahlt bis :date, ist verloren.',
     'promotion_lost_paused' => 'Seine Hervorhebung, pausiert während der Sperrung Ihres Kontos, ist verloren.',
     'ended' => [
+        'review_removed' => ['label' => 'Bewertung wiederhergestellt', 'text' => 'Ihre Bewertung zu :about zählt wieder, so wie Sie sie geschrieben haben.'],
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'published' => 'Ihr Inserat „:title“ ist wieder online.', 'draft' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist archiviert, wie zuvor.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Inserat wiederhergestellt', 'draft' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist archiviert.', 'deactivated' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es bleibt vom Team deaktiviert.'],
@@ -129,9 +135,26 @@ return [
         'warnings' => 'Verwarnungen',
         'closed_at' => 'Vom Team geschlossen am',
     ],
+    // Le fil d'un avis retiré (contrat 2026-12-25-moderation-et-delai-des-avis) ; `:about` : « Studio meublé », ou le client noté.
+    'review' => [
+        'subject' => 'Ihre Bewertung zu :about wurde entfernt',
+        // L'e-mail et le SMS, sous leur sujet.
+        'alert' => "Grund: :reason.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.\n\nWenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie uns in der App.",
+        'removed' => "Das Stay-Team hat Ihre Bewertung zu :about entfernt: „:reason“.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.",
+        'note' => 'Nachricht des Teams: :note',
+        'contest' => 'Wenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie hier.',
+        'rules' => [
+            'behavior' => 'Eine Bewertung bleibt respektvoll: keine Beleidigungen, Drohungen oder Diskriminierung.',
+            'fraud' => 'Eine Bewertung dient nicht dazu, zu täuschen oder Geld oder einen Vorteil zu erlangen.',
+            'inappropriate' => 'Eine Bewertung enthält nichts Schockierendes oder Illegales und keine privaten Informationen über andere.',
+            'false_info' => 'Eine Bewertung beschreibt Ihre eigene Erfahrung, ohne erfundene Tatsachen.',
+            'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
+        ],
+    ],
     'confirm_deletion' => 'Das Konto wird geschlossen und seine bevorstehenden Buchungen storniert.',
     'deactivated_offers' => 'Vom Team deaktivierte Inserate',
     'deleted_offers' => 'Vom Team gelöschte Inserate',
+    'removed_reviews' => 'Vom Team entfernte Bewertungen',
     'reactivate' => 'Reaktivieren',
     'reactivated' => 'Inserat reaktiviert.',
     'identifier_blocked' => 'Diese Kennung kann nicht verwendet werden. Bei Fragen schreiben Sie uns an :contact.',

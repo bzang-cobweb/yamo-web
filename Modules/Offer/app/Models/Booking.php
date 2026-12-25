@@ -59,6 +59,8 @@ use Modules\Offer\Services\BookingService;
  * @property BookingCancellationEnum|null $cancellation_reason qui a annulé et pourquoi ; vide avant le 25 décembre 2026
  * @property bool $cancelled_late annulée par un des deux à moins du délai du back-office, dit au moment d'annuler
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
+ * @property Carbon|null $review_reminded_at le rappel au client avant la date limite des avis
+ * @property Carbon|null $guest_review_reminded_at le même, à l'annonceur
  * @property Carbon|null $guest_review_invited_at l'invitation du propriétaire à noter le membre (décision 2026-12-07-invitations-avis-sejour)
  *                                                Sa copie de l'annonce (contrat 2026-12-23-supprimer-ou-archiver-une-annonce), lue par `listing()` :
  * @property int|null $host_id l'annonceur
@@ -75,7 +77,7 @@ use Modules\Offer\Services\BookingService;
  * @property-read Address|null $address
  * @property-read User $user
  */
-#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'cancellation_reason', 'cancelled_late', 'review_invited_at', 'guest_review_invited_at', 'reminded_at'])]
+#[Fillable(['reference', 'offer_id', 'user_id', 'type', 'check_in', 'check_out', 'guests', 'message', 'unit_price', 'total', 'discount', 'currency', 'status', 'refusal_message', 'acceptance_message', 'cancel_message', 'show_address', 'answered_at', 'cancelled_at', 'cancellation_reason', 'cancelled_late', 'review_invited_at', 'guest_review_invited_at', 'review_reminded_at', 'guest_review_reminded_at', 'reminded_at'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements Conversable
 {
@@ -152,6 +154,8 @@ class Booking extends Model implements Conversable
             'cancelled_late' => 'boolean',
             'review_invited_at' => 'datetime',
             'guest_review_invited_at' => 'datetime',
+            'review_reminded_at' => 'datetime',
+            'guest_review_reminded_at' => 'datetime',
             'answer_reminded_at' => 'datetime',
             'show_address' => 'boolean',
             'offer_price' => 'decimal:2',
@@ -177,6 +181,82 @@ class Booking extends Model implements Conversable
     public function guestReview(): HasOne
     {
         return $this->hasOne(GuestReview::class);
+    }
+
+    /**
+     * L'avis du client, même retiré par l'équipe : a-t-il déjà donné le sien (contrat 2026-12-25-moderation-et-delai-des-avis) ?
+     *
+     * @return HasOne<OfferReview, $this>
+     */
+    public function givenOfferReview(): HasOne
+    {
+        return $this->hasOne(OfferReview::class)->withRemoved();
+    }
+
+    /**
+     * L'avis de l'annonceur, même retiré par l'équipe.
+     *
+     * @return HasOne<GuestReview, $this>
+     */
+    public function givenGuestReview(): HasOne
+    {
+        return $this->hasOne(GuestReview::class)->withRemoved();
+    }
+
+    /** Son avis (`$owner` : celui de l'annonceur), même retiré ; `null` s'il ne l'a jamais donné. */
+    public function givenReview(bool $owner): OfferReview|GuestReview|null
+    {
+        return $owner ? $this->givenGuestReview : $this->givenOfferReview;
+    }
+
+    /** Le dernier jour pour donner ou modifier un avis sur ce séjour : le même pour les deux, compté depuis sa fin. */
+    public function reviewDeadline(): Carbon
+    {
+        return $this->lastDay()->copy()->startOfDay()->addDays(Setting::reviewDays());
+    }
+
+    /** La date limite des avis n'est pas passée ; elle compte encore. */
+    public function reviewsOpen(): bool
+    {
+        return $this->reviewDeadline()->greaterThanOrEqualTo(today());
+    }
+
+    /**
+     * Un avis peut-il encore être donné ou modifié (`$owner` : par l'annonceur, sinon par le client) ? Un séjour terminé, avant sa
+     * date limite, tant que les deux n'ont pas été donnés ; un avis retiré par l'équipe ne se redonne pas. La seule règle, pour
+     * l'app, l'API et les invitations ; les droits de la personne sont dans `BookingPolicy`.
+     */
+    public function canWriteReview(bool $owner): bool
+    {
+        if ($this->type !== BookingTypeEnum::STAY || ! $this->isCompleted() || ! $this->reviewsOpen()) {
+            return false;
+        }
+        $mine = $this->givenReview($owner);
+        if ($mine === null) {
+            return true;
+        }
+
+        return ! $mine->isRemoved() && $this->givenReview(! $owner) === null;
+    }
+
+    /** Pourquoi `canWriteReview` dit non, pour un séjour terminé. */
+    public function reviewClosedMessage(bool $owner): string
+    {
+        return (string) __(match (true) {
+            $this->givenReview($owner)?->isRemoved() === true => 'offer::review.removed',
+            $this->givenReview($owner) !== null && $this->givenReview(! $owner) !== null => 'offer::review.locked',
+            default => 'offer::review.edit_expired',
+        });
+    }
+
+    /**
+     * Les séjours dont la date limite des avis est passée.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeReviewsOver(Builder $query): void
+    {
+        $query->whereRaw(self::LAST_DAY.' < ?', [today()->subDays(Setting::reviewDays())->toDateString()]);
     }
 
     /**
@@ -572,10 +652,8 @@ class Booking extends Model implements Conversable
      */
     public function canInviteReview(): bool
     {
-        // Un séjour seulement (décision 2026-12-07-invitations-avis-sejour), sans son avis (décision 2026-12-07-avis-par-sejour).
-        return $this->type === BookingTypeEnum::STAY && $this->isCompleted()
-            // Déjà chargé par les listes : sans requête par carte.
-            && ! ($this->relationLoaded('offerReview') ? $this->offerReview !== null : $this->offerReview()->exists());
+        // Sans son avis, même retiré par l'équipe, et avant la date limite.
+        return $this->givenOfferReview === null && $this->canWriteReview(owner: false);
     }
 
     /**

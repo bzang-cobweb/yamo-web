@@ -75,7 +75,7 @@ remplacée par une image par défaut. Le lien « Voir l'annonce » n'apparaît q
 
 ## Les avis
 
-Un séjour terminé donne droit à un avis, quoi que soit devenue l'annonce. Voir [Les avis](avis.md).
+Un séjour terminé donne droit à un avis, jusqu'à la date limite, quoi que soit devenue l'annonce. Voir [Les avis](avis.md).
 
 ## L'effacement définitif
 

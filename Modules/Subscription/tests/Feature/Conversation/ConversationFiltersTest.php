@@ -121,7 +121,9 @@ class ConversationFiltersTest extends TestCase
         // Les sujets suivent « Concerne » : leurs options portent leur parent.
         $topic = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/lists/conversations')->json('data.filters'))->firstWhere('name', 'topic');
         $this->assertSame('about', $topic['depends_on']);
-        $this->assertSame(['offers', 'offers', 'offers', 'partners', 'partners'], array_column($topic['options'], 'parent'));
+        // « Équipe Stay » : un sujet par sorte de fil ouvert par l'équipe (décision 2026-12-25-filtre-messages-equipe).
+        $this->assertSame(['offers' => 4, 'partners' => 2, 'team' => 6], array_count_values(array_column($topic['options'], 'parent')));
+        $this->assertSame(['Annonce désactivée', 'Annonce supprimée', 'Avis retiré', 'Avertissement', 'Compte suspendu', 'Compte fermé'], array_values(array_column(array_filter($topic['options'], fn (array $option): bool => $option['parent'] === 'team'), 'label')));
     }
 
     /**

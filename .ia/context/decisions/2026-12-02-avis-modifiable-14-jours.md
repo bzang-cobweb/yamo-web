@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-25-contrat-moderation-et-delai-des-avis.md
+
 # `2026-12-02` — Un avis se modifie pendant 14 jours, puis il est figé
 
 - **Type** : décision

@@ -203,7 +203,9 @@ class MemberReport extends Model implements Conversable
     {
         // Même supprimée, ou d'un autre pays que celui affiché : le compte prévenu ne change pas en cours de fil.
         $offer = $about->getAttribute('offer_id') === null ? null : $about->offer()->withoutGlobalScopes()->first();
-        $id = $offer?->getAttribute('country_id') ?? $member?->country_id ?? $member?->phone_country_id;
+        // L'avis retiré : le pays de son séjour.
+        $stay = $about->getAttribute('booking_id') === null ? null : $about->getRelationValue('booking');
+        $id = $offer?->getAttribute('country_id') ?? $stay?->getAttribute('country_id') ?? $member?->country_id ?? $member?->phone_country_id;
 
         return $id === null ? null : (int) $id;
     }

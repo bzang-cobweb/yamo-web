@@ -2,10 +2,13 @@
 
 // Les mesures prises sur un membre et leurs fils (contrat 2026-12-21-mesures-d-un-signalement).
 return [
+    // « Concerne » de Messages (décision 2026-12-25-filtre-messages-equipe).
+    'about' => 'Équipe :app',
     'kinds' => [
         'warning' => 'Avertissement',
         'offer_deactivated' => 'Annonce désactivée',
         'offer_deleted' => 'Annonce supprimée',
+        'review_removed' => 'Avis retiré',
         'suspended' => 'Compte suspendu',
         'closed' => 'Compte fermé',
     ],
@@ -14,6 +17,8 @@ return [
         'offer_deactivated_ended' => 'Réactivée',
         'offer_deleted' => 'Supprimée',
         'offer_deleted_ended' => 'Restaurée',
+        'review_removed' => 'Retiré',
+        'review_removed_ended' => 'Remis',
         'suspended' => 'Suspendu',
         'suspended_ended' => 'Réactivé',
         'closed' => 'Fermé',
@@ -58,6 +63,7 @@ return [
     'promotion_lost_paused' => 'Sa mise en avant, en pause pendant la suspension de votre compte, est perdue.',
     // La fin d'une mesure.
     'ended' => [
+        'review_removed' => ['label' => 'Avis remis', 'text' => "Votre avis sur :about est de nouveau pris en compte, tel que vous l'aviez écrit."],
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'published' => 'Votre annonce « :title » est de nouveau en ligne.', 'draft' => 'Votre annonce « :title » a été réactivée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été réactivée. Elle est archivée, comme avant.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Annonce restaurée', 'draft' => 'Votre annonce « :title » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été restaurée. Elle est archivée.', 'deactivated' => "Votre annonce « :title » a été restaurée. Elle reste désactivée par l'équipe."],
@@ -134,9 +140,26 @@ return [
         'warnings' => 'Avertissements',
         'closed_at' => 'Fermé par l\'équipe le',
     ],
+    // Le fil d'un avis retiré (contrat 2026-12-25-moderation-et-delai-des-avis) ; `:about` : « Studio meublé », ou le client noté.
+    'review' => [
+        'subject' => 'Votre avis sur :about a été retiré',
+        // L'e-mail et le SMS, sous leur sujet.
+        'alert' => "Motif : :reason.\n\n:rule\n\nIl n'est plus visible et ne compte plus dans les notes. Vous ne pouvez pas en donner un autre pour ce séjour.\n\nSi vous pensez qu'il s'agit d'une erreur, répondez-nous dans l'app.",
+        'removed' => "L'équipe Stay a retiré votre avis sur :about : « :reason ».\n\n:rule\n\nIl n'est plus visible et ne compte plus dans les notes. Vous ne pouvez pas en donner un autre pour ce séjour.",
+        'note' => "Message de l'équipe : :note",
+        'contest' => "Si vous pensez qu'il s'agit d'une erreur, répondez ici.",
+        'rules' => [
+            'behavior' => "Un avis reste respectueux : pas d'insultes, de menaces ni de discrimination.",
+            'fraud' => "Un avis ne sert pas à tromper ni à obtenir de l'argent ou un avantage.",
+            'inappropriate' => 'Un avis ne contient ni propos choquant ou illégal, ni information privée sur une autre personne.',
+            'false_info' => 'Un avis raconte votre propre expérience, sans fait inventé.',
+            'other' => "Chaque membre s'engage à respecter les règles d'utilisation de Stay.",
+        ],
+    ],
     'confirm_deletion' => 'Le compte sera fermé et ses réservations à venir annulées.',
     'deactivated_offers' => 'Annonces désactivées par l\'équipe',
     'deleted_offers' => "Annonces supprimées par l'équipe",
+    'removed_reviews' => "Avis retirés par l'équipe",
     'reactivate' => 'Réactiver',
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',

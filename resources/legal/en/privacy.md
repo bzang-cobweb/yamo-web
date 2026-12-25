@@ -101,7 +101,7 @@ Offers and news: only if you have turned them on.
 - **Your verified member status**: it is displayed. Your identity document photos are never shown to other members.
 - **Your listings**: they are only visible to others if you are a verified member. The address of the housing is shown according to your choice (always, only after an accepted request, or never); before that, only the city and the neighbourhood are visible. You also choose whether or not to show the occupied dates.
 - **Your contact details** (phone, email): they are only shown to the other member once the request has been accepted.
-- **Your reviews**: they are published with your first name. Your country, region and city are only displayed if you have allowed it.
+- **Your reviews**: they are published with your username. Your country, region and city are only displayed if you have allowed it.
 - **Your home address and your emergency contact**: they are never shown to other members.
 
 ## 5. Who has access to your data

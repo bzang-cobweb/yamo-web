@@ -13,7 +13,6 @@ return [
     'save' => 'Bewertung veröffentlichen',
     'saved' => 'Bewertung gespeichert.',
     'not_completed' => 'Sie können den Gast bewerten, sobald die Buchung abgeschlossen ist.',
-    'edit_expired' => 'Ihre Bewertung kann nicht mehr geändert werden.',
     'notify' => [
         'subject' => 'Sie wurden nach „:offer“ bewertet',
         'body' => ':author hat Sie nach Ihrem Aufenthalt in „:offer“ (:period) mit :rating/5 bewertet.',
@@ -25,6 +24,12 @@ return [
         'body_hidden_visit' => ':author hat Sie nach Ihrer Besichtigung von „:offer“ (:period) bewertet. Geben Sie Ihre Bewertung ab, um sie zu lesen.',
         'sms_hidden' => ':app: :author hat Sie nach Ihrem Aufenthalt in „:offer“ bewertet. Geben Sie Ihre Bewertung in der App ab, um sie zu lesen.',
         'sms_hidden_visit' => ':app: :author hat Sie nach Ihrer Besichtigung von „:offer“ bewertet. Geben Sie Ihre Bewertung in der App ab, um sie zu lesen.',
+    ],
+    // Trois jours avant la date limite des avis, à l'annonceur.
+    'reminder' => [
+        'subject' => 'Letzte Tage, um :guest nach „:offer“ zu bewerten',
+        'body' => 'Sie können :guest nach dem Aufenthalt in „:offer“ (:period) bis zum :date bewerten.',
+        'sms' => ':app: Sie können :guest nach dem Aufenthalt in „:offer“ bis zum :date bewerten.',
     ],
     // L'invitation du propriétaire, le lendemain d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour).
     'invite' => [

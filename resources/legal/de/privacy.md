@@ -101,7 +101,7 @@ Angebote und Neuigkeiten: nur, wenn Sie sie aktiviert haben.
 - **Ihr Status als verifiziertes Mitglied**: Er wird angezeigt. Die Fotos Ihres Ausweisdokuments werden anderen Mitgliedern nie angezeigt.
 - **Ihre Inserate**: Sie sind für andere nur sichtbar, wenn Sie ein verifiziertes Mitglied sind. Die Adresse der Unterkunft wird nach Ihrer Wahl angezeigt (immer, erst nach einer angenommenen Anfrage oder nie); vorher sind nur die Stadt und das Viertel sichtbar. Sie entscheiden auch, ob die belegten Tage angezeigt werden.
 - **Ihre Kontaktdaten** (Telefon, E-Mail): Sie werden dem anderen Mitglied erst angezeigt, wenn die Anfrage angenommen wurde.
-- **Ihre Bewertungen**: Sie werden mit Ihrem Vornamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
+- **Ihre Bewertungen**: Sie werden mit Ihrem Benutzernamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
 - **Ihre Wohnadresse und Ihr Notfallkontakt**: Sie werden anderen Mitgliedern nie angezeigt.
 
 ## 5. Wer Zugriff auf Ihre Daten hat

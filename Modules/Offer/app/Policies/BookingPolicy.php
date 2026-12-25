@@ -111,14 +111,7 @@ class BookingPolicy
             return Response::deny(__('offer::review.not_completed'));
         }
 
-        $review = $booking->offerReview;
-
-        if ($review === null || $review->isEditable()) {
-            return Response::allow();
-        }
-
-        // Figé par l'avis du propriétaire, ou par le délai (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
-        return Response::deny(__($booking->guestReview !== null ? 'offer::review.locked' : 'offer::review.edit_expired'));
+        return $booking->canWriteReview(owner: false) ? Response::allow() : Response::deny($booking->reviewClosedMessage(owner: false));
     }
 
     /**
@@ -136,13 +129,7 @@ class BookingPolicy
             return Response::deny(__('offer::guest_review.not_completed'));
         }
 
-        $rating = $booking->guestReview;
-
-        if ($rating === null || $rating->isEditable()) {
-            return Response::allow();
-        }
-
-        return Response::deny(__($booking->offerReview !== null ? 'offer::review.locked' : 'offer::guest_review.edit_expired'));
+        return $booking->canWriteReview(owner: true) ? Response::allow() : Response::deny($booking->reviewClosedMessage(owner: true));
     }
 
     /**

@@ -51,7 +51,7 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
         $this->assertNull(Livewire::test(ReviewsRelationManager::class, ['ownerRecord' => $offer, 'pageClass' => EditOffer::class])->instance()->getTable()->getAction('create'));
     }
 
-    public function test_the_admin_role_filters_and_deletes_the_reviews_of_an_offer(): void
+    public function test_the_admin_role_filters_and_removes_the_reviews_of_an_offer(): void
     {
         $admin = User::factory()->create();
         $admin->assignRole(RoleEnum::ADMIN);
@@ -70,10 +70,15 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
             ->filterTable('rating', 1)
             ->assertCanSeeTableRecords([$bad])
             ->assertCanNotSeeTableRecords([$good])
-            ->callAction(TestAction::make('delete')->table($bad));
+            ->callAction(TestAction::make('removeReview')->table($bad), ['reason' => 'behavior'])
+            ->assertHasNoFormErrors()
+            // Retiré, il reste dans la liste de l'équipe (contrat 2026-12-25-moderation-et-delai-des-avis).
+            ->assertCanSeeTableRecords([$bad]);
 
-        $this->assertModelMissing($bad);
-        $this->assertModelExists($good);
+        $this->assertNull(OfferReview::query()->find($bad->getKey()));
+        $this->assertSame([1, '5.00'], [$offer->fresh()->reviews_count, $offer->fresh()->reviews_avg_rating]);
+        $this->assertSame('Avis (2)', ReviewsRelationManager::getTitle($offer, EditOffer::class));
+        $this->assertNull(Livewire::test(ReviewsRelationManager::class, ['ownerRecord' => $offer, 'pageClass' => EditOffer::class])->instance()->getTable()->getAction('delete'));
     }
 
     public function test_the_access_section_saves_status_featured_available_and_paid_dates(): void

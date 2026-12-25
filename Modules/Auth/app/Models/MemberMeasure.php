@@ -24,6 +24,7 @@ use Modules\Conversation\Services\ConversationService;
  * @property string $kind
  * @property int|null $report_id
  * @property int|null $offer_id
+ * @property int|null $booking_id le séjour d'un avis retiré
  * @property string|null $reason
  * @property int|null $created_by
  * @property Carbon|null $ended_at annonce réactivée ou restaurée, compte réactivé ou restauré
@@ -41,12 +42,18 @@ class MemberMeasure extends Model implements Conversable
     /** Supprimée par l'équipe (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe). */
     public const OFFER_DELETED = 'offer_deleted';
 
+    /** Un avis retiré par l'équipe, sur un séjour (contrat 2026-12-25-moderation-et-delai-des-avis). */
+    public const REVIEW_REMOVED = 'review_removed';
+
     public const SUSPENDED = 'suspended';
 
     /** Celles dont le fil accepte des messages, donc que l'équipe suit sur la fiche du compte. */
-    public const ANSWERABLE = [self::WARNING, self::OFFER_DEACTIVATED, self::OFFER_DELETED];
+    public const ANSWERABLE = [self::WARNING, self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED];
 
     public const CLOSED = 'closed';
+
+    /** Toutes, dans l'ordre du filtre « Concerne » de Messages. */
+    public const KINDS = [self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED, self::WARNING, self::SUSPENDED, self::CLOSED];
 
     /** Les lignes de son fil : la mesure (la règle enfreinte), le message de l'équipe, une réponse, sa fin. */
     public const EVENT_ISSUED = 'issued';
@@ -57,7 +64,7 @@ class MemberMeasure extends Model implements Conversable
 
     public const EVENT_ENDED = 'ended';
 
-    protected $fillable = ['user_id', 'kind', 'report_id', 'offer_id', 'reason', 'created_by', 'ended_at'];
+    protected $fillable = ['user_id', 'kind', 'report_id', 'offer_id', 'booking_id', 'reason', 'created_by', 'ended_at'];
 
     protected function casts(): array
     {
@@ -94,6 +101,14 @@ class MemberMeasure extends Model implements Conversable
         return $title ?: null;
     }
 
+    /** « Studio meublé · Séjour du 3 au 6 déc. 2026 », le séjour d'un avis retiré ; la relation `booking` vient du module Offer. */
+    public function stayLabel(): ?string
+    {
+        $booking = $this->booking_id === null ? null : $this->getRelationValue('booking');
+
+        return $booking === null ? null : $booking->offerTitle(app()->getLocale()).' · '.$booking->type->label().' '.$booking->period(app()->getLocale());
+    }
+
     /** « Avertissement », « Annonce désactivée », « Compte suspendu », « Compte fermé ». */
     public function kindLabel(?string $locale = null): string
     {
@@ -112,7 +127,7 @@ class MemberMeasure extends Model implements Conversable
      */
     public function pageTitle(): string
     {
-        if (! $this->isAboutOffer()) {
+        if (! $this->isAboutOffer() && $this->kind !== self::REVIEW_REMOVED) {
             return $this->kindLabel();
         }
 
@@ -122,13 +137,13 @@ class MemberMeasure extends Model implements Conversable
     /** Sous le titre de la page de son fil : l'annonce seule quand le motif est au titre ; sinon le motif. */
     public function pageSubtitle(): ?string
     {
-        return $this->isAboutOffer() ? $this->offerTitle() : $this->subtitle();
+        return $this->stayLabel() ?? ($this->isAboutOffer() ? $this->offerTitle() : $this->subtitle());
     }
 
     /** Sur sa carte : « <titre de l'annonce> · <motif> », ou le motif seul. */
     public function subtitle(): ?string
     {
-        return implode(' · ', array_filter([$this->offerTitle(), $this->reasonEnum()?->label()])) ?: null;
+        return implode(' · ', array_filter([$this->stayLabel() ?? $this->offerTitle(), $this->reasonEnum()?->label()])) ?: null;
     }
 
     /**

@@ -108,7 +108,7 @@ You alone are responsible for your listings.
 You can delete your listing, archive it or move it back to draft at any time, unless it has an accepted booking that has not ended.
 
 - Pending requests are then declined, and the members concerned are told.
-- Completed bookings stay in the history of both members, with their conversation and their reviews. A completed stay can still be reviewed.
+- Completed bookings stay in the history of both members, with their conversation and their reviews. A completed stay can still be reviewed, within the period described in section 9.
 - A deleted listing cannot be recovered from the app.
 
 Section 11 explains what happens to its pack and its promotion.
@@ -123,9 +123,13 @@ The agreements you make with another member (price, dates, deposit, inventory, e
 
 ## 9. Reviews and ratings
 
-After a stay, you can leave a review and a rating. The review is published with your first name. Your country, region and city are only displayed if you have allowed it.
+After a stay, you can leave a review and a rating. The review is published with your username. Your country, region and city are only displayed if you have allowed it.
 
 Your reviews must be honest and relate to your own experience. They must not contain insults, discriminatory remarks or private information about another person.
+
+The guest and the advertiser each have a limited period after the end of the stay to give and edit their review. The deadline is shown in the form. Your review becomes public once the other member has given theirs; neither can then be edited. If they do not give one, yours becomes public once the deadline has passed.
+
+:app may remove a review that breaks these rules, never because it is negative. You are then told, with the reason, and you can reply in your messages. A removed review no longer counts in the ratings, and you cannot give another one for the same stay.
 
 ## 10. Your public profile
 

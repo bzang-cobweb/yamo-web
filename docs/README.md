@@ -21,7 +21,8 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
   ce que lit l'autre membre.
 - [Les réservations d'un compte suspendu, et la consigne de paiement](reservations-compte-suspendu.md) — que deviennent les
   réservations d'un membre quand l'équipe suspend son compte, qui est prévenu, et que dit Stay des paiements entre membres ?
-- [Les avis](avis.md) — qui peut donner un avis après une réservation, quand, et qui le lit ?
+- [Les avis](avis.md) — qui peut donner un avis après une réservation, jusqu'à quand, qui le lit, et que se passe-t-il quand l'équipe en retire
+  un ?
 
 ## Membres et modération
 

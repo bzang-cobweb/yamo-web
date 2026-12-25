@@ -4,7 +4,6 @@ namespace Modules\Offer\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Auth\Models\MemberBlock;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingService;
@@ -36,25 +35,18 @@ class InviteReviewsCommand extends Command
             ->where('type', BookingTypeEnum::STAY)
             ->whereRaw("{$last} >= ?", [today()->subDays(self::WINDOW_DAYS)->toDateString()])
             ->where(fn (Builder $pending) => $pending->whereNull('review_invited_at')->orWhereNull('guest_review_invited_at'))
-            ->with(['offer', 'host', 'user', 'guestReview', 'offerReview'])
+            ->with(['offer', 'host', 'user', 'givenOfferReview', 'givenGuestReview'])
             ->orderBy('id')
             ->each(function (Booking $booking) use (&$reviews, &$ratings): void {
-                // L'un des deux comptes supprimé : plus personne à inviter, ni à noter.
-                if ($booking->user === null || $booking->user->trashed()) {
-                    return;
-                }
-
                 $bookingService = app(BookingService::class);
-                // Quel que soit l'état de l'annonce, même supprimée ou effacée ; pas quand l'avis serait refusé : annonceur
-                // suspendu, ou en blocage avec le client (contrat 2026-12-23-supprimer-ou-archiver-une-annonce).
-                if ($booking->host === null || ! $booking->host->hasPage() || MemberBlock::between((int) $booking->user_id, (int) $booking->host_id)) {
+                if (! $bookingService->canAskForReviews($booking)) {
                     return;
                 }
-                if ($booking->review_invited_at === null && $booking->offerReview === null) {
+                if ($booking->review_invited_at === null && $booking->canInviteReview()) {
                     $bookingService->inviteReview($booking);
                     $reviews++;
                 }
-                if ($booking->guest_review_invited_at === null && $booking->guestReview === null) {
+                if ($booking->guest_review_invited_at === null && $booking->givenGuestReview === null && $booking->canWriteReview(owner: true)) {
                     $bookingService->inviteGuestReview($booking);
                     $ratings++;
                 }

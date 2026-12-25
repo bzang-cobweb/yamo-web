@@ -108,7 +108,7 @@ Vous êtes seul responsable de vos annonces.
 Vous pouvez supprimer votre annonce, l'archiver ou la repasser en brouillon à tout moment, sauf si elle a une réservation acceptée qui n'est pas terminée.
 
 - Les demandes en attente sont alors refusées, et les membres concernés sont prévenus.
-- Les réservations terminées restent dans l'historique des deux membres, avec leur conversation et leurs avis. Un séjour terminé peut encore recevoir un avis.
+- Les réservations terminées restent dans l'historique des deux membres, avec leur conversation et leurs avis. Un séjour terminé peut encore recevoir un avis, dans le délai indiqué à la section 9.
 - Une annonce supprimée ne peut pas être récupérée depuis l'application.
 
 Ce que deviennent son pack et sa mise en avant est expliqué à la section 11.
@@ -123,9 +123,13 @@ Les accords que vous concluez avec un autre membre (prix, dates, caution, état 
 
 ## 9. Avis et notes
 
-Après un séjour, vous pouvez laisser un avis et une note. L'avis est publié avec votre prénom. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
+Après un séjour, vous pouvez laisser un avis et une note. L'avis est publié avec votre nom d'utilisateur. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
 
 Vos avis doivent être sincères et porter sur votre propre expérience. Ils ne doivent contenir ni insulte, ni propos discriminatoire, ni information privée sur une autre personne.
+
+Le client et l'annonceur ont chacun un délai après la fin du séjour pour donner leur avis et le modifier. La date limite est indiquée dans le formulaire. Votre avis devient public quand l'autre membre a donné le sien ; aucun des deux ne peut alors plus être modifié. S'il ne le donne pas, le vôtre devient public une fois la date limite passée.
+
+:app peut retirer un avis qui ne respecte pas ces règles, jamais parce qu'il est négatif. Vous en êtes alors prévenu, avec le motif, et vous pouvez répondre dans vos messages. Un avis retiré ne compte plus dans les notes, et vous ne pouvez pas en donner un autre pour le même séjour.
 
 ## 10. Votre profil public
 

@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\ConversationService;
@@ -499,6 +500,37 @@ class BookingService
         $owner = $booking->host;
         $owner?->notify(new GuestReviewInvitation($booking));
         $booking->forceFill(['guest_review_invited_at' => now()])->save();
+    }
+
+    /** « Derniers jours pour donner votre avis », au client (contrat 2026-12-25-moderation-et-delai-des-avis). */
+    public function remindReview(Booking $booking): void
+    {
+        $booking->user?->notify(new BookingReviewInvitation($booking, reminder: true));
+        $booking->forceFill(['review_reminded_at' => now()])->save();
+    }
+
+    /** Le même, à l'annonceur. */
+    public function remindGuestReview(Booking $booking): void
+    {
+        $booking->host?->notify(new GuestReviewInvitation($booking, reminder: true));
+        $booking->forceFill(['guest_review_reminded_at' => now()])->save();
+    }
+
+    /**
+     * Le système peut-il demander leur avis aux deux membres ? Pas quand il serait refusé : un compte supprimé, l'annonceur suspendu,
+     * ou les deux en blocage ; quel que soit l'état de l'annonce, même supprimée ou effacée (contrat
+     * 2026-12-23-supprimer-ou-archiver-une-annonce).
+     */
+    public function canAskForReviews(Booking $booking): bool
+    {
+        if ($booking->user === null || $booking->user->trashed()) {
+            return false;
+        }
+        if ($booking->host === null || ! $booking->host->hasPage()) {
+            return false;
+        }
+
+        return ! MemberBlock::between((int) $booking->user_id, (int) $booking->host_id);
     }
 
     /**

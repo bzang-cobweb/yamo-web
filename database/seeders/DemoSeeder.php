@@ -312,8 +312,8 @@ class DemoSeeder extends Seeder
         if ($older !== null) {
             $stay = $this->pastStay($member, $older, 60, 57, 'Trois nuits pour un rendez-vous à Douala.');
             if ($stay !== null) {
-                $stay->guestReview()->firstOrCreate([], ['user_id' => $older->user_id, 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
-                OfferReview::query()->firstOrCreate(['booking_id' => $stay->getKey()], ['user_id' => $member->getKey(), 'rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
+                $stay->givenGuestReview()->firstOrCreate([], ['user_id' => $older->user_id, 'rating' => 4.8, 'comment' => 'Très respectueuse des lieux, à recevoir de nouveau.']);
+                OfferReview::query()->withRemoved()->firstOrCreate(['booking_id' => $stay->getKey()], ['user_id' => $member->getKey(), 'rating' => 5, 'comment' => 'Accueil parfait, logement impeccable.']);
             }
         }
 
@@ -327,7 +327,7 @@ class DemoSeeder extends Seeder
             $this->invite($recent);
         }
         $rated = $this->pastStay($visitor(2), $mine, 40, 36, 'Quatre nuits pour le travail.');
-        $rated?->guestReview()->firstOrCreate([], ['user_id' => $member->getKey(), 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
+        $rated?->givenGuestReview()->firstOrCreate([], ['user_id' => $member->getKey(), 'rating' => 4.5, 'comment' => 'Ponctuel et soigneux.']);
     }
 
     /**
@@ -472,7 +472,7 @@ class DemoSeeder extends Seeder
                     // Un avis tient à son séjour (décision 2026-12-08-avis-offre-par-sejour) : un séjour terminé, posé
                     // sans notification, une semaine différente par visiteur.
                     $stay = $this->reviewedStay($reviewer, $offer, 120 + 10 * $number);
-                    OfferReview::query()->updateOrCreate(
+                    OfferReview::query()->withRemoved()->updateOrCreate(
                         ['booking_id' => $stay->getKey()],
                         ['user_id' => $reviewer->getKey(), 'rating' => $rating, 'comment' => $comment],
                     );

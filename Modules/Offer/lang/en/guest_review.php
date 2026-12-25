@@ -13,7 +13,6 @@ return [
     'save' => 'Post your review',
     'saved' => 'Rating saved.',
     'not_completed' => 'You can rate the guest once the booking is completed.',
-    'edit_expired' => 'Your rating can no longer be changed.',
     'notify' => [
         'subject' => 'You have been rated after “:offer”',
         'body' => ':author rated you :rating/5 after your stay at “:offer” (:period).',
@@ -25,6 +24,12 @@ return [
         'body_hidden_visit' => ':author reviewed you after your visit of “:offer” (:period). Leave yours to read it.',
         'sms_hidden' => ':app: :author reviewed you after your stay at “:offer”. Leave yours in the app to read it.',
         'sms_hidden_visit' => ':app: :author reviewed you after your visit of “:offer”. Leave yours in the app to read it.',
+    ],
+    // Trois jours avant la date limite des avis, à l'annonceur.
+    'reminder' => [
+        'subject' => 'Last days to rate :guest after “:offer”',
+        'body' => 'You have until :date to rate :guest after their stay at “:offer” (:period).',
+        'sms' => ':app: you have until :date to rate :guest after their stay at “:offer”.',
     ],
     // L'invitation du propriétaire, le lendemain d'un séjour terminé (décision 2026-12-07-invitations-avis-sejour).
     'invite' => [

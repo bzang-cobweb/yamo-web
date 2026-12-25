@@ -392,11 +392,11 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             ->where('user_id', $userId)
             ->where('type', BookingTypeEnum::STAY)
             ->completed()
-            ->with('offerReview')
+            ->with(['givenOfferReview', 'givenGuestReview'])
             ->orderByDesc('check_in')
             ->orderByDesc('id')
             ->get()
-            ->first(fn (Booking $stay): bool => $stay->offerReview === null || $stay->offerReview->isEditable());
+            ->first(fn (Booking $stay): bool => $stay->canWriteReview(owner: false));
     }
 
     /**

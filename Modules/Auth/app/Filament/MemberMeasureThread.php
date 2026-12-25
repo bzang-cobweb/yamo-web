@@ -28,15 +28,16 @@ final class MemberMeasureThread
      *
      * @param  Closure(mixed): Collection<int, MemberMeasure>  $measures
      * @param  Closure(mixed): string  $memberName
+     * @param  string  $ability  le droit demandé sur la fiche
      */
-    public static function action(Closure $measures, Closure $memberName): Action
+    public static function action(Closure $measures, Closure $memberName, string $ability = 'update'): Action
     {
         $unread = fn (mixed $record): int => (int) $measures($record)->sum(fn (MemberMeasure $measure): int => self::unread($measure));
         $action = Action::make('measureMessages')
             ->label(fn (mixed $record): string => TeamMessages::label((string) __('auth::report.thread.list'), $unread($record)))
             ->icon('heroicon-o-chat-bubble-left-right')
             ->color(fn (mixed $record): string => $unread($record) > 0 ? 'warning' : 'gray')
-            ->visible(fn (mixed $record): bool => $measures($record)->isNotEmpty() && (Auth::user()?->can('update', $record) ?? false))
+            ->visible(fn (mixed $record): bool => $measures($record)->isNotEmpty() && (Auth::user()?->can($ability, $record) ?? false))
             ->modalHeading(fn (mixed $record): string => __('auth::report.thread.list').' · '.$memberName($record))
             ->modalSubmitActionLabel(__('auth::report.thread.reply'))
             ->action(function (mixed $record, array $data) use ($measures): void {
