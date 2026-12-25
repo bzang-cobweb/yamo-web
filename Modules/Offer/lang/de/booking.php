@@ -493,7 +493,7 @@ return [
         'host' => ':name ist in der App nicht mehr erreichbar. Die Buchung für „:offer“ ist nicht storniert. Die Telefonnummer steht auf der Seite der Buchung.',
     ],
     'team_reachable' => ':name ist in der App wieder erreichbar. Die Buchung „:offer“ läuft normal weiter.',
-    'other_offers' => 'Andere Inserate ansehen: :region',
+    'other_offers' => 'Andere Inserate ansehen',
     // La consigne de paiement, au client.
     'payment' => ['label' => 'Zahlung', 'guest' => 'Zahlen Sie nichts, bevor Sie vor Ort sind.', 'form' => 'Zahlen Sie nichts, bevor Sie vor Ort sind. Jede Zahlung zwischen Mitgliedern erfolgt auf Ihr eigenes Risiko und verpflichtet :app nicht.', 'host' => 'Verlangen Sie keine Zahlung vor der Ankunft. Jede Zahlung zwischen Mitgliedern erfolgt auf Ihr eigenes Risiko und verpflichtet :app nicht.'],
     'conversation_step' => [

@@ -493,7 +493,7 @@ return [
         'host' => ':name can no longer be reached in the app. Their booking for “:offer” is not cancelled. Their phone number is on the booking page.',
     ],
     'team_reachable' => ':name can be reached in the app again. The booking “:offer” continues as normal.',
-    'other_offers' => 'See other listings: :region',
+    'other_offers' => 'See other listings',
     // La consigne de paiement, au client.
     'payment' => ['label' => 'Payment', 'guest' => 'Do not pay anything before you are there in person.', 'form' => 'Do not pay anything before you are there in person. Any payment between members is at your own risk and does not bind :app.', 'host' => 'Do not ask for any payment before arrival. Any payment between members is at your own risk and does not bind :app.'],
     'conversation_step' => [

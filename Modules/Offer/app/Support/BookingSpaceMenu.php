@@ -22,7 +22,6 @@ use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Lists\OfferBrowseListing;
 use Modules\Offer\Lists\OfferCardTitle;
-use Modules\Offer\Lists\OfferRegions;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingThreadDetailsService;
 
@@ -114,7 +113,7 @@ final class BookingSpaceMenu
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
-            'data' => [...$this->otherOffers($booking, $mine), ...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
+            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -206,20 +205,24 @@ final class BookingSpaceMenu
     }
 
     /**
-     * Au client d'une réservation qui n'a pas abouti sans que ce soit lui : les annonces de la même région et du même type, dans la recherche (contrat
-     * 2026-12-22-suspension-et-reservations, décision 2026-12-25-autres-annonces-si-l-annonceur-dit-non ; la recherche filtre par
-     * région, pas par ville).
+     * « Voir d'autres annonces », le bouton du bas, au client d'une réservation qui n'a pas abouti sans que ce soit lui : la recherche,
+     * dans la même région et pour le même type (décision 2026-12-25-autres-annonces-si-l-annonceur-dit-non ; elle filtre par région,
+     * pas par ville).
      *
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>|null
      */
-    private function otherOffers(Booking $booking, bool $mine): array
+    private function otherOffers(Booking $booking, bool $mine): ?array
     {
         $region = $booking->address?->region;
         if (! $mine || $region === null || ! $booking->isLostForGuest()) {
-            return [];
+            return null;
         }
 
-        return [['key' => 'other-offers', 'label' => (string) __('offer::booking.other_offers', ['region' => OfferRegions::name($region)]), 'list' => OfferBrowseListing::name(), 'filter' => ['region' => (string) $region->getKey(), ...(app(DomainRegistry::class)->require()->sameTypeFilters($booking->listing()))]]];
+        return [
+            'label' => (string) __('offer::booking.other_offers'),
+            'list' => OfferBrowseListing::name(),
+            'filter' => ['region' => (string) $region->getKey(), ...app(DomainRegistry::class)->require()->sameTypeFilters($booking->listing())],
+        ];
     }
 
     /**
@@ -635,7 +638,7 @@ final class BookingSpaceMenu
             // votre avis » ensuite ; avant, il note le client depuis le bloc « Votre avis » (décision
             // 2026-12-24-un-seul-bouton-d-avis).
             $invite = $owner && $booking->canInviteReview() ? $form((string) __('offer::booking.invite_review.button'), BookingInviteReviewForm::name()) : null;
-            $footer = $invite ?? $leave;
+            $footer = $invite ?? $leave ?? $this->otherOffers($booking, $mine);
         }
 
         // Pas de menu ⋮, ni chez le membre ni chez le propriétaire : « Voir l'offre » est dans l'en-tête, « Inviter à donner

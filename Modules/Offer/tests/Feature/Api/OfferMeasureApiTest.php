@@ -170,8 +170,8 @@ class OfferMeasureApiTest extends TestCase
         // Annulée par l'équipe : les annonces de la même région, pour le client.
         $region = $offer->address?->region;
         $page = $this->api($guest, 'GET', '/auth/me/menu/booking.'.$upcoming->getKey())->assertOk()->json('data');
-        $entry = collect($page['data'] ?? $page)->firstWhere('key', 'other-offers');
-        $region === null ? $this->assertNull($entry) : $this->assertSame(['offer.browse', ['region' => (string) $region->getKey()]], [$entry['list'], $entry['filter']]);
+        $entry = $page['footer'] ?? null;
+        $region === null ? $this->assertNull($entry) : $this->assertSame(['offer.browse', (string) $region->getKey()], [$entry['list'], $entry['filter']['region']]);
 
         // Son téléphone reste joignable depuis le séjour en cours, pas autrement.
         $this->api($guest, 'GET', '/members/'.$host->getKey())->assertNotFound();

@@ -8,4 +8,7 @@
 - **Tranché par** : humain, 2026-12-25 (« L'ajouter », puis « Même type »).
 - **Motif** : le client doit chercher ailleurs, parfois la veille de son arrivée.
 - **Portée** : `Booking::isLostForGuest()`, serveur seulement ; toutes les réservations, anciennes comprises.
+- **Complément du même jour** (« le mettre en bouton ? », « ok mais prévoir que le texte peut être long et passer sur 2 lignes selon la
+  langue ») : c'est le bouton du bas de la page, et non plus un lien en haut ; son texte ne dit plus la région. Dans l'app, un bouton du bas sait
+  ouvrir une liste et ses filtres, et tout bouton d'envoi met un texte long sur deux lignes, centré.
 - **Corollaires** : rien quand le client a annulé lui-même, rien chez l'annonceur.

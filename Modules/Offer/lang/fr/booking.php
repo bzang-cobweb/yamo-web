@@ -493,7 +493,7 @@ return [
         'host' => ':name n\'est plus joignable dans l\'app. Sa réservation pour « :offer » n\'est pas annulée. Son téléphone est sur la page de la réservation, sous « Client ».',
     ],
     'team_reachable' => ':name est de nouveau joignable dans l\'app. La réservation « :offer » continue normalement.',
-    'other_offers' => 'Voir d\'autres annonces : :region',
+    'other_offers' => 'Voir d\'autres annonces',
     // La consigne de paiement, au client.
     'payment' => ['label' => 'Paiement', 'guest' => 'Ne versez rien avant d\'être sur place.', 'form' => 'Ne versez rien avant d\'être sur place. Tout paiement entre membres est à vos risques et n\'engage pas :app.', 'host' => 'Ne demandez aucun paiement avant l\'arrivée. Tout paiement entre membres est à vos risques et n\'engage pas :app.'],
     'conversation_step' => [
