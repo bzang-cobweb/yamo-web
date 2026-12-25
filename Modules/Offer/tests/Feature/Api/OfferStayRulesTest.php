@@ -96,15 +96,15 @@ class OfferStayRulesTest extends TestCase
         $owner = $this->member();
         $offer = Offer::factory()->for($owner, 'user')->create(['status' => 'published', 'price' => '45000', 'details' => ['property_type' => 'studio', 'rental_type' => 'furnished']]);
         $field = collect($this->asUser($owner)->getJson('/api/v1/forms/offer.offer?record='.$offer->getKey())->assertOk()->json('data.fields'))->firstWhere('name', 'cancel_days');
-        $this->assertSame(["Règle d'annulation", true, '1'], [$field['label'], $field['required'], (string) $field['default']]);
+        $this->assertSame(['Annulation', true, '1'], [$field['label'], $field['required'], (string) $field['default']]);
 
         $page = fn (): array => collect(collect($this->asUser($owner)->getJson("/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.sections'))->firstWhere('key', 'facts')['rows'])->pluck('value', 'label')->all();
         $note = fn (): ?string => $this->asUser($this->member())->getJson('/api/v1/forms/offer.booking?record='.$offer->getKey())->assertOk()->json('data.description');
-        $this->assertSame("Jusqu'à 1 jour avant l'arrivée", $page()["Règle d'annulation"]);
+        $this->assertSame("Jusqu'à 1 jour avant l'arrivée", $page()['Annulation']);
         $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant l'arrivée ou la visite.", $note());
 
         $offer->update(['details' => [...$offer->details, 'cancel_days' => 5]]);
-        $this->assertSame("Jusqu'à 5 jours avant l'arrivée", $page()["Règle d'annulation"]);
+        $this->assertSame("Jusqu'à 5 jours avant l'arrivée", $page()['Annulation']);
         $this->assertSame("Vous pourrez annuler un séjour jusqu'à 5 jours avant l'arrivée, une visite jusqu'à 1 jour avant.", $note());
     }
 

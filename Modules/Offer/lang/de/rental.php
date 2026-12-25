@@ -76,7 +76,7 @@ return [
     'min_days' => 'Mindestaufenthalt',
     'min_days_help' => 'Leer lassen für 1 Tag.',
     // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
-    'cancel_days' => 'Stornierungsregel',
+    'cancel_days' => 'Stornierung',
     'cancel_days_help' => 'Bis wie viele Tage vor der Ankunft der Gast noch stornieren kann.',
     'cancel_days_value' => '{1} Bis 1 Tag vor der Ankunft|[2,*] Bis :count Tage vor der Ankunft',
     'deposit' => 'Kaution',

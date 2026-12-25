@@ -76,7 +76,7 @@ return [
     'min_days' => 'Minimum stay',
     'min_days_help' => 'Leave empty for 1 day.',
     // La règle d'annulation d'un séjour (décision 2026-12-25-regle-d-annulation-en-jours).
-    'cancel_days' => 'Cancellation rule',
+    'cancel_days' => 'Cancellation',
     'cancel_days_help' => 'How many days before arrival the guest can still cancel.',
     'cancel_days_value' => '{1} Until 1 day before arrival|[2,*] Until :count days before arrival',
     'deposit' => 'Deposit',
