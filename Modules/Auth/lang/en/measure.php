@@ -55,7 +55,7 @@ return [
     'promotion_lost' => 'Its promotion, paid until :date, is lost.',
     'promotion_lost_paused' => 'Its promotion, paused while your account is suspended, is lost.',
     'ended' => [
-        'offer_deactivated' => ['label' => 'Listing reactivated', 'text' => 'Your listing “:title” is online again.'],
+        'offer_deactivated' => ['label' => 'Listing reactivated', 'published' => 'Your listing “:title” is online again.', 'draft' => 'Your listing “:title” has been reactivated. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been reactivated. It is archived, as before.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Listing restored', 'draft' => 'Your listing “:title” has been restored. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been restored. It is archived.', 'deactivated' => 'Your listing “:title” has been restored. It remains deactivated by the team.'],
         'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack resumes where it stopped.|[2,*] Your packs resume where they stopped.'],
@@ -114,6 +114,12 @@ return [
         'bookings_accepted' => ':count accepted, not started',
         'bookings_pending' => ':count pending',
         'bookings_started' => '{1} :count booking under way or planned for today is kept.|[2,*] :count bookings under way or planned for today are kept.',
+        // La fenêtre « Réactiver » : le statut qu'elle retrouve.
+        'reactivate_as' => [
+            'published' => 'It will be published again, and the owner notified.',
+            'draft' => 'It will return as a draft: the owner, once notified, can publish it.',
+            'archived' => 'It will be archived again, as before it was deactivated, and the owner notified.',
+        ],
         'cancel_bookings' => 'Cancel its bookings',
         // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
         'cancel_bookings_back' => 'Back',

@@ -20,11 +20,12 @@ use Modules\Location\Models\Country;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Filament\Resources\OfferResource\Pages\EditOffer;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\OfferModerationService;
 use Modules\Offer\Support\OfferSpaceMenu;
 
 /**
  * « Réactiver » une annonce désactivée par l'équipe, au back-office (contrat 2026-12-21-mesures-d-un-signalement) : son
- * statut ne se change pas dans le formulaire ; « Réactiver » la republie et le dit dans le fil de la mesure.
+ * statut ne se change pas dans le formulaire ; « Réactiver » lui rend son statut d'avant et le dit dans le fil de la mesure.
  */
 class OfferReactivationTest extends AuthFilamentTestCase
 {
@@ -56,6 +57,58 @@ class OfferReactivationTest extends AuthFilamentTestCase
         $this->assertSame('Annonce réactivée', $measure->conversationStepLabel($measure->conversationFor()->messages()->reorder()->latest('created_at')->first()));
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])->assertActionHidden('reactivate');
         $this->assertSame(1, MemberMeasure::query()->count());
+    }
+
+    /** Décision 2026-12-25-reactivee-son-statut-d-avant : jamais mise en ligne sans l'accord de son annonceur. */
+    public function test_a_reactivated_offer_gets_its_former_status_back(): void
+    {
+        $cases = [
+            'published' => ['Elle sera de nouveau publiée', 'Votre annonce « Studio » est de nouveau en ligne.'],
+            'draft' => ['Elle reviendra en brouillon', 'Votre annonce « Studio » a été réactivée. Elle est en brouillon : vérifiez-la, puis publiez-la.'],
+            'archived' => ['Elle redeviendra archivée', 'Votre annonce « Studio » a été réactivée. Elle est archivée, comme avant.'],
+        ];
+        foreach ($cases as $status => [$window, $text]) {
+            [$offer] = $this->reportedOffer();
+            $offer->forceFill(['status' => $status])->save();
+            Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
+                ->callAction('deactivate', data: ['rule' => 'false_info'])->assertHasNoActionErrors()
+                ->mountAction('reactivate')->assertMountedActionModalSee($window)->callMountedAction()
+                ->assertFormSet(['status' => $status]);
+
+            $this->assertSame([$status, null], [$offer->fresh()->status->value, $offer->fresh()->status_before_deactivation], $status);
+            $measure = MemberMeasure::query()->where('offer_id', $offer->getKey())->sole();
+            $this->assertSame($text, $measure->conversationFor()->messages()->reorder()->latest('id')->first()->body);
+            Notification::assertSentTo($offer->user, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === 'Annonce réactivée');
+        }
+    }
+
+    public function test_an_unknown_former_status_gives_a_draft_and_deactivating_twice_keeps_the_first_one(): void
+    {
+        [$offer] = $this->reportedOffer();
+        $service = app(OfferModerationService::class);
+
+        $service->deactivate($offer, null);
+        $service->deactivate($offer, null);
+        $service->reactivate($offer);
+        $this->assertSame(OfferStatusEnum::PUBLISHED, $offer->fresh()->status);
+
+        // Désactivée avant que le statut soit retenu.
+        $offer->forceFill(['status' => 'deactivated'])->save();
+        $service->reactivate($offer);
+        $this->assertSame(OfferStatusEnum::DRAFT, $offer->fresh()->status);
+    }
+
+    public function test_the_drafts_of_a_closed_account_are_not_published_by_a_reactivation(): void
+    {
+        [$offer] = $this->reportedOffer();
+        $draft = Offer::factory()->create(['user_id' => $offer->user_id, 'status' => 'draft']);
+        $service = app(OfferModerationService::class);
+
+        $service->closeAccount($offer->user, null);
+        $this->assertSame(['deactivated', 'deactivated'], [$offer->fresh()->status->value, $draft->fresh()->status->value]);
+        $service->reactivate($offer->fresh());
+        $service->reactivate($draft->fresh());
+        $this->assertSame(['published', 'draft'], [$offer->fresh()->status->value, $draft->fresh()->status->value]);
     }
 
     public function test_the_team_deactivates_an_offer_without_a_report(): void

@@ -243,6 +243,7 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             'published_at' => 'datetime',
             // « Désactivée par l'équipe » (contrat 2026-12-21-mesures-d-un-signalement).
             'deactivated_at' => 'datetime',
+            'status_before_deactivation' => OfferStatusEnum::class,
             // Enregistrés et tenus à jour par ses avis (décision 2026-11-25-accueil-a-grande-echelle).
             'reviews_avg_rating' => 'decimal:2',
             'reviews_count' => 'integer',
@@ -736,6 +737,15 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public function isDeactivated(): bool
     {
         return $this->status === OfferStatusEnum::DEACTIVATED;
+    }
+
+    /**
+     * Ce que « Réactiver » lui rend : son statut d'avant ; inconnu (désactivée avant qu'il soit retenu), brouillon, comme une
+     * annonce restaurée (décision 2026-12-25-reactivee-son-statut-d-avant).
+     */
+    public function statusOnceReactivated(): OfferStatusEnum
+    {
+        return $this->status_before_deactivation ?? OfferStatusEnum::DRAFT;
     }
 
     /**

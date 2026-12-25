@@ -58,7 +58,7 @@ return [
     'promotion_lost_paused' => 'Sa mise en avant, en pause pendant la suspension de votre compte, est perdue.',
     // La fin d'une mesure.
     'ended' => [
-        'offer_deactivated' => ['label' => 'Annonce réactivée', 'text' => 'Votre annonce « :title » est de nouveau en ligne.'],
+        'offer_deactivated' => ['label' => 'Annonce réactivée', 'published' => 'Votre annonce « :title » est de nouveau en ligne.', 'draft' => 'Votre annonce « :title » a été réactivée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été réactivée. Elle est archivée, comme avant.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Annonce restaurée', 'draft' => 'Votre annonce « :title » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été restaurée. Elle est archivée.', 'deactivated' => "Votre annonce « :title » a été restaurée. Elle reste désactivée par l'équipe."],
         'suspended' => ['label' => 'Compte réactivé', 'text' => 'Votre compte est de nouveau actif. Merci de respecter les règles de Stay.', 'text_packs' => 'Votre compte est de nouveau actif. :packs Merci de respecter les règles de Stay.', 'packs' => '{1} Votre pack reprend là où il s\'était arrêté.|[2,*] Vos packs reprennent là où ils s\'étaient arrêtés.'],
@@ -119,6 +119,12 @@ return [
         'bookings_accepted' => '{1} :count acceptée pas commencée|[2,*] :count acceptées pas commencées',
         'bookings_pending' => ':count en attente',
         'bookings_started' => '{1} :count réservation commencée ou prévue aujourd\'hui est gardée.|[2,*] :count réservations commencées ou prévues aujourd\'hui sont gardées.',
+        // La fenêtre « Réactiver » : le statut qu'elle retrouve.
+        'reactivate_as' => [
+            'published' => 'Elle sera de nouveau publiée, et l\'annonceur prévenu.',
+            'draft' => 'Elle reviendra en brouillon : l\'annonceur, prévenu, pourra la publier.',
+            'archived' => 'Elle redeviendra archivée, comme avant sa désactivation, et l\'annonceur sera prévenu.',
+        ],
         'cancel_bookings' => 'Annuler ses réservations',
         // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
         'cancel_bookings_back' => 'Retour',

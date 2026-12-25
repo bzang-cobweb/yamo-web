@@ -32,6 +32,8 @@ final class OfferModerationService implements MemberModeration
     {
         DB::transaction(function () use ($offer, $by, $reportId): void {
             $offer->forceFill([
+                // Déjà désactivée : son statut d'avant ne se perd pas.
+                'status_before_deactivation' => $offer->isDeactivated() ? $offer->status_before_deactivation : $offer->status,
                 'status' => OfferStatusEnum::DEACTIVATED,
                 'deactivated_at' => now(),
                 'deactivated_by' => $by?->getKey(),
@@ -40,10 +42,10 @@ final class OfferModerationService implements MemberModeration
         });
     }
 
-    /** Réactivée par l'équipe : de nouveau publiée, dans les packs qu'elle a gardés. */
+    /** Réactivée par l'équipe : son statut d'avant, dans les packs qu'elle a gardés (décision 2026-12-25-reactivee-son-statut-d-avant). */
     public function reactivate(Offer $offer): void
     {
-        $offer->forceFill(['status' => OfferStatusEnum::PUBLISHED, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivated_report_id' => null])->save();
+        $offer->forceFill(['status' => $offer->statusOnceReactivated(), 'status_before_deactivation' => null, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivated_report_id' => null])->save();
     }
 
     /**

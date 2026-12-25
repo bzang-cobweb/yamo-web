@@ -55,7 +55,7 @@ return [
     'promotion_lost' => 'Seine Hervorhebung, bezahlt bis :date, ist verloren.',
     'promotion_lost_paused' => 'Seine Hervorhebung, pausiert während der Sperrung Ihres Kontos, ist verloren.',
     'ended' => [
-        'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'text' => 'Ihr Inserat „:title“ ist wieder online.'],
+        'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'published' => 'Ihr Inserat „:title“ ist wieder online.', 'draft' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist archiviert, wie zuvor.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Inserat wiederhergestellt', 'draft' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist archiviert.', 'deactivated' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es bleibt vom Team deaktiviert.'],
         'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket läuft dort weiter, wo es angehalten wurde.|[2,*] Ihre Pakete laufen dort weiter, wo sie angehalten wurden.'],
@@ -114,6 +114,12 @@ return [
         'bookings_accepted' => ':count angenommen, noch nicht begonnen',
         'bookings_pending' => ':count ausstehend',
         'bookings_started' => '{1} :count Buchung, die begonnen hat oder für heute geplant ist, bleibt bestehen.|[2,*] :count Buchungen, die begonnen haben oder für heute geplant sind, bleiben bestehen.',
+        // La fenêtre « Réactiver » : le statut qu'elle retrouve.
+        'reactivate_as' => [
+            'published' => 'Es wird wieder veröffentlicht, und der Inserent wird benachrichtigt.',
+            'draft' => 'Es wird wieder zum Entwurf: Der Inserent wird benachrichtigt und kann es veröffentlichen.',
+            'archived' => 'Es wird wieder archiviert, wie vor der Deaktivierung, und der Inserent wird benachrichtigt.',
+        ],
         'cancel_bookings' => 'Seine Buchungen stornieren',
         // Fermer la confirmation : « Annuler » se confondrait avec l'annulation elle-même.
         'cancel_bookings_back' => 'Zurück',

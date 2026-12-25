@@ -35,6 +35,8 @@ ouvertes, puis un choix s'il y en a qui n'ont pas commencé. Sans réservation o
 - **L'annonceur** le lit dans le fil de la désactivation. Dans celui de chaque réservation annulée, il lit un texte écrit pour lui, dans sa
   langue, et non le message du client.
 - Une réservation annulée ne revient pas si l'annonce est réactivée.
+- **« Réactiver » rend à l'annonce son statut d'avant** : publiée, brouillon ou archivée. La fenêtre le dit à l'équipe, le fil à
+  l'annonceur. Désactivée avant le 25 décembre 2026, son statut d'avant n'est pas connu : elle revient en brouillon.
 
 ## Supprimée ou restaurée par l'équipe
 

@@ -112,7 +112,7 @@ class OfferMeasureApiTest extends TestCase
 
         // L'équipe la réactive : publiée, toujours à la une, et le fil le dit.
         app(OfferModerationService::class)->reactivate($offer);
-        app(MemberMeasureService::class)->offerReactivated((int) $offer->getKey());
+        app(MemberMeasureService::class)->offerReactivated((int) $offer->getKey(), $offer->status->value);
         $offer->refresh();
         $this->assertSame([OfferStatusEnum::PUBLISHED, $pack->getKey(), true], [$offer->status, $offer->featured_pack_id, $offer->isFeatured()]);
         $page = $this->api($host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertOk()->json('data');

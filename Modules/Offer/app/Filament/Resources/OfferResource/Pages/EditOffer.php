@@ -48,10 +48,11 @@ class EditOffer extends EditRecord
                 ->color('success')
                 ->visible(fn (Offer $record): bool => $record->isDeactivated() && ! $record->trashed() && (Auth::user()?->can('update', $record) ?? false))
                 ->requiresConfirmation()
+                ->modalDescription(fn (Offer $record): string => (string) __('auth::measure.admin.reactivate_as.'.$record->statusOnceReactivated()->value))
                 ->action(function (Offer $record): void {
                     DB::transaction(function () use ($record): void {
                         app(OfferModerationService::class)->reactivate($record);
-                        app(MemberMeasureService::class)->offerReactivated((int) $record->getKey());
+                        app(MemberMeasureService::class)->offerReactivated((int) $record->getKey(), $record->status->value);
                     });
                     $this->refreshFormData(['status']);
                     Notification::make()->success()->title(__('auth::measure.reactivated'))->send();

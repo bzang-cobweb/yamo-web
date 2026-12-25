@@ -144,10 +144,13 @@ final class MemberMeasureService
     }
 
     /** L'annonce réactivée par l'équipe : la fin de sa mesure dans le même fil, et une alerte selon ses préférences. */
-    public function offerReactivated(int $offerId): void
+    public function offerReactivated(int $offerId, string $status): void
     {
         MemberMeasure::query()->where('offer_id', $offerId)->where('kind', MemberMeasure::OFFER_DEACTIVATED)->whereNull('ended_at')
-            ->each(fn (MemberMeasure $measure) => $this->end($measure));
+            ->each(function (MemberMeasure $measure) use ($status): void {
+                $locale = $measure->user?->preferredLocale();
+                $this->end($measure, (string) __('auth::measure.ended.offer_deactivated.'.$status, ['title' => (string) $measure->offerTitle($locale)], $locale));
+            });
     }
 
     /**
