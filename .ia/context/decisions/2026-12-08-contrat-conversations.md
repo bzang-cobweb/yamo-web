@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-fil-de-reservation-toujours-ouvert.md
+
 # `2026-12-08` — Contrat du chantier « Conversations séparées des notifications », validé
 
 - **Type** : décision

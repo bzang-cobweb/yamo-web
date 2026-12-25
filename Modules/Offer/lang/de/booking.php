@@ -67,8 +67,8 @@ return [
     'review_cta' => 'Bewertung abgeben',
     'expired' => 'Diese Buchung ist abgelaufen: ihr Datum ist vorbei.',
     'not_cancellable' => 'Diese Buchung kann nicht mehr storniert werden.',
-    // Tardive, ou par l'annonceur : son étape dans le fil et sa page (contrat 2026-12-25-annulation-tardive).
-    'cancellation' => ['label' => 'Stornierung', 'late' => 'Kurzfristige Stornierung', 'host' => 'Vom Anbieter storniert', 'host_late' => 'Kurzfristige Stornierung durch den Anbieter'],
+    // Sur la fiche du back-office, annulée tardivement (contrat 2026-12-25-annulation-tardive).
+    'cancellation' => ['late' => 'Kurzfristige Stornierung'],
     // Qui a annulé, au back-office (`BookingCancellationEnum`).
     'cancellation_reasons' => [
         'guest' => 'Durch den Gast',

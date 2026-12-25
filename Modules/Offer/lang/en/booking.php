@@ -67,8 +67,8 @@ return [
     'review_cta' => 'Leave a review',
     'expired' => 'This booking has expired: its date has passed.',
     'not_cancellable' => 'This booking can no longer be cancelled.',
-    // Tardive, ou par l'annonceur : son étape dans le fil et sa page (contrat 2026-12-25-annulation-tardive).
-    'cancellation' => ['label' => 'Cancellation', 'late' => 'Late cancellation', 'host' => 'Cancelled by the advertiser', 'host_late' => 'Late cancellation by the advertiser'],
+    // Sur la fiche du back-office, annulée tardivement (contrat 2026-12-25-annulation-tardive).
+    'cancellation' => ['late' => 'Late cancellation'],
     // Qui a annulé, au back-office (`BookingCancellationEnum`).
     'cancellation_reasons' => [
         'guest' => 'By the guest',

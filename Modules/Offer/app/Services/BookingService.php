@@ -390,8 +390,7 @@ class BookingService
                 'cancellation_reason' => $reason, 'cancelled_late' => $late,
             ])->save();
             if ($about === null) {
-                $data = array_filter(['by' => $byHost ? $reason->value : null, 'late' => $late]);
-                $this->step($booking, $byHost ? $booking->host : $booking->user, $reason->step(), $message, $data === [] ? null : $data);
+                $this->step($booking, $byHost ? $booking->host : $booking->user, $reason->step(), $message);
             } else {
                 $other = $booking->otherThan($about);
                 $this->step($booking, null, $reason->step(), $this->notifier->cancellationText($booking, $about, $reason, $accepted), ['about' => (int) $about->getKey(), 'reason' => $reason->value], $other === null ? [] : [$other]);

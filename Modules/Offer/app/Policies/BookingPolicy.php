@@ -190,8 +190,7 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        // Plus d'écriture dans une demande close : refusée, annulée, expirée, terminée (décision
-        // 2026-12-08-contrat-conversations, question 1 ; amendement E).
+        // Son fil reste ouvert, sauf exceptions (décision 2026-12-25-fil-de-reservation-toujours-ouvert).
         return $booking->acceptsMessages(Conversation::TOPIC_BOOKING) ? Response::allow() : Response::deny(__('conversation::message.closed'));
     }
 }

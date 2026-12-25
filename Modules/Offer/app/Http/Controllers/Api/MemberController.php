@@ -11,7 +11,6 @@ use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
-use Modules\Conversation\Models\Conversation;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
@@ -38,10 +37,10 @@ class MemberController
         abort_if(! $member->hasPage() && ! $staying && ! ($viewer instanceof User && $viewer->is($member)), 404);
         $locale = $viewer instanceof User ? $viewer->preferredLocale() : app()->getLocale();
         // Un blocage (contrat 2026-12-20-bloquer-un-membre), sauf ouvert depuis une réservation entre eux encore en cours (en
-        // attente, ou acceptée et pas terminée : son fil est ouvert), qui continue ; terminée, refusée, annulée ou expirée, le
+        // attente, ou acceptée et pas terminée), qui continue ; terminée, refusée, annulée ou expirée, le
         // blocage s'applique (« dans une réservation terminée ou refusée on affiche toujours le membre bloqué »). Bloqué par
         // ce membre, sa page ne s'ouvre plus, comme un compte suspendu ; l'ayant bloqué, le minimum.
-        $ongoing = $booking !== null && $booking->acceptsMessages(Conversation::TOPIC_BOOKING);
+        $ongoing = $booking !== null && $booking->isOngoing();
         $blocks = $viewer instanceof User && ! $ongoing && ! $viewer->is($member);
         abort_if($blocks && MemberBlock::has((int) $member->getKey(), (int) $viewer->getKey()), 404);
         // Bloqué par ce compte : depuis une réservation entre eux aussi, le lien du bas dit « Débloquer ».

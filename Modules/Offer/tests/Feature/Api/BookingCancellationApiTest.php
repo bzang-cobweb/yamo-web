@@ -98,7 +98,7 @@ class BookingCancellationApiTest extends TestCase
         $step = $conversation->messages()->where('event', 'cancelled')->sole();
         app()->setLocale('fr');
 
-        return $booking->conversationStepLabel($step);
+        return (string) $booking->conversationStepText($step, $reader);
     }
 
     /** La pastille en haut du fil, ce que l'app affiche vraiment. */
@@ -155,9 +155,8 @@ class BookingCancellationApiTest extends TestCase
         $this->cancel($this->guest, $later)->assertNoContent();
         $sent = $this->sent($this->host);
         $this->assertStringNotContainsStringIgnoringCase('tardive', implode(' ', $sent));
-        $this->assertSame('Réservation de séjour annulée', $this->step($later, $this->host));
+        $this->assertSame("Réservation de séjour annulée.\nEmpêchement.", $this->step($later, $this->host));
         $this->assertStringContainsString('"Annulée"', $this->badge($later, $this->host));
-        $this->assertNotContains('cancellation', array_column($this->page($later->refresh(), $this->host)['data'], 'key'));
 
         Notification::fake();
         $this->cancel($this->guest, $soon)->assertNoContent();
@@ -166,10 +165,12 @@ class BookingCancellationApiTest extends TestCase
         $this->assertStringStartsWith('Annulation tardive. '.$this->guest->display_name.' a annulé', $sent['text']);
         $this->assertStringStartsWith(config('app.name').' : Annulation tardive. '.$this->guest->display_name.' a annulé', $sent['sms']);
         foreach ([$this->host, $this->guest] as $reader) {
-            $this->assertSame('Annulation tardive', $this->step($soon, $reader));
-            $this->assertStringContainsString('"Annulation tardive"', $this->badge($soon, $reader));
+            // Le fil dit l'annulation et son motif, pas que c'est tardif (l'humain, 2026-12-25).
+            $this->assertSame("Réservation de séjour annulée.\nEmpêchement.", $this->step($soon, $reader));
+            $this->assertStringContainsString('"Annulée"', $this->badge($soon, $reader));
             $page = $this->page($soon->refresh(), $reader);
-            $this->assertSame('Annulation tardive', collect($page['data'])->firstWhere('key', 'cancellation')['description']);
+            // La page ne dit rien de plus que son statut (« enlever le bloc annulation », l'humain, 2026-12-25).
+            $this->assertNotContains('cancellation', array_column($page['data'], 'key'));
             // Le statut, lui, reste « Annulée ».
             $this->assertSame('Annulée', $page['header']['image_tag']['label']);
         }
@@ -199,15 +200,14 @@ class BookingCancellationApiTest extends TestCase
         $this->assertStringContainsString("Fuite d'eau.", $sent['all']);
         $this->assertStringNotContainsStringIgnoringCase('tardive', implode(' ', $sent));
         Notification::assertNotSentTo($this->host, BookingRequestCancelled::class);
-        $this->assertSame("Annulée par l'annonceur", $this->step($later, $this->guest));
-        $this->assertStringContainsString("Annulée par l'annonceur", $this->badge($later, $this->guest));
-        $this->assertSame("Annulée par l'annonceur", collect($this->page($later->refresh(), $this->guest)['data'])->firstWhere('key', 'cancellation')['description']);
+        $this->assertSame("Réservation de séjour annulée.\nFuite d'eau.", $this->step($later, $this->guest));
+        $this->assertStringContainsString('"Annulée"', $this->badge($later, $this->guest));
 
         Notification::fake();
         $this->cancel($this->host, $soon)->assertNoContent();
         $sent = $this->sent($this->guest);
         $this->assertStringStartsWith('Ne versez rien. Annulation tardive. '.$this->host->display_name, $sent['text']);
-        $this->assertSame("Annulation tardive par l'annonceur", $this->step($soon, $this->guest));
+        $this->assertSame("Réservation de séjour annulée.\nEmpêchement.", $this->step($soon, $this->guest));
     }
 
     public function test_the_host_refuses_a_pending_request_and_strangers_see_nothing(): void
@@ -244,7 +244,6 @@ class BookingCancellationApiTest extends TestCase
         app(BookingService::class)->cancelForOffer($booking);
 
         $this->assertSame([BookingCancellationEnum::OFFER_DEACTIVATED, false], [$booking->refresh()->cancellation_reason, $booking->cancelled_late]);
-        $this->assertNull($booking->cancellationNote());
     }
 
     #[DataProvider('members')]

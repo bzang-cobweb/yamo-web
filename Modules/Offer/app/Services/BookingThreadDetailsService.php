@@ -119,10 +119,7 @@ class BookingThreadDetailsService
         // et les dates, puis les voyageurs et le prix à l'unité ; pour les deux parties.
         // Le statut seul (décision 2026-12-04-encadre-statut-seul) : les dates, les voyageurs et le prix sont dans « Info ».
         if ($booking !== null && ($mine || $hosting)) {
-            // Annulée tardivement, ou par l'annonceur : la pastille le dit, l'app n'affichant pas le nom des étapes (contrat
-            // 2026-12-25-annulation-tardive).
-            $tag = $booking->statusTag();
-            $data['boxes'] = StatusBox::prepend([...$tag, 'label' => $booking->cancellationNote() ?? $tag['label']], $data['boxes'] ?? []);
+            $data['boxes'] = StatusBox::prepend($booking->statusTag(), $data['boxes'] ?? []);
         }
 
         // Les boutons : « Écrire » seulement (décision 2026-12-07-page-demande).
@@ -133,8 +130,8 @@ class BookingThreadDetailsService
 
         // La discussion ne garde que « Écrire » : les décisions se prennent sur la page de la demande, ouverte par
         // « Voir la demande » du menu ⋮ (décision 2026-12-07-page-demande).
-        // Terminée : plus d'« Écrire » (décision 2026-12-08-notification-terminee-sans-ecrire).
-        if ($booking !== null && ($mine || $hosting) && ! $booking->isCompleted()) {
+        // Terminée aussi (décision 2026-12-25-fil-de-reservation-toujours-ouvert) ; `ConversationPage` le retire d'un fil fermé.
+        if ($booking !== null && ($mine || $hosting)) {
             $data['link'] = BookingMessageForm::link($booking);
             $data['link_label'] = __('offer::booking.message.write');
             $menu[] = ['key' => 'booking', 'label' => (string) __('offer::booking.space.open'), 'link' => BookingSpaceMenu::link($booking), 'record' => null, 'empty' => null];

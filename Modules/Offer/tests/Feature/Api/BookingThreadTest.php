@@ -120,7 +120,7 @@ class BookingThreadTest extends TestCase
             // Les deux côtés, de la plus ancienne étape à la plus récente.
             $this->assertSame($expected, array_column($history, 'label'));
             $this->assertSame([(string) $this->guest->getKey(), (string) $this->owner->getKey(), (string) $this->guest->getKey()], array_column(array_column($history, 'actor'), 'id'));
-            $this->assertSame(['Bonjour !', null, null], array_column($history, 'message'));
+            $this->assertSame(['Bonjour !', null, 'Réservation de séjour annulée'], array_column($history, 'message'));
             $this->assertSame(array_column($history, 'created_at'), collect($history)->pluck('created_at')->sort()->values()->all());
         }
     }
@@ -762,9 +762,9 @@ class BookingThreadTest extends TestCase
         $this->assertArrayNotHasKey('secondary', $footer($this->owner));
         $past = collect($this->api($this->owner, 'GET', '/lists/offer.bookings.received?filter[period]=past')->assertOk()->json('data.items'))->firstWhere('id', (string) $booking->getKey());
         $this->assertSame([[], ['Terminée']], [array_column($past['actions'] ?? [], 'label'), array_column($past['counters'], 'label')]);
-        // Terminée : plus d'« Écrire » sur la page de sa conversation (décision 2026-12-08-notification-terminee-sans-ecrire).
-        $this->assertSame([null, null], [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
-        $this->assertSame([null, null], [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);
+        // Terminée : on écrit toujours (décision 2026-12-25-fil-de-reservation-toujours-ouvert).
+        $this->assertSame($write, [$thread($this->guest)['link'], $thread($this->guest)['link_label']]);
+        $this->assertSame($write, [$thread($this->owner)['link'], $thread($this->owner)['link_label']]);
         // Le membre n'a pas de menu ⋮ (décision 2026-12-08-page-demande-membre-sans-menu).
         $this->assertSame([], $space($this->guest)['menu']);
         $guestBlock = collect($space($this->guest)['data'])->firstWhere('key', 'review');

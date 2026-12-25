@@ -40,8 +40,9 @@ Le blocage vaut **dans les deux sens** : l'un a bloqué l'autre, et ni l'un ni l
 
 ### Ce qui ne change pas
 
-- **Les réservations déjà faites continuent**, quel que soit leur état, avec leur fil de messages : un séjour en cours
-  doit pouvoir se dérouler. Ouvert depuis une de leurs réservations **encore en cours** (en attente, ou acceptée et pas
+- **Les réservations encore en cours continuent**, avec leur fil de messages : un séjour en cours doit pouvoir se
+  dérouler. Une fois la réservation terminée, refusée, annulée ou expirée, on n'écrit plus dans son fil tant que le blocage
+  dure. Ouvert depuis une de leurs réservations **encore en cours** (en attente, ou acceptée et pas
   terminée), le panneau de l'autre reste normal, téléphone compris, mais sans « Voir le profil » ; terminée, refusée, annulée ou expirée, le blocage
   s'applique aussi depuis elle.
 - Les avis déjà laissés restent.

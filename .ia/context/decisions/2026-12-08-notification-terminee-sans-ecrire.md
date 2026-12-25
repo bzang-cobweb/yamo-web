@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-25-fil-de-reservation-toujours-ouvert.md
+
 # `2026-12-08` — Notification d'une demande terminée : plus de bouton « Écrire »
 
 - **Type** : décision

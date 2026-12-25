@@ -5,6 +5,7 @@ namespace Modules\Offer\Tests\Feature\Conversation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
@@ -12,6 +13,7 @@ use Modules\Conversation\Notifications\MessageReceived;
 use Modules\Conversation\Services\MessageService;
 use Modules\Location\Models\Country;
 use Modules\Offer\Database\Seeders\OfferDatabaseSeeder;
+use Modules\Offer\Enums\BookingCancellationEnum;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Events\BookingUpdated;
 use Modules\Offer\Models\Booking;
@@ -130,21 +132,53 @@ class BookingConversationTest extends TestCase
         $this->assertSame(['cancelled', 'Changement de programme.', (int) $chosen->user_id], $this->steps($chosen->conversation(Conversation::TOPIC_BOOKING))[2]);
     }
 
-    public function test_messages_are_accepted_while_pending_or_accepted_and_not_once_closed(): void
+    public function test_messages_are_accepted_whatever_the_status(): void
     {
-        $offer = $this->home();
-        $booking = $this->stay($offer, User::factory()->create(), 10, 13);
+        // Décision 2026-12-25-fil-de-reservation-toujours-ouvert.
+        $booking = $this->stay($this->home(), User::factory()->create(), 10, 13);
 
-        $this->assertTrue($booking->acceptsMessages(Conversation::TOPIC_BOOKING));
-        app(BookingService::class)->answer($booking, true);
-        $this->assertTrue($booking->refresh()->acceptsMessages(Conversation::TOPIC_BOOKING));
-        foreach ([BookingStatusEnum::REFUSED, BookingStatusEnum::CANCELLED, BookingStatusEnum::COMPLETED] as $status) {
-            $this->assertFalse($booking->forceFill(['status' => $status])->acceptsMessages(Conversation::TOPIC_BOOKING), $status->value);
+        foreach (BookingStatusEnum::cases() as $status) {
+            $this->assertTrue($booking->forceFill(['status' => $status])->acceptsMessages(Conversation::TOPIC_BOOKING), $status->value);
         }
         $this->assertFalse($booking->forceFill(['status' => BookingStatusEnum::PENDING])->acceptsMessages(Conversation::TOPIC_SUBSCRIPTION));
     }
 
-    public function test_a_message_on_a_request_goes_in_its_conversation_and_is_refused_once_closed(): void
+    public function test_a_past_booking_thread_closes_between_members_who_can_no_longer_talk(): void
+    {
+        $offer = $this->home();
+        $guest = User::factory()->create();
+        $booking = $this->stay($offer, $guest, 10, 13);
+        $open = fn (): bool => Booking::query()->findOrFail($booking->getKey())->acceptsMessages(Conversation::TOPIC_BOOKING);
+
+        // En blocage : la demande en cours continue ; refusée, son fil se ferme, et rouvre une fois débloqué.
+        $block = MemberBlock::query()->create(['blocker_id' => $offer->user_id, 'blocked_id' => $guest->getKey()]);
+        $this->assertTrue($open());
+        app(BookingService::class)->answer($booking, false, 'Désolé.');
+        $this->assertFalse($open());
+        $this->actingAs($guest, 'sanctum')->withHeaders(['X-Country' => 'CM'])
+            ->postJson("/api/v1/bookings/{$booking->getKey()}/messages", ['message' => 'Pourquoi ?'])->assertForbidden();
+        $block->delete();
+        MemberBlock::forget();
+        $this->assertTrue($open());
+
+        // L'un des deux suspendu : fermé, puis rouvert à son retour.
+        $guest->forceFill(['suspended_at' => now()])->save();
+        $this->assertFalse($open());
+        $guest->forceFill(['suspended_at' => null])->save();
+        $this->assertTrue($open());
+
+        // Son compte supprimé : fermé.
+        $guest->delete();
+        $this->assertFalse($open());
+
+        // Annulée par Stay : fermé, avec ou sans raison gardée.
+        $other = $this->stay($offer, User::factory()->create(), 20, 23);
+        app(BookingService::class)->cancelForOffer($other);
+        $this->assertFalse($other->refresh()->acceptsMessages(Conversation::TOPIC_BOOKING));
+        $this->assertFalse($other->forceFill(['cancellation_reason' => null])->acceptsMessages(Conversation::TOPIC_BOOKING));
+    }
+
+    public function test_a_message_on_a_request_goes_in_its_conversation_even_once_cancelled(): void
     {
         $offer = $this->home();
         $guest = User::factory()->create();
@@ -161,10 +195,10 @@ class BookingConversationTest extends TestCase
         Notification::assertSentTo($offer->user, MessageReceived::class);
         Notification::assertNotSentTo($guest, MessageReceived::class);
 
-        // Annulée : on n'y écrit plus (décision 2026-12-08-contrat-conversations, question 1).
+        // Annulée : on y écrit encore (décision 2026-12-25-fil-de-reservation-toujours-ouvert).
         app(BookingService::class)->cancel($booking->refresh());
-        $send($guest, 'Encore là ?')->assertForbidden();
-        $this->assertSame(0, $conversation->messages()->where('body', 'Encore là ?')->count());
+        $send($guest, 'Encore là ?')->assertNoContent();
+        $this->assertSame(1, $conversation->messages()->where('body', 'Encore là ?')->count());
     }
 
     public function test_a_message_on_an_offer_opens_one_exchange_per_visitor(): void
@@ -223,8 +257,10 @@ class BookingConversationTest extends TestCase
         // Un autre compte : 404.
         $api(User::factory()->create(), '/conversations/'.$conversation->uuid)->assertNotFound();
 
-        // Close : plus d'« Écrire ».
+        // Annulée par le client : « Écrire » reste ; par Stay : plus d'« Écrire ».
         app(BookingService::class)->cancel($booking->refresh());
+        $this->assertNotNull($api($guest, '/conversations/'.$conversation->uuid)->json('data.link'));
+        $booking->forceFill(['cancellation_reason' => BookingCancellationEnum::OFFER_DEACTIVATED])->save();
         $this->assertNull($api($guest, '/conversations/'.$conversation->uuid)->json('data.link'));
     }
 

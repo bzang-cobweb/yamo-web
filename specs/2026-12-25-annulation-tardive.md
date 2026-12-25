@@ -134,10 +134,17 @@ Serveur seulement : pas de nouvelle version de l'app. Si un point l'exige, il es
 - Les tests des modules touchés passent, un essai sur MariaDB, annulé ensuite, le confirme, et les écrans sont vus dans l'app et au
   back-office.
 
+## Amendement du 2026-12-25
+
+L'humain : « enlever le statut annulation tardive mettre juste annuler par le client/l'annonceur ». Le fil et la page disent « Annulée par le
+client » ou « Annulée par l'annonceur », sans « tardive ». L'e-mail, le SMS, les notes des formulaires et le back-office ne changent pas.
+
+Puis : « dans le fil mettre d'abord réservation de séjour/visite annulée puis une seconde ligne pour le motif », « garder le statut
+simplement annulée ». Dans le fil, la pastille redevient « Annulée » ; la page a gardé « Annulée par… » dans un bloc,
+ensuite retiré (« enlever le bloc annulation ») : elle ne dit plus que « Annulée ».
+
 ## Ce que j'ai décidé seul
 
-- Quand l'annonceur annule tardivement, le fil et la page disent « Annulation tardive par l'annonceur » : les deux informations.
-- La pastille du haut du fil porte la mention. L'app n'affiche pas le nom des étapes : il était servi, mais personne ne l'aurait vu.
 - « Annuler » n'est pas ajouté aux cartes du calendrier de l'annonceur, qui gardent leurs pastilles ; il est sur la page de la réservation.
 - « Ne versez rien avant d'être sur place » n'apparaît pas dans le panneau de l'annonceur : cette consigne est pour le client.
 - Dans le SMS au client, le motif est coupé à 100 caractères ; il est en entier dans l'e-mail et le fil.

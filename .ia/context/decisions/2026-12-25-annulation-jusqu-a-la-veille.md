@@ -8,7 +8,11 @@ Remplace (en partie) : 2026-12-02-annulation-48-heures.md, 2026-12-10-reservatio
   « est-ce important la règle sur l'annulation vu qu'on paye pas avant ? »
 - **Décision** :
   - le client et l'annonceur annulent une réservation acceptée jusqu'à la veille de l'arrivée ou de la visite, avec un motif ;
-  - à moins du délai du back-office (48 heures par défaut), l'annulation est dite tardive à l'autre membre ; rien n'est bloqué ;
+  - à moins du délai du back-office (48 heures par défaut), l'annulation est dite tardive à l'autre membre, dans l'e-mail et le SMS ; rien n'est
+    bloqué ;
+  - le statut est « Annulée », sur la page comme dans le fil, sans « tardive » ni qui a annulé (« garder le statut simplement
+    annulée », « enlever le bloc annulation », 2026-12-25) ; dans le fil, le message de celui qui annule dit « Réservation de séjour
+    annulée. » (ou « de visite »), puis le motif à la ligne ;
   - quand l'annonceur annule, les dates se libèrent tout de suite ;
   - la règle d'annulation par annonce disparaît.
 - **Tranché par** : humain, 2026-12-25 (« jusqu'à la veille », « L'ajouter », « Libérer les dates », « Valider le contrat »).

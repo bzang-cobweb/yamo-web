@@ -114,7 +114,7 @@ final class BookingSpaceMenu
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
-            'data' => [...$this->cancellation($booking), ...$this->otherOffers($booking, $mine), ...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
+            'data' => [...$this->otherOffers($booking, $mine), ...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -190,18 +190,6 @@ final class BookingSpaceMenu
             'link' => $link,
             'badge' => $unread === 0 ? null : $unread,
         ]];
-    }
-
-    /**
-     * Annulée tardivement, ou par l'annonceur : la page le dit aux deux (contrat 2026-12-25-annulation-tardive).
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function cancellation(Booking $booking): array
-    {
-        $note = $booking->cancellationNote();
-
-        return $note === null ? [] : [['key' => 'cancellation', 'label' => (string) __('offer::booking.cancellation.label'), 'description' => $note, 'info' => true]];
     }
 
     /**

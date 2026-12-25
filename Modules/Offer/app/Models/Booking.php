@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
+use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Concerns\HasConversation;
 use Modules\Conversation\Contracts\Conversable;
@@ -502,23 +503,6 @@ class Booking extends Model implements Conversable
             && now()->greaterThan($this->check_in->copy()->startOfDay()->subHours(Setting::cancelNoticeHours()));
     }
 
-    /** « Annulation tardive », « Annulée par l'annonceur » ; `null` quand il n'y a rien à dire de plus que « Annulée ». */
-    public function cancellationNote(): ?string
-    {
-        $key = $this->status === BookingStatusEnum::CANCELLED ? self::cancellationKey($this->cancellation_reason === BookingCancellationEnum::HOST, $this->cancelled_late) : null;
-
-        return $key === null ? null : (string) __($key);
-    }
-
-    private static function cancellationKey(bool $byHost, bool $late): ?string
-    {
-        if ($byHost) {
-            return 'offer::booking.cancellation.'.($late ? 'host_late' : 'host');
-        }
-
-        return $late ? 'offer::booking.cancellation.late' : null;
-    }
-
     /**
      * Le délai d'annulation dit en heures jusqu'à 48, en jours au-delà quand il en fait un compte rond : « 5 jours ».
      *
@@ -755,16 +739,29 @@ class Booking extends Model implements Conversable
     }
 
     /**
-     * On écrit tant qu'elle attend une réponse ou qu'elle est acceptée et pas encore terminée ; refusée, annulée,
-     * expirée ou terminée, plus (décision 2026-12-08-contrat-conversations, question 1).
+     * On écrit dans son fil quel que soit son statut, même refusée, annulée, expirée ou terminée (décision
+     * 2026-12-25-fil-de-reservation-toujours-ouvert). Plus en cours, il se ferme si Stay l'a annulée, si l'un des deux a bloqué
+     * l'autre, ou s'il n'est plus joignable (suspendu, supprimé).
      */
     public function acceptsMessages(string $topic): bool
     {
         if ($topic !== Conversation::TOPIC_BOOKING) {
             return false;
         }
+        if ($this->isOngoing()) {
+            return true;
+        }
+        if ($this->isCancelledByStay() || $this->user?->hasPage() !== true || $this->host?->hasPage() !== true) {
+            return false;
+        }
 
-        return $this->isAwaitingAnswer() || ($this->status === BookingStatusEnum::ACCEPTED && ! $this->isCompleted());
+        return ! MemberBlock::between((int) $this->user_id, (int) $this->host_id);
+    }
+
+    /** Elle attend une réponse, ou est acceptée et pas terminée : elle suit son cours, même entre deux membres en blocage. */
+    public function isOngoing(): bool
+    {
+        return $this->isAwaitingAnswer() || $this->isOngoingStay();
     }
 
     /** Acceptée et pas terminée : les deux parties gardent leurs coordonnées, même si l'une est suspendue ou supprimée. */
@@ -789,8 +786,15 @@ class Booking extends Model implements Conversable
      */
     public function isCancelledByStay(): bool
     {
-        return $this->status === BookingStatusEnum::CANCELLED
-            && (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
+        if ($this->status !== BookingStatusEnum::CANCELLED) {
+            return false;
+        }
+        if ($this->cancellation_reason !== null) {
+            return ! $this->cancellation_reason->byMember();
+        }
+
+        // Annulée avant le 25 décembre 2026 : sa raison n'était pas gardée, son fil la dit.
+        return (bool) $this->conversation(Conversation::TOPIC_BOOKING)?->messages()->whereIn('event', [BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED])->exists();
     }
 
     /** L'autre membre de la réservation : l'annonceur pour le client, le client pour l'annonceur. */
@@ -889,10 +893,6 @@ class Booking extends Model implements Conversable
         if (in_array($step->event, ['reminder', BookingService::TEAM_CANCELLED, BookingService::ACCOUNT_DELETED, BookingService::UNREACHABLE, BookingService::REACHABLE], true)) {
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
-        $cancellation = $step->event === BookingStepEnum::CANCELLED->value ? self::cancellationKey(($step->data['by'] ?? null) === BookingCancellationEnum::HOST->value, (bool) ($step->data['late'] ?? false)) : null;
-        if ($cancellation !== null) {
-            return (string) __($cancellation);
-        }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 
         return $enum === null ? (string) $step->event : BookingNotification::stepLabel($enum, $this->type);
@@ -904,6 +904,13 @@ class Booking extends Model implements Conversable
      */
     public function conversationStepText(ConversationMessage $step, ?User $reader = null): ?string
     {
+        // Annulée par l'un des deux : « Réservation de séjour annulée. », puis le motif à la ligne ; l'app ne montre pas le nom
+        // de l'étape. Au back-office (`$reader` nul), il est affiché à côté.
+        if ($reader !== null && $step->event === BookingStepEnum::CANCELLED->value) {
+            $label = $this->conversationStepLabel($step);
+
+            return blank($step->body) ? $label : $label.".\n".$step->body;
+        }
         if ($reader === null || (int) ($step->data['about'] ?? 0) !== (int) $reader->getKey()) {
             return $step->body;
         }
