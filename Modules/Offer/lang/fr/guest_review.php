@@ -11,7 +11,6 @@ return [
     'comment' => 'Commentaire',
     'comment_placeholder' => 'Ponctualité, respect des lieux, échanges…',
     'save' => 'Publier votre avis',
-    'saved' => 'Note enregistrée.',
     'not_completed' => 'Vous pourrez noter le client une fois la réservation terminée.',
     'notify' => [
         'subject' => 'Vous avez été noté après « :offer »',

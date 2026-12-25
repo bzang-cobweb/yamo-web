@@ -11,7 +11,6 @@ return [
     'comment' => 'Kommentar',
     'comment_placeholder' => 'Pünktlichkeit, Umgang mit der Unterkunft, Kommunikation…',
     'save' => 'Bewertung veröffentlichen',
-    'saved' => 'Bewertung gespeichert.',
     'not_completed' => 'Sie können den Gast bewerten, sobald die Buchung abgeschlossen ist.',
     'notify' => [
         'subject' => 'Sie wurden nach „:offer“ bewertet',

@@ -58,7 +58,8 @@ qu'il le lira une fois le sien donné ; s'il ne peut pas le donner (blocage), le
 ## Ce que lit le public
 
 Un avis devient public quand l'autre a donné le sien, ou une fois la date limite passée : l'autre ne peut
-alors plus noter en réaction. Un annonceur qui ne note
+alors plus noter en réaction. Le message affiché après l'envoi le dit : « votre avis est publié », ou
+« avis enregistré », avec la date après laquelle il sera public de toute façon. Un annonceur qui ne note
 jamais ne peut donc pas retenir indéfiniment les avis sur son offre.
 
 | | Avis du client sur le logement | Note de l'annonceur sur le client |

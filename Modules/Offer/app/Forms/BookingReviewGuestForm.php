@@ -137,7 +137,7 @@ class BookingReviewGuestForm extends Form
         return $this->booking === null ? null : Submission::toRoute(
             'api.v1.bookings.guest-review.save',
             SuccessAction::BACK,
-            __('offer::guest_review.saved'),
+            ReviewPanel::saved($this->booking, owner: true),
             parameters: ['booking' => $this->booking->getKey()],
         );
     }

@@ -9,6 +9,8 @@ return [
     'edit_title' => 'Ihre Bewertung bearbeiten',
     'save' => 'Bewertung veröffentlichen',
     'saved' => 'Danke, Ihre Bewertung ist veröffentlicht.',
+    // Pas encore public : l'autre n'a pas donné le sien.
+    'saved_pending' => 'Bewertung gespeichert. Sie wird nach der Bewertung der anderen Person öffentlich, oder nach dem :date.',
     'delete' => 'Ihre Bewertung löschen',
     'delete_confirm' => 'Ihre Bewertung zu diesem Angebot löschen?',
     'deleted' => 'Ihre Bewertung ist gelöscht.',

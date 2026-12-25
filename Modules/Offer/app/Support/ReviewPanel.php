@@ -112,4 +112,14 @@ final class ReviewPanel
 
         return (string) __('offer::review.rule.'.$rule, ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
     }
+
+    /** Le message une fois l'avis envoyé : public, si l'autre a donné le sien ; sinon, quand il le sera. */
+    public static function saved(Booking $booking, bool $owner): string
+    {
+        if ($booking->givenReview(! $owner) !== null) {
+            return (string) __('offer::review.saved');
+        }
+
+        return (string) __('offer::review.saved_pending', ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
+    }
 }

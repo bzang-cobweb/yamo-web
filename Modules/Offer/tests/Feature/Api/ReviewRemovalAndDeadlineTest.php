@@ -163,6 +163,17 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $this->assertStringContainsString('4,0/5', $sent($stay)->toSms($this->host));
     }
 
+    public function test_a_sent_review_is_only_called_public_when_it_is(): void
+    {
+        $saved = fn (User $user, string $form, Booking $stay): ?string => $this->api($user, 'GET', "/forms/{$form}?record=".$stay->getKey())->assertOk()->json('data.submit.success.message');
+        $pending = "Avis enregistré. Il sera public après celui de l'autre, ou après le ".today()->addDays(12)->locale('fr')->isoFormat('ll').'.';
+        $stay = $this->stay();
+        $this->assertSame([$pending, $pending], [$saved($this->guest, 'offer.review', $stay), $saved($this->host, 'offer.booking.review-guest', $stay)]);
+        // Le sien donné, il peut encore le modifier : toujours pas public ; pour l'autre, l'envoi rend les deux publics.
+        $this->review($stay)->assertNoContent();
+        $this->assertSame([$pending, 'Merci, votre avis est publié.'], [$saved($this->guest, 'offer.review', $stay), $saved($this->host, 'offer.booking.review-guest', $stay)]);
+    }
+
     public function test_a_guest_who_cannot_answer_is_told_the_date_instead(): void
     {
         app()->setLocale('fr');

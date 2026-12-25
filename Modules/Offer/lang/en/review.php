@@ -9,6 +9,8 @@ return [
     'edit_title' => 'Edit your review',
     'save' => 'Post your review',
     'saved' => 'Thank you, your review is posted.',
+    // Pas encore public : l'autre n'a pas donné le sien.
+    'saved_pending' => "Review saved. It will be public after the other person's, or after :date.",
     'delete' => 'Delete your review',
     'delete_confirm' => 'Delete your review of this offer?',
     'deleted' => 'Your review is deleted.',

@@ -9,6 +9,8 @@ return [
     'edit_title' => 'Modifier votre avis',
     'save' => 'Publier votre avis',
     'saved' => 'Merci, votre avis est publié.',
+    // Pas encore public : l'autre n'a pas donné le sien.
+    'saved_pending' => "Avis enregistré. Il sera public après celui de l'autre, ou après le :date.",
     'delete' => 'Supprimer votre avis',
     'delete_confirm' => 'Supprimer votre avis sur cette annonce ?',
     'deleted' => 'Votre avis est supprimé.',

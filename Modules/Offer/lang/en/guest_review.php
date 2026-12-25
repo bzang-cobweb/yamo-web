@@ -11,7 +11,6 @@ return [
     'comment' => 'Comment',
     'comment_placeholder' => 'Punctuality, care for the place, communication…',
     'save' => 'Post your review',
-    'saved' => 'Rating saved.',
     'not_completed' => 'You can rate the guest once the booking is completed.',
     'notify' => [
         'subject' => 'You have been rated after “:offer”',
