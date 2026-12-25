@@ -391,11 +391,11 @@ class OfferBrowseListing extends Listing
     }
 
     /**
-     * « Sponsorisé », en gris sur sa photo : sa place vient d'un abonnement de mise en avant (« oui, fais-le avec
+     * « Sponsorisé », en doré sur sa photo : sa place vient d'un abonnement de mise en avant (« oui, fais-le avec
      * « Sponsorisé » », décision 2026-12-20-annonce-sponsorisee).
      */
     private static function sponsored(ListItem $item): ListItem
     {
-        return $item->tag((string) __('offer::offer.sponsored'), 'neutral', onImage: true);
+        return $item->tag((string) __('offer::offer.sponsored'), 'gold', onImage: true);
     }
 }

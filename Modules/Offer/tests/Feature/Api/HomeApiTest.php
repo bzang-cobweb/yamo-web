@@ -129,6 +129,8 @@ class HomeApiTest extends TestCase
         $ids = array_column($items, 'id');
         // « Sponsorisé » sur les épinglées seulement (décision 2026-12-20-annonce-sponsorisee).
         $this->assertSame(['Sponsorisé', 'Sponsorisé', 'Sponsorisé', null, null], array_map(fn (array $item): ?string => $item['tag']['label'] ?? null, $items));
+        // En doré (décision 2026-12-25-sponsorise-dore).
+        $this->assertSame('gold', $items[0]['tag']['tone']);
         $this->assertSame(array_map(fn (Offer $offer): string => (string) $offer->getKey(), [$featured, $boostedLater, $boostedSoon, $newer, $plain]), $ids);
         // Celle d'une autre région, dans la sienne seulement.
         $this->assertNotContains((string) $elsewhere->getKey(), $ids);

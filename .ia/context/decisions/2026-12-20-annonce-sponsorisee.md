@@ -1,3 +1,5 @@
+Remplacée (en partie) par : 2026-12-25-sponsorise-dore.md
+
 # `2026-12-20` — « Sponsorisé » sur une annonce placée par sa mise en avant
 
 - **Remplace** (en partie) : `2026-11-19-contrat-vedette-favoris.md` (« aucun badge »).
