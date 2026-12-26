@@ -205,7 +205,8 @@ class HomeApiTest extends TestCase
         // Décision 2026-11-25-bloc-a-la-une : 2 sans réglage.
         $featured = $this->offer(['featured_until' => now()->addWeek()]);
         $this->offer(['featured_until' => now()->subDay()], [3]);
-        $best = $this->offer([], [5, 5]);
+        // Dès 3 avis (contrat 2026-12-26-ordre-des-annonces-par-note).
+        $best = $this->offer([], [5, 5, 5]);
         $this->offer([], [4]);
         $this->offer();
 
@@ -216,13 +217,15 @@ class HomeApiTest extends TestCase
 
     public function test_featured_block_breaks_ties_with_the_most_recent_and_follows_the_setting(): void
     {
-        $old = $this->offer(['published_at' => now()->subMonth()], [4]);
-        $recent = $this->offer(['published_at' => now()->subDay()], [4]);
-        $unrated = $this->offer(['published_at' => now()]);
+        // Au même score : trois avis à 4, un seul avis, aucun ; la nouvelle a son avantage (contrat
+        // 2026-12-26-ordre-des-annonces-par-note).
+        $old = $this->offer(['published_at' => now()->subMonths(3)], [4, 4, 4]);
+        $recent = $this->offer(['published_at' => now()->subMonths(2)], [5]);
+        $new = $this->offer(['published_at' => now()]);
         $this->offer(['published_at' => now()->subYear()]);
         Setting::current()->update(['home_featured' => 3]);
 
-        $this->assertSame([(string) $recent->getKey(), (string) $old->getKey(), (string) $unrated->getKey()], $this->featured());
+        $this->assertSame([(string) $new->getKey(), (string) $recent->getKey(), (string) $old->getKey()], $this->featured());
     }
 
     public function test_featured_block_draws_the_featured_offers_at_random(): void

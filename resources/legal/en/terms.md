@@ -105,6 +105,10 @@ The advertiser also chooses whether or not to show the dates when the housing is
 
 You alone are responsible for your listings.
 
+### The order of listings
+
+In search results, promoted listings come first (see section 11), then the most recent ones. In a search for furnished rentals, the listings that follow are ranked by their reviews, from three published reviews; a listing published less than 30 days ago has a slight advantage. On the home screen, any featured places left free are filled using the same criteria, for all types of listings; the other listings are drawn at random.
+
 ### Removing a listing
 
 You can delete your listing, archive it or move it back to draft at any time, unless it has an accepted booking that has not ended.

@@ -105,6 +105,10 @@ Der Anbieter entscheidet auch, ob die Tage angezeigt werden, an denen die Unterk
 
 Sie allein sind für Ihre Inserate verantwortlich.
 
+### Die Reihenfolge der Inserate
+
+In der Suche stehen hervorgehobene Inserate zuerst (siehe Abschnitt 11), danach die neuesten. Bei der Suche nach möblierten Mietobjekten werden die folgenden Inserate nach ihren Bewertungen geordnet, ab drei veröffentlichten Bewertungen; ein Inserat, das vor weniger als 30 Tagen veröffentlicht wurde, hat einen leichten Vorteil. Auf dem Startbildschirm werden frei gebliebene hervorgehobene Plätze nach denselben Kriterien vergeben, für alle Arten von Inseraten; die übrigen Inserate werden zufällig ausgewählt.
+
 ### Ein Inserat entfernen
 
 Sie können Ihr Inserat jederzeit löschen, archivieren oder wieder zum Entwurf machen, außer wenn es eine angenommene Buchung hat, die noch nicht beendet ist.

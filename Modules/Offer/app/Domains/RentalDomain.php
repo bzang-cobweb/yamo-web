@@ -681,6 +681,12 @@ class RentalDomain extends Domain
         return $type === null ? [] : ['rental_type' => [$type->value]];
     }
 
+    /** « Location meublée » choisie, seule : les autres types n'ont pas de séjour, donc jamais d'avis. */
+    public function ranksByReviews(array $filters): bool
+    {
+        return array_values(array_unique((array) ($filters['rental_type'] ?? []))) === [RentalTypeEnum::FURNISHED->value];
+    }
+
     public function offerTypeFilters(): array
     {
         return [

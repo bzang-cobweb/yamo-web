@@ -70,7 +70,7 @@ sont toutes, celle qui finit le plus tard en premier.
 
 | Sur l'accueil | Nombre de places | Qui complète |
 |---|---|---|
-| Bloc « À la une » | 2 à 4 (2 par défaut) | les annonces les mieux notées, puis les plus récentes |
+| Bloc « À la une » | 2 à 4 (2 par défaut) | les meilleurs [scores](ordre-des-annonces.md) (leurs avis, et un petit avantage aux nouvelles), puis les plus récentes |
 | Carrousel d'une région | 10 par défaut | d'autres annonces de la région, au hasard |
 | Carrousel de partenaires | 10 par défaut | d'autres partenaires, au hasard |
 

@@ -45,6 +45,7 @@ use Modules\Offer\Lists\OfferListing;
 use Modules\Offer\Lists\WishlistPickerListing;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferPhotoService;
+use Modules\Offer\Support\OfferRank;
 use Modules\Subscription\Concerns\DisplaysPackPeriod;
 use Modules\Subscription\Concerns\HasSubscriptionPack;
 use Modules\Subscription\Concerns\HasSubscriptions;
@@ -89,6 +90,7 @@ use Spatie\Translatable\HasTranslations;
  * @property float|string|null $reviews_avg_rating moyenne des notes, enregistrée et tenue à jour par ses avis
  * @property int $reviews_count nombre d'avis, enregistré et tenu à jour par ses avis (décision
  *                              2026-11-25-accueil-a-grande-echelle)
+ * @property int $rank_score son score dans l'ordre des locations meublées, en millièmes (`OfferRank`)
  */
 #[Fillable(['user_id', 'country_id', 'locale', 'category_id', 'title', 'description', 'status', 'price', 'details', 'show_address', 'address_visibility', 'show_taken_dates', 'phone', 'email', 'published_at', 'starts_at', 'expires_at'])]
 #[UseFactory(OfferFactory::class)]
@@ -200,6 +202,10 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             if ($offer->status === OfferStatusEnum::PUBLISHED && $offer->published_at === null) {
                 $offer->published_at = now();
             }
+            // Nouvelle à compter de sa première publication (contrat 2026-12-26-ordre-des-annonces-par-note).
+            if (! $offer->exists || $offer->isDirty('published_at')) {
+                $offer->rank_score = $offer->rankScore();
+            }
             // L'adresse peut-elle être montrée dans une demande : sauf « jamais » (décision 2026-11-29-consentements).
             $offer->show_address = $offer->address_visibility !== self::ADDRESS_NEVER;
         });
@@ -252,6 +258,7 @@ class Offer extends Model implements Conversable, HasMedia, Packable
             // Enregistrés et tenus à jour par ses avis (décision 2026-11-25-accueil-a-grande-echelle).
             'reviews_avg_rating' => 'decimal:2',
             'reviews_count' => 'integer',
+            'rank_score' => 'integer',
         ];
     }
 
@@ -556,7 +563,7 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     }
 
     /**
-     * Recalcule et enregistre sa moyenne et son nombre d'avis, sans toucher à sa date de mise à jour (décision
+     * Recalcule et enregistre sa moyenne, son nombre d'avis et son score, sans toucher à sa date de mise à jour (décision
      * 2026-11-25-accueil-a-grande-echelle) : appelé à chaque avis donné, changé ou retiré.
      */
     public function refreshReviewSummary(): void
@@ -565,9 +572,14 @@ class Offer extends Model implements Conversable, HasMedia, Packable
         $count = $this->reviews()->revealed()->count();
         $average = $count === 0 ? null : round((float) $this->reviews()->revealed()->avg('rating'), 2);
 
-        $summary = ['reviews_avg_rating' => $average, 'reviews_count' => $count];
+        $summary = ['reviews_avg_rating' => $average, 'reviews_count' => $count, 'rank_score' => OfferRank::score($average, $count, $this->published_at)];
         static::withTrashed()->whereKey($this->getKey())->toBase()->update($summary);
         $this->forceFill($summary)->syncOriginalAttributes(array_keys($summary));
+    }
+
+    private function rankScore(): int
+    {
+        return OfferRank::score($this->reviews_avg_rating, (int) $this->reviews_count, $this->published_at);
     }
 
     /**

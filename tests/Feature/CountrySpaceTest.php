@@ -159,7 +159,9 @@ class CountrySpaceTest extends TestCase
         $countryBack = require module_path('Location', 'database/migrations/2026_12_17_110000_add_country_back_to_addresses.php');
         $countryBack->down();
         $noCountry = require module_path('Location', 'database/migrations/2026_12_07_150000_remove_country_from_addresses.php');
-        // Son index porte sur `offers.country_id`, que la migration rejouée retire (décision 2026-11-25-accueil-a-grande-echelle).
+        // Leurs index portent sur `offers.country_id`, que la migration rejouée retire (décision 2026-11-25-accueil-a-grande-echelle).
+        $rank = require module_path('Offer', 'database/migrations/2026_12_26_100000_add_rank_score_to_offers_table.php');
+        $rank->down();
         $reviewSummary = require module_path('Offer', 'database/migrations/2026_12_07_180000_store_review_summary_on_offers.php');
         $reviewSummary->down();
         $addresses = require module_path('Offer', 'database/migrations/2026_11_29_110000_create_offer_addresses_table.php');
@@ -187,6 +189,7 @@ class CountrySpaceTest extends TestCase
         // Puis l'adresse reperd son pays, comme en base ; à la fin seulement : SQLite reconstruit la table.
         $noCountry->up();
         $reviewSummary->up();
+        $rank->up();
     }
 
     public function test_currencies_come_from_icu(): void

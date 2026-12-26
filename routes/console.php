@@ -53,7 +53,8 @@ Schedule::command(RemindBookingsCommand::class)->dailyAt('10:00');
 // 2026-12-22-rappels-de-fin-de-pack).
 Schedule::command(RemindPacksCommand::class)->dailyAt('10:00');
 
-// La note des offres dont un avis vient d'être publié par le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire).
+// La note des offres dont un avis vient d'être publié par le délai (décision 2026-12-08-avis-publie-apres-le-proprietaire), et le score de
+// celles qui ne sont plus nouvelles (contrat 2026-12-26-ordre-des-annonces-par-note).
 Schedule::command(RefreshReviewSummariesCommand::class)->dailyAt('00:15');
 
 // Chaque nuit, les annonces supprimées depuis plus que le délai réglé sont effacées pour de bon (contrat

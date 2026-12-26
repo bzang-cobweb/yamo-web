@@ -10,6 +10,8 @@ Ces pages décrivent **ce qui se passe**, pour chaque acteur, sans entrer dans l
 
 - [Supprimer, archiver ou dépublier une annonce](annonce-supprimer-archiver.md) — quand est-ce possible, que deviennent ses
   réservations, ses avis et ses packs, et quand est-elle effacée pour de bon ?
+- [L'ordre des annonces](ordre-des-annonces.md) — dans quel ordre la recherche et l'accueil montrent-ils les annonces, et quand la note
+  compte-t-elle ?
 
 ## Réservations
 

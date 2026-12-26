@@ -105,6 +105,10 @@ L'annonceur choisit aussi de montrer ou non les dates où le logement est occup�
 
 Vous êtes seul responsable de vos annonces.
 
+### L'ordre des annonces
+
+Dans la recherche, les annonces mises en avant passent d'abord (voir la section 11), puis les plus récentes. Dans une recherche de locations meublées, les suivantes sont classées selon leurs avis, à partir de trois avis publiés ; une annonce publiée depuis moins de 30 jours a un léger avantage. Sur l'écran d'accueil, les places « À la une » restées libres sont attribuées selon les mêmes critères, tous types d'annonces confondus ; les autres annonces sont tirées au hasard.
+
 ### Retirer une annonce
 
 Vous pouvez supprimer votre annonce, l'archiver ou la repasser en brouillon à tout moment, sauf si elle a une réservation acceptée qui n'est pas terminée.

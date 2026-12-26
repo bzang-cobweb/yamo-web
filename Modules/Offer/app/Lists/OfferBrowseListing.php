@@ -65,7 +65,7 @@ class OfferBrowseListing extends Listing
     }
 
     /**
-     * Publiées, dans le pays courant, les plus récentes d'abord.
+     * Publiées, dans le pays courant, les plus récentes d'abord ; les locations meublées, par score (`constrain()`).
      *
      * @return Builder<Offer>
      */
@@ -167,6 +167,17 @@ class OfferBrowseListing extends Listing
         $this->applyOfferFilters($query, $filters);
     }
 
+    /**
+     * Une recherche de locations meublées seules : par score, puis les plus récentes (contrat 2026-12-26-ordre-des-annonces-par-note). Ici, où
+     * la requête et les filtres sont connus ensemble ; les épinglées n'y passent pas et gardent leur ordre.
+     */
+    protected function constrain(Builder $query, array $filters): void
+    {
+        if (app(DomainRegistry::class)->require()->ranksByReviews($filters)) {
+            $query->reorder()->orderByDesc('rank_score')->orderByDesc('id');
+        }
+    }
+
     protected function search(Builder $query, string $term): void
     {
         $this->orWhereContains($query, array_map(fn (string $locale): string => "title->{$locale}", Locales::values()), $term);
@@ -253,7 +264,7 @@ class OfferBrowseListing extends Listing
     /**
      * Le bloc « À la une » de l'accueil (décision 2026-11-25-bloc-a-la-une), `Setting::homeFeatured()` offres en
      * cartes comme celles des villes. Les offres en vedette d'abord, tirées au hasard ; les places restantes vont aux offres
-     * les mieux notées, les plus récentes à note égale, paiement appliqué ou non (décision
+     * au meilleur score (`OfferRank`), les plus récentes à score égal, paiement appliqué ou non (décision
      * 2026-12-03-offre-hors-periode-fiche : le paiement n'entre plus dans les requêtes de visibilité).
      *
      * @return list<array<string, mixed>>
@@ -268,8 +279,8 @@ class OfferBrowseListing extends Listing
         if ($missing > 0) {
             $offers = $offers->concat($this->base()
                 ->whereKeyNot($offers->modelKeys())
-                // Sans avis : après les offres notées.
-                ->orderByDesc('reviews_avg_rating')
+                // Un seul avis à 5 ne suffit pas (contrat 2026-12-26-ordre-des-annonces-par-note).
+                ->orderByDesc('rank_score')
                 ->orderByDesc('published_at')
                 ->orderByDesc('id')
                 ->limit($missing)

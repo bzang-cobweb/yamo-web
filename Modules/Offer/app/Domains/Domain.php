@@ -454,6 +454,17 @@ abstract class Domain
     }
 
     /**
+     * La recherche, avec ces filtres, ne montre que des offres qui reçoivent des avis : elle se range par score (contrat
+     * 2026-12-26-ordre-des-annonces-par-note). Jamais par défaut : par date.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function ranksByReviews(array $filters): bool
+    {
+        return false;
+    }
+
+    /**
      * Les types de l'offre (pour la location : type de logement, type de location), en listes
      * déroulantes : les filtres « type » des listes de demandes, appliqués par `applyFilters`
      * (décision 2026-11-21-reservations-filtre-type). Aucun par défaut.

@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Console\Command;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Support\OfferRank;
 
 /**
  * Chaque nuit, recalcule la note des offres dont un avis vient d'être publié par la date limite des avis du séjour (contrat
@@ -13,10 +14,10 @@ use Modules\Offer\Models\Offer;
  */
 class RefreshReviewSummariesCommand extends Command
 {
-    /** `--all` : toutes les offres qui ont des avis, une fois au déploiement de cette règle. */
+    /** `--all` : toutes les offres déjà publiées ou qui ont des avis, une fois au déploiement de cette règle. */
     protected $signature = 'review:refresh-summaries {--all}';
 
-    protected $description = 'Recalcule la note des offres dont un avis vient d\'être publié par le délai.';
+    protected $description = 'Recalcule la note et le score des offres dont un avis vient d\'être publié par le délai, ou qui ne sont plus nouvelles.';
 
     public function handle(): int
     {
@@ -27,10 +28,16 @@ class RefreshReviewSummariesCommand extends Command
         $offers = Offer::query()->withTrashed()
             ->where(fn ($due) => $due->whereIn('id', $stays)
                 // Avec `--all`, aussi celles dont la note enregistrée n'a plus d'avis publié.
-                ->when($this->option('all'), fn ($all) => $all->orWhere('reviews_count', '>', 0)))
-            ->get();
-        $offers->each->refreshReviewSummary();
-        $this->info($offers->count().' offre(s) recalculée(s).');
+                ->when($this->option('all'), fn ($all) => $all->orWhere('reviews_count', '>', 0)->orWhereNotNull('published_at'))
+                // Plus nouvelles depuis peu : leur avantage tombe (contrat 2026-12-26-ordre-des-annonces-par-note) ; les nuits manquées se rattrapent.
+                ->orWhereBetween('published_at', [OfferRank::newSince()->subDays(4), OfferRank::newSince()]))
+            ->lazyById(200);
+        $count = 0;
+        foreach ($offers as $offer) {
+            $offer->refreshReviewSummary();
+            $count++;
+        }
+        $this->info($count.' offre(s) recalculée(s).');
 
         return self::SUCCESS;
     }
