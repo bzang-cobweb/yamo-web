@@ -33,18 +33,18 @@ return [
     ],
     'issued' => [
         // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
-        'warning_direct' => "The Stay team found a breach of our rules on your account: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
-        'offer_deactivated_direct' => "The Stay team found that your listing “:title” breaks our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
+        'warning_direct' => "Your account breaks our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
+        'offer_deactivated_direct' => "Your listing “:title” breaks our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
         // Supprimée par l'équipe, sans règle citée (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
-        'offer_deleted_without_report' => "The Stay team has deleted your listing “:title”. It is no longer visible or bookable.\n\nIf you have any questions, reply here.",
-        'suspended_direct' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
+        'offer_deleted_without_report' => "Your listing “:title” has been deleted. It is no longer visible or bookable.\n\nIf you have any questions, reply here.",
+        'suspended_direct' => "Your account was suspended for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
         'closed_direct' => "The Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
-        'warning' => "Your account was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
+        'warning' => "Your account was reported and breaks our rules: “:reason”.\n\n:rule\n\nIf this happens again, your account may be suspended or closed.",
         // Depuis le signalement d'une annonce : laquelle.
-        'warning_offer' => "Your listing “:title” was reported to the Stay team, who found a breach of our rules: “:reason”.\n\n:rule\n\nIt stays online: please correct it. If this happens again, it may be deactivated. Reply here once it is corrected, or to explain.",
-        'offer_deactivated' => "Your listing “:title” was reported to the Stay team, which found a breach of our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
-        'suspended' => "Your account was suspended by the Stay team for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
-        'suspended_without_report' => "Your account was suspended by the Stay team for breaching our rules.\n\nWhile suspended, your profile and listings are no longer visible.",
+        'warning_offer' => "Your listing “:title” was reported and breaks our rules: “:reason”.\n\n:rule\n\nIt stays online: please correct it. If this happens again, it may be deactivated. Reply here once it is corrected, or to explain.",
+        'offer_deactivated' => "Your listing “:title” was reported and breaks our rules: “:reason”.\n\n:rule\n\nIt is deactivated: it is no longer visible or bookable. You can edit it; only the team can put it back online. Reply here once it is fixed, or to explain yourself.",
+        'suspended' => "Your account was suspended for breaching our rules: “:reason”.\n\n:rule\n\nWhile suspended, your profile and listings are no longer visible.",
+        'suspended_without_report' => "Your account was suspended for breaching our rules.\n\nWhile suspended, your profile and listings are no longer visible.",
         'closed' => "After reviewing a report, the Stay team closed your account for breaching our rules: “:reason”.\n\n:rule\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
         'closed_without_report' => "The Stay team closed your account for breaching our rules.\n\nYour listings are no longer online and your upcoming bookings have been cancelled. You can no longer sign in or create a new account.\n\nIf you think this is a mistake, write to us at :contact within 30 days.",
     ],
@@ -65,7 +65,7 @@ return [
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Listing restored', 'draft' => 'Your listing “:title” has been restored. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been restored. It is archived.', 'deactivated' => 'Your listing “:title” has been restored. It remains deactivated by the team.'],
         'suspended' => ['label' => 'Account reactivated', 'text' => 'Your account is active again. Please follow the Stay rules.', 'text_packs' => 'Your account is active again. :packs Please follow the Stay rules.', 'packs' => '{1} Your pack resumes where it stopped.|[2,*] Your packs resume where they stopped.'],
-        'closed' => ['label' => 'Account restored by the team', 'text' => 'Your account was restored by the Stay team.'],
+        'closed' => ['label' => 'Account restored by the team', 'text' => 'Your account was restored.', 'alert' => 'Your account was restored by the Stay team.'],
     ],
     'suspended' => [
         'subject' => 'Your Stay account is suspended',
@@ -140,7 +140,7 @@ return [
         'subject' => 'Your review of :about has been removed',
         // L'e-mail et le SMS, sous leur sujet.
         'alert' => "Reason: :reason.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.\n\nIf you think this is a mistake, reply to us in the app, Messages tab.",
-        'removed' => "The Stay team has removed your review of :about: “:reason”.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.",
+        'removed' => "Your review of :about has been removed: “:reason”.\n\n:rule\n\nIt is no longer visible and no longer counts in the ratings. You cannot leave another one for this stay.",
         'note' => 'Message from the team: :note',
         'contest' => 'If you think this is a mistake, reply here.',
         'rules' => [

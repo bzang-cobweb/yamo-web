@@ -272,7 +272,7 @@ final class MemberMeasureService
     public function restored(User $member): void
     {
         MemberMeasure::query()->where('user_id', $member->getKey())->where('kind', MemberMeasure::CLOSED)->whereNull('ended_at')
-            ->each(fn (MemberMeasure $measure) => $this->end($measure));
+            ->each(fn (MemberMeasure $measure) => $this->end($measure, notice: (string) __('auth::measure.ended.closed.alert', [], $member->preferredLocale())));
     }
 
     /** Une réponse de l'équipe, signée « Stay », au back-office ; une alerte selon « Messages ». */
@@ -331,8 +331,8 @@ final class MemberMeasureService
         });
     }
 
-    /** `$text` : à la place de son texte habituel ; sans `$alert`, dans le fil seulement. */
-    private function end(MemberMeasure $measure, ?string $text = null, bool $alert = true): void
+    /** `$text` : à la place de son texte habituel ; sans `$alert`, dans le fil seulement ; `$notice` : l'alerte, quand elle dit autre chose que le fil. */
+    private function end(MemberMeasure $measure, ?string $text = null, bool $alert = true, ?string $notice = null): void
     {
         $measure->forceFill(['ended_at' => now()])->save();
         $member = $measure->user;
@@ -340,7 +340,7 @@ final class MemberMeasureService
         $text ??= (string) __('auth::measure.ended.'.$measure->kind.'.text', ['title' => (string) $measure->offerTitle($locale)], $locale);
         $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ENDED, $text, null, $member === null ? [] : [$member]);
         if ($alert && $member !== null && ! $member->trashed()) {
-            $member->notify(new MemberNotice((string) __('auth::measure.ended.'.$measure->kind.'.label', [], $locale), $text));
+            $member->notify(new MemberNotice((string) __('auth::measure.ended.'.$measure->kind.'.label', [], $locale), $notice ?? $text));
         }
     }
 

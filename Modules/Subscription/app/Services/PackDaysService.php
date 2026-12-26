@@ -70,12 +70,12 @@ final class PackDaysService
         if ($readers->isEmpty()) {
             return;
         }
-        $text = fn (?User $reader): string => PackDaysText::body($pack, $days, $restarted, $reader?->preferredLocale() ?? (string) config('app.locale'));
+        $text = fn (?User $reader, bool $inThread = false): string => PackDaysText::body($pack, $days, $restarted, $reader?->preferredLocale() ?? (string) config('app.locale'), $inThread);
         app(MessageService::class)->record(
             app(ConversationService::class)->for($pack, Conversation::TOPIC_SUBSCRIPTION),
             null,
             PackDaysAdded::EVENT,
-            $text($pack->contact(suspended: true)),
+            $text($pack->contact(suspended: true), inThread: true),
             array_filter(['subscription_id' => $pack->subscriptions()->max('id')]),
             $readers,
         );

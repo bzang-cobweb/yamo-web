@@ -129,7 +129,7 @@ class OfferReactivationTest extends AuthFilamentTestCase
         $this->assertSame(OfferStatusEnum::DEACTIVATED, $offer->fresh()->status);
         $measure = MemberMeasure::query()->sole();
         $this->assertSame([MemberMeasure::OFFER_DEACTIVATED, (int) $offer->getKey(), null], [$measure->kind, (int) $measure->offer_id, $measure->report_id]);
-        $this->assertStringStartsWith("L'équipe Stay a constaté que votre annonce « Studio » ne respecte pas nos règles : « Informations fausses ».", $measure->conversationFor()->messages()->first()->body);
+        $this->assertStringStartsWith('Votre annonce « Studio » ne respecte pas nos règles : « Informations fausses ».', $measure->conversationFor()->messages()->first()->body);
         Livewire::test(EditOffer::class, ['record' => $offer->getKey()])
             ->assertActionHidden('deactivate')
             ->assertActionVisible('measureMessages')
@@ -190,7 +190,7 @@ class OfferReactivationTest extends AuthFilamentTestCase
         $this->assertSame(OfferStatusEnum::PUBLISHED, $offer->fresh()->status);
         $measure = MemberMeasure::query()->sole();
         $this->assertSame([MemberMeasure::WARNING, (int) $offer->getKey()], [$measure->kind, (int) $measure->offer_id]);
-        $this->assertStringStartsWith("Votre annonce « Studio » a été signalée à l'équipe Stay", $measure->conversationFor()->messages()->first()->body);
+        $this->assertStringStartsWith('Votre annonce « Studio » a été signalée et ne respecte pas nos règles', $measure->conversationFor()->messages()->first()->body);
         Notification::assertSentTo($offer->user, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === 'Avertissement sur votre annonce « Studio »');
 
         // Son fil : le motif au titre, l'annonce dessous, « Voir l'annonce » ; dans les « Messages » de l'annonce.

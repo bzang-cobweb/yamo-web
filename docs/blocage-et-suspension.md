@@ -180,8 +180,8 @@ Dans « Messages », le filtre « Concerne › Équipe Stay » ne garde que ces 
 fiche d'un compte, « Avertir » (la règle enfreinte, obligatoire), « Suspendre » et « Supprimer » (la règle, facultative,
 rappelée au membre ; le motif interne reste caché) ; sur la fiche d'une annonce, « Désactiver » (la règle, obligatoire)
 puis « Réactiver ». Un bouton « Messages » sur ces fiches lit le fil du membre et lui répond, signé « Stay » ;
-l'ouvrir marque ses messages lus, et il voit la double coche. Le message automatique dit alors « L'équipe Stay a
-constaté un manquement à nos règles » au lieu de « Votre compte a été signalé ».
+l'ouvrir marque ses messages lus, et il voit la double coche. Le message automatique dit alors « Votre compte ne
+respecte pas nos règles » au lieu de « Votre compte a été signalé et ne respecte pas nos règles ».
 
 « Contenu retiré » n'est plus proposé ; un ancien traitement garde ce libellé. Supprimer un compte depuis sa fiche au
 back-office le ferme de la même façon, sans motif. La fiche d'un membre a un onglet « Mesures » : ses avertissements, ses

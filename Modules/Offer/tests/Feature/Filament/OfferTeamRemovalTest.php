@@ -115,7 +115,7 @@ class OfferTeamRemovalTest extends TestCase
         $this->deleteByTeam($offer);
 
         $thread = $this->threads($offer)->sole();
-        $this->assertSame(["The Stay team has deleted your listing “Studio in Akwa”. It is no longer visible or bookable.\n\nIf you have any questions, reply here.\n\nIts promotion, paid until {$end}, is lost."], $this->lines($thread));
+        $this->assertSame(["Your listing “Studio in Akwa” has been deleted. It is no longer visible or bookable.\n\nIf you have any questions, reply here.\n\nIts promotion, paid until {$end}, is lost."], $this->lines($thread));
         Notification::assertSentToTimes($this->owner, MemberNotice::class, 1);
         Notification::assertSentTo($this->owner, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === 'Your listing “Studio in Akwa” has been deleted');
 
@@ -290,8 +290,8 @@ class OfferTeamRemovalTest extends TestCase
     public static function languages(): array
     {
         return [
-            'fr' => ['fr', "L'équipe Stay a supprimé votre annonce « Studio à Akwa ».", 'Votre annonce « Studio à Akwa » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.'],
-            'de' => ['de', 'Das Stay-Team hat Ihr Inserat', 'wurde wiederhergestellt. Es ist ein Entwurf'],
+            'fr' => ['fr', 'Votre annonce « Studio à Akwa » a été supprimée.', 'Votre annonce « Studio à Akwa » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.'],
+            'de' => ['de', 'wurde gelöscht.', 'wurde wiederhergestellt. Es ist ein Entwurf'],
         ];
     }
 

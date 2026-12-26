@@ -239,6 +239,13 @@ return [
     'days' => [
         'title' => 'Tage hinzugefügt',
         'count' => '{1} :count Tag|[2,*] :count Tage',
+        // Dans le fil, où Stay signe déjà.
+        'added_in_thread' => [
+            'pack' => '„:title“ um :days verlängert.',
+            'partner' => 'Abonnement von „:title“ um :days verlängert.',
+            'promotion' => 'Hervorhebung „:kind“ von „:title“ um :days verlängert.',
+        ],
+        // En e-mail et SMS.
         'added' => [
             'pack' => 'Das :app-Team hat „:title“ um :days verlängert.',
             'partner' => 'Das :app-Team hat das Abonnement von „:title“ um :days verlängert.',

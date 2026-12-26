@@ -14,7 +14,7 @@ use Modules\Subscription\Support\PackDaysText;
 
 /**
  * Des jours ajoutés à son pack par l'équipe (contrat 2026-12-23-ajouter-des-jours-a-un-pack), par les canaux d'un abonnement
- * validé. `$text` : le même que dans sa conversation, déjà dans sa langue.
+ * validé. `$text` : celui de sa conversation, en nommant l'équipe, déjà dans sa langue.
  */
 final class PackDaysAdded extends Notification implements ShouldQueue
 {

@@ -481,10 +481,12 @@ return [
         ],
     ],
     // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
+    // Annulée par l'équipe : dans le fil, où Stay signe déjà, puis en e-mail et SMS (décision 2026-12-26-stay-ne-se-nomme-pas-dans-le-fil).
+    'cancelled_by_team' => ['thread' => 'ist storniert', 'alert' => 'wurde vom :app-Team storniert'],
     // Annulée par l'équipe, le compte d'un des deux étant fermé (contrat 2026-12-21-mesures-d-un-signalement).
     'team_cancelled' => [
         'subject' => 'Buchung vom Stay-Team storniert',
-        'text' => 'Diese Buchung wurde vom Stay-Team storniert: Das Konto von :name wurde geschlossen. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+        'text' => 'Diese Buchung :cancelled: Das Konto von :name wurde geschlossen. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
     ],
     // Un membre a supprimé son compte (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
     'account_deleted' => [
@@ -495,23 +497,23 @@ return [
     ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
-        'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
-        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ wurde vom :app-Team storniert: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
-        'host' => 'Die :request von :name für „:offer“ wurde vom :app-Team storniert: Der Gast ist nicht mehr verfügbar. Ihre Termine sind wieder frei.',
+        'guest' => 'Ihre :request „:offer“ :cancelled: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ :cancelled: Der Anbieter ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
+        'host' => 'Die :request von :name für „:offer“ :cancelled: Der Gast ist nicht mehr verfügbar. Ihre Termine sind wieder frei.',
     ],
     // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
     'team_offer_removed' => [
-        'guest' => 'Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
-        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ wurde vom :app-Team storniert: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
+        'guest' => 'Ihre :request „:offer“ :cancelled: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen.',
+        'guest_accepted' => 'Zahlen Sie nichts. Ihre :request „:offer“ :cancelled: Das Inserat ist nicht mehr verfügbar. Wir bitten die Unannehmlichkeiten zu entschuldigen. Zahlungen erfolgen zwischen Mitgliedern: :app kann sie nicht zurückerstatten.',
     ],
     // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
     'about_you' => [
-        'offer_deactivated' => 'Die :request von :name wurde vom :app-Team storniert: Ihr Inserat ist deaktiviert.',
-        'account_suspended' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto war gesperrt.',
-        'account_closed' => 'Diese Buchung wurde vom :app-Team storniert: Ihr Konto wurde geschlossen.',
+        'offer_deactivated' => 'Die :request von :name ist storniert: Ihr Inserat ist deaktiviert.',
+        'account_suspended' => 'Diese Buchung ist storniert: Ihr Konto war gesperrt.',
+        'account_closed' => 'Diese Buchung ist storniert: Ihr Konto wurde geschlossen.',
         'account_deleted' => 'Diese Buchung ist storniert: Sie haben Ihr Konto gelöscht.',
-        'team_unreachable' => 'Das :app-Team hat :name mitgeteilt, dass Sie in der App nicht mehr erreichbar waren. Diese Buchung ist nicht storniert.',
-        'team_reachable' => 'Das :app-Team hat :name mitgeteilt, dass Sie in der App wieder erreichbar sind. Die Buchung läuft normal weiter.',
+        'team_unreachable' => 'Wir haben :name mitgeteilt, dass Sie in der App nicht mehr erreichbar waren. Diese Buchung ist nicht storniert.',
+        'team_reachable' => 'Wir haben :name mitgeteilt, dass Sie in der App wieder erreichbar sind. Die Buchung läuft normal weiter.',
     ],
     'team_unreachable' => [
         'subject' => 'Zu Ihrer Buchung „:offer“',
@@ -545,9 +547,9 @@ return [
         'steps' => [
             'guest_absent' => 'Der Gast ist nicht gekommen',
             'no_access' => 'Der Gast konnte nicht übernachten',
-            'no_stay_contested' => 'Widerspruch an das :app-Team gesendet',
-            'no_stay_confirmed' => 'Das :app-Team bestätigt, dass dieser Aufenthalt nicht stattgefunden hat',
-            'no_stay_restored' => 'Das :app-Team hat diese Buchung wiederhergestellt',
+            'no_stay_contested' => 'Widerspruch gesendet',
+            'no_stay_confirmed' => 'Abwesenheit bestätigt',
+            'no_stay_restored' => 'Buchung wiederhergestellt',
         ],
         'states' => [
             'contestable' => 'Wenn das nicht stimmt, widersprechen Sie bis zum :date. Ohne Widerspruch kann diese Abwesenheit gezählt und anderen Mitgliedern gezeigt werden.',
@@ -598,7 +600,6 @@ return [
         'not_declarable' => 'Das ist nur vom Tag der Besichtigung bis zwei Tage danach möglich.',
         'steps' => [
             'no_access' => 'Der Gast konnte nicht besichtigen',
-            'no_stay_confirmed' => 'Das :app-Team bestätigt, dass diese Besichtigung nicht stattgefunden hat',
         ],
         'contested' => [
             'subject' => 'Besichtigung von „:offer“: Widerspruch',

@@ -294,7 +294,7 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $page = $thread();
         $this->assertSame(['Avis retiré · Comportement inapproprié', 'Retiré', 'Écrire'], [$page['title'], $page['tag']['label'], $page['link_label']]);
         $this->assertStringStartsWith('Studio · Séjour ', $page['type_label']);
-        $this->assertStringContainsString('votre avis sur « Studio »', $page['history'][0]['message']);
+        $this->assertStringContainsString('Votre avis sur « Studio »', $page['history'][0]['message']);
         $this->assertStringContainsString('Merci de rester courtois.', $page['history'][0]['message']);
         $this->assertSame([['Voir la réservation', BookingSpaceMenu::link($stay)]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
         $this->api($this->host, 'GET', '/conversations/'.$measure->conversationFor()->uuid)->assertNotFound();
@@ -334,7 +334,7 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $this->review($stay)->assertNoContent();
         $this->review($stay, 5)->assertForbidden();
         $this->assertSame(1, $stay->offer->fresh()->reviews_count);
-        $this->assertStringContainsString('votre avis sur voyageur', MemberMeasure::query()->sole()->conversationFor()->messages()->first()->body);
+        $this->assertStringContainsString('Votre avis sur voyageur', MemberMeasure::query()->sole()->conversationFor()->messages()->first()->body);
         Notification::assertSentTo($this->host, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === 'Votre avis sur voyageur a été retiré');
     }
 

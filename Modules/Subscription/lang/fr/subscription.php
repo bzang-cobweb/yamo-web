@@ -242,6 +242,13 @@ return [
     'days' => [
         'title' => 'Jours ajoutés',
         'count' => '{1} :count jour|[2,*] :count jours',
+        // Dans le fil, où Stay signe déjà.
+        'added_in_thread' => [
+            'pack' => '{1} :days ajouté à « :title ».|[2,*] :days ajoutés à « :title ».',
+            'partner' => "{1} :days ajouté à l'abonnement de « :title ».|[2,*] :days ajoutés à l'abonnement de « :title ».",
+            'promotion' => '{1} :days ajouté à la mise en avant « :kind » de « :title ».|[2,*] :days ajoutés à la mise en avant « :kind » de « :title ».',
+        ],
+        // En e-mail et SMS.
         'added' => [
             'pack' => "L'équipe :app a ajouté :days à « :title ».",
             'partner' => "L'équipe :app a ajouté :days à l'abonnement de « :title ».",

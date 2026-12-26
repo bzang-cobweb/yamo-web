@@ -306,7 +306,7 @@ class BookingNoStayApiTest extends TestCase
             $this->assertStringContainsString("n'a pas eu lieu", $this->notices($member)[0]);
             $this->assertStringContainsString('Vu les photos.', $this->notices($member)[0]);
             $this->assertStringContainsString('Confirmé', (string) $this->block($booking, $member));
-            $this->assertStringEndsWith("n'a pas eu lieu.\nVu les photos.", $this->step($booking, 'no_stay_confirmed', $member));
+            $this->assertSame("Absence confirmée.\nVu les photos.", $this->step($booking, 'no_stay_confirmed', $member));
         }
         // Une fois pour toutes.
         $this->expectException(ValidationException::class);

@@ -199,7 +199,7 @@ class MemberMeasureTest extends AuthFilamentTestCase
         $measure = MemberMeasure::query()->sole();
         $this->assertSame([MemberMeasure::WARNING, 'behavior', null], [$measure->kind, $measure->reason, $measure->report_id]);
         $first = $measure->conversationFor()->messages()->first()->body;
-        $this->assertStringStartsWith("L'équipe Stay a constaté un manquement à nos règles sur votre compte : « Comportement inapproprié ».", $first);
+        $this->assertStringStartsWith('Votre compte ne respecte pas nos règles : « Comportement inapproprié ».', $first);
         $this->assertStringNotContainsString('signalé', $first);
         Notification::assertSentTo($member, MemberNotice::class);
 

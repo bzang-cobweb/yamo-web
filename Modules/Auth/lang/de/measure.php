@@ -33,18 +33,18 @@ return [
     ],
     'issued' => [
         // De l'équipe d'elle-même, sans signalement (contrat 2026-12-21-mesures-sans-signalement).
-        'warning_direct' => "Das Stay-Team hat bei Ihrem Konto einen Verstoß gegen unsere Regeln festgestellt: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
-        'offer_deactivated_direct' => "Das Stay-Team hat festgestellt, dass Ihr Inserat „:title“ gegen unsere Regeln verstößt: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        'warning_direct' => "Ihr Konto verstößt gegen unsere Regeln: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
+        'offer_deactivated_direct' => "Ihr Inserat „:title“ verstößt gegen unsere Regeln: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
         // Supprimée par l'équipe, sans règle citée (contrat 2026-12-24-annonce-supprimee-ou-restauree-par-l-equipe).
-        'offer_deleted_without_report' => "Das Stay-Team hat Ihr Inserat „:title“ gelöscht. Es ist nicht mehr sichtbar und nicht buchbar.\n\nBei Fragen antworten Sie hier.",
-        'suspended_direct' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'offer_deleted_without_report' => "Ihr Inserat „:title“ wurde gelöscht. Es ist nicht mehr sichtbar und nicht buchbar.\n\nBei Fragen antworten Sie hier.",
+        'suspended_direct' => "Ihr Konto wurde wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'closed_direct' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
-        'warning' => "Ihr Konto wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
+        'warning' => "Ihr Konto wurde gemeldet und verstößt gegen unsere Regeln: „:reason“.\n\n:rule\n\nWenn sich dies wiederholt, kann Ihr Konto gesperrt oder geschlossen werden.",
         // Depuis le signalement d'une annonce : laquelle.
-        'warning_offer' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs bleibt online: Bitte korrigieren Sie es. Bei Wiederholung kann es deaktiviert werden. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
-        'offer_deactivated' => "Ihr Inserat „:title“ wurde dem Stay-Team gemeldet, das einen Verstoß gegen unsere Regeln festgestellt hat: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
-        'suspended' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
-        'suspended_without_report' => "Ihr Konto wurde vom Stay-Team wegen eines Verstoßes gegen unsere Regeln gesperrt.\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'warning_offer' => "Ihr Inserat „:title“ wurde gemeldet und verstößt gegen unsere Regeln: „:reason“.\n\n:rule\n\nEs bleibt online: Bitte korrigieren Sie es. Bei Wiederholung kann es deaktiviert werden. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        'offer_deactivated' => "Ihr Inserat „:title“ wurde gemeldet und verstößt gegen unsere Regeln: „:reason“.\n\n:rule\n\nEs ist deaktiviert: Es ist nicht mehr sichtbar und nicht buchbar. Sie können es bearbeiten; nur das Team kann es wieder online stellen. Antworten Sie hier, sobald es korrigiert ist, oder um sich zu erklären.",
+        'suspended' => "Ihr Konto wurde wegen eines Verstoßes gegen unsere Regeln gesperrt: „:reason“.\n\n:rule\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
+        'suspended_without_report' => "Ihr Konto wurde wegen eines Verstoßes gegen unsere Regeln gesperrt.\n\nWährend der Sperre sind Ihr Profil und Ihre Inserate nicht mehr sichtbar.",
         'closed' => "Nach Prüfung einer Meldung hat das Stay-Team Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen: „:reason“.\n\n:rule\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
         'closed_without_report' => "Das Stay-Team hat Ihr Konto wegen eines Verstoßes gegen unsere Regeln geschlossen.\n\nIhre Inserate sind nicht mehr online und Ihre bevorstehenden Buchungen wurden storniert. Sie können sich nicht mehr anmelden und kein neues Konto erstellen.\n\nWenn Sie glauben, dass es sich um einen Irrtum handelt, schreiben Sie uns innerhalb von 30 Tagen an :contact.",
     ],
@@ -65,7 +65,7 @@ return [
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Inserat wiederhergestellt', 'draft' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist archiviert.', 'deactivated' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es bleibt vom Team deaktiviert.'],
         'suspended' => ['label' => 'Konto reaktiviert', 'text' => 'Ihr Konto ist wieder aktiv. Bitte halten Sie sich an die Regeln von Stay.', 'text_packs' => 'Ihr Konto ist wieder aktiv. :packs Bitte halten Sie sich an die Regeln von Stay.', 'packs' => '{1} Ihr Paket läuft dort weiter, wo es angehalten wurde.|[2,*] Ihre Pakete laufen dort weiter, wo sie angehalten wurden.'],
-        'closed' => ['label' => 'Konto vom Team wiederhergestellt', 'text' => 'Ihr Konto wurde vom Stay-Team wiederhergestellt.'],
+        'closed' => ['label' => 'Konto vom Team wiederhergestellt', 'text' => 'Ihr Konto wurde wiederhergestellt.', 'alert' => 'Ihr Konto wurde vom Stay-Team wiederhergestellt.'],
     ],
     'suspended' => [
         'subject' => 'Ihr Stay-Konto ist gesperrt',
@@ -140,7 +140,7 @@ return [
         'subject' => 'Ihre Bewertung zu :about wurde entfernt',
         // L'e-mail et le SMS, sous leur sujet.
         'alert' => "Grund: :reason.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.\n\nWenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie uns in der App unter Nachrichten.",
-        'removed' => "Das Stay-Team hat Ihre Bewertung zu :about entfernt: „:reason“.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.",
+        'removed' => "Ihre Bewertung zu :about wurde entfernt: „:reason“.\n\n:rule\n\nSie ist nicht mehr sichtbar und zählt nicht mehr in den Noten. Für diesen Aufenthalt können Sie keine weitere abgeben.",
         'note' => 'Nachricht des Teams: :note',
         'contest' => 'Wenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie hier.',
         'rules' => [

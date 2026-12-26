@@ -160,10 +160,10 @@ class OfferMeasureApiTest extends TestCase
         $this->assertSame([BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED, BookingStatusEnum::CANCELLED], [$status($pending), $status($upcoming), $status($asGuest)]);
         $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::ACCEPTED], [$status($today), $status($past)]);
         $last = fn (Booking $booking): string => (string) $booking->conversations()->first()->messages()->reorder()->latest('id')->first()->body;
-        $sorry = "a été annulée par l'équipe ".config('app.name')." : l'annonceur n'est plus disponible. Nous sommes désolés pour ce contretemps.";
+        $sorry = "est annulée : l'annonceur n'est plus disponible. Nous sommes désolés pour ce contretemps.";
         $this->assertSame("Votre réservation de séjour « Studio à Akwa » {$sorry}", $last($pending));
         $this->assertSame("Ne versez rien. Votre réservation de séjour « Studio à Akwa » {$sorry} Les paiements se font entre membres : ".config('app.name').' ne peut pas les rembourser.', $last($upcoming));
-        $this->assertStringStartsWith('La réservation de visite de paul.etoa pour « Villa à Kribi » a été annulée', $last($asGuest));
+        $this->assertStringStartsWith('La réservation de visite de paul.etoa pour « Villa à Kribi » est annulée', $last($asGuest));
         $this->assertStringContainsString('Vos dates sont de nouveau libres.', $last($asGuest));
         $this->assertStringStartsWith("paul.etoa n'est plus joignable dans l'app.", $last($today));
         // Une alerte par réservation, jamais un mot sur la suspension ; rien pour un séjour terminé.
@@ -285,7 +285,7 @@ class OfferMeasureApiTest extends TestCase
         $this->assertSame(OfferStatusEnum::DEACTIVATED, Offer::query()->withoutGlobalScopes()->find($offer->getKey())->status);
         // L'autre membre : « Annulée par l'équipe » dans le fil de la réservation, et prévenu.
         $step = $upcoming->conversations()->first()->messages()->reorder()->latest('created_at')->first();
-        $this->assertSame(["Annulée par l'équipe", "Cette réservation a été annulée par l'équipe Stay : le compte de paul.etoa a été fermé. Nous sommes désolés pour ce contretemps."], [$upcoming->fresh()->conversationStepLabel($step), $step->body]);
-        Notification::assertSentTo($guest, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === "Réservation annulée par l'équipe Stay");
+        $this->assertSame(["Annulée par l'équipe", 'Cette réservation est annulée : le compte de paul.etoa a été fermé. Nous sommes désolés pour ce contretemps.'], [$upcoming->fresh()->conversationStepLabel($step), $step->body]);
+        Notification::assertSentTo($guest, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->subject === "Réservation annulée par l'équipe Stay" && str_starts_with($notice->text, "Cette réservation a été annulée par l'équipe Stay : "));
     }
 }

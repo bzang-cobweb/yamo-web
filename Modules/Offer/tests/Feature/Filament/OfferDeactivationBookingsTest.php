@@ -118,10 +118,12 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
         // Un seul message à l'annonceur, le fil de ses réservations à part.
         Notification::assertSentToTimes($this->offer->user, MemberNotice::class, 1);
 
-        $text = "Votre réservation de séjour « Studio » a été annulée par l'équipe Stay : l'annonce n'est plus disponible. Nous sommes désolés pour ce contretemps.";
+        // Stay signe le fil : l'équipe n'y est nommée que dans l'alerte (décision 2026-12-26-stay-ne-se-nomme-pas-dans-le-fil).
+        $text = "Votre réservation de séjour « Studio » est annulée : l'annonce n'est plus disponible. Nous sommes désolés pour ce contretemps.";
         $step = fn (string $name) => $this->bookings[$name]->conversations()->first()->messages()->reorder()->latest('id')->first();
         $this->assertSame($text, $step('pending')->body);
         $this->assertSame('Ne versez rien. '.$text.' Les paiements se font entre membres : Stay ne peut pas les rembourser.', $step('accepted')->body);
+        Notification::assertSentTo($this->bookings['pending']->user, MemberNotice::class, fn (MemberNotice $notice): bool => $notice->text === str_replace('est annulée', "a été annulée par l'équipe Stay", $text));
         $this->assertSame("Annulée par l'équipe", $this->bookings['accepted']->fresh()->conversationStepLabel($step('accepted')));
         $this->assertTrue($this->bookings['accepted']->fresh()->isCancelledByStay());
     }
@@ -137,7 +139,7 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
         foreach ($rules as $locale => $rule) {
             $booking->user->forceFill(['locale' => $locale])->save();
             foreach ([BookingCancellationEnum::OFFER_DEACTIVATED, BookingCancellationEnum::ACCOUNT_SUSPENDED, BookingCancellationEnum::ACCOUNT_DELETED] as $reason) {
-                $text = app(BookingNotifierService::class)->cancellationText($booking->fresh(), $this->offer->user, $reason, true);
+                $text = app(BookingNotifierService::class)->textAbout($booking->fresh(), $this->offer->user, $reason->textKey(toGuest: true, accepted: true));
                 $this->assertStringContainsString($rule, (new MemberNotice('Sujet', $text))->toSms($booking->user), $locale.' '.$reason->value);
             }
         }
@@ -265,10 +267,10 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
         $line = $step($booking);
 
         $this->assertStringContainsString('Ne versez rien.', (string) $booking->conversationStepText($line, $booking->user));
-        $this->assertSame('La réservation de séjour de '.$booking->user->display_name." a été annulée par l'équipe Stay : votre annonce est désactivée.", $booking->conversationStepText($line, $host));
+        $this->assertSame('La réservation de séjour de '.$booking->user->display_name.' est annulée : votre annonce est désactivée.', $booking->conversationStepText($line, $host));
         // Dans la langue du lecteur, pas celle du client ; l'équipe lit ce que le client a reçu.
         app()->setLocale('de');
-        $this->assertSame('Die Aufenthaltsbuchung von '.$booking->user->display_name.' wurde vom Stay-Team storniert: Ihr Inserat ist deaktiviert.', $booking->conversationStepText($line, $host));
+        $this->assertSame('Die Aufenthaltsbuchung von '.$booking->user->display_name.' ist storniert: Ihr Inserat ist deaktiviert.', $booking->conversationStepText($line, $host));
         $this->assertSame($line->body, $booking->conversationStepText($line));
         app()->setLocale('fr');
 
@@ -284,16 +286,16 @@ class OfferDeactivationBookingsTest extends AuthFilamentTestCase
 
         // Une suspension : le même principe, à son retour.
         app(BookingService::class)->cancelForSuspension($this->bookings['elsewhere'], $host);
-        $this->assertSame("Cette réservation a été annulée par l'équipe Stay : votre compte était suspendu.", $this->bookings['elsewhere']->conversationStepText($step($this->bookings['elsewhere']), $host));
+        $this->assertSame('Cette réservation est annulée : votre compte était suspendu.', $this->bookings['elsewhere']->conversationStepText($step($this->bookings['elsewhere']), $host));
 
         // Un séjour commencé : l'autre lit qu'il n'est plus joignable, puis de nouveau ; lui, ce que l'équipe a dit de lui.
         $today = $this->bookings['today'];
         $guest = $today->user->display_name;
         app(BookingService::class)->tellUnreachable($today, $host);
         $this->assertStringContainsString($host->display_name." n'est plus joignable dans l'app.", (string) $today->conversationStepText($step($today), $today->user));
-        $this->assertSame("L'équipe Stay a prévenu {$guest} que vous n'étiez plus joignable dans l'app. Cette réservation n'est pas annulée.", $today->conversationStepText($step($today), $host));
+        $this->assertSame("Nous avons prévenu {$guest} que vous n'étiez plus joignable dans l'app. Cette réservation n'est pas annulée.", $today->conversationStepText($step($today), $host));
         app(BookingService::class)->tellReachable($today, $host);
         $this->assertStringContainsString($host->display_name." est de nouveau joignable dans l'app.", (string) $today->conversationStepText($step($today), $today->user));
-        $this->assertSame("L'équipe Stay a prévenu {$guest} que vous êtes de nouveau joignable dans l'app. La réservation continue normalement.", $today->conversationStepText($step($today), $host));
+        $this->assertSame("Nous avons prévenu {$guest} que vous êtes de nouveau joignable dans l'app. La réservation continue normalement.", $today->conversationStepText($step($today), $host));
     }
 }

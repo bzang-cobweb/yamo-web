@@ -239,6 +239,13 @@ return [
     'days' => [
         'title' => 'Days added',
         'count' => '{1} :count day|[2,*] :count days',
+        // Dans le fil, où Stay signe déjà.
+        'added_in_thread' => [
+            'pack' => ':days added to “:title”.',
+            'partner' => ':days added to the subscription of “:title”.',
+            'promotion' => ':days added to the “:kind” promotion of “:title”.',
+        ],
+        // En e-mail et SMS.
         'added' => [
             'pack' => 'The :app team has added :days to “:title”.',
             'partner' => 'The :app team has added :days to the subscription of “:title”.',

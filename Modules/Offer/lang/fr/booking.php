@@ -481,10 +481,12 @@ return [
         ],
     ],
     // Les étapes d'une conversation qui ne sont pas un statut (décision 2026-12-09-contrat-sans-notifications).
+    // Annulée par l'équipe : dans le fil, où Stay signe déjà, puis en e-mail et SMS (décision 2026-12-26-stay-ne-se-nomme-pas-dans-le-fil).
+    'cancelled_by_team' => ['thread' => 'est annulée', 'alert' => 'a été annulée par l\'équipe :app'],
     // Annulée par l'équipe, le compte d'un des deux étant fermé (contrat 2026-12-21-mesures-d-un-signalement).
     'team_cancelled' => [
         'subject' => "Réservation annulée par l'équipe Stay",
-        'text' => "Cette réservation a été annulée par l'équipe Stay : le compte de :name a été fermé. Nous sommes désolés pour ce contretemps.",
+        'text' => 'Cette réservation :cancelled : le compte de :name a été fermé. Nous sommes désolés pour ce contretemps.',
     ],
     // Un membre a supprimé son compte (contrat 2026-12-22-compte-vide-au-lieu-d-efface).
     'account_deleted' => [
@@ -495,23 +497,23 @@ return [
     ],
     // Un membre suspendu : l'autre est prévenu, sans un mot sur la suspension (contrat 2026-12-22-suspension-et-reservations).
     'team_unavailable' => [
-        'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
-        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
-        'host' => 'La :request de :name pour « :offer » a été annulée par l\'équipe :app : le client n\'est plus disponible. Vos dates sont de nouveau libres.',
+        'guest' => 'Votre :request « :offer » :cancelled : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
+        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » :cancelled : l\'annonceur n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'host' => 'La :request de :name pour « :offer » :cancelled : le client n\'est plus disponible. Vos dates sont de nouveau libres.',
     ],
     // L'annonce désactivée par l'équipe (contrat 2026-12-25-reservations-d-une-annonce-desactivee).
     'team_offer_removed' => [
-        'guest' => 'Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
-        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » a été annulée par l\'équipe :app : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
+        'guest' => 'Votre :request « :offer » :cancelled : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps.',
+        'guest_accepted' => 'Ne versez rien. Votre :request « :offer » :cancelled : l\'annonce n\'est plus disponible. Nous sommes désolés pour ce contretemps. Les paiements se font entre membres : :app ne peut pas les rembourser.',
     ],
     // Le même fil, lu par le membre dont parle Stay : la raison d'une annulation, ou l'étape.
     'about_you' => [
-        'offer_deactivated' => 'La :request de :name a été annulée par l\'équipe :app : votre annonce est désactivée.',
-        'account_suspended' => 'Cette réservation a été annulée par l\'équipe :app : votre compte était suspendu.',
-        'account_closed' => 'Cette réservation a été annulée par l\'équipe :app : votre compte a été fermé.',
+        'offer_deactivated' => 'La :request de :name est annulée : votre annonce est désactivée.',
+        'account_suspended' => 'Cette réservation est annulée : votre compte était suspendu.',
+        'account_closed' => 'Cette réservation est annulée : votre compte a été fermé.',
         'account_deleted' => 'Cette réservation est annulée : vous avez supprimé votre compte.',
-        'team_unreachable' => 'L\'équipe :app a prévenu :name que vous n\'étiez plus joignable dans l\'app. Cette réservation n\'est pas annulée.',
-        'team_reachable' => 'L\'équipe :app a prévenu :name que vous êtes de nouveau joignable dans l\'app. La réservation continue normalement.',
+        'team_unreachable' => 'Nous avons prévenu :name que vous n\'étiez plus joignable dans l\'app. Cette réservation n\'est pas annulée.',
+        'team_reachable' => 'Nous avons prévenu :name que vous êtes de nouveau joignable dans l\'app. La réservation continue normalement.',
     ],
     'team_unreachable' => [
         'subject' => 'À propos de votre réservation « :offer »',
@@ -545,9 +547,9 @@ return [
         'steps' => [
             'guest_absent' => 'Le client n\'est pas venu',
             'no_access' => 'Le client n\'a pas pu séjourner',
-            'no_stay_contested' => 'Contestation envoyée à l\'équipe :app',
-            'no_stay_confirmed' => 'L\'équipe :app confirme que ce séjour n\'a pas eu lieu',
-            'no_stay_restored' => 'L\'équipe :app a rétabli cette réservation',
+            'no_stay_contested' => 'Contestation envoyée',
+            'no_stay_confirmed' => 'Absence confirmée',
+            'no_stay_restored' => 'Réservation rétablie',
         ],
         'states' => [
             'contestable' => 'Si c\'est faux, contestez jusqu\'au :date. Sans contestation, cette absence pourra être comptée et montrée à d\'autres membres.',
@@ -598,7 +600,6 @@ return [
         'not_declarable' => 'Cela ne peut se dire que du jour de la visite à deux jours après.',
         'steps' => [
             'no_access' => 'Le client n\'a pas pu visiter',
-            'no_stay_confirmed' => 'L\'équipe :app confirme que cette visite n\'a pas eu lieu',
         ],
         'contested' => [
             'subject' => 'Visite de « :offer » : contestation',

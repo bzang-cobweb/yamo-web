@@ -14,11 +14,11 @@ final class PackDaysText
         return (string) __(self::KEY.'title', [], $locale);
     }
 
-    /** Combien de jours, à quoi, puis sa nouvelle fin ; en pause, pas de date : elle bougera à la réactivation. */
-    public static function body(SubscriptionPack $pack, int $days, bool $restarted, string $locale): string
+    /** Combien de jours, à quoi, puis sa nouvelle fin ; en pause, pas de date : elle bougera à la réactivation. `$inThread` : signé Stay, il ne nomme pas l'équipe. */
+    public static function body(SubscriptionPack $pack, int $days, bool $restarted, string $locale, bool $inThread = false): string
     {
         $kind = PackReminderText::kind($pack);
-        $added = (string) __(self::KEY.'added.'.$kind, [
+        $added = trans_choice(self::KEY.($inThread ? 'added_in_thread.' : 'added.').$kind, $days, [
             'app' => (string) config('app.name'),
             'days' => trans_choice(self::KEY.'count', $days, ['count' => $days], $locale),
             'title' => PackReminderText::name($pack, $locale),

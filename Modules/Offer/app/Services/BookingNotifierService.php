@@ -43,10 +43,10 @@ class BookingNotifierService
         $this->tellOther($booking, $about, $reason->subjectKey(), $reason->textKey($this->toGuest($booking, $about), $accepted));
     }
 
-    /** Ce que lit l'autre membre d'une réservation annulée par Stay, le même dans son fil et dans son alerte. */
+    /** Ce que lit l'autre membre, dans son fil, d'une réservation annulée par Stay ; son alerte nomme l'équipe (`otherOfCancellation`). */
     public function cancellationText(Booking $booking, User $about, BookingCancellationEnum $reason, bool $accepted): string
     {
-        return $this->textAbout($booking, $about, $reason->textKey($this->toGuest($booking, $about), $accepted));
+        return $this->textAbout($booking, $about, $reason->textKey($this->toGuest($booking, $about), $accepted), inThread: true);
     }
 
     /** L'équipe a décidé d'une contestation : les deux sont prévenus, avec son mot (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
@@ -66,12 +66,13 @@ class BookingNotifierService
         $other?->notify(new MemberNotice($this->textAbout($booking, $about, $subject), $this->textAbout($booking, $about, $text).$message));
     }
 
-    /** Un texte de `booking` sur `$about`, dans la langue de l'autre membre. */
-    public function textAbout(Booking $booking, User $about, string $key): string
+    /** Un texte de `booking` sur `$about`, dans la langue de l'autre membre ; `$inThread` : signé Stay, il ne nomme pas l'équipe. */
+    public function textAbout(Booking $booking, User $about, string $key, bool $inThread = false): string
     {
         $locale = $booking->otherThan($about)?->preferredLocale();
 
         return (string) __('offer::booking.'.$key, [
+            'cancelled' => (string) __('offer::booking.cancelled_by_team.'.($inThread ? 'thread' : 'alert'), ['app' => (string) config('app.name')], $locale),
             'app' => (string) config('app.name'),
             'name' => (string) $about->display_name,
             'offer' => (string) $booking->offerTitle($locale ?? app()->getLocale()),

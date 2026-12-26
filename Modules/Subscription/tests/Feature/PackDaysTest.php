@@ -97,7 +97,8 @@ class PackDaysTest extends AuthFilamentTestCase
         // Une personne, une fois, sans le motif ; dans le fil, sans non lu pour l'équipe.
         $text = "L'équipe Stay a ajouté 10 jours à « Mes maisons ». Il se termine maintenant le 14 janvier 2027.";
         $this->assertSame([$text], $this->told($this->member));
-        $this->assertSame($text, $this->lastStep($pack));
+        // Le fil, signé Stay, ne nomme pas l'équipe (décision 2026-12-26-stay-ne-se-nomme-pas-dans-le-fil).
+        $this->assertSame('10 jours ajoutés à « Mes maisons ». Il se termine maintenant le 14 janvier 2027.', $this->lastStep($pack));
         $step = $pack->conversation(Conversation::TOPIC_SUBSCRIPTION)->messages()->reorder()->latest('id')->first();
         $this->assertSame('Jours ajoutés', $pack->conversationStepLabel($step));
         $this->assertStringNotContainsString('Motif', json_encode($step->getAttributes()));
@@ -129,7 +130,7 @@ class PackDaysTest extends AuthFilamentTestCase
         $short = $this->pack(-5);
         $this->add($short, 1);
         $this->assertSame(0, $this->endsIn($short));
-        $this->assertStringContainsString('1 jour à', $this->lastStep($short));
+        $this->assertStringContainsString('1 jour ajouté à', $this->lastStep($short));
     }
 
     public function test_a_suspended_account_gets_its_days_when_it_comes_back_and_no_message_meanwhile(): void
@@ -145,7 +146,7 @@ class PackDaysTest extends AuthFilamentTestCase
         $this->assertTrue($ended->fresh()->isPaused());
         $this->assertSame([], $this->told($this->member));
         // Dans son fil, sans date : elle bougera.
-        $this->assertSame("L'équipe Stay a ajouté 10 jours à « Mes maisons ».", $this->lastStep($running));
+        $this->assertSame('10 jours ajoutés à « Mes maisons ».', $this->lastStep($running));
 
         $this->travel(7)->days();
         app(SuspensionService::class)->reactivate($this->member->fresh());
@@ -159,7 +160,7 @@ class PackDaysTest extends AuthFilamentTestCase
         $featured = $this->pack(3, ['type' => 'offer_featured', 'max_items' => 1]);
         $offer->joinPack($featured);
         $this->assertTrue($this->add($featured, 2));
-        $this->assertSame("L'équipe Stay a ajouté 2 jours à la mise en avant « À la une » de « {$offer->subscriptionTitle('fr')} ». Elle se termine maintenant le 28 décembre 2026.", $this->lastStep($featured));
+        $this->assertSame("2 jours ajoutés à la mise en avant « À la une » de « {$offer->subscriptionTitle('fr')} ». Elle se termine maintenant le 28 décembre 2026.", $this->lastStep($featured));
 
         $partner = Partner::factory()->for($this->country)->create(['status' => PartnerStatusEnum::PUBLISHED, 'name' => ['fr' => 'Chez Awa'], 'starts_at' => null, 'expires_at' => null]);
         $own = $this->pack(3, ['type' => 'partner', 'user_id' => null, 'max_items' => 1]);
