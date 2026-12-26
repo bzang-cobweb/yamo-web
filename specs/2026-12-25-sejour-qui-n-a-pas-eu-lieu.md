@@ -154,7 +154,8 @@ Sans autre précision, « Valider le contrat » retient les trois recommandation
 
 ## Ce qui reste en suspens
 
+- Les visites, laissées de côté ici, ont été ajoutées le 2026-12-26 : décision `2026-12-26-visite-qui-n-a-pas-eu-lieu`.
 - Relecture des conditions d'utilisation par le juriste.
-- Relevés par la vérification indépendante (Go, quatre points mineurs, au rétablissement) : l'autre membre suspendu ou supprimé
+- Laissés ainsi par l'humain le 2026-12-26 (« Laisser ainsi »), car rares ; relevés par la vérification indépendante, au rétablissement : l'autre membre suspendu ou supprimé
   entre-temps n'est pas signalé ; une nuit bloquée depuis par l'annonceur n'empêche pas de rétablir ; ni une annonce désactivée ou
   supprimée, sans avertissement au back-office ; la page d'une réservation rétablie garde « Annulée le » et la raison.

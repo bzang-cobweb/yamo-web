@@ -99,7 +99,7 @@ abstract class BookingNotification extends Notification implements ShouldQueue
     {
         // Le séjour n'a pas eu lieu : `guest_absent`, `no_access` (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
         if ($this->isNoStay()) {
-            return $this->booking->cancellation_reason->value;
+            return $this->booking->cancellation_reason->textKeyFor($this->booking->type);
         }
 
         return $this->isCancelledByHost() ? 'cancelled_by_host' : $this->step->textKey();

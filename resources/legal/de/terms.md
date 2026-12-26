@@ -39,7 +39,7 @@ Die App ist nach Ländern in Bereiche gegliedert. :app kann auf dem Startbildsch
 
 Der Gast kann einen angenommenen Aufenthalt bis zu der im Inserat angegebenen Anzahl von Tagen vor der Ankunft stornieren und eine Besichtigung bis zum Vortag. Der Anbieter kann eine angenommene Buchung bis zum Tag vor der Ankunft oder der Besichtigung stornieren. Das andere Mitglied wird benachrichtigt und darüber informiert, wenn die Stornierung kurzfristig ist.
 
-Wenn ein Aufenthalt nicht stattgefunden hat, kann der Gast oder der Anbieter dies innerhalb von zwei Tagen nach der Ankunft angeben, spätestens am Tag der Abreise. Das andere Mitglied wird benachrichtigt und kann widersprechen; :app entscheidet.
+Wenn ein Aufenthalt nicht stattgefunden hat, kann der Gast oder der Anbieter dies innerhalb von zwei Tagen nach der Ankunft angeben, spätestens am Tag der Abreise; bei einer Besichtigung innerhalb von zwei Tagen danach. Das andere Mitglied wird benachrichtigt und kann widersprechen; :app entscheidet. Eine von :app bestätigte oder nicht bis zu dem auf der Buchung genannten Datum angefochtene Abwesenheit wird zwölf Monate lang gezählt, Aufenthalte und Besichtigungen getrennt. Ab zwei verschiedenen Mitgliedern wird ihre Anzahl ohne weitere Einzelheiten einem Mitglied, das bei Ihnen buchen möchte, und dem anderen Mitglied jeder Ihrer Buchungen gezeigt.
 
 ### Zahlungen zwischen Mitgliedern
 

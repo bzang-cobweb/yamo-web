@@ -156,8 +156,9 @@ return [
     'deleted_offers' => 'Vom Team gelöschte Inserate',
     'removed_reviews' => 'Vom Team entfernte Bewertungen',
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
-    'no_shows' => 'Aufenthalte, zu denen er nicht gekommen ist',
-    'no_accesses' => 'Gäste, die bei ihm nicht übernachten konnten',
+    'no_shows' => 'Aufenthalte und Besichtigungen, zu denen er nicht gekommen ist',
+    'no_accesses' => 'Gäste, die bei ihm nicht übernachten oder besichtigen konnten',
+    'no_stay_count' => ['stays' => 'Aufenthalte: :total (Mitgliedern gezeigt: :shown)', 'visits' => 'Besichtigungen: :total (Mitgliedern gezeigt: :shown)', 'nothing' => 'nichts'],
     'reactivate' => 'Reaktivieren',
     'reactivated' => 'Inserat reaktiviert.',
     'identifier_blocked' => 'Diese Kennung kann nicht verwendet werden. Bei Fragen schreiben Sie uns an :contact.',

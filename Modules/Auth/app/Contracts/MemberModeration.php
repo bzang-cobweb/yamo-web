@@ -71,10 +71,12 @@ interface MemberModeration
     public function deactivatedOffersCount(User $member): int;
 
     /**
-     * Combien de fois il n'est pas venu (`absent`), et combien de fois un client n'a pas pu séjourner chez lui (`no_access`), hors
-     * séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+     * Combien de fois il n'est pas venu (`absent`), et combien de fois un client n'a pas pu séjourner chez lui, ou visiter
+     * (`no_access`) : séjours et visites à part, `total` hors réservations rétablies par l'équipe (contrat
+     * 2026-12-25-sejour-qui-n-a-pas-eu-lieu), `shown` le nombre que lisent les autres membres, 0 s'ils ne lisent rien (contrat
+     * 2026-12-26-absences-visibles).
      *
-     * @return array{absent: int, no_access: int}
+     * @return array<'absent'|'no_access', array<'stays'|'visits', array{total: int, shown: int}>>
      */
     public function noStayCounts(User $member): array;
 }

@@ -57,14 +57,14 @@ abstract class BookingInfolist
                         TextEntry::make('cancellation_reason')
                             ->label(__('offer::booking.resource.cancellation'))
                             ->state(fn (Booking $record): ?string => $record->cancellation_reason === null ? null : implode(' · ', array_filter([
-                                $record->cancellation_reason->label(),
+                                $record->cancellation_reason->label($record->type),
                                 $record->cancelled_late ? (string) __('offer::booking.cancellation.late') : null,
                             ])))
                             ->placeholder('—'),
                         TextEntry::make('cancel_message')->label(__('offer::booking.resource.cancel_message'))->placeholder('—'),
                     ]),
                 // Contesté par l'autre membre (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
-                Section::make(__('offer::booking.no_stay.admin.section'))
+                Section::make(fn (Booking $record): string => $record->noStayText('admin.section'))
                     ->columns(2)
                     ->visible(fn (Booking $record): bool => $record->contested_at !== null)
                     ->schema([
@@ -76,7 +76,7 @@ abstract class BookingInfolist
                         TextEntry::make('no_stay_decision')
                             ->label(__('offer::booking.no_stay.admin.decision'))
                             ->badge()
-                            ->state(fn (Booking $record): string => $record->no_stay_decision?->label() ?? (string) __('offer::booking.no_stay.admin.pending'))
+                            ->state(fn (Booking $record): string => $record->noStayText($record->no_stay_decision === null ? 'admin.pending' : 'decisions.'.$record->no_stay_decision->value))
                             ->color(fn (Booking $record): string => $record->no_stay_decision === null ? 'warning' : 'gray'),
                         TextEntry::make('no_stay_decided_at')->label(__('offer::booking.no_stay.admin.decided_at'))->dateTime()->placeholder('—'),
                         TextEntry::make('no_stay_decided_by')

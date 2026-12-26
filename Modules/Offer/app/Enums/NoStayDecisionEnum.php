@@ -11,11 +11,6 @@ enum NoStayDecisionEnum: string
     /** Il a eu lieu : la réservation redevient acceptée, ou terminée. */
     case RESTORED = 'restored';
 
-    public function label(): string
-    {
-        return (string) __('offer::booking.no_stay.decisions.'.$this->value);
-    }
-
     /** L'étape écrite dans le fil de la réservation. */
     public function step(): string
     {

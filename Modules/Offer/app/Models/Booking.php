@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Number;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\User;
@@ -30,7 +31,6 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingStepEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\NoStayDecisionEnum;
-use Modules\Offer\Http\Resources\BookingResource;
 use Modules\Offer\Notifications\BookingNotification;
 use Modules\Offer\Services\BookingService;
 
@@ -604,14 +604,21 @@ class Booking extends Model implements Conversable
 
     /**
      * L'un des deux peut dire que ce séjour n'a pas eu lieu : accepté, du jour de l'arrivée à deux jours après, au plus tard le jour
-     * du départ. Rétabli par l'équipe, c'est fini : sa décision est définitive.
+     * du départ. Une visite, de son jour à deux jours après, même déjà terminée : elle l'est dès le lendemain (décision
+     * 2026-12-26-visite-qui-n-a-pas-eu-lieu). Rétabli par l'équipe, c'est fini : sa décision est définitive.
      */
     public function isNoStayDeclarable(): bool
     {
-        if ($this->type !== BookingTypeEnum::STAY || $this->status !== BookingStatusEnum::ACCEPTED || $this->no_stay_decision !== null) {
+        if ($this->no_stay_decision !== null) {
             return false;
         }
         $arrival = $this->check_in->copy()->startOfDay();
+        if ($this->type === BookingTypeEnum::VISIT) {
+            return $this->isAccepted() && today()->betweenIncluded($arrival, $this->lastDay()->copy()->startOfDay()->addDays(self::NO_STAY_DAYS));
+        }
+        if ($this->status !== BookingStatusEnum::ACCEPTED) {
+            return false;
+        }
 
         return today()->betweenIncluded($arrival, $arrival->copy()->addDays(self::NO_STAY_DAYS)->min($this->lastDay()->copy()->startOfDay()));
     }
@@ -649,6 +656,21 @@ class Booking extends Model implements Conversable
     }
 
     /**
+     * Les absences établies, déclarées par l'annonceur (`$byHost`) ou par le client : confirmées par l'équipe, ou jamais contestées
+     * une fois passé le délai pour le faire, celui de `canContestNoStay` (contrat 2026-12-26-absences-visibles).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeEstablishedNoStay(Builder $query, bool $byHost): void
+    {
+        $query->where('status', BookingStatusEnum::CANCELLED)
+            ->where('cancellation_reason', $byHost ? BookingCancellationEnum::GUEST_ABSENT : BookingCancellationEnum::NO_ACCESS)
+            ->where(fn (Builder $established) => $established
+                ->where('no_stay_decision', NoStayDecisionEnum::CONFIRMED)
+                ->orWhere(fn (Builder $uncontested) => $uncontested->whereNull('contested_at')->reviewsOver()));
+    }
+
+    /**
      * Qui a décidé, dans l'équipe.
      *
      * @return BelongsTo<User, $this>
@@ -656,6 +678,41 @@ class Booking extends Model implements Conversable
     public function noStayDecider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'no_stay_decided_by')->withTrashed();
+    }
+
+    /** La clé d'un texte sur un séjour qui n'a pas eu lieu : celui d'une visite quand il diffère (ni nuits, ni avis). */
+    public function noStayKey(string $key): string
+    {
+        return $this->type === BookingTypeEnum::VISIT && Lang::has('offer::booking.no_visit.'.$key) ? 'no_visit.'.$key : 'no_stay.'.$key;
+    }
+
+    /** @param  array<string, string>  $replace */
+    public function noStayText(string $key, array $replace = []): string
+    {
+        return (string) __('offer::booking.'.$this->noStayKey($key), ['app' => (string) config('app.name'), ...$replace]);
+    }
+
+    /**
+     * Ce que lit `$reader` d'un séjour ou d'une visite qui n'a pas eu lieu : ce que l'autre, ou lui, a dit, puis où en est la contestation ;
+     * sur la page et en note de « Contester » (décision 2026-12-26-absence-en-texte-rouge).
+     */
+    public function noStayNotice(User $reader): ?string
+    {
+        if (! $this->isNoStay()) {
+            return null;
+        }
+        $state = match (true) {
+            $this->awaitsNoStayDecision() => 'contested',
+            $this->no_stay_decision !== null => 'confirmed',
+            $this->canContestNoStay($reader) => 'contestable',
+            default => null,
+        };
+        $told = $this->cancellation_reason->byHost() === ((int) $reader->getKey() === (int) $this->host_id) ? 'mine' : 'other';
+
+        return implode("\n", array_filter([
+            $this->noStayText("told.{$told}.{$this->cancellation_reason->value}").'.',
+            $state === null ? null : $this->noStayText('states.'.$state, ['date' => $this->reviewDeadline()->locale(app()->getLocale())->isoFormat('ll')]),
+        ]));
     }
 
     /** Les étapes de son fil sur un séjour qui n'a pas eu lieu : leur texte est leur nom, puis le message. */
@@ -869,27 +926,6 @@ class Booking extends Model implements Conversable
         return 'success';
     }
 
-    /**
-     * Ce qui décide l'hôte, sous les dates de « Accepter » et « Refuser » : les voyageurs et le total (« 2 voyageurs ·
-     * 135 000 FCFA », décision 2026-12-10-repondre-voyageurs-total) ; un séjour seulement : une visite n'a ni voyageurs
-     * ni prix (le total de la page serait celui de l'entrée dans les lieux d'une location au mois).
-     */
-    public function answerSummary(string $locale): ?string
-    {
-        if ($this->type !== BookingTypeEnum::STAY) {
-            return null;
-        }
-        // Le total de la page de la réservation (caution comprise), pour que les deux disent la même chose.
-        $lines = (array) ((new BookingResource($this))->resolve(request())['lines'] ?? []);
-        $total = collect($lines)->firstWhere('key', 'total')['value'] ?? null;
-        $parts = array_filter([
-            $this->guests === null ? null : trans_choice('offer::booking.list.guests_count', $this->guests, ['count' => $this->guests], $locale),
-            is_string($total) ? $total : null,
-        ]);
-
-        return $parts === [] ? null : implode(' · ', $parts);
-    }
-
     /** Le membre qui demande et le propriétaire (chantier 2026-12-08-conversations). */
     public function conversationParticipants(string $topic): array
     {
@@ -1074,7 +1110,7 @@ class Booking extends Model implements Conversable
             return (string) __('offer::booking.conversation_step.'.$step->event);
         }
         if (in_array($step->event, self::NO_STAY_STEPS, true)) {
-            return (string) __('offer::booking.no_stay.steps.'.$step->event, ['app' => (string) config('app.name')]);
+            return $this->noStayText('steps.'.$step->event);
         }
         $enum = BookingStepEnum::tryFrom($step->event === 'requested' ? BookingStepEnum::RECEIVED->value : (string) $step->event);
 

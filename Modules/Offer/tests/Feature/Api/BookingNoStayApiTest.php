@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -113,7 +114,15 @@ class BookingNoStayApiTest extends TestCase
 
     private function block(Booking $booking, User $user): ?string
     {
-        return collect($this->page($booking, $user)['data'])->firstWhere('key', 'no_stay')['description'] ?? null;
+        $first = collect($this->page($booking, $user)['data'])->first();
+        if ($first['key'] !== 'no_stay') {
+            return null;
+        }
+        // En rouge, avant tous les blocs.
+        $this->assertSame([true, true], [$first['destructive'], $first['info']]);
+        $this->assertArrayNotHasKey('description', $first);
+
+        return $first['label'];
     }
 
     private function step(Booking $booking, string $event, User $reader): string
@@ -170,8 +179,6 @@ class BookingNoStayApiTest extends TestCase
     public function test_only_an_accepted_stay_and_its_two_members(): void
     {
         $this->send($this->host, $this->stay(status: BookingStatusEnum::PENDING), 'no-stay')->assertForbidden();
-        $visit = Booking::factory()->for($this->offer)->for($this->guest)->visit()->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()]);
-        $this->send($this->host, $visit, 'no-stay')->assertForbidden();
 
         $booking = $this->stay();
         $this->send($this->member(), $booking, 'no-stay')->assertNotFound();
@@ -196,7 +203,9 @@ class BookingNoStayApiTest extends TestCase
         $this->assertSame("Je n'ai pas pu séjourner", $this->page($booking, $this->guest)['footer']['label']);
         $this->send($this->host, $booking, 'no-stay')->assertNoContent();
         $this->asUser($this->guest)->getJson('/api/v1/forms/offer.booking.contest?record='.$booking->getKey())->assertOk()
-            ->assertJsonPath('data.navigation_subtitle', $title);
+            ->assertJsonPath('data.navigation_subtitle', $title)
+            // En note, le texte de la page.
+            ->assertJsonPath('data.notice', $this->block($booking->refresh(), $this->guest));
     }
 
     public function test_the_host_says_the_guest_did_not_come(): void
@@ -225,8 +234,8 @@ class BookingNoStayApiTest extends TestCase
         Notification::assertNotSentTo($this->host, BookingRequestCancelled::class);
 
         $this->assertSame("Le client n'est pas venu.\nPersonne à la porte.", $this->step($booking, 'guest_absent', $this->guest));
-        $this->assertSame("Le client n'est pas venu.\nSi c'est faux, contestez jusqu'au {$deadline}.", $this->block($booking, $this->guest));
-        $this->assertSame("Le client n'est pas venu.", $this->block($booking, $this->host));
+        $this->assertSame("L'annonceur dit que vous n'êtes pas venu.\nSi c'est faux, contestez jusqu'au {$deadline}. Sans contestation, cette absence pourra être comptée et montrée à d'autres membres.", $this->block($booking, $this->guest));
+        $this->assertSame("Vous avez dit que le client n'est pas venu.", $this->block($booking, $this->host));
         $this->assertSame('offer.booking.contest', $this->page($booking, $this->guest)['footer']['form']);
         $this->assertNull($this->page($booking, $this->host)['footer']);
     }
@@ -244,6 +253,8 @@ class BookingNoStayApiTest extends TestCase
         $this->assertStringContainsString('les nuits restantes sont de nouveau libres', $sent['text']);
         $this->assertSame("Voir d'autres annonces", $this->page($booking, $this->guest)['footer']['label']);
         $this->assertSame('offer.booking.contest', $this->page($booking, $this->host)['footer']['form']);
+        $this->assertStringStartsWith("Le client dit qu'il n'a pas pu séjourner.\nSi c'est faux", (string) $this->block($booking, $this->host));
+        $this->assertSame("Vous avez dit que vous n'avez pas pu séjourner.", $this->block($booking, $this->guest));
     }
 
     public function test_a_stay_that_did_not_take_place_has_no_review(): void
@@ -269,7 +280,7 @@ class BookingNoStayApiTest extends TestCase
         $this->assertSame("J'y étais.", $booking->contest_message);
         $this->send($this->guest, $booking, 'contest')->assertForbidden();
         $this->send($this->host, $booking, 'contest')->assertForbidden();
-        $this->assertSame("Le client n'est pas venu.\nContestée : l'équipe Stay examine.", str_replace((string) config('app.name'), 'Stay', (string) $this->block($booking, $this->guest)));
+        $this->assertSame("L'annonceur dit que vous n'êtes pas venu.\nContestée : l'équipe Stay examine.", str_replace((string) config('app.name'), 'Stay', (string) $this->block($booking, $this->guest)));
         $this->assertCount(1, $this->notices($this->host));
         $this->assertStringContainsString("{$this->guest->display_name} conteste", $this->notices($this->host)[0]);
         $this->assertSame([], $this->notices($this->guest));
@@ -367,7 +378,88 @@ class BookingNoStayApiTest extends TestCase
         $this->decide($restored, NoStayDecisionEnum::RESTORED);
         $this->send($this->guest, $this->stay(), 'no-stay')->assertNoContent();
         $counts = fn (User $user): array => app(MemberModeration::class)->noStayCounts($user);
-        $this->assertSame(['absent' => 1, 'no_access' => 0], $counts($this->guest));
-        $this->assertSame(['absent' => 0, 'no_access' => 1], $counts($this->host));
+        $none = ['total' => 0, 'shown' => 0];
+        $one = ['total' => 1, 'shown' => 0];
+        $this->assertSame(['absent' => ['stays' => $one, 'visits' => $none], 'no_access' => ['stays' => $none, 'visits' => $none]], $counts($this->guest));
+        $this->assertSame(['absent' => ['stays' => $none, 'visits' => $none], 'no_access' => ['stays' => $one, 'visits' => $none]], $counts($this->host));
+    }
+
+    private function visit(int $since = 0, BookingStatusEnum $status = BookingStatusEnum::ACCEPTED): Booking
+    {
+        return Booking::factory()->for($this->offer)->for($this->guest)->visit()->status($status)->create(['check_in' => today()->subDays($since)]);
+    }
+
+    #[DataProvider('members')]
+    public function test_a_visit_is_declared_from_its_day_to_two_days_after_even_completed(string $member): void
+    {
+        $user = $this->{$member};
+        $cases = [[-1, BookingStatusEnum::ACCEPTED, false], [0, BookingStatusEnum::ACCEPTED, true], [1, BookingStatusEnum::ACCEPTED, true], [1, BookingStatusEnum::COMPLETED, true],
+            [2, BookingStatusEnum::COMPLETED, true], [3, BookingStatusEnum::COMPLETED, false], [0, BookingStatusEnum::PENDING, false], [1, BookingStatusEnum::REFUSED, false], [0, BookingStatusEnum::CANCELLED, false]];
+        foreach ($cases as [$since, $status, $open]) {
+            $visit = $this->visit($since, $status);
+            $this->assertSame($open, ($this->page($visit, $user)['footer']['form'] ?? null) === 'offer.booking.no-stay', "{$since}/{$status->value}");
+            $this->send($user, $visit, 'no-stay')->assertStatus($open ? 204 : 403);
+            $this->assertSame($open ? BookingStatusEnum::CANCELLED : $status, $visit->refresh()->status);
+        }
+        // Un séjour terminé, lui, ne se déclare plus.
+        $this->send($user, $this->stay(1, 1, BookingStatusEnum::COMPLETED), 'no-stay')->assertForbidden();
+    }
+
+    public function test_the_texts_of_a_visit_speak_neither_of_nights_nor_of_reviews(): void
+    {
+        $visit = $this->visit(1, BookingStatusEnum::COMPLETED);
+        $this->assertSame("Le client n'est pas venu", $this->page($visit, $this->host)['footer']['label']);
+        $this->assertSame("Je n'ai pas pu visiter", $this->page($visit, $this->guest)['footer']['label']);
+        $form = $this->asUser($this->guest)->getJson('/api/v1/forms/offer.booking.no-stay?record='.$visit->getKey())->assertOk()->json('data');
+        $this->assertSame("Je n'ai pas pu visiter", $form['submit_label'] ?? $form['submit']['label'] ?? null);
+        $this->send($this->guest, $visit, 'no-stay')->assertNoContent();
+        $visit->refresh();
+        $sent = $this->cancelledMail($this->host);
+        $this->assertStringContainsString("{$this->guest->display_name} a indiqué ne pas avoir pu visiter «", $sent['text']);
+        $this->assertStringContainsString('ne pas avoir pu visiter', $sent['sms']);
+        $texts = [$form['description'], ...$sent, (string) $this->block($visit, $this->host), $this->step($visit, 'no_access', $this->host)];
+        $this->assertStringContainsString("Le client n'a pas pu visiter.", $this->step($visit, 'no_access', $this->host));
+
+        Notification::fake();
+        $this->send($this->host, $visit, 'contest')->assertNoContent();
+        $visit = $this->decide($visit->refresh(), NoStayDecisionEnum::CONFIRMED);
+        $texts = [...$texts, ...$this->notices($this->guest), ...$this->notices($this->host), $this->step($visit, 'no_stay_confirmed', $this->guest), (string) $this->block($visit, $this->guest)];
+        $this->assertCount(2, $this->notices($this->guest));
+        foreach ($texts as $text) {
+            $this->assertDoesNotMatchRegularExpression('/nuit|avis|séjour/iu', $text);
+        }
+    }
+
+    public function test_a_restored_visit_refuses_nobody_and_nothing_prevents_it(): void
+    {
+        $visit = $this->visit();
+        $this->send($this->host, $visit, 'no-stay')->assertNoContent();
+        $this->send($this->guest, $visit, 'contest')->assertNoContent();
+        // Un séjour accepté et une demande sur le même jour.
+        $stay = Booking::factory()->for($this->offer)->for($this->member())->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today(), 'check_out' => today()->addDays(2)]);
+        $pending = Booking::factory()->for($this->offer)->for($this->member())->visit()->create(['check_in' => today()]);
+        $visit = $this->decide($visit->refresh(), NoStayDecisionEnum::RESTORED);
+        $this->assertSame([BookingStatusEnum::ACCEPTED, BookingStatusEnum::ACCEPTED, BookingStatusEnum::PENDING], [$visit->status, $stay->refresh()->status, $pending->refresh()->status]);
+        $this->assertFalse($visit->isNoStayDeclarable());
+
+        $over = $this->visit(1, BookingStatusEnum::COMPLETED);
+        $this->send($this->host, $over, 'no-stay')->assertNoContent();
+        $this->send($this->guest, $over, 'contest')->assertNoContent();
+        Notification::fake();
+        $over = $this->decide($over->refresh(), NoStayDecisionEnum::RESTORED);
+        $this->assertSame(BookingStatusEnum::COMPLETED, $over->status);
+        $this->assertStringContainsString('elle est terminée', $this->notices($this->guest)[0]);
+        $this->assertStringNotContainsString('avis', $this->notices($this->guest)[0]);
+        $this->asUser($this->guest)->putJson("/api/v1/bookings/{$over->getKey()}/review", ['rating' => 5, 'comment' => 'Bien.'])->assertForbidden();
+    }
+
+    public function test_the_texts_of_a_visit_are_in_the_three_languages(): void
+    {
+        $keys = fn (string $locale): array => array_keys(Arr::dot((array) trans('offer::booking.no_visit', [], $locale)));
+        $stay = array_keys(Arr::dot((array) trans('offer::booking.no_stay', [], 'fr')));
+        $this->assertSame([], array_diff($keys('fr'), $stay));
+        foreach (['en', 'de'] as $locale) {
+            $this->assertSame($keys('fr'), $keys($locale));
+        }
     }
 }

@@ -102,6 +102,7 @@ Offers and news: only if you have turned them on.
 - **Your listings**: they are only visible to others if you are a verified member. The address of the housing is shown according to your choice (always, only after an accepted request, or never); before that, only the city and the neighbourhood are visible. You also choose whether or not to show the occupied dates.
 - **Your contact details** (phone, email): they are only shown to the other member once the request has been accepted.
 - **Your reviews**: they are published with your username. Your country, region and city are only displayed if you have allowed it.
+- **Your absences**: if at least two different members have said that you did not honour a stay (or, counted separately, a visit), and this is confirmed or not contested, their number over the last twelve months is shown to a member who wants to book with you and to the other member of each of your bookings. Never their names, the dates or the messages.
 - **Your home address and your emergency contact**: they are never shown to other members.
 
 ## 5. Who has access to your data

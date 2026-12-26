@@ -85,7 +85,7 @@ class BookingPolicy
             return Response::denyAsNotFound();
         }
 
-        return $booking->isNoStayDeclarable() ? Response::allow() : Response::deny(__('offer::booking.no_stay.not_declarable'));
+        return $booking->isNoStayDeclarable() ? Response::allow() : Response::deny($booking->noStayText('not_declarable'));
     }
 
     /** Le contester : l'autre que celui qui l'a dit, une fois, avant la date limite (sinon 403) ; un tiers : 404. */

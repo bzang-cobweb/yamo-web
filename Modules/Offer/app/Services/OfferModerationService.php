@@ -15,6 +15,7 @@ use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Support\MissedBookings;
 
 /**
  * Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement) :
@@ -248,10 +249,17 @@ final class OfferModerationService implements MemberModeration
 
     public function noStayCounts(User $member): array
     {
-        $count = fn (string $column, BookingCancellationEnum $reason): int => Booking::query()->where($column, $member->getKey())
-            ->where('status', BookingStatusEnum::CANCELLED)->where('cancellation_reason', $reason)->count();
+        $shown = [false => MissedBookings::counts($member, host: false), true => MissedBookings::counts($member, host: true)];
+        $count = fn (bool $host, BookingTypeEnum $type): array => [
+            'total' => Booking::query()->where($host ? 'host_id' : 'user_id', $member->getKey())->where('type', $type)->where('status', BookingStatusEnum::CANCELLED)
+                ->where('cancellation_reason', $host ? BookingCancellationEnum::NO_ACCESS : BookingCancellationEnum::GUEST_ABSENT)->count(),
+            'shown' => $shown[$host][$type->value],
+        ];
 
-        return ['absent' => $count('user_id', BookingCancellationEnum::GUEST_ABSENT), 'no_access' => $count('host_id', BookingCancellationEnum::NO_ACCESS)];
+        return [
+            'absent' => ['stays' => $count(false, BookingTypeEnum::STAY), 'visits' => $count(false, BookingTypeEnum::VISIT)],
+            'no_access' => ['stays' => $count(true, BookingTypeEnum::STAY), 'visits' => $count(true, BookingTypeEnum::VISIT)],
+        ];
     }
 
     private function reportedOffer(MemberReport $report): ?Offer

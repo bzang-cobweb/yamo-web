@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-26-repondre-voyageurs-et-jours.md
+
 # `2026-12-10` — Accepter / Refuser un séjour : les voyageurs et le total en tête
 
 - **Type** : décision

@@ -55,6 +55,21 @@ final class ReviewPanel
         ];
     }
 
+    /**
+     * Le client à qui l'annonceur répond : sa ligne, puis ses absences s'il en a à montrer (contrat 2026-12-26-absences-visibles).
+     *
+     * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle: string|null}|null
+     */
+    public static function answeredAvatar(?Booking $booking): ?array
+    {
+        if ($booking?->user === null) {
+            return null;
+        }
+        $avatar = self::personAvatar($booking, $booking->user);
+
+        return [...$avatar, 'subtitle' => implode("\n", array_filter([$avatar['subtitle'], MissedBookings::sentence($booking->user, host: false, type: $booking->type)])) ?: null];
+    }
+
     /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
     public static function navigationSubtitle(?Booking $booking): ?string
     {
@@ -75,10 +90,19 @@ final class ReviewPanel
         return self::stay($booking);
     }
 
-    /** Sous le client d'une demande à accepter ou refuser, à gauche : les dates, puis les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total). */
+    /**
+     * Sous le client d'une réservation à accepter ou refuser, à gauche : les dates, puis pour un séjour « 2 voyageurs · 3 jours »,
+     * sans le total (décision 2026-12-26-repondre-voyageurs-et-jours).
+     */
     public static function answerLines(Booking $booking): string
     {
-        return implode("\n", array_filter([self::lines($booking), $booking->answerSummary(app()->getLocale())]));
+        $days = $booking->days();
+        $summary = $days === null ? '' : implode(' · ', array_filter([
+            $booking->guests === null ? null : trans_choice('offer::booking.list.guests_count', $booking->guests, ['count' => $booking->guests]),
+            trans_choice('offer::booking.notify.days', $days, ['count' => $days]),
+        ]));
+
+        return implode("\n", array_filter([self::lines($booking), $summary]));
     }
 
     /**

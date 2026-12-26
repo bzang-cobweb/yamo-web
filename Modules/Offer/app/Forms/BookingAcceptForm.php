@@ -83,10 +83,10 @@ class BookingAcceptForm extends Form
     /** Le client, centré : sa photo, son nom et sa ligne ; le reste dessous, à gauche (décision 2026-12-22-entete-a-gauche). */
     public function avatar(): ?array
     {
-        return $this->booking?->user === null ? null : ReviewPanel::personAvatar($this->booking, $this->booking->user);
+        return ReviewPanel::answeredAvatar($this->booking);
     }
 
-    /** Le séjour ou la visite, les voyageurs et le total, à gauche. */
+    /** Le séjour ou la visite, les voyageurs et la durée, à gauche. */
     public function subtitle(): ?string
     {
         return $this->booking === null ? null : ReviewPanel::answerLines($this->booking);

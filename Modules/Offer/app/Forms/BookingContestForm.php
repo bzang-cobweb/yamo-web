@@ -4,6 +4,7 @@ namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Submission;
+use Modules\Auth\Models\User;
 
 /**
  * Contester qu'un séjour n'a pas eu lieu, une fois, avec un message obligatoire (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
@@ -23,9 +24,10 @@ class BookingContestForm extends BookingCancelForm
         return (string) __('offer::booking.no_stay.contest_placeholder');
     }
 
+    /** Ce qu'il conteste, et jusqu'à quand : le texte de la page (décision 2026-12-26-absence-en-texte-rouge). */
     public function notice(): ?string
     {
-        return null;
+        return $this->user instanceof User ? $this->editing?->noStayNotice($this->user) : null;
     }
 
     public function description(): ?string

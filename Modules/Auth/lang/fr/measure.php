@@ -161,8 +161,9 @@ return [
     'deleted_offers' => "Annonces supprimées par l'équipe",
     'removed_reviews' => "Avis retirés par l'équipe",
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
-    'no_shows' => 'Séjours où il n\'est pas venu',
-    'no_accesses' => 'Clients qui n\'ont pas pu séjourner chez lui',
+    'no_shows' => 'Séjours et visites où il n\'est pas venu',
+    'no_accesses' => 'Clients qui n\'ont pas pu séjourner chez lui, ou visiter',
+    'no_stay_count' => ['stays' => 'Séjours : :total (montré aux membres : :shown)', 'visits' => 'Visites : :total (montré aux membres : :shown)', 'nothing' => 'rien'],
     'reactivate' => 'Réactiver',
     'reactivated' => 'Annonce réactivée.',
     'identifier_blocked' => 'Cet identifiant ne peut pas être utilisé. Pour toute question, écrivez-nous à :contact.',

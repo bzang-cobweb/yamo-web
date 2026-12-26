@@ -79,6 +79,7 @@ return [
         'offer_deactivated' => 'Durch :app: Angebot deaktiviert',
         'guest_absent' => 'Durch den Anbieter: Der Gast ist nicht gekommen',
         'no_access' => 'Durch den Gast: Er konnte nicht übernachten',
+        'no_access_visit' => 'Durch den Gast: Er konnte nicht besichtigen',
     ],
     'already_answered' => 'Diese Buchung wurde bereits beantwortet.',
     'not_editable' => 'Diese Buchung wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
@@ -305,15 +306,22 @@ return [
         // Le séjour n'a pas eu lieu : dit par l'annonceur, au client ; par le client, à l'annonceur (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
         'guest_absent' => [
             'subject' => ':Request storniert: :offer',
-            'body' => ':host hat angegeben, dass Sie nicht zu „:offer“ (:period) gekommen sind. Die Buchung ist storniert. Wenn das nicht stimmt, widersprechen Sie bis zum :deadline auf der Seite der Buchung.',
+            'body' => ':host hat angegeben, dass Sie nicht zu „:offer“ (:period) gekommen sind. Die Buchung ist storniert. Wenn das nicht stimmt, widersprechen Sie bis zum :deadline auf der Seite der Buchung. Ohne Widerspruch kann diese Abwesenheit gezählt und anderen Mitgliedern gezeigt werden.',
             'own' => 'Sie haben angegeben, dass :guest nicht zu „:offer“ (:period) gekommen ist.',
             'sms' => ':app: :host hat angegeben, dass Sie nicht zu „:offer“ (:period) gekommen sind. Wenn das nicht stimmt, widersprechen Sie in der App bis zum :deadline.',
         ],
         'no_access' => [
             'subject' => ':Request storniert: :offer',
-            'body' => ':guest hat angegeben, nicht in „:offer“ (:period) übernachtet haben zu können. Die Buchung ist storniert und die restlichen Nächte sind wieder frei. Wenn das nicht stimmt, widersprechen Sie bis zum :deadline auf der Seite der Buchung.',
+            'body' => ':guest hat angegeben, nicht in „:offer“ (:period) übernachtet haben zu können. Die Buchung ist storniert und die restlichen Nächte sind wieder frei. Wenn das nicht stimmt, widersprechen Sie bis zum :deadline auf der Seite der Buchung. Ohne Widerspruch kann diese Abwesenheit gezählt und anderen Mitgliedern gezeigt werden.',
             'own' => 'Sie haben angegeben, dass Sie nicht in „:offer“ (:period) übernachten konnten.',
             'sms' => ':app: :guest konnte nach eigenen Angaben nicht in „:offer“ (:period) übernachten. Wenn das nicht stimmt, widersprechen Sie in der App bis zum :deadline.',
+        ],
+        // Une visite : pas de nuits (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+        'no_access_visit' => [
+            'subject' => ':Request storniert: :offer',
+            'body' => ':guest hat angegeben, „:offer“ (:period) nicht besichtigt haben zu können. Die Buchung ist storniert. Wenn das nicht stimmt, widersprechen Sie bis zum :deadline auf der Seite der Buchung. Ohne Widerspruch kann diese Abwesenheit gezählt und anderen Mitgliedern gezeigt werden.',
+            'own' => 'Sie haben angegeben, dass Sie „:offer“ (:period) nicht besichtigen konnten.',
+            'sms' => ':app: :guest konnte „:offer“ (:period) nach eigenen Angaben nicht besichtigen. Wenn das nicht stimmt, widersprechen Sie in der App bis zum :deadline.',
         ],
         // En tête de l'objet, du texte et du SMS d'une annulation tardive.
         'late' => ['subject' => 'Kurzfristige Stornierung ·', 'text' => 'Kurzfristige Stornierung.'],
@@ -513,7 +521,11 @@ return [
     'team_reachable' => ':name ist in der App wieder erreichbar. Die Buchung „:offer“ läuft normal weiter.',
     // Un séjour qui n'a pas eu lieu, sa contestation et la décision de l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_stay' => [
-        'block' => 'Aufenthalt storniert',
+        // Sur la page, en rouge avant les blocs : à celui qui est mis en cause, puis à celui qui l'a dit.
+        'told' => [
+            'other' => ['guest_absent' => 'Der Anbieter sagt, dass Sie nicht gekommen sind', 'no_access' => 'Der Gast sagt, dass er nicht übernachten konnte'],
+            'mine' => ['guest_absent' => 'Sie haben angegeben, dass der Gast nicht gekommen ist', 'no_access' => 'Sie haben angegeben, dass Sie nicht übernachten konnten'],
+        ],
         'buttons' => [
             'host' => 'Der Gast ist nicht gekommen',
             'guest' => 'Ich konnte nicht übernachten',
@@ -538,7 +550,7 @@ return [
             'no_stay_restored' => 'Das :app-Team hat diese Buchung wiederhergestellt',
         ],
         'states' => [
-            'contestable' => 'Wenn das nicht stimmt, widersprechen Sie bis zum :date.',
+            'contestable' => 'Wenn das nicht stimmt, widersprechen Sie bis zum :date. Ohne Widerspruch kann diese Abwesenheit gezählt und anderen Mitgliedern gezeigt werden.',
             'contested' => 'Widerspruch eingelegt: Das :app-Team prüft.',
             'confirmed' => 'Vom :app-Team bestätigt.',
         ],
@@ -548,7 +560,7 @@ return [
         ],
         'decided' => [
             'subject' => 'Aufenthalt in „:offer“: Entscheidung des Teams',
-            'confirmed' => 'Das :app-Team bestätigt, dass der Aufenthalt in „:offer“ nicht stattgefunden hat. Die Buchung bleibt storniert, ohne Bewertung. Diese Entscheidung ist endgültig.',
+            'confirmed' => 'Das :app-Team bestätigt, dass der Aufenthalt in „:offer“ nicht stattgefunden hat. Die Buchung bleibt storniert, ohne Bewertung. Diese Abwesenheit kann gezählt und anderen Mitgliedern gezeigt werden. Diese Entscheidung ist endgültig.',
             'restored' => 'Das :app-Team hat die Buchung des Aufenthalts in „:offer“ wiederhergestellt: Sie ist wieder angenommen. Diese Entscheidung ist endgültig.',
             'restored_over' => 'Das :app-Team hat den Aufenthalt in „:offer“ wiederhergestellt: Er ist beendet, Bewertungen sind bis zum :deadline möglich. Diese Entscheidung ist endgültig.',
         ],
@@ -571,11 +583,46 @@ return [
             'badge' => 'Offene Widersprüche',
             'confirm' => 'Bestätigen',
             'restore' => 'Wiederherstellen',
-            'confirm_help' => 'Der Aufenthalt hat nicht stattgefunden: Die Buchung bleibt storniert. Beide Mitglieder werden benachrichtigt. Das ist endgültig.',
+            'confirm_help' => 'Der Aufenthalt hat nicht stattgefunden: Die Buchung bleibt storniert. Beide Mitglieder werden benachrichtigt. Sie kann zu den Abwesenheiten zählen, die andere Mitglieder lesen. Das ist endgültig.',
             'restore_help' => 'Die Buchung ist wieder angenommen, oder beendet, wenn ihr Ende vorbei ist, und beide Mitglieder können bewerten. Sie werden benachrichtigt. Das ist endgültig.',
             'note_help' => 'Optional, wird an beide Mitglieder gesendet.',
             'done' => 'Entscheidung gespeichert. Beide Mitglieder wurden benachrichtigt.',
         ],
+    ],
+    // Une visite qui n'a pas eu lieu : seulement ce qui diffère de `no_stay` (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+    'no_visit' => [
+        'told' => ['other' => ['no_access' => 'Der Gast sagt, dass er nicht besichtigen konnte'], 'mine' => ['no_access' => 'Sie haben angegeben, dass Sie nicht besichtigen konnten']],
+        'buttons' => ['guest' => 'Ich konnte nicht besichtigen'],
+        'warning' => 'Sie können das nicht rückgängig machen. Die Besichtigung wird storniert, und das andere Mitglied kann beim :app-Team widersprechen.',
+        'report_hint' => 'Wenn das Objekt nicht dem Inserat entspricht, können Sie das Inserat auch melden.',
+        'not_declarable' => 'Das ist nur vom Tag der Besichtigung bis zwei Tage danach möglich.',
+        'steps' => [
+            'no_access' => 'Der Gast konnte nicht besichtigen',
+            'no_stay_confirmed' => 'Das :app-Team bestätigt, dass diese Besichtigung nicht stattgefunden hat',
+        ],
+        'contested' => [
+            'subject' => 'Besichtigung von „:offer“: Widerspruch',
+            'text' => ':name widerspricht Ihrer Angabe zur Besichtigung von „:offer“. Das :app-Team prüft. Sie können in der Unterhaltung der Buchung antworten.',
+        ],
+        'decided' => [
+            'subject' => 'Besichtigung von „:offer“: Entscheidung des Teams',
+            'confirmed' => 'Das :app-Team bestätigt, dass die Besichtigung von „:offer“ nicht stattgefunden hat. Die Buchung bleibt storniert. Diese Abwesenheit kann gezählt und anderen Mitgliedern gezeigt werden. Diese Entscheidung ist endgültig.',
+            'restored' => 'Das :app-Team hat die Besichtigung von „:offer“ wiederhergestellt: Sie ist wieder angenommen. Diese Entscheidung ist endgültig.',
+            'restored_over' => 'Das :app-Team hat die Besichtigung von „:offer“ wiederhergestellt: Sie ist beendet. Diese Entscheidung ist endgültig.',
+        ],
+        'decisions' => ['confirmed' => 'Bestätigt: Die Besichtigung hat nicht stattgefunden'],
+        'admin' => [
+            'section' => 'Widersprochene Besichtigung',
+            'confirm_help' => 'Die Besichtigung hat nicht stattgefunden: Die Buchung bleibt storniert. Beide Mitglieder werden benachrichtigt. Sie kann zu den Abwesenheiten zählen, die andere Mitglieder lesen. Das ist endgültig.',
+            'restore_help' => 'Die Besichtigung ist wieder angenommen, oder beendet, wenn ihr Tag vorbei ist. Beide Mitglieder werden benachrichtigt. Das ist endgültig.',
+        ],
+    ],
+    // Les absences établies d'un membre, lues par l'autre avant de réserver ou de répondre (contrat 2026-12-26-absences-visibles).
+    'missed' => [
+        'block' => 'Abwesenheiten',
+        'host' => ['stay' => 'Dieser Anbieter hat :count Aufenthalte nicht eingehalten.', 'visit' => 'Dieser Anbieter war bei :count Besichtigungen nicht da.'],
+        'guest' => ['stay' => 'Dieser Gast hat :count Aufenthalte nicht eingehalten.', 'visit' => 'Dieser Gast war bei :count Besichtigungen nicht da.'],
+        'profile' => ['stay' => 'Nicht eingehaltene Aufenthalte', 'visit' => 'Bei Besichtigungen nicht da'],
     ],
     'other_offers' => 'Andere Inserate ansehen',
     // La consigne de paiement, au client.

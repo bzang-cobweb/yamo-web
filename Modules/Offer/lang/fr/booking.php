@@ -79,6 +79,7 @@ return [
         'offer_deactivated' => 'Par :app : annonce désactivée',
         'guest_absent' => 'Par l\'annonceur : le client n\'est pas venu',
         'no_access' => 'Par le client : il n\'a pas pu séjourner',
+        'no_access_visit' => 'Par le client : il n\'a pas pu visiter',
     ],
     'already_answered' => 'Cette réservation a déjà une réponse.',
     'not_editable' => 'Cette réservation a déjà une réponse : elle ne se modifie plus.',
@@ -305,15 +306,22 @@ return [
         // Le séjour n'a pas eu lieu : dit par l'annonceur, au client ; par le client, à l'annonceur (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
         'guest_absent' => [
             'subject' => ':Request annulée : :offer',
-            'body' => ':host a indiqué que vous n\'êtes pas venu à « :offer » (:period). La réservation est annulée. Si c\'est faux, contestez jusqu\'au :deadline, depuis la page de la réservation.',
+            'body' => ':host a indiqué que vous n\'êtes pas venu à « :offer » (:period). La réservation est annulée. Si c\'est faux, contestez jusqu\'au :deadline, depuis la page de la réservation. Sans contestation, cette absence pourra être comptée et montrée à d\'autres membres.',
             'own' => 'Vous avez indiqué que :guest n\'est pas venu à « :offer » (:period).',
             'sms' => ':app : :host a indiqué que vous n\'êtes pas venu à « :offer » (:period). Si c\'est faux, contestez dans l\'app jusqu\'au :deadline.',
         ],
         'no_access' => [
             'subject' => ':Request annulée : :offer',
-            'body' => ':guest a indiqué ne pas avoir pu séjourner à « :offer » (:period). La réservation est annulée et les nuits restantes sont de nouveau libres. Si c\'est faux, contestez jusqu\'au :deadline, depuis la page de la réservation.',
+            'body' => ':guest a indiqué ne pas avoir pu séjourner à « :offer » (:period). La réservation est annulée et les nuits restantes sont de nouveau libres. Si c\'est faux, contestez jusqu\'au :deadline, depuis la page de la réservation. Sans contestation, cette absence pourra être comptée et montrée à d\'autres membres.',
             'own' => 'Vous avez indiqué ne pas avoir pu séjourner à « :offer » (:period).',
             'sms' => ':app : :guest a indiqué ne pas avoir pu séjourner à « :offer » (:period). Si c\'est faux, contestez dans l\'app jusqu\'au :deadline.',
+        ],
+        // Une visite : pas de nuits (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+        'no_access_visit' => [
+            'subject' => ':Request annulée : :offer',
+            'body' => ':guest a indiqué ne pas avoir pu visiter « :offer » (:period). La réservation est annulée. Si c\'est faux, contestez jusqu\'au :deadline, depuis la page de la réservation. Sans contestation, cette absence pourra être comptée et montrée à d\'autres membres.',
+            'own' => 'Vous avez indiqué ne pas avoir pu visiter « :offer » (:period).',
+            'sms' => ':app : :guest a indiqué ne pas avoir pu visiter « :offer » (:period). Si c\'est faux, contestez dans l\'app jusqu\'au :deadline.',
         ],
         // En tête de l'objet, du texte et du SMS d'une annulation tardive.
         'late' => ['subject' => 'Annulation tardive ·', 'text' => 'Annulation tardive.'],
@@ -513,7 +521,11 @@ return [
     'team_reachable' => ':name est de nouveau joignable dans l\'app. La réservation « :offer » continue normalement.',
     // Un séjour qui n'a pas eu lieu, sa contestation et la décision de l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_stay' => [
-        'block' => 'Séjour annulé',
+        // Sur la page, en rouge avant les blocs : à celui qui est mis en cause, puis à celui qui l'a dit.
+        'told' => [
+            'other' => ['guest_absent' => 'L\'annonceur dit que vous n\'êtes pas venu', 'no_access' => 'Le client dit qu\'il n\'a pas pu séjourner'],
+            'mine' => ['guest_absent' => 'Vous avez dit que le client n\'est pas venu', 'no_access' => 'Vous avez dit que vous n\'avez pas pu séjourner'],
+        ],
         'buttons' => [
             'host' => 'Le client n\'est pas venu',
             'guest' => 'Je n\'ai pas pu séjourner',
@@ -538,7 +550,7 @@ return [
             'no_stay_restored' => 'L\'équipe :app a rétabli cette réservation',
         ],
         'states' => [
-            'contestable' => 'Si c\'est faux, contestez jusqu\'au :date.',
+            'contestable' => 'Si c\'est faux, contestez jusqu\'au :date. Sans contestation, cette absence pourra être comptée et montrée à d\'autres membres.',
             'contested' => 'Contestée : l\'équipe :app examine.',
             'confirmed' => 'Confirmé par l\'équipe :app.',
         ],
@@ -548,7 +560,7 @@ return [
         ],
         'decided' => [
             'subject' => 'Séjour à « :offer » : décision de l\'équipe',
-            'confirmed' => 'L\'équipe :app confirme que le séjour à « :offer » n\'a pas eu lieu. La réservation reste annulée, sans avis possible. Cette décision est définitive.',
+            'confirmed' => 'L\'équipe :app confirme que le séjour à « :offer » n\'a pas eu lieu. La réservation reste annulée, sans avis possible. Cette absence pourra être comptée et montrée à d\'autres membres. Cette décision est définitive.',
             'restored' => 'L\'équipe :app a rétabli la réservation du séjour à « :offer » : elle est de nouveau acceptée. Cette décision est définitive.',
             'restored_over' => 'L\'équipe :app a rétabli le séjour à « :offer » : il est terminé, et les avis sont ouverts jusqu\'au :deadline. Cette décision est définitive.',
         ],
@@ -571,11 +583,46 @@ return [
             'badge' => 'Contestations à traiter',
             'confirm' => 'Confirmer',
             'restore' => 'Rétablir',
-            'confirm_help' => 'Le séjour n\'a pas eu lieu : la réservation reste annulée. Les deux membres sont prévenus. C\'est définitif.',
+            'confirm_help' => 'Le séjour n\'a pas eu lieu : la réservation reste annulée. Les deux membres sont prévenus. Elle pourra être comptée parmi les absences que lisent d\'autres membres. C\'est définitif.',
             'restore_help' => 'La réservation redevient acceptée, ou terminée si sa fin est passée, et les deux membres pourront donner leur avis. Ils sont prévenus. C\'est définitif.',
             'note_help' => 'Facultatif, envoyé aux deux membres.',
             'done' => 'Décision enregistrée. Les deux membres sont prévenus.',
         ],
+    ],
+    // Une visite qui n'a pas eu lieu : seulement ce qui diffère de `no_stay` (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+    'no_visit' => [
+        'told' => ['other' => ['no_access' => 'Le client dit qu\'il n\'a pas pu visiter'], 'mine' => ['no_access' => 'Vous avez dit que vous n\'avez pas pu visiter']],
+        'buttons' => ['guest' => 'Je n\'ai pas pu visiter'],
+        'warning' => 'C\'est sans retour de votre part. La visite sera annulée, et l\'autre pourra contester auprès de l\'équipe :app.',
+        'report_hint' => 'Si le bien ne correspond pas à l\'annonce, vous pouvez aussi la signaler.',
+        'not_declarable' => 'Cela ne peut se dire que du jour de la visite à deux jours après.',
+        'steps' => [
+            'no_access' => 'Le client n\'a pas pu visiter',
+            'no_stay_confirmed' => 'L\'équipe :app confirme que cette visite n\'a pas eu lieu',
+        ],
+        'contested' => [
+            'subject' => 'Visite de « :offer » : contestation',
+            'text' => ':name conteste ce que vous avez indiqué sur la visite de « :offer ». L\'équipe :app examine. Vous pouvez répondre dans le fil de la réservation.',
+        ],
+        'decided' => [
+            'subject' => 'Visite de « :offer » : décision de l\'équipe',
+            'confirmed' => 'L\'équipe :app confirme que la visite de « :offer » n\'a pas eu lieu. La réservation reste annulée. Cette absence pourra être comptée et montrée à d\'autres membres. Cette décision est définitive.',
+            'restored' => 'L\'équipe :app a rétabli la visite de « :offer » : elle est de nouveau acceptée. Cette décision est définitive.',
+            'restored_over' => 'L\'équipe :app a rétabli la visite de « :offer » : elle est terminée. Cette décision est définitive.',
+        ],
+        'decisions' => ['confirmed' => 'Confirmé : la visite n\'a pas eu lieu'],
+        'admin' => [
+            'section' => 'Visite contestée',
+            'confirm_help' => 'La visite n\'a pas eu lieu : la réservation reste annulée. Les deux membres sont prévenus. Elle pourra être comptée parmi les absences que lisent d\'autres membres. C\'est définitif.',
+            'restore_help' => 'La visite redevient acceptée, ou terminée si son jour est passé. Les deux membres sont prévenus. C\'est définitif.',
+        ],
+    ],
+    // Les absences établies d'un membre, lues par l'autre avant de réserver ou de répondre (contrat 2026-12-26-absences-visibles).
+    'missed' => [
+        'block' => 'Absences',
+        'host' => ['stay' => 'Cet annonceur n\'a pas honoré :count séjours.', 'visit' => 'Cet annonceur a été absent à :count visites.'],
+        'guest' => ['stay' => 'Ce client n\'a pas honoré :count séjours.', 'visit' => 'Ce client a été absent à :count visites.'],
+        'profile' => ['stay' => 'Séjours non honorés', 'visit' => 'Absent à des visites'],
     ],
     'other_offers' => 'Voir d\'autres annonces',
     // La consigne de paiement, au client.

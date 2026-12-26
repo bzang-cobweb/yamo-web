@@ -156,8 +156,9 @@ return [
     'deleted_offers' => 'Listings deleted by the team',
     'removed_reviews' => 'Reviews removed by the team',
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
-    'no_shows' => 'Stays they did not come to',
-    'no_accesses' => 'Guests who could not stay at their home',
+    'no_shows' => 'Stays and visits they did not come to',
+    'no_accesses' => 'Guests who could not stay at their home, or visit it',
+    'no_stay_count' => ['stays' => 'Stays: :total (shown to members: :shown)', 'visits' => 'Visits: :total (shown to members: :shown)', 'nothing' => 'nothing'],
     'reactivate' => 'Reactivate',
     'reactivated' => 'Listing reactivated.',
     'identifier_blocked' => 'This identifier cannot be used. For any question, write to us at :contact.',

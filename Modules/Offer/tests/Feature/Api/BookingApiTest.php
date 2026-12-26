@@ -32,6 +32,7 @@ use Modules\Offer\Notifications\BookingRequestAccepted;
 use Modules\Offer\Notifications\BookingRequestCancelled;
 use Modules\Offer\Notifications\BookingRequestReceived;
 use Modules\Offer\Notifications\BookingRequestRefused;
+use Modules\Offer\Support\ReviewPanel;
 use Tests\TestCase;
 
 /**
@@ -368,8 +369,8 @@ class BookingApiTest extends TestCase
 
         $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant la visite.", $note('/api/v1/forms/offer.booking.edit?record='.$visit->getKey()));
         $this->assertSame("Vous pourrez l'annuler jusqu'à 1 jour avant l'arrivée ou la visite.", $note('/api/v1/forms/offer.booking?record='.$this->home(true)->getKey()));
-        // Une visite n'a ni voyageurs ni total à montrer pour y répondre (décision 2026-12-10-repondre-voyageurs-total).
-        $this->assertNull($visit->answerSummary('fr'));
+        // Une visite : ses dates seules, ni voyageurs ni durée.
+        $this->assertStringNotContainsString("\n", ReviewPanel::answerLines($visit));
     }
 
     public function test_the_guest_cancels_from_a_form_with_only_the_message_to_write(): void
@@ -455,16 +456,12 @@ class BookingApiTest extends TestCase
         $this->assertNotEmpty($accepting['navigation_subtitle']);
         $this->assertStringNotContainsString((string) $accepting['navigation_subtitle'], (string) $accepting['subtitle']);
         // La photo, le nom et la ligne du client sont centrés ; le reste, en sous-titre, à gauche (demande du 2026-12-22).
-        $this->assertSame(['Pas encore de note · Membre depuis '.$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), 'start'], [$accepting['avatar']['subtitle'], $accepting['title_align']]);
+        $this->assertSame(['Membre depuis '.$booking->user->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), 'start'], [$accepting['avatar']['subtitle'], $accepting['title_align']]);
         $refusing = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.refuse?record='.$booking->getKey())->assertOk()->json('data');
         $this->assertSame([$accepting['avatar'], $accepting['subtitle'], 'start'], [$refusing['avatar'], $refusing['subtitle'], $refusing['title_align']]);
-        // Sous les dates, les voyageurs et le total (décision 2026-12-10-repondre-voyageurs-total).
+        // Les dates, puis les voyageurs et la durée, sans le total (décision 2026-12-26-repondre-voyageurs-et-jours).
         $booking->forceFill(['guests' => 2, 'total' => 135000, 'currency' => 'XAF'])->save();
-        $summary = $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.subtitle');
-        // Le total de la page de la réservation, caution comprise.
-        $pageTotal = collect((new BookingResource($booking->fresh()))->resolve(request())['lines'])->firstWhere('key', 'total')['value'] ?? null;
-        $this->assertNotNull($pageTotal);
-        $this->assertSame('Séjour '.$booking->period('fr')."\n2 voyageurs · ".$pageTotal, $summary);
+        $this->assertSame('Séjour '.$booking->period('fr')."\n2 voyageurs · {$booking->days()} jours", $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.subtitle'));
         $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 

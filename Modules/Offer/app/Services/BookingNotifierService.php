@@ -52,9 +52,9 @@ class BookingNotifierService
     /** L'équipe a décidé d'une contestation : les deux sont prévenus, avec son mot (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
     public function bothOfNoStayDecision(Booking $booking): void
     {
-        $text = 'no_stay.decided.'.$booking->no_stay_decision->value.($booking->isCompleted() ? '_over' : '');
+        $text = $booking->noStayKey('decided.'.$booking->no_stay_decision->value.($booking->isCompleted() ? '_over' : ''));
         foreach (array_filter([$booking->user, $booking->host]) as $member) {
-            $this->tellOther($booking, $member, 'no_stay.decided.subject', $text, $booking->no_stay_note);
+            $this->tellOther($booking, $member, $booking->noStayKey('decided.subject'), $text, $booking->no_stay_note);
         }
     }
 

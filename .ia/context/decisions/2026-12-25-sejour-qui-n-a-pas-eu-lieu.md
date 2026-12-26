@@ -26,3 +26,5 @@ n'était pas entré.
 
 - Rétablir pendant le séjour refuse les demandes en attente sur ses nuits, comme une acceptation.
 - Pour décider, il faut voir les réservations (`offers.view`) et pouvoir modifier les comptes (`users.update`).
+- Au rétablissement, l'équipe n'est pas avertie d'un membre suspendu ou supprimé, d'une nuit bloquée ni d'une annonce retirée entre-temps, et
+  la page garde « Annulée le » : laissé ainsi par l'humain le 2026-12-26, car rare. À rouvrir si les contestations deviennent fréquentes.

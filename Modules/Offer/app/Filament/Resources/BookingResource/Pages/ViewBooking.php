@@ -37,7 +37,7 @@ class ViewBooking extends ViewRecord
             ->color($color)
             ->visible(fn (Booking $record): bool => $record->awaitsNoStayDecision())
             ->authorize(fn (Booking $record): bool => Auth::user()?->can('decideNoStay', $record) ?? false)
-            ->modalDescription(__('offer::booking.no_stay.admin.'.$name.'_help'))
+            ->modalDescription(fn (Booking $record): string => $record->noStayText('admin.'.$name.'_help'))
             ->modalSubmitActionLabel(__('offer::booking.no_stay.admin.'.$name))
             ->schema([
                 Textarea::make('note')

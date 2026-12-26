@@ -351,7 +351,7 @@ class BookingService
             $this->reread($booking);
             $reason = $this->isGuest($booking, $by) ? BookingCancellationEnum::NO_ACCESS : BookingCancellationEnum::GUEST_ABSENT;
             if (! $booking->isNoStayDeclarable() || ! $this->markCancelled($booking, $reason, message: trim($message))) {
-                throw ValidationException::withMessages(['message' => __('offer::booking.no_stay.not_declarable')]);
+                throw ValidationException::withMessages(['message' => $booking->noStayText('not_declarable')]);
             }
 
             return $booking;
@@ -368,7 +368,7 @@ class BookingService
             }
             $booking->forceFill(['contested_at' => now(), 'contest_message' => trim($message)])->save();
             $this->step($booking, $by, self::CONTESTED, $booking->contest_message);
-            $this->notifier->tellOther($booking, $by, 'no_stay.contested.subject', 'no_stay.contested.text');
+            $this->notifier->tellOther($booking, $by, $booking->noStayKey('contested.subject'), $booking->noStayKey('contested.text'));
 
             return $booking;
         });
@@ -407,6 +407,12 @@ class BookingService
     {
         if ($booking->lastDay()->copy()->startOfDay()->lessThan(today())) {
             $booking->status = BookingStatusEnum::COMPLETED;
+
+            return;
+        }
+        // Une visite n'occupe rien : personne n'a pu prendre sa place, personne n'est refusé.
+        if ($booking->type === BookingTypeEnum::VISIT) {
+            $booking->status = BookingStatusEnum::ACCEPTED;
 
             return;
         }
@@ -466,10 +472,11 @@ class BookingService
     {
         return DB::transaction(function () use ($booking, $reason, $about, $message): bool {
             $before = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
-            if (! in_array($before, [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED], true)) {
+            // Terminée, seulement une visite qui n'a pas eu lieu (`Booking::isNoStayDeclarable`).
+            if (! in_array($before, [BookingStatusEnum::PENDING, BookingStatusEnum::ACCEPTED, ...($reason->isNoStay() ? [BookingStatusEnum::COMPLETED] : [])], true)) {
                 return false;
             }
-            $accepted = $before === BookingStatusEnum::ACCEPTED;
+            $accepted = $before !== BookingStatusEnum::PENDING;
             $byHost = $reason->byHost();
             // En attente, l'annonceur refuse : il n'annule qu'une réservation acceptée.
             if ($byHost && ! $accepted) {

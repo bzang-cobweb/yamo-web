@@ -115,7 +115,8 @@ final class BookingSpaceMenu
             ],
             // La demande d'abord, puis « Discussion », puis son avis (décision 2026-12-08-discussion-en-dernier).
             // « Messages » juste après « Prix » (« ajouter un bloc messages dans page réservation après le bloc prix »).
-            'data' => [...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
+            // Sous la date, avant les blocs : ce qui se lit d'abord (décision 2026-12-26-absence-en-texte-rouge).
+            'data' => [...$this->noStay($booking, $mine, $owner), ...$this->afterPrice($this->lines($booking, $full, $user, $owner), [...$this->payment($booking, $mine), ...$this->messages($booking, $user), ...$discussionLines]), ...$this->documents($booking, $locale), ...$this->review($booking, $mine, $owner, $locale), ...$this->otherReview($booking, $mine, $owner, $locale)],
             'footer' => $footer,
             'menu' => $menu,
             'bar_action' => $discussion,
@@ -350,6 +351,9 @@ final class BookingSpaceMenu
                 $opens = ['form' => BookingEditForm::name(), 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet'];
             }
             $entries[] = ['key' => 'group-'.$group, 'label' => $labels[$group], 'description' => implode("\n", $values), ...$opens];
+            if ($group === 'contact') {
+                $entries = [...$entries, ...$this->missed($booking)];
+            }
         }
 
         // Après l'adresse (en tête sans adresse), une fois acceptée : les instructions d'arrivée du propriétaire
@@ -360,31 +364,35 @@ final class BookingSpaceMenu
         // 2026-12-12-reference-en-premier).
         $reference = ($booking->reference ?? '') === '' ? [] : [['key' => 'group-reference', 'label' => (string) __('offer::booking.space.reference'), 'description' => (string) $booking->reference, 'info' => true]];
 
-        return [...$reference, ...$this->noStay($booking, ! $owner, $owner), ...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
+        return [...$reference, ...array_slice($entries, 0, $at), ...$this->arrival($booking), ...array_slice($entries, $at)];
     }
 
     /**
-     * Le séjour n'a pas eu lieu : pourquoi, et où en est la contestation (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
+     * Sous « Client », tant que l'annonceur doit répondre : les absences de ce client (contrat 2026-12-26-absences-visibles). Un
+     * bloc à part : l'app coupe à une ligne celui du client, qui s'ouvre.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function missed(Booking $booking): array
+    {
+        $sentence = $booking->isAwaitingAnswer() ? MissedBookings::sentence($booking->user, host: false, type: $booking->type) : null;
+
+        return $sentence === null ? [] : [['key' => 'missed', 'label' => (string) __('offer::booking.missed.block'), 'description' => $sentence, 'info' => true]];
+    }
+
+    /**
+     * Le séjour ou la visite n'a pas eu lieu : un texte rouge avant les blocs, qui dit au lecteur ce que l'autre, ou lui, a dit, et où
+     * en est la contestation (décision 2026-12-26-absence-en-texte-rouge).
      *
      * @return list<array<string, mixed>>
      */
     private function noStay(Booking $booking, bool $mine, bool $owner): array
     {
-        if (! $booking->isNoStay()) {
-            return [];
-        }
-        $replace = ['app' => (string) config('app.name'), 'date' => $booking->reviewDeadline()->locale(app()->getLocale())->isoFormat('ll')];
-        $state = match (true) {
-            $booking->awaitsNoStayDecision() => 'contested',
-            $booking->no_stay_decision !== null => 'confirmed',
-            $this->canContest($booking, $mine, $owner) => 'contestable',
-            default => null,
-        };
+        $reader = $mine ? $booking->user : ($owner ? $booking->host : null);
+        $notice = $reader === null ? null : $booking->noStayNotice($reader);
 
-        return [['key' => 'no_stay', 'label' => (string) __('offer::booking.no_stay.block'), 'description' => implode("\n", array_filter([
-            (string) __('offer::booking.no_stay.steps.'.$booking->cancellation_reason->value).'.',
-            $state === null ? null : (string) __('offer::booking.no_stay.states.'.$state, $replace),
-        ])), 'info' => true]];
+        // `destructive` sans rien à ouvrir : l'app l'écrit en rouge, sans fond.
+        return $notice === null ? [] : [['key' => 'no_stay', 'label' => $notice, 'info' => true, 'destructive' => true]];
     }
 
     private function canContest(Booking $booking, bool $mine, bool $owner): bool
@@ -680,7 +688,7 @@ final class BookingSpaceMenu
             $footer = $form((string) __('offer::booking.cancel.button'), BookingCancelForm::name(), true);
         } elseif (($mine || $owner) && $booking->isNoStayDeclarable()) {
             // Commencé, et dans les deux jours : il n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
-            $footer = $form((string) __('offer::booking.no_stay.buttons.'.($owner ? 'host' : 'guest')), BookingNoStayForm::name(), true);
+            $footer = $form($booking->noStayText('buttons.'.($owner ? 'host' : 'guest')), BookingNoStayForm::name(), true);
         } elseif ($this->canContest($booking, $mine, $owner)) {
             $footer = $form((string) __('offer::booking.no_stay.contest'), BookingContestForm::name());
         } else {

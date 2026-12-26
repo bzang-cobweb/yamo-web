@@ -79,6 +79,7 @@ return [
         'offer_deactivated' => 'By :app: listing deactivated',
         'guest_absent' => 'By the advertiser: the guest did not come',
         'no_access' => 'By the guest: they could not stay',
+        'no_access_visit' => 'By the guest: they could not visit',
     ],
     'already_answered' => 'This booking has already been answered.',
     'not_editable' => 'This booking already has an answer: it can no longer be edited.',
@@ -305,15 +306,22 @@ return [
         // Le séjour n'a pas eu lieu : dit par l'annonceur, au client ; par le client, à l'annonceur (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
         'guest_absent' => [
             'subject' => ':Request cancelled: :offer',
-            'body' => ':host said that you did not come to “:offer” (:period). The booking is cancelled. If this is wrong, contest it until :deadline, from the booking page.',
+            'body' => ':host said that you did not come to “:offer” (:period). The booking is cancelled. If this is wrong, contest it until :deadline, from the booking page. If it is not contested, this absence may be counted and shown to other members.',
             'own' => 'You said that :guest did not come to “:offer” (:period).',
             'sms' => ':app: :host said that you did not come to “:offer” (:period). If this is wrong, contest it in the app until :deadline.',
         ],
         'no_access' => [
             'subject' => ':Request cancelled: :offer',
-            'body' => ':guest said they could not stay at “:offer” (:period). The booking is cancelled and the remaining nights are free again. If this is wrong, contest it until :deadline, from the booking page.',
+            'body' => ':guest said they could not stay at “:offer” (:period). The booking is cancelled and the remaining nights are free again. If this is wrong, contest it until :deadline, from the booking page. If it is not contested, this absence may be counted and shown to other members.',
             'own' => 'You said you could not stay at “:offer” (:period).',
             'sms' => ':app: :guest said they could not stay at “:offer” (:period). If this is wrong, contest it in the app until :deadline.',
+        ],
+        // Une visite : pas de nuits (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+        'no_access_visit' => [
+            'subject' => ':Request cancelled: :offer',
+            'body' => ':guest said they could not visit “:offer” (:period). The booking is cancelled. If this is wrong, contest it until :deadline, from the booking page. If it is not contested, this absence may be counted and shown to other members.',
+            'own' => 'You said you could not visit “:offer” (:period).',
+            'sms' => ':app: :guest said they could not visit “:offer” (:period). If this is wrong, contest it in the app until :deadline.',
         ],
         // En tête de l'objet, du texte et du SMS d'une annulation tardive.
         'late' => ['subject' => 'Late cancellation ·', 'text' => 'Late cancellation.'],
@@ -513,7 +521,11 @@ return [
     'team_reachable' => ':name can be reached in the app again. The booking “:offer” continues as normal.',
     // Un séjour qui n'a pas eu lieu, sa contestation et la décision de l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_stay' => [
-        'block' => 'Stay cancelled',
+        // Sur la page, en rouge avant les blocs : à celui qui est mis en cause, puis à celui qui l'a dit.
+        'told' => [
+            'other' => ['guest_absent' => 'The advertiser says you did not come', 'no_access' => 'The guest says they could not stay'],
+            'mine' => ['guest_absent' => 'You said the guest did not come', 'no_access' => 'You said you could not stay'],
+        ],
         'buttons' => [
             'host' => 'The guest did not come',
             'guest' => 'I could not stay',
@@ -538,7 +550,7 @@ return [
             'no_stay_restored' => 'The :app team restored this booking',
         ],
         'states' => [
-            'contestable' => 'If this is wrong, contest it until :date.',
+            'contestable' => 'If this is wrong, contest it until :date. If it is not contested, this absence may be counted and shown to other members.',
             'contested' => 'Contested: the :app team is reviewing it.',
             'confirmed' => 'Confirmed by the :app team.',
         ],
@@ -548,7 +560,7 @@ return [
         ],
         'decided' => [
             'subject' => 'Stay at “:offer”: the team\'s decision',
-            'confirmed' => 'The :app team confirms that the stay at “:offer” did not take place. The booking stays cancelled, with no review possible. This decision is final.',
+            'confirmed' => 'The :app team confirms that the stay at “:offer” did not take place. The booking stays cancelled, with no review possible. This absence may be counted and shown to other members. This decision is final.',
             'restored' => 'The :app team restored the booking for the stay at “:offer”: it is accepted again. This decision is final.',
             'restored_over' => 'The :app team restored the stay at “:offer”: it is completed, and reviews are open until :deadline. This decision is final.',
         ],
@@ -568,14 +580,49 @@ return [
             'decided_by' => 'Decided by',
             'note' => 'Note from the team',
             'filter' => 'Contested',
-            'badge' => 'Contested stays to handle',
+            'badge' => 'Contests to handle',
             'confirm' => 'Confirm',
             'restore' => 'Restore',
-            'confirm_help' => 'The stay did not take place: the booking stays cancelled. Both members are told. This is final.',
+            'confirm_help' => 'The stay did not take place: the booking stays cancelled. Both members are told. It may be counted among the absences other members read. This is final.',
             'restore_help' => 'The booking becomes accepted again, or completed if its end has passed, and both members can leave a review. They are told. This is final.',
             'note_help' => 'Optional, sent to both members.',
             'done' => 'Decision saved. Both members have been told.',
         ],
+    ],
+    // Une visite qui n'a pas eu lieu : seulement ce qui diffère de `no_stay` (décision 2026-12-26-visite-qui-n-a-pas-eu-lieu).
+    'no_visit' => [
+        'told' => ['other' => ['no_access' => 'The guest says they could not visit'], 'mine' => ['no_access' => 'You said you could not visit']],
+        'buttons' => ['guest' => 'I could not visit'],
+        'warning' => 'You cannot undo this. The visit will be cancelled, and the other member can contest it with the :app team.',
+        'report_hint' => 'If the property does not match the listing, you can also report the listing.',
+        'not_declarable' => 'This can only be said from the day of the visit until two days later.',
+        'steps' => [
+            'no_access' => 'The guest could not visit',
+            'no_stay_confirmed' => 'The :app team confirms that this visit did not take place',
+        ],
+        'contested' => [
+            'subject' => 'Visit to “:offer”: contested',
+            'text' => ':name contests what you said about the visit to “:offer”. The :app team is reviewing it. You can reply in the booking conversation.',
+        ],
+        'decided' => [
+            'subject' => 'Visit to “:offer”: the team\'s decision',
+            'confirmed' => 'The :app team confirms that the visit to “:offer” did not take place. The booking stays cancelled. This absence may be counted and shown to other members. This decision is final.',
+            'restored' => 'The :app team restored the visit to “:offer”: it is accepted again. This decision is final.',
+            'restored_over' => 'The :app team restored the visit to “:offer”: it is completed. This decision is final.',
+        ],
+        'decisions' => ['confirmed' => 'Confirmed: the visit did not take place'],
+        'admin' => [
+            'section' => 'Contested visit',
+            'confirm_help' => 'The visit did not take place: the booking stays cancelled. Both members are told. It may be counted among the absences other members read. This is final.',
+            'restore_help' => 'The visit becomes accepted again, or completed if its day has passed. Both members are told. This is final.',
+        ],
+    ],
+    // Les absences établies d'un membre, lues par l'autre avant de réserver ou de répondre (contrat 2026-12-26-absences-visibles).
+    'missed' => [
+        'block' => 'Missed bookings',
+        'host' => ['stay' => 'This advertiser did not honour :count stays.', 'visit' => 'This advertiser was absent from :count visits.'],
+        'guest' => ['stay' => 'This guest did not honour :count stays.', 'visit' => 'This guest was absent from :count visits.'],
+        'profile' => ['stay' => 'Stays not honoured', 'visit' => 'Absent from visits'],
     ],
     'other_offers' => 'See other listings',
     // La consigne de paiement, au client.

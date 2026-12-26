@@ -52,10 +52,16 @@ enum BookingCancellationEnum: string
         return $this === self::GUEST_ABSENT || $this === self::NO_ACCESS;
     }
 
-    /** Qui a annulé et pourquoi, au back-office. */
-    public function label(): string
+    /** La clé de ses textes : d'une visite, le client n'a pas pu « visiter », et aucune nuit ne se libère. */
+    public function textKeyFor(BookingTypeEnum $type): string
     {
-        return (string) __('offer::booking.cancellation_reasons.'.$this->value, ['app' => (string) config('app.name')]);
+        return $this === self::NO_ACCESS && $type === BookingTypeEnum::VISIT ? 'no_access_visit' : $this->value;
+    }
+
+    /** Qui a annulé et pourquoi, au back-office. */
+    public function label(BookingTypeEnum $type): string
+    {
+        return (string) __('offer::booking.cancellation_reasons.'.$this->textKeyFor($type), ['app' => (string) config('app.name')]);
     }
 
     /** L'étape écrite dans le fil de la réservation. */

@@ -86,7 +86,7 @@ class BookingNoStayDecisionTest extends AuthFilamentTestCase
         Livewire::test(ViewBooking::class, ['record' => $booking->getKey()])->callAction('confirm');
         $this->assertSame(NoStayDecisionEnum::CONFIRMED, $booking->refresh()->no_stay_decision);
         // Compté dans l'onglet « Mesures » du client.
-        $this->get(UserResource::getUrl('edit', ['record' => $booking->user]))->assertOk()->assertSee("Séjours où il n'est pas venu");
+        $this->get(UserResource::getUrl('edit', ['record' => $booking->user]))->assertOk()->assertSee("Séjours et visites où il n'est pas venu");
     }
 
     public function test_an_uncontested_one_has_nothing_to_decide(): void
@@ -95,5 +95,18 @@ class BookingNoStayDecisionTest extends AuthFilamentTestCase
         $booking = $this->contested();
         $booking->forceFill(['contested_at' => null])->save();
         Livewire::test(ViewBooking::class, ['record' => $booking->getKey()])->assertActionHidden('confirm')->assertActionHidden('restore');
+    }
+
+    public function test_a_contested_visit_is_decided_with_its_own_words(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS, PermissionEnum::UPDATE_USERS);
+        $visit = Booking::factory()->visit()->status(BookingStatusEnum::CANCELLED)->create([
+            'check_in' => today()->subDay(), 'cancelled_at' => now(), 'cancellation_reason' => BookingCancellationEnum::NO_ACCESS, 'cancel_message' => 'Portail fermé.',
+            'contested_at' => now(), 'contest_message' => "J'attendais.",
+        ]);
+        $this->get(BookingResource::getUrl('view', ['record' => $visit]))->assertOk()
+            ->assertSee("Par le client : il n'a pas pu visiter")->assertSee('Visite contestée')->assertDontSee('Séjour contesté');
+        Livewire::test(ViewBooking::class, ['record' => $visit->getKey()])->mountAction('restore')->assertMountedActionModalSee('La visite redevient acceptée')->callMountedAction();
+        $this->assertSame(BookingStatusEnum::COMPLETED, $visit->refresh()->status);
     }
 }

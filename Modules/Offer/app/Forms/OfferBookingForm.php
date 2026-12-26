@@ -19,6 +19,7 @@ use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferAvailability;
 use Modules\Offer\Services\StayPricing;
+use Modules\Offer\Support\MissedBookings;
 
 /**
  * Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations),
@@ -33,6 +34,9 @@ class OfferBookingForm extends Form
 
     /** La demande modifiée (`BookingEditForm`), exclue des règles « déjà une demande » ; `null` : une nouvelle. */
     protected ?Booking $editing = null;
+
+    /** @var array{stay: string|null, visit: string|null}|null les absences de l'annonceur, lues une fois */
+    private ?array $missed = null;
 
     public static function name(): string
     {
@@ -77,7 +81,7 @@ class OfferBookingForm extends Form
         return $this->editing === null && count($this->types()) > 1;
     }
 
-    /** Le champ « Je demande » : un séjour ou une visite. */
+    /** Le champ « Je réserve » : un séjour ou une visite. */
     public const TYPE = 'type';
 
     /** La date d'une visite quand on choisit entre séjour et visite (le séjour garde `check_in`). */
@@ -124,6 +128,8 @@ class OfferBookingForm extends Form
         // Une seule date de visite (décision 2026-11-22-visite-une-seule-date).
         $visit = fn (string $name): Field => Field::date($name)
             ->label(__('offer::booking.form.visit_date'))
+            // Au-dessus de la date, donc selon « Je réserve » (contrat 2026-12-26-absences-visibles).
+            ->notice($this->missedNotice(BookingTypeEnum::VISIT))
             ->dateRange($firstDay->toDateString(), $latest)
             ->calendar($unavailable(BookingTypeEnum::VISIT))
             // Une location au mois : ce qu'il faudra payer à l'entrée (décision 2026-12-10-prix-des-reserver).
@@ -131,7 +137,7 @@ class OfferBookingForm extends Form
             ->required()
             ->rules([...$dates, $this->onePending()]);
 
-        // Une meublée : « Je demande » un séjour ou une visite, puis les champs du choix (décision 2026-12-06-contrat-vente).
+        // Une meublée : « Je réserve » un séjour ou une visite, puis les champs du choix (décision 2026-12-06-contrat-vente).
         if ($this->chooses()) {
             return [
                 Field::segmented(self::TYPE)
@@ -151,6 +157,19 @@ class OfferBookingForm extends Form
         }
 
         return [...$this->stayFields($unavailable(BookingTypeEnum::STAY), $dates, $latest, $tooFar), $message];
+    }
+
+    /** Les absences de l'annonceur, avant de lui envoyer une demande ; une demande déjà envoyée se modifie sans. */
+    private function missedNotice(BookingTypeEnum $type): ?string
+    {
+        $host = $this->editing === null ? $this->offer?->user : null;
+        if ($host === null) {
+            return null;
+        }
+        // Les deux types en une requête.
+        $this->missed ??= MissedBookings::sentences($host, host: true);
+
+        return $this->missed[$type->value];
     }
 
     /**
@@ -177,6 +196,7 @@ class OfferBookingForm extends Form
         return [
             Field::date('check_in')
                 ->label(__('offer::booking.form.check_in'))
+                ->notice($this->missedNotice(BookingTypeEnum::STAY))
                 ->dateRange($firstArrival->toDateString(), $latest)
                 ->calendar($unavailable)
                 ->required()

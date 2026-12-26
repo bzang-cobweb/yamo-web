@@ -102,6 +102,7 @@ Angebote und Neuigkeiten: nur, wenn Sie sie aktiviert haben.
 - **Ihre Inserate**: Sie sind für andere nur sichtbar, wenn Sie ein verifiziertes Mitglied sind. Die Adresse der Unterkunft wird nach Ihrer Wahl angezeigt (immer, erst nach einer angenommenen Anfrage oder nie); vorher sind nur die Stadt und das Viertel sichtbar. Sie entscheiden auch, ob die belegten Tage angezeigt werden.
 - **Ihre Kontaktdaten** (Telefon, E-Mail): Sie werden dem anderen Mitglied erst angezeigt, wenn die Anfrage angenommen wurde.
 - **Ihre Bewertungen**: Sie werden mit Ihrem Benutzernamen veröffentlicht. Ihr Land, Ihre Region und Ihre Stadt werden nur angezeigt, wenn Sie es erlaubt haben.
+- **Ihre Abwesenheiten**: Haben mindestens zwei verschiedene Mitglieder angegeben, dass Sie einen Aufenthalt (oder, getrennt gezählt, eine Besichtigung) nicht eingehalten haben, und ist dies bestätigt oder unwidersprochen, wird ihre Anzahl der letzten zwölf Monate einem Mitglied, das bei Ihnen buchen möchte, und dem anderen Mitglied jeder Ihrer Buchungen gezeigt. Nie die Namen, die Daten oder die Nachrichten.
 - **Ihre Wohnadresse und Ihr Notfallkontakt**: Sie werden anderen Mitgliedern nie angezeigt.
 
 ## 5. Wer Zugriff auf Ihre Daten hat

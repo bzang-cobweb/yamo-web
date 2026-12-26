@@ -102,6 +102,7 @@ Offres et nouveautés : uniquement si vous les avez activées.
 - **Vos annonces** : elles ne sont visibles des autres que si vous êtes un membre identifié. L'adresse du logement est montrée selon votre choix (toujours, seulement après une demande acceptée, ou jamais) ; avant cela, seuls la ville et le quartier sont visibles. Vous choisissez aussi de montrer ou non les dates occupées.
 - **Vos coordonnées** (téléphone, e-mail) : elles ne sont montrées à l'autre membre qu'une fois la demande acceptée.
 - **Vos avis** : ils sont publiés avec votre nom d'utilisateur. Votre pays, votre région et votre ville ne sont affichés que si vous l'avez permis.
+- **Vos absences** : si au moins deux membres différents ont indiqué que vous n'aviez pas honoré un séjour (ou, compté à part, une visite), et que c'est confirmé ou non contesté, leur nombre sur les douze derniers mois est montré à un membre qui veut réserver chez vous et à l'autre membre de chacune de vos réservations. Jamais leurs noms, les dates ni les messages.
 - **Votre adresse de résidence et votre contact d'urgence** : ils ne sont jamais montrés aux autres membres.
 
 ## 5. Qui a accès à vos données

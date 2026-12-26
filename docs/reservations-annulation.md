@@ -74,11 +74,22 @@ la page de la réservation, avec un message obligatoire.
 | | L'annonceur | Le client |
 |---|---|---|
 | Le bouton | « Le client n'est pas venu » | « Je n'ai pas pu séjourner » |
-| Pour | un séjour accepté, pas une visite | le même |
+| Pour | un séjour accepté ; une visite aussi, voir plus bas | le même |
 | Quand | du jour de l'arrivée à deux jours après, au plus tard le jour du départ | pareil |
 
 La réservation devient « Annulée », et sa page et son fil disent pourquoi. Les nuits qui restent se réservent de nouveau tout de suite,
 aucun avis n'est possible, et ce n'est jamais une annulation tardive. Celui qui l'a dit ne peut pas revenir en arrière.
+
+Sur la page, un texte rouge sous la date, avant les blocs, dit à chacun ce qui a été déclaré, puis où en est la contestation :
+
+| Déclaré par | Celui qui est mis en cause lit | Celui qui l'a dit lit |
+|---|---|---|
+| L'annonceur | « L'annonceur dit que vous n'êtes pas venu. » | « Vous avez dit que le client n'est pas venu. » |
+| Le client, séjour | « Le client dit qu'il n'a pas pu séjourner. » | « Vous avez dit que vous n'avez pas pu séjourner. » |
+| Le client, visite | « Le client dit qu'il n'a pas pu visiter. » | « Vous avez dit que vous n'avez pas pu visiter. » |
+
+Celui qui est mis en cause lit aussi, tant qu'il peut contester : « Si c'est faux, contestez jusqu'au … ». Le formulaire « Contester » reprend
+ce texte en note.
 
 **Contester.** L'autre est prévenu par e-mail et SMS, selon ses réglages. Si c'est faux, il a le bouton « Contester » sur la page de la
 réservation : une seule fois, jusqu'à la date limite des avis de ce séjour (14 jours après sa fin prévue). En attendant la décision, rien ne
@@ -94,10 +105,41 @@ change.
 
 Si des nuits ont été relouées entre-temps, on ne peut rétablir qu'une fois la fin prévue passée.
 
+**Une visite.** C'est la même chose, avec trois différences :
+
+- le client a le bouton « Je n'ai pas pu visiter » ;
+- les boutons sont là du jour de la visite à deux jours après, même si la visite est déjà passée à « Terminée » ;
+- une visite n'occupe aucune nuit et n'a pas d'avis : rien ne se libère, et la rétablir ne refuse personne.
+
+La contestation a le même délai, 14 jours après la visite.
+
+## Ce que les autres membres lisent des absences
+
+Un membre qui manque souvent ses réservations se voit, avant de s'engager avec lui.
+
+| Qui lit | Où | Visite | Séjour |
+|---|---|---|---|
+| Le client | « Réserver », au-dessus de la date, selon « Je réserve » | « Cet annonceur a été absent à 2 visites. » | « Cet annonceur n'a pas honoré 2 séjours. » |
+| L'annonceur | la réservation en attente, bloc « Absences » sous « Client », puis « Accepter » et « Refuser » | « Ce client a été absent à 2 visites. » | « Ce client n'a pas honoré 2 séjours. » |
+| L'un ou l'autre | le profil ouvert depuis leur réservation | « Absent à des visites : 2 » | « Séjours non honorés : 2 » |
+
+Une absence compte si l'équipe l'a confirmée, ou si personne ne l'a contestée avant la date limite. Elle ne compte jamais si elle est
+contestée et pas encore décidée, ou rétablie. Le nombre est celui :
+
+- des personnes différentes qui l'ont dit, et non des déclarations ;
+- des 12 derniers mois, depuis le jour d'arrivée ou de visite ;
+- des séjours, ou des visites, jamais les deux ensemble.
+
+En dessous de deux personnes, rien n'est écrit. Ni noms, ni dates, ni annonces ne sont donnés, et la page de l'annonce n'en dit rien. Un
+profil caché ne montre pas la ligne ; « Réserver », la réservation et la réponse la montrent quand même.
+
+L'e-mail d'une déclaration et la page de la réservation préviennent celui qui est mis en cause. La pastille reste « Annulée ». Il n'y a ni
+blocage automatique, ni effet sur la note ou l'ordre des annonces.
+
 ## Si la réservation n'aboutit pas
 
 En bas de la page de la réservation, le client a le bouton « Voir d'autres annonces », qui ouvre la recherche dans la même région et pour le même type
-(location, location meublée, colocation ou vente), quand ce n'est pas lui qui a renoncé : l'annonceur a refusé, n'a pas répondu à temps ou a annulé, l'équipe de Stay a annulé, ou il n'a pas pu séjourner.
+(location, location meublée, colocation ou vente), quand ce n'est pas lui qui a renoncé : l'annonceur a refusé, n'a pas répondu à temps ou a annulé, l'équipe de Stay a annulé, ou il n'a pas pu séjourner ou visiter.
 
 ## Après une annulation
 
@@ -117,5 +159,5 @@ qui » n'était pas gardé : la ligne est vide.
 
 Dans « Réservations », une pastille compte les contestations à traiter, et le filtre « Contestées » les montre. La page de la réservation
 donne les deux messages et les boutons « Rétablir » et « Confirmer », pour ceux qui voient les réservations et peuvent modifier les comptes,
-comme pour les signalements. La fiche d'un membre, onglet « Mesures », compte les séjours où il n'est pas venu et les clients qui n'ont pas pu
-séjourner chez lui, sans les séjours rétablis.
+comme pour les signalements. La fiche d'un membre, onglet « Mesures », compte ses absences, et les clients qui n'ont pas
+pu séjourner chez lui ou visiter, sans ceux qui ont été rétablis : séjours et visites à part, avec le nombre que lisent les autres membres.

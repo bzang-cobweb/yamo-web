@@ -71,7 +71,7 @@ class GuestReviewApiTest extends TestCase
         [$entered, $composed] = OfferCardTitle::of($booking->offer, 'fr');
         // Le titre de l'annonce sous la barre, comme l'avis du client ; sous le voyageur, les dates seules (décision
         // 2026-12-20-avis-hote-titre-sous-la-barre).
-        $this->assertSame(['Laisser votre avis', $entered, (string) $this->guest->display_name, 'Pas encore de note · Membre depuis '.$this->guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), null, 'Séjour '.$booking->period('fr'), 'start'], [$form['navigation_title'], $form['navigation_subtitle'] ?? null, $form['avatar']['name'], $form['avatar']['subtitle'], $form['title'], $form['subtitle'], $form['title_align']]);
+        $this->assertSame(['Laisser votre avis', $entered, (string) $this->guest->display_name, 'Membre depuis '.$this->guest->created_at->copy()->locale('fr')->isoFormat('MMM YYYY'), null, 'Séjour '.$booking->period('fr'), 'start'], [$form['navigation_title'], $form['navigation_subtitle'] ?? null, $form['avatar']['name'], $form['avatar']['subtitle'], $form['title'], $form['subtitle'], $form['title_align']]);
         // La règle : la même date limite que le client, 14 jours après la fin (contrat 2026-12-25-moderation-et-delai-des-avis).
         $this->assertSame("Vous avez jusqu'au ".today()->addDays(12)->locale('fr')->isoFormat('ll')." pour donner et modifier votre avis, tant que l'autre n'a pas donné le sien.", $form['description']);
         // Le même bouton que le voyageur (décision 2026-12-10-avis-hote-voyageur).
