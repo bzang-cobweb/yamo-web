@@ -3,6 +3,7 @@
 namespace Modules\Offer\Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
@@ -48,15 +49,20 @@ class OfferReviewListingApiTest extends TestCase
 
         // « Avis » en titre ; la note et le nombre en tête de la liste (décision 2026-11-25-liste-avis-note-en-tete).
         $this->assertSame('Avis', $data['title']);
-        $this->assertSame(['title' => '4,7', 'subtitle' => '3 avis'], $data['heading']);
+        $this->assertSame(['title' => '4,7 (3)', 'subtitle' => null], $data['heading']);
         $this->assertNotNull($data['search']);
         $this->assertCount(3, $data['items']);
         $item = collect($data['items'])->firstWhere('title', 'Paul');
-        $this->assertSame('Bon rapport qualité-prix.', $item['subtitle']);
         $this->assertEquals(['average' => 4, 'count' => 1, 'show_value' => true], $item['rating']);
-        // La date formatée par le serveur, la même que sur la fiche (décision 2026-11-25-dates-formatees-serveur).
-        $fiche = $this->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson('/api/v1/offers/'.$offer->getKey())->json('data.reviews.latest');
-        $this->assertSame(collect($fiche)->firstWhere('author', 'Paul')['date'], $item['detail']);
+        // Comme sur la page d'un membre : la personne et la date, le commentaire en citation (décision
+        // 2026-12-29-avis-d-une-annonce-comme-le-profil).
+        $this->assertSame('Bon rapport qualité-prix.', $item['quote']);
+        // En entier, pas sur une ligne (décision 2026-12-29-avis-en-entier).
+        $this->assertTrue($item['quote_full']);
+        $this->assertSame('avatar_inline', $item['image_layout']);
+        $this->assertNotNull($item['date']);
+        $this->assertNull($item['subtitle'] ?? null);
+        $this->assertNull($item['detail'] ?? null);
         $this->assertSame('review', $item['layout']);
     }
 
@@ -75,13 +81,31 @@ class OfferReviewListingApiTest extends TestCase
         $this->assertSame([], array_intersect(array_column($first['items'], 'id'), array_column($second['items'], 'id')));
     }
 
+    public function test_the_number_of_queries_does_not_follow_the_number_of_reviews(): void
+    {
+        $offer = $this->offer();
+        $count = function () use ($offer): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->list($offer)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $count();
+        $three = $count();
+        OfferReview::factory()->count(5)->forOffer($offer)->create();
+
+        $this->assertSame($three, $count());
+    }
+
     public function test_the_search_looks_in_the_comment_and_the_first_name(): void
     {
         $offer = $this->offer();
 
         $this->assertSame(['Paul'], array_column($this->list($offer, '&search=qualité')->json('data.items'), 'title'));
         $this->assertSame(['Jean'], array_column($this->list($offer, '&search=jea')->json('data.items'), 'title'));
-        $this->assertSame('1 avis', $this->list($offer, '&search=jea')->json('data.heading.subtitle'));
+        // La note et le nombre sont ceux de l'annonce, recherche ou non.
+        $this->assertSame('4,7 (3)', $this->list($offer, '&search=jea')->json('data.heading.title'));
     }
 
     public function test_no_offer_or_an_unpublished_one_shows_nothing(): void

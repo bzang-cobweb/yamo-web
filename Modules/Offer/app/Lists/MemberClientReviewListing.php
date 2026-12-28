@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
-use Modules\Notification\Support\ActorData;
+use Modules\Offer\Lists\Concerns\PresentsReviews;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Services\MemberProfile;
@@ -23,6 +23,8 @@ use Modules\Offer\Services\MemberProfile;
  */
 class MemberClientReviewListing extends Listing
 {
+    use PresentsReviews;
+
     /** Le champ caché du membre. */
     public const MEMBER = 'member';
 
@@ -97,23 +99,13 @@ class MemberClientReviewListing extends Listing
     /** @return Builder<GuestReview> */
     public function query(): Builder
     {
-        return GuestReview::query()->revealed()->with('user')->orderByDesc('updated_at')->orderByDesc('id');
+        return GuestReview::query()->revealed()->with($this->reviewAuthor())->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem
     {
         /** @var GuestReview $record */
-        // La personne comme sur « Avis sur vous » (« cards avis ajouter personne », décision 2026-12-19-profil-notes-vers-les-avis) :
-        // sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom et la date ; le commentaire en citation, les étoiles.
-        $actor = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
-
-        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? $record->user?->display_name ?? ''))
-            ->avatar($actor['photo'] ?? null, '', inline: true)
-            ->date($record->created_at?->toIso8601String())
-            ->quote($record->comment, 1000)
-            ->rating($record->rating, 1)
-            // Sans cadre, un trait entre les avis, comme avant (« garder un affichage comme avant sans bordures »).
-            ->reviewLayout();
+        return $this->signedReview($record);
     }
 
     /**

@@ -2,7 +2,6 @@
 
 namespace Modules\Offer\Lists;
 
-use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
@@ -10,23 +9,27 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
+use Modules\Offer\Lists\Concerns\PresentsReviews;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Services\MemberProfile;
 
 /**
  * Tous les avis d'une offre, en liste comme « Mes logements », avec la recherche (décision
  * 2026-11-25-liste-avis-generique) : ouverte par « Voir tous les 3 avis » de la fiche, l'offre en champ caché.
- * - En titre, « Avis » ; sous la recherche, centrés, la note moyenne « 4,7 » puis « 3 avis », recherche comprise.
- * - Une carte par avis, disposée comme sur la fiche : le prénom, les étoiles et la date, le commentaire.
+ * - En titre, « Avis » ; sous la recherche, la note et le nombre d'avis, « 4,7 (3) ».
+ * - Un avis comme sur la page d'un membre : la personne et la date, les étoiles, le commentaire en citation (décision
+ *   2026-12-29-avis-d-une-annonce-comme-le-profil).
  * - La recherche porte sur le commentaire et le prénom.
  * - Publique, comme la fiche : seulement les avis d'une offre que le compte (ou le visiteur) peut voir.
  */
 class OfferReviewListing extends Listing
 {
+    use PresentsReviews;
+
     /** Le champ caché de l'offre. */
     public const OFFER = 'offer';
 
@@ -52,20 +55,17 @@ class OfferReviewListing extends Listing
     }
 
     /**
-     * En tête de la liste, centrés : la note moyenne de l'offre, « 4,7 », au style du titre de la page, et dessous le
-     * nombre d'avis, recherche comprise, « 3 avis » (décision 2026-11-25-liste-avis-note-en-tete). L'en-tête garde « Avis ».
+     * En tête de la liste, la note de l'annonce et son nombre d'avis, « 3,5 (2) », comme sur la page d'un membre (décision
+     * 2026-12-29-avis-d-une-annonce-comme-le-profil). Une recherche ne les change pas.
      *
      * @return array{title: string|null, subtitle: string|null}
      */
     public function headingFor(array $filters, ?string $search = null): array
     {
-        $average = $this->chosenOffer($filters)?->reviews_avg_rating;
-        $count = $this->countFor($search, $filters);
+        $offer = $this->chosenOffer($filters);
+        $average = $offer?->reviews_avg_rating;
 
-        return [
-            'title' => $average === null ? null : Number::format((float) $average, precision: 1, locale: $this->locale()),
-            'subtitle' => $count === 0 ? null : trans_choice('offer::offer.reviews_count', $count, ['count' => $count], $this->locale()),
-        ];
+        return ['title' => $average === null ? null : MemberProfile::rating((float) $average, (int) $offer->reviews_count, $this->locale()), 'subtitle' => null];
     }
 
     /** @return list<Field> */
@@ -111,19 +111,14 @@ class OfferReviewListing extends Listing
      */
     public function query(): Builder
     {
-        return OfferReview::query()->revealed()->with('user')->orderByDesc('updated_at')->orderByDesc('id');
+        return OfferReview::query()->revealed()->with($this->reviewAuthor())->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem
     {
         /** @var OfferReview $record */
-        // La date formatée par le serveur, comme sur la fiche (décision 2026-11-25-dates-formatees-serveur).
-        return ListItem::make($record->getKey(), (string) $record->user?->display_name, $record->comment)
-            // Jamais sa ville ni son pays (« on affiche jamais la ville et le pays dans les avis », décision 2026-12-19-lieu-sur-le-profil).
-            ->detail(DisplayTime::date($record->created_at, 'll', $this->locale()))
-            ->rating($record->rating, 1)
-            // Comme sur la fiche : le prénom, « ★★★★★ · 18 nov. 2026 », le commentaire.
-            ->reviewLayout();
+        // Jamais sa ville ni son pays (« on affiche jamais la ville et le pays dans les avis », décision 2026-12-19-lieu-sur-le-profil).
+        return $this->signedReview($record);
     }
 
     /**

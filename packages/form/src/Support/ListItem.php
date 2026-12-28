@@ -45,6 +45,9 @@ final class ListItem
     /** Message quoted on the card (a member's); none by default. */
     private ?string $quote = null;
 
+    /** The quoted message shown in full rather than on one line. */
+    private bool $quoteFull = false;
+
     /** A separate line below the subtitle (« Séjour · du 2 au 6 déc. »); `null`: none. */
     private ?string $detail = null;
 
@@ -206,10 +209,12 @@ final class ListItem
 
     /**
      * A message entered by a user, quoted on the card below the subtitle (a
-     * member's message with their request); truncated to `$limit` characters.
+     * member's message with their request); truncated to `$limit` characters. The app shows one line of it, or all of
+     * it with `$full` (the reviews, which open nothing: decision 2026-12-29-avis-en-entier).
      */
-    public function quote(?string $text, int $limit = 300): self
+    public function quote(?string $text, int $limit = 300, bool $full = false): self
     {
+        $this->quoteFull = $full;
         $text = $text === null ? '' : trim((string) preg_replace('/\s+/u', ' ', $text));
         $this->quote = $text === '' ? null : Str::limit($text, $limit, '…');
 
@@ -726,6 +731,8 @@ final class ListItem
             'highlight' => $this->highlight,
             /** Message quoted on the card, below the subtitle; `null` without. */
             'quote' => $this->quote,
+            /** `true`: the whole quoted message, not just one line; absent otherwise. */
+            ...($this->quoteFull ? ['quote_full' => true] : []),
             /** Favorite heart: filled if `active`; `remove` is sent by the filled heart, `list` opened by the empty one; `null`: no heart. */
             'favorite' => $this->favoriteRemove === null ? null : [
                 'active' => (bool) $this->favoriteActive,
