@@ -293,6 +293,13 @@ class RentalDomain extends Domain
                 ->required()
                 ->visibleWhen('property_type', self::buildingTypes())
                 ->rules(['integer', 'min:0', 'max:50']),
+            // Le nombre de voyageurs que loge un meublé, facultatif : « Réserver » refuse au-delà (contrat
+            // 2026-12-28-maximum-de-voyageurs).
+            Field::number('max_guests')
+                ->label(__('offer::rental.max_guests'))
+                ->help(__('offer::rental.max_guests_help'))
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->rules(['integer', 'min:1', 'max:'.Booking::MAX_GUESTS]),
             // Facultatif (décision 2026-11-21-salles-de-bain).
             Field::number('bathrooms')
                 ->label(__('offer::rental.bathrooms'))
@@ -581,7 +588,7 @@ class RentalDomain extends Domain
         return [
             // « Présentation » (décision 2026-11-19-etape-1-presentation).
             ['title' => __('offer::rental.steps.presentation'), 'fields' => ['property_type', 'rental_type', 'category_id', 'title', 'description']],
-            ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title']],
+            ['title' => __('offer::rental.steps.features'), 'fields' => ['surface', 'rooms', 'bedrooms', 'max_guests', 'bathrooms', 'kitchens', 'feature_flags', 'land_title']],
             // Louer : « Prix et disponibilité » ; vendre : « Prix », le prix de vente et « Négociable » (décision
             // 2026-12-06-contrat-vente). Le statut dans les deux, une seule visible à la fois.
             ['title' => __('offer::rental.steps.price'), 'fields' => ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'cancel_days', 'available_from', 'show_taken_dates', 'status'], 'visible_when' => [['field' => 'rental_type', 'values' => RentalTypeEnum::rentValues()]]],
@@ -804,10 +811,10 @@ class RentalDomain extends Domain
         return ['charges', 'deposit_months', 'advance_months', 'deposit'];
     }
 
-    /** La règle d'annulation acceptée par le client à sa demande ne change plus (décision 2026-12-25-regle-d-annulation-en-jours). */
+    /** La règle d'annulation acceptée par le client à sa demande ne change plus (décision 2026-12-25-regle-d-annulation-en-jours), ni le maximum de voyageurs (contrat 2026-12-28-maximum-de-voyageurs). */
     public function agreedAttributes(): array
     {
-        return [...$this->priceAttributes(), 'cancel_days'];
+        return [...$this->priceAttributes(), 'cancel_days', 'max_guests'];
     }
 
     public function accessAttributes(): array

@@ -153,7 +153,7 @@ class OfferApiTest extends TestCase
         $this->assertSame(
             // Sans catégorie créée, pas de champ « Catégorie » (décision 2026-11-20-type-de-location-garder-categories).
             // Louer ou vendre, le prix de vente, le titre foncier et « Négociable » (décision 2026-12-06-contrat-vente).
-            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'cancel_days', 'weekly_discount', 'monthly_discount', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
+            ['title', 'description', 'price', 'sale_price', 'street', 'zip', 'region', 'city', 'indication', 'address_visibility', 'show_taken_dates', 'phone', 'status', 'property_type', 'rental_type', 'surface', 'rooms', 'bedrooms', 'max_guests', 'bathrooms', 'kitchens', 'feature_flags', 'land_title', 'negotiable', 'available_from', 'charges', 'deposit_months', 'advance_months', 'deposit', 'min_days', 'cancel_days', 'weekly_discount', 'monthly_discount', 'check_in_from', 'check_out_until', 'arrival_instructions', 'rule_flags', 'documents', 'informations', 'photos'],
             array_keys($fields),
         );
         $this->assertSame('Loyer', $fields['price']['label']);
@@ -356,7 +356,7 @@ class OfferApiTest extends TestCase
         $this->assertSame([
             // Sans catégorie créée, pas de champ « Catégorie ».
             ['property_type', 'rental_type', 'title', 'description'],
-            ['surface', 'rooms', 'bedrooms', 'bathrooms', 'kitchens', 'feature_flags', 'land_title'],
+            ['surface', 'rooms', 'bedrooms', 'max_guests', 'bathrooms', 'kitchens', 'feature_flags', 'land_title'],
             ['price', 'charges', 'deposit_months', 'advance_months', 'deposit', 'weekly_discount', 'monthly_discount', 'min_days', 'cancel_days', 'available_from', 'show_taken_dates', 'status'],
             ['sale_price', 'negotiable', 'status'],
             ['check_in_from', 'check_out_until', 'rule_flags', 'documents'],
@@ -1041,5 +1041,16 @@ class OfferApiTest extends TestCase
         $items = $this->asUser($user)->getJson('/api/v1/lists/offer.mine?search=100%25')->assertOk()->json('data.items');
 
         $this->assertSame([(string) $loft->getKey()], array_column($items, 'id'));
+    }
+
+    public function test_the_maximum_of_guests_is_kept_for_a_furnished_home_only(): void
+    {
+        // Contrat 2026-12-28-maximum-de-voyageurs : facultatif, et sans effet pour une autre location.
+        $user = $this->member();
+        foreach ([['furnished', '4', 4], ['furnished', null, null], ['long_term', '4', null]] as [$rental, $max, $kept]) {
+            $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['rental_type' => $rental, 'max_guests' => $max]))->assertNoContent();
+            $this->assertSame($kept, Offer::query()->latest('id')->firstOrFail()->detail('max_guests'), $rental.' '.$max);
+        }
+        $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['max_guests' => '21']))->assertUnprocessable()->assertJsonValidationErrors(['max_guests']);
     }
 }

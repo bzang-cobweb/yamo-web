@@ -315,15 +315,40 @@ class OfferBookingForm extends Form
     }
 
     /**
-     * Le nombre de voyageurs d'un séjour (logement meublé), obligatoire, 1 au départ.
+     * Le nombre de voyageurs d'un séjour (logement meublé), obligatoire, 1 au départ, dans la limite que dit l'annonce
+     * (contrat 2026-12-28-maximum-de-voyageurs).
      */
     private function guests(string $label): Field
     {
+        $max = $this->maxGuests();
+
         return Field::number('guests')
             ->label($label)
+            ->help($max === null ? null : (string) __('offer::booking.form.max_guests_help', ['count' => $max]))
             ->default('1')
             ->required()
-            ->rules(['required', 'integer', 'min:1', 'max:'.Booking::MAX_GUESTS]);
+            ->rules(['required', 'integer', 'min:1', $max === null ? 'max:'.Booking::MAX_GUESTS : $this->withinMaxGuests($max)]);
+    }
+
+    /**
+     * Le maximum de voyageurs de l'annonce ; en modifiant, celui gardé à l'envoi, comme le prix et l'annulation.
+     * `null` : l'annonce n'en dit rien.
+     */
+    private function maxGuests(): ?int
+    {
+        $max = (int) ($this->editing?->listing() ?? $this->offer)?->detail('max_guests');
+
+        return $max > 0 ? $max : null;
+    }
+
+    /** « Ce logement accueille 4 voyageurs au maximum. » */
+    private function withinMaxGuests(int $max): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($max): void {
+            if (is_numeric($value) && (int) $value > $max) {
+                $fail(trans_choice('offer::booking.form.max_guests', $max, ['count' => $max]));
+            }
+        };
     }
 
     /**

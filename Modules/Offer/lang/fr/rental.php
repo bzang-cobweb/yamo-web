@@ -51,6 +51,8 @@ return [
     'rooms' => 'Pièces',
     'rooms_help' => 'Les demi-pièces sont admises (3,5).',
     'bedrooms' => 'Chambres',
+    'max_guests' => 'Voyageurs maximum',
+    'max_guests_help' => 'Enfants compris.',
     'bathrooms' => 'Salles de bain',
     'kitchens' => 'Cuisines',
     'cameras' => 'Caméras de surveillance',

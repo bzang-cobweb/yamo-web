@@ -139,6 +139,8 @@ return [
         'discount_from' => ':percent % ab :days Tagen',
         // Durée minimum (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Aufenthalt von mindestens :days Tagen.',
+        'max_guests_help' => 'Höchstens :count, Kinder eingeschlossen.',
+        'max_guests' => '{1} Diese Unterkunft bietet Platz für höchstens :count Gast.|[2,*] Diese Unterkunft bietet Platz für höchstens :count Gäste.',
         // Jamais le jour même (décision 2026-12-25-pas-de-reservation-le-jour-meme).
         'too_early' => 'Wählen Sie ein Datum ab dem :date.',
     ],

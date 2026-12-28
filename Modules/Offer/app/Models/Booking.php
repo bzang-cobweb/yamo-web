@@ -355,7 +355,7 @@ class Booking extends Model implements Conversable
 
     /**
      * L'annonce a changé et la réservation est encore ouverte : elle la suit (titre, type, adresse, horaires), sauf les
-     * montants et la règle d'annulation, qui restent ceux de la demande.
+     * montants, la règle d'annulation et le maximum de voyageurs, qui restent ceux de la demande.
      */
     public function followOffer(Offer $offer): void
     {

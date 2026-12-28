@@ -139,6 +139,8 @@ return [
         'discount_from' => ':percent% from :days days',
         // Durée minimum (décision 2026-12-11-duree-minimum-et-prevenance).
         'min_days' => 'Stay of at least :days days.',
+        'max_guests_help' => ':count at most, including children.',
+        'max_guests' => '{1} This place hosts :count guest at most.|[2,*] This place hosts :count guests at most.',
         // Jamais le jour même (décision 2026-12-25-pas-de-reservation-le-jour-meme).
         'too_early' => 'Choose a date from :date.',
     ],

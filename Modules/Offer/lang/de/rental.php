@@ -51,6 +51,8 @@ return [
     'rooms' => 'Zimmer',
     'rooms_help' => 'Halbe Zimmer sind erlaubt (3,5).',
     'bedrooms' => 'Schlafzimmer',
+    'max_guests' => 'Maximale Gästezahl',
+    'max_guests_help' => 'Kinder eingeschlossen.',
     'bathrooms' => 'Badezimmer',
     'kitchens' => 'Küchen',
     'cameras' => 'Überwachungskameras',
