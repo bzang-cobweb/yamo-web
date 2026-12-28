@@ -105,6 +105,9 @@ return [
         'bathrooms' => 'Badezimmer',
         'available_from' => 'Frei am',
         'available_from_help' => 'Angebote, die an diesem Datum oder früher verfügbar sind.',
+        'check_in' => 'Anreise',
+        'check_out' => 'Abreise',
+        'check_out_help' => 'Angebote, die an diesen Daten frei sind.',
     ],
     // Équipements (décision 2026-11-19-contrat-multiselect-intervalle-equipements).
     'amenities_label' => 'Ausstattung',

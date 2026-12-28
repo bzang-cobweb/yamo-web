@@ -105,6 +105,9 @@ return [
         'bathrooms' => 'Salles de bain',
         'available_from' => 'Libre le',
         'available_from_help' => 'Les annonces disponibles à cette date ou avant.',
+        'check_in' => 'Arrivée',
+        'check_out' => 'Départ',
+        'check_out_help' => 'Les annonces libres à ces dates.',
     ],
     // Équipements (décision 2026-11-19-contrat-multiselect-intervalle-equipements).
     'amenities_label' => 'Équipements',

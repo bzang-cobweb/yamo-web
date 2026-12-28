@@ -210,7 +210,7 @@ class OfferFiltersApiTest extends TestCase
         // Les équipements, puis les règles, en puces (décision 2026-11-26-filtres-en-puces) ; « Prix » après « Salles de
         // bain » (décision 2026-12-06-recherche-prix-apres-salles-de-bain).
         // « Je cherche à » louer ou acheter en tête (décision 2026-12-06-contrat-vente).
-        $this->assertSame(['region', 'property_type', 'rental_type', 'available_from', 'bedrooms', 'bathrooms', 'price', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
+        $this->assertSame(['region', 'property_type', 'rental_type', 'available_from', 'check_in', 'check_out', 'bedrooms', 'bathrooms', 'price', 'feature_flags', 'rule_flags', 'identified'], array_keys($filters));
         // « Prix », quel que soit le domaine (décision 2026-11-26-filtre-prix-membre-identifie).
         $this->assertSame('Prix', $filters['price']['label']);
         // « Libre dès le » : sans type de location choisi ou pour un non meublé, pas pour la location meublée

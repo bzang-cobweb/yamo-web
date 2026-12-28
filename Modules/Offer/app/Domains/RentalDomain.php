@@ -5,13 +5,16 @@ namespace Modules\Offer\Domains;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Locales;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
+use Modules\Offer\Services\OfferAvailability;
 
 /**
  * Location de logements, meublés ou non (décision 2026-11-18-offres-et-domaines) :
@@ -632,6 +635,7 @@ class RentalDomain extends Domain
                 ->label(__('offer::rental.filters.available_from'))
                 ->help(__('offer::rental.filters.available_from_help'))
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues()),
+            ...$this->stayFilters(),
             // Chambres et salles de bain en puces : les nombres choisis, le dernier « et plus » (décision
             // 2026-11-26-filtres-en-puces, remplace « au moins » de la décision 2026-11-21-salles-de-bain).
             // Pas pour un terrain seul : ni chambres, ni salles de bain, ni équipements, ni règles (décision
@@ -661,6 +665,51 @@ class RentalDomain extends Domain
                 ->visibleWhen('property_type', self::buildingFilterValues())
                 ->alsoVisibleWhen('rental_type', [...RentalTypeEnum::rentValues(), '']),
         ];
+    }
+
+    /**
+     * « Arrivée » et « Départ », à la place de « Libre le » pour la location meublée choisie seule (contrat
+     * 2026-12-28-recherche-par-dates) : de demain, dans le pays courant, à `Booking::MAX_DAYS` jours, comme « Réserver ».
+     *
+     * @return list<Field>
+     */
+    private function stayFilters(): array
+    {
+        $today = CurrentCountry::require()->today();
+        $first = $today->copy()->addDay();
+        $latest = $today->copy()->addDays(Booking::MAX_DAYS)->toDateString();
+
+        return [
+            Field::date('check_in')
+                ->label(__('offer::rental.filters.check_in'))
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->dateRange($first->toDateString(), $latest)
+                ->calendar([])
+                ->rules(['date', 'after_or_equal:'.$first->toDateString(), 'before_or_equal:'.$latest]),
+            Field::date('check_out')
+                ->label(__('offer::rental.filters.check_out'))
+                ->help(__('offer::rental.filters.check_out_help'))
+                ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
+                ->dateRange($first->copy()->addDay()->toDateString(), $latest)
+                ->calendar([], after: 'check_in')
+                ->rules(['date', 'after:check_in', 'before_or_equal:'.$latest]),
+        ];
+    }
+
+    /**
+     * Les offres qu'on peut demander du `$in` au `$out` : libres, et leur durée minimum respectée (contrat
+     * 2026-12-28-recherche-par-dates).
+     *
+     * @param  Builder<Offer>  $query
+     */
+    private function filterStay(Builder $query, Carbon $in, Carbon $out): void
+    {
+        app(OfferAvailability::class)->whereFree($query, $in, $out);
+        // Un nombre envoyé par l'app peut être gardé en texte : converti, « 10 » se compare comme 10 dans toutes les bases.
+        $minDays = 'cast('.$query->getQuery()->getGrammar()->wrap('details->min_days').' as decimal)';
+        $query->where(fn (Builder $minimum) => $minimum
+            ->whereNull('details->min_days')
+            ->orWhereRaw($minDays.' <= ?', [(int) $in->diffInDays($out)]));
     }
 
     /**
@@ -765,6 +814,10 @@ class RentalDomain extends Domain
                 ->where('details->rental_type', RentalTypeEnum::FURNISHED->value)
                 ->orWhereNull('details->available_from')
                 ->orWhere('details->available_from', '<=', (string) $filters['available_from']));
+        }
+        // Les deux dates ensemble ; une seule ne filtre rien (contrat 2026-12-28-recherche-par-dates).
+        if (isset($filters['check_in'], $filters['check_out'])) {
+            $this->filterStay($query, Carbon::parse((string) $filters['check_in'])->startOfDay(), Carbon::parse((string) $filters['check_out'])->startOfDay());
         }
         // Tous les équipements choisis, par id de case (décision 2026-11-25-equipements-en-categories).
         foreach ((array) ($filters['feature_flags'] ?? []) as $id) {

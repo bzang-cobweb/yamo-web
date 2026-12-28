@@ -2,7 +2,9 @@
 
 namespace Modules\Offer\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -26,7 +28,7 @@ class OfferAvailability
     {
         $to = $type === BookingTypeEnum::STAY && $out !== null ? $out : $in->copy()->addDay();
 
-        if ($offer->blockedDates()->whereDate('date', '>=', $in->toDateString())->whereDate('date', '<', $to->toDateString())->exists()) {
+        if ($this->blocking($offer->blockedDates(), $in, $to)->exists()) {
             return true;
         }
 
@@ -35,11 +37,48 @@ class OfferAvailability
             return true;
         }
 
-        return $type === BookingTypeEnum::STAY && $offer->bookings()
-            ->where('status', BookingStatusEnum::ACCEPTED)
-            ->overlapping($in, $to)
+        return $type === BookingTypeEnum::STAY && $this->occupying($offer->bookings(), $in, $to)
             ->when($except !== null, fn ($query) => $query->whereKeyNot($except))
             ->exists();
+    }
+
+    /**
+     * Restreint `$offers` à celles qu'un séjour `[$in, $out[` peut prendre, selon la même règle que `conflicts()` (contrat
+     * 2026-12-28-recherche-par-dates) ; en une requête, sans lire chaque offre.
+     *
+     * @param  Builder<Offer>  $offers
+     */
+    public function whereFree(Builder $offers, Carbon $in, Carbon $out): void
+    {
+        $offers
+            ->whereDoesntHave('blockedDates', fn (Builder $days) => $this->blocking($days, $in, $out))
+            ->whereDoesntHave('bookings', fn (Builder $bookings) => $this->occupying($bookings, $in, $out));
+    }
+
+    /**
+     * Les jours bloqués de `[$in, $to[`.
+     *
+     * @template TQuery of Builder|Relation
+     *
+     * @param  TQuery  $days
+     * @return TQuery
+     */
+    private function blocking(Builder|Relation $days, Carbon $in, Carbon $to): Builder|Relation
+    {
+        return $days->whereDate('date', '>=', $in->toDateString())->whereDate('date', '<', $to->toDateString());
+    }
+
+    /**
+     * Les séjours acceptés qui occupent une nuit de `[$in, $to[`.
+     *
+     * @template TQuery of Builder|Relation
+     *
+     * @param  TQuery  $bookings
+     * @return TQuery
+     */
+    private function occupying(Builder|Relation $bookings, Carbon $in, Carbon $to): Builder|Relation
+    {
+        return $bookings->where('status', BookingStatusEnum::ACCEPTED)->overlapping($in, $to);
     }
 
     /**

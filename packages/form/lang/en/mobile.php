@@ -30,6 +30,7 @@ return [
         'rangeMin' => 'Min',
         'rangeMax' => 'Max',
         'rangeOrder' => 'The maximum must be at least the minimum.',
+        'periodMissing' => 'Choose this date too.',
         'stepOf' => 'Step :current of :total',
         // Champ de fichiers (décision 2026-11-19-contrat-champ-upload-photos).
         'uploadAdd' => 'Add photos',
