@@ -737,6 +737,8 @@ class BookingThreadTest extends TestCase
         // En attente : le bloc des dates ouvre « Modifier » chez le membre ; une simple ligne chez le propriétaire.
         $dates = fn (User $reader): array => collect($space($reader)['data'])->firstWhere('key', 'group-dates');
         $this->assertSame(['offer.booking.edit', (string) $booking->getKey(), 'sheet'], [$dates($this->guest)['form'], $dates($this->guest)['record'], $dates($this->guest)['opens_in']]);
+        // Tout son texte : l'app coupe sinon à une ligne un lien qui ouvre (décision 2026-12-28-dates-entieres).
+        $this->assertTrue($dates($this->guest)['description_full']);
         $this->assertTrue($dates($this->owner)['info']);
 
         // Acceptée, pas encore commencée : « Annuler » pour les deux (contrat 2026-12-25-annulation-tardive).

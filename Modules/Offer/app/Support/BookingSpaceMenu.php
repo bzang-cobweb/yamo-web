@@ -346,9 +346,9 @@ final class BookingSpaceMenu
             // Le client : sa page de membre dans un panneau, sans ses biens (décision 2026-12-12-profil-en-panneau).
             $opens = $link === null ? ['info' => true] : ['link' => $link, ...(str_starts_with($link, '/members/') ? ['opens_in' => 'sheet'] : [])];
             // Les dates de sa demande en attente : le bloc ouvre « Modifier » dans un panneau (décision
-            // 2026-12-08-bloc-dates-modifier).
+            // 2026-12-08-bloc-dates-modifier) ; tout son texte, départ, durée et personnes compris (2026-12-28-dates-entieres).
             if ($group === 'dates' && ! $owner && $booking->isAwaitingAnswer()) {
-                $opens = ['form' => BookingEditForm::name(), 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet'];
+                $opens = ['form' => BookingEditForm::name(), 'record' => (string) $booking->getKey(), 'opens_in' => 'sheet', 'description_full' => true];
             }
             $entries[] = ['key' => 'group-'.$group, 'label' => $labels[$group], 'description' => implode("\n", $values), ...$opens];
             if ($group === 'contact') {
