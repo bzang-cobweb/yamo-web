@@ -277,6 +277,17 @@ abstract class Form
     }
 
     /**
+     * What to read at the top of the next step, once step `$number` is valid (a total worked out from its dates); `null`,
+     * the default: nothing (contract 2026-12-28-total-avant-envoi).
+     *
+     * @param  array<string, mixed>  $values  the validated values of the step
+     */
+    public function stepSummary(int $number, array $values): ?StepSummary
+    {
+        return null;
+    }
+
+    /**
      * Validation rules for all fields.
      *
      * @return array<string, list<mixed>>

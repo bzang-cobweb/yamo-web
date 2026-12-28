@@ -45,6 +45,12 @@ final class StayPricing
         return $days >= self::WEEK_DAYS ? $weekly : 0;
     }
 
+    /** La caution d'une annonce meublée, comprise dans le total montré au client (décision 2026-11-20-caution-dans-le-total) ; 0 sans montant. */
+    public static function deposit(Offer $offer): float
+    {
+        return is_numeric($value = $offer->detail('deposit')) ? (float) $value : 0.0;
+    }
+
     private static function percent(mixed $value): int
     {
         return is_numeric($value) ? max(0, min(90, (int) $value)) : 0;

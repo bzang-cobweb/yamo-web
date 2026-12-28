@@ -5,6 +5,8 @@ namespace Modules\Offer\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\Step;
+use Bza\Form\Support\StepSummary;
 use Bza\Form\Support\Submission;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
@@ -20,6 +22,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Services\OfferAvailability;
 use Modules\Offer\Services\StayPricing;
 use Modules\Offer\Support\MissedBookings;
+use Modules\Offer\Support\StaySummary;
 
 /**
  * Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations),
@@ -159,6 +162,56 @@ class OfferBookingForm extends Form
         return [...$this->stayFields($unavailable(BookingTypeEnum::STAY), $dates, $latest, $tooFar), $message];
     }
 
+    /** Pas de « Étape 1 sur 2 » : une visite n'en a qu'une (contrat 2026-12-28-total-avant-envoi). */
+    public function showsStepProgress(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Un séjour en deux étapes : la demande, puis « Récapitulatif » à lire avant l'envoi (contrat
+     * 2026-12-28-total-avant-envoi). Une visite, ou une annonce sans prix : une seule.
+     */
+    public function steps(): array
+    {
+        if (! $this->hasTotal()) {
+            return [];
+        }
+        $total = Step::make((string) __('offer::booking.form.total_title'), []);
+
+        return $this->chooses()
+            ? [Step::make(null, [self::TYPE, 'check_in', 'check_out', 'guests', self::VISIT_DATE, 'message']), $total->visibleWhen(self::TYPE, [BookingTypeEnum::STAY->value, ''])]
+            : [Step::make(null, ['check_in', 'check_out', 'guests', 'message']), $total];
+    }
+
+    public function stepSummary(int $number, array $values): ?StepSummary
+    {
+        $priced = $this->priced();
+        if ($number !== 1 || $this->offer === null || $priced === null || ! $this->hasTotal() || ($values[self::TYPE] ?? null) === BookingTypeEnum::VISIT->value) {
+            return null;
+        }
+
+        return app(StaySummary::class)->make($this->offer, $priced, Carbon::parse((string) $values['check_in']), Carbon::parse((string) $values['check_out']), (int) $values['guests'], app()->getLocale());
+    }
+
+    /** L'annonce qui porte le prix et la caution : celle d'aujourd'hui, ou la copie gardée par la réservation modifiée, au prix figé à l'envoi. */
+    private function priced(): ?Offer
+    {
+        return $this->editing?->listing() ?? $this->offer;
+    }
+
+    /** Un séjour dont le total dépasse 0 (décision 2026-11-20-total-positif) ; une réservation envoyée sans prix n'en a pas. */
+    private function hasTotal(): bool
+    {
+        $priced = $this->priced();
+        $stay = $this->editing === null ? in_array(BookingTypeEnum::STAY, $this->types(), true) : $this->editing->type === BookingTypeEnum::STAY && $this->editing->unit_price !== null;
+        if (! $stay || $priced === null || $priced->price === null) {
+            return false;
+        }
+
+        return (float) $priced->price + StayPricing::deposit($priced) > 0;
+    }
+
     /** Les absences de l'annonceur, avant de lui envoyer une demande ; une demande déjà envoyée se modifie sans. */
     private function missedNotice(BookingTypeEnum $type): ?string
     {
@@ -182,7 +235,8 @@ class OfferBookingForm extends Form
     private function stayFields(array $unavailable, array $dates, string $latest, string $tooFar): array
     {
         // Le prix par jour, rappelé sous le départ (« 45 000 FCFA / jour »).
-        $price = $this->offer === null ? null : app(DomainRegistry::class)->require()->formattedPrice($this->offer, app()->getLocale());
+        $priced = $this->priced();
+        $price = $priced === null ? null : app(DomainRegistry::class)->require()->formattedPrice($priced, app()->getLocale());
         // La durée minimum de l'offre (décision 2026-12-11-duree-minimum-et-prevenance) : le premier départ sur la grille,
         // vérifié à l'envoi.
         $minDays = $this->minDays();
@@ -202,7 +256,7 @@ class OfferBookingForm extends Form
                 ->required()
                 // Un meublé se réserve encore à d'autres dates : seules ses propres demandes qui chevauchent
                 // sont refusées (décision 2026-11-21-meuble-plusieurs-reservations).
-                ->rules([...$dates, $this->noOwnOverlap()]),
+                ->rules([...$dates, $this->datesFree()]),
             Field::date('check_out')
                 ->label(__('offer::booking.form.check_out'))
                 ->dateRange($firstArrival->copy()->addDays($minDays)->toDateString(), $latest)
@@ -216,16 +270,17 @@ class OfferBookingForm extends Form
 
     /**
      * Le prix d'un séjour, avant l'envoi (décision 2026-12-10-prix-des-reserver) : le prix à l'unité, la caution s'il y en
-     * a une, et comment se fait le total — « 25 000 FCFA / jour · Caution : 100 000 FCFA. Total : prix × durée +
-     * caution, dans le détail une fois envoyée. »
+     * a une — « 25 000 FCFA / jour · Caution : 100 000 FCFA. » Le total se lit à l'étape suivante (contrat
+     * 2026-12-28-total-avant-envoi).
      */
     private function stayPriceHelp(string $price): string
     {
-        $deposit = is_numeric($value = $this->offer?->detail('deposit')) ? (float) $value : 0.0;
+        $priced = $this->priced();
+        $deposit = $priced === null ? 0.0 : StayPricing::deposit($priced);
 
         return $deposit <= 0
             ? (string) __('offer::booking.form.price_help', ['price' => $price])
-            : (string) __('offer::booking.form.price_help_deposit', ['price' => $price, 'deposit' => Number::currency($deposit, (string) $this->offer?->currency, app()->getLocale())]);
+            : (string) __('offer::booking.form.price_help_deposit', ['price' => $price, 'deposit' => Number::currency($deposit, (string) $priced?->currency, app()->getLocale())]);
     }
 
     /**
@@ -273,9 +328,10 @@ class OfferBookingForm extends Form
 
     /**
      * Un séjour : pas sur des dates où le membre a déjà une demande en attente ou acceptée sur
-     * l'offre ; à d'autres dates, oui (décision 2026-11-21-meuble-plusieurs-reservations).
+     * l'offre ; à d'autres dates, oui (décision 2026-11-21-meuble-plusieurs-reservations). Ni sur des dates prises ou
+     * bloquées, dites avant le total (contrat 2026-12-28-total-avant-envoi) ; l'envoi le revérifie, l'offre verrouillée.
      */
-    private function noOwnOverlap(): ValidationRule
+    private function datesFree(): ValidationRule
     {
         $offer = $this->offer;
         $userId = $this->user?->getAuthIdentifier();
@@ -320,6 +376,12 @@ class OfferBookingForm extends Form
                     ->overlapping($from, $to)
                     ->exists()) {
                     $fail(__('offer::booking.form.own_overlap'));
+
+                    return;
+                }
+
+                if (app(OfferAvailability::class)->conflicts($this->offer, BookingTypeEnum::STAY, $from, $to, $this->except === null ? null : (int) $this->except)) {
+                    $fail(__('offer::booking.unavailable'));
                 }
             }
         };

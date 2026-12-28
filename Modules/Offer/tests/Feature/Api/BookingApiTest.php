@@ -160,7 +160,7 @@ class BookingApiTest extends TestCase
         $this->assertFalse($stay->json('data.fit_content'));
         $stay->assertJsonPath('data.title', 'Réserver')
             // Le prix par jour, tel que la fiche l'affiche (espaces insécables compris).
-            ->assertJsonPath('data.fields.2.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').' ; le total figure dans le détail de la réservation une fois envoyée.');
+            ->assertJsonPath('data.fields.2.help', app(DomainRegistry::class)->require()->formattedPrice($offer, 'fr').'.');
 
         // Le calendrier : à partir de demain (le départ, du lendemain), un an au plus (décision 2026-11-19-bornes-des-dates).
         $stay->assertJsonPath('data.fields.1.range', ['min' => today()->addDay()->toDateString(), 'max' => today()->addDays(365)->toDateString(), 'step' => null])
@@ -352,7 +352,7 @@ class BookingApiTest extends TestCase
         $furnished->update(['details' => [...$furnished->details, 'deposit' => 100000]]);
         $fields = collect($this->asUser($guest)->getJson('/api/v1/forms/offer.booking?record='.$furnished->getKey())->assertOk()->json('data.fields'))->keyBy('name');
         $plain = fn (string $text): string => str_replace(["\u{202F}", "\u{00A0}"], ' ', $text);
-        $this->assertSame($plain(app(DomainRegistry::class)->require()->formattedPrice($furnished, 'fr').' · Caution : 100 000 FCFA. Total : prix × durée + caution, dans le détail une fois envoyée.'), $plain((string) $fields['check_out']['help']));
+        $this->assertSame($plain(app(DomainRegistry::class)->require()->formattedPrice($furnished, 'fr').' · Caution : 100 000 FCFA.'), $plain((string) $fields['check_out']['help']));
 
         $monthly = $this->home(false);
         $monthly->update(['price' => '180000', 'details' => [...$monthly->details, 'deposit_months' => 2, 'advance_months' => 6]]);

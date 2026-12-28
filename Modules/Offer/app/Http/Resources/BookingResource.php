@@ -13,6 +13,7 @@ use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Services\StayPricing;
 
 /**
  * Une demande, en léger, telle que la page d'une notification de son fil la reçoit
@@ -208,7 +209,7 @@ class BookingResource extends JsonResource
     private function stay(Booking $booking, string $locale): array
     {
         $offer = $booking->listing();
-        $deposit = is_numeric($value = $offer->detail('deposit')) ? (float) $value : 0.0;
+        $deposit = StayPricing::deposit($offer);
         // Sans prix figé, pas de devise figée non plus : celle du pays de l'annonce, sinon la caution s'écrit en dollars.
         $currency = (string) ($booking->currency ?? $offer->currency);
         $money = fn (float $amount): string => Number::currency($amount, $currency, $locale);

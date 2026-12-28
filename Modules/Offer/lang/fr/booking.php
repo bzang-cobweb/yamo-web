@@ -114,9 +114,12 @@ return [
         'guests' => 'Voyageurs',
         'message' => 'Message',
         'message_placeholder' => 'Présentez-vous, précisez vos besoins…',
-        'price_help' => ':price ; le total figure dans le détail de la réservation une fois envoyée.',
+        'price_help' => ':price.',
         // Le prix avant l'envoi (décision 2026-12-10-prix-des-reserver).
-        'price_help_deposit' => ':price · Caution : :deposit. Total : prix × durée + caution, dans le détail une fois envoyée.',
+        'price_help_deposit' => ':price · Caution : :deposit.',
+        // La seconde étape d'un séjour (contrat 2026-12-28-total-avant-envoi).
+        'total_title' => 'Récapitulatif',
+        'discount_line' => 'Réduction de :percent %',
         'move_in_help' => 'Loyer : :rent · à l’entrée : :parts, soit :total.',
         'and' => ' et ',
         'without_charges' => ' (sans charges)',

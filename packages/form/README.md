@@ -227,7 +227,7 @@ Routes are registered under the configured prefix and name prefix (`api` and `ap
 | Method and path | Name | Response |
 |---|---|---|
 | `GET v1/forms/{form}?record=` | `v1.forms.show` | the form's description |
-| `POST v1/forms/{form}/steps/{step}` | `v1.forms.steps.validate` | 204, or 422 with the step's errors |
+| `POST v1/forms/{form}/steps/{step}` | `v1.forms.steps.validate` | 204, or 200 with a `summary` for the next step (`Form::stepSummary()`), or 422 with the step's errors |
 | `POST v1/forms/{form}/uploads/{field}` | `v1.forms.uploads.store` | 201 with the file identifier (`data.id`) |
 | `GET v1/lists/{list}?cursor=&search=&filter[…]=` | `v1.lists.show` | the list and one page of items |
 

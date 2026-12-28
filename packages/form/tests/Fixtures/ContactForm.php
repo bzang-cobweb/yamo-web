@@ -8,6 +8,7 @@ use Bza\Form\Support\Form;
 use Bza\Form\Support\FormAction;
 use Bza\Form\Support\FormLink;
 use Bza\Form\Support\Step;
+use Bza\Form\Support\StepSummary;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 
@@ -82,5 +83,12 @@ class ContactForm extends Form
             Step::make('Who are you?', ['name', 'email']),
             Step::make('Your request', ['topic', 'photos'])->subtitle('Tell us more'),
         ];
+    }
+
+    public function stepSummary(int $number, array $values): ?StepSummary
+    {
+        return $number === 2 && ($values['topic'] ?? null) === 'support'
+            ? StepSummary::make('Support')->line('Answer', '2 days')->line('Total', 'Free', strong: true)
+            : null;
     }
 }

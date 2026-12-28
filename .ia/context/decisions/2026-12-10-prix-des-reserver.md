@@ -1,3 +1,5 @@
+Remplacée par : 2026-12-28-total-avant-envoi.md
+
 # `2026-12-10` — « Réserver » : le prix détaillé avant l'envoi
 
 - **Type** : décision

@@ -110,6 +110,11 @@ class FormApiTest extends TestCase
             ->assertJsonMissingValidationErrors('name');
         $this->postJson($step(2), ['topic' => 'unknown'])->assertUnprocessable()->assertJsonValidationErrors('topic');
         $this->postJson($step(3), [])->assertNotFound();
+        // A valid step may give something to read at the top of the next one.
+        $this->postJson($step(2), ['topic' => 'support'])->assertOk()->assertExactJson(['data' => ['summary' => ['text' => 'Support', 'lines' => [
+            ['label' => 'Answer', 'value' => '2 days', 'strong' => false],
+            ['label' => 'Total', 'value' => 'Free', 'strong' => true],
+        ]]]]);
     }
 
     public function test_a_form_backed_request_validates_with_the_form_rules(): void
