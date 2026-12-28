@@ -213,6 +213,8 @@ class OfferDetailResource extends JsonResource
             'write' => $stay !== null
                 ? ['link' => AppScreen::form(OfferReviewForm::name(), $stay->getKey()), 'opens_in' => self::OPENS_IN_SHEET]
                 : null,
+            /** Le bouton qui ouvre tous les avis : « Voir l'avis » pour un seul, « Voir tous les 3 avis » ; `null` sans avis. */
+            'all_label' => $count === 0 ? null : trans_choice('offer::review.see_all', $count, ['count' => $count]),
             /**
              * « Voir tous les avis » ouvre ce panneau, à sa hauteur maximale, titré « Avis » (décision
              * 2026-12-02-avis-en-panneau-servi) ; absent : la page des avis, comme avant.

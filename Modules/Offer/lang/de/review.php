@@ -24,6 +24,8 @@ return [
     'removed' => 'Ihre Bewertung wurde vom Team entfernt: Für diesen Aufenthalt können Sie keine weitere abgeben.',
     'removed_by_team' => 'Vom Stay-Team entfernt',
     'view_booking' => 'Buchung ansehen',
+    // Le bouton de la fiche vers tous les avis (décision 2026-12-29-voir-l-avis).
+    'see_all' => '{1} Bewertung ansehen|[2,*] Alle :count Bewertungen ansehen',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Beide Bewertungen sind abgegeben: sie können nicht mehr geändert werden.',
     'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',

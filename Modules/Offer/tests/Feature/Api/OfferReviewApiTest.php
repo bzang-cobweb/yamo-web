@@ -113,6 +113,7 @@ class OfferReviewApiTest extends TestCase
         $reviews = $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews');
         $this->assertSame(4.5, $reviews['average']);
         $this->assertSame(2, $reviews['count']);
+        $this->assertSame('Voir tous les 2 avis', $reviews['all_label']);
         $this->assertSame(['Paul', 'Awa'], array_column($reviews['latest'], 'author'));
         // Le prénom seulement : ni nom de famille, ni e-mail.
         $this->assertSame(['id', 'author', 'author_photo', 'author_location', 'rating', 'comment', 'created_at', 'date'], array_keys($reviews['latest'][0]));
@@ -372,6 +373,20 @@ class OfferReviewApiTest extends TestCase
             $this->api(null, 'GET', "/api/v1/offers/{$quiet->getKey()}")->json('data.reviews'),
             ['average' => 1, 'count' => 1, 'latest' => 1],
         ));
+    }
+
+    public function test_the_button_to_all_reviews_is_singular_for_one_review(): void
+    {
+        // Décision 2026-12-29-voir-l-avis.
+        config(['app.supported_locales' => ['fr', 'en', 'de']]);
+        $offer = Offer::factory()->create(['status' => 'published']);
+        $labels = fn (): array => array_map(fn (string $locale): ?string => $this->withHeaders(['Accept-Language' => $locale, 'X-Country' => 'CM'])->getJson("/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews.all_label'), ['fr', 'en', 'de']);
+
+        $this->assertSame([null, null, null], $labels());
+        OfferReview::factory()->forOffer($offer)->create();
+        $this->assertSame(["Voir l'avis", 'See the review', 'Bewertung ansehen'], $labels());
+        OfferReview::factory()->forOffer($offer)->count(2)->create();
+        $this->assertSame(['Voir tous les 3 avis', 'See all 3 reviews', 'Alle 3 Bewertungen ansehen'], $labels());
     }
 
     public function test_all_reviews_of_a_published_offer_are_listed_by_pages_newest_first(): void

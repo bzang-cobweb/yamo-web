@@ -24,6 +24,8 @@ return [
     'removed' => 'Your review was removed by the team: you cannot leave another one for this stay.',
     'removed_by_team' => 'Removed by the Stay team',
     'view_booking' => 'View the booking',
+    // Le bouton de la fiche vers tous les avis (décision 2026-12-29-voir-l-avis).
+    'see_all' => '{1} See the review|[2,*] See all :count reviews',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Both reviews have been given: they can no longer be changed.',
     'own_offer' => 'You cannot review your own offer.',

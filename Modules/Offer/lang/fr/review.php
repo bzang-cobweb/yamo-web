@@ -24,6 +24,8 @@ return [
     'removed' => "Votre avis a été retiré par l'équipe : vous ne pouvez pas en donner un autre pour ce séjour.",
     'removed_by_team' => "Retiré par l'équipe Stay",
     'view_booking' => 'Voir la réservation',
+    // Le bouton de la fiche vers tous les avis (décision 2026-12-29-voir-l-avis).
+    'see_all' => "{1} Voir l'avis|[2,*] Voir tous les :count avis",
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
     'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre annonce.',
