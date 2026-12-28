@@ -10,7 +10,7 @@ use Modules\Offer\Models\OfferReview;
 
 /**
  * Un avis tel que l'app l'affiche (décision 2026-11-19-contrat-avis-offres) : le
- * prénom de l'auteur (et son lieu, s'il l'autorise), la note, le commentaire, la date. Même forme sur la fiche
+ * nom d'utilisateur de l'auteur (et son lieu, s'il l'autorise), la note, le commentaire, la date. Même forme sur la fiche
  * (5 derniers) et dans la liste complète.
  *
  * @property OfferReview $resource
@@ -26,7 +26,7 @@ class OfferReviewResource extends JsonResource
 
         return [
             'id' => (string) $review->getKey(),
-            /** Le prénom de l'auteur seulement. */
+            /** Le nom d'utilisateur de l'auteur, jamais son prénom. */
             'author' => (string) $review->user->display_name,
             /** Sa photo, s'il la montre ; sinon `null`, l'icône d'une personne (« carte avis dans page annonce mettre une personne »). */
             'author_photo' => MediaUrl::onRequestHost($review->user->publicAvatarUrl('list')),

@@ -107,12 +107,15 @@ class OfferReviewListingApiTest extends TestCase
         $this->assertSame($three, $count());
     }
 
-    public function test_the_search_looks_in_the_comment_and_the_first_name(): void
+    public function test_the_search_looks_in_the_comment_and_the_username_never_the_first_name(): void
     {
         $offer = $this->offer();
 
         $this->assertSame(['Paul'], array_column($this->list($offer, '&search=qualité')->json('data.items'), 'title'));
         $this->assertSame(['Jean'], array_column($this->list($offer, '&search=jea')->json('data.items'), 'title'));
+        // Le prénom ne s'affiche pas : il ne se cherche pas (décision 2026-12-29-recherche-des-avis-sans-prenom).
+        User::query()->where('name', 'Jean')->update(['first_name' => 'Barnabé']);
+        $this->assertSame([], $this->list($offer, '&search=barnab')->json('data.items'));
         // La note et le nombre sont ceux de l'annonce, recherche ou non.
         $this->assertSame('4,7 (3)', $this->list($offer, '&search=jea')->json('data.heading.title'));
     }

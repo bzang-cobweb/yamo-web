@@ -23,7 +23,7 @@ use Modules\Offer\Services\MemberProfile;
  * - En titre, « Avis » ; sous la recherche, la note et le nombre d'avis, « 4,7 (3) ».
  * - Un avis comme sur la page d'un membre : la personne et la date, les étoiles, le commentaire en citation (décision
  *   2026-12-29-avis-d-une-annonce-comme-le-profil).
- * - La recherche porte sur le commentaire et le prénom.
+ * - La recherche porte sur le commentaire et le nom d'utilisateur, jamais le prénom.
  * - Publique, comme la fiche : seulement les avis d'une offre que le compte (ou le visiteur) peut voir.
  */
 class OfferReviewListing extends Listing
@@ -96,7 +96,9 @@ class OfferReviewListing extends Listing
     protected function search(Builder $query, string $term): void
     {
         $this->orWhereContains($query, ['comment'], $term);
-        $query->orWhereHas('user', fn (Builder $user) => $user->where(fn (Builder $columns) => $this->orWhereContains($columns, ['first_name', 'name'], $term)));
+        // Le nom d'utilisateur, celui qui s'affiche ; jamais le prénom, que la recherche laisserait deviner (décision
+        // 2026-12-29-recherche-des-avis-sans-prenom).
+        $query->orWhereHas('user', fn (Builder $user) => $user->where(fn (Builder $columns) => $this->orWhereContains($columns, ['name'], $term)));
     }
 
     public function emptyText(): string
