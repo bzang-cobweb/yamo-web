@@ -7,6 +7,7 @@ use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
+use Bza\Form\Support\ShortCount;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -126,7 +127,7 @@ class WishlistPickerListing extends Listing
     {
         /** @var Wishlist $record */
         $count = (int) $record->items_count;
-        $item = ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => $count]))
+        $item = ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => ShortCount::format($count)]))
             // La photo en haut, comme « Mes favoris » et l'accueil (décision 2026-12-01-panneau-favoris-cartes-accueil).
             ->image(app(WishlistService::class)->cover($record));
         $offer = $this->offer;

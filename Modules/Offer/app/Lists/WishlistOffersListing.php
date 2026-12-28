@@ -7,6 +7,7 @@ use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
+use Bza\Form\Support\ShortCount;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,7 +81,7 @@ class WishlistOffersListing extends Listing
     {
         $count = $this->countFor($search, $filters);
 
-        return ['title' => trans_choice('offer::offer.wishlists.count', $count, ['count' => $count]), 'subtitle' => null];
+        return ['title' => trans_choice('offer::offer.wishlists.count', $count, ['count' => ShortCount::format($count)]), 'subtitle' => null];
     }
 
     public function emptyText(): string

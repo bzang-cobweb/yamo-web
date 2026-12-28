@@ -3,6 +3,7 @@
 namespace Modules\Partner\Http\Resources;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\ShortCount;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Auth\Models\User;
@@ -92,9 +93,9 @@ class PartnerResource extends JsonResource
 
         return [
             // Un œil et le nombre ; le libellé pour les lecteurs d'écran (décision 2026-11-25-vues-oeil).
-            'views' => ['count' => $views, 'label' => trans_choice('partner::partner.member.views', $views, ['count' => $views])],
+            'views' => ['count' => $views, ...ShortCount::served($views), 'label' => trans_choice('partner::partner.member.views', $views, ['count' => $views])],
             // Ses clics, pour le panneau « Statistiques » de l'app (décision 2026-11-27-fiche-statistiques).
-            'clicks' => ['count' => $clicks, 'label' => trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks])],
+            'clicks' => ['count' => $clicks, ...ShortCount::served($clicks), 'label' => trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks])],
             // Ses comptes, pour le panneau « Membres » de l'app (décision 2026-11-27-partenaire-membres) : « 3 membres »,
             // puis chacun, les administrateurs d'abord.
             'members_label' => trans_choice('partner::partner.member.members_count', count($members), ['count' => count($members)]),

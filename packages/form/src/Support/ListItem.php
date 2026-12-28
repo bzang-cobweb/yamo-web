@@ -269,7 +269,7 @@ final class ListItem
      */
     public function views(int $count, string $label, bool $besideRating = false): self
     {
-        $this->views = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
+        $this->views = ['count' => $count, ...ShortCount::served($count), 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
 
         return $this;
     }
@@ -280,7 +280,7 @@ final class ListItem
      */
     public function saves(int $count, string $label, bool $besideRating = false): self
     {
-        $this->saves = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
+        $this->saves = ['count' => $count, ...ShortCount::served($count), 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
 
         return $this;
     }
@@ -291,7 +291,7 @@ final class ListItem
      */
     public function clicks(int $count, string $label, bool $besideRating = false): self
     {
-        $this->clicks = ['count' => $count, 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
+        $this->clicks = ['count' => $count, ...ShortCount::served($count), 'label' => $label, ...($besideRating ? ['beside_rating' => true] : [])];
 
         return $this;
     }
@@ -723,7 +723,7 @@ final class ListItem
             ...($this->unreadCount > 0 ? ['unread_count' => $this->unreadCount] : []),
             'image' => $this->image,
             /** Average rating (1 to 5, to one decimal) and number of ratings; `null` without a rating. */
-            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...($this->ratingCountShown ? ['show_count' => true] : []), ...($this->ratingSingleStar ? ['single_star' => true] : []), ...($this->ratingValueShown ? ['show_value' => true] : [])],
+            'rating' => $this->ratingAverage === null ? null : ['average' => $this->ratingAverage, 'count' => $this->ratingCount, ...ShortCount::served($this->ratingCount), ...($this->ratingCountShown ? ['show_count' => true] : []), ...($this->ratingSingleStar ? ['single_star' => true] : []), ...($this->ratingValueShown ? ['show_value' => true] : [])],
             /** The members who saved it: a heart and the number, next to the views (decision 2026-12-02-mes-offres-avis-favoris); absent: none. */
             ...($this->saves === null ? [] : ['saves' => $this->saves]),
             ...($this->clicks === null ? [] : ['clicks' => $this->clicks]),

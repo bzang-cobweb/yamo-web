@@ -4,8 +4,8 @@ namespace Modules\Partner\Support;
 
 use App\Support\MediaUrl;
 use Bza\Form\Support\AppScreen;
+use Bza\Form\Support\ShortCount;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Number;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Partner\Forms\PartnerDeleteForm;
@@ -127,7 +127,7 @@ final class PartnerSpaceMenu
         $links[] = $this->entry('history', __('partner::partner.notify.changes.menu'), ['ios' => 'clock.arrow.circlepath', 'android' => 'history'], PartnerChangeLines::for($partner) === [] ? __('partner::partner.notify.changes.none') : $this->changedAt($partner), ['menu' => self::name($partner).'.history', 'opens_in' => 'sheet']);
         $views = (int) $partner->views_count;
         $clicks = (int) $partner->clicks_count;
-        $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => $views]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => $clicks]), ['menu' => self::name($partner).'.stats', 'opens_in' => 'sheet']);
+        $links[] = $this->entry('statistics', __('partner::mobile.partners.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('partner::partner.member.views', $views, ['count' => ShortCount::format($views)]).' · '.trans_choice('partner::partner.member.clicks', $clicks, ['count' => ShortCount::format($clicks)]), ['menu' => self::name($partner).'.stats', 'opens_in' => 'sheet']);
         // « Supprimer », pour un administrateur : un lien rouge sous les autres, son formulaire dans un panneau, comme pour une
         // offre ou un pack, plus dans le menu ⋮ (décision 2026-12-16-supprimer-partenaire-dans-le-contenu).
         if (Gate::forUser($user)->allows('delete', $partner)) {
@@ -395,8 +395,8 @@ final class PartnerSpaceMenu
         $locale = app()->getLocale();
 
         return (string) __('partner::mobile.partners.recent', [
-            'total' => Number::format($total, locale: $locale),
-            'month' => Number::format($stats->last($partner, $column, 30), locale: $locale),
+            'total' => ShortCount::format($total, $locale),
+            'month' => ShortCount::format($stats->last($partner, $column, 30), $locale),
         ]);
     }
 
@@ -414,7 +414,7 @@ final class PartnerSpaceMenu
         $clicks = $stats->last($partner, 'home_clicks', 30);
         // « 12 apparitions · 5 vues · 1 clic » : tiré dans le carrousel, vu à l'écran, ouvert (décision
         // 2026-12-20-apparitions-et-vues).
-        $value = trans_choice('partner::mobile.partners.drawn', $drawn, ['count' => $drawn]).' · '.trans_choice('partner::mobile.partners.seen', $views, ['count' => $views]).' · '.trans_choice('partner::mobile.partners.openings', $clicks, ['count' => $clicks]);
+        $value = trans_choice('partner::mobile.partners.drawn', $drawn, ['count' => ShortCount::format($drawn)]).' · '.trans_choice('partner::mobile.partners.seen', $views, ['count' => ShortCount::format($views)]).' · '.trans_choice('partner::mobile.partners.openings', $clicks, ['count' => ShortCount::format($clicks)]);
 
         return $this->row('home_stats', __('partner::mobile.partners.home_stats'), $value, null, ['ios' => 'rectangle.stack', 'android' => 'view_carousel']);
     }

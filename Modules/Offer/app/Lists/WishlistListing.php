@@ -4,6 +4,7 @@ namespace Modules\Offer\Lists;
 
 use Bza\Form\Support\Listing;
 use Bza\Form\Support\ListItem;
+use Bza\Form\Support\ShortCount;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -67,7 +68,7 @@ class WishlistListing extends Listing
         /** @var Wishlist $record */
         $count = (int) $record->items_count;
 
-        return ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => $count]))
+        return ListItem::make($record->getKey(), $record->displayName(), trans_choice('offer::offer.wishlists.count', $count, ['count' => ShortCount::format($count)]))
             // La photo en haut, comme les cartes de l'accueil (décision 2026-12-01-mes-favoris-cartes-accueil).
             ->image(app(WishlistService::class)->cover($record))
             ->link('/wishlists/'.$record->getKey());

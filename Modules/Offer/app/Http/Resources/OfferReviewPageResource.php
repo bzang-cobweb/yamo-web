@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Http\Resources;
 
+use Bza\Form\Support\ShortCount;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\CursorPaginator;
@@ -43,7 +44,7 @@ class OfferReviewPageResource extends JsonResource
             'next_cursor' => $cursor === null ? null : (string) $cursor->encode(),
             // « Avis (4,7) », le titre de la page, comme la section de la fiche ; « 3 avis », avant la liste.
             'title' => $this->offer === null ? null : $this->offer->reviewsTitle(),
-            'heading' => $this->offer === null || $this->offer->reviews_count === 0 ? null : trans_choice('offer::offer.reviews_count', $this->offer->reviews_count, ['count' => $this->offer->reviews_count]),
+            'heading' => $this->offer === null || $this->offer->reviews_count === 0 ? null : trans_choice('offer::offer.reviews_count', $this->offer->reviews_count, ['count' => ShortCount::format($this->offer->reviews_count)]),
         ];
     }
 }

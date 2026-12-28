@@ -3,6 +3,7 @@
 namespace Modules\Offer\Services;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\ShortCount;
 use Modules\Auth\Models\User;
 use Modules\Auth\Support\PhoneNumbers;
 use Modules\Auth\Support\PrivacySettings;
@@ -204,7 +205,7 @@ class MemberProfile
     /** « 4,8 (2) » : sa note moyenne et le nombre d'avis, le même sur sa page et en tête de ses avis. */
     public static function rating(float $average, int $count, string $locale): string
     {
-        return number_format(round($average, 1), 1, $locale === 'en' ? '.' : ',', '').' ('.$count.')';
+        return number_format(round($average, 1), 1, $locale === 'en' ? '.' : ',', '').' ('.ShortCount::format($count, $locale).')';
     }
 
     /** Ses séjours acceptés ou terminés, comme voyageur. */

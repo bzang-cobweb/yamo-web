@@ -7,6 +7,7 @@ use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
+use Bza\Form\Support\ShortCount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
@@ -167,7 +168,7 @@ class MyReviewsListing extends BookingListing
             default => 'offer::review.mine.count',
         };
 
-        return ['title' => $count === 0 && self::view($filters) === self::PENDING ? null : trans_choice($key, $count, ['count' => $count]), 'subtitle' => null];
+        return ['title' => $count === 0 && self::view($filters) === self::PENDING ? null : trans_choice($key, $count, ['count' => ShortCount::format($count)]), 'subtitle' => null];
     }
 
     public function emptyText(): string

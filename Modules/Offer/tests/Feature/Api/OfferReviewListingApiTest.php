@@ -66,6 +66,15 @@ class OfferReviewListingApiTest extends TestCase
         $this->assertSame('review', $item['layout']);
     }
 
+    public function test_a_large_number_of_reviews_is_shortened(): void
+    {
+        // « 4,7 (1,2 K) » en tête (décision 2026-12-29-nombres-en-k).
+        $offer = $this->offer();
+        Offer::query()->whereKey($offer->getKey())->update(['reviews_count' => 1240]);
+
+        $this->assertSame("4,7 (1,2\u{a0}K)", $this->list($offer)->json('data.heading.title'));
+    }
+
     public function test_the_reviews_come_by_pages_of_twenty(): void
     {
         // Défilement infini, comme toute liste : 20 par page, la suite par son curseur.

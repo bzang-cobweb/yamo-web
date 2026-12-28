@@ -6,6 +6,7 @@ use App\Support\AppLink;
 use App\Support\MediaUrl;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\AppScreen;
+use Bza\Form\Support\ShortCount;
 use Bza\Form\Support\Submission;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
@@ -238,7 +239,7 @@ final class OfferSpaceMenu
         // « Statistiques » : ses vues, ses clics, ses favoris et sa note.
         $views = (int) $offer->views_count;
         $saves = $this->saves($offer);
-        $links[] = $this->entry('statistics', __('offer::offer.space.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('offer::offer.list.views', $views, ['count' => $views], $locale).' · '.trans_choice('offer::offer.list.saves', $saves, ['count' => $saves], $locale), ['menu' => self::name($offer).'.stats', 'opens_in' => 'sheet']);
+        $links[] = $this->entry('statistics', __('offer::offer.space.statistics'), ['ios' => 'chart.bar', 'android' => 'bar_chart'], trans_choice('offer::offer.list.views', $views, ['count' => ShortCount::format($views)], $locale).' · '.trans_choice('offer::offer.list.saves', $saves, ['count' => ShortCount::format($saves)], $locale), ['menu' => self::name($offer).'.stats', 'opens_in' => 'sheet']);
 
         // « Supprimer » : un simple lien rouge, en bas, qui ouvre son formulaire dans un panneau, comme pour un pack (« lien
         // supprimer en rouge en bas faire la même chose pour supprimer une offre avec un formulaire ») ; plus dans le menu ⋮.
@@ -384,18 +385,18 @@ final class OfferSpaceMenu
         // Le total, puis les 30 derniers jours, sans les 7 (« je ne veux pas la statistique sur 7 jours », « oui, partout »,
         // décision 2026-12-20-statistiques-30-jours ; avant, décision 2026-12-11-statistiques-offre).
         $recent = fn (string $column, int $total): string => (string) __('offer::offer.stats.recent', [
-            'total' => Number::format($total, locale: $locale),
-            'month' => Number::format($stats->last($offer, $column, 30), locale: $locale),
+            'total' => ShortCount::format($total, $locale),
+            'month' => ShortCount::format($stats->last($offer, $column, 30), $locale),
         ]);
         $rows = [
             $this->row('views', __('offer::offer.space.views'), $recent('views', (int) $offer->views_count), ['ios' => 'eye', 'android' => 'visibility']),
             $this->row('clicks', __('offer::offer.space.clicks'), $recent('clicks', (int) $offer->clicks_count), ['ios' => 'hand.tap', 'android' => 'touch_app']),
-            $this->row('saves', __('offer::offer.space.saves'), (string) $this->saves($offer), ['ios' => 'heart', 'android' => 'favorite']),
+            $this->row('saves', __('offer::offer.space.saves'), ShortCount::format($this->saves($offer), $locale), ['ios' => 'heart', 'android' => 'favorite']),
             // Ses vues dans le carrousel de sa région, sur 30 jours, en vedette ou non (« dans annonces, compter aussi les vues
             // dans le carrousel de la région », décision 2026-12-20-vues-carrousel-region).
             // « 12 apparitions · 5 vues · 1 clic » : tirée dans le carrousel, vue à l'écran, ouverte depuis là (décisions
             // 2026-12-20-apparitions-et-vues et 2026-12-20-clics-carrousel-region).
-            $this->row('region_stats', __('offer::offer.stats.zone_region'), trans_choice('offer::offer.stats.drawn', $drawn = $stats->last($offer, 'region_appearances', 30), ['count' => $drawn]).' · '.trans_choice('offer::offer.stats.seen', $regionViews = $stats->last($offer, 'region_views', 30), ['count' => $regionViews]).' · '.trans_choice('offer::offer.stats.openings', $regionClicks = $stats->last($offer, 'region_clicks', 30), ['count' => $regionClicks]), ['ios' => 'rectangle.stack', 'android' => 'view_carousel']),
+            $this->row('region_stats', __('offer::offer.stats.zone_region'), trans_choice('offer::offer.stats.drawn', $drawn = $stats->last($offer, 'region_appearances', 30), ['count' => ShortCount::format($drawn)]).' · '.trans_choice('offer::offer.stats.seen', $regionViews = $stats->last($offer, 'region_views', 30), ['count' => ShortCount::format($regionViews)]).' · '.trans_choice('offer::offer.stats.openings', $regionClicks = $stats->last($offer, 'region_clicks', 30), ['count' => ShortCount::format($regionClicks)]), ['ios' => 'rectangle.stack', 'android' => 'view_carousel']),
             // Les deux zones de mise en avant de l'accueil, sur 30 jours, quand elle y a eu un abonnement (« rajouter aussi
             // sur les statistiques mais le faire sur 30 jours seulement », décision 2026-12-20-statistiques-zones-mises-en-avant).
             ...$this->zoneRows($offer),
@@ -415,7 +416,7 @@ final class OfferSpaceMenu
         if ($offer->showsReviews()) {
             $rating = $offer->reviews_avg_rating === null
                 ? (string) __('offer::offer.space.no_reviews')
-                : number_format((float) $offer->reviews_avg_rating, 1, ',', ' ').' · '.trans_choice('offer::offer.space.reviews', (int) $offer->reviews_count, ['count' => (int) $offer->reviews_count]);
+                : number_format((float) $offer->reviews_avg_rating, 1, ',', ' ').' · '.trans_choice('offer::offer.space.reviews', (int) $offer->reviews_count, ['count' => ShortCount::format((int) $offer->reviews_count)]);
             $rows[] = $this->row('rating', __('offer::offer.space.rating'), $rating, ['ios' => 'star', 'android' => 'star']);
         }
 
@@ -603,7 +604,7 @@ final class OfferSpaceMenu
             if ($type === null && $pack === null && $views + $clicks === 0) {
                 continue;
             }
-            $value = trans_choice('offer::offer.stats.appearances', $views, ['count' => $views]).' · '.trans_choice('offer::offer.stats.openings', $clicks, ['count' => $clicks]);
+            $value = trans_choice('offer::offer.stats.appearances', $views, ['count' => ShortCount::format($views)]).' · '.trans_choice('offer::offer.stats.openings', $clicks, ['count' => ShortCount::format($clicks)]);
             $icon = $zone === Offer::FEATURED_ZONE ? ['ios' => 'star.circle', 'android' => 'workspace_premium'] : ['ios' => 'arrow.up.circle', 'android' => 'trending_up'];
             $rows[] = $this->row($zone.'_stats', (string) __('offer::offer.stats.zone_'.$zone), $value, $icon);
         }
