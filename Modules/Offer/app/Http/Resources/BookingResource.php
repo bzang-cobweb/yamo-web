@@ -4,7 +4,6 @@ namespace Modules\Offer\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Domains\RentalDomain;
@@ -130,7 +129,7 @@ class BookingResource extends JsonResource
             return null;
         }
 
-        return ['key' => 'available_from', 'label' => __('offer::rental.available_from'), 'value' => Carbon::parse($date)->locale($locale)->isoFormat('ll')];
+        return ['key' => 'available_from', ...RentalDomain::availability($date, $booking->localToday(), $locale)];
     }
 
     /**

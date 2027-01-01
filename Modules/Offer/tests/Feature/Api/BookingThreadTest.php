@@ -598,9 +598,15 @@ class BookingThreadTest extends TestCase
         $flat->offerAddress()->create(['address_id' => Address::factory()->create(['street' => 'Rue Joss', 'zip' => '', 'city' => 'Douala'])->getKey()]);
         $this->assertSame(['Visite', 'Disponible dès le', 'Adresse'], array_slice(array_keys($labels()), 0, 3));
 
+        // Ce jour-là et après : « Disponible : Maintenant » (décision 2027-01-02-saisie-d-une-annonce).
+        $this->travelTo('2026-12-01 12:00');
+        $this->assertSame('Maintenant', $labels()['Disponible']);
+        $this->assertArrayNotHasKey('Disponible dès le', $labels());
+        $this->travelTo('2026-11-20');
+
         // Sans date : pas de ligne.
         $flat->update(['details' => [...$flat->details, 'available_from' => null]]);
-        $this->assertArrayNotHasKey('Disponible dès le', $labels());
+        $this->assertSame([], array_intersect(['Disponible', 'Disponible dès le'], array_keys($labels())));
 
         // Un séjour (meublé) : jamais, même avec une ancienne date (décision 2026-11-20-disponibilite-sans-meuble).
         $studio = Offer::factory()->for($this->owner, 'user')->create([

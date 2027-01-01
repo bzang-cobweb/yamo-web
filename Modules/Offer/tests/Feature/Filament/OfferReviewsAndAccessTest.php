@@ -99,6 +99,18 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
         $this->assertSame('2026-12-15', $offer->detail('available_from'));
     }
 
+    /** Les mêmes refus que dans l'app (décision 2027-01-02-saisie-d-une-annonce). */
+    public function test_the_price_and_the_discounts_follow_the_rules_of_the_app(): void
+    {
+        $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS, PermissionEnum::UPDATE_OFFERS);
+        $offer = $this->offer();
+        $offer->update(['details' => [...$offer->details, 'rental_type' => 'furnished', 'cancel_days' => 1]]);
+        $save = fn (array $values) => Livewire::test(EditOffer::class, ['record' => $offer->getKey()])->fillForm($values)->call('save');
+        $save(['price' => 0])->assertHasFormErrors(['price']);
+        $save(['price' => 25000, 'details.weekly_discount' => 20, 'details.monthly_discount' => 5])->assertHasFormErrors(['details.monthly_discount'])->assertHasNoFormErrors(['price']);
+        $save(['price' => 25000, 'details.weekly_discount' => 20, 'details.monthly_discount' => 30])->assertHasNoFormErrors();
+    }
+
     public function test_the_category_then_type_and_rental_type_follow_the_owner_and_the_rent_comes_before_the_charges(): void
     {
         $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS, PermissionEnum::UPDATE_OFFERS);

@@ -62,6 +62,9 @@ return [
     // Les deux catégories racines des cases (décision 2026-11-25-cases-par-categories).
     'flag_roots' => ['rules' => 'Regeln', 'features' => 'Ausstattung'],
     'available_from' => 'Verfügbar ab',
+    // La date arrivée (décision 2027-01-02-saisie-d-une-annonce).
+    'available' => 'Verfügbar',
+    'available_now' => 'Sofort',
     'charges' => 'Monatliche Nebenkosten',
     'charges_help' => 'Zusätzlich zur Miete.',
     'deposit_months' => 'Kaution',
@@ -74,6 +77,7 @@ return [
     'weekly_discount_help' => 'Für einen Aufenthalt ab 7 Tagen, in Prozent.',
     'monthly_discount' => 'Monatsrabatt',
     'monthly_discount_help' => 'Für einen Aufenthalt ab 28 Tagen, in Prozent.',
+    'monthly_discount_too_low' => 'Der Monatsrabatt muss mindestens :percent % betragen, wie der Wochenrabatt. Leer lassen, um denselben anzuwenden.',
     'days_count' => '{1} 1 Tag|[2,*] :count Tage',
     'min_days' => 'Mindestaufenthalt',
     'min_days_help' => 'Leer lassen für 1 Tag.',

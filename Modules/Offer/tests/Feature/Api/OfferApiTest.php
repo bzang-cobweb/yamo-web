@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Bza\Form\Models\FormUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Modules\Auth\Enums\RoleEnum;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Models\User;
@@ -94,6 +95,38 @@ class OfferApiTest extends TestCase
             'photos' => [$this->pendingUpload($user)],
             ...$overrides,
         ];
+    }
+
+    /** Un prix, jamais 0, à louer comme à vendre ; les charges, jusqu'au maximum du loyer (décision 2027-01-02-saisie-d-une-annonce). */
+    public function test_a_price_is_above_zero_and_large_charges_are_accepted(): void
+    {
+        $user = $this->member();
+        $send = fn (array $values): TestResponse => $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, $values));
+        $sale = ['rental_type' => 'sale', 'price' => null, 'charges' => null, 'available_from' => null];
+        $send(['price' => '0'])->assertUnprocessable()->assertJsonValidationErrors('price');
+        $send([...$sale, 'sale_price' => '0'])->assertUnprocessable()->assertJsonValidationErrors('sale_price');
+        $send([...$sale, 'sale_price' => '1'])->assertNoContent();
+
+        $send(['rental_type' => 'long_term', 'charges' => '150000'])->assertNoContent();
+        $this->assertSame(150000, Offer::query()->orderByDesc('id')->first()->detail('charges'));
+        $send(['rental_type' => 'long_term', 'charges' => '100000001'])->assertUnprocessable()->assertJsonValidationErrors('charges');
+    }
+
+    /** Un mois ne coûte jamais plus que 27 jours pour une réduction mal saisie (décision 2027-01-02-saisie-d-une-annonce). */
+    public function test_the_monthly_discount_is_not_below_the_weekly_one(): void
+    {
+        $user = $this->member();
+        $send = fn (?string $weekly, ?string $monthly): TestResponse => $this->asUser($user)->postJson('/api/v1/offers', $this->input($user, ['weekly_discount' => $weekly, 'monthly_discount' => $monthly]));
+        $send('20', '5')->assertUnprocessable()->assertJsonValidationErrors(['monthly_discount' => "La réduction au mois doit être d'au moins 20 %, celle à la semaine."]);
+        // Égale, plus grande, seule, ou absente (celle de la semaine vaut alors).
+        foreach ([['20', '20'], ['20', '30'], [null, '5'], ['20', null], ['20', '0']] as [$weekly, $monthly]) {
+            $send($weekly, $monthly)->assertNoContent();
+        }
+        // Une seule étape, « Prix et disponibilité », applique la même règle.
+        $offer = Offer::query()->orderByDesc('id')->first();
+        $section = collect(range(1, 4))->first(fn (int $number): bool => in_array('monthly_discount', array_column($this->asUser($user)->getJson("/api/v1/forms/offer.offer?record={$offer->getKey()}.{$number}")->json('data.fields'), 'name'), true));
+        $this->asUser($user)->patchJson("/api/v1/offers/{$offer->getKey()}/{$section}", ['price' => '1850', 'status' => 'published', 'cancel_days' => '1', 'weekly_discount' => '20', 'monthly_discount' => '5'])
+            ->assertUnprocessable()->assertJsonValidationErrors('monthly_discount');
     }
 
     public function test_the_space_tab_links_to_my_bookings_favorites_and_offers(): void

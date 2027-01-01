@@ -67,8 +67,21 @@ class OfferDetailApiTest extends TestCase
         ]);
     }
 
+    /** La date arrivée : « Maintenant », au jour du pays (décision 2027-01-02-saisie-d-une-annonce). */
+    public function test_a_past_availability_date_reads_now(): void
+    {
+        $this->travelTo('2026-11-30 10:00');
+        $offer = $this->home();
+        $facts = fn (): array => collect(collect($this->withHeader('Accept-Language', 'fr')->getJson("/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.sections'))->firstWhere('key', 'facts')['rows'])->pluck('value', 'label')->all();
+        $this->assertSame('1 déc. 2026', $facts()['Disponible dès le']);
+        $this->travelTo('2026-12-01 10:00');
+        $this->assertSame('Maintenant', $facts()['Disponible']);
+        $this->assertArrayNotHasKey('Disponible dès le', $facts());
+    }
+
     public function test_a_visitor_sees_the_detail_described_by_the_server_with_the_full_address(): void
     {
+        $this->travelTo('2026-11-20 10:00');
         Storage::fake('public');
         $offer = $this->home();
         $offer->addMedia(UploadedFile::fake()->image('salon.jpg'))->toMediaCollection(Offer::PHOTOS);

@@ -328,7 +328,8 @@ class OfferForm extends Form
         $price = $this->price($domain, $currency)
             ->default($offer?->price)
             ->required($domain->requiresPrice())
-            ->rules(['min:0', 'max:100000000']);
+            // Jamais 0 (décision 2027-01-02-saisie-d-une-annonce).
+            ->rules(['gt:0', 'max:100000000']);
         $conditions = $domain->priceConditions();
         if ($conditions === null) {
             return [$price];
@@ -341,7 +342,7 @@ class OfferForm extends Form
                 ->suffix($currency)
                 ->default($offer?->price)
                 ->required($domain->requiresPrice())
-                ->rules(['min:0', 'max:100000000000'])
+                ->rules(['gt:0', 'max:100000000000'])
                 ->visibleWhen($conditions['sale']['field'], $conditions['sale']['values']),
         ];
     }

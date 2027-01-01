@@ -14,6 +14,7 @@ use Modules\Offer\Enums\RentalTypeEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
+use Modules\Offer\Rules\NotBelowWeeklyDiscount;
 use Modules\Offer\Services\OfferAvailability;
 
 /**
@@ -338,7 +339,8 @@ class RentalDomain extends Domain
                 ->money(__('offer::rental.price_units.month'))
                 // Un meublé se loue charges comprises : pas de charges.
                 ->visibleWhen('rental_type', RentalTypeEnum::unfurnishedValues())
-                ->rules(['min:0', 'max:100000']),
+                // Le maximum du loyer (décision 2027-01-02-saisie-d-une-annonce).
+                ->rules(['min:0', 'max:100000000']),
             // La caution et l'avance de loyer, en mois, pour une location non meublée, facultatives
             // (décision 2026-11-20-caution-avance-loyer).
             Field::number('deposit_months')
@@ -388,7 +390,7 @@ class RentalDomain extends Domain
                 ->help(__('offer::rental.monthly_discount_help'))
                 ->suffix('%')
                 ->visibleWhen('rental_type', RentalTypeEnum::FURNISHED->value)
-                ->rules(['integer', 'min:0', 'max:90']),
+                ->rules(['integer', 'min:0', 'max:90', new NotBelowWeeklyDiscount]),
             // Règles, toutes facultatives (décision 2026-11-19-contrat-regles-informations). Pas d'âge
             // minimum propre à l'offre : celui de l'application vaut pour toutes (décision
             // 2026-11-19-age-minimum-de-l-app).
@@ -512,6 +514,11 @@ class RentalDomain extends Domain
             $facts['cancel_days'] = ['label' => (string) __('offer::rental.cancel_days'), 'value' => trans_choice('offer::rental.cancel_days_value', $cancelDays, ['count' => $cancelDays], $locale)];
         }
 
+        // « Disponible : Maintenant » une fois la date arrivée (décision 2027-01-02-saisie-d-une-annonce).
+        if (isset($facts['available_from'])) {
+            $facts['available_from'] = self::availability((string) $offer->detail('available_from'), $offer->localToday(), $locale);
+        }
+
         if ($offer->price === null) {
             return $facts;
         }
@@ -551,6 +558,20 @@ class RentalDomain extends Domain
         $at = isset($facts['charges']) ? array_search('charges', $keys, true) + 1 : ($position('deposit_months', 'advance_months') ?? count($keys));
 
         return [...array_slice($facts, 0, $at, true), 'rent' => $rent, ...array_slice($facts, $at, null, true)];
+    }
+
+    /**
+     * Quand le logement est libre : « Disponible dès le 1 mars 2027 », puis « Disponible : Maintenant » à partir de ce jour dans son pays.
+     *
+     * @return array{label: string, value: string}
+     */
+    public static function availability(string $date, Carbon $today, string $locale): array
+    {
+        $day = Carbon::parse($date)->startOfDay();
+
+        return $day->toDateString() <= $today->toDateString()
+            ? ['label' => (string) __('offer::rental.available', [], $locale), 'value' => (string) __('offer::rental.available_now', [], $locale)]
+            : ['label' => (string) __('offer::rental.available_from', [], $locale), 'value' => $day->locale($locale)->isoFormat('ll')];
     }
 
     /**

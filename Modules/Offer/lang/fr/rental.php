@@ -62,6 +62,9 @@ return [
     // Les deux catégories racines des cases (décision 2026-11-25-cases-par-categories).
     'flag_roots' => ['rules' => 'Règles', 'features' => 'Équipements'],
     'available_from' => 'Disponible dès le',
+    // La date arrivée (décision 2027-01-02-saisie-d-une-annonce).
+    'available' => 'Disponible',
+    'available_now' => 'Maintenant',
     'charges' => 'Charges mensuelles',
     'charges_help' => 'En plus du loyer.',
     'deposit_months' => 'Caution',
@@ -74,6 +77,7 @@ return [
     'weekly_discount_help' => 'Pour un séjour de 7 jours ou plus, en pour cent.',
     'monthly_discount' => 'Réduction au mois',
     'monthly_discount_help' => 'Pour un séjour de 28 jours ou plus, en pour cent.',
+    'monthly_discount_too_low' => 'La réduction au mois doit être d\'au moins :percent %, celle à la semaine. Laissez vide pour appliquer la même.',
     'days_count' => '{1} 1 jour|[2,*] :count jours',
     'min_days' => 'Durée minimum d\'un séjour',
     'min_days_help' => 'Laissez vide pour 1 jour.',

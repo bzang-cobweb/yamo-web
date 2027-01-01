@@ -105,7 +105,7 @@ abstract class OfferForm
                 ->label($domain->priceLabel())
                 ->helperText(__('offer::offer.price_currency_help'))
                 ->numeric()
-                ->minValue(0)
+                ->rule('gt:0')
                 ->required($domain->requiresPrice())
                 ->visible($domain->hasPrice()),
             ...self::attributes($domain, 'price'),
