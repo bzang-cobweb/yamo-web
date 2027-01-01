@@ -1,3 +1,5 @@
+Remplacée par : 2027-01-01-fiche-sans-adresse-sous-titre-compose.md
+
 # `2026-12-15` — Fiche d'une offre : l'adresse sous le titre composé
 
 - **Type** : décision

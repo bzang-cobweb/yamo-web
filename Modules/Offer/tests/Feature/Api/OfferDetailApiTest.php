@@ -159,8 +159,8 @@ class OfferDetailApiTest extends TestCase
         $this->assertSame('Rent', $data['price']['label']);
         $this->assertStringEndsWith(' / month', $data['price']['value']);
         $this->assertNotContains(['label' => 'Rental type', 'value' => 'Rental'], $data['facts']);
-        // Puis l'adresse montrée, sur sa ligne (« page détail offre afficher l'adresse après le titre composé »).
-        $this->assertSame(implode("\n", array_filter(['Rental · Apartment · '.$data['location'], $data['address']])), $data['composed_title']);
+        // Sans l'adresse, montrée dans « Localisation » (décision 2027-01-01-fiche-sans-adresse-sous-titre-compose).
+        $this->assertSame('Rental · Apartment · '.$data['location'], $data['composed_title']);
         $this->assertContains(['label' => 'Area', 'value' => '85 m²'], $data['facts']);
     }
 
@@ -336,7 +336,8 @@ class OfferDetailApiTest extends TestCase
         app('auth')->forgetGuards();
         $mine = $this->withToken($offer->user->createToken('iPhone')->plainTextToken)->withHeaders(['Accept-Language' => 'fr', 'X-Country' => 'CM'])->getJson("/api/v1/offers/{$offer->getKey()}")->json('data');
         $this->assertStringStartsWith('Rue Njo-Njo 12', (string) $mine['address']);
-        $this->assertStringEndsWith("\n".$mine['address'], (string) $mine['composed_title']);
+        $this->assertStringNotContainsString('Njo-Njo', (string) $mine['composed_title']);
+        $this->assertSame($mine['address'], collect($mine['sections'])->firstWhere('key', 'location')['text']);
     }
 
     /**

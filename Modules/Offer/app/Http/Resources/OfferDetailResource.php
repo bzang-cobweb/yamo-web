@@ -104,10 +104,10 @@ class OfferDetailResource extends JsonResource
             'url' => $offer->getTranslation('url', $locale) ?: null,
             /**
              * Le titre composé, la ligne du type (« Location meublée · Studio · Douala »), sous le titre (décision
-             * 2026-11-22-fiche-titres-centres) ; puis, quand elle est montrée, l'adresse sur sa ligne (« page détail offre
-             * afficher l'adresse après le titre composé ») ; `null` : aucun des deux.
+             * 2026-11-22-fiche-titres-centres) ; `null` sans type. Pas l'adresse, lue dans « Localisation » (décision
+             * 2027-01-01-fiche-sans-adresse-sous-titre-compose).
              */
-            'composed_title' => implode("\n", array_filter([OfferCardTitle::of($offer, $locale)[1], $address])) ?: null,
+            'composed_title' => OfferCardTitle::of($offer, $locale)[1] ?: null,
             /** Prix formaté avec son unité (« 60 000 FCFA / jour ») et son libellé (« Loyer ») ; `null` sans prix. */
             'price' => $offer->price === null ? null : [
                 'label' => $domain->priceLabelFor($offer),
