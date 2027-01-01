@@ -4,7 +4,6 @@ namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\AppScreen;
-use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -70,9 +69,16 @@ final class ReviewReadForm extends Form
         return (string) __('offer::report.review.read_title');
     }
 
-    /** Le titre de l'annonce, sous « Avis ». */
+    /**
+     * Le titre de l'annonce, sous « Avis » ; pour l'avis reçu par un client, à ses deux parties seulement : sa page ne dit pas où
+     * il a séjourné (décision 2027-01-01-avis-sur-un-client-sans-l-annonce).
+     */
     public function navigationSubtitle(): ?string
     {
+        if ($this->review instanceof GuestReview && ! ReviewCard::isParty($this->review, $this->user instanceof User ? $this->user : null)) {
+            return null;
+        }
+
         return ReviewPanel::navigationSubtitle($this->review?->booking);
     }
 
@@ -146,7 +152,7 @@ final class ReviewReadForm extends Form
 
         return [
             'rating' => round((float) $this->review->rating, 1),
-            'date' => DisplayTime::date($this->review->created_at, 'll', app()->getLocale()),
+            'date' => ReviewCard::date($this->review),
             'text' => $text === '' ? null : $text,
             'reply' => $reply === null ? null : ReviewCard::reply($reply),
         ];

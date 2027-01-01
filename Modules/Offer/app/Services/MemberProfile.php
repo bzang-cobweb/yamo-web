@@ -185,8 +185,14 @@ class MemberProfile
             // 2026-12-26-sans-note-rien).
             (int) ($rating->total ?? 0) > 0 ? __('offer::member.summary_rating', ['rating' => preg_replace('/[.,]0(?= \()/', '', self::rating((float) $rating->average, (int) $rating->total, $locale))], $locale) : null,
             $member->isIdentified() ? __('offer::member.summary_identified', [], $locale) : null,
-            $member->created_at === null ? null : __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale),
+            self::since($member, $locale),
         ]));
+    }
+
+    /** « Membre depuis nov. 2026 » ; `null` sans date. */
+    public static function since(User $member, string $locale): ?string
+    {
+        return $member->created_at === null ? null : (string) __('offer::member.summary_since', ['date' => $member->created_at->copy()->locale($locale)->isoFormat('MMM YYYY')], $locale);
     }
 
     /** Sa moyenne et le nombre de ses notes comme client : celles, lisibles, des annonceurs. */

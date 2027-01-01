@@ -71,6 +71,9 @@ final class ListItem
     /** A date (ISO 8601) below the message, on the right (« il y a 2 h »); `null`: none. */
     private ?string $date = null;
 
+    /** A text in place of the date, where the app shows it (« Membre depuis nov. 2026 »); `null`: the date, if any. */
+    private ?string $dateText = null;
+
     /** The number of unread notifications, as a badge to the right of the message; 0: none. */
     private int $unreadCount = 0;
 
@@ -397,6 +400,17 @@ final class ListItem
     public function date(?string $iso): self
     {
         $this->date = $iso === '' ? null : $iso;
+
+        return $this;
+    }
+
+    /**
+     * A ready text where the date goes (with an inline avatar, below the name), when the card has no date there
+     * (« Membre depuis nov. 2026 », decision 2027-01-01-cartes-avis-membre-depuis). Served alone, without `date`.
+     */
+    public function dateText(?string $text): self
+    {
+        $this->dateText = $text === '' ? null : $text;
 
         return $this;
     }
@@ -791,6 +805,7 @@ final class ListItem
             ...($this->ratingPanel === null ? [] : ['rating_panel' => $this->ratingPanel]),
             /** ISO 8601 date below the message, on the right; absent: none. */
             ...($this->date === null ? [] : ['date' => $this->date, 'date_text' => DisplayTime::relative($this->date)]),
+            ...($this->dateText === null ? [] : ['date_text' => $this->dateText]),
             /** Unread notifications, as a badge to the right of the message; absent: none. */
             ...($this->unreadCount > 0 ? ['unread_count' => $this->unreadCount] : []),
             'image' => $this->image,

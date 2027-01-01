@@ -1,3 +1,5 @@
+Remplacée par : 2027-01-01-note-des-avis-meme-style.md
+
 # `2026-11-25` — La note de la liste des avis au style du titre de la fiche
 
 - **Type** : décision

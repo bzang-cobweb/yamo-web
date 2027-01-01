@@ -3,10 +3,10 @@
 namespace Modules\Offer\Http\Resources;
 
 use App\Support\MediaUrl;
-use Bza\Form\Support\DisplayTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Support\ReviewCard;
 
 /**
  * Un avis tel que l'app l'affiche (décision 2026-11-19-contrat-avis-offres) : le
@@ -37,7 +37,7 @@ class OfferReviewResource extends JsonResource
             'comment' => $review->comment,
             'created_at' => $review->created_at?->toIso8601String(),
             /** Formatée par le serveur, comme dans la liste des avis (décision 2027-01-01-cartes-avis-date-comme-la-liste). */
-            'date' => DisplayTime::relative($review->created_at),
+            'date' => ReviewCard::date($review),
         ];
     }
 }

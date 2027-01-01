@@ -559,7 +559,7 @@ abstract class Listing
      * `null` by default: none.
      *
      * @param  array<string, mixed>  $filters  validated filters
-     * @return array{title: string|null, subtitle: string|null, note?: string|null}|null
+     * @return array{title: string|null, subtitle: string|null, note?: string|null, title_style?: string}|null
      */
     public function headingFor(array $filters, ?string $search = null): ?array
     {

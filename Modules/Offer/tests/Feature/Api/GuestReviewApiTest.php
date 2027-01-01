@@ -220,7 +220,7 @@ class GuestReviewApiTest extends TestCase
         $this->assertSame(['offer.member.client_reviews', ['member' => (string) $this->guest->getKey()], 'sheet'], [$client['list'], $client['filter'], $client['opens_in']]);
         $clientList = $this->api($this->guest, 'GET', '/api/v1/lists/offer.member.client_reviews?filter[member]='.$this->guest->getKey())->assertOk()->json('data');
         // Sa note en tête du contenu, sans recherche.
-        $this->assertSame(['Note comme client', 2, '4,0 (2)', null], [$clientList['title'], count($clientList['items']), $clientList['heading']['title'], $clientList['search']]);
+        $this->assertSame(['Note comme client', 2, '4,0 (2)', 'title', null], [$clientList['title'], count($clientList['items']), $clientList['heading']['title'], $clientList['heading']['title_style'], $clientList['search']]);
         $advertiser = $fact($this->owner, 'Note comme annonceur');
         $this->assertSame('offer.member.advertiser_reviews', $advertiser['list']);
         // Dans le panneau ouvert depuis une réservation (« Client », « Annonceur ») : les notes en texte, sans lien

@@ -10,6 +10,7 @@ use Modules\Notification\Support\ActorData;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\OfferReviewReply;
+use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Support\ReviewCard;
 use Modules\Offer\Support\ReviewReport;
 
@@ -44,6 +45,21 @@ trait PresentsReviews
     private function myReports(Relation $reports): void
     {
         $reports->where('reporter_id', $this->user?->getAuthIdentifier());
+    }
+
+    /**
+     * En tête de la liste, la note et le nombre d'avis, « 4,8 (2) », en titre : le même style partout (décision
+     * 2027-01-01-note-des-avis-meme-style).
+     *
+     * @return array{title: string|null, subtitle: null, title_style: string}
+     */
+    protected function ratingHeading(mixed $average, int $count, string $locale): array
+    {
+        return [
+            'title' => $average === null || $count === 0 ? null : MemberProfile::rating((float) $average, $count, $locale),
+            'subtitle' => null,
+            'title_style' => 'title',
+        ];
     }
 
     protected function signedReview(OfferReview|GuestReview $review): ListItem

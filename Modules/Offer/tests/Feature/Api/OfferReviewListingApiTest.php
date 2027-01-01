@@ -49,7 +49,7 @@ class OfferReviewListingApiTest extends TestCase
 
         // « Avis » en titre ; la note et le nombre en tête de la liste (décision 2026-11-25-liste-avis-note-en-tete).
         $this->assertSame('Avis', $data['title']);
-        $this->assertSame(['title' => '4,7 (3)', 'subtitle' => null], $data['heading']);
+        $this->assertSame(['title' => '4,7 (3)', 'subtitle' => null, 'title_style' => 'title'], $data['heading']);
         $this->assertNotNull($data['search']);
         $this->assertCount(3, $data['items']);
         $item = collect($data['items'])->firstWhere('title', 'Paul');

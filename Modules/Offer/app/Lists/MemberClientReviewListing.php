@@ -13,7 +13,6 @@ use Modules\Auth\Models\User;
 use Modules\Offer\Lists\Concerns\PresentsReviews;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
-use Modules\Offer\Services\MemberProfile;
 
 /**
  * Les avis des annonceurs sur un membre, comme client : ouverte par le lien de sa « Note comme client », sur sa page de
@@ -52,19 +51,15 @@ class MemberClientReviewListing extends Listing
     /**
      * En tête du contenu, sa note : « 4,8 (2) ».
      *
-     * @return array{title: string|null, subtitle: string|null}
+     * @return array{title: string|null, subtitle: null, title_style: string}
      */
     public function headingFor(array $filters, ?string $search = null): array
     {
         $member = $this->chosenMember($filters);
         $average = $member === null ? null : GuestReview::query()->revealed()->whereIn('booking_id', Booking::query()->select('id')->where('user_id', $member->getKey()))->avg('rating');
-        $count = $this->countFor($search, $filters);
 
-        return [
-            // Sa note en titre du contenu, « 4,8 (2) », comme sur sa page (« mettre un titre dans le contenu qui est la note »).
-            'title' => $average === null || $count === 0 ? null : MemberProfile::rating((float) $average, $count, $this->locale()),
-            'subtitle' => null,
-        ];
+        // Sa note en titre du contenu, comme sur sa page (« mettre un titre dans le contenu qui est la note »).
+        return $this->ratingHeading($average, $this->countFor($search, $filters), $this->locale());
     }
 
     /** @return list<Field> */

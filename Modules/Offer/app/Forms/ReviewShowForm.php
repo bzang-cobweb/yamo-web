@@ -4,7 +4,6 @@ namespace Modules\Offer\Forms;
 
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\AppScreen;
-use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Form;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Submission;
@@ -159,7 +158,7 @@ class ReviewShowForm extends Form
 
         return [
             'rating' => round((float) $this->review->rating, 1),
-            'date' => DisplayTime::date($this->review->created_at, 'll', app()->getLocale()),
+            'date' => ReviewCard::date($this->review),
             'text' => $text === '' ? null : $text,
             'action' => ReviewReport::flag($this->user instanceof User ? $this->user : null, $this->review),
             'reply' => $this->shownReply(),

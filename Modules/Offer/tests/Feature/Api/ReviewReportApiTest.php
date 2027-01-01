@@ -309,6 +309,23 @@ class ReviewReportApiTest extends TestCase
         $this->assertSame(['', 'rounded', 'Studio', 'Arrivé tard.'], [$shown['avatar']['name'], $shown['avatar']['shape'], $shown['navigation_subtitle'], $shown['review']['text']]);
     }
 
+    public function test_another_member_does_not_learn_where_a_guest_stayed(): void
+    {
+        $given = $this->guestReview($this->review());
+        $other = User::factory()->create(['locale' => 'fr']);
+        // Signalé depuis la page du client, puis « Voir l'avis » dans son fil.
+        $this->send($other, 'guest_review', $given->getKey())->assertNoContent();
+        $thread = $this->api($other, 'GET', MemberReport::query()->sole()->threadLink())->assertOk();
+        $read = $this->api($other, 'GET', $thread->json('data.menu.0.link'))->assertOk();
+
+        $this->assertSame(['Arrivé tard.', 'hote'], [$read->json('data.review.text'), $read->json('data.avatar.name')]);
+        $this->assertSame([null, null], [$read->json('data.navigation_subtitle'), $read->json('data.subtitle')]);
+        foreach ([$thread, $read] as $response) {
+            $this->assertStringNotContainsString('Studio', (string) $response->getContent());
+            $this->assertStringNotContainsString('Séjour du', json_encode($response->json(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        }
+    }
+
     public function test_only_the_two_of_the_stay_read_its_dates(): void
     {
         $review = $this->review();

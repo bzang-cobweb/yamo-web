@@ -1,3 +1,5 @@
+Remplacée par : 2027-01-01-vos-avis-annonceur-client-en-tete.md
+
 # « Vos avis » de l'hôte : l'auteur en tête, le voyageur noté en gras
 
 - **Date** : 2026-12-18

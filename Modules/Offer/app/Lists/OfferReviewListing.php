@@ -15,7 +15,6 @@ use Modules\Offer\Lists\Concerns\PresentsReviews;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
-use Modules\Offer\Services\MemberProfile;
 
 /**
  * Tous les avis d'une offre, en liste comme « Mes logements », avec la recherche (décision
@@ -58,14 +57,13 @@ class OfferReviewListing extends Listing
      * En tête de la liste, la note de l'annonce et son nombre d'avis, « 3,5 (2) », comme sur la page d'un membre (décision
      * 2026-12-29-avis-d-une-annonce-comme-le-profil). Une recherche ne les change pas.
      *
-     * @return array{title: string|null, subtitle: string|null}
+     * @return array{title: string|null, subtitle: null, title_style: string}
      */
     public function headingFor(array $filters, ?string $search = null): array
     {
         $offer = $this->chosenOffer($filters);
-        $average = $offer?->reviews_avg_rating;
 
-        return ['title' => $average === null ? null : MemberProfile::rating((float) $average, (int) $offer->reviews_count, $this->locale()), 'subtitle' => null];
+        return $this->ratingHeading($offer?->reviews_avg_rating, (int) $offer?->reviews_count, $this->locale());
     }
 
     /** @return list<Field> */

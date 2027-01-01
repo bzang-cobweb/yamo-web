@@ -20,6 +20,15 @@ final class ReviewCard
         return self::isParty($review, $reader) ? ReviewPanel::lines($review->booking) : null;
     }
 
+    /**
+     * La date d'un avis, la même sur sa carte, dans la liste et dans son panneau : « il y a 5 min », « hier à 10:30 », puis
+     * « 17 déc. 2026 17:01 » (décision 2027-01-01-avis-meme-date-dans-le-panneau).
+     */
+    public static function date(OfferReview|GuestReview|null $review, ?string $locale = null): ?string
+    {
+        return DisplayTime::relative($review?->created_at, $locale);
+    }
+
     /** Ce lecteur est-il le client ou l'annonceur du séjour de cet avis ? */
     public static function isParty(OfferReview|GuestReview $review, ?User $reader): bool
     {

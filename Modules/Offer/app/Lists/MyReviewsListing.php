@@ -3,12 +3,10 @@
 namespace Modules\Offer\Lists;
 
 use App\Support\MediaUrl;
-use Bza\Form\Support\DisplayTime;
 use Bza\Form\Support\Field;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\ShortCount;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
@@ -17,7 +15,9 @@ use Modules\Notification\Support\ActorData;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Services\MemberProfile;
 use Modules\Offer\Support\BookingSpaceMenu;
+use Modules\Offer\Support\ReviewCard;
 use Modules\Offer\Support\ReviewPanel;
 use Modules\Offer\Support\ReviewsToGive;
 
@@ -221,12 +221,12 @@ class MyReviewsListing extends BookingListing
             $stay = $record->type->label().' '.$record->period($locale);
             $edit = $this->user instanceof User ? app(BookingSpaceMenu::class)->reviewFormLink($record, $this->user) : null;
 
-            // L'hôte : lui, qui donne l'avis, en tête, la date de sa note sous son nom ; dessous, en gras, le voyageur noté ;
-            // puis l'offre et le séjour (décision 2026-12-18-vos-avis-hote-auteur-puis-voyageur).
+            // L'hôte : le voyageur en tête, comme sur « Avis à donner », et la date après la note (décision
+            // 2027-01-01-vos-avis-annonceur-client-en-tete).
+            $date = ReviewCard::date($review, $locale);
             $item = $owner
-                ? $this->ownerGivenCard($record, $title, $stay)
-                    ->date(($review?->updated_at ?? $review?->created_at)?->toIso8601String())
-                : $this->stayCard($record, $title, $stay, $review?->updated_at ?? $review?->created_at, $locale);
+                ? $this->guestHeadedCard($record, $title, $stay, $date)->dateText($this->guestSince($record, $locale))
+                : $this->stayCard($record, $title, $stay, $date);
 
             return $item
                 ->rating($review?->rating, 1)
@@ -240,7 +240,7 @@ class MyReviewsListing extends BookingListing
         $review = $owner ? $record->offerReview : $record->guestReview;
         $stay = $record->type->label().' '.$record->period($locale);
         // Le client : le logement, comme sur « Vos avis » (décision 2027-01-01-cartes-avis-annonceurs-photo). L'annonceur : le client.
-        $item = $owner ? $this->guestReceivedCard($record, $title, $stay, $review?->created_at) : $this->stayCard($record, $title, $stay, $review?->created_at, $locale);
+        $item = $owner ? $this->guestHeadedCard($record, $title, $stay)->date($review?->created_at?->toIso8601String()) : $this->stayCard($record, $title, $stay, ReviewCard::date($review, $locale));
 
         // L'avis en entier, en panneau (décision 2026-12-10-avis-panneau).
         // Le titre de l'offre sous le titre du panneau, chez l'un comme chez l'autre (décision
@@ -257,12 +257,12 @@ class MyReviewsListing extends BookingListing
      * ses réservations, ses propres offres comprises (décisions 2026-12-12-vos-avis-photo et 2026-12-19-favoris-ses-propres-annonces) ;
      * le titre, le séjour, puis la date près de la note.
      */
-    private function stayCard(Booking $record, string $title, string $stay, ?CarbonInterface $date, string $locale): ListItem
+    private function stayCard(Booking $record, string $title, string $stay, ?string $date): ListItem
     {
         $item = ListItem::make($record->getKey(), $title)
             ->image(MediaUrl::onRequestHost($record->photoUrl()))
             ->highlight($stay)
-            ->detail(DisplayTime::relative($date, $locale))
+            ->detail($date)
             ->reviewLayout(framed: true);
         $offer = $record->offer;
         if ($offer !== null && ! $offer->trashed()) {
@@ -272,55 +272,43 @@ class MyReviewsListing extends BookingListing
         return $item;
     }
 
-    /** L'avis d'un client, pour l'annonceur : lui en tête, l'offre et le séjour dessous. */
-    private function guestReceivedCard(Booking $record, string $title, string $stay, ?CarbonInterface $date): ListItem
-    {
-        $from = $record->user;
-        // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
-        // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
-        $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
-
-        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
-            ->avatar($actor['photo'] ?? null, '', inline: true)
-            ->date($date?->toIso8601String())
-            // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
-            ->highlight($title)
-            // Le séjour sous l'offre, comme sur « Vos avis » (décision 2026-12-10-avis-recus-sejour).
-            ->line($stay)
-            ->reviewLayout(framed: true);
-    }
-
-    /**
-     * Une note donnée par l'hôte, comme un avis reçu : l'auteur (lui) en tête, avec sa photo ; en gras, le voyageur noté ;
-     * en gris, l'offre et le séjour (décision 2026-12-18-vos-avis-hote-auteur-puis-voyageur).
-     */
-    private function ownerGivenCard(Booking $record, string $title, string $stay): ListItem
-    {
-        $me = $this->user instanceof User ? ActorData::forNotification($this->user, $this->user, initials: false) : null;
-        $guest = $record->user instanceof User ? ActorData::forNotification($record->user, $this->user instanceof User ? $this->user : null, initials: false) : null;
-
-        return ListItem::make($record->getKey(), (string) ($me['name'] ?? ''))
-            ->avatar($me['photo'] ?? null, '', inline: true)
-            ->highlight((string) ($guest['name'] ?? ''))
-            ->line(implode("\n", array_filter([$title, $stay])))
-            ->reviewLayout(framed: true);
-    }
-
     /** Une carte « Avis à donner » de l'hôte : le voyageur en tête, le titre de l'offre, le titre composé, le séjour. */
     private function guestCard(Booking $record, string $locale): ListItem
     {
-        $guest = $record->user;
-        $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
         // Le titre composé dessous, sur les cartes à donner seulement (décision 2026-12-10-avis-cartes-sans-titre-compose).
         [$title, $composed] = OfferCardTitle::of($record->listing(), $locale);
 
-        $name = (string) ($actor['name'] ?? '');
+        return $this->guestHeadedCard($record, $title, $composed, $record->type->label().' '.$record->period($locale))->dateText($this->guestSince($record, $locale));
+    }
 
-        return ListItem::make($record->getKey(), $name)
+    /**
+     * « Membre depuis nov. 2026 » sous le nom du voyageur à noter ou noté, à la place d'une date (décision
+     * 2027-01-01-cartes-avis-membre-depuis) ; rien pour un compte supprimé.
+     */
+    private function guestSince(Booking $record, string $locale): ?string
+    {
+        $guest = $record->user;
+        if (! $guest instanceof User || $guest->trashed()) {
+            return null;
+        }
+
+        return MemberProfile::since($guest, $locale);
+    }
+
+    /**
+     * Les cartes de l'annonceur : le voyageur en tête, comme sur « Messages » (sa photo selon sa confidentialité, sinon l'icône, son
+     * nom), l'offre en gras, `$line` dessous ; `$detail` après les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
+     */
+    private function guestHeadedCard(Booking $record, string $title, ?string $line, ?string $detail = null): ListItem
+    {
+        $guest = $record->user;
+        $actor = $guest instanceof User ? ActorData::forNotification($guest, $this->user instanceof User ? $this->user : null, initials: false) : null;
+
+        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->highlight($title)
-            ->line($composed)
-            ->detail($record->type->label().' '.$record->period($locale))
+            ->line($line)
+            ->detail($detail)
             ->reviewLayout(framed: true);
     }
 
