@@ -182,44 +182,45 @@ final class MemberMeasureService
     }
 
     /**
-     * Le fil d'un avis que l'équipe vient de retirer (module Offer) : `$about`, ce qu'il évalue ; `$note`, le mot de l'équipe. Par
+     * Le fil d'un avis, ou de la réponse à un avis (`$kind`), que l'équipe vient de retirer (module Offer) : `$about`, ce que l'avis évalue ; `$note`, le mot de l'équipe. Par
      * e-mail quelles que soient ses préférences ; un compte suspendu le lit à son retour, sans alerte.
      */
-    public function reviewRemoved(User $author, int $bookingId, string $about, MemberReportReasonEnum $reason, ?User $by, string $note = ''): MemberMeasure
+    public function reviewRemoved(User $author, int $bookingId, string $about, MemberReportReasonEnum $reason, ?User $by, string $note = '', string $kind = MemberMeasure::REVIEW_REMOVED): MemberMeasure
     {
-        return DB::transaction(function () use ($author, $bookingId, $about, $reason, $by, $note): MemberMeasure {
-            // Remis puis retiré de nouveau : le même fil reprend, un seul par avis.
+        return DB::transaction(function () use ($author, $bookingId, $about, $reason, $by, $note, $kind): MemberMeasure {
+            // Remis puis retiré de nouveau : le même fil reprend, un seul par avis, un autre pour sa réponse.
             $measure = MemberMeasure::query()->updateOrCreate(
-                ['user_id' => $author->getKey(), 'kind' => MemberMeasure::REVIEW_REMOVED, 'booking_id' => $bookingId],
+                ['user_id' => $author->getKey(), 'kind' => $kind, 'booking_id' => $bookingId],
                 ['reason' => $reason->value, 'created_by' => $by?->getKey(), 'ended_at' => null],
             );
             $locale = $author->preferredLocale();
-            $why = ['about' => $about, 'reason' => $reason->label($locale), 'rule' => __('auth::measure.review.rules.'.$reason->value, [], $locale)];
-            $text = (string) __('auth::measure.review.removed', $why, $locale);
+            $texts = $kind === MemberMeasure::REPLY_REMOVED ? 'reply' : 'review';
+            $why = ['about' => $about, 'reason' => $reason->label($locale), 'rule' => __('auth::measure.'.$texts.'.rules.'.$reason->value, [], $locale)];
+            $text = (string) __('auth::measure.'.$texts.'.removed', $why, $locale);
             if ($note !== '') {
-                $text .= "\n\n".__('auth::measure.review.note', ['note' => $note], $locale);
+                $text .= "\n\n".__('auth::measure.'.$texts.'.note', ['note' => $note], $locale);
             }
-            $text .= "\n\n".__('auth::measure.review.contest', [], $locale);
+            $text .= "\n\n".__('auth::measure.'.$texts.'.contest', [], $locale);
             $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ISSUED, $text, null, [$author]);
             if (! $author->isSuspended()) {
-                $author->notify(new MemberNotice((string) __('auth::measure.review.subject', ['about' => $about], $locale), (string) __('auth::measure.review.alert', $why, $locale), alwaysMail: true));
+                $author->notify(new MemberNotice((string) __('auth::measure.'.$texts.'.subject', ['about' => $about], $locale), (string) __('auth::measure.'.$texts.'.alert', $why, $locale), alwaysMail: true));
             }
 
             return $measure;
         });
     }
 
-    /** L'avis remis : la fin de son fil, s'il en a un ; sans `$tell`, rien n'est dit. */
-    public function reviewRestored(int $authorId, int $bookingId, string $about, bool $tell): void
+    /** L'avis, ou sa réponse (`$kind`), remis : la fin de son fil, s'il en a un ; sans `$tell`, rien n'est dit. */
+    public function reviewRestored(int $authorId, int $bookingId, string $about, bool $tell, string $kind = MemberMeasure::REVIEW_REMOVED): void
     {
-        MemberMeasure::query()->where('kind', MemberMeasure::REVIEW_REMOVED)->where('user_id', $authorId)->where('booking_id', $bookingId)->whereNull('ended_at')
+        MemberMeasure::query()->where('kind', $kind)->where('user_id', $authorId)->where('booking_id', $bookingId)->whereNull('ended_at')
             ->each(function (MemberMeasure $measure) use ($about, $tell): void {
                 if (! $tell) {
                     $measure->forceFill(['ended_at' => now()])->save();
 
                     return;
                 }
-                $this->end($measure, (string) __('auth::measure.ended.review_removed.text', ['about' => $about], $measure->user?->preferredLocale()), alert: $measure->user?->isSuspended() === false);
+                $this->end($measure, (string) __('auth::measure.ended.'.$measure->kind.'.text', ['about' => $about], $measure->user?->preferredLocale()), alert: $measure->user?->isSuspended() === false);
             });
     }
 
@@ -370,7 +371,7 @@ final class MemberMeasureService
     private function subject(MemberMeasure $measure, ?string $locale): string
     {
         // Une réponse dans le fil d'un avis retiré : ce qu'il évalue est dans le fil.
-        if ($measure->kind === MemberMeasure::REVIEW_REMOVED) {
+        if (in_array($measure->kind, MemberMeasure::ABOUT_REVIEW, true)) {
             return $measure->kindLabel($locale);
         }
         $title = $measure->offerTitle($locale);

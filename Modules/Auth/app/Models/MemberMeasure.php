@@ -45,15 +45,21 @@ class MemberMeasure extends Model implements Conversable
     /** Un avis retiré par l'équipe, sur un séjour (contrat 2026-12-25-moderation-et-delai-des-avis). */
     public const REVIEW_REMOVED = 'review_removed';
 
+    /** La réponse d'un annonceur à un avis, retirée par l'équipe, sur un séjour (contrat 2026-12-29-repondre-publiquement-a-un-avis). */
+    public const REPLY_REMOVED = 'reply_removed';
+
+    /** Celles qui portent sur un avis ou sa réponse, donc sur un séjour. */
+    public const ABOUT_REVIEW = [self::REVIEW_REMOVED, self::REPLY_REMOVED];
+
     public const SUSPENDED = 'suspended';
 
     /** Celles dont le fil accepte des messages, donc que l'équipe suit sur la fiche du compte. */
-    public const ANSWERABLE = [self::WARNING, self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED];
+    public const ANSWERABLE = [self::WARNING, self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED, self::REPLY_REMOVED];
 
     public const CLOSED = 'closed';
 
     /** Toutes, dans l'ordre du filtre « Concerne » de Messages. */
-    public const KINDS = [self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED, self::WARNING, self::SUSPENDED, self::CLOSED];
+    public const KINDS = [self::OFFER_DEACTIVATED, self::OFFER_DELETED, self::REVIEW_REMOVED, self::REPLY_REMOVED, self::WARNING, self::SUSPENDED, self::CLOSED];
 
     /** Les lignes de son fil : la mesure (la règle enfreinte), le message de l'équipe, une réponse, sa fin. */
     public const EVENT_ISSUED = 'issued';
@@ -127,7 +133,7 @@ class MemberMeasure extends Model implements Conversable
      */
     public function pageTitle(): string
     {
-        if (! $this->isAboutOffer() && $this->kind !== self::REVIEW_REMOVED) {
+        if (! $this->isAboutOffer() && ! in_array($this->kind, self::ABOUT_REVIEW, true)) {
             return $this->kindLabel();
         }
 

@@ -113,7 +113,7 @@ class OfferReviewListing extends Listing
      */
     public function query(): Builder
     {
-        return OfferReview::query()->revealed()->with($this->reviewAuthor())->orderByDesc('updated_at')->orderByDesc('id');
+        return OfferReview::query()->revealed()->with([...$this->reviewAuthor(), 'reply'])->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem

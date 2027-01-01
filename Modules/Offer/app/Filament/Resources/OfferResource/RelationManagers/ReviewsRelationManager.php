@@ -21,7 +21,7 @@ class ReviewsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return ReviewTable::configure($table, OfferReview::class, inOffer: true)
-            ->modifyQueryUsing(fn (Builder $query) => $query->withRemoved()->with(['user', 'booking.givenGuestReview']));
+            ->modifyQueryUsing(fn (Builder $query) => $query->withRemoved()->with(['user', 'givenReply', 'booking.givenGuestReview']));
     }
 
     /**

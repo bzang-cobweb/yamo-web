@@ -29,6 +29,24 @@ return [
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
     'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre annonce.',
+    // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+    'reply' => [
+        'heading' => 'Réponse de l\'annonceur',
+        'mine' => 'Votre réponse',
+        'placeholder' => 'Remerciez, expliquez…',
+        'help' => 'Publique : tout le monde la lira sous l\'avis.',
+        'publish' => 'Publier la réponse',
+        'save' => 'Enregistrer',
+        'published' => 'Votre réponse est publiée.',
+        'saved' => 'Votre réponse est modifiée.',
+        'delete' => 'Supprimer la réponse',
+        'delete_confirm' => 'Supprimer votre réponse à cet avis ?',
+        'deleted' => 'Votre réponse est supprimée.',
+        'removed' => 'Votre réponse a été retirée par l\'équipe : vous ne pouvez pas en publier une autre.',
+        'removed_by_team' => 'Retirée par l\'équipe Stay',
+        // Au client, par e-mail.
+        'notify' => ['subject' => ':author a répondu à votre avis sur « :offer »', 'body' => ':author a répondu à votre avis sur « :offer » (:period). Sa réponse est publique, sous votre avis.'],
+    ],
     'resource' => [
         'singular' => 'avis',
         'plural' => 'Avis',
@@ -66,6 +84,16 @@ return [
         'restored_done' => 'Avis remis.',
         'removed_at' => 'Retiré le',
         'removed_by' => 'Retiré par',
+        // La réponse de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+        'reply' => 'Réponse de l\'annonceur',
+        'reply_was_removed' => 'Réponse retirée',
+        'reply_messages' => 'Messages sur la réponse',
+        'reply_remove' => 'Retirer la réponse',
+        'reply_remove_help' => 'Pour une réponse insultante, fausse ou qui révèle une information privée. L\'avis reste en place. La réponse ne se lira plus ; l\'annonceur est prévenu et ne pourra pas en publier une autre.',
+        'reply_removed_done' => 'Réponse retirée.',
+        'reply_restore' => 'Remettre la réponse',
+        'reply_restore_help' => 'La réponse revient telle qu\'elle était, et l\'annonceur est prévenu.',
+        'reply_restored_done' => 'Réponse remise.',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'L\'annonceur a déjà donné son avis : vous le lirez une fois le vôtre envoyé.',

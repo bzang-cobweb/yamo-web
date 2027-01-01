@@ -9,6 +9,7 @@ return [
         'offer_deactivated' => 'Inserat deaktiviert',
         'offer_deleted' => 'Inserat gelöscht',
         'review_removed' => 'Bewertung entfernt',
+        'reply_removed' => 'Antwort entfernt',
         'suspended' => 'Konto gesperrt',
         'closed' => 'Konto geschlossen',
     ],
@@ -19,6 +20,8 @@ return [
         'offer_deleted_ended' => 'Wiederhergestellt',
         'review_removed' => 'Entfernt',
         'review_removed_ended' => 'Wiederhergestellt',
+        'reply_removed' => 'Entfernt',
+        'reply_removed_ended' => 'Wiederhergestellt',
         'suspended' => 'Gesperrt',
         'suspended_ended' => 'Reaktiviert',
         'closed' => 'Geschlossen',
@@ -61,6 +64,7 @@ return [
     'promotion_lost_paused' => 'Seine Hervorhebung, pausiert während der Sperrung Ihres Kontos, ist verloren.',
     'ended' => [
         'review_removed' => ['label' => 'Bewertung wiederhergestellt', 'text' => 'Ihre Bewertung zu :about zählt wieder, so wie Sie sie geschrieben haben.'],
+        'reply_removed' => ['label' => 'Antwort wiederhergestellt', 'text' => 'Ihre Antwort auf die Bewertung zu :about ist wieder sichtbar, so wie Sie sie geschrieben haben.'],
         'offer_deactivated' => ['label' => 'Inserat reaktiviert', 'published' => 'Ihr Inserat „:title“ ist wieder online.', 'draft' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde reaktiviert. Es ist archiviert, wie zuvor.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Inserat wiederhergestellt', 'draft' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist ein Entwurf: Prüfen Sie es und veröffentlichen Sie es dann.', 'archived' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es ist archiviert.', 'deactivated' => 'Ihr Inserat „:title“ wurde wiederhergestellt. Es bleibt vom Team deaktiviert.'],
@@ -151,10 +155,26 @@ return [
             'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
         ],
     ],
+    // Le fil d'une réponse à un avis, retirée (contrat 2026-12-29-repondre-publiquement-a-un-avis) ; `:about` : « Studio meublé ».
+    'reply' => [
+        'subject' => 'Ihre Antwort auf die Bewertung zu :about wurde entfernt',
+        'alert' => "Grund: :reason.\n\n:rule\n\nSie ist unter der Bewertung nicht mehr sichtbar. Für diese Bewertung können Sie keine weitere veröffentlichen.\n\nWenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie uns in der App unter Nachrichten.",
+        'removed' => "Ihre Antwort auf die Bewertung zu :about wurde entfernt: „:reason“.\n\n:rule\n\nSie ist unter der Bewertung nicht mehr sichtbar. Für diese Bewertung können Sie keine weitere veröffentlichen.",
+        'note' => 'Nachricht des Teams: :note',
+        'contest' => 'Wenn Sie glauben, dass es sich um einen Fehler handelt, antworten Sie hier.',
+        'rules' => [
+            'behavior' => 'Eine Antwort bleibt respektvoll: keine Beleidigungen, Drohungen oder Diskriminierung.',
+            'fraud' => 'Eine Antwort dient nicht dazu, zu täuschen oder Geld oder einen Vorteil zu erlangen.',
+            'inappropriate' => 'Eine Antwort enthält nichts Schockierendes oder Illegales und keine privaten Informationen über den Gast.',
+            'false_info' => 'Eine Antwort schildert die Tatsachen, wie sie waren, ohne etwas zu erfinden.',
+            'other' => 'Jedes Mitglied verpflichtet sich, die Nutzungsregeln von Stay einzuhalten.',
+        ],
+    ],
     'confirm_deletion' => 'Das Konto wird geschlossen und seine bevorstehenden Buchungen storniert.',
     'deactivated_offers' => 'Vom Team deaktivierte Inserate',
     'deleted_offers' => 'Vom Team gelöschte Inserate',
     'removed_reviews' => 'Vom Team entfernte Bewertungen',
+    'removed_replies' => 'Vom Team entfernte Antworten auf Bewertungen',
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_shows' => 'Aufenthalte und Besichtigungen, zu denen er nicht gekommen ist',
     'no_accesses' => 'Gäste, die bei ihm nicht übernachten oder besichtigen konnten',

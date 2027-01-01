@@ -135,7 +135,9 @@ Ihre Bewertungen müssen ehrlich sein und Ihre eigene Erfahrung betreffen. Sie d
 
 Der Gast und der Anbieter haben nach dem Ende des Aufenthalts jeweils eine begrenzte Frist, um ihre Bewertung abzugeben und zu ändern. Der letzte Tag steht im Formular. Ihre Bewertung wird öffentlich, sobald das andere Mitglied seine abgegeben hat; beide können dann nicht mehr geändert werden. Gibt es keine ab, wird Ihre nach Ablauf der Frist öffentlich.
 
-:app kann eine Bewertung entfernen, die diese Regeln verletzt, niemals weil sie negativ ist. Sie werden dann mit dem Grund benachrichtigt und können in Ihren Nachrichten antworten. Eine entfernte Bewertung zählt nicht mehr in den Noten, und Sie können für denselben Aufenthalt keine andere abgeben.
+Sobald die Bewertung eines Gastes öffentlich ist, kann der Anbieter öffentlich darauf antworten, mit einer einzigen Antwort pro Bewertung. Die Antwort steht unter der Bewertung und folgt denselben Regeln; der Anbieter kann sie jederzeit ändern oder löschen.
+
+:app kann eine Bewertung entfernen, die diese Regeln verletzt, niemals weil sie negativ ist. Sie werden dann mit dem Grund benachrichtigt und können in Ihren Nachrichten antworten. Eine entfernte Bewertung zählt nicht mehr in den Noten, und Sie können für denselben Aufenthalt keine andere abgeben. :app kann unter denselben Bedingungen auch eine Antwort entfernen: Die Bewertung bleibt bestehen, und der Anbieter kann für diese Bewertung keine weitere veröffentlichen.
 
 ## 10. Ihr öffentliches Profil
 

@@ -29,6 +29,24 @@ return [
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Both reviews have been given: they can no longer be changed.',
     'own_offer' => 'You cannot review your own offer.',
+    // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+    'reply' => [
+        'heading' => 'Reply from the advertiser',
+        'mine' => 'Your reply',
+        'placeholder' => 'Thank them, explain…',
+        'help' => 'Public: everyone will read it below the review.',
+        'publish' => 'Publish the reply',
+        'save' => 'Save',
+        'published' => 'Your reply is published.',
+        'saved' => 'Your reply is updated.',
+        'delete' => 'Delete the reply',
+        'delete_confirm' => 'Delete your reply to this review?',
+        'deleted' => 'Your reply is deleted.',
+        'removed' => 'Your reply was removed by the team: you cannot publish another one.',
+        'removed_by_team' => 'Removed by the Stay team',
+        // Au client, par e-mail.
+        'notify' => ['subject' => ':author replied to your review of “:offer”', 'body' => ':author replied to your review of “:offer” (:period). The reply is public, below your review.'],
+    ],
     'resource' => [
         'singular' => 'review',
         'plural' => 'Reviews',
@@ -66,6 +84,16 @@ return [
         'restored_done' => 'Review put back.',
         'removed_at' => 'Removed on',
         'removed_by' => 'Removed by',
+        // La réponse de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+        'reply' => 'Reply from the advertiser',
+        'reply_was_removed' => 'Reply removed',
+        'reply_messages' => 'Messages about the reply',
+        'reply_remove' => 'Remove the reply',
+        'reply_remove_help' => 'For a reply that is insulting, false or reveals private information. The review stays in place. The reply will no longer be shown; the advertiser is told and cannot publish another one.',
+        'reply_removed_done' => 'Reply removed.',
+        'reply_restore' => 'Put the reply back',
+        'reply_restore_help' => 'The reply returns as it was, and the advertiser is told.',
+        'reply_restored_done' => 'Reply put back.',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'The advertiser has already left their review: you will read it once yours is sent.',

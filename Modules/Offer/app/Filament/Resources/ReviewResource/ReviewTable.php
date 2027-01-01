@@ -11,9 +11,11 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Modules\Location\Models\Country;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 
 /**
  * Des avis, les plus récents d'abord : ceux des clients (`OfferReview`) ou des annonceurs (`GuestReview`) ; sur la fiche d'une
@@ -52,6 +54,8 @@ abstract class ReviewTable
                 TextColumn::make('comment')
                     ->label(__('offer::review.resource.comment'))
                     ->limit(80)
+                    // Dessous, la réponse de l'annonceur ; retirée, elle le dit.
+                    ->description(fn (OfferReview|GuestReview $record): ?string => self::replyLine($record))
                     ->wrap()
                     ->searchable(),
                 TextColumn::make('state')
@@ -94,7 +98,25 @@ abstract class ReviewTable
                 ...($inOffer ? [] : [ViewAction::make()]),
                 ReviewActions::remove(),
                 ReviewActions::restore(),
+                ...($guests ? [] : ReviewActions::ofReply(self::reply(...))),
             ]);
+    }
+
+    /** La réponse publique de l'annonceur, retirée ou non ; un avis d'annonceur n'en a pas. */
+    public static function reply(OfferReview|GuestReview $review): ?OfferReviewReply
+    {
+        return $review instanceof OfferReview ? $review->givenReply : null;
+    }
+
+    private static function replyLine(OfferReview|GuestReview $review): ?string
+    {
+        $reply = self::reply($review);
+        if ($reply === null) {
+            return null;
+        }
+        $label = __('offer::review.resource.'.($reply->isRemoved() ? 'reply_was_removed' : 'reply'));
+
+        return $label.' : '.Str::limit((string) $reply->comment, 80);
     }
 
     /** Ce qu'il évalue : le logement, ou le client. */

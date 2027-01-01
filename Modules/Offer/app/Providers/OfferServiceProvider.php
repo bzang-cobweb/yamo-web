@@ -79,6 +79,7 @@ use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferCategory;
 use Modules\Offer\Models\OfferQuestion;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 use Modules\Offer\Models\Wishlist;
 use Modules\Offer\Policies\BookingPolicy;
 use Modules\Offer\Policies\OfferCategoryPolicy;
@@ -166,6 +167,7 @@ class OfferServiceProvider extends ModuleServiceProvider
         Gate::policy(OfferCategory::class, OfferCategoryPolicy::class);
         Gate::policy(OfferReview::class, OfferReviewPolicy::class);
         Gate::policy(GuestReview::class, OfferReviewPolicy::class);
+        Gate::policy(OfferReviewReply::class, OfferReviewPolicy::class);
         Gate::policy(Booking::class, BookingPolicy::class);
         Gate::policy(Wishlist::class, WishlistPolicy::class);
         // La page d'un membre : un compte connecté que sa « Visibilité du profil » admet, sinon 404 (décisions

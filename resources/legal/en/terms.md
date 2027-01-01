@@ -135,7 +135,9 @@ Your reviews must be honest and relate to your own experience. They must not con
 
 The guest and the advertiser each have a limited period after the end of the stay to give and edit their review. The deadline is shown in the form. Your review becomes public once the other member has given theirs; neither can then be edited. If they do not give one, yours becomes public once the deadline has passed.
 
-:app may remove a review that breaks these rules, never because it is negative. You are then told, with the reason, and you can reply in your messages. A removed review no longer counts in the ratings, and you cannot give another one for the same stay.
+Once a guest's review is public, the advertiser can reply to it publicly, with a single reply per review. The reply is shown below the review and follows the same rules; the advertiser can edit or delete it at any time.
+
+:app may remove a review that breaks these rules, never because it is negative. You are then told, with the reason, and you can reply in your messages. A removed review no longer counts in the ratings, and you cannot give another one for the same stay. :app may also remove a reply, under the same conditions: the review stays in place, and the advertiser cannot publish another one for that review.
 
 ## 10. Your public profile
 

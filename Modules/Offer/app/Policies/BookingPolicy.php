@@ -164,6 +164,21 @@ class BookingPolicy
     }
 
     /**
+     * Répondre publiquement à l'avis du client, modifier ou supprimer sa réponse (contrat
+     * 2026-12-29-repondre-publiquement-a-un-avis) : l'annonceur du séjour (sinon 404), un avis ni retiré ni encore caché
+     * (404 : il ne le lit pas), une réponse que l'équipe n'a pas retirée (sinon 403). Sans date limite, même en cas de blocage.
+     */
+    public function replyToReview(User $user, Booking $booking): Response
+    {
+        $review = $booking->offerReview;
+        if ((int) $booking->host_id !== (int) $user->getKey() || $review === null || ! $review->isRevealed()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $review->givenReply?->isRemoved() === true ? Response::deny(__('offer::review.reply.removed')) : Response::allow();
+    }
+
+    /**
      * Inviter le membre à donner son avis (décision 2026-11-22-inviter-avis-depuis-la-demande) : sur une de ses offres
      * (sinon 404), la demande terminée et le membre sans avis sur le logement (sinon 403).
      */

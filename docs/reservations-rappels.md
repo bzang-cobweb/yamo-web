@@ -40,6 +40,7 @@ Une visite ne donne pas lieu à un avis : ces invitations ne concernent que les 
 | **Invitation de l'annonceur** | quand l'annonceur la déclenche, depuis la page d'un séjour terminé dont le client n'a pas encore donné son avis, avant la date limite | le client | l'invitation à laisser un avis, avec le mot de l'annonceur s'il en a écrit un | la page de la réservation |
 | **Vous avez été noté** | quand l'annonceur note le client pour la première fois | le client | tant que le client n'a pas donné son avis, que l'annonceur l'a noté et qu'il lira la note une fois le sien donné ; ensuite, la note | la page de la réservation |
 | **Nouvel avis sur votre annonce** | quand le client donne son avis pour la première fois | l'annonceur | tant qu'il n'a pas noté le client, que l'avis est donné et qu'il le lira une fois le sien donné ; ensuite, la note | la page de la réservation |
+| **L'annonceur a répondu à votre avis** | quand l'annonceur publie sa [réponse](avis.md#répondre-à-un-avis) pour la première fois, par e-mail seulement | le client | que la réponse est publique, sous son avis | la page de la réservation |
 
 Les invitations automatiques ne partent pas pour un séjour terminé depuis plus d'une semaine : il n'y a pas de
 rattrapage. Le rappel des derniers jours ne part pas si le délai réglé est de 4 jours ou moins : il suivrait de trop près l'invitation.

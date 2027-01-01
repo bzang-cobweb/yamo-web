@@ -8,12 +8,13 @@ use Modules\Auth\Models\User;
 use Modules\Auth\Policies\Concerns\HasBeforeAbility;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 
 /**
  * Modération des avis dans le back-office (décision 2026-11-19-contrat-avis-offres) :
  * voir (`offer_reviews.view`), retirer et remettre (`offer_reviews.delete`), jamais
  * créer ni modifier ; les avis des annonceurs aussi (contrat
- * 2026-12-25-moderation-et-delai-des-avis). Dans l'app, un membre gère son avis par la règle `review` de
+ * 2026-12-25-moderation-et-delai-des-avis), et leurs réponses (contrat 2026-12-29-repondre-publiquement-a-un-avis). Dans l'app, un membre gère son avis par la règle `review` de
  * `OfferPolicy`.
  */
 class OfferReviewPolicy
@@ -34,7 +35,7 @@ class OfferReviewPolicy
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::VIEW_OFFER_REVIEWS);
     }
 
-    public function view(User $user, OfferReview|GuestReview $review): bool
+    public function view(User $user, OfferReview|GuestReview|OfferReviewReply $review): bool
     {
         return $this->viewAny($user);
     }
@@ -44,13 +45,13 @@ class OfferReviewPolicy
         return false;
     }
 
-    public function update(User $user, OfferReview|GuestReview $review): bool
+    public function update(User $user, OfferReview|GuestReview|OfferReviewReply $review): bool
     {
         return false;
     }
 
     /** Le retirer ou le remettre (contrat 2026-12-25-moderation-et-delai-des-avis) : l'équipe ne l'efface plus. */
-    public function delete(User $user, OfferReview|GuestReview $review): bool
+    public function delete(User $user, OfferReview|GuestReview|OfferReviewReply $review): bool
     {
         return Filament::isServing() && $user->hasPermissionTo(PermissionEnum::DELETE_OFFER_REVIEWS);
     }

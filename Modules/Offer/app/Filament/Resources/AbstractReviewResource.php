@@ -21,7 +21,7 @@ abstract class AbstractReviewResource extends AbstractOfferResource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->withRemoved()
-            ->with(['user', 'remover', 'booking' => fn ($booking) => $booking->with(['offer', 'user', 'host', 'givenOfferReview', 'givenGuestReview'])]);
+            ->with(['user', 'remover', ...(static::getModel() === OfferReview::class ? ['givenReply'] : []), 'booking' => fn ($booking) => $booking->with(['offer', 'user', 'host', 'givenOfferReview', 'givenGuestReview'])]);
     }
 
     public static function table(Table $table): Table

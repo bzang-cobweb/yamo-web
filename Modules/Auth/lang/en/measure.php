@@ -9,6 +9,7 @@ return [
         'offer_deactivated' => 'Listing deactivated',
         'offer_deleted' => 'Listing deleted',
         'review_removed' => 'Review removed',
+        'reply_removed' => 'Reply removed',
         'suspended' => 'Account suspended',
         'closed' => 'Account closed',
     ],
@@ -19,6 +20,8 @@ return [
         'offer_deleted_ended' => 'Restored',
         'review_removed' => 'Removed',
         'review_removed_ended' => 'Put back',
+        'reply_removed' => 'Removed',
+        'reply_removed_ended' => 'Put back',
         'suspended' => 'Suspended',
         'suspended_ended' => 'Reactivated',
         'closed' => 'Closed',
@@ -61,6 +64,7 @@ return [
     'promotion_lost_paused' => 'Its promotion, paused while your account is suspended, is lost.',
     'ended' => [
         'review_removed' => ['label' => 'Review put back', 'text' => 'Your review of :about counts again, just as you wrote it.'],
+        'reply_removed' => ['label' => 'Reply put back', 'text' => 'Your reply to the review of :about is visible again, just as you wrote it.'],
         'offer_deactivated' => ['label' => 'Listing reactivated', 'published' => 'Your listing “:title” is online again.', 'draft' => 'Your listing “:title” has been reactivated. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been reactivated. It is archived, as before.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Listing restored', 'draft' => 'Your listing “:title” has been restored. It is a draft: check it, then publish it.', 'archived' => 'Your listing “:title” has been restored. It is archived.', 'deactivated' => 'Your listing “:title” has been restored. It remains deactivated by the team.'],
@@ -151,10 +155,26 @@ return [
             'other' => "Every member agrees to follow Stay's rules of use.",
         ],
     ],
+    // Le fil d'une réponse à un avis, retirée (contrat 2026-12-29-repondre-publiquement-a-un-avis) ; `:about` : « Studio meublé ».
+    'reply' => [
+        'subject' => 'Your reply to the review of :about has been removed',
+        'alert' => "Reason: :reason.\n\n:rule\n\nIt is no longer visible below the review. You cannot publish another one for this review.\n\nIf you think this is a mistake, reply to us in the app, Messages tab.",
+        'removed' => "Your reply to the review of :about has been removed: “:reason”.\n\n:rule\n\nIt is no longer visible below the review. You cannot publish another one for this review.",
+        'note' => 'Message from the team: :note',
+        'contest' => 'If you think this is a mistake, reply here.',
+        'rules' => [
+            'behavior' => 'A reply stays respectful: no insults, threats or discrimination.',
+            'fraud' => 'A reply is not a way to deceive or to obtain money or an advantage.',
+            'inappropriate' => 'A reply contains nothing shocking or illegal, and no private information about the guest.',
+            'false_info' => 'A reply tells the facts as they happened, without inventing anything.',
+            'other' => 'Every member agrees to follow Stay\'s rules of use.',
+        ],
+    ],
     'confirm_deletion' => 'The account will be closed and its upcoming bookings cancelled.',
     'deactivated_offers' => 'Listings deactivated by the team',
     'deleted_offers' => 'Listings deleted by the team',
     'removed_reviews' => 'Reviews removed by the team',
+    'removed_replies' => 'Replies to a review removed by the team',
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_shows' => 'Stays and visits they did not come to',
     'no_accesses' => 'Guests who could not stay at their home, or visit it',

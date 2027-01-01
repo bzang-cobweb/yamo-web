@@ -48,6 +48,9 @@ final class ListItem
     /** The quoted message shown in full rather than on one line. */
     private bool $quoteFull = false;
 
+    /** @var array{title: string, text: string}|null */
+    private ?array $reply = null;
+
     /** A separate line below the subtitle (« Séjour · du 2 au 6 déc. »); `null`: none. */
     private ?string $detail = null;
 
@@ -217,6 +220,17 @@ final class ListItem
         $this->quoteFull = $full;
         $text = $text === null ? '' : trim((string) preg_replace('/\s+/u', ' ', $text));
         $this->quote = $text === '' ? null : Str::limit($text, $limit, '…');
+
+        return $this;
+    }
+
+    /**
+     * An answer to the quoted message, in full, set back below it: its title (« Réponse de l'annonceur · 3 janv. 2027 »)
+     * then its text (contract 2026-12-29-repondre-publiquement-a-un-avis). Only on a review card.
+     */
+    public function reply(string $title, string $text): self
+    {
+        $this->reply = ['title' => $title, 'text' => $text];
 
         return $this;
     }
@@ -733,6 +747,8 @@ final class ListItem
             'quote' => $this->quote,
             /** `true`: the whole quoted message, not just one line; absent otherwise. */
             ...($this->quoteFull ? ['quote_full' => true] : []),
+            /** The answer below the quoted message (`title`, `text`); absent: none. */
+            ...($this->reply === null ? [] : ['reply' => $this->reply]),
             /** Favorite heart: filled if `active`; `remove` is sent by the filled heart, `list` opened by the empty one; `null`: no heart. */
             'favorite' => $this->favoriteRemove === null ? null : [
                 'active' => (bool) $this->favoriteActive,

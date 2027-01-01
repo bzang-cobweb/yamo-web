@@ -167,7 +167,9 @@ abstract class Form
      * A review to read, under the header (decision 2026-12-10-avis-lecture-carte): the stars and the rating, the date,
      * then the full text in italics, like a review card; `null` by default: none.
      *
-     * @return array{rating: float, date: string|null, text: string|null}|null
+     * `reply`: an answer to it, set back below (contract 2026-12-29-repondre-publiquement-a-un-avis); absent or `null`: none.
+     *
+     * @return array{rating: float, date: string|null, text: string|null, reply?: array{title: string, text: string}|null}|null
      */
     public function review(): ?array
     {

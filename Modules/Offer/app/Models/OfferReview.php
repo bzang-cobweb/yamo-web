@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Modules\Auth\Models\User;
 use Modules\Offer\Database\Factories\OfferReviewFactory;
@@ -23,6 +24,8 @@ use Modules\Offer\Models\Concerns\IsModeratedReview;
  * @property string $comment
  * @property-read Offer $offer
  * @property-read User $user
+ * @property-read OfferReviewReply|null $reply
+ * @property-read OfferReviewReply|null $givenReply
  */
 #[Fillable(['user_id', 'booking_id', 'rating', 'comment'])]
 #[UseFactory(OfferReviewFactory::class)]
@@ -83,5 +86,25 @@ class OfferReview extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    /**
+     * La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+     *
+     * @return HasOne<OfferReviewReply, $this>
+     */
+    public function reply(): HasOne
+    {
+        return $this->hasOne(OfferReviewReply::class);
+    }
+
+    /**
+     * La même, même retirée par l'équipe.
+     *
+     * @return HasOne<OfferReviewReply, $this>
+     */
+    public function givenReply(): HasOne
+    {
+        return $this->hasOne(OfferReviewReply::class)->withRemoved();
     }
 }

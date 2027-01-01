@@ -11,6 +11,7 @@ use Modules\Offer\Filament\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 
 /** Un avis en entier, son séjour, et l'avis de l'autre sur ce séjour ; les mêmes blocs sur la fiche d'une réservation. */
 abstract class ReviewInfolist
@@ -27,6 +28,7 @@ abstract class ReviewInfolist
                     ->columns(2)
                     ->schema([
                         ...self::entries('own', $own),
+                        ...self::replyEntries('own', $own),
                         TextEntry::make('own_booking')
                             ->label(__('offer::review.resource.booking'))
                             ->state(fn (OfferReview|GuestReview $record): ?string => $record->booking === null ? null : trim($record->booking->reference.' · '.$record->booking->offerTitle(app()->getLocale()).' · '.$record->booking->period(app()->getLocale()), ' ·'))
@@ -35,7 +37,7 @@ abstract class ReviewInfolist
                     ]),
                 Section::make(__('offer::review.resource.other'))
                     ->columns(2)
-                    ->schema(self::entries('other', $other)),
+                    ->schema([...self::entries('other', $other), ...self::replyEntries('other', $other)]),
             ]);
     }
 
@@ -52,8 +54,56 @@ abstract class ReviewInfolist
             ->headerActions([
                 ReviewActions::remove($review, $key.'RemoveReview'),
                 ReviewActions::restore($review, $key.'RestoreReview'),
+                ...($owner ? [] : ReviewActions::ofReply(fn (Booking $record): ?OfferReviewReply => $review($record) === null ? null : ReviewTable::reply($review($record)))),
             ])
-            ->schema(self::entries($key, $review));
+            ->schema([
+                ...self::entries($key, $review),
+                ...($owner ? [] : self::replyEntries($key, $review)),
+            ]);
+    }
+
+    /**
+     * La réponse de l'annonceur à l'avis d'un client, s'il y en a une ; retirée : quand, par qui, pourquoi.
+     *
+     * @param  Closure(mixed): (OfferReview|GuestReview|null)  $review
+     * @return list<TextEntry>
+     */
+    private static function replyEntries(string $key, Closure $review): array
+    {
+        $reply = function (mixed $record) use ($review): ?OfferReviewReply {
+            $of = $review($record);
+
+            return $of === null ? null : ReviewTable::reply($of);
+        };
+        $removed = fn (mixed $record): bool => $reply($record)?->isRemoved() === true;
+
+        return [
+            TextEntry::make($key.'_reply')
+                ->label(__('offer::review.resource.reply'))
+                ->state(fn (mixed $record): ?string => $reply($record)?->comment)
+                ->helperText(fn (mixed $record): ?string => $reply($record)?->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll'))
+                ->visible(fn (mixed $record): bool => $reply($record) !== null)
+                ->columnSpanFull(),
+            TextEntry::make($key.'_reply_removed_at')
+                ->label(__('offer::review.resource.reply_was_removed'))
+                ->state(fn (mixed $record): mixed => $reply($record)?->removed_at)
+                ->dateTime()
+                ->visible($removed),
+            TextEntry::make($key.'_reply_removed_by')
+                ->label(__('offer::review.resource.removed_by'))
+                ->state(fn (mixed $record): ?string => $reply($record)?->remover?->getFilamentName())
+                ->placeholder('—')
+                ->visible($removed),
+            TextEntry::make($key.'_reply_reason')
+                ->label(__('offer::review.resource.reason'))
+                ->state(fn (mixed $record): ?string => $reply($record)?->removal_reason?->label())
+                ->visible($removed),
+            TextEntry::make($key.'_reply_note')
+                ->label(__('offer::review.resource.note'))
+                ->state(fn (mixed $record): ?string => $reply($record)?->removal_note)
+                ->placeholder('—')
+                ->visible($removed),
+        ];
     }
 
     private static function heading(bool $owner): string

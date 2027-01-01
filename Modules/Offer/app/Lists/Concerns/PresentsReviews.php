@@ -31,12 +31,18 @@ trait PresentsReviews
         $viewer = $this->user instanceof User ? $this->user : null;
         $actor = $author instanceof User ? ActorData::forNotification($author, $viewer, initials: false) : null;
 
-        return ListItem::make($review->getKey(), (string) ($actor['name'] ?? $author?->display_name ?? ''))
+        $item = ListItem::make($review->getKey(), (string) ($actor['name'] ?? $author?->display_name ?? ''))
             ->avatar($actor['photo'] ?? null, '', inline: true)
             ->date($review->created_at?->toIso8601String())
             // En entier : l'avis n'ouvre rien, il ne se lirait nulle part ailleurs (décision 2026-12-29-avis-en-entier).
             ->quote($review->comment, 1000, full: true)
             ->rating($review->rating, 1)
             ->reviewLayout();
+        // La réponse de l'annonceur, sous l'avis d'un client seulement (contrat 2026-12-29-repondre-publiquement-a-un-avis) ;
+        // les listes qui la montrent la chargent avec `reply`.
+        $reply = $review instanceof OfferReview ? $review->reply : null;
+        $locale = $viewer?->preferredLocale() ?? app()->getLocale();
+
+        return $reply === null ? $item : $item->reply($reply->heading($locale), (string) $reply->comment);
     }
 }

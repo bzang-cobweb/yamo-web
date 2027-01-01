@@ -71,6 +71,23 @@ jamais ne peut donc pas retenir indéfiniment les avis sur son offre.
 | Où il se lit | la fiche de l'offre, quand elle est publiée et n'est pas une vente (nombre, moyenne, derniers avis), la liste de ses avis, la note de l'offre sur les cartes et pour le tri, la note comme annonceur sur la page de l'annonceur | la note comme voyageur sur la page du client, et dans le résumé du client que l'annonceur lit en répondant à une demande |
 | Avant | seul son auteur le lit | seul son auteur la lit |
 
+## Répondre à un avis
+
+Une fois l'avis d'un client public, l'**annonceur** du séjour peut y répondre publiquement : pour remercier, expliquer ou dire ce qui a
+changé. Le client ne répond pas à la note de l'annonceur, et la conversation ne continue pas sous l'avis.
+
+| | |
+|---|---|
+| Combien | une réponse par avis, 500 caractères au plus |
+| Quand | dès que l'avis est public, sans date limite, quel que soit l'état de l'annonce ; il la modifie ou la supprime quand il veut |
+| Où l'écrire | l'avis reçu, ouvert depuis « Avis reçus » ou la page de la réservation : « Votre réponse », sous l'avis |
+| Où elle se lit | sous l'avis, « Réponse de l'annonceur » et sa date : la liste des avis de l'annonce, les avis sur la page de l'annonceur, et l'avis ouvert par le client |
+| Où elle ne se lit pas | l'aperçu des avis sur la page de l'annonce, les cartes de « Avis donnés » et « Avis reçus » |
+| Qui est prévenu | le client, par e-mail seulement, selon ses réglages ; une seule fois, à la première publication ; pas si l'un des deux a bloqué l'autre |
+| Effet | aucun sur la note, l'ordre ni la recherche |
+
+La réponse suit son avis : retiré par l'équipe, il la cache ; remis, elle revient ; supprimé par le client, elle est supprimée.
+
 ## Quand l'équipe retire un avis
 
 L'équipe retire un avis insultant, faux ou qui révèle une information privée, **jamais parce qu'il est négatif**. Elle retire de la même
@@ -82,6 +99,10 @@ façon l'avis d'un client et celui d'un annonceur, avec un motif obligatoire et 
 | Son auteur | est prévenu par e-mail, quels que soient ses réglages, et par SMS selon ses réglages ; un fil « Avis retiré » s'ouvre dans ses messages, avec le motif, où il peut répondre. Sur la page de la réservation, « Votre avis » dit « Retiré par l'équipe Stay » et ouvre ce fil. Il ne peut pas en donner un autre pour ce séjour |
 | L'autre membre | n'est pas prévenu, ne voit plus l'avis retiré, et garde le sien. Rien ne se rouvre : si les deux avis étaient donnés, le sien reste figé |
 | « Remettre » | annule un retrait fait par erreur : l'avis et la note reviennent tels quels, et l'auteur l'apprend dans le même fil |
+
+Elle peut aussi retirer **la réponse seule** (« Retirer la réponse », « Remettre la réponse »), aux mêmes endroits et avec les mêmes
+droits : l'avis ne change pas. L'annonceur l'apprend par e-mail et dans un fil « Réponse retirée », où il peut répondre ; l'avis ouvert dit
+« Retirée par l'équipe Stay », et il ne peut pas en publier une autre pour cet avis.
 
 Un compte supprimé ne reçoit rien ; un compte suspendu lit le fil à son retour.
 

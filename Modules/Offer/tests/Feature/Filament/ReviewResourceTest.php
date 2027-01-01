@@ -13,6 +13,8 @@ use Modules\Auth\Tests\Feature\Filament\AuthFilamentTestCase;
 use Modules\Location\Models\Country;
 use Modules\Offer\Filament\Resources\BookingResource\Pages\ViewBooking;
 use Modules\Offer\Filament\Resources\GuestReviewResource;
+use Modules\Offer\Filament\Resources\OfferResource\Pages\EditOffer;
+use Modules\Offer\Filament\Resources\OfferResource\RelationManagers\ReviewsRelationManager;
 use Modules\Offer\Filament\Resources\OfferReviewResource;
 use Modules\Offer\Filament\Resources\ReviewResource\Pages\ListGuestReviews;
 use Modules\Offer\Filament\Resources\ReviewResource\Pages\ListOfferReviews;
@@ -20,6 +22,7 @@ use Modules\Offer\Filament\Resources\ReviewResource\Pages\ViewGuestReview;
 use Modules\Offer\Filament\Resources\ReviewResource\Pages\ViewOfferReview;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 
 /** La page « Avis » du back-office (contrat 2026-12-25-moderation-et-delai-des-avis). */
 class ReviewResourceTest extends AuthFilamentTestCase
@@ -131,5 +134,36 @@ class ReviewResourceTest extends AuthFilamentTestCase
         // Sans le droit de voir les avis : pas de blocs.
         $this->actingAsUserWith(PermissionEnum::VIEW_OFFERS);
         Livewire::test(ViewBooking::class, ['record' => $review->booking_id])->assertDontSee('Avis du client');
+    }
+
+    public function test_the_reply_is_removed_then_put_back_from_the_three_places(): void
+    {
+        $this->admin();
+        $review = OfferReview::factory()->create(['comment' => 'Avis du client']);
+        $reply = OfferReviewReply::query()->create(['offer_review_id' => $review->getKey(), 'user_id' => $review->booking->host_id, 'comment' => 'Merci de votre visite']);
+        $removed = fn (): bool => OfferReviewReply::query()->withRemoved()->find($reply->getKey())->isRemoved();
+
+        // La page « Avis ».
+        $page = fn () => Livewire::test(ViewOfferReview::class, ['record' => $review->getKey()]);
+        $page()->assertSee('Merci de votre visite')->callAction('removeReply', ['reason' => null])->assertHasFormErrors(['reason' => 'required']);
+        $page()->assertActionHidden('replyMessages')->callAction('removeReply', ['reason' => 'behavior', 'note' => 'Propos blessants.'])->assertHasNoFormErrors()
+            ->assertActionHidden('removeReply')->assertActionVisible('restoreReply')->assertActionVisible('replyMessages')->assertActionVisible('removeReview');
+        $this->assertTrue($removed());
+        $page()->assertSee('Propos blessants.')->callAction('restoreReply');
+        $this->assertFalse($removed());
+
+        // L'onglet « Avis » de l'annonce, puis la liste.
+        Livewire::test(ReviewsRelationManager::class, ['ownerRecord' => $review->booking->offer, 'pageClass' => EditOffer::class])->assertSee('Merci de votre visite')
+            ->callAction(TestAction::make('removeReply')->table($review), ['reason' => 'behavior'])->assertHasNoFormErrors();
+        $this->assertTrue($removed());
+        Livewire::test(ListOfferReviews::class)->assertSee('Réponse retirée')->callAction(TestAction::make('restoreReply')->table($review));
+        $this->assertFalse($removed());
+
+        // La fiche de la réservation.
+        Livewire::test(ViewBooking::class, ['record' => $review->booking_id])->assertSee('Merci de votre visite')
+            ->callAction(TestAction::make('removeReply')->schemaComponent('guestReview', 'infolist'), ['reason' => 'behavior'])->assertHasNoFormErrors();
+        $this->assertTrue($removed());
+        $this->assertSame(1, OfferReview::query()->count());
+        $this->get(UserResource::getUrl('edit', ['record' => $reply->user_id]))->assertOk()->assertSee("Réponses à un avis retirées par l'équipe");
     }
 }

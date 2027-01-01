@@ -29,6 +29,24 @@ return [
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Beide Bewertungen sind abgegeben: sie können nicht mehr geändert werden.',
     'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',
+    // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+    'reply' => [
+        'heading' => 'Antwort des Anbieters',
+        'mine' => 'Ihre Antwort',
+        'placeholder' => 'Bedanken Sie sich, erklären Sie…',
+        'help' => 'Öffentlich: Alle können sie unter der Bewertung lesen.',
+        'publish' => 'Antwort veröffentlichen',
+        'save' => 'Speichern',
+        'published' => 'Ihre Antwort ist veröffentlicht.',
+        'saved' => 'Ihre Antwort ist geändert.',
+        'delete' => 'Antwort löschen',
+        'delete_confirm' => 'Ihre Antwort auf diese Bewertung löschen?',
+        'deleted' => 'Ihre Antwort ist gelöscht.',
+        'removed' => 'Ihre Antwort wurde vom Team entfernt: Sie können keine weitere veröffentlichen.',
+        'removed_by_team' => 'Vom Stay-Team entfernt',
+        // Au client, par e-mail.
+        'notify' => ['subject' => ':author hat auf Ihre Bewertung zu „:offer“ geantwortet', 'body' => ':author hat auf Ihre Bewertung zu „:offer“ (:period) geantwortet. Die Antwort steht öffentlich unter Ihrer Bewertung.'],
+    ],
     'resource' => [
         'singular' => 'Bewertung',
         'plural' => 'Bewertungen',
@@ -66,6 +84,16 @@ return [
         'restored_done' => 'Bewertung wiederhergestellt.',
         'removed_at' => 'Entfernt am',
         'removed_by' => 'Entfernt von',
+        // La réponse de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+        'reply' => 'Antwort des Anbieters',
+        'reply_was_removed' => 'Antwort entfernt',
+        'reply_messages' => 'Nachrichten zur Antwort',
+        'reply_remove' => 'Antwort entfernen',
+        'reply_remove_help' => 'Für eine beleidigende oder falsche Antwort oder eine, die private Informationen preisgibt. Die Bewertung bleibt bestehen. Die Antwort wird nicht mehr angezeigt; der Anbieter wird informiert und kann keine weitere veröffentlichen.',
+        'reply_removed_done' => 'Antwort entfernt.',
+        'reply_restore' => 'Antwort wiederherstellen',
+        'reply_restore_help' => 'Die Antwort kehrt unverändert zurück, und der Anbieter wird informiert.',
+        'reply_restored_done' => 'Antwort wiederhergestellt.',
     ],
     // Le formulaire : l'avis de l'autre déjà donné, à l'aveugle (décision 2026-12-09-avis-formulaire-note).
     'other_given' => 'Der Anbieter hat seine Bewertung bereits abgegeben: Sie lesen sie, sobald Ihre gesendet ist.',

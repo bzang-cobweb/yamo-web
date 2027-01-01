@@ -218,7 +218,9 @@ abstract class UserForm
         $warnings = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::WARNING)->count();
         // Supprimées par l'équipe, pas encore restaurées.
         $deleted = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::OFFER_DELETED)->whereNull('ended_at')->count();
-        $reviews = fn (?User $record): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', MemberMeasure::REVIEW_REMOVED)->whereNull('ended_at')->count();
+        $removed = fn (?User $record, string $kind): int => $record === null ? 0 : MemberMeasure::query()->where('user_id', $record->getKey())->where('kind', $kind)->whereNull('ended_at')->count();
+        $reviews = fn (?User $record): int => $removed($record, MemberMeasure::REVIEW_REMOVED);
+        $replies = fn (?User $record): int => $removed($record, MemberMeasure::REPLY_REMOVED);
         $deactivated = fn (?User $record): int => $record === null || ! app()->bound(MemberModeration::class) ? 0 : app(MemberModeration::class)->deactivatedOffersCount($record);
         $noStays = fn (?User $record): array => $record === null || ! app()->bound(MemberModeration::class) ? [] : app(MemberModeration::class)->noStayCounts($record);
         $anyNoStay = fn (?User $record): bool => collect($noStays($record))->flatten(1)->sum('total') > 0;
@@ -228,7 +230,7 @@ abstract class UserForm
             ->implode(' · ');
 
         return Tab::make(__('auth::measure.admin.tab'))
-            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) + $reviews($record) > 0 || $anyNoStay($record) || $record?->isClosed() === true))
+            ->visible(fn (Page $livewire, ?User $record): bool => ! $livewire instanceof CreateRecord && ($warnings($record) + $deactivated($record) + $deleted($record) + $reviews($record) + $replies($record) > 0 || $anyNoStay($record) || $record?->isClosed() === true))
             ->schema([
                 TextEntry::make('measure_warnings')
                     ->label(__('auth::measure.admin.warnings'))
@@ -242,6 +244,9 @@ abstract class UserForm
                 TextEntry::make('measure_removed_reviews')
                     ->label(__('auth::measure.removed_reviews'))
                     ->state(fn (?User $record): int => $reviews($record)),
+                TextEntry::make('measure_removed_replies')
+                    ->label(__('auth::measure.removed_replies'))
+                    ->state(fn (?User $record): int => $replies($record)),
                 TextEntry::make('measure_no_shows')
                     ->label(__('auth::measure.no_shows'))
                     ->state(fn (?User $record): string => $noStayLine($record, 'absent')),

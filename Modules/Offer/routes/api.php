@@ -14,6 +14,7 @@ use Modules\Offer\Http\Controllers\Api\OfferFavoriteController;
 use Modules\Offer\Http\Controllers\Api\OfferMessageController;
 use Modules\Offer\Http\Controllers\Api\OfferReportController;
 use Modules\Offer\Http\Controllers\Api\OfferReviewController;
+use Modules\Offer\Http\Controllers\Api\ReviewReplyController;
 use Modules\Offer\Http\Controllers\Api\WishlistController;
 use Modules\Offer\Http\Middleware\RequireOfferDomain;
 use Modules\Offer\Models\Offer;
@@ -114,6 +115,9 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/booki
     // Son avis sur le logement pour ce séjour (décision 2026-12-07-avis-par-sejour).
     Route::put('{booking}/review', [OfferReviewController::class, 'saveForBooking'])->can('review', 'booking')->middleware('throttle:20,1')->name('review.save');
     Route::put('{booking}/guest-review', [BookingController::class, 'reviewGuest'])->can('reviewGuest', 'booking')->middleware('throttle:20,1')->name('guest-review.save');
+    // Répondre publiquement à l'avis du client (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+    Route::put('{booking}/review-reply', [ReviewReplyController::class, 'save'])->can('replyToReview', 'booking')->middleware('throttle:20,1')->name('review-reply.save');
+    Route::delete('{booking}/review-reply', [ReviewReplyController::class, 'destroy'])->can('replyToReview', 'booking')->middleware('throttle:20,1')->name('review-reply.destroy');
     // Afficher ou masquer l'adresse du logement au demandeur (décision 2026-11-21-afficher-adresse).
     Route::post('{booking}/address/show', [BookingController::class, 'showAddress'])->can('manageAddress', 'booking')->name('address.show');
     Route::post('{booking}/address/hide', [BookingController::class, 'hideAddress'])->can('manageAddress', 'booking')->name('address.hide');

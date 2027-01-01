@@ -9,6 +9,7 @@ return [
         'offer_deactivated' => 'Annonce désactivée',
         'offer_deleted' => 'Annonce supprimée',
         'review_removed' => 'Avis retiré',
+        'reply_removed' => 'Réponse retirée',
         'suspended' => 'Compte suspendu',
         'closed' => 'Compte fermé',
     ],
@@ -19,6 +20,8 @@ return [
         'offer_deleted_ended' => 'Restaurée',
         'review_removed' => 'Retiré',
         'review_removed_ended' => 'Remis',
+        'reply_removed' => 'Retirée',
+        'reply_removed_ended' => 'Remise',
         'suspended' => 'Suspendu',
         'suspended_ended' => 'Réactivé',
         'closed' => 'Fermé',
@@ -64,6 +67,7 @@ return [
     // La fin d'une mesure.
     'ended' => [
         'review_removed' => ['label' => 'Avis remis', 'text' => "Votre avis sur :about est de nouveau pris en compte, tel que vous l'aviez écrit."],
+        'reply_removed' => ['label' => 'Réponse remise', 'text' => 'Votre réponse à l\'avis sur :about est de nouveau visible, telle que vous l\'aviez écrite.'],
         'offer_deactivated' => ['label' => 'Annonce réactivée', 'published' => 'Votre annonce « :title » est de nouveau en ligne.', 'draft' => 'Votre annonce « :title » a été réactivée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été réactivée. Elle est archivée, comme avant.'],
         // Restaurée par l'équipe : son nouveau statut.
         'offer_deleted' => ['label' => 'Annonce restaurée', 'draft' => 'Votre annonce « :title » a été restaurée. Elle est en brouillon : vérifiez-la, puis publiez-la.', 'archived' => 'Votre annonce « :title » a été restaurée. Elle est archivée.', 'deactivated' => "Votre annonce « :title » a été restaurée. Elle reste désactivée par l'équipe."],
@@ -156,10 +160,26 @@ return [
             'other' => "Chaque membre s'engage à respecter les règles d'utilisation de Stay.",
         ],
     ],
+    // Le fil d'une réponse à un avis, retirée (contrat 2026-12-29-repondre-publiquement-a-un-avis) ; `:about` : « Studio meublé ».
+    'reply' => [
+        'subject' => 'Votre réponse à l\'avis sur :about a été retirée',
+        'alert' => "Motif : :reason.\n\n:rule\n\nElle n'est plus visible sous l'avis. Vous ne pouvez pas en publier une autre pour cet avis.\n\nSi vous pensez qu'il s'agit d'une erreur, répondez-nous dans l'app, onglet Messages.",
+        'removed' => "Votre réponse à l'avis sur :about a été retirée : « :reason ».\n\n:rule\n\nElle n'est plus visible sous l'avis. Vous ne pouvez pas en publier une autre pour cet avis.",
+        'note' => 'Message de l\'équipe : :note',
+        'contest' => 'Si vous pensez qu\'il s\'agit d\'une erreur, répondez ici.',
+        'rules' => [
+            'behavior' => 'Une réponse reste respectueuse : pas d\'insultes, de menaces ni de discrimination.',
+            'fraud' => 'Une réponse ne sert pas à tromper ni à obtenir de l\'argent ou un avantage.',
+            'inappropriate' => 'Une réponse ne contient ni propos choquant ou illégal, ni information privée sur le client.',
+            'false_info' => 'Une réponse dit les faits tels qu\'ils se sont passés, sans rien inventer.',
+            'other' => 'Chaque membre s\'engage à respecter les règles d\'utilisation de Stay.',
+        ],
+    ],
     'confirm_deletion' => 'Le compte sera fermé et ses réservations à venir annulées.',
     'deactivated_offers' => 'Annonces désactivées par l\'équipe',
     'deleted_offers' => "Annonces supprimées par l'équipe",
     'removed_reviews' => "Avis retirés par l'équipe",
+    'removed_replies' => 'Réponses à un avis retirées par l\'équipe',
     // Hors séjours rétablis par l'équipe (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu).
     'no_shows' => 'Séjours et visites où il n\'est pas venu',
     'no_accesses' => 'Clients qui n\'ont pas pu séjourner chez lui, ou visiter',

@@ -5,14 +5,18 @@ namespace Modules\Offer\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
+use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
+use Bza\Form\Support\FormAction;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\ReviewPanel;
 
@@ -58,7 +62,7 @@ class ReviewShowForm extends Form
     public function forRecord(string $key): static
     {
         [$bookingKey, $view] = array_pad(explode('.', $key, 2), 2, null);
-        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer', 'host', 'user', 'offerReview', 'guestReview', 'givenOfferReview', 'givenGuestReview'])->find((int) $bookingKey) : null;
+        $booking = ctype_digit((string) $bookingKey) ? Booking::query()->with(['offer', 'host', 'user', 'offerReview.givenReply', 'guestReview', 'givenOfferReview', 'givenGuestReview'])->find((int) $bookingKey) : null;
         if ($booking === null || ! $this->user instanceof User || ! in_array($view, [self::GIVEN, self::RECEIVED], true)) {
             abort(404);
         }
@@ -81,10 +85,57 @@ class ReviewShowForm extends Form
         return $this;
     }
 
-    /** Pas de champs : l'avis se lit comme une carte (`review()`, décision 2026-12-10-avis-lecture-carte). */
+    /**
+     * L'avis se lit comme une carte (`review()`, décision 2026-12-10-avis-lecture-carte). L'annonceur, sous l'avis d'un client :
+     * sa réponse publique, à écrire ou à modifier (contrat 2026-12-29-repondre-publiquement-a-un-avis).
+     */
     public function fields(): array
     {
-        return [];
+        if (! $this->replies()) {
+            return [];
+        }
+
+        return [
+            Field::textarea('reply')
+                ->label(__('offer::review.reply.mine'))
+                ->placeholder(__('offer::review.reply.placeholder'))
+                ->help(__('offer::review.reply.help'))
+                ->default($this->reply()?->comment)
+                ->required()
+                ->maxLength(OfferReviewReply::COMMENT_MAX_LENGTH),
+        ];
+    }
+
+    /** Lit-il ici l'avis d'un client auquel il peut répondre, ou dont il peut changer la réponse ? */
+    private function replies(): bool
+    {
+        return $this->author !== null && $this->review instanceof OfferReview
+            && Gate::forUser($this->user)->allows('replyToReview', $this->booking);
+    }
+
+    private function reply(): ?OfferReviewReply
+    {
+        return $this->review instanceof OfferReview ? $this->review->givenReply : null;
+    }
+
+    /**
+     * La réponse sous l'avis : à lire pour le client ; pour l'annonceur, dans le champ, sauf retirée par l'équipe.
+     *
+     * @return array{title: string, text: string}|null
+     */
+    private function shownReply(): ?array
+    {
+        $reply = $this->reply();
+        // Son avis caché de nouveau (délai allongé, séjour rétabli) : sa réponse aussi.
+        if ($reply === null || $this->replies() || ! $this->review->isRevealed()) {
+            return null;
+        }
+        if (! $reply->isRemoved()) {
+            return ['title' => $reply->heading(app()->getLocale()), 'text' => (string) $reply->comment];
+        }
+
+        // Retirée : son auteur seul l'apprend.
+        return $this->author === null ? null : ['title' => (string) __('offer::review.reply.mine'), 'text' => (string) __('offer::review.reply.removed_by_team')];
     }
 
     /** Les étoiles et la note, la date, puis le texte en entier, en italique (décision 2026-12-10-avis-lecture-carte). */
@@ -99,6 +150,7 @@ class ReviewShowForm extends Form
             'rating' => round((float) $this->review->rating, 1),
             'date' => DisplayTime::date($this->review->created_at, 'll', app()->getLocale()),
             'text' => $text === '' ? null : $text,
+            'reply' => $this->shownReply(),
         ];
     }
 
@@ -178,18 +230,45 @@ class ReviewShowForm extends Form
         return true;
     }
 
+    /** À lire seulement (le client, son propre avis, une réponse retirée) : pas de bouton. */
     public function hidesSubmit(): bool
     {
-        return true;
+        return ! $this->replies();
     }
 
     public function submitLabel(): string
     {
-        return '';
+        return $this->replies() ? (string) __('offer::review.reply.'.($this->reply() === null ? 'publish' : 'save')) : '';
     }
 
     public function submission(): Submission
     {
-        return Submission::toRoute('api.v1.auth.me', SuccessAction::BACK, '');
+        // À lire seulement : rien à envoyer, le bouton est caché.
+        if (! $this->replies()) {
+            return Submission::toRoute('api.v1.auth.me', SuccessAction::BACK, '');
+        }
+
+        return Submission::toRoute(
+            'api.v1.bookings.review-reply.save',
+            SuccessAction::BACK,
+            (string) __('offer::review.reply.'.($this->reply() === null ? 'published' : 'saved')),
+            parameters: ['booking' => $this->booking->getKey()],
+        );
+    }
+
+    /** « Supprimer la réponse », en rouge, sous le bouton, après confirmation. */
+    public function afterSubmit(): array
+    {
+        if (! $this->replies() || $this->reply() === null) {
+            return [];
+        }
+
+        return [
+            FormAction::link((string) __('offer::review.reply.delete'))
+                ->key('delete-reply')
+                ->confirm((string) __('offer::review.reply.delete_confirm'))
+                ->destructive()
+                ->submission(Submission::toRoute('api.v1.bookings.review-reply.destroy', SuccessAction::BACK, (string) __('offer::review.reply.deleted'), destructive: true, parameters: ['booking' => $this->booking->getKey()])),
+        ];
     }
 }

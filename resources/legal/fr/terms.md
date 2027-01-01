@@ -135,7 +135,9 @@ Vos avis doivent être sincères et porter sur votre propre expérience. Ils ne 
 
 Le client et l'annonceur ont chacun un délai après la fin du séjour pour donner leur avis et le modifier. La date limite est indiquée dans le formulaire. Votre avis devient public quand l'autre membre a donné le sien ; aucun des deux ne peut alors plus être modifié. S'il ne le donne pas, le vôtre devient public une fois la date limite passée.
 
-:app peut retirer un avis qui ne respecte pas ces règles, jamais parce qu'il est négatif. Vous en êtes alors prévenu, avec le motif, et vous pouvez répondre dans vos messages. Un avis retiré ne compte plus dans les notes, et vous ne pouvez pas en donner un autre pour le même séjour.
+Une fois l'avis d'un client public, l'annonceur peut y répondre publiquement, avec une seule réponse par avis. Sa réponse s'affiche sous l'avis et suit les mêmes règles ; il peut la modifier ou la supprimer à tout moment.
+
+:app peut retirer un avis qui ne respecte pas ces règles, jamais parce qu'il est négatif. Vous en êtes alors prévenu, avec le motif, et vous pouvez répondre dans vos messages. Un avis retiré ne compte plus dans les notes, et vous ne pouvez pas en donner un autre pour le même séjour. :app peut aussi retirer une réponse, dans les mêmes conditions : l'avis reste en place, et l'annonceur ne peut pas en publier une autre pour cet avis.
 
 ## 10. Votre profil public
 
