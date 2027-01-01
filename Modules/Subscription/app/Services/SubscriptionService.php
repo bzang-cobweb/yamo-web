@@ -211,7 +211,7 @@ class SubscriptionService
         }
 
         return SubscriptionPack::query()->where('type', $type)->where('user_id', $target->packHolderId())->where('country_id', $countryId)
-            ->where(fn (Builder $query) => $query->whereDate('expires_at', '>=', today())->orWhereNull('expires_at'))
+            ->where(fn (Builder $query) => $query->running()->orWhereNull('expires_at'))
             ->withMembersCount()->oldest('id')->get()
             ->filter(fn (SubscriptionPack $pack): bool => $pack->isRunning() || $pack->awaitsPayment())->values();
     }

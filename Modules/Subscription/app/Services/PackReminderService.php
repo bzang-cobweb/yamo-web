@@ -31,20 +31,22 @@ final class PackReminderService
     /** Un matin manqué se rattrape pendant 7 jours ; au-delà, le message n'apprend plus rien. */
     public const CATCH_UP_DAYS = 7;
 
-    public function run(): int
+    /** @param  int|null  $hour  seulement les packs des pays où il est cette heure ; `null`, tous */
+    public function run(?int $hour = null): int
     {
-        return $this->each(PackReminder::ENDING, SubscriptionPack::query()
+        return $this->each(PackReminder::ENDING, SubscriptionPack::query()->atLocalHour($hour)
             // Le dernier jour a son message : pas les deux le même matin.
-            ->whereDate('expires_at', '>', today())
-            ->whereDate('expires_at', '<=', today()->addDays(Setting::packEndingDays())))
-            + $this->each(PackReminder::LAST_DAY, SubscriptionPack::query()->whereDate('expires_at', today()))
-            + $this->each(PackReminder::PAYMENT, SubscriptionPack::query()
+            ->whereRaw('date(expires_at) > '.SubscriptionPack::localTodaySql())
+            ->whereRaw('date(expires_at) <= '.SubscriptionPack::localTodaySql(fn (Carbon $today): Carbon => $today->addDays(Setting::packEndingDays()))))
+            + $this->each(PackReminder::LAST_DAY, SubscriptionPack::query()->atLocalHour($hour)->whereRaw('date(expires_at) = '.SubscriptionPack::localTodaySql()))
+            + $this->each(PackReminder::PAYMENT, SubscriptionPack::query()->atLocalHour($hour)
                 ->whereNull('expires_at')
                 ->whereHas('subscriptions', fn (Builder $purchase) => $purchase
                     ->where('status', SubscriptionStatusEnum::PENDING)
                     ->whereNull('payment_reminded_at')
-                    ->whereDate('created_at', '<=', today()->subDays(self::UNPAID_DAYS))
-                    ->whereDate('created_at', '>=', today()->subDays(self::UNPAID_DAYS + self::CATCH_UP_DAYS))));
+                    // Demandé il y a 3 à 10 jours, en jours du pays du pack.
+                    ->whereRaw('created_at < '.SubscriptionPack::localMidnightSql(fn (Carbon $today): Carbon => $today->subDays(self::UNPAID_DAYS - 1)))
+                    ->whereRaw('created_at >= '.SubscriptionPack::localMidnightSql(fn (Carbon $today): Carbon => $today->subDays(self::UNPAID_DAYS + self::CATCH_UP_DAYS)))));
     }
 
     /**
@@ -56,8 +58,8 @@ final class PackReminderService
         $event = match (true) {
             // Pas encore démarré, ou fini : seulement s'il attend un paiement.
             ! $pack->isRunning() => $pack->pendingSubscription() !== null ? PackReminder::PAYMENT : null,
-            $pack->expires_at->isToday() => PackReminder::LAST_DAY,
-            $pack->pendingSubscription() !== null || $pack->canExtendDisplay() || $pack->expires_at->lte(today()->addDays(Setting::packEndingDays())) => PackReminder::ENDING,
+            $pack->expires_at->isSameDay($pack->localToday()) => PackReminder::LAST_DAY,
+            $pack->pendingSubscription() !== null || $pack->canExtendDisplay() || $pack->expires_at->lte($pack->localToday()->addDays(Setting::packEndingDays())) => PackReminder::ENDING,
             default => null,
         };
 
@@ -79,7 +81,9 @@ final class PackReminderService
     /** Déjà rappelé aujourd'hui, par le matin ou par l'équipe (« un rappel par jour et par pack maximum »). */
     public function remindedToday(SubscriptionPack $pack): bool
     {
-        return $this->lastSentAt($pack)?->isToday() === true;
+        $last = $this->lastSentAt($pack);
+
+        return $last !== null && $pack->localDayOf($last)->equalTo($pack->localToday());
     }
 
     /** Le texte du fil, tel que le reçoit celui qui gère le pack, dans sa langue. */

@@ -10,11 +10,19 @@ use Modules\Location\Models\Region;
 use Modules\Location\Policies\AddressPolicy;
 use Modules\Location\Policies\CountryPolicy;
 use Modules\Location\Policies\RegionPolicy;
+use Modules\Location\Support\CountryDay;
 use Modules\Location\Support\CurrentCountry;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class LocationServiceProvider extends ModuleServiceProvider
 {
+    public function register(): void
+    {
+        parent::register();
+
+        $this->app->scoped(CountryDay::class);
+    }
+
     public function boot(): void
     {
         parent::boot();

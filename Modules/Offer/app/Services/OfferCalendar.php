@@ -40,15 +40,16 @@ class OfferCalendar
     /**
      * @return array{title: string, title_align: string, subtitle: string|null, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
      */
-    public function month(Offer $offer, Carbon $month, string $locale): array
+    public function month(Offer $offer, ?Carbon $month, string $locale): array
     {
-        $from = $month->copy()->startOfMonth();
+        $today = $offer->localToday();
+        $from = ($month ?? $today)->copy()->startOfMonth();
         $to = $from->copy()->addMonth();
-        $current = today()->startOfMonth();
+        $current = $today->copy()->startOfMonth();
         $states = $this->states($offer, $from, $to);
-        $days = $this->grid($from, $to, fn (string $date): string => $states[$date]);
+        $days = $this->grid($today, $from, $to, fn (string $date): string => $states[$date]);
 
-        $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
+        $last = $today->copy()->addDays(Booking::MAX_DAYS)->startOfMonth();
 
         return [
             // Titre de la barre du haut : « Calendrier », à gauche ; dessous, petit et gris, le titre de l'offre (« page
@@ -81,12 +82,14 @@ class OfferCalendar
      *
      * @return array{title: string, heading: null, composed_title: null, address: null, indication: null, month: string, label: string, previous: string|null, next: string|null, weekdays: list<string>, offset: int, days: list<array{date: string, day: int, state: string, dot: string|null}>, legend: list<array{kind: string, tone: string, label: string}>}
      */
-    public function overview(Authenticatable $owner, Carbon $month, string $locale): array
+    public function overview(Authenticatable $owner, ?Carbon $month, string $locale): array
     {
-        $from = $month->copy()->startOfMonth();
-        $to = $from->copy()->addMonth();
-        $current = today()->startOfMonth();
         $offers = $this->offersOf($owner);
+        // Ses offres du pays courant : son jour.
+        $today = CurrentCountry::require()->today();
+        $from = ($month ?? $today)->copy()->startOfMonth();
+        $to = $from->copy()->addMonth();
+        $current = $today->copy()->startOfMonth();
         $perOffer = $offers->map(fn (Offer $offer): array => $this->states($offer, $from, $to))->all();
         // Les jours où, sur l'une de ses offres, une demande attend une réponse, une réservation est acceptée, le jour
         // est bloqué.
@@ -126,8 +129,8 @@ class OfferCalendar
 
             /** `dots` : tous les points du jour ; `dot` : le premier, pour une app qui n'en dessine qu'un. */
             return [...$cell, 'state' => 'free', 'dot' => $dots[0] ?? null, 'dots' => $dots];
-        }, $this->grid($from, $to, fn (string $date): string => 'free'));
-        $last = today()->addDays(Booking::MAX_DAYS)->startOfMonth();
+        }, $this->grid($today, $from, $to, fn (string $date): string => 'free'));
+        $last = $today->copy()->addDays(Booking::MAX_DAYS)->startOfMonth();
 
         return [
             'title' => __('offer::booking.calendar.title', [], $locale),
@@ -251,7 +254,7 @@ class OfferCalendar
 
         $action = null;
         $note = null;
-        if (! $day->lessThan(today())) {
+        if (! $day->lessThan($offer->localToday())) {
             if ($isBlocked) {
                 $action = $this->action(__('offer::booking.calendar.unblock', $date, $locale), 'default', null, Submission::toRoute('api.v1.offers.blocked-dates.destroy', SuccessAction::BACK, __('offer::booking.calendar.unblocked', [], $locale), parameters: $parameters));
             } elseif ($hasAccepted) {
@@ -301,10 +304,10 @@ class OfferCalendar
     {
         $first = $offer->bookings()->awaitingAnswer()->orderBy('check_in')->first();
 
-        return $first?->check_in->max(today())->toDateString();
+        return $first?->check_in->max($offer->localToday())->toDateString();
     }
 
-    private function grid(Carbon $from, Carbon $to, callable $state): array
+    private function grid(Carbon $today, Carbon $from, Carbon $to, callable $state): array
     {
         $days = [];
         for ($day = $from->copy(); $day->lessThan($to); $day->addDay()) {
@@ -313,7 +316,7 @@ class OfferCalendar
                 'date' => $date,
                 'day' => (int) $day->day,
                 /** `past`, `conflict`, `accepted`, `blocked`, `pending` ou `free` ; pour un séjour ses nuits, pour une visite son jour. */
-                'state' => $day->lessThan(today()) ? 'past' : $state($date),
+                'state' => $day->lessThan($today) ? 'past' : $state($date),
                 /** Plus de point : une visite colore son jour (gardé pour les anciennes versions de l'app). */
                 'dot' => null,
             ];
@@ -469,7 +472,7 @@ class OfferCalendar
      */
     private function weekdays(string $locale): array
     {
-        $monday = today()->startOfWeek(Carbon::MONDAY);
+        $monday = now()->startOfWeek(Carbon::MONDAY);
 
         return array_map(fn (int $offset): string => ucfirst($monday->copy()->addDays($offset)->locale($locale)->isoFormat('dd')), range(0, 6));
     }

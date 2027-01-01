@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Models;
 
+use App\Models\Concerns\HasLocalDay;
 use App\Models\Setting;
 use App\Support\Reference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -89,6 +90,7 @@ class Booking extends Model implements Conversable
     use HasConversation;
 
     use HasFactory;
+    use HasLocalDay;
 
     public const MAX_DAYS = 365;
 
@@ -215,12 +217,12 @@ class Booking extends Model implements Conversable
 
     /**
      * Le dernier jour pour donner ou modifier un avis sur ce séjour : le même pour les deux, compté depuis sa fin ; rétabli après sa
-     * fin par l'équipe, depuis sa décision (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). En SQL : `REVIEWS_FROM`.
+     * fin par l'équipe, depuis sa décision (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). En SQL : `scopeReviewsFromSince()`.
      */
     public function reviewDeadline(): Carbon
     {
         $from = $this->lastDay()->copy()->startOfDay();
-        $restored = $this->no_stay_decision === NoStayDecisionEnum::RESTORED ? $this->no_stay_decided_at?->copy()->startOfDay() : null;
+        $restored = $this->no_stay_decision === NoStayDecisionEnum::RESTORED && $this->no_stay_decided_at !== null ? $this->localDayOf($this->no_stay_decided_at) : null;
 
         return ($restored !== null && $restored->greaterThan($from) ? $restored : $from)->addDays(Setting::reviewDays());
     }
@@ -228,7 +230,7 @@ class Booking extends Model implements Conversable
     /** La date limite des avis n'est pas passée ; elle compte encore. */
     public function reviewsOpen(): bool
     {
-        return $this->reviewDeadline()->greaterThanOrEqualTo(today());
+        return $this->reviewDeadline()->greaterThanOrEqualTo($this->localToday());
     }
 
     /**
@@ -266,7 +268,20 @@ class Booking extends Model implements Conversable
      */
     public function scopeReviewsOver(Builder $query): void
     {
-        $query->whereRaw(self::REVIEWS_FROM.' < ?', [today()->subDays(Setting::reviewDays())->toDateString()]);
+        $query->whereNot(fn (Builder $open) => $open->reviewsFromSince(Setting::reviewDays()));
+    }
+
+    /**
+     * Ceux dont le délai des avis est parti il y a `$days` jours au plus : depuis leur dernier jour, ou la décision qui les a rétablis
+     * après lui, chacun dans le jour de son pays. En SQL, comme `reviewDeadline()`.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeReviewsFromSince(Builder $query, int $days): void
+    {
+        $back = fn (Carbon $today): Carbon => $today->subDays($days);
+        $query->where(fn (Builder $since) => $since->whereRaw(self::LAST_DAY.' >= '.self::localTodaySql($back))
+            ->orWhereRaw("(coalesce(no_stay_decision, '') = 'restored' and coalesce(no_stay_decided_at, '1970-01-01 00:00:00') >= ".self::localMidnightSql($back).')'));
     }
 
     /**
@@ -429,15 +444,15 @@ class Booking extends Model implements Conversable
      */
     public function scopeInPeriod(Builder $query, string $period): void
     {
-        $today = today()->toDateString();
+        $today = self::localTodaySql();
         // `date()` : une date enregistrée avec son heure (« 2026-11-21 00:00:00 ») se compare au jour.
         $start = 'date(case when check_out is not null and check_out < check_in then check_out else check_in end)';
         $end = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
         match ($period) {
-            'today' => $query->whereRaw("{$start} <= ?", [$today])->whereRaw("{$end} >= ?", [$today]),
-            'upcoming' => $query->whereRaw("{$start} > ?", [$today]),
-            'past' => $query->whereRaw("{$end} < ?", [$today]),
+            'today' => $query->whereRaw("{$start} <= {$today}")->whereRaw("{$end} >= {$today}"),
+            'upcoming' => $query->whereRaw("{$start} > {$today}"),
+            'past' => $query->whereRaw("{$end} < {$today}"),
             default => null,
         };
     }
@@ -462,11 +477,10 @@ class Booking extends Model implements Conversable
      */
     public function scopeInStatusGroup(Builder $query, string $group): void
     {
-        $today = today()->toDateString();
-        $end = 'coalesce(check_out, check_in)';
+        $end = 'date(coalesce(check_out, check_in))';
 
         match ($group) {
-            'upcoming' => $query->where('status', BookingStatusEnum::ACCEPTED)->whereRaw("{$end} >= ?", [$today]),
+            'upcoming' => $query->where('status', BookingStatusEnum::ACCEPTED)->whereRaw($end.' >= '.self::localTodaySql()),
             // En attente et pas expirée ; une expirée est passée (décision 2026-11-22-statuts-terminee-expiree).
             'pending' => $query->awaitingAnswer(),
             'past' => $query->where(fn (Builder $past) => $past
@@ -486,9 +500,6 @@ class Booking extends Model implements Conversable
     /** Son dernier jour en SQL, comme `lastDay()` : le départ d'un séjour, la dernière date proposée d'une visite. */
     public const LAST_DAY = 'date(case when check_out is not null and check_out > check_in then check_out else check_in end)';
 
-    /** Le jour depuis lequel compte le délai des avis, en SQL, comme `reviewDeadline()`. */
-    public const REVIEWS_FROM = "case when no_stay_decision = 'restored' and date(no_stay_decided_at) > ".self::LAST_DAY.' then date(no_stay_decided_at) else '.self::LAST_DAY.' end';
-
     /**
      * Les demandes en attente dont la date est passée : plus de réponse possible (décision
      * 2026-11-22-statuts-terminee-expiree).
@@ -500,7 +511,7 @@ class Booking extends Model implements Conversable
         // Enregistrée expirée par `booking:expire`, ou en attente et passée en attendant sa prochaine exécution
         // (décision 2026-11-22-statut-expire-enregistre).
         $query->where(fn (Builder $expired) => $expired->where('status', BookingStatusEnum::EXPIRED)
-            ->orWhere(fn (Builder $past) => $past->where('status', BookingStatusEnum::PENDING)->whereRaw(self::EXPIRES_AFTER.' < ?', [today()->toDateString()])));
+            ->orWhere(fn (Builder $past) => $past->where('status', BookingStatusEnum::PENDING)->whereRaw(self::EXPIRES_AFTER.' < '.self::localTodaySql())));
     }
 
     /**
@@ -514,7 +525,7 @@ class Booking extends Model implements Conversable
         // Enregistrée terminée par `booking:complete`, ou acceptée et passée en attendant sa prochaine exécution.
         $query->where(fn (Builder $done) => $done->where('status', BookingStatusEnum::COMPLETED)
             ->orWhere(fn (Builder $past) => $past->where('status', BookingStatusEnum::ACCEPTED)
-                ->whereRaw('date(case when check_out is not null and check_out > check_in then check_out else check_in end) < ?', [today()->toDateString()])));
+                ->whereRaw(self::LAST_DAY.' < '.self::localTodaySql())));
     }
 
     /**
@@ -538,7 +549,7 @@ class Booking extends Model implements Conversable
     public function scopeAcceptedNotOver(Builder $query): void
     {
         $query->where('status', BookingStatusEnum::ACCEPTED)
-            ->whereRaw('date(case when check_out is not null and check_out > check_in then check_out else check_in end) >= ?', [today()->toDateString()]);
+            ->whereRaw(self::LAST_DAY.' >= '.self::localTodaySql());
     }
 
     /**
@@ -549,7 +560,7 @@ class Booking extends Model implements Conversable
     public function scopeAwaitingAnswer(Builder $query): void
     {
         // Seule sa date la fait expirer (décision 2026-12-19-expiration-a-la-date-seule).
-        $query->where('status', BookingStatusEnum::PENDING)->whereRaw(self::EXPIRES_AFTER.' >= ?', [today()->toDateString()]);
+        $query->where('status', BookingStatusEnum::PENDING)->whereRaw(self::EXPIRES_AFTER.' >= '.self::localTodaySql());
     }
 
     /**
@@ -584,7 +595,7 @@ class Booking extends Model implements Conversable
             return true;
         }
 
-        return $this->isAcceptedNotStarted() && today()->addDays($this->cancelDays())->lessThanOrEqualTo($this->check_in->copy()->startOfDay());
+        return $this->isAcceptedNotStarted() && $this->localToday()->addDays($this->cancelDays())->lessThanOrEqualTo($this->check_in->copy()->startOfDay());
     }
 
     /** Jusqu'à combien de jours avant l'arrivée le client annule : la règle de l'annonce à la demande ; une visite, jusqu'à la veille. */
@@ -596,7 +607,7 @@ class Booking extends Model implements Conversable
     /** Acceptée, jusqu'à la veille de l'arrivée ou de la visite : l'annonceur peut l'annuler ; en attente, il la refuse. */
     public function isAcceptedNotStarted(): bool
     {
-        return $this->status === BookingStatusEnum::ACCEPTED && $this->check_in->copy()->startOfDay()->isAfter(today());
+        return $this->status === BookingStatusEnum::ACCEPTED && $this->check_in->copy()->startOfDay()->isAfter($this->localToday());
     }
 
     /** Combien de jours après l'arrivée on peut encore dire que le séjour n'a pas eu lieu (contrat 2026-12-25-sejour-qui-n-a-pas-eu-lieu). */
@@ -614,13 +625,13 @@ class Booking extends Model implements Conversable
         }
         $arrival = $this->check_in->copy()->startOfDay();
         if ($this->type === BookingTypeEnum::VISIT) {
-            return $this->isAccepted() && today()->betweenIncluded($arrival, $this->lastDay()->copy()->startOfDay()->addDays(self::NO_STAY_DAYS));
+            return $this->isAccepted() && $this->localToday()->betweenIncluded($arrival, $this->lastDay()->copy()->startOfDay()->addDays(self::NO_STAY_DAYS));
         }
         if ($this->status !== BookingStatusEnum::ACCEPTED) {
             return false;
         }
 
-        return today()->betweenIncluded($arrival, $arrival->copy()->addDays(self::NO_STAY_DAYS)->min($this->lastDay()->copy()->startOfDay()));
+        return $this->localToday()->betweenIncluded($arrival, $arrival->copy()->addDays(self::NO_STAY_DAYS)->min($this->lastDay()->copy()->startOfDay()));
     }
 
     /** Annulée parce que le séjour n'a pas eu lieu ; rétablie par l'équipe, elle ne l'est plus. */
@@ -719,14 +730,14 @@ class Booking extends Model implements Conversable
     public const NO_STAY_STEPS = ['guest_absent', 'no_access', BookingService::CONTESTED, 'no_stay_confirmed', 'no_stay_restored'];
 
     /**
-     * Acceptée, à moins du délai du back-office (48 heures par défaut) avant le début du jour d'arrivée ou de visite : son annulation
+     * Acceptée, à moins du délai du back-office (48 heures par défaut) avant le début du jour d'arrivée ou de visite dans le pays : son annulation
      * par l'annonceur est tardive. Elle n'est pas empêchée, le client le lit (contrat 2026-12-25-annulation-tardive). Jamais celle du
      * client : il respecte le délai de l'annonce, sinon il n'annule pas (décision 2027-01-01-tardive-pour-l-annonceur-seulement).
      */
     public function isLateToCancel(): bool
     {
         return $this->status === BookingStatusEnum::ACCEPTED
-            && now()->greaterThan($this->check_in->copy()->startOfDay()->subHours(Setting::cancelNoticeHours()));
+            && now()->greaterThan($this->localMidnight($this->check_in)->subHours(Setting::cancelNoticeHours()));
     }
 
     /**
@@ -774,7 +785,7 @@ class Booking extends Model implements Conversable
 
         // Sa date seule, plus son échéance de réponse (décision 2026-12-19-expiration-a-la-date-seule).
         return $this->status === BookingStatusEnum::EXPIRED
-            || ($this->status === BookingStatusEnum::PENDING && $day->copy()->startOfDay()->lessThan(today()));
+            || ($this->status === BookingStatusEnum::PENDING && $day->copy()->startOfDay()->lessThan($this->localToday()));
     }
 
     /** Le message d'une réservation expirée : sa date est passée. */
@@ -789,7 +800,7 @@ class Booking extends Model implements Conversable
     public function isCompleted(): bool
     {
         return $this->status === BookingStatusEnum::COMPLETED
-            || ($this->status === BookingStatusEnum::ACCEPTED && $this->lastDay()->copy()->startOfDay()->lessThan(today()));
+            || ($this->status === BookingStatusEnum::ACCEPTED && $this->lastDay()->copy()->startOfDay()->lessThan($this->localToday()));
     }
 
     /**
@@ -890,18 +901,18 @@ class Booking extends Model implements Conversable
         }
         $kind = $this->type === BookingTypeEnum::VISIT ? 'visit' : 'arrival';
         $start = $this->check_in->copy()->startOfDay();
-        if ($start->greaterThan(today())) {
-            $days = (int) today()->diffInDays($start);
+        if ($start->greaterThan($this->localToday())) {
+            $days = (int) $this->localToday()->diffInDays($start);
 
             return $days === 1
                 ? (string) __('offer::booking.list.when.'.$kind.'_tomorrow', [], $locale)
                 : trans_choice('offer::booking.list.when.'.$kind.'_in', $days, ['count' => $days], $locale);
         }
-        if ($start->isSameDay(today())) {
+        if ($start->isSameDay($this->localToday())) {
             return (string) __('offer::booking.list.when.'.$kind.'_today', [], $locale);
         }
 
-        return $this->lastDay()->isSameDay(today())
+        return $this->lastDay()->isSameDay($this->localToday())
             ? (string) __('offer::booking.list.when.departure_today', [], $locale)
             : (string) __('offer::booking.list.when.ongoing', [], $locale);
     }
@@ -917,10 +928,10 @@ class Booking extends Model implements Conversable
             return null;
         }
         $start = $this->check_in->copy()->startOfDay();
-        if ($start->greaterThan(today())) {
-            return (int) today()->diffInDays($start) === 1 ? 'warning' : 'neutral';
+        if ($start->greaterThan($this->localToday())) {
+            return (int) $this->localToday()->diffInDays($start) === 1 ? 'warning' : 'neutral';
         }
-        if ($start->isSameDay(today()) || $this->lastDay()->isSameDay(today())) {
+        if ($start->isSameDay($this->localToday()) || $this->lastDay()->isSameDay($this->localToday())) {
             return 'warning';
         }
 

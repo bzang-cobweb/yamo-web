@@ -17,7 +17,7 @@ use Modules\Offer\Services\BookingService;
  */
 class InviteReviewsCommand extends Command
 {
-    protected $signature = 'booking:invite-reviews';
+    protected $signature = 'booking:invite-reviews {--hour= : seulement les pays où il est cette heure}';
 
     protected $description = 'Invite à donner son avis et à noter le client après un séjour terminé.';
 
@@ -30,9 +30,10 @@ class InviteReviewsCommand extends Command
         $ratings = 0;
 
         Booking::query()
+            ->atLocalHour($this->option('hour') === null ? null : (int) $this->option('hour'))
             ->completed()
             ->where('type', BookingTypeEnum::STAY)
-            ->whereRaw(Booking::REVIEWS_FROM.' >= ?', [today()->subDays(self::WINDOW_DAYS)->toDateString()])
+            ->reviewsFromSince(self::WINDOW_DAYS)
             ->where(fn (Builder $pending) => $pending->whereNull('review_invited_at')->orWhereNull('guest_review_invited_at'))
             ->with(['offer', 'host', 'user', 'givenOfferReview', 'givenGuestReview'])
             ->orderBy('id')

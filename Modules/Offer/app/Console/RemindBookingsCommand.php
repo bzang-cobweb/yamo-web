@@ -3,6 +3,7 @@
 namespace Modules\Offer\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\BookingService;
@@ -13,7 +14,7 @@ use Modules\Offer\Services\BookingService;
  */
 class RemindBookingsCommand extends Command
 {
-    protected $signature = 'booking:remind';
+    protected $signature = 'booking:remind {--hour= : seulement les pays où il est cette heure}';
 
     protected $description = 'Rappelle la veille un séjour ou une visite accepté, au client et à l’hôte.';
 
@@ -22,8 +23,9 @@ class RemindBookingsCommand extends Command
         $count = 0;
 
         Booking::query()
+            ->atLocalHour($this->option('hour') === null ? null : (int) $this->option('hour'))
             ->where('status', BookingStatusEnum::ACCEPTED)
-            ->whereDate('check_in', today()->addDay()->toDateString())
+            ->whereRaw('date(check_in) = '.Booking::localTodaySql(fn (Carbon $today): Carbon => $today->addDay()))
             ->whereNull('reminded_at')
             ->with(['offer', 'host', 'user'])
             ->orderBy('id')

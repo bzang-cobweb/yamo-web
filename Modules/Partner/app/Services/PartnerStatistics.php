@@ -30,9 +30,11 @@ final class PartnerStatistics
         if ($partnerIds === [] || ! in_array($column, self::COLUMNS, true)) {
             return;
         }
-        $date = today()->toDateString();
+        // Le jour du pays de chacun ; le même partout, une simple date (contrat 2027-01-01-le-jour-du-pays).
+        $today = Partner::localTodaySql();
+        $date = fn (int $id) => DB::raw(str_starts_with($today, "'") ? $today : "(select {$today} from partners where partners.id = {$id})");
         DB::table(self::TABLE)->upsert(
-            array_map(fn (int $id): array => ['partner_id' => $id, 'date' => $date, ...array_fill_keys(self::COLUMNS, 0), $column => 1], $partnerIds),
+            array_map(fn (int $id): array => ['partner_id' => $id, 'date' => $date($id), ...array_fill_keys(self::COLUMNS, 0), $column => 1], $partnerIds),
             ['partner_id', 'date'],
             [$column => DB::raw(self::TABLE.'.'.$column.' + 1')],
         );
@@ -43,7 +45,7 @@ final class PartnerStatistics
     {
         return (int) DB::table(self::TABLE)
             ->where('partner_id', $partner->getKey())
-            ->whereDate('date', '>', today()->subDays($days)->toDateString())
+            ->whereDate('date', '>', $partner->localToday()->subDays($days)->toDateString())
             ->sum($column);
     }
 }

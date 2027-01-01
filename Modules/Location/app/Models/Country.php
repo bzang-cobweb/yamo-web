@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Modules\Location\Database\Factories\CountryFactory;
+use Modules\Location\Support\CountryDay;
 use Spatie\Translatable\HasTranslations;
 
 /**
@@ -46,6 +47,13 @@ class Country extends Model
         return [
             'active' => 'boolean',
         ];
+    }
+
+    /** Les fuseaux déjà lus ne valent plus. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => app()->forgetInstance(CountryDay::class));
+        static::deleted(fn () => app()->forgetInstance(CountryDay::class));
     }
 
     /**
@@ -125,7 +133,7 @@ class Country extends Model
     /** « Aujourd'hui » dans le pays : le jour qui commence à minuit chez lui, en date seule. */
     public function today(): Carbon
     {
-        return Carbon::parse(Carbon::now($this->localTimezone())->toDateString());
+        return CountryDay::todayIn($this->localTimezone());
     }
 
     public function regionLabel(): string

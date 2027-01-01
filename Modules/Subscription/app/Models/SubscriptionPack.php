@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Models;
 
+use App\Models\Concerns\HasLocalDay;
 use Bza\Form\Support\AppScreen;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,7 @@ use Modules\Subscription\Support\SubscribableTypes;
 class SubscriptionPack extends Model implements Conversable, Subscribable
 {
     use HasConversation;
+    use HasLocalDay;
     use HasSubscriptions;
 
     /** Son type parmi ce qui s'abonne (`SubscribableTypes`). */
@@ -129,7 +131,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function scopeRunningFor(Builder $query, string $type, int $userId, int $countryId): void
     {
-        $query->where('type', $type)->where('user_id', $userId)->where('country_id', $countryId)->whereDate('expires_at', '>=', today());
+        $query->where('type', $type)->where('user_id', $userId)->where('country_id', $countryId)->running();
     }
 
     /**
@@ -164,12 +166,12 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function scopeRunning(Builder $query): void
     {
-        $query->whereDate($query->qualifyColumn('expires_at'), '>=', today());
+        $query->whereRaw('date('.$query->qualifyColumn('expires_at').') >= '.self::localTodaySql());
     }
 
     public function isRunning(): bool
     {
-        return $this->expires_at !== null && $this->expires_at->gte(today());
+        return $this->expires_at !== null && $this->expires_at->gte($this->localToday());
     }
 
     /**
@@ -178,7 +180,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function pausedSince(): ?Carbon
     {
-        $suspended = $this->user?->suspended_at?->copy()->startOfDay();
+        $at = $this->user?->suspended_at;
+        $suspended = $at === null ? null : $this->localDayOf($at);
         if ($suspended === null || $this->starts_at === null || $this->expires_at === null || $this->expires_at->lt($suspended)) {
             return null;
         }
@@ -380,7 +383,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if (! $this->isRunning()) {
             return [$pending ? $awaiting : ['label' => (string) __('subscription::subscription.pack.expired_on', ['date' => $date], $locale), 'tone' => 'neutral']];
         }
-        $days = (int) today()->diffInDays($this->expires_at->copy()->startOfDay());
+        $days = (int) $this->localToday()->diffInDays($this->expires_at->copy()->startOfDay());
         $label = match (true) {
             $days === 0 => __('subscription::subscription.pack.expires_today', [], $locale),
             $days === 1 => __('subscription::subscription.pack.expires_tomorrow', [], $locale),
@@ -409,8 +412,8 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
         if ($this->starts_at !== null && ($this->isRunning() || $this->isPaused())) {
             $this->expires_at = $this->expires_at->copy()->addMonthsNoOverflow($months);
         } else {
-            $this->starts_at = today();
-            $this->expires_at = today()->addMonthsNoOverflow($months)->subDay();
+            $this->starts_at = $this->localToday();
+            $this->expires_at = $this->localToday()->addMonthsNoOverflow($months)->subDay();
         }
         $this->save();
         $this->syncMembers();
@@ -422,7 +425,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
      */
     public function endAfterDays(int $days): Carbon
     {
-        return $this->isRunning() || $this->isPaused() ? $this->expires_at->copy()->addDays($days) : today()->addDays($days - 1);
+        return $this->isRunning() || $this->isPaused() ? $this->expires_at->copy()->addDays($days) : $this->localToday()->addDays($days - 1);
     }
 
     /** L'allonge de `$days` jours, sans achat. */
@@ -430,7 +433,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
     {
         $end = $this->endAfterDays($days);
         if (! $this->isRunning() && ! $this->isPaused()) {
-            $this->starts_at = today();
+            $this->starts_at = $this->localToday();
         }
         $this->expires_at = $end;
         $this->save();
@@ -649,7 +652,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
             return true;
         }
 
-        return (int) today()->diffInDays($this->expires_at->copy()->startOfDay()) <= $this->extendDays();
+        return (int) $this->localToday()->diffInDays($this->expires_at->copy()->startOfDay()) <= $this->extendDays();
     }
 
     /** Aucun abonnement encore. */
@@ -664,7 +667,7 @@ class SubscriptionPack extends Model implements Conversable, Subscribable
 
         return $this->starts_at !== null && ($this->isRunning() || $this->isPaused())
             ? $this->expires_at->copy()->addMonthsNoOverflow($months)
-            : today()->addMonthsNoOverflow($months)->subDay();
+            : $this->localToday()->addMonthsNoOverflow($months)->subDay();
     }
 
     /** « Jusqu'au 13 janv. 2027 » ; pas en cours, `null`. */

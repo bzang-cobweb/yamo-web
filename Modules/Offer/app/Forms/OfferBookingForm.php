@@ -14,6 +14,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
+use Modules\Location\Support\CountryDay;
 use Modules\Offer\Domains\DomainRegistry;
 use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
@@ -96,7 +97,7 @@ class OfferBookingForm extends Form
      */
     private function today(): Carbon
     {
-        return $this->offer?->country?->today() ?? today();
+        return app(CountryDay::class)->today($this->offer?->country_id);
     }
 
     /**

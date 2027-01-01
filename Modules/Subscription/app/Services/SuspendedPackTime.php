@@ -19,7 +19,7 @@ final class SuspendedPackTime implements SuspendedTime
         return DB::transaction(function () use ($member): int {
             // Les achats passés gardent leurs dates : seule la fin du pack bouge.
             return $this->packs($member)->each(fn (SubscriptionPack $pack) => $pack->forceFill([
-                'expires_at' => $pack->expires_at->copy()->addDays((int) $pack->pausedSince()->diffInDays(today())),
+                'expires_at' => $pack->expires_at->copy()->addDays((int) $pack->pausedSince()->diffInDays($pack->localToday())),
             ])->save())->count();
         });
     }

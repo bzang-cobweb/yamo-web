@@ -109,7 +109,7 @@ prolongation » de la page du pack, de la mise en avant ou de l'abonnement du pa
 
 ### Les rappels
 
-Chaque matin à 10 h, un message part à **tous ceux qui lisent le fil** du pack : son détenteur, ou tous les membres du partenaire.
+Chaque matin à 10 h, **heure du pays du pack**, un message part à **tous ceux qui lisent le fil** du pack : son détenteur, ou tous les membres du partenaire.
 Il part par e-mail et SMS selon le réglage « Rappels » de chacun, et s'écrit toujours dans le fil, même pour qui a coupé les
 deux. Seuls ceux qui gèrent le pack y lisent qu'ils peuvent le prolonger :
 

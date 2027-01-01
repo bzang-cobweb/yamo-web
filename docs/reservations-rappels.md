@@ -1,5 +1,7 @@
 # Les rappels des réservations
 
+« Le matin » veut dire **10 h dans le pays de la réservation** ([le jour du pays](le-jour-du-pays.md)).
+
 > Quels messages le système envoie-t-il de lui-même autour d'une réservation, à qui et quand ?
 
 En plus des messages envoyés quand quelqu'un agit (une demande, une réponse, une annulation), le système envoie de

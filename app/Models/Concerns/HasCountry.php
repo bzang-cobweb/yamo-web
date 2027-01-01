@@ -17,6 +17,8 @@ use Modules\Location\Support\CurrentCountry;
  */
 trait HasCountry
 {
+    use HasLocalDay;
+
     /** @return BelongsTo<Country, $this> */
     public function country(): BelongsTo
     {

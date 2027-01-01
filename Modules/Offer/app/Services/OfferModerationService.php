@@ -252,13 +252,13 @@ final class OfferModerationService implements MemberModeration
     /** En attente, ou acceptées et pas commencées ; celle qui commence aujourd'hui compte comme commencée. */
     private function notStarted(Builder $bookings): Builder
     {
-        return $bookings->where(fn (Builder $either) => $either->where('status', BookingStatusEnum::PENDING)->orWhereDate('check_in', '>', today()));
+        return $bookings->where(fn (Builder $either) => $either->where('status', BookingStatusEnum::PENDING)->orWhereRaw('date(check_in) > '.Booking::localTodaySql()));
     }
 
     /** Acceptées et commencées, pas terminées. */
     private function started(Builder $bookings): Builder
     {
-        return $bookings->where('status', BookingStatusEnum::ACCEPTED)->whereDate('check_in', '<=', today());
+        return $bookings->where('status', BookingStatusEnum::ACCEPTED)->whereRaw('date(check_in) <= '.Booking::localTodaySql());
     }
 
     public function deactivatedOffersCount(User $member): int

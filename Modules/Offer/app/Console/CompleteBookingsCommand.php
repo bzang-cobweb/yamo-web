@@ -7,7 +7,7 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Models\Booking;
 
 /**
- * Chaque nuit, passe au statut « Terminée » les demandes acceptées dont le dernier jour est passé : le départ d'un
+ * Chaque heure, passe au statut « Terminée » les demandes acceptées dont le dernier jour est passé : le départ d'un
  * séjour, la dernière date proposée d'une visite (décision 2026-11-22-statut-termine-enregistre). Personne n'est
  * prévenu ; l'invitation à donner son avis part le matin (`booking:invite-reviews`).
  */

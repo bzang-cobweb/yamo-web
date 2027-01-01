@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Models;
 
+use App\Models\Concerns\HasLocalDay;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,6 +37,8 @@ class Subscription extends Model
 {
     /** @use HasFactory<SubscriptionFactory> */
     use HasFactory;
+
+    use HasLocalDay;
 
     protected static function newFactory(): SubscriptionFactory
     {
@@ -78,8 +81,8 @@ class Subscription extends Model
         $query->where('type', $type)->where('country_id', $countryId)->where('active', true)
             // Dans sa période, si elle en a une : à partir de son début, jusqu'à sa fin comprise (décision
             // 2026-12-14-formule-periode).
-            ->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhereDate('starts_at', '<=', today()))
-            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()))
+            ->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhereRaw('date(starts_at) <= '.self::localTodaySql()))
+            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhereRaw('date(expires_at) >= '.self::localTodaySql()))
             // Un pack payant dure un mois ; seul son nombre d'offres change (décision 2026-12-14-packs-mensuels) ; un pack à 0
             // dit ses mois (décision 2026-12-14-pack-gratuit-en-mois).
             // Pas une mise en avant : ses formules disent leur durée, comme dans le back-office (contrat

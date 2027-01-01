@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Modules\Location\Support\CountryDay;
 
 /**
  * La période d'affichage (`starts_at`, `expires_at`) d'une offre ou d'un partenaire, toujours appliquée, sans
@@ -47,7 +48,7 @@ trait HasDisplayPeriod
      */
     public function scopeInDisplayPeriod(Builder $query): void
     {
-        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereDate('starts_at', '<=', today())->whereDate('expires_at', '>=', today()));
+        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereRaw('date(starts_at) <= '.self::packTodaySql($pack))->whereRaw('date(expires_at) >= '.self::packTodaySql($pack)));
     }
 
     /**
@@ -57,8 +58,17 @@ trait HasDisplayPeriod
      */
     public function scopeDisplayStarted(Builder $query): void
     {
-        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereDate('starts_at', '<=', today()));
+        $query->whereHas('subscriptionPack', fn (Builder $pack) => $pack->whereRaw('date(starts_at) <= '.self::packTodaySql($pack)));
     }
+
+    /** « Aujourd'hui » dans le pays du pack, le même que le sien. */
+    private static function packTodaySql(Builder $pack): string
+    {
+        return app(CountryDay::class)->sqlToday($pack->qualifyColumn('country_id'));
+    }
+
+    /** Le jour de son pays (`HasLocalDay`). */
+    abstract public function localToday(): Carbon;
 
     /** La règle de `scopeInDisplayPeriod()`, pour un modèle chargé. */
     public function isInDisplayPeriod(): bool
@@ -71,7 +81,7 @@ trait HasDisplayPeriod
     {
         $start = $this->getAttribute('starts_at');
 
-        return $start !== null && $start->lte(today());
+        return $start !== null && $start->lte($this->localToday());
     }
 
     /** A-t-il ses deux dates ? Sans l'une d'elles, la période est invalide. */
@@ -93,7 +103,7 @@ trait HasDisplayPeriod
         $end = $this->getAttribute('expires_at');
         $locale ??= app()->getLocale();
         $keys = $this->displayUntilKeys();
-        $days = (int) today()->diffInDays($end->copy()->startOfDay());
+        $days = (int) $this->localToday()->diffInDays($end->copy()->startOfDay());
 
         return (string) match (true) {
             $days === 0 => __($keys['today'], [], $locale),
@@ -123,7 +133,7 @@ trait HasDisplayPeriod
             return false;
         }
 
-        return (int) today()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= static::extendDays();
+        return (int) $this->localToday()->diffInDays($this->getAttribute('expires_at')->copy()->startOfDay()) <= static::extendDays();
     }
 
     /**
@@ -150,7 +160,7 @@ trait HasDisplayPeriod
 
         return $this->hasDisplayPeriod() && $this->isDisplayRunning()
             ? $this->getAttribute('expires_at')->copy()->addMonthsNoOverflow($months)
-            : today()->addMonthsNoOverflow($months)->subDay();
+            : $this->localToday()->addMonthsNoOverflow($months)->subDay();
     }
 
     /**
@@ -162,7 +172,7 @@ trait HasDisplayPeriod
     {
         $end = $this->extendedDisplayEnd($months);
         if (! ($this->hasDisplayPeriod() && $this->isDisplayRunning())) {
-            $this->setAttribute('starts_at', today());
+            $this->setAttribute('starts_at', $this->localToday());
         }
         $this->setAttribute('expires_at', $end);
         $this->save();
@@ -188,6 +198,6 @@ trait HasDisplayPeriod
     {
         $end = $this->getAttribute('expires_at');
 
-        return $end !== null && $end->gte(today());
+        return $end !== null && $end->gte($this->localToday());
     }
 }

@@ -1,3 +1,5 @@
+Complétée par : 2027-01-01-le-jour-du-pays-partout.md
+
 # `2026-11-25` — Un fuseau horaire par pays ; « aujourd'hui » chez l'offre pour réserver
 
 - **Type** : décision

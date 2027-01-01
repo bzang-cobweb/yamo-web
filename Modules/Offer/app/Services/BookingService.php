@@ -405,7 +405,7 @@ class BookingService
     /** Sous le verrou de l'annonce : son statut d'avant ; ses nuits de nouveau prises, les demandes qui les veulent sont refusées. */
     private function restore(Booking $booking): void
     {
-        if ($booking->lastDay()->copy()->startOfDay()->lessThan(today())) {
+        if ($booking->lastDay()->copy()->startOfDay()->lessThan($booking->localToday())) {
             $booking->status = BookingStatusEnum::COMPLETED;
 
             return;

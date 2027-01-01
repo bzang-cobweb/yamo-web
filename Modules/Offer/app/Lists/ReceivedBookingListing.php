@@ -106,14 +106,14 @@ class ReceivedBookingListing extends Listing
             return null;
         }
         $accepted = fn () => $this->owned($offer)->where('status', BookingStatusEnum::ACCEPTED);
-        $today = today()->toDateString();
+        $today = Booking::localTodaySql();
         // Arrivées, départs et séjours en cours : des séjours ; les visites du jour à part (décision
         // 2026-12-11-resume-avec-visites).
         $counts = [
-            'arrivals' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_in', $today)->count(),
-            'departures' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_out', $today)->count(),
-            'ongoing' => $accepted()->where('type', BookingTypeEnum::STAY)->whereDate('check_in', '<', $today)->whereDate('check_out', '>', $today)->count(),
-            'visits' => $accepted()->where('type', BookingTypeEnum::VISIT)->whereDate('check_in', $today)->count(),
+            'arrivals' => $accepted()->where('type', BookingTypeEnum::STAY)->whereRaw('date(check_in) = '.$today)->count(),
+            'departures' => $accepted()->where('type', BookingTypeEnum::STAY)->whereRaw('date(check_out) = '.$today)->count(),
+            'ongoing' => $accepted()->where('type', BookingTypeEnum::STAY)->whereRaw('date(check_in) < '.$today)->whereRaw('date(check_out) > '.$today)->count(),
+            'visits' => $accepted()->where('type', BookingTypeEnum::VISIT)->whereRaw('date(check_in) = '.$today)->count(),
         ];
         $parts = array_filter(array_map(
             fn (string $key, int $count): ?string => $count === 0 ? null : trans_choice('offer::booking.profile.today.'.$key, $count, ['count' => $count], $this->locale()),

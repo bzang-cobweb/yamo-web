@@ -29,7 +29,7 @@ class OfferCalendarController
     {
         /** @var array{month?: string|null} $data */
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
-        $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : today();
+        $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : null;
 
         return response()->json(['data' => AppScreen::withFormOpenings($this->calendar->month($offer, $month, $this->locale($request)))]);
     }
@@ -52,7 +52,7 @@ class OfferCalendarController
     {
         /** @var array{month?: string|null} $data */
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
-        $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : today();
+        $month = isset($data['month']) ? Carbon::createFromFormat('!Y-m', $data['month']) : null;
         /** @var User $user */
         $user = $request->user();
 
@@ -76,7 +76,7 @@ class OfferCalendarController
     public function block(Offer $offer, string $date): Response
     {
         $day = $this->date($date);
-        if ($day->lessThan(today())) {
+        if ($day->lessThan($offer->localToday())) {
             throw ValidationException::withMessages(['date' => __('offer::booking.calendar.block_past')]);
         }
         $this->bookingService->block($offer, $day);

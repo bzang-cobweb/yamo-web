@@ -230,12 +230,12 @@ abstract class SubscriptionPackTable
             'running' => $query->running(),
             'awaiting_payment' => $query->whereHas('subscriptions', $pending),
             'refused' => $query->whereNull('expires_at')->whereDoesntHave('subscriptions', $pending),
-            'ended' => $query->whereDate('expires_at', '<', today())->whereDoesntHave('subscriptions', $pending),
-            // Comme `pausedSince()` : il courait quand son compte a été suspendu ; un partenaire ne s'arrête pas.
-            'paused' => $query
-                ->whereNotIn('type', array_keys(array_filter(app(SubscribableTypes::class)->models(), fn (string $model): bool => is_subclass_of($model, OwnsPack::class))))
+            'ended' => $query->whereRaw('date(expires_at) < '.SubscriptionPack::localTodaySql())->whereDoesntHave('subscriptions', $pending),
+            // La règle de `pausedSince()`, lue sur les packs des comptes suspendus : elle dépend du jour de la suspension dans leur pays.
+            'paused' => $query->whereKey(SubscriptionPack::query()->with('user')
                 ->whereNotNull('starts_at')
-                ->whereHas('user', fn (Builder $user): Builder => $user->whereNotNull('suspended_at')->whereRaw('date(suspended_at) <= date(subscription_packs.expires_at)')),
+                ->whereHas('user', fn (Builder $user): Builder => $user->whereNotNull('suspended_at'))
+                ->get()->filter(fn (SubscriptionPack $pack): bool => $pack->isPaused())->modelKeys()),
             default => $query,
         };
     }

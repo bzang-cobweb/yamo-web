@@ -15,7 +15,7 @@ use Modules\Offer\Services\BookingService;
  */
 class RemindReviewsCommand extends Command
 {
-    protected $signature = 'booking:remind-reviews';
+    protected $signature = 'booking:remind-reviews {--hour= : seulement les pays où il est cette heure}';
 
     protected $description = 'Rappelle la date limite pour donner son avis après un séjour.';
 
@@ -31,10 +31,11 @@ class RemindReviewsCommand extends Command
         }
         $sent = 0;
         Booking::query()
+            ->atLocalHour($this->option('hour') === null ? null : (int) $this->option('hour'))
             ->completed()
             ->where('type', BookingTypeEnum::STAY)
             ->whereNot(fn (Builder $over) => $over->reviewsOver())
-            ->whereRaw(Booking::REVIEWS_FROM.' <= ?', [today()->subDays($days - self::DAYS_BEFORE)->toDateString()])
+            ->whereNot(fn (Builder $later) => $later->reviewsFromSince($days - self::DAYS_BEFORE - 1))
             ->where(fn (Builder $pending) => $pending->whereNull('review_reminded_at')->orWhereNull('guest_review_reminded_at'))
             ->with(['offer', 'host', 'user', 'givenOfferReview', 'givenGuestReview'])
             ->eachById(function (Booking $booking) use ($bookings, &$sent): void {

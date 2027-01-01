@@ -407,7 +407,7 @@ final class OfferSpaceMenu
         $rows[] = $this->row('conversion', __('offer::offer.stats.conversion'), trans_choice('offer::offer.stats.bookings', $bookings, ['count' => $bookings]).($opened === 0 ? '' : ' · '.__('offer::offer.stats.rate', ['percent' => Number::format(100 * $bookings / $opened, maxPrecision: 1, locale: $locale)])), ['ios' => 'arrow.right.circle', 'android' => 'trending_up']);
         // Un meublé : l'occupation et les revenus du mois.
         if (in_array(BookingTypeEnum::STAY, app(DomainRegistry::class)->require()->bookingTypes($offer), true)) {
-            $month = today()->locale($locale);
+            $month = $offer->localToday()->locale($locale);
             [$taken, $days] = $stats->occupancy($offer, $month);
             $rows[] = $this->row('occupancy', __('offer::offer.stats.occupancy', ['month' => $month->isoFormat('MMMM')]), __('offer::offer.stats.occupancy_value', ['percent' => (int) round(100 * $taken / $days), 'taken' => $taken, 'days' => $days]), ['ios' => 'bed.double', 'android' => 'hotel']);
             $rows[] = $this->row('revenue', __('offer::offer.stats.revenue', ['month' => $month->isoFormat('MMMM')]), $stats->revenue($offer, $month, $locale) ?? __('offer::offer.stats.no_revenue'), ['ios' => 'banknote', 'android' => 'payments']);
@@ -461,7 +461,7 @@ final class OfferSpaceMenu
         $date = $next->check_out !== null && $next->check_out->lt($next->check_in) ? $next->check_out : $next->check_in;
         $day = $date->copy()->locale($locale);
 
-        return (string) __('offer::offer.space.next_booking', ['date' => $day->year === today()->year ? $day->isoFormat('D MMM') : $day->isoFormat('ll')], $locale);
+        return (string) __('offer::offer.space.next_booking', ['date' => $day->year === $offer->localToday()->year ? $day->isoFormat('D MMM') : $day->isoFormat('ll')], $locale);
     }
 
     /** « 2 notifications non lues », ou rien. */

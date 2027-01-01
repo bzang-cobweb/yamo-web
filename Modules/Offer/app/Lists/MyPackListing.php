@@ -120,8 +120,8 @@ class MyPackListing extends Listing
             ->with('pendingSubscriptions')
             // Sans dates (paiement en attente ou refusé) d'abord, puis en cours, la fin la plus proche en tête ; puis les
             // finis, le plus récent d'abord.
-            ->orderByRaw('case when expires_at is null then 0 when expires_at >= ? then 1 else 2 end', [today()->toDateString()])
-            ->orderByRaw('case when expires_at >= ? then expires_at end asc', [today()->toDateString()])
+            ->orderByRaw('case when expires_at is null then 0 when date(expires_at) >= '.SubscriptionPack::localTodaySql().' then 1 else 2 end')
+            ->orderByRaw('case when date(expires_at) >= '.SubscriptionPack::localTodaySql().' then expires_at end asc')
             ->orderByDesc('expires_at')
             ->orderByDesc('id');
     }

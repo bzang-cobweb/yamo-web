@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Support;
 
+use Illuminate\Support\Carbon;
 use Modules\Auth\Models\User;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Models\Booking;
@@ -29,7 +30,7 @@ class MissedBookings
         $people = Booking::query()
             ->establishedNoStay(byHost: ! $host)
             ->where($host ? 'host_id' : 'user_id', $member->getKey())
-            ->whereDate('check_in', '>', today()->subMonthsNoOverflow(self::MONTHS))
+            ->whereRaw('date(check_in) > '.Booking::localTodaySql(fn (Carbon $today): Carbon => $today->subMonthsNoOverflow(self::MONTHS)))
             ->toBase()
             ->selectRaw('type, count(distinct '.($host ? 'user_id' : 'host_id').') as people')
             ->groupBy('type')

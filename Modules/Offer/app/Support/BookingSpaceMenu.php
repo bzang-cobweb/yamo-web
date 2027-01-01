@@ -202,7 +202,7 @@ final class BookingSpaceMenu
      */
     private function payment(Booking $booking, bool $mine): array
     {
-        return $mine && $booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in?->isAfter(today())
+        return $mine && $booking->status === BookingStatusEnum::ACCEPTED && $booking->check_in?->isAfter($booking->localToday())
             ? [['key' => 'payment', 'label' => (string) __('offer::booking.payment.label'), 'description' => (string) __('offer::booking.payment.guest'), 'info' => true]]
             : [];
     }

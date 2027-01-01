@@ -24,7 +24,7 @@ final class OfferCalendarController
     {
         $locale = BookingCalendarController::locale($request);
         app()->setLocale($locale);
-        $from = today()->subDays(self::PAST_DAYS);
+        $from = $offer->localToday()->subDays(self::PAST_DAYS);
         $host = $request->getHost();
 
         $bookings = $offer->bookings()

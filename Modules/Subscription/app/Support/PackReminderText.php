@@ -98,7 +98,7 @@ final class PackReminderText
         $displayedUntil = $promoted->getAttribute('expires_at');
 
         return $promoted instanceof Subscribable && $promoted->isPublishedForDisplay()
-            && $displayedUntil !== null && $displayedUntil->gte(today()) && $displayedUntil->gt($pack->expires_at);
+            && $displayedUntil !== null && $displayedUntil->gte($pack->localToday()) && $displayedUntil->gt($pack->expires_at);
     }
 
     /** « Prolonger » lui est proposé dans l'app, avec une formule à prendre (`ExtendAction::record`). */
@@ -112,7 +112,7 @@ final class PackReminderText
             return false;
         }
         // Un partenaire n'est mis en vedette qu'affiché (`PartnerPolicy::promote`).
-        $allowed = ! $promoted instanceof OwnsPack || $promoted->getAttribute('expires_at')?->gte(today()) === true;
+        $allowed = ! $promoted instanceof OwnsPack || $promoted->getAttribute('expires_at')?->gte($pack->localToday()) === true;
 
         return ExtendAction::record($promoted, $allowed, $pack->type) !== null;
     }
