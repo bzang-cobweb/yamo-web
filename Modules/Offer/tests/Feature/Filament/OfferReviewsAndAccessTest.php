@@ -70,7 +70,7 @@ class OfferReviewsAndAccessTest extends AuthFilamentTestCase
             ->filterTable('rating', 1)
             ->assertCanSeeTableRecords([$bad])
             ->assertCanNotSeeTableRecords([$good])
-            ->callAction(TestAction::make('removeReview')->table($bad), ['reason' => 'behavior'])
+            ->callAction(TestAction::make('removeReview')->table($bad), ['reason' => 'inappropriate'])
             ->assertHasNoFormErrors()
             // Retiré, il reste dans la liste de l'équipe (contrat 2026-12-25-moderation-et-delai-des-avis).
             ->assertCanSeeTableRecords([$bad]);

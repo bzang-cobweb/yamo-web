@@ -13,6 +13,9 @@ enum MemberReportActionEnum: string
     case WARNING = 'warning';
     case CONTENT_REMOVED = 'content_removed';
     case OFFER_DEACTIVATED = 'offer_deactivated';
+    /** L'avis signalé, ou la réponse (contrat 2027-01-01-signaler-un-avis). */
+    case REVIEW_REMOVED = 'review_removed';
+    case REPLY_REMOVED = 'reply_removed';
     case SUSPENDED = 'suspended';
     case DELETED = 'deleted';
 
@@ -26,11 +29,13 @@ enum MemberReportActionEnum: string
      * « Compte supprimé » pour un membre seulement (il reste possible depuis la fiche du compte, décision
      * 2026-12-22-mesures-pour-une-annonce) ; jamais « Contenu retiré ».
      *
+     * `$removal` : « Avis retiré » ou « Réponse retirée », pour un avis signalé encore en place.
+     *
      * @return array<string, string>
      */
-    public static function optionsFor(bool $aboutOffer, bool $offerDeactivatable): array
+    public static function optionsFor(bool $aboutMember, bool $offerDeactivatable, ?self $removal = null): array
     {
-        $actions = [self::NONE, self::WARNING, ...($offerDeactivatable ? [self::OFFER_DEACTIVATED] : []), self::SUSPENDED, ...($aboutOffer ? [] : [self::DELETED])];
+        $actions = [self::NONE, self::WARNING, ...($offerDeactivatable ? [self::OFFER_DEACTIVATED] : []), ...($removal === null ? [] : [$removal]), self::SUSPENDED, ...($aboutMember ? [self::DELETED] : [])];
 
         return collect($actions)->mapWithKeys(fn (self $action): array => [$action->value => $action->label()])->all();
     }

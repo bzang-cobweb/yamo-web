@@ -19,12 +19,14 @@ final class FormAction
     /** @var array<string, mixed>|null */
     private ?array $body = null;
 
-    /** @var array{name: string, params: array<string, mixed>}|null */
+    /** @var array{name: string, params: array<string, mixed>, opens_in: string|null}|null */
     private ?array $form = null;
 
     private ?string $url = null;
 
     private bool $spaced = false;
+
+    private bool $centered = false;
 
     private ?string $confirm = null;
 
@@ -99,13 +101,14 @@ final class FormAction
 
     /**
      * A form the app opens in place of the current content: it calls `GET forms/{name}` with `params` in the query
-     * string (`auth.session.new-password` with `['challenge' => '…', 'reset' => 1]`).
+     * string (`auth.session.new-password` with `['challenge' => '…', 'reset' => 1]`). With `opensIn` at `AppScreen::SHEET`,
+     * in a panel over the one that shows this form; sent, both close (decision 2027-01-01-supprimer-avis-formulaire).
      *
      * @param  array<string, string|int|bool>  $params
      */
-    public function form(string $name, array $params = []): self
+    public function form(string $name, array $params = [], ?string $opensIn = null): self
     {
-        $this->form = ['name' => $name, 'params' => $params];
+        $this->form = ['name' => $name, 'params' => $params, 'opens_in' => $opensIn];
 
         return $this;
     }
@@ -127,6 +130,16 @@ final class FormAction
     public function spaced(bool $spaced = true): self
     {
         $this->spaced = $spaced;
+
+        return $this;
+    }
+
+    /**
+     * Centered under the form, even when the title of the form is on the left (decision 2027-01-01-supprimer-avis-centre).
+     */
+    public function centered(bool $centered = true): self
+    {
+        $this->centered = $centered;
 
         return $this;
     }
@@ -155,7 +168,7 @@ final class FormAction
     /**
      * Only the keys that are set, besides `type`, `key` and `label`.
      *
-     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, form?: array{name: string, params: array<string, mixed>|object}, url?: string, spaced?: true, confirm?: string, destructive?: true}
+     * @return array{type: 'link'|'button', key: string, label: string, prefix?: string, submission?: array<string, mixed>, form?: array{name: string, params: array<string, mixed>|object, opens_in?: string}, url?: string, spaced?: true, centered?: true, confirm?: string, destructive?: true}
      */
     public function toArray(): array
     {
@@ -171,7 +184,7 @@ final class FormAction
 
         if ($this->form !== null) {
             // An object even when empty (`{}`, not `[]`).
-            $data['form'] = ['name' => $this->form['name'], 'params' => $this->form['params'] === [] ? new \stdClass : $this->form['params']];
+            $data['form'] = ['name' => $this->form['name'], 'params' => $this->form['params'] === [] ? new \stdClass : $this->form['params'], ...($this->form['opens_in'] === null ? [] : ['opens_in' => $this->form['opens_in']])];
         }
 
         if ($this->url !== null) {
@@ -180,6 +193,10 @@ final class FormAction
 
         if ($this->spaced) {
             $data['spaced'] = true;
+        }
+
+        if ($this->centered) {
+            $data['centered'] = true;
         }
 
         if ($this->confirm !== null) {

@@ -48,8 +48,14 @@ final class ListItem
     /** The quoted message shown in full rather than on one line. */
     private bool $quoteFull = false;
 
-    /** @var array{title: string, text: string}|null */
+    /** @var array{title: string, date: string|null, text: string}|null */
     private ?array $reply = null;
+
+    /** @var array<string, mixed>|null the icon to the right of the quoted message */
+    private ?array $quoteAction = null;
+
+    /** @var array<string, mixed>|null the icon to the right of the answer */
+    private ?array $replyAction = null;
 
     /** A separate line below the subtitle (« Séjour · du 2 au 6 déc. »); `null`: none. */
     private ?string $detail = null;
@@ -225,14 +231,66 @@ final class ListItem
     }
 
     /**
-     * An answer to the quoted message, in full, set back below it: its title (« Réponse de l'annonceur · 3 janv. 2027 »)
-     * then its text (contract 2026-12-29-repondre-publiquement-a-un-avis). Only on a review card.
+     * An answer to the quoted message, in full, set back below it: who wrote it,
+     * the date below, then its text (contract 2026-12-29-repondre-publiquement-a-un-avis). Only on a review card.
      */
-    public function reply(string $title, string $text): self
+    public function reply(string $title, string $text, ?string $date = null): self
     {
-        $this->reply = ['title' => $title, 'text' => $text];
+        $this->reply = ['title' => $title, 'date' => $date, 'text' => $text];
 
         return $this;
+    }
+
+    /**
+     * An icon to the right of a review card, without a menu (« Signaler », decision 2027-01-01-drapeau-par-texte): it opens
+     * the form `$form` bound to `$record`, or the app screen `$link`. Style `primary`: in the main colour, otherwise grey.
+     * Without a label, none.
+     *
+     * @param  array{ios: string, android: string}|null  $icon
+     */
+    public function quoteAction(?string $label = null, ?array $icon = null, ?string $form = null, ?string $record = null, ?string $link = null, ?string $opensIn = null, string $style = 'default'): self
+    {
+        $this->quoteAction = $this->describeIcon($label, $style, $icon, $form, $record, $link, $opensIn);
+
+        return $this;
+    }
+
+    /**
+     * The same, to the right of its answer (`reply()`).
+     *
+     * @param  array{ios: string, android: string}|null  $icon
+     */
+    public function replyAction(?string $label = null, ?array $icon = null, ?string $form = null, ?string $record = null, ?string $link = null, ?string $opensIn = null, string $style = 'default'): self
+    {
+        $this->replyAction = $this->describeIcon($label, $style, $icon, $form, $record, $link, $opensIn);
+
+        return $this;
+    }
+
+    /**
+     * The same icon, served outside a card (a review read in a panel).
+     *
+     * @param  array{ios: string, android: string}|null  $icon
+     * @return array<string, mixed>|null
+     */
+    public static function icon(?string $label = null, ?array $icon = null, ?string $form = null, ?string $record = null, ?string $link = null, ?string $opensIn = null, string $style = 'default'): ?array
+    {
+        $action = self::make('', '')->describeIcon($label, $style, $icon, $form, $record, $link, $opensIn);
+
+        return $action === null ? null : self::serializeAction($action);
+    }
+
+    /**
+     * @param  array{ios: string, android: string}|null  $icon
+     * @return array<string, mixed>|null
+     */
+    private function describeIcon(?string $label, string $style, ?array $icon, ?string $form, ?string $record, ?string $link, ?string $opensIn): ?array
+    {
+        return $label === null ? null : [
+            ...$this->describeAction($label, $style, null, null, $form, $record, $link, null, null, null),
+            ...($opensIn === null ? [] : ['opens_in' => $opensIn]),
+            ...($icon === null ? [] : ['icon' => $icon]),
+        ];
     }
 
     /**
@@ -748,7 +806,8 @@ final class ListItem
             /** `true`: the whole quoted message, not just one line; absent otherwise. */
             ...($this->quoteFull ? ['quote_full' => true] : []),
             /** The answer below the quoted message (`title`, `text`); absent: none. */
-            ...($this->reply === null ? [] : ['reply' => $this->reply]),
+            ...($this->quoteAction === null ? [] : ['quote_action' => self::serializeAction($this->quoteAction)]),
+            ...($this->reply === null ? [] : ['reply' => [...$this->reply, ...($this->replyAction === null ? [] : ['action' => self::serializeAction($this->replyAction)])]]),
             /** Favorite heart: filled if `active`; `remove` is sent by the filled heart, `list` opened by the empty one; `null`: no heart. */
             'favorite' => $this->favoriteRemove === null ? null : [
                 'active' => (bool) $this->favoriteActive,

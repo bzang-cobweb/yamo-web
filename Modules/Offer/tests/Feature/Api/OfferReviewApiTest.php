@@ -80,7 +80,13 @@ class OfferReviewApiTest extends TestCase
 
     private function review(User $user, Offer $offer, int|float $rating, string $comment): TestResponse
     {
-        return $this->api($user, 'PUT', "/api/v1/offers/{$offer->getKey()}/review", ['rating' => $rating, 'comment' => $comment]);
+        return $this->api($user, 'PUT', "/api/v1/bookings/{$this->stayOf($user, $offer)}/review", ['rating' => $rating, 'comment' => $comment]);
+    }
+
+    /** Retirer son avis, depuis son séjour (décision 2027-01-01-avis-depuis-la-reservation). */
+    private function remove(User $user, Offer $offer): TestResponse
+    {
+        return $this->api($user, 'DELETE', "/api/v1/bookings/{$this->stayOf($user, $offer)}/review");
     }
 
     public function test_a_member_reviews_another_members_offer_and_sees_it_in_the_list_and_the_detail(): void
@@ -118,16 +124,17 @@ class OfferReviewApiTest extends TestCase
         // Le prénom seulement : ni nom de famille, ni e-mail.
         $this->assertSame(['id', 'author', 'author_photo', 'author_location', 'rating', 'comment', 'created_at', 'date'], array_keys($reviews['latest'][0]));
         $this->assertStringNotContainsString((string) $paul->email, json_encode($reviews, JSON_THROW_ON_ERROR));
-        $this->assertSame(['rating' => 4, 'comment' => 'Très bon accueil.'], $reviews['mine']);
-        // De retour au jour des avis : encore modifiables.
-        $this->travelBack();
-        $reviews = $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews');
-        $this->assertTrue($reviews['can_review']);
-        // Le formulaire et où il s'ouvre, décidés par le serveur : un panneau (décision 2026-12-06-ouverture-servie).
-        $this->assertSame(['link' => '/forms/offer.review?record='.$this->stayOf($awa, $offer), 'opens_in' => 'sheet'], $reviews['write']);
         // « Voir tous les avis » ouvre le panneau servi (décision 2026-12-02-avis-en-panneau-servi).
         $this->assertSame(['name' => 'offer.reviews', 'title' => 'Avis'], $reviews['all_panel']);
-        $this->assertSame(['method' => 'DELETE', 'endpoint' => "/v1/offers/{$offer->getKey()}/review"], array_intersect_key($reviews['delete'], ['method' => 1, 'endpoint' => 1]));
+        // À lire seulement, même encore modifiable : rien pour donner, modifier ou retirer le sien, et plus de route
+        // (décision 2027-01-01-avis-depuis-la-reservation).
+        $this->travelBack();
+        $reviews = $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews');
+        $this->assertSame(['average', 'count', 'latest', 'all_label', 'all_panel'], array_keys($reviews));
+        foreach (['PUT', 'DELETE'] as $method) {
+            $this->api($awa, $method, "/api/v1/offers/{$offer->getKey()}/review", ['rating' => 1, 'comment' => 'Non.'])->assertNotFound();
+        }
+        $this->assertSame(2, OfferReview::query()->count());
     }
 
     public function test_one_review_per_member_and_offer_which_can_be_changed_or_removed(): void
@@ -177,7 +184,7 @@ class OfferReviewApiTest extends TestCase
         $this->assertSame(['3.0', 'Bruyant le soir, mais bien situé.'], array_column($form['fields'], 'default'));
         $this->assertSame('PUT', $form['submit']['method']);
 
-        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNoContent();
+        $this->remove($awa, $offer)->assertNoContent();
         $this->assertSame(0, OfferReview::query()->count());
         $this->assertNull($this->api(null, 'GET', '/api/v1/lists/offer.browse')->json('data.items.0.rating'));
     }
@@ -188,25 +195,34 @@ class OfferReviewApiTest extends TestCase
         $offer = Offer::factory()->create(['status' => 'published']);
         $awa = $this->stayed($this->member(), $offer);
         $this->review($awa, $offer, 4, 'Bien.')->assertNoContent();
-        $detail = fn (): array => $this->api($awa, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews');
+        $panel = fn (string $form, string $record): TestResponse => $this->api($awa, 'GET', "/api/v1/forms/{$form}?record={$record}");
+        $stay = $this->stayOf($awa, $offer);
 
         // Le 14e jour après la fin : encore modifiable, jusqu'au soir.
         $this->travelTo(today()->addDays(12)->endOfDay());
-        $this->assertTrue($detail()['can_review']);
+        $action = $panel('offer.review', $stay)->assertOk()->json('data.after_submit.0');
+        $this->assertSame(['Supprimer', true, ['name' => 'offer.review.delete', 'params' => ['record' => $stay], 'opens_in' => 'sheet']], [$action['label'], $action['centered'], $action['form']]);
+        // Son formulaire : rien à remplir, et la suite (décision 2027-01-01-supprimer-avis-formulaire).
+        $form = $panel('offer.review.delete', $stay)->assertOk()->json('data');
+        $this->assertSame(['Supprimer votre avis', [], 'Supprimer', 'DELETE', "/v1/bookings/{$stay}/review", true], [$form['navigation_title'], $form['fields'], $form['submit']['label'], $form['submit']['method'], $form['submit']['endpoint'], $form['submit']['destructive']]);
+        // Ni logement ni séjour : le panneau dessous les montre.
+        $this->assertSame([null, null], [$form['navigation_subtitle'] ?? null, $form['subtitle'] ?? null]);
+        $this->assertStringContainsString('Vous pourrez en donner un autre jusqu\'au', $form['description']);
         $this->review($awa, $offer, 5, 'Très bien.')->assertNoContent();
         $this->travelBack();
 
-        // Au-delà : figé ; la fiche ne propose plus de le modifier ; le retirer reste possible.
+        // Au-delà : figé, il se lit ; le retirer reste possible, depuis ce panneau.
         $this->travelTo(today()->addDays(13));
-        $this->assertFalse($detail()['can_review']);
-        $this->assertNull($detail()['write']);
+        $this->assertSame('offer.review.delete', $panel('offer.review.show', $stay.'.given')->assertOk()->json('data.after_submit.0.form.name'));
+        $this->assertStringContainsString('vous ne pourrez plus en donner un autre', $panel('offer.review.delete', $stay)->assertOk()->json('data.description'));
         $this->review($awa, $offer, 2, 'Finalement non.')->assertForbidden()->assertJsonPath('message', 'Le délai pour donner votre avis est passé.');
         $this->assertSame(5.0, OfferReview::query()->sole()->rating);
         $this->api($awa, 'GET', '/api/v1/forms/offer.review?record='.$this->stayOf($awa, $offer))->assertForbidden();
-        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNoContent();
+        $this->remove($awa, $offer)->assertNoContent();
         $this->assertSame(0, OfferReview::query()->count());
         // Sans avis, retirer n'a rien à retirer.
-        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertNotFound();
+        $panel('offer.review.delete', $stay)->assertNotFound();
+        $this->remove($awa, $offer)->assertNotFound();
         $this->travelBack();
 
         // Le délai se règle dans le back-office.
@@ -222,24 +238,22 @@ class OfferReviewApiTest extends TestCase
         $offer = Offer::factory()->for($owner)->create(['status' => 'published']);
         $visitor = $this->member('Paul');
 
-        // Sans séjour terminé : 403, et pas de bouton (décision 2026-12-07-avis-sejours-seulement).
+        // Une demande acceptée pas encore terminée ne suffit pas, une visite terminée non plus (décision
+        // 2026-12-07-avis-sejours-seulement) ; un séjour terminé, si.
+        Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDay()]);
         $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden()
             ->assertJsonPath('message', 'Vous pourrez donner votre avis après un séjour terminé dans ce logement.');
-        $this->assertFalse($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
-        // Une demande acceptée pas encore terminée ne suffit pas, une visite terminée non plus ; un séjour terminé, si.
-        Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDay(), 'check_out' => today()->addDay()]);
-        $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden();
         Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['type' => 'visit', 'check_in' => today()->subDays(3), 'check_out' => null, 'guests' => null]);
-        $this->assertFalse($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
+        $this->review($visitor, $offer, 5, 'Parfait !')->assertForbidden();
         Booking::factory()->for($offer)->for($visitor)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->subDays(5), 'check_out' => today()->subDays(2)]);
-        $this->assertTrue($this->api($visitor, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
+        $stay = $this->stayOf($visitor, $offer);
 
-        // Le propriétaire : 403 ; le séjour d'un autre, par le formulaire : 404 (décision 2026-12-07-avis-par-sejour).
-        $this->review($owner, $offer, 5, 'Parfait !')->assertForbidden();
-        $this->api($owner, 'GET', '/api/v1/forms/offer.review?record='.$this->stayOf($visitor, $offer))->assertNotFound();
-        $this->assertFalse($this->api($owner, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.can_review'));
+        // Le séjour d'un autre, même chez soi : 404 (décision 2026-12-07-avis-par-sejour).
+        $this->api($owner, 'PUT', "/api/v1/bookings/{$stay}/review", ['rating' => 5, 'comment' => 'Parfait !'])->assertNotFound();
+        $this->api($owner, 'GET', '/api/v1/forms/offer.review?record='.$stay)->assertNotFound();
         // Sans connexion.
-        $this->api(null, 'PUT', "/api/v1/offers/{$offer->getKey()}/review", ['rating' => 5, 'comment' => 'Super'])->assertUnauthorized();
+        $this->api(null, 'PUT', "/api/v1/bookings/{$stay}/review", ['rating' => 5, 'comment' => 'Super'])->assertUnauthorized();
+        $this->api(null, 'DELETE', "/api/v1/bookings/{$stay}/review")->assertUnauthorized();
         // Note hors de 1–5, commentaire vide ou trop long.
         $this->review($visitor, $offer, 0, 'Bof')->assertUnprocessable()->assertJsonValidationErrors('rating');
         $this->review($visitor, $offer, 6, 'Bof')->assertUnprocessable()->assertJsonValidationErrors('rating');
@@ -258,21 +272,30 @@ class OfferReviewApiTest extends TestCase
         $this->review($awa, $offer, 5, 'Parfait.')->assertNoContent();
         $page = fn (?User $reader): array => $this->api($reader, 'GET', "/api/v1/offers/{$offer->getKey()}")->assertOk()->json('data.reviews');
 
+        $stay = $this->stayOf($awa, $offer);
+        $panel = fn (User $reader, string $record): array => $this->api($reader, 'GET', '/api/v1/forms/offer.review.show?record='.$record)->assertOk()->json('data');
+
         // Pas encore publié : ni le propriétaire ni les autres ne le lisent ; son auteur, si, et peut le retirer.
         $this->assertSame([0, []], [$page($offer->user)['count'], $page($offer->user)['latest']]);
         $this->assertSame(0, $page(null)['count']);
-        $this->assertSame(['rating' => 5, 'comment' => 'Parfait.'], $page($awa)['mine']);
-        $this->assertNotNull($page($awa)['delete']);
+        $this->assertSame('Parfait.', $panel($awa, $stay.'.given')['review']['text']);
+        $this->assertCount(1, $panel($awa, $stay.'.given')['after_submit']);
+        // Lui seul.
+        $this->api($offer->user, 'DELETE', "/api/v1/bookings/{$stay}/review")->assertNotFound();
+        $this->api($this->member('Paul'), 'DELETE', "/api/v1/bookings/{$stay}/review")->assertNotFound();
+        $admin = $this->member('Admin');
+        $admin->assignRole(Role::findOrCreate(RoleEnum::SUPER_ADMIN->value, 'web'));
+        $this->api($admin, 'DELETE', "/api/v1/bookings/{$stay}/review")->assertNotFound();
         $this->assertSame([null, 0], [$offer->fresh()->reviews_avg_rating, $offer->fresh()->reviews_count]);
 
         // Le propriétaire donne le sien : publié, la note de l'offre suit ; les deux figés, le retrait aussi.
         Booking::query()->findOrFail($this->stayOf($awa, $offer))->guestReview()->create(['user_id' => $offer->user_id, 'rating' => 4]);
         $this->assertSame(1, $page(null)['count']);
         $this->assertSame(['5.00', 1], [$offer->fresh()->reviews_avg_rating, $offer->fresh()->reviews_count]);
-        $this->assertFalse($page($awa)['can_review']);
-        $this->assertNull($page($awa)['delete']);
+        $this->assertSame([], $panel($awa, $stay.'.given')['after_submit'] ?? []);
+        $this->assertSame([], $panel($offer->user, $stay.'.received')['after_submit'] ?? []);
         $this->review($awa, $offer, 4, 'Bien.')->assertForbidden();
-        $this->api($awa, 'DELETE', "/api/v1/offers/{$offer->getKey()}/review")->assertForbidden();
+        $this->remove($awa, $offer)->assertForbidden();
     }
 
     public function test_an_unanswered_review_is_published_after_the_review_period(): void
@@ -299,6 +322,12 @@ class OfferReviewApiTest extends TestCase
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         $this->api($awa, 'PUT', "/api/v1/bookings/{$second->getKey()}/review", ['rating' => 5, 'comment' => 'Encore mieux.'])->assertNoContent();
         $this->assertSame([4.0, 5.0], OfferReview::query()->orderBy('booking_id')->pluck('rating')->all());
+        // Chacun se retire à part, même celui du plus ancien ; redonné, le panneau repart d'un avis vide entre les deux.
+        $this->api($awa, 'DELETE', "/api/v1/bookings/{$first->getKey()}/review")->assertNoContent();
+        $this->assertSame([5.0], OfferReview::query()->pluck('rating')->all());
+        $form = $this->api($awa, 'GET', '/api/v1/forms/offer.review?record='.$first->getKey())->assertOk()->json('data');
+        $this->assertSame(['Donner votre avis', []], [$form['navigation_title'], $form['after_submit'] ?? []]);
+        $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
         // Ni donné ni modifié, un avis n'écrit dans une conversation (contrat 2026-12-09-avis-sans-conversation).
         $this->api($awa, 'PUT', "/api/v1/bookings/{$first->getKey()}/review", ['rating' => 3, 'comment' => 'Bien.'])->assertNoContent();
         $this->assertSame(0, Conversation::query()->count());
@@ -326,9 +355,7 @@ class OfferReviewApiTest extends TestCase
             Offer::factory()->create(['status' => 'published', 'country_id' => $senegal->getKey()]),
         ] as $offer) {
             $this->stayed($member, $offer);
-            // Depuis la fiche, qui ne s'ouvre pas : non ; depuis le séjour : oui (contrat
-            // 2026-12-23-supprimer-ou-archiver-une-annonce).
-            $this->review($member, $offer, 4, 'Bien.')->assertNotFound();
+            // Contrat 2026-12-23-supprimer-ou-archiver-une-annonce.
             $stay = $this->stayOf($member, $offer);
             $this->api($member, 'GET', '/api/v1/forms/offer.review?record='.$stay)->assertOk();
             $this->api($member, 'PUT', "/api/v1/bookings/{$stay}/review", ['rating' => 4, 'comment' => 'Bien.'])->assertNoContent();
@@ -366,9 +393,6 @@ class OfferReviewApiTest extends TestCase
         config(['offer.reviews_shown' => 1]);
         $reviews = $this->api(null, 'GET', "/api/v1/offers/{$busy->getKey()}")->json('data.reviews');
         $this->assertCount(1, $reviews['latest']);
-        $this->assertNull($reviews['mine']);
-        $this->assertFalse($reviews['can_review']);
-        $this->assertNull($reviews['delete']);
         $this->assertSame(['average' => null, 'count' => 0, 'latest' => []], array_intersect_key(
             $this->api(null, 'GET', "/api/v1/offers/{$quiet->getKey()}")->json('data.reviews'),
             ['average' => 1, 'count' => 1, 'latest' => 1],

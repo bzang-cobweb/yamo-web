@@ -11,8 +11,13 @@ return [
     'saved' => 'Merci, votre avis est publié.',
     // Pas encore public : l'autre n'a pas donné le sien.
     'saved_pending' => "Avis enregistré. Il sera public après celui de l'autre, ou après le :date.",
-    'delete' => 'Supprimer votre avis',
-    'delete_confirm' => 'Supprimer votre avis sur cette annonce ?',
+    'delete' => 'Supprimer',
+    // Son formulaire (décision 2027-01-01-supprimer-avis-formulaire).
+    'delete_form' => [
+        'title' => 'Supprimer votre avis',
+        'again' => 'Votre avis sera supprimé. Vous pourrez en donner un autre jusqu\'au :date.',
+        'last' => 'Votre avis sera supprimé. Le délai est passé : vous ne pourrez plus en donner un autre pour ce séjour.',
+    ],
     'deleted' => 'Votre avis est supprimé.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'Vous pourrez donner votre avis après un séjour terminé dans ce logement.',
@@ -28,10 +33,10 @@ return [
     'see_all' => "{1} Voir l'avis|[2,*] Voir tous les :count avis",
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Les deux avis sont donnés : ils ne se modifient plus.',
-    'own_offer' => 'Vous ne pouvez pas donner votre avis sur votre propre annonce.',
     // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
     'reply' => [
-        'heading' => 'Réponse de l\'annonceur',
+        'write' => 'Répondre',
+        'edit' => 'Modifier ma réponse',
         'mine' => 'Votre réponse',
         'placeholder' => 'Remerciez, expliquez…',
         'help' => 'Publique : tout le monde la lira sous l\'avis.',
@@ -39,8 +44,8 @@ return [
         'save' => 'Enregistrer',
         'published' => 'Votre réponse est publiée.',
         'saved' => 'Votre réponse est modifiée.',
-        'delete' => 'Supprimer la réponse',
-        'delete_confirm' => 'Supprimer votre réponse à cet avis ?',
+        'delete' => 'Supprimer',
+        'delete_form' => ['title' => 'Supprimer votre réponse', 'again' => 'Votre réponse sera supprimée. Vous pourrez en publier une autre.'],
         'deleted' => 'Votre réponse est supprimée.',
         'removed' => 'Votre réponse a été retirée par l\'équipe : vous ne pouvez pas en publier une autre.',
         'removed_by_team' => 'Retirée par l\'équipe Stay',
@@ -48,6 +53,9 @@ return [
         'notify' => ['subject' => ':author a répondu à votre avis sur « :offer »', 'body' => ':author a répondu à votre avis sur « :offer » (:period). Sa réponse est publique, sous votre avis.'],
     ],
     'resource' => [
+        // Un avis signalé (contrat 2027-01-01-signaler-un-avis).
+        'reports' => 'Signalements à traiter',
+        'reports_count' => '{1} :count signalement|[2,*] :count signalements',
         'singular' => 'avis',
         'plural' => 'Avis',
         'offer' => 'Annonce',
@@ -104,10 +112,10 @@ return [
         'view' => 'Afficher',
         'empty' => 'Aucun avis pour l\'instant.',
         'count' => '{0} Aucun avis|{1} :count avis|[2,*] :count avis',
-        'received_count' => '{0} Aucun avis sur vous|{1} :count avis sur vous|[2,*] :count avis sur vous',
+        'received_count' => '{0} Aucun avis annonceur|{1} :count avis annonceur|[2,*] :count avis annonceurs',
         'to_give' => 'Avis à donner',
         'given' => 'Vos avis',
-        'received' => 'Avis sur vous',
+        'received' => 'Avis annonceurs',
         // L'annonceur : les avis des membres sur ses annonces (décision 2026-12-10-avis-sur-vos-annonces).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
         'received_offers' => 'Avis clients',

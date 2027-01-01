@@ -3,9 +3,9 @@
 namespace Modules\Offer\Http\Requests;
 
 use Bza\Form\Http\Requests\FormBackedRequest;
-use Modules\Offer\Forms\ReviewShowForm;
+use Modules\Offer\Forms\ReviewReplyForm;
 
-/** La réponse de l'annonceur à un avis, validée par le panneau de cet avis (`offer.review.show`) ; les droits sont sur la route. */
+/** La réponse de l'annonceur à un avis, validée par son formulaire (`offer.review.reply`) ; les droits sont sur la route. */
 class ReviewReplyRequest extends FormBackedRequest
 {
     public function authorize(): bool
@@ -13,8 +13,8 @@ class ReviewReplyRequest extends FormBackedRequest
         return true;
     }
 
-    protected function form(): ReviewShowForm
+    protected function form(): ReviewReplyForm
     {
-        return (new ReviewShowForm($this->user()))->forRecord($this->route('booking')->getKey().'.'.ReviewShowForm::RECEIVED);
+        return (new ReviewReplyForm($this->user()))->forRecord((string) $this->route('booking')->getKey());
     }
 }

@@ -124,6 +124,17 @@ class BookingController
     }
 
     /**
+     * Retirer son avis sur le client pour ce séjour.
+     */
+    public function destroyGuestReview(Booking $booking): Response
+    {
+        // Par le modèle, pour que l'offre mette sa note à jour.
+        $booking->guestReview?->delete();
+
+        return response()->noContent();
+    }
+
+    /**
      * Afficher l'adresse du logement au demandeur (décision 2026-11-21-afficher-adresse).
      */
     public function showAddress(Booking $booking): Response

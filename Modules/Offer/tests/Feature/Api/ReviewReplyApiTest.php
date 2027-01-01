@@ -4,6 +4,7 @@ namespace Modules\Offer\Tests\Feature\Api;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -79,6 +80,12 @@ class ReviewReplyApiTest extends TestCase
         return $this->api($reader, 'GET', "/forms/offer.review.show?record={$review->booking_id}.{$view}");
     }
 
+    /** « Répondre », ou « Modifier ma réponse ». */
+    private function form(User $reader, OfferReview $review): TestResponse
+    {
+        return $this->api($reader, 'GET', "/forms/offer.review.reply?record={$review->booking_id}");
+    }
+
     /** @return list<array<string, mixed>> */
     private function listed(?User $reader = null): array
     {
@@ -88,43 +95,66 @@ class ReviewReplyApiTest extends TestCase
     public function test_everyone_reads_the_reply_below_the_review(): void
     {
         $review = $this->review();
-        $form = $this->panel($this->host, $review, 'received')->assertOk()->json('data');
-        $this->assertSame(['reply'], array_column($form['fields'], 'name'));
-        $this->assertSame(['Votre réponse', "Publique : tout le monde la lira sous l'avis."], [$form['fields'][0]['label'], $form['fields'][0]['help']]);
+        // L'avis seul, « Répondre » en bouton ; il ouvre le formulaire de la réponse par-dessus.
+        $panel = $this->panel($this->host, $review, 'received')->assertOk()->json('data');
+        $open = fn (array $action): array => ['label' => $action['label'], ...$action['form'], 'opens_in' => $action['opens_in']];
+        $this->assertSame('voyageur', $panel['avatar']['name']);
+        $this->assertSame([[], true, null], [$panel['fields'], $panel['submit']['hidden'], $panel['review']['reply']]);
+        $this->assertSame(['label' => 'Répondre', 'form' => 'offer.review.reply', 'record' => (string) $review->booking_id, 'opens_in' => 'sheet'], $open($panel['review']['answer']));
+        $this->assertNull($this->panel($this->guest, $review, 'given')->json('data.review.answer'));
+        $form = $this->form($this->host, $review)->assertOk()->json('data');
+        // À qui il répond, seul dans le titre.
+        $this->assertSame(['voyageur', null, true, []], [$form['navigation_title'], $form['navigation_subtitle'] ?? null, $form['fit_content'], $form['after_submit'] ?? []]);
+        $this->assertSame([['reply'], 'Votre réponse', "Publique : tout le monde la lira sous l'avis."], [array_column($form['fields'], 'name'), $form['fields'][0]['label'], $form['fields'][0]['help']]);
         $this->assertSame(['Publier la réponse', 'PUT', "/v1/bookings/{$review->booking_id}/review-reply", 'back'], [$form['submit']['label'], $form['submit']['method'], $form['submit']['endpoint'], $form['submit']['success']['action']]);
-        $this->assertNull($form['review']['reply']);
 
         $long = str_repeat('Les travaux sont finis. ', 20).'Merci.';
         $this->answer($review, $long)->assertNoContent();
 
-        $expected = ['title' => "Réponse de l'annonceur · ".today()->locale('fr')->isoFormat('ll'), 'text' => $long];
-        $this->assertSame($expected, $this->listed()[0]['reply']);
-        $this->assertSame($expected, $this->api($this->guest, 'GET', '/lists/offer.member.advertiser_reviews?'.http_build_query(['filter' => ['member' => $this->host->getKey()]]))->json('data.items.0.reply'));
+        // Son nom, la date dessous comme celle d'un avis, le texte.
+        $expected = ['title' => 'hote', 'date' => "à l'instant", 'text' => $long];
+        $this->assertEquals($expected, $this->listed()[0]['reply']);
+        $this->assertEquals($expected, Arr::except($this->api($this->guest, 'GET', '/lists/offer.member.advertiser_reviews?'.http_build_query(['filter' => ['member' => $this->host->getKey()]]))->json('data.items.0.reply'), 'action'));
         // Le client, dans le panneau de son avis : à lire, rien à remplir.
         $mine = $this->panel($this->guest, $review, 'given')->assertOk()->json('data');
-        $this->assertSame([$expected, []], [$mine['review']['reply'], $mine['fields']]);
+        $this->assertEquals([$expected, []], [Arr::except($mine['review']['reply'], 'action'), $mine['fields']]);
         $this->guest->update(['locale' => 'en']);
-        $this->assertStringStartsWith('Reply from the advertiser · ', $this->listed($this->guest->fresh())[0]['reply']['title']);
-        $this->guest->update(['locale' => 'de']);
-        $this->assertStringStartsWith('Antwort des Anbieters · ', $this->listed($this->guest->fresh())[0]['reply']['title']);
+        $this->assertSame(['hote', 'just now'], [($read = $this->listed($this->guest->fresh())[0]['reply'])['title'], $read['date']]);
 
-        // L'annonceur la retrouve dans le champ, et peut la supprimer.
-        $form = $this->panel($this->host, $review, 'received')->json('data');
+        // L'annonceur la lit sous l'avis, un crayon à sa droite : il la retrouve dans le champ, et peut la supprimer.
+        $panel = $this->panel($this->host, $review, 'received')->json('data.review');
+        $this->assertSame([null, 'hote', $long], [$panel['answer'], $panel['reply']['title'], $panel['reply']['text']]);
+        $this->assertSame(['label' => 'Modifier ma réponse', 'form' => 'offer.review.reply', 'record' => (string) $review->booking_id, 'opens_in' => 'sheet'], $open($panel['reply']['action']));
+        $this->assertSame('pencil', $panel['reply']['action']['icon']['ios']);
+        $form = $this->form($this->host, $review)->json('data');
         $this->assertStringContainsString($long, json_encode($form['fields'][0], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-        $this->assertSame(['Enregistrer', null], [$form['submit']['label'], $form['review']['reply']]);
-        $this->assertSame([['Supprimer la réponse', 'Supprimer votre réponse à cet avis ?', true, 'DELETE']], array_map(fn (array $action): array => [$action['label'], $action['confirm'], $action['destructive'], $action['submission']['method']], $form['after_submit']));
+        $this->assertSame(['Enregistrer', 'voyageur'], [$form['submit']['label'], $form['navigation_title']]);
+        // « Supprimer », au centre, ouvre son formulaire, comme pour un avis (décision 2027-01-01-supprimer-avis-formulaire).
+        $record = (string) $review->booking_id;
+        $this->assertSame([['Supprimer', true, true, ['name' => 'offer.review.reply.delete', 'params' => ['record' => $record], 'opens_in' => 'sheet']]], array_map(fn (array $action): array => [$action['label'], $action['centered'], $action['destructive'], $action['form']], $form['after_submit']));
+        $delete = fn (User $user): TestResponse => $this->api($user, 'GET', '/forms/offer.review.reply.delete?record='.$record);
+        $form = $delete($this->host)->assertOk()->json('data');
+        $this->assertSame(['Supprimer votre réponse', [], 'Supprimer', 'DELETE', "/v1/bookings/{$record}/review-reply", true], [$form['navigation_title'], $form['fields'], $form['submit']['label'], $form['submit']['method'], $form['submit']['endpoint'], $form['submit']['destructive']]);
+        // Ni logement ni séjour : le panneau dessous les montre.
+        $this->assertSame([null, null], [$form['navigation_subtitle'] ?? null, $form['subtitle'] ?? null]);
+        $this->assertStringContainsString('Vous pourrez en publier une autre.', $form['description']);
+        $delete($this->guest)->assertNotFound();
+        $this->api($this->host, 'DELETE', "/bookings/{$record}/review-reply")->assertNoContent();
+        $delete($this->host)->assertNotFound();
     }
 
     public function test_only_the_advertiser_replies_and_only_once_the_review_is_public(): void
     {
         $hidden = $this->review(5);
         $this->answer($hidden)->assertNotFound();
+        $this->form($this->host, $hidden)->assertNotFound();
         // Les deux donnés : public, donc ouvert à la réponse.
         GuestReview::query()->create(['booking_id' => $hidden->booking_id, 'user_id' => $this->host->getKey(), 'rating' => 4, 'comment' => 'Bien.']);
         $this->answer($hidden)->assertNoContent();
 
         $review = $this->review();
         $this->answer($review, by: $this->guest)->assertNotFound();
+        $this->form($this->guest, $review)->assertNotFound();
         $this->answer($review, by: User::factory()->create())->assertNotFound();
         $this->api($this->guest, 'DELETE', "/bookings/{$hidden->booking_id}/review-reply")->assertNotFound();
         $this->api(null, 'PUT', "/bookings/{$review->booking_id}/review-reply", ['reply' => 'x'])->assertUnauthorized();
@@ -222,7 +252,8 @@ class ReviewReplyApiTest extends TestCase
         $this->answer($review, 'Autre.')->assertForbidden();
         $this->api($this->host, 'DELETE', "/bookings/{$review->booking_id}/review-reply")->assertForbidden();
         $panel = $this->panel($this->host, $review, 'received')->json('data');
-        $this->assertSame([[], ['title' => 'Votre réponse', 'text' => "Retirée par l'équipe Stay"]], [$panel['fields'], $panel['review']['reply']]);
+        $this->assertSame([null, ['title' => 'hote', 'text' => "Retirée par l'équipe Stay"]], [$panel['review']['answer'], $panel['review']['reply']]);
+        $this->form($this->host, $review)->assertForbidden();
         $this->assertNull($this->panel($this->guest, $review, 'given')->json('data.review.reply'));
 
         $moderation->restore($review->fresh()->givenReply, $admin);

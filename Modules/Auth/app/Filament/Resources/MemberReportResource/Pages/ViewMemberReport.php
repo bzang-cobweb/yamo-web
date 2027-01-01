@@ -14,7 +14,9 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Modules\Auth\Contracts\MemberModeration;
 use Modules\Auth\Enums\MemberReportActionEnum;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Filament\MemberMeasureThread;
 use Modules\Auth\Filament\OfferBookingsChoice;
 use Modules\Auth\Filament\Resources\MemberReportResource;
@@ -52,12 +54,26 @@ class ViewMemberReport extends ViewRecord
                 ->schema([
                     Select::make('action')
                         ->label(__('auth::report.action'))
-                        ->options(fn (MemberReport $record): array => MemberReportActionEnum::optionsFor($record->isAboutOffer(), MemberMeasureService::offerDeactivatable($record)))
+                        ->options(fn (MemberReport $record): array => MemberReportActionEnum::optionsFor(! $record->isAboutOffer() && ! $record->isAboutReview(), MemberMeasureService::offerDeactivatable($record), self::removal($record)))
                         ->helperText(fn (Get $get, MemberReport $record): ?string => $get('action') === MemberReportActionEnum::SUSPENDED->value ? self::suspensionHelp($record) : null)
                         ->required()
                         ->live(),
                     // Contrat 2026-12-25-reservations-d-une-annonce-desactivee ; suspendu, ses réservations suivent leur règle.
                     ...OfferBookingsChoice::components(fn (Get $get, MemberReport $record): ?int => $get('action') === MemberReportActionEnum::OFFER_DEACTIVATED->value ? (int) $record->offer_id : null),
+                    // L'avis signalé retiré (contrat 2027-01-01-signaler-un-avis) : comme sur la page « Avis », un motif et un mot pour
+                    // son auteur ; d'abord le motif du signalement.
+                    Select::make('removal_reason')
+                        ->label(__('auth::report.removal_reason'))
+                        ->helperText(__('auth::report.removal_reason_help'))
+                        ->options(MemberReportReasonEnum::reviewOptions())
+                        ->default(fn (MemberReport $record): string => $record->reason->value)
+                        ->visible(fn (Get $get): bool => self::removes($get('action')))
+                        ->required(),
+                    Textarea::make('removal_note')
+                        ->label(__('auth::report.removal_note'))
+                        ->helperText(__('auth::report.removal_note_help'))
+                        ->visible(fn (Get $get): bool => self::removes($get('action')))
+                        ->maxLength(500),
                     Checkbox::make('confirm_deletion')
                         ->label(__('auth::measure.confirm_deletion'))
                         ->visible(fn (Get $get): bool => $get('action') === MemberReportActionEnum::DELETED->value)
@@ -73,7 +89,7 @@ class ViewMemberReport extends ViewRecord
                     $action = MemberReportActionEnum::from((string) $data['action']);
                     $note = trim((string) ($data['note'] ?? ''));
                     $cancelBookings = OfferBookingsChoice::cancels($data);
-                    DB::transaction(function () use ($record, $by, $action, $note, $cancelBookings): void {
+                    DB::transaction(function () use ($record, $by, $action, $note, $cancelBookings, $data): void {
                         $record->forceFill(['action' => $action, 'note' => $note === '' ? null : $note, 'handled_at' => now(), 'handled_by' => $by?->getKey()])->save();
                         // Son compte déjà supprimé : plus de mesure à prendre.
                         $member = $record->reported?->trashed() ? null : $record->reported;
@@ -85,6 +101,7 @@ class ViewMemberReport extends ViewRecord
                         match ($action) {
                             MemberReportActionEnum::WARNING => $member === null ? null : app(MemberMeasureService::class)->warn($member, $record->reason, $by, $record),
                             MemberReportActionEnum::OFFER_DEACTIVATED => app(MemberMeasureService::class)->deactivateReportedOffer($record, $by, cancelBookings: $cancelBookings),
+                            MemberReportActionEnum::REVIEW_REMOVED, MemberReportActionEnum::REPLY_REMOVED => app(MemberModeration::class)->removeReportedReview($record, MemberReportReasonEnum::from((string) $data['removal_reason']), $data['removal_note'] ?? null, $by),
                             // La note, sinon le motif du signalement, en motif interne de la suspension.
                             MemberReportActionEnum::SUSPENDED => $member === null || $member->isSuspended() ? null : app(SuspensionService::class)->suspend($member, $note !== '' ? $note : __('auth::report.suspension_from_report', ['reason' => $record->reason->label()]), $by, $record),
                             MemberReportActionEnum::DELETED => $member === null ? null : app(AccountClosureService::class)->close($member, $by, $record),
@@ -150,6 +167,22 @@ class ViewMemberReport extends ViewRecord
             });
 
         return TeamMessages::configure($action, fn (MemberReport $record): string => MemberMeasureThread::history($measure($record)), fn (MemberReport $record): array => [$measure($record)?->conversationFor()], (string) __('auth::report.thread.reply_field'), (string) __('auth::measure.thread.reply_help'), MemberReportForm::MESSAGE_MAX);
+    }
+
+    /** « Avis retiré » ou « Réponse retirée », si le signalement porte sur un avis encore en place ; sinon `null`. */
+    private static function removal(MemberReport $record): ?MemberReportActionEnum
+    {
+        $by = Auth::user();
+        if (! app()->bound(MemberModeration::class) || ! app(MemberModeration::class)->canRemoveReportedReview($record, $by instanceof User ? $by : null)) {
+            return null;
+        }
+
+        return $record->isAboutReply() ? MemberReportActionEnum::REPLY_REMOVED : MemberReportActionEnum::REVIEW_REMOVED;
+    }
+
+    private static function removes(mixed $action): bool
+    {
+        return in_array($action, [MemberReportActionEnum::REVIEW_REMOVED->value, MemberReportActionEnum::REPLY_REMOVED->value], true);
     }
 
     /** Ce que fera la suspension : l'annonce signalée désactivée, ses réservations annulées ou gardées. */

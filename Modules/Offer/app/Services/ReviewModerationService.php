@@ -21,17 +21,17 @@ final class ReviewModerationService
 {
     public function __construct(private readonly MemberMeasureService $measures) {}
 
-    /** Déjà retiré : rien de plus, son auteur n'est pas prévenu deux fois. */
-    public function remove(OfferReview|GuestReview|OfferReviewReply $review, MemberReportReasonEnum $reason, ?string $note, ?User $by): void
+    /** Déjà retiré : rien de plus, son auteur n'est pas prévenu deux fois. `$reportId` : depuis ce signalement, que son auteur ignore. */
+    public function remove(OfferReview|GuestReview|OfferReviewReply $review, MemberReportReasonEnum $reason, ?string $note, ?User $by, ?int $reportId = null): void
     {
         $note = trim((string) $note);
-        DB::transaction(function () use ($review, $reason, $note, $by): void {
+        DB::transaction(function () use ($review, $reason, $note, $by, $reportId): void {
             if ($this->reread($review)->isRemoved()) {
                 return;
             }
             $this->mark($review, ['removed_at' => now(), 'removed_by' => $by?->getKey(), 'removal_reason' => $reason, 'removal_note' => $note === '' ? null : $note]);
             if (self::tellsAuthor($review, $by)) {
-                $this->measures->reviewRemoved($review->user, (int) self::stay($review)->getKey(), self::about($review), $reason, $by, $note, self::kind($review));
+                $this->measures->reviewRemoved($review->user, (int) self::stay($review)->getKey(), self::about($review), $reason, $by, $note, self::kind($review), $reportId);
             }
         });
     }

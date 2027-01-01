@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Contracts\MemberModeration;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Auth\Services\MemberMeasureService;
@@ -14,7 +15,10 @@ use Modules\Offer\Enums\BookingStatusEnum;
 use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Models\Booking;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
+use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
 use Modules\Offer\Support\MissedBookings;
 
 /**
@@ -141,6 +145,21 @@ final class OfferModerationService implements MemberModeration
         }
     }
 
+    public function canRemoveReportedReview(MemberReport $report, ?User $by): bool
+    {
+        $review = $this->reportedReview($report);
+
+        return $review !== null && ! $review->isRemoved() && $by !== null && $by->can('delete', $review);
+    }
+
+    public function removeReportedReview(MemberReport $report, MemberReportReasonEnum $reason, ?string $note, ?User $by): void
+    {
+        $review = $this->reportedReview($report);
+        if ($review !== null) {
+            app(ReviewModerationService::class)->remove($review, $reason, $note, $by, (int) $report->getKey());
+        }
+    }
+
     public function offerBookings(int $offerId): array
     {
         $open = fn (): Builder => Booking::query()->open()->where('offer_id', $offerId);
@@ -260,6 +279,14 @@ final class OfferModerationService implements MemberModeration
             'absent' => ['stays' => $count(false, BookingTypeEnum::STAY), 'visits' => $count(false, BookingTypeEnum::VISIT)],
             'no_access' => ['stays' => $count(true, BookingTypeEnum::STAY), 'visits' => $count(true, BookingTypeEnum::VISIT)],
         ];
+    }
+
+    /** Pas un avis effacé, ni une réponse supprimée par son auteur : il n'y a plus rien à retirer. */
+    private function reportedReview(MemberReport $report): OfferReview|GuestReview|OfferReviewReply|null
+    {
+        $review = $report->isAboutReview() ? $report->getRelationValue('review') : null;
+
+        return $review instanceof OfferReviewReply && $review->trashed() ? null : $review;
     }
 
     private function reportedOffer(MemberReport $report): ?Offer

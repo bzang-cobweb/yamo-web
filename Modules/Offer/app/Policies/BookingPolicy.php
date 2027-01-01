@@ -146,6 +146,32 @@ class BookingPolicy
     }
 
     /**
+     * Retirer son avis sur ce séjour (sinon 404) : possible même après le délai (décision 2026-12-02-avis-modifiable-14-jours),
+     * plus une fois que l'annonceur a donné le sien (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
+     */
+    public function deleteReview(User $user, Booking $booking): Response
+    {
+        if ((int) $booking->user_id !== (int) $user->getKey() || $booking->offerReview === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $booking->givenGuestReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
+    }
+
+    /**
+     * Retirer son avis sur le client, comme lui le sien (décision 2027-01-01-annonceur-supprime-son-avis) : possible même après le
+     * délai, plus une fois que le client a donné le sien.
+     */
+    public function deleteGuestReview(User $user, Booking $booking): Response
+    {
+        if ((int) $booking->host_id !== (int) $user->getKey() || $booking->guestReview === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $booking->givenOfferReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
+    }
+
+    /**
      * Noter le membre (décision 2026-12-07-noter-le-membre) : sur une de ses offres (sinon 404), pas sa propre demande,
      * un séjour terminé, pas une visite (décision 2026-12-07-invitations-avis-sejour), et sa note encore modifiable s'il
      * en a donné une (sinon 403).

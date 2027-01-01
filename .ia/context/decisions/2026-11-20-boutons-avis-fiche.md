@@ -1,3 +1,5 @@
+Remplacée par : 2027-01-01-avis-depuis-la-reservation.md
+
 # Fiche d'une offre : les boutons d'avis selon les avis
 
 - **Date** : 2026-11-20

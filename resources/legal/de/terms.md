@@ -139,6 +139,8 @@ Sobald die Bewertung eines Gastes öffentlich ist, kann der Anbieter öffentlich
 
 :app kann eine Bewertung entfernen, die diese Regeln verletzt, niemals weil sie negativ ist. Sie werden dann mit dem Grund benachrichtigt und können in Ihren Nachrichten antworten. Eine entfernte Bewertung zählt nicht mehr in den Noten, und Sie können für denselben Aufenthalt keine andere abgeben. :app kann unter denselben Bedingungen auch eine Antwort entfernen: Die Bewertung bleibt bestehen, und der Anbieter kann für diese Bewertung keine weitere veröffentlichen.
 
+Sie können eine Bewertung oder die Antwort eines Anbieters melden, die Ihrer Ansicht nach diese Regeln verletzt. Sie bleibt sichtbar, während wir sie prüfen. Wir teilen dem Verfasser nicht mit, dass Sie sie gemeldet haben.
+
 ## 10. Ihr öffentliches Profil
 
 Sie entscheiden, wer Ihr Profil sehen kann: alle, verifizierte Mitglieder, Anbieter, Ihre Kontakte oder Anbieter und Ihre Kontakte.

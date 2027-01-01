@@ -6,7 +6,6 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
-use Modules\Auth\Models\User;
 use Modules\Offer\Http\Requests\OfferReviewRequest;
 use Modules\Offer\Http\Resources\OfferReviewPageResource;
 use Modules\Offer\Models\Booking;
@@ -15,9 +14,8 @@ use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Notifications\ReviewReceived;
 
 /**
- * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres) : publiée, du
- * pays courant (sinon 404), et pas la sienne (403). Un seul avis par membre et
- * par offre. Les réponses sont vides : l'app recharge la fiche.
+ * Les avis d'une offre, à lire ; le sien se donne, se modifie et se retire depuis la réservation, un par séjour
+ * (décision 2027-01-01-avis-depuis-la-reservation). Les réponses sont vides : l'app recharge la page.
  */
 class OfferReviewController
 {
@@ -43,55 +41,32 @@ class OfferReviewController
     }
 
     /**
-     * Donner son avis, ou remplacer celui qu'on a déjà donné.
-     */
-    public function save(OfferReviewRequest $request, Offer $offer): Response
-    {
-        /** @var User $user */
-        $user = $request->user();
-        /** @var array{rating: int|string, comment: string} $data */
-        $data = $request->validated();
-
-        // Le séjour à noter : son avis manque ou reste modifiable (décision 2026-12-07-avis-par-sejour), vérifié par `review`.
-        $stay = $offer->reviewableStay($user->getKey()) ?? abort(403);
-
-        return $this->saveFor($stay, $data);
-    }
-
-    /**
      * Donner son avis sur le logement pour ce séjour, ou le remplacer (décision 2026-12-07-avis-par-sejour).
      */
-    public function saveForBooking(OfferReviewRequest $request, Booking $booking): Response
+    public function save(OfferReviewRequest $request, Booking $booking): Response
     {
         /** @var array{rating: int|string, comment: string} $data */
         $data = $request->validated();
 
-        return $this->saveFor($booking, $data);
-    }
-
-    /** @param  array{rating: int|string, comment: string}  $data */
-    private function saveFor(Booking $stay, array $data): Response
-    {
         $review = OfferReview::query()->updateOrCreate(
-            ['booking_id' => $stay->getKey()],
-            ['user_id' => $stay->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
+            ['booking_id' => $booking->getKey()],
+            ['user_id' => $booking->user_id, 'rating' => round((float) $data['rating'], 1), 'comment' => trim($data['comment'])],
         );
         // Le premier avis prévient l'annonceur, pas ses changements (décision 2026-12-25-annonceur-prevenu-d-un-avis).
         if ($review->wasRecentlyCreated) {
-            $stay->host?->notify(new ReviewReceived($review));
+            $booking->host?->notify(new ReviewReceived($review));
         }
 
         return response()->noContent();
     }
 
     /**
-     * Retirer son avis ; sans avis, rien à faire (204 quand même).
+     * Retirer son avis sur ce séjour.
      */
-    public function destroy(Request $request, Offer $offer): Response
+    public function destroy(Booking $booking): Response
     {
-        // Un par un, pour que l'offre mette sa note à jour (décision 2026-11-25-accueil-a-grande-echelle).
-        // Son avis montré sur la fiche, le plus récent (décision 2026-12-07-avis-par-sejour).
-        $offer->reviews()->where('offer_reviews.user_id', $request->user()?->getAuthIdentifier())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first()?->delete();
+        // Par le modèle, pour que l'offre mette sa note à jour (décision 2026-11-25-accueil-a-grande-echelle).
+        $booking->offerReview?->delete();
 
         return response()->noContent();
     }

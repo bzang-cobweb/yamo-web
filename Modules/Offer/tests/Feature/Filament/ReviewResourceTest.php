@@ -127,7 +127,7 @@ class ReviewResourceTest extends AuthFilamentTestCase
         $owner = $this->guestReview($review, 'Avis de l\'hote');
 
         $page = Livewire::test(ViewBooking::class, ['record' => $review->booking_id])->assertSee('Avis du client')->assertSee('Avis de l\'hote');
-        $page->callAction(TestAction::make('ownerRemoveReview')->schemaComponent('ownerReview', 'infolist'), ['reason' => 'behavior'])->assertHasNoFormErrors();
+        $page->callAction(TestAction::make('ownerRemoveReview')->schemaComponent('ownerReview', 'infolist'), ['reason' => 'inappropriate'])->assertHasNoFormErrors();
         $this->assertSame([1, 0], [OfferReview::query()->count(), GuestReview::query()->count()]);
         $this->assertTrue(GuestReview::query()->withRemoved()->find($owner->getKey())->isRemoved());
 
@@ -146,7 +146,9 @@ class ReviewResourceTest extends AuthFilamentTestCase
         // La page « Avis ».
         $page = fn () => Livewire::test(ViewOfferReview::class, ['record' => $review->getKey()]);
         $page()->assertSee('Merci de votre visite')->callAction('removeReply', ['reason' => null])->assertHasFormErrors(['reason' => 'required']);
-        $page()->assertActionHidden('replyMessages')->callAction('removeReply', ['reason' => 'behavior', 'note' => 'Propos blessants.'])->assertHasNoFormErrors()
+        // Un motif qui vise une personne, pas un texte (décision 2027-01-01-motifs-d-un-avis).
+        $page()->callAction('removeReply', ['reason' => 'behavior'])->assertHasFormErrors(['reason']);
+        $page()->assertActionHidden('replyMessages')->callAction('removeReply', ['reason' => 'inappropriate', 'note' => 'Propos blessants.'])->assertHasNoFormErrors()
             ->assertActionHidden('removeReply')->assertActionVisible('restoreReply')->assertActionVisible('replyMessages')->assertActionVisible('removeReview');
         $this->assertTrue($removed());
         $page()->assertSee('Propos blessants.')->callAction('restoreReply');
@@ -154,14 +156,14 @@ class ReviewResourceTest extends AuthFilamentTestCase
 
         // L'onglet « Avis » de l'annonce, puis la liste.
         Livewire::test(ReviewsRelationManager::class, ['ownerRecord' => $review->booking->offer, 'pageClass' => EditOffer::class])->assertSee('Merci de votre visite')
-            ->callAction(TestAction::make('removeReply')->table($review), ['reason' => 'behavior'])->assertHasNoFormErrors();
+            ->callAction(TestAction::make('removeReply')->table($review), ['reason' => 'inappropriate'])->assertHasNoFormErrors();
         $this->assertTrue($removed());
         Livewire::test(ListOfferReviews::class)->assertSee('Réponse retirée')->callAction(TestAction::make('restoreReply')->table($review));
         $this->assertFalse($removed());
 
         // La fiche de la réservation.
         Livewire::test(ViewBooking::class, ['record' => $review->booking_id])->assertSee('Merci de votre visite')
-            ->callAction(TestAction::make('removeReply')->schemaComponent('guestReview', 'infolist'), ['reason' => 'behavior'])->assertHasNoFormErrors();
+            ->callAction(TestAction::make('removeReply')->schemaComponent('guestReview', 'infolist'), ['reason' => 'inappropriate'])->assertHasNoFormErrors();
         $this->assertTrue($removed());
         $this->assertSame(1, OfferReview::query()->count());
         $this->get(UserResource::getUrl('edit', ['record' => $reply->user_id]))->assertOk()->assertSee("Réponses à un avis retirées par l'équipe");

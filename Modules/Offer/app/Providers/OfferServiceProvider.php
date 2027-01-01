@@ -8,6 +8,8 @@ use Bza\Form\Support\FormRegistry;
 use Bza\Form\Support\ListingRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Contracts\EmptiesAccount;
@@ -41,6 +43,7 @@ use Modules\Offer\Forms\BookingMessageForm;
 use Modules\Offer\Forms\BookingNoStayForm;
 use Modules\Offer\Forms\BookingRefuseForm;
 use Modules\Offer\Forms\BookingReviewGuestForm;
+use Modules\Offer\Forms\GuestReviewDeleteForm;
 use Modules\Offer\Forms\OfferBlockDayForm;
 use Modules\Offer\Forms\OfferBookingForm;
 use Modules\Offer\Forms\OfferDeleteForm;
@@ -49,6 +52,11 @@ use Modules\Offer\Forms\OfferMessageForm;
 use Modules\Offer\Forms\OfferReportForm;
 use Modules\Offer\Forms\OfferReviewForm;
 use Modules\Offer\Forms\PackRemoveOfferForm;
+use Modules\Offer\Forms\ReviewDeleteForm;
+use Modules\Offer\Forms\ReviewReadForm;
+use Modules\Offer\Forms\ReviewReplyDeleteForm;
+use Modules\Offer\Forms\ReviewReplyForm;
+use Modules\Offer\Forms\ReviewReportForm;
 use Modules\Offer\Forms\ReviewShowForm;
 use Modules\Offer\Forms\WishlistCreateForm;
 use Modules\Offer\Forms\WishlistDeleteForm;
@@ -93,6 +101,7 @@ use Modules\Offer\Support\BookingSpaceMenu;
 use Modules\Offer\Support\MemberVisibility;
 use Modules\Offer\Support\OfferSpaceMenu;
 use Modules\Offer\Support\PackSpaceMenu;
+use Modules\Offer\Support\ReviewReport;
 use Modules\Offer\Support\ReviewsToGive;
 use Modules\Subscription\Enums\SubscriptionStatusEnum;
 use Modules\Subscription\Filament\Resources\SubscriptionPackResource;
@@ -155,6 +164,10 @@ class OfferServiceProvider extends ModuleServiceProvider
         // Les mesures d'un signalement sur les annonces et les réservations (contrat 2026-12-21-mesures-d-un-signalement).
         $this->app->bind(MemberModeration::class, OfferModerationService::class);
         MemberReport::resolveRelationUsing('offer', fn (MemberReport $report): BelongsTo => $report->belongsTo(Offer::class, 'offer_id'));
+        // L'avis ou la réponse d'un signalement, même retiré ou supprimé, et son séjour (contrat 2027-01-01-signaler-un-avis).
+        Relation::morphMap(ReviewReport::MODELS);
+        MemberReport::resolveRelationUsing('review', fn (MemberReport $report): MorphTo => $report->morphTo('review', 'review_type', 'review_id')->withRemoved()->withTrashed());
+        MemberReport::resolveRelationUsing('booking', fn (MemberReport $report): BelongsTo => $report->belongsTo(Booking::class, 'booking_id'));
         // Le séjour d'un avis retiré (contrat 2026-12-25-moderation-et-delai-des-avis).
         MemberMeasure::resolveRelationUsing('booking', fn (MemberMeasure $measure): BelongsTo => $measure->belongsTo(Booking::class, 'booking_id'));
         MemberMeasure::resolveRelationUsing('offer', fn (MemberMeasure $measure): BelongsTo => $measure->belongsTo(Offer::class, 'offer_id')->withoutGlobalScopes()->withTrashed());
@@ -198,10 +211,16 @@ class OfferServiceProvider extends ModuleServiceProvider
         $this->app->make(FormRegistry::class)->register(OfferReviewForm::class);
         // L'avis lu en entier, en panneau (décision 2026-12-10-avis-panneau).
         $this->app->make(FormRegistry::class)->register(ReviewShowForm::class);
+        $this->app->make(FormRegistry::class)->register(ReviewReadForm::class);
+        $this->app->make(FormRegistry::class)->register(ReviewReplyForm::class);
+        $this->app->make(FormRegistry::class)->register(ReviewReplyDeleteForm::class);
+        $this->app->make(FormRegistry::class)->register(ReviewDeleteForm::class);
+        $this->app->make(FormRegistry::class)->register(GuestReviewDeleteForm::class);
         // Écrire à l'éditeur d'une offre, ou lui répondre (décision 2026-11-26-messages-editeur).
         $this->app->make(FormRegistry::class)->register(OfferMessageForm::class);
         // « Signaler l'annonce » (contrat 2026-12-21-signaler-une-annonce).
         $this->app->make(FormRegistry::class)->register(OfferReportForm::class);
+        $this->app->make(FormRegistry::class)->register(ReviewReportForm::class);
         // Les prix par période d'une offre meublée (décision 2026-12-11-prix-par-periode).
         $this->app->make(ListingRegistry::class)->register(OfferListing::class);
         // La vitrine de l'accueil, ouverte sans connexion (décision 2026-11-18-accueil-offres-du-pays).
@@ -421,7 +440,7 @@ class OfferServiceProvider extends ModuleServiceProvider
             group: 'host',
             icon: ['ios' => 'star.bubble', 'android' => 'reviews'],
             description: fn (User $user): ?string => self::toReviewLine(count(app(ReviewsToGive::class)->asOwner($user))),
-            // Ouvert sur « Avis en attente » s'il y en a, sinon sur « Avis sur vous ».
+            // Ouvert sur « Avis en attente » s'il y en a, sinon sur « Avis annonceurs ».
             filter: fn (User $user): array => [
                 MyReviewsListing::ROLE => MyReviewsListing::ADVERTISER,
                 MyReviewsListing::VIEW => app(ReviewsToGive::class)->asOwner($user) !== [] ? MyReviewsListing::PENDING : MyReviewsListing::RECEIVED,

@@ -274,8 +274,7 @@ class ReviewRemovalAndDeadlineTest extends TestCase
         $this->assertSame([(string) $stay->getKey()], $this->mine($this->guest, 'received'));
         $this->assertSame([], $this->mine($this->guest, 'pending'));
         $this->review($stay, 1)->assertForbidden()->assertJsonPath('message', "Votre avis a été retiré par l'équipe : vous ne pouvez pas en donner un autre pour ce séjour.");
-        $this->api($this->guest, 'PUT', "/offers/{$offer->getKey()}/review", ['rating' => 1, 'comment' => 'Encore.'])->assertForbidden();
-        $this->api($this->guest, 'DELETE', "/offers/{$offer->getKey()}/review")->assertNotFound();
+        $this->api($this->guest, 'DELETE', "/bookings/{$stay->getKey()}/review")->assertNotFound();
 
         // Prévenu une fois, par e-mail ; l'autre, non.
         Notification::assertSentToTimes($this->guest, MemberNotice::class, 1);

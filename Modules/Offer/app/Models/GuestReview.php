@@ -5,7 +5,9 @@ namespace Modules\Offer\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Offer\Models\Concerns\HasReports;
 use Modules\Offer\Models\Concerns\IsModeratedReview;
 
 /**
@@ -23,10 +25,16 @@ use Modules\Offer\Models\Concerns\IsModeratedReview;
 #[Fillable(['booking_id', 'user_id', 'rating', 'comment'])]
 class GuestReview extends Model
 {
+    use HasReports;
     use IsModeratedReview;
 
     // 500 caractères au plus (décision 2026-12-18-limites-500).
     public const COMMENT_MAX_LENGTH = 500;
+
+    public static function reportType(): string
+    {
+        return MemberReport::GUEST_REVIEW;
+    }
 
     /**
      * @return array<string, string>

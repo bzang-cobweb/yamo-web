@@ -2,12 +2,13 @@
 
 namespace Modules\Offer\Models;
 
-use Bza\Form\Support\DisplayTime;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Offer\Models\Concerns\HasReports;
 use Modules\Offer\Models\Concerns\HasTeamRemoval;
 
 /**
@@ -24,11 +25,17 @@ use Modules\Offer\Models\Concerns\HasTeamRemoval;
 #[Fillable(['offer_review_id', 'user_id', 'comment'])]
 class OfferReviewReply extends Model
 {
+    use HasReports;
     use HasTeamRemoval;
     use SoftDeletes;
 
     /** Comme un avis. */
     public const COMMENT_MAX_LENGTH = OfferReview::COMMENT_MAX_LENGTH;
+
+    public static function reportType(): string
+    {
+        return MemberReport::REVIEW_REPLY;
+    }
 
     /** @return BelongsTo<OfferReview, $this> l'avis, même retiré par l'équipe */
     public function review(): BelongsTo
@@ -40,11 +47,5 @@ class OfferReviewReply extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
-    }
-
-    /** « Réponse de l'annonceur · 3 janv. 2027 », au-dessus de son texte. */
-    public function heading(string $locale): string
-    {
-        return __('offer::review.reply.heading', [], $locale).' · '.DisplayTime::date($this->created_at, 'll', $locale);
     }
 }

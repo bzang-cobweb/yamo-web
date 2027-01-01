@@ -11,8 +11,13 @@ return [
     'saved' => 'Thank you, your review is posted.',
     // Pas encore public : l'autre n'a pas donné le sien.
     'saved_pending' => "Review saved. It will be public after the other person's, or after :date.",
-    'delete' => 'Delete your review',
-    'delete_confirm' => 'Delete your review of this offer?',
+    'delete' => 'Delete',
+    // Son formulaire (décision 2027-01-01-supprimer-avis-formulaire).
+    'delete_form' => [
+        'title' => 'Delete your review',
+        'again' => 'Your review will be deleted. You can write another one until :date.',
+        'last' => 'Your review will be deleted. The deadline has passed: you will not be able to write another one for this stay.',
+    ],
     'deleted' => 'Your review is deleted.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'You can review this offer after a completed stay.',
@@ -28,10 +33,10 @@ return [
     'see_all' => '{1} See the review|[2,*] See all :count reviews',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Both reviews have been given: they can no longer be changed.',
-    'own_offer' => 'You cannot review your own offer.',
     // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
     'reply' => [
-        'heading' => 'Reply from the advertiser',
+        'write' => 'Reply',
+        'edit' => 'Edit my reply',
         'mine' => 'Your reply',
         'placeholder' => 'Thank them, explain…',
         'help' => 'Public: everyone will read it below the review.',
@@ -39,8 +44,8 @@ return [
         'save' => 'Save',
         'published' => 'Your reply is published.',
         'saved' => 'Your reply is updated.',
-        'delete' => 'Delete the reply',
-        'delete_confirm' => 'Delete your reply to this review?',
+        'delete' => 'Delete',
+        'delete_form' => ['title' => 'Delete your reply', 'again' => 'Your reply will be deleted. You can publish another one.'],
         'deleted' => 'Your reply is deleted.',
         'removed' => 'Your reply was removed by the team: you cannot publish another one.',
         'removed_by_team' => 'Removed by the Stay team',
@@ -48,6 +53,9 @@ return [
         'notify' => ['subject' => ':author replied to your review of “:offer”', 'body' => ':author replied to your review of “:offer” (:period). The reply is public, below your review.'],
     ],
     'resource' => [
+        // Un avis signalé (contrat 2027-01-01-signaler-un-avis).
+        'reports' => 'Reports to handle',
+        'reports_count' => '{1} :count report|[2,*] :count reports',
         'singular' => 'review',
         'plural' => 'Reviews',
         'offer' => 'Offer',
@@ -104,10 +112,10 @@ return [
         'view' => 'Show',
         'empty' => 'No reviews yet.',
         'count' => '{0} No reviews|{1} :count review|[2,*] :count reviews',
-        'received_count' => '{0} No reviews about you|{1} :count review about you|[2,*] :count reviews about you',
+        'received_count' => '{0} No advertiser reviews|{1} :count advertiser review|[2,*] :count advertiser reviews',
         'to_give' => 'Reviews to give',
         'given' => 'Your reviews',
-        'received' => 'Reviews about you',
+        'received' => 'Advertiser reviews',
         // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
         'received_offers' => 'Guest reviews',

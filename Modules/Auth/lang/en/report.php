@@ -3,7 +3,7 @@
 // Report a member (decision 2026-12-20-signaler-un-membre).
 return [
     'link' => 'Report',
-    'title' => 'Report',
+    'title' => 'Report a member',
     'description' => 'Tell us what is wrong: the team will review this profile. The member will not know you reported them. You will follow your report in Messages.',
     'reason' => 'Reason',
     'reasons' => [
@@ -43,6 +43,8 @@ return [
         'warning' => 'Warning',
         'content_removed' => 'Content removed',
         'offer_deactivated' => 'Listing deactivated',
+        'review_removed' => 'Review removed',
+        'reply_removed' => 'Reply removed',
         'suspended' => 'Account suspended',
         'deleted' => 'Account deleted',
     ],
@@ -67,6 +69,13 @@ return [
     'already_notice' => 'You have already reported this member. Follow your report in Messages, or in Profile › Privacy › Reports.',
     'thread' => [
         'title' => 'Report',
+        // Dans son titre : « Signalement · Avis · <motif> » (décision 2027-01-01-titres-des-signalements).
+        'kinds' => [
+            'member' => 'Member',
+            'offer' => 'Listing',
+            'review' => 'Review',
+            'reply' => 'Review reply',
+        ],
         'reported' => 'Report · :reason',
         'handled' => 'Report reviewed',
         'handled_text' => 'The team has reviewed your report and taken the necessary action. Thank you for helping us.',
@@ -83,14 +92,42 @@ return [
         'reply_help' => 'Sent to the reporter, signed “Stay”. Do not disclose the action taken.',
         'replied' => 'Reply sent.',
     ],
+    // A review, or an advertiser's reply (contract 2027-01-01-signaler-un-avis).
+    'about' => [
+        'review' => 'Review by :name',
+        'reply' => 'Reply by :name',
+    ],
+    'kind' => 'About',
+    'kinds' => [
+        'member' => 'Member',
+        'offer' => 'Listing',
+        'review' => 'Review',
+        'reply' => 'Reply to a review',
+    ],
+    'review_text' => 'Reported text',
+    'review_text_help' => 'As it was when it was reported.',
+    'review_rating' => 'Rating',
+    'review_stay' => 'Stay',
+    'review_open' => 'Open the review',
+    'review_gone' => 'Deleted review',
+    'reply_gone' => 'Reply deleted',
+    'review_text_now' => 'Current text',
+    'review_text_now_help' => 'It has changed since the report. This is the text that would be removed.',
+    'removal_reason' => 'Reason for the removal',
+    'removal_reason_help' => 'Its author reads it. They do not learn that it was reported.',
+    'removal_note' => 'Note to the author',
+    'removal_note_help' => 'Optional: added to the message its author receives.',
     'notify' => [
         'subject' => 'Your report about :name',
+        'subject_review' => 'Your report: :name',
         'greeting' => 'Hello :name,',
         'open_app' => 'Find it in the app, in the Messages tab.',
         'salutation' => 'The :app team',
         'sms' => ':app — :subject: :text',
     ],
     'mine' => [
+        'one' => 'My report',
+        'open' => 'Open the conversation',
         'title' => 'Reports',
         'count' => '{1} :count report|[2,*] :count reports',
         'pending' => 'In progress',

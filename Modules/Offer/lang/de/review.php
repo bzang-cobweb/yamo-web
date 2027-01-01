@@ -11,8 +11,13 @@ return [
     'saved' => 'Danke, Ihre Bewertung ist veröffentlicht.',
     // Pas encore public : l'autre n'a pas donné le sien.
     'saved_pending' => 'Bewertung gespeichert. Sie wird nach der Bewertung der anderen Person öffentlich, oder nach dem :date.',
-    'delete' => 'Ihre Bewertung löschen',
-    'delete_confirm' => 'Ihre Bewertung zu diesem Angebot löschen?',
+    'delete' => 'Löschen',
+    // Son formulaire (décision 2027-01-01-supprimer-avis-formulaire).
+    'delete_form' => [
+        'title' => 'Ihre Bewertung löschen',
+        'again' => 'Ihre Bewertung wird gelöscht. Sie können bis zum :date eine neue schreiben.',
+        'last' => 'Ihre Bewertung wird gelöscht. Die Frist ist abgelaufen: Sie können für diesen Aufenthalt keine neue mehr schreiben.',
+    ],
     'deleted' => 'Ihre Bewertung ist gelöscht.',
     // Pas encore de séjour ou de visite terminé (décision 2026-11-22-avis-apres-demande-terminee).
     'not_completed' => 'Sie können dieses Angebot nach einem abgeschlossenen Aufenthalt bewerten.',
@@ -28,10 +33,10 @@ return [
     'see_all' => '{1} Bewertung ansehen|[2,*] Alle :count Bewertungen ansehen',
     // Les deux donnés (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
     'locked' => 'Beide Bewertungen sind abgegeben: sie können nicht mehr geändert werden.',
-    'own_offer' => 'Sie können Ihr eigenes Angebot nicht bewerten.',
     // La réponse publique de l'annonceur (contrat 2026-12-29-repondre-publiquement-a-un-avis).
     'reply' => [
-        'heading' => 'Antwort des Anbieters',
+        'write' => 'Antworten',
+        'edit' => 'Meine Antwort ändern',
         'mine' => 'Ihre Antwort',
         'placeholder' => 'Bedanken Sie sich, erklären Sie…',
         'help' => 'Öffentlich: Alle können sie unter der Bewertung lesen.',
@@ -39,8 +44,8 @@ return [
         'save' => 'Speichern',
         'published' => 'Ihre Antwort ist veröffentlicht.',
         'saved' => 'Ihre Antwort ist geändert.',
-        'delete' => 'Antwort löschen',
-        'delete_confirm' => 'Ihre Antwort auf diese Bewertung löschen?',
+        'delete' => 'Löschen',
+        'delete_form' => ['title' => 'Ihre Antwort löschen', 'again' => 'Ihre Antwort wird gelöscht. Sie können eine neue veröffentlichen.'],
         'deleted' => 'Ihre Antwort ist gelöscht.',
         'removed' => 'Ihre Antwort wurde vom Team entfernt: Sie können keine weitere veröffentlichen.',
         'removed_by_team' => 'Vom Stay-Team entfernt',
@@ -48,6 +53,9 @@ return [
         'notify' => ['subject' => ':author hat auf Ihre Bewertung zu „:offer“ geantwortet', 'body' => ':author hat auf Ihre Bewertung zu „:offer“ (:period) geantwortet. Die Antwort steht öffentlich unter Ihrer Bewertung.'],
     ],
     'resource' => [
+        // Un avis signalé (contrat 2027-01-01-signaler-un-avis).
+        'reports' => 'Zu bearbeitende Meldungen',
+        'reports_count' => '{1} :count Meldung|[2,*] :count Meldungen',
         'singular' => 'Bewertung',
         'plural' => 'Bewertungen',
         'offer' => 'Angebot',
@@ -104,10 +112,10 @@ return [
         'view' => 'Anzeigen',
         'empty' => 'Noch keine Bewertungen.',
         'count' => '{0} Keine Bewertungen|{1} :count Bewertung|[2,*] :count Bewertungen',
-        'received_count' => '{0} Keine Bewertungen über Sie|{1} :count Bewertung über Sie|[2,*] :count Bewertungen über Sie',
+        'received_count' => '{0} Keine Anbieterbewertungen|{1} :count Anbieterbewertung|[2,*] :count Anbieterbewertungen',
         'to_give' => 'Offene Bewertungen',
         'given' => 'Ihre Bewertungen',
-        'received' => 'Über Sie',
+        'received' => 'Anbieterbewertungen',
         // L'annonceur : les avis des membres sur ses offres (décision 2026-12-10-avis-sur-vos-offres).
         // « Vos avis » de l'hôte : celui qu'il a noté (décision 2026-12-10-vos-avis-hote-voyageur).
         'received_offers' => 'Gästebewertungen',

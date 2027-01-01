@@ -44,6 +44,14 @@ class FormActionTest extends TestCase
         $this->assertArrayNotHasKey('submission', $action);
     }
 
+    public function test_a_form_opens_over_its_panel_when_asked_and_an_action_can_be_centered(): void
+    {
+        $action = FormAction::link('Delete')->key('delete')->centered()->form('test.private', ['record' => '9'], 'sheet')->toArray();
+
+        $this->assertTrue($action['centered']);
+        $this->assertSame(['name' => 'test.private', 'params' => ['record' => '9'], 'opens_in' => 'sheet'], $action['form']);
+    }
+
     public function test_a_form_without_params_serializes_them_as_an_object(): void
     {
         $this->assertSame('{"type":"link","key":"open","label":"Open","form":{"name":"test.private","params":{}}}', json_encode(FormAction::link('Open')->key('open')->form('test.private')->toArray()));

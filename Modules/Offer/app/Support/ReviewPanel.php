@@ -3,9 +3,14 @@
 namespace Modules\Offer\Support;
 
 use App\Support\MediaUrl;
+use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
+use Bza\Form\Support\FormAction;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Modules\Auth\Models\User;
+use Modules\Offer\Forms\GuestReviewDeleteForm;
+use Modules\Offer\Forms\ReviewDeleteForm;
 use Modules\Offer\Lists\OfferCardTitle;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
@@ -135,6 +140,28 @@ final class ReviewPanel
         $rule = $booking->givenReview(! $owner) !== null ? 'last' : 'until';
 
         return (string) __('offer::review.rule.'.$rule, ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
+    }
+
+    /**
+     * « Supprimer », en rouge, au centre, sous son avis, vers son formulaire : le client ou l'annonceur, tant que l'autre n'a pas
+     * donné le sien, délai passé ou non (décisions 2027-01-01-avis-depuis-la-reservation et 2027-01-01-annonceur-supprime-son-avis).
+     *
+     * @return list<FormAction>
+     */
+    public static function deleteAction(Booking $booking, ?Authenticatable $user): array
+    {
+        $owner = $user !== null && (int) $booking->host_id === (int) $user->getAuthIdentifier();
+        if ($user === null || Gate::forUser($user)->denies($owner ? 'deleteGuestReview' : 'deleteReview', $booking)) {
+            return [];
+        }
+
+        return [
+            FormAction::link((string) __('offer::review.delete'))
+                ->key('delete-review')
+                ->centered()
+                ->destructive()
+                ->form($owner ? GuestReviewDeleteForm::name() : ReviewDeleteForm::name(), ['record' => (string) $booking->getKey()], AppScreen::SHEET),
+        ];
     }
 
     /** Le message une fois l'avis envoyé : public, si l'autre a donné le sien ; sinon, quand il le sera. */

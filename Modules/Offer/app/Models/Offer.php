@@ -37,7 +37,6 @@ use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Models\Address;
 use Modules\Offer\Database\Factories\OfferFactory;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
 use Modules\Offer\Enums\WishlistKindEnum;
 use Modules\Offer\Lists\OfferCardTitle;
@@ -391,24 +390,6 @@ class Offer extends Model implements Conversable, HasMedia, Packable
     public function reviews(): HasManyThrough
     {
         return $this->hasManyThrough(OfferReview::class, Booking::class, 'offer_id', 'booking_id');
-    }
-
-    /**
-     * Le séjour de `$userId` dans ce logement à noter (décision 2026-12-07-avis-par-sejour) : le plus récent de ses
-     * séjours terminés dont l'avis manque ou reste modifiable ; `null` s'il n'en a pas.
-     */
-    public function reviewableStay(int|string $userId): ?Booking
-    {
-        return Booking::query()
-            ->where('offer_id', $this->getKey())
-            ->where('user_id', $userId)
-            ->where('type', BookingTypeEnum::STAY)
-            ->completed()
-            ->with(['givenOfferReview', 'givenGuestReview'])
-            ->orderByDesc('check_in')
-            ->orderByDesc('id')
-            ->get()
-            ->first(fn (Booking $stay): bool => $stay->canWriteReview(owner: false));
     }
 
     /**

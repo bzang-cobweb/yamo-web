@@ -3,11 +3,11 @@
 namespace Modules\Auth\Http\Controllers\Api;
 
 use Illuminate\Http\Response;
-use Illuminate\Validation\ValidationException;
 use Modules\Auth\Http\Requests\MemberReportMessageRequest;
 use Modules\Auth\Http\Requests\MemberReportRequest;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberReportService;
 use Modules\Auth\Services\MemberReportThreadService;
 
 /**
@@ -24,17 +24,7 @@ class MemberReportController
         abort_if($member->is($reporter), 404);
         /** @var array{reason: string, message: string} $data */
         $data = $request->validated();
-        if (MemberReport::query()->where('reporter_id', $reporter->getKey())->where('reported_id', $member->getKey())->whereNull('offer_id')->exists()) {
-            throw ValidationException::withMessages(['reason' => __('auth::report.already')]);
-        }
-
-        $report = MemberReport::query()->create([
-            'reporter_id' => $reporter->getKey(),
-            'reported_id' => $member->getKey(),
-            'reason' => $data['reason'],
-            'message' => trim((string) $data['message']),
-        ]);
-        app(MemberReportThreadService::class)->start($report);
+        app(MemberReportService::class)->report($reporter, (int) $member->getKey(), MemberReport::targetOfMember((int) $member->getKey()), $data, (string) __('auth::report.already'));
 
         return response()->noContent();
     }

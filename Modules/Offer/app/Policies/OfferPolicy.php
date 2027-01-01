@@ -12,9 +12,7 @@ use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Models\ConversationMessage;
 use Modules\Location\Support\CurrentCountry;
 use Modules\Offer\Domains\DomainRegistry;
-use Modules\Offer\Enums\BookingTypeEnum;
 use Modules\Offer\Enums\OfferStatusEnum;
-use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferQuestion;
 
@@ -29,14 +27,14 @@ class OfferPolicy
     use HasBeforeAbility { before as superAdminBefore; }
 
     /**
-     * Le super administrateur a tous les droits, sauf sur les avis et les favoris :
+     * Le super administrateur a tous les droits, sauf sur les favoris :
      * leurs règles (offre publiée, pas la sienne) valent pour tout compte ; et sauf supprimer une annonce qui a une
      * réservation acceptée, ou l'effacer pour de bon : seule la tâche de nuit le fait (contrat
      * 2026-12-23-supprimer-ou-archiver-une-annonce).
      */
     public function before(User $user, string $ability): ?bool
     {
-        return in_array($ability, ['review', 'favorite', 'book', 'message', 'report', 'delete', 'forceDelete', 'forceDeleteAny'], true) ? null : $this->superAdminBefore($user, $ability);
+        return in_array($ability, ['favorite', 'book', 'message', 'report', 'delete', 'forceDelete', 'forceDeleteAny'], true) ? null : $this->superAdminBefore($user, $ability);
     }
 
     public function viewAny(User $user): bool
@@ -84,52 +82,6 @@ class OfferPolicy
         }
 
         return Response::allow();
-    }
-
-    /**
-     * Donner, modifier ou retirer son avis sur une offre (décision
-     * 2026-11-19-contrat-avis-offres) : une offre visible des autres (sinon 404),
-     * qui n'est pas la sienne (403).
-     */
-    public function review(User $user, Offer $offer): Response
-    {
-        if (! $offer->isVisibleToOthers()) {
-            return Response::denyAsNotFound();
-        }
-
-        if ((int) $offer->user_id === (int) $user->getKey()) {
-            return Response::deny(__('offer::review.own_offer'));
-        }
-
-        // Une offre à vendre ne reçoit pas d'avis (décision 2026-12-06-vente-arbitrages-audit).
-        if (app(DomainRegistry::class)->require()->isSale($offer)) {
-            return Response::deny(__('offer::review.not_for_sale'));
-        }
-
-        // Un séjour terminé à noter : son avis manque ou reste modifiable (décisions 2026-12-07-avis-sejours-seulement,
-        // 2026-12-02-avis-modifiable-14-jours et 2026-12-07-avis-par-sejour).
-        if ($offer->reviewableStay($user->getKey()) !== null) {
-            return Response::allow();
-        }
-
-        // Des séjours, tous notés et figés : l'avis ne se modifie plus.
-        $stayed = Booking::query()->where('offer_id', $offer->getKey())->where('user_id', $user->getKey())->where('type', BookingTypeEnum::STAY)->completed()->exists();
-
-        return Response::deny(__($stayed ? 'offer::review.edit_expired' : 'offer::review.not_completed'));
-    }
-
-    /**
-     * Retirer son avis (le plus récent) : possible même après le délai (décision 2026-12-02-avis-modifiable-14-jours), plus
-     * une fois que le propriétaire a donné le sien sur ce séjour (décision 2026-12-08-avis-figes-une-fois-les-deux-donnes).
-     */
-    public function deleteReview(User $user, Offer $offer): Response
-    {
-        $review = $offer->reviews()->with('booking.givenGuestReview')->where('offer_reviews.user_id', $user->getKey())->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->first();
-        if ($review === null) {
-            return Response::denyAsNotFound();
-        }
-
-        return $review->booking?->givenGuestReview === null ? Response::allow() : Response::deny(__('offer::review.locked'));
     }
 
     /**

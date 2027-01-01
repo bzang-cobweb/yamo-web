@@ -56,10 +56,10 @@ class MemberMeasureTest extends AuthFilamentTestCase
 
     public function test_a_member_report_no_longer_offers_content_removed(): void
     {
-        $this->assertSame(['none', 'warning', 'suspended', 'deleted'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: false, offerDeactivatable: false)));
+        $this->assertSame(['none', 'warning', 'suspended', 'deleted'], array_keys(MemberReportActionEnum::optionsFor(aboutMember: true, offerDeactivatable: false)));
         // Pour une annonce : pas de suppression du compte ; déjà désactivée, elle ne l'est pas deux fois.
-        $this->assertSame(['none', 'warning', 'offer_deactivated', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: true, offerDeactivatable: true)));
-        $this->assertSame(['none', 'warning', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutOffer: true, offerDeactivatable: false)));
+        $this->assertSame(['none', 'warning', 'offer_deactivated', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutMember: false, offerDeactivatable: true)));
+        $this->assertSame(['none', 'warning', 'suspended'], array_keys(MemberReportActionEnum::optionsFor(aboutMember: false, offerDeactivatable: false)));
         // L'ancien traitement garde son libellé.
         $this->assertSame('Contenu retiré', MemberReportActionEnum::CONTENT_REMOVED->label());
     }

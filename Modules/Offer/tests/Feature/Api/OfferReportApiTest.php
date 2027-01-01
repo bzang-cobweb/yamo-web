@@ -54,7 +54,7 @@ class OfferReportApiTest extends TestCase
 
         // Le formulaire : « Signaler », le titre de l'annonce dessous, les motifs d'une annonce, un message.
         $form = $this->api($guest, 'GET', '/forms/offer.report?record='.$offer->getKey())->assertOk()->json('data');
-        $this->assertSame(['Signaler', 'Studio à Bonapriso', true], [$form['navigation_title'], $form['navigation_subtitle'], $form['fit_content'] ?? null]);
+        $this->assertSame(['Signaler une annonce', 'Studio à Bonapriso', true], [$form['navigation_title'], $form['navigation_subtitle'], $form['fit_content'] ?? null]);
         $reasons = collect($form['fields'])->firstWhere('name', 'reason');
         $this->assertSame(['fraud', 'false_info', 'inappropriate', 'other'], array_column($reasons['options'], 'value'));
         $this->assertSame(['Fraude ou arnaque', 'Informations fausses', 'Contenu inapproprié', 'Autre'], array_column($reasons['options'], 'label'));
@@ -76,7 +76,7 @@ class OfferReportApiTest extends TestCase
 
         // Son fil et sa carte disent l'annonce ; dans « Signalements », l'annonce, puis son annonceur dessous.
         $page = $this->api($guest, 'GET', '/conversations/'.$thread->uuid)->assertOk()->json('data');
-        $this->assertSame(['Signalement · Informations fausses', 'Studio à Bonapriso'], [$page['title'], $page['type_label']]);
+        $this->assertSame(['Signalement · Annonce · Informations fausses', 'Studio à Bonapriso'], [$page['title'], $page['type_label']]);
         // Menu ⋮ : « Voir l'annonce », sa fiche ; plus de menu quand il ne peut plus l'ouvrir.
         $this->assertSame([["Voir l'annonce", "/offers/{$offer->getKey()}"]], array_map(fn (array $entry): array => [$entry['label'], $entry['link']], $page['menu']));
         $offer->forceFill(['status' => 'deactivated'])->save();

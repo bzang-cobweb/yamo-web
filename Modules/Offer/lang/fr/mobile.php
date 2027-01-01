@@ -25,9 +25,6 @@ return [
         // Liste complète des avis (décision 2026-11-19-nuit-tous-les-avis).
         'reviews' => 'Avis',
         'noReviews' => 'Aucun avis pour le moment.',
-        'writeReview' => 'Donner votre avis',
-        'editReview' => 'Modifier votre avis',
-        'signInToReview' => 'Connectez-vous pour donner votre avis.',
         // Le lien vers la fiche, sous les lignes d'une demande (décision 2026-11-20-lignes-demande).
         'view' => 'Voir l\'annonce',
     ],

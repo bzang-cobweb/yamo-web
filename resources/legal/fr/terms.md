@@ -139,6 +139,8 @@ Une fois l'avis d'un client public, l'annonceur peut y répondre publiquement, a
 
 :app peut retirer un avis qui ne respecte pas ces règles, jamais parce qu'il est négatif. Vous en êtes alors prévenu, avec le motif, et vous pouvez répondre dans vos messages. Un avis retiré ne compte plus dans les notes, et vous ne pouvez pas en donner un autre pour le même séjour. :app peut aussi retirer une réponse, dans les mêmes conditions : l'avis reste en place, et l'annonceur ne peut pas en publier une autre pour cet avis.
 
+Vous pouvez signaler un avis, ou la réponse d'un annonceur, que vous estimez contraire à ces règles. L'avis reste visible pendant que nous l'examinons. Nous ne disons pas à son auteur que vous l'avez signalé.
+
 ## 10. Votre profil public
 
 Vous choisissez qui peut voir votre profil : tout le monde, les membres identifiés, les annonceurs, vos contacts, ou les annonceurs et vos contacts.

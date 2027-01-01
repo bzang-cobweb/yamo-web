@@ -36,8 +36,8 @@ class OfferReviewResource extends JsonResource
             'rating' => $review->rating,
             'comment' => $review->comment,
             'created_at' => $review->created_at?->toIso8601String(),
-            /** La date, formatée (« 18 nov. 2026 »), la même que dans la liste des avis (décision 2026-11-25-dates-formatees-serveur). */
-            'date' => DisplayTime::date($review->created_at),
+            /** Formatée par le serveur, comme dans la liste des avis (décision 2027-01-01-cartes-avis-date-comme-la-liste). */
+            'date' => DisplayTime::relative($review->created_at),
         ];
     }
 }

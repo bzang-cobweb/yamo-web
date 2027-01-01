@@ -6,7 +6,9 @@ use Closure;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Modules\Auth\Filament\Resources\MemberReportResource;
 use Modules\Offer\Filament\Resources\BookingResource;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Models\GuestReview;
@@ -84,6 +86,7 @@ abstract class ReviewInfolist
                 ->helperText(fn (mixed $record): ?string => $reply($record)?->created_at?->copy()->locale(app()->getLocale())->isoFormat('lll'))
                 ->visible(fn (mixed $record): bool => $reply($record) !== null)
                 ->columnSpanFull(),
+            self::pendingReports($key.'_reply_reports', $reply),
             TextEntry::make($key.'_reply_removed_at')
                 ->label(__('offer::review.resource.reply_was_removed'))
                 ->state(fn (mixed $record): mixed => $reply($record)?->removed_at)
@@ -104,6 +107,33 @@ abstract class ReviewInfolist
                 ->placeholder('—')
                 ->visible($removed),
         ];
+    }
+
+    /**
+     * Ses signalements à traiter (contrat 2027-01-01-signaler-un-avis) : un seul, sa page ; plusieurs, la liste de ceux de son auteur.
+     *
+     * @param  Closure(mixed): (OfferReview|GuestReview|OfferReviewReply|null)  $text
+     */
+    private static function pendingReports(string $name, Closure $text): TextEntry
+    {
+        $pending = fn (mixed $record): Collection => $text($record)?->reports()->pending()->get() ?? new Collection;
+
+        return TextEntry::make($name)
+            ->label(__('offer::review.resource.reports'))
+            ->badge()
+            ->color('warning')
+            ->state(fn (mixed $record): ?string => ($count = $pending($record)->count()) === 0 ? null : trans_choice('offer::review.resource.reports_count', $count, ['count' => $count]))
+            ->url(function (mixed $record) use ($pending): ?string {
+                $reports = $pending($record);
+                $first = $reports->first();
+
+                return match (true) {
+                    $first === null => null,
+                    $reports->count() === 1 => MemberReportResource::getUrl('view', ['record' => $first]),
+                    default => MemberReportResource::getUrl('index', ['filters' => ['reported_id' => ['value' => (string) $first->reported_id], 'kind' => ['value' => $first->isAboutReply() ? 'reply' : 'review']]]),
+                };
+            })
+            ->visible(fn (mixed $record): bool => MemberReportResource::canViewAny() && $pending($record)->isNotEmpty());
     }
 
     private static function heading(bool $owner): string
@@ -145,6 +175,7 @@ abstract class ReviewInfolist
                 ->state(fn (mixed $record): ?string => $review($record)?->comment)
                 ->placeholder('—')
                 ->columnSpanFull(),
+            self::pendingReports($key.'_reports', $review),
             TextEntry::make($key.'_removed_at')
                 ->label(__('offer::review.resource.removed_at'))
                 ->state(fn (mixed $record): mixed => $review($record)?->removed_at)

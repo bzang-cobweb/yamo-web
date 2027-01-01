@@ -3,6 +3,7 @@
 namespace Modules\Auth\Contracts;
 
 use Carbon\CarbonInterface;
+use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 
@@ -17,6 +18,12 @@ interface MemberModeration
 
     /** « Annonce désactivée » : l'annonce signalée passe au statut « Désactivée par l'équipe » ; elle garde ses packs. */
     public function deactivateReportedOffer(MemberReport $report, ?User $by): void;
+
+    /** L'avis signalé, ou la réponse, est encore en place et `$by` peut le retirer (contrat 2027-01-01-signaler-un-avis). */
+    public function canRemoveReportedReview(MemberReport $report, ?User $by): bool;
+
+    /** « Avis retiré » ou « Réponse retirée » : comme « Retirer » sur la page « Avis », son auteur prévenu ; `$note`, le mot de l'équipe. */
+    public function removeReportedReview(MemberReport $report, MemberReportReasonEnum $reason, ?string $note, ?User $by): void;
 
     /**
      * Les réservations ouvertes de cette annonce (contrat 2026-12-25-reservations-d-une-annonce-desactivee) : acceptées pas

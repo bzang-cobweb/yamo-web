@@ -5,9 +5,8 @@ namespace Modules\Offer\Forms;
 use Bza\Form\Enums\SuccessAction;
 use Bza\Form\Support\AppScreen;
 use Bza\Form\Support\DisplayTime;
-use Bza\Form\Support\Field;
 use Bza\Form\Support\Form;
-use Bza\Form\Support\FormAction;
+use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Submission;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -18,19 +17,26 @@ use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
 use Modules\Offer\Models\OfferReviewReply;
 use Modules\Offer\Support\BookingSpaceMenu;
+use Modules\Offer\Support\ReviewCard;
 use Modules\Offer\Support\ReviewPanel;
+use Modules\Offer\Support\ReviewReport;
 
 /**
- * Un avis lu en entier, dans un panneau à la hauteur de son contenu, depuis une carte de « Vos avis » ou « Avis sur vous »
- * (décision 2026-12-10-avis-panneau, comme Booking.com) : l'offre dans la barre ; l'auteur (ou « Votre avis ») et le
- * séjour ; la note, la date et le texte, en lecture seule. `?record=<demande>.given|received` ; un avis encore caché
- * (à l'aveugle) ou sans lien avec le compte : 404.
+ * Un avis lu en entier, dans un panneau à la hauteur de son contenu, depuis une carte de « Vos avis » ou « Avis annonceurs »
+ * (décision 2026-12-10-avis-panneau, comme Booking.com) : l'offre dans la barre ; le client (pour l'annonceur) ou la photo de l'annonce, et le séjour ;
+ * la note, la date et le texte, en lecture seule. `?record=<demande>.given|received` ; un avis encore caché (à l'aveugle) ou sans lien avec le compte : 404.
  */
 class ReviewShowForm extends Form
 {
     public const GIVEN = 'given';
 
     public const RECEIVED = 'received';
+
+    /** Le panneau d'une carte qui l'ouvre : un formulaire servi, à la hauteur maximale. */
+    public const PANEL = 'form.full';
+
+    /** L'icône pour modifier sa réponse. */
+    private const PENCIL = ['ios' => 'pencil', 'android' => 'edit'];
 
     private ?Booking $booking = null;
 
@@ -85,25 +91,10 @@ class ReviewShowForm extends Form
         return $this;
     }
 
-    /**
-     * L'avis se lit comme une carte (`review()`, décision 2026-12-10-avis-lecture-carte). L'annonceur, sous l'avis d'un client :
-     * sa réponse publique, à écrire ou à modifier (contrat 2026-12-29-repondre-publiquement-a-un-avis).
-     */
+    /** L'avis se lit comme une carte (`review()`, décision 2026-12-10-avis-lecture-carte) : rien à remplir ici. */
     public function fields(): array
     {
-        if (! $this->replies()) {
-            return [];
-        }
-
-        return [
-            Field::textarea('reply')
-                ->label(__('offer::review.reply.mine'))
-                ->placeholder(__('offer::review.reply.placeholder'))
-                ->help(__('offer::review.reply.help'))
-                ->default($this->reply()?->comment)
-                ->required()
-                ->maxLength(OfferReviewReply::COMMENT_MAX_LENGTH),
-        ];
+        return [];
     }
 
     /** Lit-il ici l'avis d'un client auquel il peut répondre, ou dont il peut changer la réponse ? */
@@ -119,26 +110,46 @@ class ReviewShowForm extends Form
     }
 
     /**
-     * La réponse sous l'avis : à lire pour le client ; pour l'annonceur, dans le champ, sauf retirée par l'équipe.
+     * La réponse, juste sous l'avis, signée du nom de l'annonceur ; à sa droite, un crayon pour son auteur, un drapeau pour le
+     * client (décision 2027-01-01-repondre-dans-son-panneau).
      *
-     * @return array{title: string, text: string}|null
+     * @return array{title: string, text: string, date?: string|null, action?: array<string, mixed>|null}|null
      */
     private function shownReply(): ?array
     {
         $reply = $this->reply();
         // Son avis caché de nouveau (délai allongé, séjour rétabli) : sa réponse aussi.
-        if ($reply === null || $this->replies() || ! $this->review->isRevealed()) {
+        if ($reply === null || ! $this->review->isRevealed()) {
             return null;
         }
-        if (! $reply->isRemoved()) {
-            return ['title' => $reply->heading(app()->getLocale()), 'text' => (string) $reply->comment];
+        $mine = $this->author !== null;
+        $shown = ReviewCard::reply($reply);
+        if ($reply->isRemoved()) {
+            // Retirée : son auteur seul l'apprend.
+            return $mine ? ['title' => $shown['title'], 'text' => (string) __('offer::review.reply.removed_by_team')] : null;
+        }
+        if ($mine) {
+            return [...$shown, 'action' => $this->replies() ? $this->replyAction('edit', self::PENCIL) : null];
         }
 
-        // Retirée : son auteur seul l'apprend.
-        return $this->author === null ? null : ['title' => (string) __('offer::review.reply.mine'), 'text' => (string) __('offer::review.reply.removed_by_team')];
+        return [...$shown, 'action' => ReviewReport::flag($this->user instanceof User ? $this->user : null, $reply)];
     }
 
-    /** Les étoiles et la note, la date, puis le texte en entier, en italique (décision 2026-12-10-avis-lecture-carte). */
+    /**
+     * Le formulaire de sa réponse, par-dessus ce panneau : « Répondre », puis un crayon.
+     *
+     * @param  array{ios: string, android: string}|null  $icon
+     * @return array<string, mixed>|null
+     */
+    private function replyAction(string $label, ?array $icon = null): ?array
+    {
+        return ListItem::icon((string) __('offer::review.reply.'.$label), $icon, ReviewReplyForm::name(), (string) $this->booking->getKey(), opensIn: AppScreen::SHEET);
+    }
+
+    /**
+     * Les étoiles et la note, la date, puis le texte en entier, en italique (décision 2026-12-10-avis-lecture-carte) ; son
+     * drapeau à droite. `answer` : « Répondre », en bouton fixe en bas, tant qu'il n'y a pas répondu.
+     */
     public function review(): ?array
     {
         if ($this->review === null) {
@@ -150,7 +161,9 @@ class ReviewShowForm extends Form
             'rating' => round((float) $this->review->rating, 1),
             'date' => DisplayTime::date($this->review->created_at, 'll', app()->getLocale()),
             'text' => $text === '' ? null : $text,
+            'action' => ReviewReport::flag($this->user instanceof User ? $this->user : null, $this->review),
             'reply' => $this->shownReply(),
+            'answer' => $this->replies() && $this->reply() === null ? $this->replyAction('write') : null,
         ];
     }
 
@@ -177,11 +190,10 @@ class ReviewShowForm extends Form
     /** Sous le titre de la barre, le titre de l'offre (décision 2026-12-18-avis-titre-annonce-sous-la-barre). */
     public function navigationSubtitle(): ?string
     {
-        // L'hôte qui relit sa note : le titre avant les dates, sous le voyageur (décision 2026-12-18-avis-hote-titre-avant-dates).
-        return $this->ownerReads() ? null : ReviewPanel::navigationSubtitle($this->booking);
+        return ReviewPanel::navigationSubtitle($this->booking);
     }
 
-    /** Plus de titre dans le contenu : le titre de l'offre est sous la barre ; un avis reçu, son auteur en tête. */
+    /** Plus de titre dans le contenu : le titre de l'offre est sous la barre. */
     public function title(): string
     {
         return '';
@@ -193,18 +205,10 @@ class ReviewShowForm extends Form
         return 'start';
     }
 
-    /**
-     * Le séjour, à gauche sous l'en-tête (décision 2026-12-22-entete-a-gauche) ; l'hôte qui relit sa note : le titre de
-     * l'offre avant les dates (décision 2026-12-18-avis-hote-titre-avant-dates).
-     */
+    /** Le séjour, à gauche sous l'en-tête (décision 2026-12-22-entete-a-gauche). */
     public function subtitle(): ?string
     {
-        if ($this->booking === null) {
-            return null;
-        }
-        $title = $this->ownerReads() ? trim(ReviewPanel::title($this->booking)) : '';
-
-        return implode("\n", array_filter([$title, ReviewPanel::lines($this->booking)]));
+        return $this->booking === null ? null : ReviewPanel::lines($this->booking);
     }
 
     public function avatar(): ?array
@@ -212,63 +216,44 @@ class ReviewShowForm extends Form
         if ($this->booking === null) {
             return null;
         }
-        // Celui de l'autre : son auteur ; le sien, côté hôte : le voyageur noté (décision 2026-12-10-avis-hote-voyageur) ;
-        // côté voyageur : la photo de l'offre.
-        $person = $this->author ?? ($this->ownerReads() ? $this->booking->user : null);
 
-        return $person === null ? ReviewPanel::avatar($this->booking) : ReviewPanel::personAvatar($this->booking, $person);
+        // L'hôte : le voyageur, qui a écrit ou qu'il a noté (décision 2026-12-10-avis-hote-voyageur). Le voyageur : la photo de
+        // l'offre, son avis comme celui de l'annonceur (décision 2027-01-01-avis-de-l-annonceur-photo-du-logement).
+        return $this->isOwner() && $this->booking->user !== null
+            ? ReviewPanel::personAvatar($this->booking, $this->booking->user)
+            : ReviewPanel::avatar($this->booking);
     }
 
-    /** L'hôte lit son propre avis, sur le voyageur. */
-    private function ownerReads(): bool
+    private function isOwner(): bool
     {
-        return $this->author === null && (int) $this->booking?->host_id === (int) $this->user?->getAuthIdentifier();
+        return $this->booking !== null && (int) $this->booking->host_id === (int) $this->user?->getAuthIdentifier();
     }
 
+    /** À la hauteur maximale (« ouvrir maintenant chaque avis […] sur un panel avec hauteur maximale »). */
     public function fitsContent(): bool
+    {
+        return false;
+    }
+
+    /** Son avis, le délai passé : il se supprime encore, tant que l'autre n'a pas donné le sien. */
+    public function afterSubmit(): array
+    {
+        return $this->booking === null || $this->author !== null ? [] : ReviewPanel::deleteAction($this->booking, $this->user);
+    }
+
+    /** À lire seulement : pas de bouton d'envoi. */
+    public function hidesSubmit(): bool
     {
         return true;
     }
 
-    /** À lire seulement (le client, son propre avis, une réponse retirée) : pas de bouton. */
-    public function hidesSubmit(): bool
-    {
-        return ! $this->replies();
-    }
-
     public function submitLabel(): string
     {
-        return $this->replies() ? (string) __('offer::review.reply.'.($this->reply() === null ? 'publish' : 'save')) : '';
+        return '';
     }
 
     public function submission(): Submission
     {
-        // À lire seulement : rien à envoyer, le bouton est caché.
-        if (! $this->replies()) {
-            return Submission::toRoute('api.v1.auth.me', SuccessAction::BACK, '');
-        }
-
-        return Submission::toRoute(
-            'api.v1.bookings.review-reply.save',
-            SuccessAction::BACK,
-            (string) __('offer::review.reply.'.($this->reply() === null ? 'published' : 'saved')),
-            parameters: ['booking' => $this->booking->getKey()],
-        );
-    }
-
-    /** « Supprimer la réponse », en rouge, sous le bouton, après confirmation. */
-    public function afterSubmit(): array
-    {
-        if (! $this->replies() || $this->reply() === null) {
-            return [];
-        }
-
-        return [
-            FormAction::link((string) __('offer::review.reply.delete'))
-                ->key('delete-reply')
-                ->confirm((string) __('offer::review.reply.delete_confirm'))
-                ->destructive()
-                ->submission(Submission::toRoute('api.v1.bookings.review-reply.destroy', SuccessAction::BACK, (string) __('offer::review.reply.deleted'), destructive: true, parameters: ['booking' => $this->booking->getKey()])),
-        ];
+        return Submission::toRoute('api.v1.auth.me', SuccessAction::BACK, '');
     }
 }

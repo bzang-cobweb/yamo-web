@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
 use Modules\Offer\Database\Factories\OfferReviewFactory;
+use Modules\Offer\Models\Concerns\HasReports;
 use Modules\Offer\Models\Concerns\IsModeratedReview;
 
 /**
@@ -34,10 +36,16 @@ class OfferReview extends Model
     /** @use HasFactory<OfferReviewFactory> */
     use HasFactory;
 
+    use HasReports;
     use IsModeratedReview;
 
     // 500 caractères au plus (décision 2026-12-18-limites-500).
     public const COMMENT_MAX_LENGTH = 500;
+
+    public static function reportType(): string
+    {
+        return MemberReport::OFFER_REVIEW;
+    }
 
     protected static function otherGivenRelation(): string
     {

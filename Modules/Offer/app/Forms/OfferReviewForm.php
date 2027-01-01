@@ -16,8 +16,8 @@ use Modules\Offer\Support\ReviewPanel;
 /**
  * Son avis sur une offre (décision 2026-11-19-contrat-avis-offres), pour un séjour (décision
  * 2026-12-07-avis-par-sejour) : `?record=` est la réservation. Prérempli avec son avis s'il
- * en a un ; envoyé à `PUT /api/v1/offers/{offer}/review`, qui le crée ou le
- * remplace. Une offre qu'il ne peut pas noter répond 404, la sienne 403.
+ * en a un ; envoyé à `PUT /api/v1/bookings/{booking}/review`, qui le crée ou le
+ * remplace ; il s'y supprime aussi. Le séjour d'un autre répond 404.
  */
 class OfferReviewForm extends Form
 {
@@ -154,5 +154,11 @@ class OfferReviewForm extends Form
     public function submitLabel(): string
     {
         return __('offer::review.save');
+    }
+
+    /** « Supprimer », sous le commentaire, une fois donné. */
+    public function afterSubmit(): array
+    {
+        return $this->booking === null ? [] : ReviewPanel::deleteAction($this->booking, $this->user);
     }
 }

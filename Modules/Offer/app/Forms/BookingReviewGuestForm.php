@@ -127,6 +127,12 @@ class BookingReviewGuestForm extends Form
         return $this->rating === null && $this->booking?->offerReview !== null ? __('offer::guest_review.other_given') : null;
     }
 
+    /** Son avis déjà donné : le supprimer (décision 2027-01-01-annonceur-supprime-son-avis). */
+    public function afterSubmit(): array
+    {
+        return $this->booking === null ? [] : ReviewPanel::deleteAction($this->booking, $this->user);
+    }
+
     public function fitsContent(): bool
     {
         return true;

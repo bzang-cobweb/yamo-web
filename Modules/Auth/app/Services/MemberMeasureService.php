@@ -182,16 +182,17 @@ final class MemberMeasureService
     }
 
     /**
-     * Le fil d'un avis, ou de la réponse à un avis (`$kind`), que l'équipe vient de retirer (module Offer) : `$about`, ce que l'avis évalue ; `$note`, le mot de l'équipe. Par
+     * Le fil d'un avis, ou de la réponse à un avis (`$kind`), que l'équipe vient de retirer (module Offer) : `$about`, ce que l'avis évalue ; `$note`, le mot de l'équipe ;
+     * `$reportId`, le signalement d'où il est retiré (son fil s'y lit), jamais dit à son auteur. Par
      * e-mail quelles que soient ses préférences ; un compte suspendu le lit à son retour, sans alerte.
      */
-    public function reviewRemoved(User $author, int $bookingId, string $about, MemberReportReasonEnum $reason, ?User $by, string $note = '', string $kind = MemberMeasure::REVIEW_REMOVED): MemberMeasure
+    public function reviewRemoved(User $author, int $bookingId, string $about, MemberReportReasonEnum $reason, ?User $by, string $note = '', string $kind = MemberMeasure::REVIEW_REMOVED, ?int $reportId = null): MemberMeasure
     {
-        return DB::transaction(function () use ($author, $bookingId, $about, $reason, $by, $note, $kind): MemberMeasure {
+        return DB::transaction(function () use ($author, $bookingId, $about, $reason, $by, $note, $kind, $reportId): MemberMeasure {
             // Remis puis retiré de nouveau : le même fil reprend, un seul par avis, un autre pour sa réponse.
             $measure = MemberMeasure::query()->updateOrCreate(
                 ['user_id' => $author->getKey(), 'kind' => $kind, 'booking_id' => $bookingId],
-                ['reason' => $reason->value, 'created_by' => $by?->getKey(), 'ended_at' => null],
+                ['reason' => $reason->value, 'created_by' => $by?->getKey(), 'ended_at' => null, ...($reportId === null ? [] : ['report_id' => $reportId])],
             );
             $locale = $author->preferredLocale();
             $texts = $kind === MemberMeasure::REPLY_REMOVED ? 'reply' : 'review';
@@ -322,7 +323,9 @@ final class MemberMeasureService
                 'created_by' => $by?->getKey(),
             ]);
             $locale = $member->preferredLocale();
-            $text = trim($this->issuedText($kind, $reason, $report !== null, $measure->offerTitle($locale), $locale)."\n\n".$note);
+            // Pour un avis, il ne lit pas qu'il a été signalé : il devinerait par qui (contrat 2027-01-01-signaler-un-avis).
+            $fromReport = $report !== null && ! $report->isAboutReview();
+            $text = trim($this->issuedText($kind, $reason, $fromReport, $measure->offerTitle($locale), $locale, $report?->rulesKey() ?? 'rules')."\n\n".$note);
             $this->messages->record($measure->conversationFor(), null, MemberMeasure::EVENT_ISSUED, $text, null, [$member]);
             if ($alert) {
                 $member->notify(new MemberNotice($this->subject($measure, $locale), (string) __('auth::measure.notify.see_messages', [], $locale)));
@@ -348,9 +351,9 @@ final class MemberMeasureService
     /**
      * Le message automatique : ce qui est fait, la règle enfreinte, la suite. Trois tournures : après un signalement
      * (`<kind>`), de l'équipe d'elle-même avec une règle (`<kind>_direct`), sans règle (`<kind>_without_report`) ;
-     * un avertissement sur une annonce la nomme (`warning_offer`).
+     * un avertissement sur une annonce la nomme (`warning_offer`). `$rules` : les règles citées, celles des avis pour un avis.
      */
-    private function issuedText(string $kind, ?MemberReportReasonEnum $reason, bool $fromReport, ?string $offerTitle, ?string $locale): string
+    private function issuedText(string $kind, ?MemberReportReasonEnum $reason, bool $fromReport, ?string $offerTitle, ?string $locale, string $rules = 'rules'): string
     {
         $variant = match (true) {
             $reason === null => '_without_report',
@@ -360,7 +363,7 @@ final class MemberMeasureService
         };
         $replace = [
             'reason' => $reason?->label($locale) ?? '',
-            'rule' => $reason === null ? '' : (string) __('auth::measure.rules.'.$reason->value, [], $locale),
+            'rule' => $reason === null ? '' : (string) __('auth::measure.'.$rules.'.'.$reason->value, [], $locale),
             'title' => (string) $offerTitle,
             'contact' => self::contact(),
         ];

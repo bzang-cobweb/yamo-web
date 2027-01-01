@@ -3,11 +3,9 @@
 namespace Modules\Offer\Http\Controllers\Api;
 
 use Illuminate\Http\Response;
-use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
-use Modules\Auth\Services\MemberReportThreadService;
-use Modules\Offer\Forms\OfferReportForm;
+use Modules\Auth\Services\MemberReportService;
 use Modules\Offer\Http\Requests\OfferReportRequest;
 use Modules\Offer\Models\Offer;
 
@@ -24,18 +22,7 @@ class OfferReportController
         $reporter = $request->user();
         /** @var array{reason: string, message: string} $data */
         $data = $request->validated();
-        if (OfferReportForm::reportOf($reporter, $offer) !== null) {
-            throw ValidationException::withMessages(['reason' => __('offer::report.already')]);
-        }
-
-        $report = MemberReport::query()->create([
-            'reporter_id' => $reporter->getKey(),
-            'reported_id' => $offer->user_id,
-            'offer_id' => $offer->getKey(),
-            'reason' => $data['reason'],
-            'message' => trim((string) $data['message']),
-        ]);
-        app(MemberReportThreadService::class)->start($report);
+        app(MemberReportService::class)->report($reporter, (int) $offer->user_id, MemberReport::targetOfOffer((int) $offer->getKey()), $data, (string) __('offer::report.already'));
 
         return response()->noContent();
     }

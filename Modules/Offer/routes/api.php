@@ -15,10 +15,12 @@ use Modules\Offer\Http\Controllers\Api\OfferMessageController;
 use Modules\Offer\Http\Controllers\Api\OfferReportController;
 use Modules\Offer\Http\Controllers\Api\OfferReviewController;
 use Modules\Offer\Http\Controllers\Api\ReviewReplyController;
+use Modules\Offer\Http\Controllers\Api\ReviewReportController;
 use Modules\Offer\Http\Controllers\Api\WishlistController;
 use Modules\Offer\Http\Middleware\RequireOfferDomain;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\Wishlist;
+use Modules\Offer\Support\ReviewReport;
 
 // Fiche d'une offre, ouverte sans connexion (décision 2026-11-18-fiche-offre) :
 // l'autorisation (policy `show`, compte facultatif) est faite dans le contrôleur.
@@ -31,6 +33,8 @@ Route::middleware([RequireOfferDomain::class, 'throttle:120,1'])->post('v1/offer
 Route::middleware([RequireOfferDomain::class, 'throttle:30,1'])->post('v1/offers/{offer}/click', [OfferController::class, 'click'])->whereNumber('offer')->name('v1.offers.click');
 // « Signaler l'annonce », depuis le bas de sa fiche (contrat 2026-12-21-signaler-une-annonce).
 Route::middleware([RequireOfferDomain::class, 'auth:sanctum', 'throttle:10,1'])->post('v1/offers/{offer}/report', [OfferReportController::class, 'store'])->whereNumber('offer')->can('report', 'offer')->name('v1.offers.report');
+// Signaler un avis ou une réponse (contrat 2027-01-01-signaler-un-avis) ; le droit est dans le contrôleur, selon la sorte.
+Route::middleware([RequireOfferDomain::class, 'auth:sanctum', 'throttle:10,1'])->post('v1/reviews/{type}/{review}/report', [ReviewReportController::class, 'store'])->whereIn('type', array_keys(ReviewReport::MODELS))->whereNumber('review')->name('v1.reviews.report');
 // Tous ses avis, par pages, ouverts sans connexion comme la fiche (décision 2026-11-19-nuit-tous-les-avis).
 Route::middleware([RequireOfferDomain::class, 'throttle:60,1'])->get('v1/offers/{offer}/reviews', [OfferReviewController::class, 'index'])->name('v1.offers.reviews.index');
 
@@ -54,10 +58,6 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/offer
     Route::post('{offer}/extend', [OfferController::class, 'extend'])->can('extend', 'offer')->name('extend');
     // Choisir un pack de mise en avant (contrat 2026-12-18-mise-en-avant-par-packs).
     Route::post('{offer}/promote/{type}', [OfferController::class, 'promote'])->whereIn('type', Offer::PROMOTION_TYPES)->can('extend', 'offer')->name('promote');
-
-    // Son avis sur une offre (décision 2026-11-19-contrat-avis-offres).
-    Route::put('{offer}/review', [OfferReviewController::class, 'save'])->can('review', 'offer')->name('review.save');
-    Route::delete('{offer}/review', [OfferReviewController::class, 'destroy'])->can('deleteReview', 'offer')->name('review.destroy');
 
     // Demander une réservation ou une visite (décision 2026-11-19-contrat-reservations).
     Route::post('{offer}/bookings', [BookingController::class, 'store'])->can('book', 'offer')->middleware('throttle:20,1')->name('bookings.store');
@@ -113,8 +113,11 @@ Route::middleware(['auth:sanctum', RequireOfferDomain::class])->prefix('v1/booki
     Route::post('{booking}/invite-review', [BookingController::class, 'inviteReview'])->can('inviteReview', 'booking')->middleware('throttle:10,1')->name('invite-review');
     // Noter le membre, une fois la demande terminée (décision 2026-12-07-noter-le-membre).
     // Son avis sur le logement pour ce séjour (décision 2026-12-07-avis-par-sejour).
-    Route::put('{booking}/review', [OfferReviewController::class, 'saveForBooking'])->can('review', 'booking')->middleware('throttle:20,1')->name('review.save');
+    Route::put('{booking}/review', [OfferReviewController::class, 'save'])->can('review', 'booking')->middleware('throttle:20,1')->name('review.save');
+    // Le retirer (décision 2027-01-01-avis-depuis-la-reservation).
+    Route::delete('{booking}/review', [OfferReviewController::class, 'destroy'])->can('deleteReview', 'booking')->middleware('throttle:20,1')->name('review.destroy');
     Route::put('{booking}/guest-review', [BookingController::class, 'reviewGuest'])->can('reviewGuest', 'booking')->middleware('throttle:20,1')->name('guest-review.save');
+    Route::delete('{booking}/guest-review', [BookingController::class, 'destroyGuestReview'])->can('deleteGuestReview', 'booking')->middleware('throttle:20,1')->name('guest-review.destroy');
     // Répondre publiquement à l'avis du client (contrat 2026-12-29-repondre-publiquement-a-un-avis).
     Route::put('{booking}/review-reply', [ReviewReplyController::class, 'save'])->can('replyToReview', 'booking')->middleware('throttle:20,1')->name('review-reply.save');
     Route::delete('{booking}/review-reply', [ReviewReplyController::class, 'destroy'])->can('replyToReview', 'booking')->middleware('throttle:20,1')->name('review-reply.destroy');

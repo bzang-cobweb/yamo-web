@@ -40,7 +40,7 @@ final class ReviewActions
                 Select::make('reason')
                     ->label(__('offer::review.resource.reason'))
                     ->helperText(__('offer::review.resource.reason_help'))
-                    ->options(MemberReportReasonEnum::options())
+                    ->options(MemberReportReasonEnum::reviewOptions())
                     ->required(),
                 Textarea::make('note')
                     ->label(__('offer::review.resource.note'))

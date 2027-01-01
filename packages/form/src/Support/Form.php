@@ -168,8 +168,10 @@ abstract class Form
      * then the full text in italics, like a review card; `null` by default: none.
      *
      * `reply`: an answer to it, set back below (contract 2026-12-29-repondre-publiquement-a-un-avis); absent or `null`: none.
+     * `action`, to the right of the review or of its reply: an icon (`ListItem::icon()`, decision 2027-01-01-drapeau-par-texte);
+     * `answer`: the fixed button of the panel, the same shape without an icon; absent or `null`: none.
      *
-     * @return array{rating: float, date: string|null, text: string|null, reply?: array{title: string, text: string}|null}|null
+     * @return array{rating: float, date: string|null, text: string|null, action?: array<string, mixed>|null, reply?: array{title: string, text: string, date?: string|null, action?: array<string, mixed>|null}|null, answer?: array<string, mixed>|null}|null
      */
     public function review(): ?array
     {
@@ -187,6 +189,17 @@ abstract class Form
      * @return array{name: string, initials: string, photo: string|null, online: bool, subtitle?: string|null, shape?: string}|null
      */
     public function avatar(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * The fixed button of a form that sends nothing, in place of its submit button (« Ouvrir la discussion »): a served
+     * action (`ListItem::icon()`, without an icon), decision 2027-01-01-mon-signalement-en-panneau; `null` by default: none.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function footerAction(): ?array
     {
         return null;
     }

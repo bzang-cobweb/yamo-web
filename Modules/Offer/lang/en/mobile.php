@@ -25,9 +25,6 @@ return [
         // Liste complète des avis (décision 2026-11-19-nuit-tous-les-avis).
         'reviews' => 'Reviews',
         'noReviews' => 'No reviews yet.',
-        'writeReview' => 'Write a review',
-        'editReview' => 'Edit your review',
-        'signInToReview' => 'Sign in to write a review.',
         // Le lien vers la fiche, sous les lignes d'une demande (décision 2026-11-20-lignes-demande).
         'view' => 'View the offer',
     ],

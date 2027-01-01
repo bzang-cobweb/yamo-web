@@ -3,7 +3,7 @@
 // Signaler un membre (décision 2026-12-20-signaler-un-membre).
 return [
     'link' => 'Signaler',
-    'title' => 'Signaler',
+    'title' => 'Signaler un membre',
     'description' => "Dites-nous ce qui ne va pas : l'équipe examinera ce profil. Le membre ne saura pas que vous l'avez signalé. Vous suivrez votre signalement dans Messages.",
     'reason' => 'Motif',
     'reasons' => [
@@ -44,6 +44,8 @@ return [
         'warning' => 'Avertissement',
         'content_removed' => 'Contenu retiré',
         'offer_deactivated' => 'Annonce désactivée',
+        'review_removed' => 'Avis retiré',
+        'reply_removed' => 'Réponse retirée',
         'suspended' => 'Compte suspendu',
         'deleted' => 'Compte supprimé',
     ],
@@ -68,6 +70,13 @@ return [
     'already_notice' => 'Vous avez déjà signalé ce membre. Suivez votre signalement dans Messages, ou dans Profil › Confidentialité › Signalements.',
     'thread' => [
         'title' => 'Signalement',
+        // Dans son titre : « Signalement · Avis · <motif> » (décision 2027-01-01-titres-des-signalements).
+        'kinds' => [
+            'member' => 'Membre',
+            'offer' => 'Annonce',
+            'review' => 'Avis',
+            'reply' => 'Réponse avis',
+        ],
         'reported' => 'Signalement · :reason',
         'handled' => 'Signalement traité',
         'handled_text' => "L'équipe a examiné votre signalement et pris les mesures nécessaires. Merci de nous avoir aidés.",
@@ -85,14 +94,42 @@ return [
         'reply_help' => "Envoyée à l'auteur du signalement, signée « Stay ». Ne dites pas la mesure prise.",
         'replied' => 'Réponse envoyée.',
     ],
+    // Un avis, ou la réponse d'un annonceur (contrat 2027-01-01-signaler-un-avis).
+    'about' => [
+        'review' => 'Avis de :name',
+        'reply' => 'Réponse de :name',
+    ],
+    'kind' => 'Concerne',
+    'kinds' => [
+        'member' => 'Membre',
+        'offer' => 'Annonce',
+        'review' => 'Avis',
+        'reply' => 'Réponse à un avis',
+    ],
+    'review_text' => 'Texte signalé',
+    'review_text_help' => 'Tel qu\'il était au moment du signalement.',
+    'review_rating' => 'Note',
+    'review_stay' => 'Séjour',
+    'review_open' => 'Ouvrir l\'avis',
+    'review_gone' => 'Avis supprimé',
+    'reply_gone' => 'Réponse supprimée',
+    'review_text_now' => 'Texte actuel',
+    'review_text_now_help' => "Il a changé depuis le signalement. C'est ce texte qui serait retiré.",
+    'removal_reason' => 'Motif du retrait',
+    'removal_reason_help' => 'Son auteur le lit. Il n\'apprend pas qu\'il a été signalé.',
+    'removal_note' => 'Mot à l\'auteur',
+    'removal_note_help' => 'Facultatif : ajouté au message que son auteur reçoit.',
     'notify' => [
         'subject' => 'Votre signalement de :name',
+        'subject_review' => 'Votre signalement : :name',
         'greeting' => 'Bonjour :name,',
         'open_app' => "Retrouvez-le dans l'app, onglet Messages.",
         'salutation' => "L'équipe :app",
         'sms' => ':app — :subject : :text',
     ],
     'mine' => [
+        'one' => 'Mon signalement',
+        'open' => 'Ouvrir la discussion',
         'title' => 'Signalements',
         'count' => '{1} :count signalement|[2,*] :count signalements',
         'pending' => 'En cours',

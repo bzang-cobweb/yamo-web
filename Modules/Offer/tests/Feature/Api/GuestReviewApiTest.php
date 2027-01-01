@@ -94,6 +94,63 @@ class GuestReviewApiTest extends TestCase
         $this->assertSame('Modifier votre avis', $this->api($this->owner, 'GET', '/api/v1/forms/offer.booking.review-guest?record='.$booking->getKey())->json('data.navigation_title'));
     }
 
+    public function test_the_owner_deletes_his_review_until_the_guest_gives_his_own(): void
+    {
+        Notification::fake();
+        $booking = $this->booking();
+        $uri = '/api/v1/bookings/'.$booking->getKey().'/guest-review';
+        $record = (string) $booking->getKey();
+        $form = fn (User $user, string $name, string $key): TestResponse => $this->api($user, 'GET', "/api/v1/forms/{$name}?record={$key}");
+        $give = fn (): TestResponse => $this->api($this->owner, 'PUT', $uri, ['rating' => '3', 'comment' => 'Bruyant.']);
+
+        // Rien de donné : rien à supprimer.
+        $this->assertSame([], $form($this->owner, 'offer.booking.review-guest', $record)->assertOk()->json('data.after_submit') ?? []);
+        $this->api($this->owner, 'DELETE', $uri)->assertNotFound();
+
+        $give()->assertNoContent();
+        $action = $form($this->owner, 'offer.booking.review-guest', $record)->json('data.after_submit.0');
+        $this->assertSame(['Supprimer', true, true, ['name' => 'offer.booking.review-guest.delete', 'params' => ['record' => $record], 'opens_in' => 'sheet']], [$action['label'], $action['centered'], $action['destructive'], $action['form']]);
+        $panel = $form($this->owner, 'offer.booking.review-guest.delete', $record)->assertOk()->json('data');
+        $this->assertSame(['Supprimer votre avis', 'DELETE', "/v1/bookings/{$record}/guest-review", true], [$panel['navigation_title'], $panel['submit']['method'], $panel['submit']['endpoint'], $panel['submit']['destructive']]);
+        $this->assertStringContainsString("Vous pourrez en donner un autre jusqu'au", $panel['description']);
+
+        // Ni le client, ni un autre.
+        foreach ([$this->guest, User::factory()->create()] as $other) {
+            $this->api($other, 'DELETE', $uri)->assertNotFound();
+            $form($other, 'offer.booking.review-guest.delete', $record)->assertNotFound();
+        }
+        $this->api($this->owner, 'DELETE', $uri)->assertNoContent();
+        $this->assertSame(0, $booking->guestReview()->count());
+
+        // Il en donne un autre ; le délai passé, il le supprime encore, et n'en redonne plus.
+        $give()->assertNoContent();
+        $this->travel(30)->days();
+        $this->assertSame('offer.booking.review-guest.delete', $form($this->owner, 'offer.review.show', $record.'.given')->assertOk()->json('data.after_submit.0.form.name'));
+        $this->assertStringContainsString('vous ne pourrez plus en donner un autre', $form($this->owner, 'offer.booking.review-guest.delete', $record)->assertOk()->json('data.description'));
+        $this->api($this->owner, 'DELETE', $uri)->assertNoContent();
+        $give()->assertForbidden();
+        $this->travelBack();
+
+        // Les deux donnés : plus rien ne se supprime.
+        $give()->assertNoContent();
+        OfferReview::query()->create(['user_id' => $this->guest->getKey(), 'booking_id' => $booking->getKey(), 'rating' => 5, 'comment' => 'Parfait.']);
+        $this->api($this->owner, 'DELETE', $uri)->assertForbidden();
+        $this->assertSame([], $form($this->owner, 'offer.review.show', $record.'.given')->assertOk()->json('data.after_submit') ?? []);
+        $this->assertSame(1, $booking->guestReview()->count());
+    }
+
+    public function test_a_review_removed_by_the_team_is_not_deleted_by_the_owner(): void
+    {
+        Notification::fake();
+        $booking = $this->booking();
+        $uri = '/api/v1/bookings/'.$booking->getKey().'/guest-review';
+        $this->api($this->owner, 'PUT', $uri, ['rating' => '3', 'comment' => 'Bruyant.'])->assertNoContent();
+        $booking->guestReview()->sole()->forceFill(['removed_at' => now()])->save();
+
+        $this->api($this->owner, 'DELETE', $uri)->assertNotFound();
+        $this->assertNotNull($booking->refresh()->givenGuestReview);
+    }
+
     public function test_a_visit_is_not_rated(): void
     {
         // Un séjour seulement (décision 2026-12-07-invitations-avis-sejour).
@@ -195,7 +252,7 @@ class GuestReviewApiTest extends TestCase
         $booking = $this->booking();
         $this->api($this->owner, 'PUT', '/api/v1/bookings/'.$booking->getKey().'/guest-review', ['rating' => '4.5', 'comment' => 'Soigneuse.'])->assertNoContent();
 
-        // Encore cachée : pas dans « Avis sur vous », ni sur la carte à donner (décision 2026-12-10-avis-caches-a-donner).
+        // Encore cachée : pas dans « Avis annonceurs », ni sur la carte à donner (décision 2026-12-10-avis-caches-a-donner).
         $list = fn (string $view): array => $this->api($this->guest, 'GET', '/api/v1/lists/offer.my_reviews?'.http_build_query(['filter' => ['view' => $view]]))->assertOk()->json('data');
         $item = fn (): array => $list('received')['items'][0];
         $this->assertSame([[], null], [$list('received')['items'], $list('received')['heading']]);

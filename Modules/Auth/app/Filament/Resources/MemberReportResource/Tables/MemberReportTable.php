@@ -30,6 +30,10 @@ abstract class MemberReportTable
                     ->sortable(),
                 TextColumn::make('reported.display_name')
                     ->label(__('auth::report.reported')),
+                // Un membre, une annonce, un avis ou une réponse (contrat 2027-01-01-signaler-un-avis).
+                TextColumn::make('kind')
+                    ->label(__('auth::report.kind'))
+                    ->state(fn (MemberReport $record): string => $record->kindLabel()),
                 // L'annonce signalée, pour un signalement d'annonce (contrat 2026-12-21-signaler-une-annonce).
                 TextColumn::make('offer_title')
                     ->label(__('auth::report.offer'))
@@ -63,6 +67,16 @@ abstract class MemberReportTable
                     ->label(__('auth::report.reporter'))
                     ->options(fn (): array => self::members('reporter_id'))
                     ->searchable(),
+                SelectFilter::make('kind')
+                    ->label(__('auth::report.kind'))
+                    ->options(fn (): array => collect(['member', 'offer', 'review', 'reply'])->mapWithKeys(fn (string $kind): array => [$kind => (string) __('auth::report.kinds.'.$kind)])->all())
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'member' => $query->whereNull('offer_id')->whereNull('review_type'),
+                        'offer' => $query->whereNotNull('offer_id'),
+                        'review' => $query->whereIn('review_type', [MemberReport::OFFER_REVIEW, MemberReport::GUEST_REVIEW]),
+                        'reply' => $query->where('review_type', MemberReport::REVIEW_REPLY),
+                        default => $query,
+                    }),
                 // Les signalements d'une annonce.
                 SelectFilter::make('offer_id')
                     ->label(__('auth::report.offer'))

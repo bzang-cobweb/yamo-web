@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberReportService;
 
 /**
  * « Signaler » un membre, depuis sa page ou son panneau, dans un panneau à la hauteur de son contenu (décision
@@ -44,8 +45,8 @@ final class MemberReportForm extends Form
         $this->member = $member;
         // Une page restée à « Signaler » (pas rechargée) rouvre le formulaire : déjà signalé, il le dit au lieu de proposer
         // un second signalement, que le serveur refuserait (contrat 2026-12-20-suivi-des-signalements).
-        $this->alreadyReported = $this->user !== null && MemberReport::query()
-            ->where('reporter_id', $this->user->getAuthIdentifier())->where('reported_id', $member->getKey())->whereNull('offer_id')->exists();
+        $this->alreadyReported = $this->user instanceof User
+            && app(MemberReportService::class)->find($this->user, MemberReport::targetOfMember((int) $member->getKey())) !== null;
 
         return $this;
     }

@@ -3,10 +3,15 @@
 namespace Modules\Offer\Lists\Concerns;
 
 use Bza\Form\Support\ListItem;
+use Closure;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Auth\Models\User;
 use Modules\Notification\Support\ActorData;
 use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\OfferReview;
+use Modules\Offer\Models\OfferReviewReply;
+use Modules\Offer\Support\ReviewCard;
+use Modules\Offer\Support\ReviewReport;
 
 /**
  * Un avis signé, le même sur la page d'un membre et dans les avis d'une annonce (décision
@@ -18,11 +23,27 @@ trait PresentsReviews
     /**
      * L'auteur et ce que `signedReview()` en lit, chargés pour toute la page.
      *
-     * @return list<string>
+     * @return array<array-key, mixed>
      */
     protected function reviewAuthor(): array
     {
-        return ['user.media', 'user.roles', 'user.permissions'];
+        return ['user.media', 'user.roles', 'user.permissions', 'reports' => $this->myReports(...)];
+    }
+
+    /**
+     * La réponse de l'annonceur, sous les avis des clients.
+     *
+     * @return array<string, Closure>
+     */
+    protected function reviewReply(): array
+    {
+        return ['reply' => fn (Relation $reply) => $reply->with(['user', 'reports' => $this->myReports(...)])];
+    }
+
+    /** Seulement les signalements de ce compte : « Voir mon signalement ». */
+    private function myReports(Relation $reports): void
+    {
+        $reports->where('reporter_id', $this->user?->getAuthIdentifier());
     }
 
     protected function signedReview(OfferReview|GuestReview $review): ListItem
@@ -43,6 +64,23 @@ trait PresentsReviews
         $reply = $review instanceof OfferReview ? $review->reply : null;
         $locale = $viewer?->preferredLocale() ?? app()->getLocale();
 
-        return $reply === null ? $item : $item->reply($reply->heading($locale), (string) $reply->comment);
+        $item->quoteAction(...$this->report($review));
+
+        return $reply === null ? $item : $item->reply(...ReviewCard::reply($reply, $locale))->replyAction(...$this->report($reply));
+    }
+
+    /**
+     * Un drapeau à droite de l'avis, un autre à droite de la réponse (décision 2027-01-01-drapeau-par-texte) : vide, le
+     * signaler ; plein, « Voir mon signalement » ; rien sur le sien, ni pour un visiteur.
+     *
+     * @return array<string, mixed>
+     */
+    private function report(OfferReview|GuestReview|OfferReviewReply $text): array
+    {
+        if (! $this->user instanceof User || (int) $text->user_id === (int) $this->user->getKey()) {
+            return [];
+        }
+
+        return ReviewReport::icon($text, $text->reports->sortByDesc('id')->first());
     }
 }

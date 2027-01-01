@@ -11,6 +11,7 @@ use Modules\Auth\Enums\MemberReportReasonEnum;
 use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberReportService;
 use Modules\Offer\Models\Offer;
 
 /**
@@ -49,7 +50,7 @@ final class OfferReportForm extends Form
     /** Le signalement de cette annonce par ce compte, s'il l'a déjà signalée. */
     public static function reportOf(User $user, Offer $offer): ?MemberReport
     {
-        return MemberReport::query()->where('reporter_id', $user->getKey())->where('offer_id', $offer->getKey())->latest('id')->first();
+        return app(MemberReportService::class)->find($user, MemberReport::targetOfOffer((int) $offer->getKey()));
     }
 
     public function fields(): array

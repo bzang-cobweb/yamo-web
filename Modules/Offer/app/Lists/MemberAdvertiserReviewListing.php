@@ -100,7 +100,7 @@ class MemberAdvertiserReviewListing extends Listing
     /** @return Builder<OfferReview> */
     public function query(): Builder
     {
-        return OfferReview::query()->revealed()->with([...$this->reviewAuthor(), 'reply', 'booking.country', 'booking.address'])->orderByDesc('updated_at')->orderByDesc('id');
+        return OfferReview::query()->revealed()->with([...$this->reviewAuthor(), ...$this->reviewReply(), 'booking.country', 'booking.address'])->orderByDesc('updated_at')->orderByDesc('id');
     }
 
     public function item(Model $record): ListItem

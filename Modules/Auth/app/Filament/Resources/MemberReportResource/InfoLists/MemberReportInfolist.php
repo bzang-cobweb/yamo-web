@@ -46,6 +46,40 @@ abstract class MemberReportInfolist
                             ->color('primary')
                             ->columnSpanFull()
                             ->visible(fn (MemberReport $record): bool => $record->isAboutOffer()),
+                        // L'avis ou la réponse signalé (contrat 2027-01-01-signaler-un-avis) : tel qu'il était, et où le lire.
+                        TextEntry::make('kind')
+                            ->label(__('auth::report.kind'))
+                            ->state(fn (MemberReport $record): string => $record->kindLabel())
+                            ->helperText(fn (MemberReport $record): ?string => $record->isReviewGone() ? (string) __('auth::report.'.($record->isAboutReply() ? 'reply_gone' : 'review_gone')) : null)
+                            ->visible(fn (MemberReport $record): bool => $record->isAboutReview()),
+                        TextEntry::make('review_rating')
+                            ->label(__('auth::report.review_rating'))
+                            ->numeric(1)
+                            ->visible(fn (MemberReport $record): bool => $record->review_rating !== null),
+                        TextEntry::make('review_text')
+                            ->label(__('auth::report.review_text'))
+                            ->helperText(__('auth::report.review_text_help'))
+                            ->placeholder('—')
+                            ->columnSpanFull()
+                            ->visible(fn (MemberReport $record): bool => $record->isAboutReview()),
+                        // Modifié ou publié de nouveau depuis : « Retirer » porte sur ce texte-là.
+                        TextEntry::make('review_text_now')
+                            ->label(__('auth::report.review_text_now'))
+                            ->state(fn (MemberReport $record): ?string => $record->changedReviewText())
+                            ->helperText(__('auth::report.review_text_now_help'))
+                            ->columnSpanFull()
+                            ->visible(fn (MemberReport $record): bool => $record->changedReviewText() !== null),
+                        TextEntry::make('review_stay')
+                            ->label(__('auth::report.review_stay'))
+                            ->state(fn (MemberReport $record): ?string => $record->getRelationValue('booking')?->reference)
+                            ->placeholder('—')
+                            ->visible(fn (MemberReport $record): bool => $record->isAboutReview()),
+                        TextEntry::make('review_link')
+                            ->hiddenLabel()
+                            ->state(__('auth::report.review_open'))
+                            ->url(fn (MemberReport $record): ?string => $record->reviewAdminUrl())
+                            ->color('primary')
+                            ->visible(fn (MemberReport $record): bool => $record->reviewAdminUrl() !== null),
                         TextEntry::make('created_at')
                             ->label(__('auth::report.created_at'))
                             ->dateTime(),

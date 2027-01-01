@@ -3,7 +3,7 @@
 // Ein Mitglied melden (Entscheidung 2026-12-20-signaler-un-membre).
 return [
     'link' => 'Melden',
-    'title' => 'Melden',
+    'title' => 'Mitglied melden',
     'description' => 'Sagen Sie uns, was nicht stimmt: Das Team prüft dieses Profil. Das Mitglied erfährt nicht, dass Sie es gemeldet haben. Sie verfolgen Ihre Meldung unter Nachrichten.',
     'reason' => 'Grund',
     'reasons' => [
@@ -43,6 +43,8 @@ return [
         'warning' => 'Verwarnung',
         'content_removed' => 'Inhalt entfernt',
         'offer_deactivated' => 'Inserat deaktiviert',
+        'review_removed' => 'Bewertung entfernt',
+        'reply_removed' => 'Antwort entfernt',
         'suspended' => 'Konto gesperrt',
         'deleted' => 'Konto gelöscht',
     ],
@@ -67,6 +69,13 @@ return [
     'already_notice' => 'Sie haben dieses Mitglied bereits gemeldet. Verfolgen Sie Ihre Meldung unter Nachrichten oder unter Profil › Datenschutz › Meldungen.',
     'thread' => [
         'title' => 'Meldung',
+        // Dans son titre : « Signalement · Avis · <motif> » (décision 2027-01-01-titres-des-signalements).
+        'kinds' => [
+            'member' => 'Mitglied',
+            'offer' => 'Inserat',
+            'review' => 'Bewertung',
+            'reply' => 'Antwort auf Bewertung',
+        ],
         'reported' => 'Meldung · :reason',
         'handled' => 'Meldung bearbeitet',
         'handled_text' => 'Das Team hat Ihre Meldung geprüft und die nötigen Maßnahmen ergriffen. Danke für Ihre Hilfe.',
@@ -83,14 +92,42 @@ return [
         'reply_help' => 'An die meldende Person gesendet, unterzeichnet mit „Stay“. Nennen Sie nicht die ergriffene Maßnahme.',
         'replied' => 'Antwort gesendet.',
     ],
+    // Eine Bewertung oder die Antwort eines Anbieters (Vertrag 2027-01-01-signaler-un-avis).
+    'about' => [
+        'review' => 'Bewertung von :name',
+        'reply' => 'Antwort von :name',
+    ],
+    'kind' => 'Betrifft',
+    'kinds' => [
+        'member' => 'Mitglied',
+        'offer' => 'Inserat',
+        'review' => 'Bewertung',
+        'reply' => 'Antwort auf eine Bewertung',
+    ],
+    'review_text' => 'Gemeldeter Text',
+    'review_text_help' => 'So, wie er bei der Meldung war.',
+    'review_rating' => 'Note',
+    'review_stay' => 'Aufenthalt',
+    'review_open' => 'Bewertung öffnen',
+    'review_gone' => 'Bewertung gelöscht',
+    'reply_gone' => 'Antwort gelöscht',
+    'review_text_now' => 'Aktueller Text',
+    'review_text_now_help' => 'Er wurde seit der Meldung geändert. Dieser Text würde entfernt.',
+    'removal_reason' => 'Grund der Entfernung',
+    'removal_reason_help' => 'Der Verfasser liest ihn. Er erfährt nicht, dass der Text gemeldet wurde.',
+    'removal_note' => 'Nachricht an den Verfasser',
+    'removal_note_help' => 'Optional: wird der Nachricht an den Verfasser hinzugefügt.',
     'notify' => [
         'subject' => 'Ihre Meldung zu :name',
+        'subject_review' => 'Ihre Meldung: :name',
         'greeting' => 'Hallo :name,',
         'open_app' => 'Sie finden sie in der App unter Nachrichten.',
         'salutation' => 'Ihr :app-Team',
         'sms' => ':app — :subject: :text',
     ],
     'mine' => [
+        'one' => 'Meine Meldung',
+        'open' => 'Unterhaltung öffnen',
         'title' => 'Meldungen',
         'count' => '{1} :count Meldung|[2,*] :count Meldungen',
         'pending' => 'In Bearbeitung',

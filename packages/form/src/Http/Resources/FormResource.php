@@ -43,6 +43,8 @@ class FormResource extends JsonResource
             /** A person at the top (`name`, `initials`, `photo`, `online`); `null`: none (decision 2026-12-05-membre-formulaire-servi). */
             'avatar' => $this->resource->avatar(),
             'review' => $this->resource->review(),
+            /** The fixed button of a form that sends nothing (`label`, `link`, `opens_in`); `null`: none (decision 2027-01-01-mon-signalement-en-panneau). */
+            'footer_action' => $this->resource->footerAction(),
             // A file field receives the address to send each file to (relative to the API).
             'fields' => array_map(fn (Field $field): array => $this->field($field), $this->resource->fields()),
             /** Steps (title, field names); empty for a single-part form. */

@@ -52,7 +52,8 @@ class MemberReportListing extends Listing
         // La photo de l'annonce, sinon sa première lettre ; celle du membre, sinon l'icône d'utilisateur, comme « Membres
         // bloqués » : à la même taille.
         return ($offer === null
-            ? ListItem::make($record->getKey(), $member, $line)
+            // Un avis, ou une réponse : « Avis de Awa » (contrat 2027-01-01-signaler-un-avis).
+            ? ListItem::make($record->getKey(), $record->isAboutReview() ? $record->subjectName() : $member, $line)
                 ->avatar(MediaUrl::onRequestHost($record->reported?->publicAvatarUrl('list')), '', inline: true)
             : ListItem::make($record->getKey(), $offer, __('auth::report.mine.host', ['name' => $member])."\n".$line)
                 ->avatar(MediaUrl::onRequestHost($record->offerPhotoUrl()), Str::upper(Str::substr($offer, 0, 1)), inline: true))

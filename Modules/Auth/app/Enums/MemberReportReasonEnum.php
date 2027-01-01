@@ -14,7 +14,7 @@ enum MemberReportReasonEnum: string
     case INAPPROPRIATE = 'inappropriate';
     case OTHER = 'other';
 
-    /** Une annonce seulement : prix, adresse, caractéristiques ou photos qui ne disent pas vrai. */
+    /** Une annonce (prix, adresse, caractéristiques ou photos qui ne disent pas vrai), ou un avis ; pas un membre. */
     case FALSE_INFO = 'false_info';
 
     public function label(?string $locale = null): string
@@ -38,6 +38,17 @@ enum MemberReportReasonEnum: string
     public static function offerOptions(): array
     {
         return self::labelled([self::FRAUD, self::FALSE_INFO, self::INAPPROPRIATE, self::OTHER]);
+    }
+
+    /**
+     * Les motifs pour signaler un avis ou sa réponse, et pour les retirer : ce qu'un texte peut avoir, pas une personne
+     * (décision 2027-01-01-motifs-d-un-avis).
+     *
+     * @return array<string, string>
+     */
+    public static function reviewOptions(): array
+    {
+        return self::labelled([self::INAPPROPRIATE, self::FALSE_INFO, self::OTHER]);
     }
 
     /**

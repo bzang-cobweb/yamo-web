@@ -32,6 +32,12 @@ use Modules\Conversation\Models\ConversationMessage;
  * @property int $reported_id
  * @property int|null $offer_id l'annonce signalée (contrat 2026-12-21-signaler-une-annonce) ; son annonceur est le membre
  *                              signalé. La relation `offer` est déclarée par le module Offer (`resolveRelationUsing`).
+ * @property string|null $review_type l'avis ou la réponse signalé (contrat 2027-01-01-signaler-un-avis) : sa sorte ; la relation
+ *                                    `review` est déclarée par le module Offer, comme `booking`, son séjour
+ * @property int|null $review_id
+ * @property int|null $booking_id
+ * @property float|null $review_rating la note, telle qu'elle était au signalement
+ * @property string|null $review_text le texte, tel qu'il était au signalement
  * @property MemberReportReasonEnum $reason
  * @property string|null $message
  * @property MemberReportActionEnum|null $action la mesure prise
@@ -43,6 +49,13 @@ class MemberReport extends Model implements Conversable
 {
     use HasConversation;
 
+    /** Ce qui est signalé, quand c'est un avis : celui d'un client, celui d'un annonceur, la réponse d'un annonceur. */
+    public const OFFER_REVIEW = 'offer_review';
+
+    public const GUEST_REVIEW = 'guest_review';
+
+    public const REVIEW_REPLY = 'review_reply';
+
     /** La sorte de son fil, entre son auteur et l'équipe. */
     public const TOPIC = 'report';
 
@@ -53,7 +66,7 @@ class MemberReport extends Model implements Conversable
 
     public const EVENT_HANDLED = 'handled';
 
-    protected $fillable = ['reporter_id', 'reported_id', 'offer_id', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
+    protected $fillable = ['reporter_id', 'reported_id', 'offer_id', 'review_type', 'review_id', 'booking_id', 'review_rating', 'review_text', 'reason', 'message', 'action', 'note', 'handled_at', 'handled_by'];
 
     protected function casts(): array
     {
@@ -62,6 +75,7 @@ class MemberReport extends Model implements Conversable
             // La mesure prise, une fois traité (contrat 2026-12-20-suspension-et-suite-des-signalements).
             'action' => MemberReportActionEnum::class,
             'handled_at' => 'datetime',
+            'review_rating' => 'float',
         ];
     }
 
@@ -77,6 +91,98 @@ class MemberReport extends Model implements Conversable
         return $this->belongsTo(User::class, 'reported_id')->withTrashed();
     }
 
+    /**
+     * Un membre, pas une de ses annonces ni un de ses avis.
+     *
+     * @return array<string, mixed>
+     */
+    public static function targetOfMember(int $memberId): array
+    {
+        return ['reported_id' => $memberId, 'offer_id' => null, 'review_type' => null];
+    }
+
+    /** @return array<string, mixed> */
+    public static function targetOfOffer(int $offerId): array
+    {
+        return ['offer_id' => $offerId];
+    }
+
+    /** @return array<string, mixed> */
+    public static function targetOfReview(string $type, int $reviewId): array
+    {
+        return ['review_type' => $type, 'review_id' => $reviewId];
+    }
+
+    /** Un avis, ou la réponse à un avis. */
+    public function isAboutReview(): bool
+    {
+        return $this->review_type !== null;
+    }
+
+    public function isAboutReply(): bool
+    {
+        return $this->review_type === self::REVIEW_REPLY;
+    }
+
+    /** Les règles à citer à son auteur, dans `auth::measure` : un avis et une réponse ont les leurs. */
+    public function rulesKey(): string
+    {
+        if ($this->isAboutReply()) {
+            return 'reply.rules';
+        }
+
+        return $this->isAboutReview() ? 'review.rules' : 'rules';
+    }
+
+    /** L'avis ou la réponse signalé n'est plus là : supprimé par son auteur, ou effacé. */
+    public function isReviewGone(): bool
+    {
+        $review = $this->getRelationValue('review');
+
+        return $review === null || $review->getAttribute('deleted_at') !== null;
+    }
+
+    /** Le texte d'aujourd'hui, s'il n'est plus celui du signalement : la mesure porte sur lui ; sinon `null`. */
+    public function changedReviewText(): ?string
+    {
+        if (! $this->isAboutReview() || $this->isReviewGone()) {
+            return null;
+        }
+        $now = (string) $this->getRelationValue('review')->getAttribute('comment');
+        if ($now === (string) $this->review_text) {
+            return null;
+        }
+
+        return $now === '' ? '—' : $now;
+    }
+
+    /** Ce qui est signalé, pour l'équipe : « Membre », « Annonce », « Avis » ou « Réponse à un avis ». */
+    public function kindLabel(): string
+    {
+        return (string) __('auth::report.kinds.'.$this->kind());
+    }
+
+    private function kind(): string
+    {
+        return match (true) {
+            $this->isAboutReply() => 'reply',
+            $this->isAboutReview() => 'review',
+            $this->isAboutOffer() => 'offer',
+            default => 'member',
+        };
+    }
+
+    /** La page de l'avis signalé au back-office, retiré compris, si l'équipe peut l'ouvrir ; sinon `null`. */
+    public function reviewAdminUrl(): ?string
+    {
+        $reported = $this->isAboutReview() ? $this->getRelationValue('review') : null;
+        // Une réponse se lit sur la page de son avis.
+        $review = $this->isAboutReply() ? $reported?->getRelationValue('review') : $reported;
+        $resource = $review === null ? null : Filament::getModelResource($review);
+
+        return $resource === null || ! $resource::canView($review) ? null : $resource::getUrl('view', ['record' => $review]);
+    }
+
     /** Un signalement d'annonce, pas de membre. */
     public function isAboutOffer(): bool
     {
@@ -84,7 +190,7 @@ class MemberReport extends Model implements Conversable
     }
 
     /**
-     * Ce qui est signalé, tel que son auteur le lit : le titre de l'annonce, sinon le nom du membre ; vide s'il a
+     * Ce qui est signalé, tel que son auteur le lit : le titre de l'annonce, « Avis de Awa », « Réponse de Awa », sinon le nom du membre ; vide s'il a
      * disparu.
      */
     public function subjectName(): string
@@ -95,7 +201,9 @@ class MemberReport extends Model implements Conversable
             return $offer === null ? '' : (string) $offer->getTranslation('title', app()->getLocale());
         }
 
-        return (string) ($this->reported?->display_name ?? '');
+        $name = (string) ($this->reported?->display_name ?? '');
+
+        return $this->isAboutReview() ? (string) __('auth::report.about.'.($this->isAboutReply() ? 'reply' : 'review'), ['name' => $name]) : $name;
     }
 
     /** Le titre de l'annonce signalée, ou `null` (signalement de membre, ou annonce supprimée). */
@@ -239,8 +347,9 @@ class MemberReport extends Model implements Conversable
         $author = (int) $reader->getKey() === (int) $this->reporter_id;
 
         return [
-            // « Signalement · <motif> » ; le membre ou l'annonce en sous-titre (`AddMemberReportToConversation`).
-            'title' => (string) __('auth::report.thread.title').' · '.$this->reason->label(),
+            // « Signalement · Avis · <motif> » (décision 2027-01-01-titres-des-signalements) ; l'annonce ou le nom du membre en
+            // sous-titre (`AddMemberReportToConversation`).
+            'title' => implode(' · ', [(string) __('auth::report.thread.title'), (string) __('auth::report.thread.kinds.'.$this->kind()), $this->reason->label()]),
             'link' => $author ? AppScreen::form(MemberReportMessageForm::name(), $this->getKey()) : null,
             'link_label' => $author ? (string) __('auth::report.thread.write') : null,
         ];

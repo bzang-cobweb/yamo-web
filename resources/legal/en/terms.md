@@ -139,6 +139,8 @@ Once a guest's review is public, the advertiser can reply to it publicly, with a
 
 :app may remove a review that breaks these rules, never because it is negative. You are then told, with the reason, and you can reply in your messages. A removed review no longer counts in the ratings, and you cannot give another one for the same stay. :app may also remove a reply, under the same conditions: the review stays in place, and the advertiser cannot publish another one for that review.
 
+You can report a review, or an advertiser's reply, that you believe breaks these rules. It stays visible while we look into it. We do not tell its author that you reported it.
+
 ## 10. Your public profile
 
 You choose who can see your profile: everyone, verified members, advertisers, your contacts, or advertisers and your contacts.

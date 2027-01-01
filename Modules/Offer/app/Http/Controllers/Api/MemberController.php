@@ -11,6 +11,7 @@ use Modules\Auth\Forms\MemberReportForm;
 use Modules\Auth\Models\MemberBlock;
 use Modules\Auth\Models\MemberReport;
 use Modules\Auth\Models\User;
+use Modules\Auth\Services\MemberReportService;
 use Modules\Offer\Models\Booking;
 use Modules\Offer\Services\MemberProfile;
 
@@ -96,7 +97,7 @@ class MemberController
      */
     private static function report(User $viewer, User $member): array
     {
-        $report = MemberReport::query()->where('reporter_id', $viewer->getKey())->where('reported_id', $member->getKey())->whereNull('offer_id')->latest('id')->first();
+        $report = app(MemberReportService::class)->find($viewer, MemberReport::targetOfMember((int) $member->getKey()));
         if ($report !== null) {
             return ['label' => (string) __('auth::report.see'), 'link' => $report->threadLink(), 'opens_in' => AppScreen::PAGE];
         }

@@ -180,10 +180,9 @@ class OfferVisibilityApiTest extends TestCase
         $this->assertSame(['label' => 'Plus disponible', 'tone' => 'neutral', 'on_image' => true], $favorites[(string) $expired->getKey()]['tag']);
         $this->assertNull($favorites[(string) $paid->getKey()]['tag'] ?? null);
 
-        // Avis et favori : on lit ses avis, on n'en donne pas, on ne la range pas ; on la retire.
+        // Avis et favori : on lit ses avis, on ne la range pas ; on la retire.
         $this->api(null, 'GET', "/api/v1/offers/{$expired->getKey()}/reviews")->assertOk();
         $this->api(null, 'GET', "/api/v1/offers/{$paid->getKey()}/reviews")->assertOk();
-        $this->api($visitor, 'PUT', "/api/v1/offers/{$expired->getKey()}/review", ['rating' => 5, 'comment' => 'Très bien.'])->assertNotFound();
         $this->api($visitor, 'PUT', "/api/v1/offers/{$expired->getKey()}/favorite")->assertNotFound();
         $this->api($visitor, 'PUT', "/api/v1/offers/{$paid->getKey()}/favorite")->assertNoContent();
         $this->api($visitor, 'DELETE', "/api/v1/offers/{$expired->getKey()}/favorite")->assertNoContent();

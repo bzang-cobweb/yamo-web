@@ -19,8 +19,9 @@ final class AddMemberReportToConversation
             return;
         }
 
-        // Le motif est dans le titre (« Signalement · <motif> ») : le membre ou l'annonce seul en sous-titre.
-        $event->data['type_label'] = $report->subjectName() ?: null;
+        // Ce qui est signalé et le motif sont dans le titre (« Signalement · Avis · <motif> ») : en sous-titre, l'annonce, sinon le
+        // nom du membre (décision 2027-01-01-titres-des-signalements).
+        $event->data['type_label'] = ($report->isAboutOffer() ? $report->subjectName() : (string) $report->reported?->display_name) ?: null;
         // Le statut en tête, comme toute conversation qui en a un (décision 2026-12-05-statut-notification-partout).
         $tag = $report->statusTag();
         $event->data['tag'] = $tag;

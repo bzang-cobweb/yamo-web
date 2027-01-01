@@ -8,6 +8,7 @@ use Bza\Form\Support\Field;
 use Bza\Form\Support\ListItem;
 use Bza\Form\Support\Locales;
 use Bza\Form\Support\ShortCount;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Auth\Models\User;
@@ -25,7 +26,7 @@ use Modules\Offer\Support\ReviewsToGive;
  * filtrée par le rôle (caché, `client` par défaut) et par la vue, servie en boutons au-dessus de la recherche :
  * - « Avis en attente » : ses séjours où son avis est dû (`ReviewsToGive`), en cartes de réservation ;
  * - « Vos avis » : ses avis sur les logements, ou ses notes des membres ;
- * - « Avis sur vous » : les notes des propriétaires sur ses séjours, ou les avis des membres sur ses offres, celles
+ * - « Avis annonceurs » : les notes des propriétaires sur ses séjours, ou les avis des membres sur ses offres, celles
  *   qu'il lit déjà : un avis encore caché (à l'aveugle) n'y est pas, son séjour reste dans « Avis à donner » (décision
  *   2026-12-10-avis-caches-a-donner).
  * Chaque carte ouvre la page de la réservation.
@@ -74,8 +75,8 @@ class MyReviewsListing extends BookingListing
     }
 
     /**
-     * L'annonceur : « Avis sur vos offres », pas « Avis sur vous » — le membre note le logement, pas l'hôte (décision
-     * 2026-12-10-avis-sur-vos-offres).
+     * Les avis reçus : « Avis clients » pour l'annonceur, « Avis annonceurs » pour le client (décisions 2026-12-10-avis-clients et
+     * 2027-01-01-avis-annonceurs).
      *
      * @return list<Field>
      */
@@ -157,11 +158,11 @@ class MyReviewsListing extends BookingListing
         $this->orWhereContains($query, array_map(fn (string $locale): string => "offer_title->{$locale}", Locales::values()), $term);
     }
 
-    /** « 2 avis à donner » à donner ; « 3 avis » pour les siens ; « 1 avis sur vous » sur lui. */
+    /** « 2 avis à donner » à donner ; « 3 avis » pour les siens ; « 1 avis annonceur » sur lui. */
     public function headingFor(array $filters, ?string $search = null): array
     {
         $count = $this->countFor($search, $filters);
-        // « 2 avis à donner », « 3 avis », « 1 avis sur vous » (demande du 2026-12-10).
+        // « 2 avis à donner », « 3 avis », « 1 avis annonceur » (demande du 2026-12-10).
         $key = match (self::view($filters)) {
             self::PENDING => 'offer::guest_review.to_review',
             self::RECEIVED => self::advertiser($filters) ? 'offer::review.mine.received_offers_count' : 'offer::review.mine.received_count',
@@ -190,7 +191,7 @@ class MyReviewsListing extends BookingListing
             // cartes d'offres, les siennes comprises (décisions 2026-12-10-avis-a-donner-coeur et 2026-12-19-favoris-ses-propres-annonces).
             $locale = $this->user instanceof User ? $this->user->preferredLocale() : app()->getLocale();
             $owner = (int) $record->host_id === (int) $this->user?->getAuthIdentifier();
-            // L'hôte note le voyageur : en tête, le voyageur, comme « Avis sur vous » ; dessous, le logement et le séjour
+            // L'hôte note le voyageur : en tête, le voyageur, comme « Avis annonceurs » ; dessous, le logement et le séjour
             // (décision 2026-12-10-avis-hote-voyageur).
             $item = $owner ? $this->guestCard($record, $locale) : BookingItem::make($record, $locale, mine: true, withStatus: false, offerTitleFirst: true);
             // Touchée, le formulaire de l'avis en panneau, sans quitter la liste (décision 2026-12-10-avis-panneau).
@@ -198,9 +199,9 @@ class MyReviewsListing extends BookingListing
             $button === null
                 ? $item->link(BookingSpaceMenu::link($record))
                 // Le panneau titré de l'action, comme sur la page (décision 2026-12-10-avis-photo-et-regle).
-                // Le membre : le titre de l'offre sous le titre du panneau ; l'hôte l'a avant les dates (décision
-                // 2026-12-18-avis-cartes-sous-titre-du-panneau).
-                : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link'], subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
+                // Le titre de l'offre sous le titre du panneau, pour les deux (décision
+                // 2027-01-01-avis-hote-sous-titre-depuis-la-liste).
+                : $item->tap(ReviewPanel::panelTitle($record, $this->user), panel: 'form', record: $button['link'], subtitle: ReviewPanel::navigationSubtitle($record));
             $offer = $record->offer;
             if ($offer !== null && ! $offer->trashed() && $this->user !== null) {
                 $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
@@ -225,50 +226,67 @@ class MyReviewsListing extends BookingListing
             $item = $owner
                 ? $this->ownerGivenCard($record, $title, $stay)
                     ->date(($review?->updated_at ?? $review?->created_at)?->toIso8601String())
-                : ListItem::make($record->getKey(), $title)
-                    // La photo de l'offre en tête, comme les cartes de ses réservations (décision
-                    // 2026-12-12-vos-avis-photo).
-                    ->image(MediaUrl::onRequestHost($record->photoUrl()))
-                    ->highlight($stay)
-                    ->detail(DisplayTime::date($review?->updated_at ?? $review?->created_at, 'll', $locale))
-                    ->reviewLayout(framed: true);
-
-            // Le cœur des favoris sur la photo, comme « Avis à donner », ses propres offres comprises (décisions
-            // 2026-12-12-vos-avis-photo et 2026-12-19-favoris-ses-propres-annonces).
-            $offer = $record->offer;
-            if ($offer !== null && ! $offer->trashed()) {
-                $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
-            }
+                : $this->stayCard($record, $title, $stay, $review?->updated_at ?? $review?->created_at, $locale);
 
             return $item
                 ->rating($review?->rating, 1)
                 ->quote($review?->comment, 1000)
                 // En panneau à la hauteur de son contenu, comme Booking.com : son formulaire tant qu'il se modifie, sinon l'avis
                 // en entier, en lecture (décision 2026-12-10-avis-panneau), titré de l'action (décision 2026-12-10-avis-photo-et-regle).
-                ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN), subtitle: $owner ? null : ReviewPanel::navigationSubtitle($record));
+                ->tap(ReviewPanel::panelTitle($record, $this->user, readOnly: $edit === null), panel: $edit === null ? ReviewShowForm::PANEL : 'form', record: $edit ?? ReviewShowForm::link($record, ReviewShowForm::GIVEN), subtitle: ReviewPanel::navigationSubtitle($record));
         }
 
         // Sur lui : ceux qu'il lit déjà (`constrain`).
         $review = $owner ? $record->offerReview : $record->guestReview;
-        $from = $owner ? $record->user : $record->host;
-        // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
-        // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
-        $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
-        $item = ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
-            // Le texte en citation, en italique comme un message (décision 2026-12-10-avis-italique).
-            ->quote($review?->comment, 1000)
-            ->avatar($actor['photo'] ?? null, '', inline: true)
-            ->date($review?->created_at?->toIso8601String())
-            // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
-            ->highlight($title)
-            // Le séjour sous l'offre, comme sur « Vos avis » (décision 2026-12-10-avis-recus-sejour).
-            ->line($record->type->label().' '.$record->period($locale));
+        $stay = $record->type->label().' '.$record->period($locale);
+        // Le client : le logement, comme sur « Vos avis » (décision 2027-01-01-cartes-avis-annonceurs-photo). L'annonceur : le client.
+        $item = $owner ? $this->guestReceivedCard($record, $title, $stay, $review?->created_at) : $this->stayCard($record, $title, $stay, $review?->created_at, $locale);
 
         // L'avis en entier, en panneau (décision 2026-12-10-avis-panneau).
         // Le titre de l'offre sous le titre du panneau, chez l'un comme chez l'autre (décision
         // 2026-12-18-avis-cartes-sous-titre-du-panneau).
-        return $item->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: 'form', record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED), subtitle: ReviewPanel::navigationSubtitle($record))
+        return $item
+            // Le texte en citation, en italique comme un message (décision 2026-12-10-avis-italique).
+            ->quote($review?->comment, 1000)
             ->rating($review?->rating, 1)
+            ->tap(ReviewShowForm::label($record, $this->user, mine: false), panel: ReviewShowForm::PANEL, record: ReviewShowForm::link($record, ReviewShowForm::RECEIVED), subtitle: ReviewPanel::navigationSubtitle($record));
+    }
+
+    /**
+     * L'avis du client sur le logement, ou de l'annonceur sur lui : la photo de l'offre et le cœur des favoris, comme les cartes de
+     * ses réservations, ses propres offres comprises (décisions 2026-12-12-vos-avis-photo et 2026-12-19-favoris-ses-propres-annonces) ;
+     * le titre, le séjour, puis la date près de la note.
+     */
+    private function stayCard(Booking $record, string $title, string $stay, ?CarbonInterface $date, string $locale): ListItem
+    {
+        $item = ListItem::make($record->getKey(), $title)
+            ->image(MediaUrl::onRequestHost($record->photoUrl()))
+            ->highlight($stay)
+            ->detail(DisplayTime::relative($date, $locale))
+            ->reviewLayout(framed: true);
+        $offer = $record->offer;
+        if ($offer !== null && ! $offer->trashed()) {
+            $item->favorite((bool) $offer->is_favorite, $offer->favoriteRemoval(), ...$offer->favoritePicker());
+        }
+
+        return $item;
+    }
+
+    /** L'avis d'un client, pour l'annonceur : lui en tête, l'offre et le séjour dessous. */
+    private function guestReceivedCard(Booking $record, string $title, string $stay, ?CarbonInterface $date): ListItem
+    {
+        $from = $record->user;
+        // L'auteur comme sur « Messages » : sa photo (selon sa confidentialité), sinon l'icône d'utilisateur, son nom, la
+        // date de l'avis dessous ; l'offre sur sa ligne ; puis les étoiles (décision 2026-12-10-avis-auteur-comme-messages).
+        $actor = $from instanceof User ? ActorData::forNotification($from, $this->user instanceof User ? $this->user : null, initials: false) : null;
+
+        return ListItem::make($record->getKey(), (string) ($actor['name'] ?? ''))
+            ->avatar($actor['photo'] ?? null, '', inline: true)
+            ->date($date?->toIso8601String())
+            // L'offre sur sa ligne, sous l'auteur ; puis les étoiles (demande du 2026-12-10).
+            ->highlight($title)
+            // Le séjour sous l'offre, comme sur « Vos avis » (décision 2026-12-10-avis-recus-sejour).
+            ->line($stay)
             ->reviewLayout(framed: true);
     }
 

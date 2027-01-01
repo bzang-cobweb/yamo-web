@@ -221,7 +221,7 @@ class BookingApiTest extends TestCase
         $this->assertFalse($lines->has('charges'));
 
         $booking->update(['status' => BookingStatusEnum::COMPLETED]);
-        $this->asUser($guest)->putJson("/api/v1/offers/{$offer->getKey()}/review", ['rating' => 5, 'comment' => 'Très bien.'])->assertForbidden();
+        $this->asUser($guest)->putJson("/api/v1/bookings/{$booking->getKey()}/review", ['rating' => 5, 'comment' => 'Très bien.'])->assertForbidden();
         $this->assertNull($this->getJson("/api/v1/offers/{$offer->getKey()}")->json('data.reviews'));
     }
 
