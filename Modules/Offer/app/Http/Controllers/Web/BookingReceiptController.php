@@ -39,7 +39,7 @@ final class BookingReceiptController
             'host' => (string) $booking->host?->display_name,
             'guests' => $booking->guests,
             'lines' => $lines,
-            'issued' => now()->locale($locale)->isoFormat('LL'),
+            'issued' => $booking->localToday()->locale($locale)->isoFormat('LL'),
         ]);
     }
 }

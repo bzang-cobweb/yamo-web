@@ -156,11 +156,15 @@ final class CountryDay
         return $countryId === null ? self::defaultZone() : ($this->zones()[$countryId] ?? self::defaultZone());
     }
 
-    /** @return array<int, string> */
+    /**
+     * Tous les pays ; sans fuseau, celui de l'application, pour que les tâches à une heure donnée ne les oublient pas.
+     *
+     * @return array<int, string>
+     */
     private function zones(): array
     {
-        return $this->zones ??= Country::query()->whereNotNull('timezone')->where('timezone', '!=', '')
-            ->orderBy('id')->toBase()->pluck('timezone', 'id')->all();
+        return $this->zones ??= Country::query()->orderBy('id')->toBase()->pluck('timezone', 'id')
+            ->map(fn (?string $zone): string => filled($zone) ? $zone : self::defaultZone())->all();
     }
 
     private static function defaultZone(): string

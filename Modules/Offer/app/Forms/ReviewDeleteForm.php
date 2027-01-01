@@ -72,7 +72,7 @@ class ReviewDeleteForm extends Form
         }
 
         return (string) __('offer::review.delete_form.'.($this->booking->reviewsOpen() ? 'again' : 'last'), [
-            'date' => DisplayTime::date($this->booking->reviewDeadline(), 'll', app()->getLocale()),
+            'date' => DisplayTime::day($this->booking->reviewDeadline()->toDateString(), 'll', app()->getLocale()),
         ]);
     }
 

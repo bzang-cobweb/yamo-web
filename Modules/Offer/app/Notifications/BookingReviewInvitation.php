@@ -74,7 +74,7 @@ final class BookingReviewInvitation extends Notification implements ShouldQueue
     {
         return (string) __('offer::review.reminder.'.$key, [
             ...BookingText::replacements($this->booking),
-            'date' => DisplayTime::date($this->booking->reviewDeadline(), 'll', app()->getLocale()),
+            'date' => DisplayTime::day($this->booking->reviewDeadline()->toDateString(), 'll', app()->getLocale()),
         ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Offer\Tests\Feature;
 
+use Bza\Form\Support\DisplayTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ use Modules\Offer\Notifications\BookingReminder;
 use Modules\Offer\Services\BookingService;
 use Modules\Offer\Services\OfferCalendar;
 use Modules\Offer\Services\OfferStatistics;
+use Modules\Offer\Support\ReviewPanel;
 use Modules\Subscription\Models\SubscriptionPack;
 use Modules\Subscription\Notifications\PackReminder;
 use Symfony\Component\Finder\Finder;
@@ -220,6 +222,33 @@ class CountryDayTest extends TestCase
         $this->assertSame(['01 21 séjour', '01 21 pack', '02 09 séjour', '02 09 pack', '02 15 séjour', '02 15 pack'], $sent);
     }
 
+    /** Sans fuseau, un pays suit l'heure du serveur, et ses rappels partent aussi (contrôle du 2027-01-01). */
+    public function test_a_country_without_a_time_zone_keeps_its_reminders(): void
+    {
+        $this->offers['US']->country->update(['timezone' => null]);
+        $this->booking('US', '2027-01-03');
+        $sent = [];
+        foreach (range(0, 47) as $hour) {
+            $this->travelTo(Carbon::parse('2027-01-01 12:00:00')->addHours($hour));
+            Notification::fake();
+            $this->artisan('booking:remind', ['--hour' => 10])->assertSuccessful();
+            foreach (Notification::sent($this->guest, BookingReminder::class) as $reminder) {
+                $sent[] = now()->format('d H');
+            }
+        }
+        $this->assertSame(['02 10'], $sent);
+    }
+
+    /** Un jour reste ce jour à l'écran, même dans un pays en retard sur l'heure du serveur. */
+    public function test_a_review_deadline_is_written_as_its_own_day(): void
+    {
+        $booking = $this->booking('US', '2026-12-28', '2026-12-30', BookingStatusEnum::COMPLETED);
+        $deadline = $booking->reviewDeadline()->locale('fr')->isoFormat('ll');
+        request()->headers->set('X-Country', 'US');
+        $this->assertSame('America/New_York', DisplayTime::zone());
+        $this->assertStringContainsString($deadline, ReviewPanel::rule($booking, false));
+    }
+
     /** À chaque heure, le jour d'un modèle et celui d'une requête sont les mêmes, décalage d'un mois et changement d'heure compris. */
     public function test_the_query_and_the_model_always_agree(): void
     {
@@ -249,9 +278,13 @@ class CountryDayTest extends TestCase
         $files = Finder::create()->files()->name('*.php')->notName($allowed)
             ->in(array_map(base_path(...), ['app', 'Modules/Offer/app', 'Modules/Subscription/app', 'Modules/Partner/app', 'Modules/Conversation/app']));
         $found = [];
+        $without = fn (string $source, array $tokens): string => implode('', array_map(fn ($token): string => is_array($token) ? (in_array($token[0], $tokens, true) ? '' : $token[1]) : $token, token_get_all($source)));
         foreach ($files as $file) {
-            $code = implode('', array_map(fn ($token): string => is_array($token) ? (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true) ? '' : $token[1]) : $token, token_get_all($file->getContents())));
-            if (preg_match('/(?<!function )(?<![\w>:$])today\(|Carbon::(today|tomorrow|yesterday)\(|(now|today)\(\)->(startOfDay|endOfDay|toDateString)\(|->is(Today|Tomorrow|Yesterday)\(|cur(rent_)?date\b/i', $code) === 1) {
+            $code = $without($file->getContents(), [T_COMMENT, T_DOC_COMMENT]);
+            // `date()` de PHP, et non celui d'une requête, écrit dans un texte.
+            $calls = $without($file->getContents(), [T_COMMENT, T_DOC_COMMENT, T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE]);
+            if (preg_match('/(?<!function )(?<![\w>:$])today\(|Carbon::(today|tomorrow|yesterday)\(|\b(now|today)\(\)->(startOfDay|endOfDay|toDateString|locale|isoFormat|format|year|month|day)\b|->is(Today|Tomorrow|Yesterday)\(|cur(rent_)?date\b/i', $code) === 1
+                || preg_match('/(?<!function )(?<![\w>:$])date\(/', $calls) === 1) {
                 $found[] = $file->getRelativePathname();
             }
         }

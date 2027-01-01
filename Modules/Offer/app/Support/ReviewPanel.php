@@ -139,7 +139,7 @@ final class ReviewPanel
     {
         $rule = $booking->givenReview(! $owner) !== null ? 'last' : 'until';
 
-        return (string) __('offer::review.rule.'.$rule, ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
+        return (string) __('offer::review.rule.'.$rule, ['date' => DisplayTime::day($booking->reviewDeadline()->toDateString(), 'll', app()->getLocale())]);
     }
 
     /**
@@ -171,6 +171,6 @@ final class ReviewPanel
             return (string) __('offer::review.saved');
         }
 
-        return (string) __('offer::review.saved_pending', ['date' => DisplayTime::date($booking->reviewDeadline(), 'll', app()->getLocale())]);
+        return (string) __('offer::review.saved_pending', ['date' => DisplayTime::day($booking->reviewDeadline()->toDateString(), 'll', app()->getLocale())]);
     }
 }

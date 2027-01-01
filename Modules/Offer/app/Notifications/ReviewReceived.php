@@ -97,7 +97,7 @@ final class ReviewReceived extends Notification implements ShouldQueue
             // Le nom affiché de qui note (décision 2026-12-07-nom-affiche-membre), la note au dixième.
             'author' => (string) $this->review->user?->display_name,
             'rating' => number_format($this->review->rating, 1, $locale === 'en' ? '.' : ',', ''),
-            'date' => DisplayTime::date($this->booking()->reviewDeadline(), 'll', $locale),
+            'date' => DisplayTime::day($this->booking()->reviewDeadline()->toDateString(), 'll', $locale),
         ]);
     }
 }

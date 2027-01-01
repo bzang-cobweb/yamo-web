@@ -176,8 +176,8 @@ class SubscriptionHistoryListing extends Listing
         return match ($record->status) {
             SubscriptionStatusEnum::PENDING => $this->instructions($record, $locale),
             SubscriptionStatusEnum::VALIDATED => $record->starts_at === null || $record->expires_at === null ? null : (string) __('subscription::subscription.history.period', [
-                'from' => DisplayTime::date($record->starts_at, 'll', $locale),
-                'to' => DisplayTime::date($record->expires_at, 'll', $locale),
+                'from' => DisplayTime::day($record->starts_at->toDateString(), 'll', $locale),
+                'to' => DisplayTime::day($record->expires_at->toDateString(), 'll', $locale),
             ], $locale),
             SubscriptionStatusEnum::REFUSED => trim((string) $record->refusal_reason) === '' ? null : (string) $record->refusal_reason,
             SubscriptionStatusEnum::CANCELLED => null,

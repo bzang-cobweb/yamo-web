@@ -99,3 +99,26 @@ Ce serait plus court, mais les heures déjà enregistrées seraient lues avec un
 - **Beaucoup d'endroits** : une centaine de lignes dans une trentaine de fichiers. C'est le rôle des étapes et du test garde-fou.
 - **La recherche et l'accueil** lisent la période d'affichage à chaque requête : leur temps sera mesuré avant et après.
 - **Le jour de la mise en ligne** : mettre le code en place hors de la tranche 10 h – 11 h, sinon un rappel du jour pourrait être sauté.
+
+## Ce que j'ai décidé seul
+
+- Les tâches gardent leur commande ; `--hour=10` les limite aux pays où il est 10 h. Sans `--hour`, elles traitent tous les pays.
+- Le calendrier de toutes ses annonces suit le pays choisi dans l'app : il ne montre déjà que les annonces de ce pays.
+- Une date limite d'avis ou une période de pack s'affiche comme le jour qu'elle est : elle aurait reculé d'un jour à New York.
+
+## Ce qui a été fait
+
+- La règle (`CountryDay`, `HasLocalDay`), appliquée aux réservations, au calendrier, aux avis, à la modération, aux packs, aux mises en avant
+  et aux statistiques ; les tâches par heure locale ; un test garde-fou ; la documentation et la décision.
+- Mesuré en local, avec et sans fuseaux : accueil 18 ms, recherche 11 ms dans les deux cas ; une requête de plus au maximum.
+- Contrôle indépendant : non conforme d'abord, un pays sans fuseau ne recevait plus de rappel. Corrigé, avec un test, ainsi que la date du
+  reçu.
+
+## Ce que je n'ai pas vérifié
+
+- Les écrans de l'app, regardés après minuit à Douala.
+- Le cron du vrai serveur.
+
+## Ce qui reste en suspens
+
+- Là où le changement d'heure saute minuit (Le Caire, Santiago…), la note d'une annonce est recalculée une nuit plus tard, une fois par an.
