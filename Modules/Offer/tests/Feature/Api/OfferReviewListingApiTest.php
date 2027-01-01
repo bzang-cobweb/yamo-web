@@ -5,8 +5,10 @@ namespace Modules\Offer\Tests\Feature\Api;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use Modules\Auth\Models\User;
 use Modules\Location\Models\Country;
+use Modules\Offer\Models\GuestReview;
 use Modules\Offer\Models\Offer;
 use Modules\Offer\Models\OfferReview;
 use Tests\TestCase;
@@ -40,6 +42,29 @@ class OfferReviewListingApiTest extends TestCase
         }
 
         return $offer;
+    }
+
+    public function test_the_reviews_follow_the_date_they_show(): void
+    {
+        // Décision 2027-01-01-avis-tries-par-leur-date : chez l'annonce comme chez ses deux membres.
+        $offer = $this->offer();
+        $guest = User::factory()->create();
+        foreach (['Très propre.' => 1, 'Accueil chaleureux.' => 2, 'Bon rapport qualité-prix.' => 3] as $comment => $days) {
+            $review = OfferReview::query()->where('comment', $comment)->sole();
+            $dates = ['created_at' => now()->subDays($days), 'updated_at' => now()->subDays(4 - $days)];
+            OfferReview::query()->whereKey($review->getKey())->toBase()->update($dates);
+            $review->booking()->toBase()->update(['user_id' => $guest->getKey()]);
+            GuestReview::query()->insert(['user_id' => $offer->user_id, 'booking_id' => $review->booking_id, 'rating' => 4, 'comment' => $comment, ...$dates]);
+        }
+        $expected = ['Très propre.', 'Accueil chaleureux.', 'Bon rapport qualité-prix.'];
+        $this->assertSame($expected, array_column($this->list($offer)->json('data.items'), 'quote'));
+        $this->assertSame('Très propre.', $this->getJson('/api/v1/offers/'.$offer->getKey())->assertOk()->json('data.reviews.latest.0.comment'));
+
+        Sanctum::actingAs(User::factory()->create());
+        foreach (['advertiser' => $offer->user_id, 'client' => $guest->getKey()] as $role => $member) {
+            $items = $this->getJson("/api/v1/lists/offer.member.{$role}_reviews?filter[member]={$member}")->assertOk()->json('data.items');
+            $this->assertSame($expected, array_column($items, 'quote'), $role);
+        }
     }
 
     public function test_a_visitor_sees_the_reviews_with_the_rating_title_and_the_count(): void

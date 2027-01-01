@@ -192,7 +192,7 @@ class OfferDetailResource extends JsonResource
         $latest = [];
 
         // Même forme que la liste complète (`OfferReviewResource`).
-        foreach ($offer->reviews()->revealed()->with('user')->latest('offer_reviews.updated_at')->latest('offer_reviews.id')->limit((int) config('offer.reviews_shown', 1))->get() as $review) {
+        foreach ($offer->reviews()->revealed()->with('user')->newestFirst()->limit((int) config('offer.reviews_shown', 1))->get() as $review) {
             /** @var OfferReview $review */
             $latest[] = (new OfferReviewResource($review))->toArray($request);
         }

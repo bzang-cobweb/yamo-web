@@ -153,7 +153,7 @@ class OfferReviewApiTest extends TestCase
         $this->review($awa, $offer, 3.25, 'Bruyant.')->assertUnprocessable();
         $this->review($awa, $offer, 3, 'Bruyant, mais bien situé.')->assertNoContent();
 
-        // Un avis modifié redevient le premier de la fiche.
+        // Un avis modifié garde sa place, celle de sa date (décision 2027-01-01-avis-tries-par-leur-date).
         $this->travel(1)->minutes();
         $this->review($this->stayed($this->member('Paul'), $offer), $offer, 5, 'Parfait.')->assertNoContent();
         $this->travel(1)->minutes();
@@ -163,7 +163,7 @@ class OfferReviewApiTest extends TestCase
         foreach (Booking::query()->where('offer_id', $offer->getKey())->get() as $stay) {
             $stay->guestReview()->create(['user_id' => $offer->user_id, 'rating' => 4]);
         }
-        $this->assertSame(['Awa', 'Paul'], array_column($this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.latest'), 'author'));
+        $this->assertSame(['Paul', 'Awa'], array_column($this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}")->json('data.reviews.latest'), 'author'));
         // Ces avis du propriétaire figent ceux des membres : retirés pour la suite.
         GuestReview::query()->get()->each->delete();
         OfferReview::query()->whereNot('user_id', $awa->getKey())->delete();
@@ -419,8 +419,10 @@ class OfferReviewApiTest extends TestCase
         $offer = Offer::factory()->create(['status' => 'published']);
         foreach (range(1, 23) as $index) {
             OfferReview::factory()->forOffer($offer)->for(User::factory()->create(['name' => "Auteur {$index}", 'first_name' => "Auteur {$index}"]))
-                ->create(['rating' => 4, 'comment' => "Avis {$index}", 'updated_at' => now()->subMinutes(100 - $index)]);
+                ->create(['rating' => 4, 'comment' => "Avis {$index}", 'created_at' => now()->subMinutes(100 - $index)]);
         }
+        // Modifié depuis, il garde sa place : celle de la date affichée (décision 2027-01-01-avis-tries-par-leur-date).
+        OfferReview::query()->where('comment', 'Avis 1')->toBase()->update(['updated_at' => now()->addMinute()]);
 
         $first = $this->api(null, 'GET', "/api/v1/offers/{$offer->getKey()}/reviews")->assertOk()->json('data');
         $this->assertCount(20, $first['items']);

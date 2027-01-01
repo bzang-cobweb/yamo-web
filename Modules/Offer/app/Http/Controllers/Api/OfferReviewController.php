@@ -36,7 +36,7 @@ class OfferReviewController
         abort_unless($offer->showsReviews(), 404);
 
         return new OfferReviewPageResource(
-            $offer->reviews()->revealed()->with('user')->orderByDesc('offer_reviews.updated_at')->orderByDesc('offer_reviews.id')->cursorPaginate(self::PER_PAGE),
+            $offer->reviews()->revealed()->with('user')->newestFirst()->cursorPaginate(self::PER_PAGE),
         )->forOffer($offer);
     }
 

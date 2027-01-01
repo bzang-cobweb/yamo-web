@@ -94,7 +94,7 @@ class MemberClientReviewListing extends Listing
     /** @return Builder<GuestReview> */
     public function query(): Builder
     {
-        return GuestReview::query()->revealed()->with($this->reviewAuthor())->orderByDesc('updated_at')->orderByDesc('id');
+        return GuestReview::query()->revealed()->with($this->reviewAuthor())->newestFirst();
     }
 
     public function item(Model $record): ListItem

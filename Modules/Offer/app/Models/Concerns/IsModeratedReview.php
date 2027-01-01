@@ -26,7 +26,13 @@ trait IsModeratedReview
             ->orWhere(fn (Builder $over) => $over->reviewsOver())));
     }
 
-    /** Le même, pour un avis déjà chargé. */
+    /** Du plus récent au plus ancien, par la date qu'un avis affiche : celle où il a été donné (décision 2027-01-01-avis-tries-par-leur-date). */
+    public function scopeNewestFirst(Builder $query): void
+    {
+        $query->orderByDesc($query->qualifyColumn('created_at'))->orderByDesc($query->qualifyColumn('id'));
+    }
+
+    /** Comme `revealed()`, pour un avis déjà chargé. */
     public function isRevealed(): bool
     {
         $booking = $this->booking;
