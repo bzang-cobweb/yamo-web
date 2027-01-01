@@ -175,7 +175,6 @@ return [
         'host_note' => 'Une annulation est définitive. Les dates seront de nouveau libres : bloquez-les dans le calendrier si le logement n\'est pas disponible.',
         'late' => '{1} :Start est dans moins d\'une heure :|[2,*] :Start est dans moins de :count heures :',
         'late_days' => '{1} :Start est dans moins d\'un jour :|[2,*] :Start est dans moins de :count jours :',
-        'late_guest' => 'l\'annonceur verra que l\'annulation est tardive.',
         'late_host' => 'le client verra que l\'annulation est tardive.',
     ],
     'list' => [
@@ -294,12 +293,12 @@ return [
         ],
         'cancelled' => [
             'subject' => ':Request annulée : :offer',
-            'body' => ':late:guest a annulé sa :request pour « :offer » (:period).',
+            'body' => ':guest a annulé sa :request pour « :offer » (:period).',
             'own' => 'Vous avez annulé votre :request pour « :offer » (:period).',
             // Le texte de la carte, sans le nom de qui agit (décision 2026-11-22-annulation-visite-sejour).
             'summary' => 'La :request pour « :offer » (:period) a été annulée.',
             'summary_stay' => 'La :request pour « :offer » (:period, :people) a été annulée.',
-            'sms' => ':app : :late:guest a annulé sa :request pour « :offer » (:period).',
+            'sms' => ':app : :guest a annulé sa :request pour « :offer » (:period).',
         ],
         // Annulée par l'annonceur, au client (contrat 2026-12-25-annulation-tardive).
         'cancelled_by_host' => [

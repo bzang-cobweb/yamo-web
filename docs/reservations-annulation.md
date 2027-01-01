@@ -43,9 +43,10 @@ le calendrier. C'est la même règle pour toutes les annonces, sans réglage. Un
 
 ## Une annulation tardive
 
-Une réservation **acceptée**, annulée par le client ou l'annonceur à moins de 48 heures du début du jour d'arrivée (ou de la
-visite), est **tardive**. Rien n'est bloqué et il n'y a pas de pénalité : c'est dit, avant à celui qui annule, après à l'autre.
+Une réservation **acceptée**, annulée par l'**annonceur** à moins de 48 heures du début du jour d'arrivée (ou de la visite), est
+**tardive**. Rien n'est bloqué et il n'y a pas de pénalité : c'est dit, avant à l'annonceur, après au client.
 
+- Le client n'est jamais en retard : il suit le délai de l'annonce, et ne peut plus annuler une fois ce délai passé.
 - Le délai se règle au back-office : « Application », onglet « Réservations », **Délai d'une annulation tardive**, en heures. Vide : 48. À 0,
   aucune n'est tardive.
 - « Tardive » est noté au moment d'annuler : changer le délai ne change pas les annulations déjà faites.
@@ -56,7 +57,7 @@ visite), est **tardive**. Rien n'est bloqué et il n'y a pas de pénalité : c'e
 | Où | Annulée par le client | Annulée par l'annonceur |
 |---|---|---|
 | E-mail et SMS, selon ses réglages | « Paul a annulé sa réservation… » | « **Ne versez rien.** Awa a annulé votre réservation… » |
-| Les mêmes, tardive | « **Annulation tardive.** Paul a annulé… » | « **Ne versez rien.** Annulation tardive. Awa a annulé… » |
+| Les mêmes, tardive | — | « **Ne versez rien.** Annulation tardive. Awa a annulé… » |
 | Fil de la réservation, pastille du haut | « Annulée » | « Annulée » |
 | Fil de la réservation, message du membre qui annule | « Réservation de séjour annulée. » (ou « de visite »), puis le motif à la ligne | pareil |
 | Page de la réservation, statut | « Annulée » | « Annulée » |

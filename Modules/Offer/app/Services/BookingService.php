@@ -482,8 +482,8 @@ class BookingService
             if ($byHost && ! $accepted) {
                 return false;
             }
-            // Le statut relu : acceptée au même instant, elle peut être tardive.
-            $late = $reason->byMember() && ! $reason->isNoStay() && $booking->setAttribute('status', $before)->isLateToCancel();
+            // Le statut relu : acceptée au même instant, elle peut être tardive. Par l'annonceur seulement (`isLateToCancel`).
+            $late = $reason === BookingCancellationEnum::HOST && $booking->setAttribute('status', $before)->isLateToCancel();
             $booking->fill([
                 'status' => BookingStatusEnum::CANCELLED, 'cancelled_at' => now(), 'cancel_message' => $message,
                 'cancellation_reason' => $reason, 'cancelled_late' => $late,

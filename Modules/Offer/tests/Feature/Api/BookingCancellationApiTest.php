@@ -159,11 +159,12 @@ class BookingCancellationApiTest extends TestCase
         $user = $this->{$member};
         $this->cancel($user, $this->booking(10))->assertNoContent();
 
-        // La veille, jusqu'à minuit : possible, et tardif.
+        // La veille, jusqu'à minuit : possible ; tardif pour l'annonceur seulement (décision
+        // 2027-01-01-tardive-pour-l-annonceur-seulement).
         $eve = $this->booking(1);
         $this->travelTo(today()->setTime(23, 59));
         $this->cancel($user, $eve)->assertNoContent();
-        $this->assertTrue($eve->refresh()->cancelled_late);
+        $this->assertSame($member === 'host', $eve->refresh()->cancelled_late);
         $this->assertSame($member === 'host' ? BookingCancellationEnum::HOST : BookingCancellationEnum::GUEST, $eve->cancellation_reason);
 
         // Le jour même, ou pendant : non.
@@ -174,12 +175,12 @@ class BookingCancellationApiTest extends TestCase
         }
     }
 
-    public function test_the_guest_is_late_within_the_notice_only(): void
+    public function test_the_guest_who_respects_the_listing_is_never_late(): void
     {
         // Il est 10 h : après-demain commence dans 38 heures, dans trois jours dans 62.
         [$soon, $later] = [$this->booking(2), $this->booking(3)];
         $form = fn (Booking $booking): ?string => $this->asUser($this->guest)->getJson('/api/v1/forms/offer.booking.cancel?record='.$booking->getKey())->assertOk()->json('data.description');
-        $this->assertSame("L'arrivée est dans moins de 48 heures : l'annonceur verra que l'annulation est tardive.", $form($soon));
+        $this->assertNull($form($soon));
         $this->assertNull($form($later));
 
         $this->cancel($this->guest, $later)->assertNoContent();
@@ -191,11 +192,11 @@ class BookingCancellationApiTest extends TestCase
         Notification::fake();
         $this->cancel($this->guest, $soon)->assertNoContent();
         $sent = $this->sent($this->host);
-        $this->assertStringStartsWith('Annulation tardive · ', $sent['subject']);
-        $this->assertStringStartsWith('Annulation tardive. '.$this->guest->display_name.' a annulé', $sent['text']);
-        $this->assertStringStartsWith(config('app.name').' : Annulation tardive. '.$this->guest->display_name.' a annulé', $sent['sms']);
+        $this->assertStringNotContainsStringIgnoringCase('tardive', implode(' ', $sent));
+        $this->assertStringStartsWith($this->guest->display_name.' a annulé', $sent['text']);
+        $this->assertStringStartsWith(config('app.name').' : '.$this->guest->display_name.' a annulé', $sent['sms']);
         foreach ([$this->host, $this->guest] as $reader) {
-            // Le fil dit l'annulation et son motif, pas que c'est tardif (l'humain, 2026-12-25).
+            // Le fil dit l'annulation et son motif (l'humain, 2026-12-25).
             $this->assertSame("Réservation de séjour annulée.\nEmpêchement.", $this->step($soon, $reader));
             $this->assertStringContainsString('"Annulée"', $this->badge($soon, $reader));
             $page = $this->page($soon->refresh(), $reader);
@@ -236,7 +237,9 @@ class BookingCancellationApiTest extends TestCase
         Notification::fake();
         $this->cancel($this->host, $soon)->assertNoContent();
         $sent = $this->sent($this->guest);
+        $this->assertStringStartsWith('Annulation tardive · ', $sent['subject']);
         $this->assertStringStartsWith('Ne versez rien. Annulation tardive. '.$this->host->display_name, $sent['text']);
+        $this->assertStringStartsWith(config('app.name').' : Ne versez rien. Annulation tardive. '.$this->host->display_name, $sent['sms']);
         $this->assertSame("Réservation de séjour annulée.\nEmpêchement.", $this->step($soon, $this->guest));
     }
 
@@ -257,13 +260,13 @@ class BookingCancellationApiTest extends TestCase
         $setting = Setting::query()->firstOrCreate([]);
         $first = $this->booking(3);
         $setting->update(['cancel_notice_hours' => 72]);
-        $this->cancel($this->guest, $first)->assertNoContent();
+        $this->cancel($this->host, $first)->assertNoContent();
         $this->assertTrue($first->refresh()->cancelled_late);
 
         // À 0, aucune n'est tardive ; ce qui a été dit avant ne change pas.
         $setting->update(['cancel_notice_hours' => 0]);
         $eve = $this->booking(1);
-        $this->cancel($this->guest, $eve)->assertNoContent();
+        $this->cancel($this->host, $eve)->assertNoContent();
         $this->assertFalse($eve->refresh()->cancelled_late);
         $this->assertTrue($first->refresh()->cancelled_late);
     }

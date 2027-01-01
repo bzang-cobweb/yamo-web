@@ -50,7 +50,7 @@ return [
         'home_featured' => 'From 2 to 4, at the top of the home page. Featured offers first, drawn at random, then the best rated and most recent offers. Empty: 2.',
         'max_wishlists' => 'The maximum number of favorite lists a member can create; "Recently viewed" does not count. Once reached, the "Create a list" button disappears. Empty: 10.',
         'review_edit_days' => 'The number of days after the end of a stay during which the guest and the advertiser can leave and edit their review. After that, a single review becomes public. Empty: 14.',
-        'cancel_notice_hours' => 'Less than this number of hours before arrival (or the visit), cancelling an accepted booking is marked as late for the other member. It stays possible until the day before. 0: none is late. Empty: 48.',
+        'cancel_notice_hours' => 'Less than this number of hours before arrival (or the visit), an accepted booking cancelled by the advertiser is marked as late for the guest. It stays possible until the day before. The guest follows the notice set in the listing. 0: none is late. Empty: 48.',
         'offer_purge_months' => 'How many months after its deletion a listing is erased for good, with its photos; until then, it can be restored. The period also applies to listings already deleted: shortening it may erase some the very next night, with no way back. Empty: 12.',
         'answer_reminder_hours' => 'How many hours after a booking a host who has not answered is reminded, once only. Nothing is sent if the booking date has passed. Empty: 72.',
         'description' => 'Introduction to the application on the home page, one per language.',

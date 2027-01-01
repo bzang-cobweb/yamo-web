@@ -50,7 +50,7 @@ return [
         'home_featured' => "De 2 à 4, en haut de l'accueil. Les vedettes d'abord, tirées au hasard, complétées par les annonces les mieux notées et les plus récentes. Vide : 2.",
         'max_wishlists' => "Le nombre maximal de listes de favoris qu'un membre peut créer ; « Récemment consultés » ne compte pas. Atteint, le bouton « Créer une liste » disparaît. Vide : 10.",
         'review_edit_days' => "Le nombre de jours après la fin d'un séjour pendant lesquels le client et l'annonceur peuvent donner et modifier leur avis. À la fin, un avis seul devient public. Vide : 14.",
-        'cancel_notice_hours' => "À moins de ce nombre d'heures avant l'arrivée (ou la visite), l'annulation d'une réservation acceptée est signalée comme tardive à l'autre membre. Elle reste possible jusqu'à la veille. 0 : aucune n'est tardive. Vide : 48.",
+        'cancel_notice_hours' => "À moins de ce nombre d'heures avant l'arrivée (ou la visite), l'annulation d'une réservation acceptée par l'annonceur est signalée au client comme tardive. Elle reste possible jusqu'à la veille. Le client, lui, suit le délai de l'annonce. 0 : aucune n'est tardive. Vide : 48.",
         'offer_purge_months' => 'Combien de mois après sa suppression une annonce est effacée pour de bon, avec ses photos ; jusque-là, elle peut être restaurée. Le délai vaut aussi pour les annonces déjà supprimées : le raccourcir peut en effacer dès la nuit suivante, sans retour possible. Vide : 12.',
         'answer_reminder_hours' => "Combien d'heures après une réservation l'annonceur qui n'a pas répondu est rappelé, une seule fois. Rien ne part si la date de la réservation est passée. Vide : 72.",
         'description' => "Présentation de l'application sur la page d'accueil, une par langue.",

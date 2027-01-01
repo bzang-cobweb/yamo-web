@@ -104,22 +104,21 @@ class BookingCancelForm extends BookingEditForm
 
     /**
      * Pas la règle d'annulation : on est en train d'annuler (décision 2026-12-10-reservation-regle-annulation) ; mais ce que l'annonceur
-     * doit savoir, et aux deux que c'est tardif (contrat 2026-12-25-annulation-tardive).
+     * doit savoir, et que c'est tardif (contrat 2026-12-25-annulation-tardive). Rien pour le client, qui respecte le délai de l'annonce.
      */
     public function description(): ?string
     {
-        if ($this->editing === null) {
+        if (! $this->byHost()) {
             return null;
         }
-        $reader = $this->byHost() ? 'host' : 'guest';
-        $lines = $this->byHost() ? [(string) __('offer::booking.cancel.host_note')] : [];
+        $lines = [(string) __('offer::booking.cancel.host_note')];
         if ($this->editing->isLateToCancel()) {
             [$unit, $count] = Booking::noticeWording(Setting::cancelNoticeHours());
             $lines[] = (string) trans_choice('offer::booking.cancel.late'.$unit, $count, ['count' => $count, 'start' => (string) __('offer::booking.form.cancel_rule_start.'.$this->editing->type->value)])
-                .' '.__('offer::booking.cancel.late_'.$reader);
+                .' '.__('offer::booking.cancel.late_host');
         }
 
-        return $lines === [] ? null : implode("\n\n", $lines);
+        return implode("\n\n", $lines);
     }
 
     /** Le texte à gauche (décision 2026-12-17-annuler-modifier-a-gauche). */

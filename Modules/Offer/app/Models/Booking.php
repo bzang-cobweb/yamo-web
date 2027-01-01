@@ -58,7 +58,7 @@ use Modules\Offer\Services\BookingService;
  * @property Carbon|null $answered_at
  * @property Carbon|null $cancelled_at
  * @property BookingCancellationEnum|null $cancellation_reason qui a annulé et pourquoi ; vide avant le 25 décembre 2026
- * @property bool $cancelled_late annulée par un des deux à moins du délai du back-office, dit au moment d'annuler
+ * @property bool $cancelled_late annulée par l'annonceur à moins du délai du back-office, dit au moment d'annuler
  * @property Carbon|null $review_invited_at l'invitation à donner son avis, une fois terminée (décision 2026-11-22-invitation-avis)
  * @property Carbon|null $review_reminded_at le rappel au client avant la date limite des avis
  * @property Carbon|null $guest_review_reminded_at le même, à l'annonceur
@@ -720,7 +720,8 @@ class Booking extends Model implements Conversable
 
     /**
      * Acceptée, à moins du délai du back-office (48 heures par défaut) avant le début du jour d'arrivée ou de visite : son annulation
-     * est tardive. Elle n'est pas empêchée, l'autre membre le lit (contrat 2026-12-25-annulation-tardive).
+     * par l'annonceur est tardive. Elle n'est pas empêchée, le client le lit (contrat 2026-12-25-annulation-tardive). Jamais celle du
+     * client : il respecte le délai de l'annonce, sinon il n'annule pas (décision 2027-01-01-tardive-pour-l-annonceur-seulement).
      */
     public function isLateToCancel(): bool
     {

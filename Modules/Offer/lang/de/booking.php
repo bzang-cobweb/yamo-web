@@ -175,7 +175,6 @@ return [
         'host_note' => 'Eine Stornierung ist endgültig. Die Daten sind dann wieder frei: Sperren Sie sie im Kalender, wenn die Unterkunft nicht verfügbar ist.',
         'late' => '{1} Weniger als eine Stunde vor :start:|[2,*] Weniger als :count Stunden vor :start:',
         'late_days' => '{1} Weniger als einen Tag vor :start:|[2,*] Weniger als :count Tage vor :start:',
-        'late_guest' => 'Der Anbieter sieht, dass die Stornierung kurzfristig ist.',
         'late_host' => 'Der Gast sieht, dass die Stornierung kurzfristig ist.',
     ],
     'list' => [
@@ -294,12 +293,12 @@ return [
         ],
         'cancelled' => [
             'subject' => ':Request storniert: :offer',
-            'body' => ':late:guest hat die :request für „:offer“ (:period) storniert.',
+            'body' => ':guest hat die :request für „:offer“ (:period) storniert.',
             'own' => 'Sie haben Ihre :request für „:offer“ (:period) storniert.',
             // Le texte de la carte, sans le nom de qui agit (décision 2026-11-22-annulation-visite-sejour).
             'summary' => 'Die :request für „:offer“ (:period) wurde storniert.',
             'summary_stay' => 'Die :request für „:offer“ (:period, :people) wurde storniert.',
-            'sms' => ':app: :late:guest hat die :request für „:offer“ (:period) storniert.',
+            'sms' => ':app: :guest hat die :request für „:offer“ (:period) storniert.',
         ],
         // Annulée par l'annonceur, au client (contrat 2026-12-25-annulation-tardive).
         'cancelled_by_host' => [

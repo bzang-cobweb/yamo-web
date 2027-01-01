@@ -175,7 +175,6 @@ return [
         'host_note' => 'A cancellation is final. The dates will be free again: block them in the calendar if the home is not available.',
         'late' => '{1} :Start is less than one hour away:|[2,*] :Start is less than :count hours away:',
         'late_days' => '{1} :Start is less than one day away:|[2,*] :Start is less than :count days away:',
-        'late_guest' => 'the advertiser will see that the cancellation is late.',
         'late_host' => 'the guest will see that the cancellation is late.',
     ],
     'list' => [
@@ -294,12 +293,12 @@ return [
         ],
         'cancelled' => [
             'subject' => ':Request cancelled: :offer',
-            'body' => ':late:guest cancelled their :request for “:offer” (:period).',
+            'body' => ':guest cancelled their :request for “:offer” (:period).',
             'own' => 'You cancelled your :request for “:offer” (:period).',
             // Le texte de la carte, sans le nom de qui agit (décision 2026-11-22-annulation-visite-sejour).
             'summary' => 'The :request for “:offer” (:period) has been cancelled.',
             'summary_stay' => 'The :request for “:offer” (:period, :people) has been cancelled.',
-            'sms' => ':app: :late:guest cancelled their :request for “:offer” (:period).',
+            'sms' => ':app: :guest cancelled their :request for “:offer” (:period).',
         ],
         // Annulée par l'annonceur, au client (contrat 2026-12-25-annulation-tardive).
         'cancelled_by_host' => [
