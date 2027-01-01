@@ -4,6 +4,7 @@ namespace Modules\Offer\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\User;
 use Modules\Conversation\Models\Conversation;
 use Modules\Conversation\Services\ConversationService;
@@ -59,7 +60,7 @@ class BookingController
      */
     public function answer(BookingAnswerRequest $request, Booking $booking): Response
     {
-        /** @var array{answer: string, refusal_message?: string|null, acceptance_message?: string|null, accept_other_visits?: bool|string|null} $data */
+        /** @var array{answer: string, refusal_message?: string|null, acceptance_message?: string|null, accept_other_visits?: bool|string|null, read?: string|null} $data */
         $data = $request->validated();
         $accept = $data['answer'] === BookingAnswerForm::ACCEPT;
         // Les demandes en conflit cochées, à refuser ; sans le champ, toutes (décision 2026-12-08-conflits-a-cocher).
@@ -67,14 +68,21 @@ class BookingController
         $refuse = $listed('conflicts');
         // Les autres visites du jour sélectionnées, acceptées aussi (décision 2026-12-08-visites-a-cocher).
         $otherVisits = $listed('other_visits');
-        $this->bookingService->answer(
-            $booking,
-            $accept,
-            $accept ? ($data['acceptance_message'] ?? null) : ($data['refusal_message'] ?? null),
-            $accept && filter_var($data['accept_other_visits'] ?? false, FILTER_VALIDATE_BOOL),
-            $refuse,
-            $accept ? $otherVisits : null,
-        );
+        try {
+            $this->bookingService->answer(
+                $booking,
+                $accept,
+                $accept ? ($data['acceptance_message'] ?? null) : ($data['refusal_message'] ?? null),
+                $accept && filter_var($data['accept_other_visits'] ?? false, FILTER_VALIDATE_BOOL),
+                $refuse,
+                $accept ? $otherVisits : null,
+                $data['read'] ?? null,
+            );
+        } catch (ValidationException $exception) {
+            // Sous le champ du message, le seul visible des deux panneaux : l'app y défile. Sans champ, le texte s'écrit en bas du
+            // formulaire, caché par la barre du bouton (décision 2027-01-01-repondre-a-ce-qu-on-a-lu).
+            throw ValidationException::withMessages([$accept ? 'acceptance_message' : 'refusal_message' => $exception->errors()[BookingService::ERROR] ?? $exception->errors()]);
+        }
 
         return response()->noContent();
     }

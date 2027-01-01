@@ -121,6 +121,42 @@ class BookingTotalStepTest extends TestCase
         $this->assertSame($page['total']['value'], last($read)['value']);
     }
 
+    /** Le délai d'annulation déjà passé pour ces dates : dit avant l'envoi (décision 2027-01-01-ne-plus-pouvoir-annuler-dit-avant). */
+    public function test_it_says_when_the_stay_can_no_longer_be_cancelled_once_accepted(): void
+    {
+        $offer = $this->home(['cancel_days' => 7]);
+        $guest = $this->member();
+        $text = fn (int $in, ?Offer $of = null): ?string => $this->step($guest, $of ?? $offer, $this->values(2, $in))->assertOk()->json('data.summary.text');
+        $warning = "Votre arrivée est dans moins de 7 jours : une fois la réservation acceptée, vous ne pourrez plus l'annuler.";
+        $this->assertSame([$warning, $warning, null, null], [$text(1), $text(6), $text(7), $text(8)]);
+        config(['app.supported_locales' => ['fr', 'en', 'de']]);
+        foreach (['en' => 'less than 7 days', 'de' => 'weniger als 7 Tagen'] as $locale => $words) {
+            $this->assertStringContainsString($words, (string) $this->step($this->member($locale), $offer, $this->values(2, 3), $locale)->json('data.summary.text'));
+        }
+        // À 1 jour, la règle par défaut, on réserve toujours à temps.
+        $this->assertNull($text(1, $this->home()));
+
+        // Ce qui est dit est ce qui arrive : acceptée, elle ne s'annule plus ; à temps, si.
+        foreach ([6 => false, 7 => true] as $in => $cancellable) {
+            $booking = Booking::factory()->for($offer)->for($guest)->status(BookingStatusEnum::ACCEPTED)->create(['check_in' => today()->addDays($in), 'check_out' => today()->addDays($in + 2)])->refresh();
+            $this->assertSame($cancellable, $booking->isCancellable());
+            $booking->forceDelete();
+        }
+    }
+
+    /** En modifiant, la règle gardée à l'envoi, même si l'annonce a changé depuis. */
+    public function test_an_edited_request_says_it_by_its_own_rule(): void
+    {
+        $offer = $this->home(['cancel_days' => 7]);
+        $guest = $this->member();
+        $this->asUser($guest)->postJson("/api/v1/offers/{$offer->getKey()}/bookings", $this->values(2, 10))->assertNoContent();
+        $offer->update(['details' => [...$offer->details, 'cancel_days' => 1]]);
+        $booking = Booking::query()->sole();
+        $text = fn (int $in): ?string => $this->asUser($guest)->postJson('/api/v1/forms/offer.booking.edit/steps/1?record='.$booking->getKey(), $this->values(2, $in))->assertOk()->json('data.summary.text');
+        $this->assertStringContainsString('moins de 7 jours', (string) $text(3));
+        $this->assertNull($text(9));
+    }
+
     public function test_it_is_written_in_the_language_of_the_member(): void
     {
         config(['app.supported_locales' => ['fr', 'en', 'de']]);

@@ -196,14 +196,20 @@ class BookingService
      *                                     en attente ; `null` : toutes (décision 2026-12-08-conflits-a-cocher)
      * @param  list<string>|null  $otherVisits  les autres visites du jour à accepter aussi, sélectionnées ; `null` : selon
      *                                          `$acceptOtherVisits` (décision 2026-12-08-visites-a-cocher)
+     * @param  string|null  $read  l'empreinte de la demande que l'annonceur a lue (`Booking::readStamp`) ; `null` : pas de formulaire
      */
-    public function answer(Booking $booking, bool $accept, ?string $message = null, bool $acceptOtherVisits = false, ?array $refuse = null, ?array $otherVisits = null): Booking
+    public function answer(Booking $booking, bool $accept, ?string $message = null, bool $acceptOtherVisits = false, ?array $refuse = null, ?array $otherVisits = null, ?string $read = null): Booking
     {
-        return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits): Booking {
+        return DB::transaction(function () use ($booking, $accept, $message, $acceptOtherVisits, $refuse, $otherVisits, $read): Booking {
             if ($booking->offer !== null) {
                 $this->lock($booking->offer);
             }
             $this->ensurePending($booking);
+            // Relue sous le verrou : le client a pu la modifier depuis que l'annonceur a ouvert le panneau.
+            $booking->refresh();
+            if ($read !== null && $read !== $booking->readStamp()) {
+                throw ValidationException::withMessages([self::ERROR => __('offer::booking.answer_changed')]);
+            }
             if (! $accept) {
                 return $this->settle($booking, false, $message, $booking->host);
             }
@@ -212,7 +218,7 @@ class BookingService
             // demandes en attente qui chevauchent sont refusées, leurs membres prévenus
             // (décision 2026-11-19-contrat-calendrier-offre).
             if ($this->availability->conflicts($booking->offer, $booking->type, $booking->check_in, $booking->check_out, $booking->getKey())) {
-                throw ValidationException::withMessages(['answer' => __('offer::booking.accept_unavailable')]);
+                throw ValidationException::withMessages([self::ERROR => __('offer::booking.accept_unavailable')]);
             }
             $this->settle($booking, true, $message, $booking->host);
             // Une visite : les autres visites en attente du même jour, acceptées aussi si on le demande, avec le même
@@ -310,7 +316,7 @@ class BookingService
     {
         $status = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->value('status');
         if ($status !== BookingStatusEnum::PENDING) {
-            throw ValidationException::withMessages(['answer' => __('offer::booking.already_answered')]);
+            throw ValidationException::withMessages([self::ERROR => __('offer::booking.already_answered')]);
         }
     }
 
@@ -337,6 +343,9 @@ class BookingService
 
         return $booking;
     }
+
+    /** La clé d'une réponse impossible, sans champ : le contrôleur d'un formulaire la pose sous celui qu'on voit. */
+    public const ERROR = 'booking';
 
     /** L'étape d'une contestation dans le fil. */
     public const CONTESTED = 'no_stay_contested';

@@ -67,6 +67,7 @@ class BookingAnswerForm extends Form
                 ->label(__('offer::booking.form.message'))
                 ->default($booking->message)
                 ->readonly(),
+            self::readField($booking),
             Field::segmented('answer')
                 ->label(__('offer::booking.answer.answer'))
                 ->options([self::ACCEPT => __('offer::booking.answer.accept'), self::REFUSE => __('offer::booking.answer.refuse')])
@@ -87,6 +88,12 @@ class BookingAnswerForm extends Form
                 ->label(__('offer::booking.answer.accept_other_visits_short'))
                 ->visibleWhen('answer', self::ACCEPT),
         ]));
+    }
+
+    /** Ce que l'annonceur a lu, renvoyé avec sa réponse (`Booking::readStamp`). */
+    public static function readField(?Booking $booking): Field
+    {
+        return Field::hidden('read')->default($booking?->readStamp())->rules(['nullable', 'string']);
     }
 
     public function title(): string

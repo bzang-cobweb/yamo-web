@@ -82,6 +82,8 @@ return [
         'no_access_visit' => 'Par le client : il n\'a pas pu visiter',
     ],
     'already_answered' => 'Cette réservation a déjà une réponse.',
+    // Modifiée depuis l'ouverture du panneau (décision 2027-01-01-repondre-a-ce-qu-on-a-lu).
+    'answer_changed' => 'Le client vient de modifier sa demande. Fermez ce panneau et relisez-la avant de répondre.',
     'not_editable' => 'Cette réservation a déjà une réponse : elle ne se modifie plus.',
     'unavailable' => "Ces dates ne sont pas disponibles : choisissez d'autres jours.",
     'accept_unavailable' => 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la réservation ne peut pas être acceptée.',
@@ -99,6 +101,9 @@ return [
             'visit' => 'Vous pourrez l\'annuler jusqu\'à 1 jour avant la visite.',
             'any' => '{1} Vous pourrez l\'annuler jusqu\'à 1 jour avant l\'arrivée ou la visite.|[2,*] Vous pourrez annuler un séjour jusqu\'à :count jours avant l\'arrivée, une visite jusqu\'à 1 jour avant.',
         ],
+        // Dans « Récapitulatif », quand ce délai est déjà passé (décision 2027-01-01-ne-plus-pouvoir-annuler-dit-avant) ; 1 jour :
+        // une demande modifiée le jour de son arrivée.
+        'cancel_too_late' => '{1} Votre arrivée est aujourd\'hui : une fois la réservation acceptée, vous ne pourrez plus l\'annuler.|[2,*] Votre arrivée est dans moins de :count jours : une fois la réservation acceptée, vous ne pourrez plus l\'annuler.',
         'cancel_rule_start' => ['stay' => "l'arrivée", 'visit' => 'la visite'],
         'stay_title' => 'Réserver',
         'visit_title' => 'Réserver une visite',

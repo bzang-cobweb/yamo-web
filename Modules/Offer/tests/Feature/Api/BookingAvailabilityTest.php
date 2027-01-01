@@ -159,7 +159,7 @@ class BookingAvailabilityTest extends TestCase
         foreach ([$overlapping, $blocked] as $booking) {
             $this->asUser($offer->user)->postJson("/api/v1/bookings/{$booking->getKey()}/accept")
                 ->assertUnprocessable()
-                ->assertJsonPath('errors.answer.0', 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la réservation ne peut pas être acceptée.');
+                ->assertJsonPath('errors.booking.0', 'Ces dates sont déjà prises par un séjour accepté ou un jour bloqué : la réservation ne peut pas être acceptée.');
             $this->assertSame(BookingStatusEnum::PENDING, $booking->fresh()->status);
         }
 
@@ -298,7 +298,7 @@ class BookingAvailabilityTest extends TestCase
         // Celle des visites reste grise (décision 2026-12-08-aide-en-rouge).
         $this->assertArrayNotHasKey('help_tone', $box);
         // Avant le message, qui part aussi à ces visites (décision 2026-12-08-ordre-champs-accepter).
-        $this->assertSame(['answer', 'other_visits', 'acceptance_message'], array_column($data['fields'], 'name'));
+        $this->assertSame(['answer', 'read', 'other_visits', 'acceptance_message'], array_column($data['fields'], 'name'));
         $this->assertEqualsCanonicalizing([(string) $second->getKey(), (string) $third->getKey()], $box['default']);
         // Seule ce jour-là : pas de liste.
         $this->assertNull(collect($form($other)['fields'])->firstWhere('name', 'other_visits'));

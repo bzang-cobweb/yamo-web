@@ -82,6 +82,8 @@ return [
         'no_access_visit' => 'By the guest: they could not visit',
     ],
     'already_answered' => 'This booking has already been answered.',
+    // Modifiée depuis l'ouverture du panneau (décision 2027-01-01-repondre-a-ce-qu-on-a-lu).
+    'answer_changed' => 'The guest has just changed their request. Close this panel and read it again before answering.',
     'not_editable' => 'This booking already has an answer: it can no longer be edited.',
     'unavailable' => 'These dates are not available: please choose other days.',
     'accept_unavailable' => 'These dates are already taken by an accepted stay or a blocked day: the booking cannot be accepted.',
@@ -99,6 +101,9 @@ return [
             'visit' => 'You can cancel it until 1 day before the visit.',
             'any' => '{1} You can cancel it until 1 day before arrival or the visit.|[2,*] You can cancel a stay until :count days before arrival, a visit until 1 day before.',
         ],
+        // Dans « Récapitulatif », quand ce délai est déjà passé (décision 2027-01-01-ne-plus-pouvoir-annuler-dit-avant) ; 1 jour :
+        // une demande modifiée le jour de son arrivée.
+        'cancel_too_late' => '{1} You arrive today: once the booking is accepted, you will no longer be able to cancel it.|[2,*] You arrive in less than :count days: once the booking is accepted, you will no longer be able to cancel it.',
         'cancel_rule_start' => ['stay' => 'arrival', 'visit' => 'the visit'],
         'stay_title' => 'Book',
         'visit_title' => 'Book a visit',

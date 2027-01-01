@@ -82,6 +82,8 @@ return [
         'no_access_visit' => 'Durch den Gast: Er konnte nicht besichtigen',
     ],
     'already_answered' => 'Diese Buchung wurde bereits beantwortet.',
+    // Modifiée depuis l'ouverture du panneau (décision 2027-01-01-repondre-a-ce-qu-on-a-lu).
+    'answer_changed' => 'Der Gast hat seine Anfrage gerade geändert. Schließen Sie dieses Fenster und lesen Sie sie erneut, bevor Sie antworten.',
     'not_editable' => 'Diese Buchung wurde bereits beantwortet: Sie kann nicht mehr geändert werden.',
     'unavailable' => 'Diese Daten sind nicht verfügbar: Bitte wählen Sie andere Tage.',
     'accept_unavailable' => 'Diese Daten sind bereits durch einen angenommenen Aufenthalt oder einen gesperrten Tag belegt: Die Buchung kann nicht angenommen werden.',
@@ -99,6 +101,9 @@ return [
             'visit' => 'Sie können sie bis 1 Tag vor der Besichtigung stornieren.',
             'any' => '{1} Sie können sie bis 1 Tag vor der Ankunft oder Besichtigung stornieren.|[2,*] Sie können einen Aufenthalt bis :count Tage vor der Ankunft stornieren, eine Besichtigung bis 1 Tag vorher.',
         ],
+        // Dans « Récapitulatif », quand ce délai est déjà passé (décision 2027-01-01-ne-plus-pouvoir-annuler-dit-avant) ; 1 jour :
+        // une demande modifiée le jour de son arrivée.
+        'cancel_too_late' => '{1} Ihre Ankunft ist heute: Sobald die Buchung angenommen ist, können Sie sie nicht mehr stornieren.|[2,*] Ihre Ankunft ist in weniger als :count Tagen: Sobald die Buchung angenommen ist, können Sie sie nicht mehr stornieren.',
         'cancel_rule_start' => ['stay' => 'der Ankunft', 'visit' => 'der Besichtigung'],
         'stay_title' => 'Buchen',
         'visit_title' => 'Besichtigung buchen',

@@ -45,6 +45,7 @@ class BookingRefuseForm extends Form
     {
         return [
             Field::hidden('answer')->default(BookingAnswerForm::REFUSE),
+            BookingAnswerForm::readField($this->booking),
             Field::textarea('refusal_message')
                 ->label(__('offer::booking.answer.refusal_message'))
                 // Obligatoire (décision 2026-12-10-refuser-visite-titre).

@@ -47,6 +47,7 @@ class BookingAcceptForm extends Form
     {
         return array_values(array_filter([
             Field::hidden('answer')->default(BookingAnswerForm::ACCEPT),
+            BookingAnswerForm::readField($this->booking),
             // D'abord les demandes refusées en l'acceptant (décision 2026-12-08-conflits-en-cases), ou, pour une visite, les
             // autres visites du jour acceptées aussi (décision 2026-12-08-visites-a-cocher) ; puis le message, qui part à
             // toutes les demandes acceptées (décision 2026-12-08-ordre-champs-accepter).

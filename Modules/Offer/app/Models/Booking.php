@@ -595,7 +595,13 @@ class Booking extends Model implements Conversable
             return true;
         }
 
-        return $this->isAcceptedNotStarted() && $this->localToday()->addDays($this->cancelDays())->lessThanOrEqualTo($this->check_in->copy()->startOfDay());
+        return $this->isAcceptedNotStarted() && $this->isWithinCancelPeriod();
+    }
+
+    /** Le délai d'annulation n'est pas passé, quel que soit le statut : acceptée aujourd'hui, le client pourrait encore l'annuler. */
+    public function isWithinCancelPeriod(): bool
+    {
+        return $this->localToday()->addDays($this->cancelDays())->lessThanOrEqualTo($this->check_in->copy()->startOfDay());
     }
 
     /** Jusqu'à combien de jours avant l'arrivée le client annule : la règle de l'annonce à la demande ; une visite, jusqu'à la veille. */
@@ -1167,5 +1173,14 @@ class Booking extends Model implements Conversable
             'check_out' => $this->check_out?->toDateString(),
             'guests' => $this->guests,
         ], fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * L'empreinte de ce que l'annonceur lit avant de répondre : les dates, les voyageurs, le message. Le formulaire de réponse la
+     * renvoie ; elle a changé, le client a modifié sa demande entre-temps (décision 2027-01-01-repondre-a-ce-qu-on-a-lu).
+     */
+    public function readStamp(): string
+    {
+        return hash('xxh128', (string) json_encode([$this->stepData(), (string) $this->message]));
     }
 }

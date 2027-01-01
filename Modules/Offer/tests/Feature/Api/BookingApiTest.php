@@ -462,7 +462,7 @@ class BookingApiTest extends TestCase
         // Les dates, puis les voyageurs et la durée, sans le total (décision 2026-12-26-repondre-voyageurs-et-jours).
         $booking->forceFill(['guests' => 2, 'total' => 135000, 'currency' => 'XAF'])->save();
         $this->assertSame('Séjour '.$booking->period('fr')."\n2 voyageurs · {$booking->days()} jours", $this->asUser($owner)->getJson('/api/v1/forms/offer.booking.accept?record='.$booking->getKey())->json('data.subtitle'));
-        $this->assertSame(['answer', 'acceptance_message'], array_column($accepting['fields'], 'name'));
+        $this->assertSame(['answer', 'read', 'acceptance_message'], array_column($accepting['fields'], 'name'));
         $this->assertSame(['POST', "/v1/bookings/{$booking->getKey()}/answer"], [$accepting['submit']['method'], $accepting['submit']['endpoint']]);
 
         // Le formulaire du refus : « refuser » déjà choisi, un message obligatoire ; « Refuser le séjour » dans la barre, le

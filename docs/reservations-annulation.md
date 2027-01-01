@@ -22,6 +22,8 @@ Pour une location meublée, l'annonceur indique dans « Prix et disponibilité �
 l'arrivée le client peut annuler. Le champ est obligatoire, de 1 à 30 jours, et vaut 1 par défaut.
 
 - Le client la lit sur la page de l'annonce et dans « Réserver ».
+- Si ce délai est déjà passé pour les dates choisies (7 jours, pour une arrivée dans 3 jours), « Récapitulatif », juste avant l'envoi, le
+  dit : « Votre arrivée est dans moins de 7 jours : une fois la réservation acceptée, vous ne pourrez plus l'annuler. »
 - Elle est figée à la demande : si l'annonceur la change, les réservations déjà faites gardent l'ancienne.
 - Elle ne concerne ni une visite, ni une demande en attente, ni l'annonceur.
 
